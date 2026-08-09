@@ -1,7 +1,7 @@
 # Graph Report - MultiTrader  (2026-08-10)
 
 ## Corpus Check
-- 74 files · ~410,053 words
+- 74 files · ~410,157 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
@@ -10,7 +10,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a892bf5f`
+- Built from commit: `2e5959cf`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -135,31 +135,31 @@ Nodes (6): FreeKiteClient, Reverse-engineered web-login session manager for Zero
 
 ### Community 13 - "Portfolio Manager & Multi-Broker Orchestrator"
 Cohesion: 0.17
-Nodes (4): BrokerClient, Order, Extracts Smallcase-tagged holdings directly from Zerodha Kite response., ZerodhaClient
+Nodes (3): Holding, OrderResponse, UpstoxClient
 
 ### Community 14 - "Parallel Multi-Account Dispatcher"
 Cohesion: 0.17
-Nodes (3): OrderResponse, Position, UpstoxClient
+Nodes (4): BrokerClient, Order, Extracts Smallcase-tagged holdings directly from Zerodha Kite response., ZerodhaClient
 
 ### Community 15 - "Market Hours & Polling Control State Machine"
 Cohesion: 0.18
-Nodes (4): MFHolding, MultiBrokerOrchestrator, MultiBrokerOrchestrator class., PortfolioManager class with individual and family portfolio analyzer.
+Nodes (8): AccountConfig, Connectable, generate_totp_native(), PlatformConfig, The "Antigravity" Multi-Broker Multi-Account Consolidated Trading Workstation Ba, Centralized, secure configuration parameters.     Sourced from environment varia, Native implementation of RFC 6238 TOTP (Time-Based One-Time Password) algorithm., Protocol conforming to magic-di's asynchronous lifecycle hooks.     Enables clea
 
-### Community 17 - "Workstation Main Controller & Order Execution Engine"
-Cohesion: 0.22
-Nodes (6): AccountConfig, Connectable, PlatformConfig, The "Antigravity" Multi-Broker Multi-Account Consolidated Trading Workstation Ba, Centralized, secure configuration parameters.     Sourced from environment varia, Protocol conforming to magic-di's asynchronous lifecycle hooks.     Enables clea
+### Community 16 - "Upstox Headless OAuth 2.0 Auth Manager"
+Cohesion: 0.18
+Nodes (4): MFHolding, MultiBrokerOrchestrator, MultiBrokerOrchestrator class., PortfolioManager class with individual and family portfolio analyzer.
 
 ### Community 18 - "AI Analytical Pipeline & Signal Generation"
 Cohesion: 0.2
 Nodes (4): MultiBrokerOrchestrator, Orchestrates execution of trading commands concurrently across all configured fa, Establish connections for all child account sessions in parallel., Synchronous REST dispatcher running inside thread worker.
 
 ### Community 19 - "UI Layout & Styling Tokens"
-Cohesion: 0.25
-Nodes (6): FreeUpstoxClient, generate_totp_native(), Automated OAuth 2.0 Token Manager for Upstox portfolio execution.     Utilizes u, Triggers headless authorization to obtain fresh daily token., Automates Upstox's OAuth flow headless:         1. Fetches TOTP dynamically from, Native implementation of RFC 6238 TOTP (Time-Based One-Time Password) algorithm.
-
-### Community 20 - "API Utility & Helper Functions"
 Cohesion: 0.47
 Nodes (8): add_symbol(), create_watchlist(), delete_watchlist(), get_all_watchlists(), load_custom_watchlists(), Watchlist API for managing multiple custom watchlists and automatic smart watchl, remove_symbol(), save_custom_watchlists()
+
+### Community 22 - "System Diagnostics & Error Handling"
+Cohesion: 0.33
+Nodes (4): FreeUpstoxClient, Automated OAuth 2.0 Token Manager for Upstox portfolio execution.     Utilizes u, Triggers headless authorization to obtain fresh daily token., Automates Upstox's OAuth flow headless:         1. Fetches TOTP dynamically from
 
 ### Community 23 - "Model Context Protocol (MCP) Read-Only Assistant"
 Cohesion: 0.29

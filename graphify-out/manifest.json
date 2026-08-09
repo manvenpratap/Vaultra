@@ -24,8 +24,8 @@
     "hash": "78fffb4190e85688f3e63b8caaf799e5"
   },
   "/Volumes/Study/Projects/MultiTrader/frontend/src/types/index.ts": {
-    "mtime": 1786302216.0411887,
-    "hash": "f074464537ce62ef6ca7646e3f08c571"
+    "mtime": 1786307148.4509847,
+    "hash": "18310efdce492e2741fa0b3327564290"
   },
   "/Volumes/Study/Projects/MultiTrader/frontend/src/context/ThemeContext.tsx": {
     "mtime": 1786304442.0261593,
@@ -56,8 +56,8 @@
     "hash": "f5d166ce00539a7de44ec65eadc463e9"
   },
   "/Volumes/Study/Projects/MultiTrader/frontend/src/components/ReturnBreakdownModal.tsx": {
-    "mtime": 1786304958.0692265,
-    "hash": "c757b0bd8a087f1d1a7590dd8c8d2e54"
+    "mtime": 1786307151.6212218,
+    "hash": "625f63c1e760eaf84b827ea2f0949597"
   },
   "/Volumes/Study/Projects/MultiTrader/frontend/src/components/SectorDistributionChart.tsx": {
     "mtime": 1786304705.435199,
@@ -280,8 +280,8 @@
     "hash": "6f819415c5dbd4985b60efb79aab9728"
   },
   "/Volumes/Study/Projects/MultiTrader/backend/orchestrator/portfolio_manager.py": {
-    "mtime": 1786304954.0075521,
-    "hash": "69588606b5c3ce04c3dfa4aad5fb3174"
+    "mtime": 1786307128.233526,
+    "hash": "21530d24b8c48821f52f5cca5e68a0d5"
   },
   "/Volumes/Study/Projects/MultiTrader/backend/orchestrator/smallcase_manager.py": {
     "mtime": 1786306982.7090838,
