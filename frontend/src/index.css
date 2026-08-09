@@ -246,9 +246,28 @@ h1, h2, h3, .font-display {
   font-size: 11px;
   color: var(--accent-amber);
   text-transform: uppercase;
-  letter-spacing: 1px;
+  letter-spacing: 1.2px;
   margin-bottom: 4px;
   display: block;
+}
+
+.section-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.5px;
+  margin: 0;
+  line-height: 1.2;
+}
+
+[data-theme="bloomberg"] .section-title {
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+[data-theme="light"] .section-title {
+  color: #0f172a;
 }
 
 /* --- Card Components --- */

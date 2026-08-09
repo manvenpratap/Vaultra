@@ -40,7 +40,7 @@ export function Dashboard() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <span className="section-tag">[01 // EXECUTIVE_PORTFOLIO_SUMMARY]</span>
-          <h2 style={{ fontSize: '20px', fontWeight: '800' }}>Consolidated Capital Overview</h2>
+          <h2 className="section-title">Consolidated Capital Overview</h2>
         </div>
         <button 
           className="btn-secondary" 
@@ -63,7 +63,7 @@ export function Dashboard() {
                 <Wallet size={18} />
               </div>
             </div>
-            <div className="mono" style={{ fontSize: '24px', fontWeight: '800', color: '#ffffff' }}>
+            <div className="mono" style={{ fontSize: '24px', fontWeight: '800', color: 'var(--text-primary)' }}>
               {formatCurrency(summary?.totalValue)}
             </div>
             <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '8px' }}>
@@ -125,7 +125,7 @@ export function Dashboard() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <span className="section-tag">[02 // PERFORMANCE_ANALYTICS]</span>
-          <h2 style={{ fontSize: '20px', fontWeight: '800' }}>Portfolio Trajectory & Risk Engine</h2>
+          <h2 className="section-title">Portfolio Trajectory & Risk Engine</h2>
         </div>
         <button 
           className="btn-secondary" 
@@ -149,7 +149,7 @@ export function Dashboard() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <span className="section-tag">[03 // ACCOUNTS_MONITORING]</span>
-          <h2 style={{ fontSize: '20px', fontWeight: '800' }}>Connected Family Accounts</h2>
+          <h2 className="section-title">Connected Family Accounts</h2>
         </div>
         <div style={{ display: 'flex', gap: '10px' }}>
           <a href="/accounts" className="btn-secondary" style={{ textDecoration: 'none', padding: '6px 12px', fontSize: '12px' }}>
