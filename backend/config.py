@@ -1,0 +1,104 @@
+"""Configuration module for loading environment variables and account details."""
+from __future__ import annotations
+import os
+import logging
+from dataclasses import dataclass
+from typing import List
+from dotenv import load_dotenv
+
+load_dotenv()
+logger = logging.getLogger(__name__)
+
+@dataclass
+class AccountConfig:
+    account_id: str
+    user_id: str
+    password: str
+    totp_secret: str
+    broker: str
+    label: str
+    allocation_weight: float
+
+DEV_MODE: bool = os.getenv("DEV_MODE", "True").lower() in ("true", "1", "yes")
+
+import json
+from auth.credential_vault import vault
+
+ACCOUNTS_FILE = os.path.expanduser("~/.omnitrader_accounts.json")
+
+def load_accounts() -> List[AccountConfig]:
+    accounts = []
+    
+    # 1. Load from persistent JSON file if exists
+    if os.path.exists(ACCOUNTS_FILE):
+        try:
+            with open(ACCOUNTS_FILE, "r") as f:
+                data = json.load(f)
+                for item in data:
+                    # Decrypt secrets
+                    password = vault.decrypt(item["encrypted_password"]) if item.get("encrypted_password") else item.get("password", "")
+                    totp_secret = vault.decrypt(item["encrypted_totp_secret"]) if item.get("encrypted_totp_secret") else item.get("totp_secret", "")
+                    accounts.append(AccountConfig(
+                        account_id=item["account_id"],
+                        user_id=item["user_id"],
+                        password=password,
+                        totp_secret=totp_secret,
+                        broker=item["broker"],
+                        label=item["label"],
+                        allocation_weight=float(item.get("allocation_weight", 0.2))
+                    ))
+            if accounts:
+                logger.info(f"Loaded {len(accounts)} accounts from persistent encrypted store.")
+                return accounts
+        except Exception as e:
+            logger.error(f"Error loading accounts from storage: {e}")
+
+    # 2. Load from environment variables
+    for i in range(1, 5):
+        prefix = f"ZERODHA_{i}"
+        user_id = os.getenv(f"{prefix}_USER_ID")
+        if user_id:
+            accounts.append(AccountConfig(
+                account_id=f"zerodha_{user_id}",
+                user_id=user_id,
+                password=os.getenv(f"{prefix}_PASSWORD", ""),
+                totp_secret=os.getenv(f"{prefix}_TOTP_SECRET", ""),
+                broker="zerodha",
+                label=os.getenv(f"{prefix}_LABEL", f"Zerodha Account {i}"),
+                allocation_weight=float(os.getenv(f"{prefix}_ALLOCATION_WEIGHT", "0.25"))
+            ))
+    
+    for i in range(1, 2):
+        prefix = f"UPSTOX_{i}"
+        client_id = os.getenv(f"{prefix}_CLIENT_ID")
+        if client_id:
+            accounts.append(AccountConfig(
+                account_id=f"upstox_{client_id}",
+                user_id=client_id,
+                password=os.getenv(f"{prefix}_SECRET", ""),
+                totp_secret=os.getenv(f"{prefix}_TOTP_SECRET", ""),
+                broker="upstox",
+                label=os.getenv(f"{prefix}_LABEL", f"Upstox Account {i}"),
+                allocation_weight=float(os.getenv(f"{prefix}_ALLOCATION_WEIGHT", "0.20"))
+            ))
+
+    return accounts
+
+def save_accounts(accounts: List[AccountConfig]):
+    """Saves accounts to persistent encrypted file."""
+    data = []
+    for acc in accounts:
+        data.append({
+            "account_id": acc.account_id,
+            "user_id": acc.user_id,
+            "encrypted_password": vault.encrypt(acc.password) if acc.password else "",
+            "encrypted_totp_secret": vault.encrypt(acc.totp_secret) if acc.totp_secret else "",
+            "broker": acc.broker,
+            "label": acc.label,
+            "allocation_weight": acc.allocation_weight
+        })
+    with open(ACCOUNTS_FILE, "w") as f:
+        json.dump(data, f, indent=2)
+    logger.info(f"Saved {len(accounts)} accounts to persistent encrypted store.")
+
+ACCOUNTS: List[AccountConfig] = load_accounts()

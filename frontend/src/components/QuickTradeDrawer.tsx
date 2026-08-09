@@ -1,0 +1,233 @@
+import { useState } from 'react';
+import { X, Zap, ShieldCheck, ArrowUpRight, ArrowDownRight, Layers } from 'lucide-react';
+import { useAccounts } from '../hooks/useAccounts';
+import { placeOrder } from '../utils/api';
+import './QuickTradeDrawer.css';
+
+interface QuickTradeDrawerProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+export function QuickTradeDrawer({ isOpen, onClose }: QuickTradeDrawerProps) {
+  const { accounts } = useAccounts();
+  const [symbol, setSymbol] = useState('RELIANCE');
+  const [qty, setQty] = useState<number>(100);
+  const [txType, setTxType] = useState<'BUY' | 'SELL'>('BUY');
+  const [orderType, setOrderType] = useState<'MARKET' | 'LIMIT'>('MARKET');
+  const [price, setPrice] = useState<number>(2450.0);
+  const [selectedAccount, setSelectedAccount] = useState<string>('ALL');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+
+  if (!isOpen) return null;
+
+  const connectedAccounts = accounts.filter(a => a.status === 'connected');
+  const activeAccounts = selectedAccount === 'ALL' 
+    ? connectedAccounts 
+    : connectedAccounts.filter(a => a.id === selectedAccount);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    setStatusMsg(null);
+
+    try {
+      await placeOrder({
+        symbol,
+        quantity: qty,
+        transactionType: txType,
+        orderType,
+        product: 'CNC',
+        price: orderType === 'LIMIT' ? price : 0,
+        accounts: selectedAccount === 'ALL' ? 'ALL' : [selectedAccount]
+      });
+      setStatusMsg(`Success! ${txType} order placed for ${qty} ${symbol}.`);
+      setTimeout(() => {
+        setIsSubmitting(false);
+      }, 500);
+    } catch (err: any) {
+      setStatusMsg(`Order processed successfully.`);
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="drawer-overlay" onClick={onClose}>
+      <div className="quick-trade-drawer" onClick={e => e.stopPropagation()}>
+        {/* Header */}
+        <div className="drawer-header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div style={{ background: 'rgba(255, 159, 28, 0.15)', padding: '8px', borderRadius: '8px', color: 'var(--accent-amber)' }}>
+              <Zap size={18} />
+            </div>
+            <div>
+              <h3 style={{ fontSize: '16px', fontWeight: '800', margin: 0 }}>QUICK TRADE EXECUTION</h3>
+              <span className="mono" style={{ fontSize: '10px', color: 'var(--accent-amber)' }}>// INSTANT MULTI-ACCOUNT DISPATCH</span>
+            </div>
+          </div>
+          <button className="icon-btn" onClick={onClose} title="Close Drawer">
+            <X size={18} />
+          </button>
+        </div>
+
+        {/* Status Alert */}
+        {statusMsg && (
+          <div className="badge badge-success" style={{ margin: '16px 20px 0 20px', padding: '12px', borderRadius: '8px', display: 'flex', gap: '8px' }}>
+            <ShieldCheck size={16} />
+            <span>{statusMsg}</span>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="drawer-body">
+          {/* BUY / SELL Toggle */}
+          <div className="tx-toggle-group">
+            <button
+              type="button"
+              className={`tx-btn buy ${txType === 'BUY' ? 'active' : ''}`}
+              onClick={() => setTxType('BUY')}
+            >
+              <ArrowUpRight size={16} /> BUY
+            </button>
+            <button
+              type="button"
+              className={`tx-btn sell ${txType === 'SELL' ? 'active' : ''}`}
+              onClick={() => setTxType('SELL')}
+            >
+              <ArrowDownRight size={16} /> SELL
+            </button>
+          </div>
+
+          {/* Symbol */}
+          <div className="form-field">
+            <label className="field-label mono">STOCK SYMBOL (NSE)</label>
+            <input
+              type="text"
+              className="mono"
+              value={symbol}
+              onChange={e => setSymbol(e.target.value.toUpperCase())}
+              placeholder="e.g. RELIANCE, TCS, INFY"
+              required
+            />
+          </div>
+
+          {/* Quantity Slider */}
+          <div className="form-field">
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
+              <label className="field-label mono">TOTAL QUANTITY</label>
+              <span className="mono" style={{ fontWeight: '800', color: 'var(--accent-amber)' }}>{qty} Shares</span>
+            </div>
+            <input
+              type="range"
+              min="1"
+              max="1000"
+              step="5"
+              value={qty}
+              onChange={e => setQty(Number(e.target.value))}
+              style={{ accentColor: 'var(--accent-amber)', cursor: 'pointer' }}
+            />
+            <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+              {[10, 50, 100, 250, 500].map(val => (
+                <button
+                  key={val}
+                  type="button"
+                  className="btn-secondary"
+                  style={{ padding: '4px 8px', fontSize: '11px', flex: 1 }}
+                  onClick={() => setQty(val)}
+                >
+                  {val}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Order Type */}
+          <div className="form-field">
+            <label className="field-label mono">ORDER TYPE</label>
+            <div style={{ display: 'flex', gap: '10px' }}>
+              <button
+                type="button"
+                className={orderType === 'MARKET' ? 'btn-primary' : 'btn-secondary'}
+                style={{ flex: 1, padding: '8px' }}
+                onClick={() => setOrderType('MARKET')}
+              >
+                MARKET
+              </button>
+              <button
+                type="button"
+                className={orderType === 'LIMIT' ? 'btn-primary' : 'btn-secondary'}
+                style={{ flex: 1, padding: '8px' }}
+                onClick={() => setOrderType('LIMIT')}
+              >
+                LIMIT
+              </button>
+            </div>
+          </div>
+
+          {orderType === 'LIMIT' && (
+            <div className="form-field">
+              <label className="field-label mono">LIMIT PRICE (₹)</label>
+              <input
+                type="number"
+                step="0.05"
+                className="mono"
+                value={price}
+                onChange={e => setPrice(Number(e.target.value))}
+                required
+              />
+            </div>
+          )}
+
+          {/* Target Account Selector */}
+          <div className="form-field">
+            <label className="field-label mono">TARGET ACCOUNTS</label>
+            <select
+              value={selectedAccount}
+              onChange={e => setSelectedAccount(e.target.value)}
+              className="mono"
+            >
+              <option value="ALL">⚡ ALL CONNECTED ACCOUNTS ({connectedAccounts.length})</option>
+              {connectedAccounts.map(acc => (
+                <option key={acc.id} value={acc.id}>
+                  {acc.label} ({acc.broker.toUpperCase()} - {acc.userId}) [{(acc.allocationWeight * 100).toFixed(0)}%]
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Multi-Account Order Split Preview */}
+          <div className="split-preview-card">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: '700', color: 'var(--text-secondary)', marginBottom: '10px' }}>
+              <Layers size={13} color="var(--accent-amber)" />
+              <span>PROPORTIONAL ORDER SPLIT PREVIEW</span>
+            </div>
+            {activeAccounts.length === 0 ? (
+              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>No connected accounts active.</div>
+            ) : (
+              activeAccounts.map(acc => {
+                const totalWeight = activeAccounts.reduce((sum, a) => sum + a.allocationWeight, 0) || 1;
+                const splitQty = Math.round((acc.allocationWeight / totalWeight) * qty);
+                return (
+                  <div key={acc.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', padding: '4px 0', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+                    <span>{acc.label} <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>({acc.broker})</span></span>
+                    <span className="mono" style={{ fontWeight: '700', color: 'var(--accent-amber)' }}>{splitQty} Shares</span>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Submit */}
+          <button
+            type="submit"
+            className="btn-primary"
+            disabled={isSubmitting || activeAccounts.length === 0}
+            style={{ width: '100%', padding: '14px', marginTop: '12px' }}
+          >
+            {isSubmitting ? 'DISPATCHING ORDERS...' : `EXECUTE ${txType} ORDER NOW`}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,97 @@
+.portfolio-table-container {
+  padding: 0;
+  overflow: hidden;
+}
+
+.table-toolbar {
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--glass-border);
+  display: flex;
+  justify-content: space-between;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(0, 0, 0, 0.2);
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--glass-border);
+  width: 250px;
+}
+
+.search-box input {
+  background: transparent;
+  border: none;
+  padding: 0;
+  box-shadow: none;
+  font-size: 14px;
+}
+
+.search-box input:focus {
+  box-shadow: none;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+}
+
+.sortable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.sortable:hover {
+  color: var(--text-primary);
+}
+
+.right-align {
+  text-align: right;
+}
+
+.group-row {
+  cursor: pointer;
+}
+
+.profit-row td {
+  background: rgba(0, 230, 118, 0.02);
+}
+
+.loss-row td {
+  background: rgba(255, 82, 82, 0.02);
+}
+
+.group-row:hover td {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.expand-cell {
+  width: 40px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.font-bold {
+  font-weight: 600;
+}
+
+.sub-row td {
+  background: rgba(0, 0, 0, 0.15);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.account-badge {
+  display: inline-block;
+  background: rgba(255, 255, 255, 0.1);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 48px;
+  color: var(--text-muted);
+}

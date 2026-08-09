@@ -1,0 +1,230 @@
+import React, { useState, useEffect } from 'react';
+import { Account } from '../types';
+import { X, Eye, EyeOff, ShieldCheck, Key, Lock, User, Percent, Tag } from 'lucide-react';
+import './AccountModal.css';
+
+interface AccountModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSave: (accountData: any) => Promise<void>;
+  accountToEdit?: Account | null;
+}
+
+export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: AccountModalProps) {
+  const [broker, setBroker] = useState<'zerodha' | 'upstox'>('zerodha');
+  const [label, setLabel] = useState('');
+  const [userId, setUserId] = useState('');
+  const [password, setPassword] = useState('');
+  const [totpSecret, setTotpSecret] = useState('');
+  const [allocationWeight, setAllocationWeight] = useState(0.20);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showTotp, setShowTotp] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (accountToEdit) {
+      setBroker(accountToEdit.broker.toLowerCase() as 'zerodha' | 'upstox');
+      setLabel(accountToEdit.label || '');
+      setUserId(accountToEdit.userId || '');
+      setPassword(''); // Blank by default when editing for security
+      setTotpSecret('');
+      setAllocationWeight(accountToEdit.allocationWeight || 0.20);
+    } else {
+      setBroker('zerodha');
+      setLabel('');
+      setUserId('');
+      setPassword('');
+      setTotpSecret('');
+      setAllocationWeight(0.20);
+    }
+  }, [accountToEdit, isOpen]);
+
+  if (!isOpen) return null;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!userId.trim() || !password.trim() || !totpSecret.trim() || !label.trim()) {
+      alert('Please fill in all required credential fields.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await onSave({
+        account_id: accountToEdit ? accountToEdit.id : undefined,
+        user_id: userId.trim(),
+        password: password.trim(),
+        totp_secret: totpSecret.trim().toUpperCase().replace(/\s+/g, ''),
+        broker: broker,
+        label: label.trim(),
+        allocation_weight: Number(allocationWeight)
+      });
+      onClose();
+    } catch (err) {
+      console.error(err);
+      alert('Failed to save account credentials.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="modal-backdrop">
+      <div className="modal-card glass-card">
+        <div className="modal-header">
+          <div>
+            <h3>{accountToEdit ? `Edit Account: ${accountToEdit.label}` : 'Add Family Account & Credentials'}</h3>
+            <p className="modal-subtitle">Directly manage Zerodha and Upstox accounts from the UI</p>
+          </div>
+          <button className="close-btn" onClick={onClose}>
+            <X size={20} />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="modal-form">
+          {/* Broker Selector */}
+          <div className="form-group">
+            <label className="form-label">Select Broker Platform</label>
+            <div className="broker-tabs">
+              <button
+                type="button"
+                className={`broker-tab zerodha ${broker === 'zerodha' ? 'active' : ''}`}
+                onClick={() => setBroker('zerodha')}
+              >
+                Zerodha (Kite Web API)
+              </button>
+              <button
+                type="button"
+                className={`broker-tab upstox ${broker === 'upstox' ? 'active' : ''}`}
+                onClick={() => setBroker('upstox')}
+              >
+                Upstox (Official Developer API)
+              </button>
+            </div>
+          </div>
+
+          <div className="grid-2">
+            {/* Account Label */}
+            <div className="form-group">
+              <label className="form-label">
+                <Tag size={14} /> Family Member / Account Label
+              </label>
+              <input
+                type="text"
+                className="input-field"
+                placeholder="e.g. Father, Mother, Self"
+                value={label}
+                onChange={e => setLabel(e.target.value)}
+                required
+              />
+            </div>
+
+            {/* User ID / Client ID */}
+            <div className="form-group">
+              <label className="form-label">
+                <User size={14} /> {broker === 'zerodha' ? 'Zerodha User ID' : 'Upstox Client ID'}
+              </label>
+              <input
+                type="text"
+                className="input-field mono"
+                placeholder={broker === 'zerodha' ? 'e.g. AB1234' : 'e.g. 9876543210 / API Key'}
+                value={userId}
+                onChange={e => setUserId(e.target.value)}
+                required
+              />
+            </div>
+          </div>
+
+          <div className="grid-2">
+            {/* Password / App Secret */}
+            <div className="form-group">
+              <label className="form-label">
+                <Lock size={14} /> {broker === 'zerodha' ? 'Zerodha Password' : 'Upstox Secret'}
+              </label>
+              <div className="password-input-wrapper">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  className="input-field mono"
+                  placeholder={accountToEdit ? '•••••••• (Enter new to change)' : 'Enter password'}
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  required={!accountToEdit}
+                />
+                <button
+                  type="button"
+                  className="eye-toggle"
+                  onClick={() => setShowPassword(!showPassword)}
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+            </div>
+
+            {/* 2FA TOTP Secret Key */}
+            <div className="form-group">
+              <label className="form-label">
+                <Key size={14} /> 2FA TOTP Base32 Secret Key
+              </label>
+              <div className="password-input-wrapper">
+                <input
+                  type={showTotp ? 'text' : 'password'}
+                  className="input-field mono"
+                  placeholder={accountToEdit ? '•••••••• (Enter new to change)' : 'e.g. JBSWY3DPEHPK3PXP'}
+                  value={totpSecret}
+                  onChange={e => setTotpSecret(e.target.value)}
+                  required={!accountToEdit}
+                />
+                <button
+                  type="button"
+                  className="eye-toggle"
+                  onClick={() => setShowTotp(!showTotp)}
+                >
+                  {showTotp ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Capital Weight Slider */}
+          <div className="form-group">
+            <div className="weight-header">
+              <label className="form-label">
+                <Percent size={14} /> Capital Allocation Weight
+              </label>
+              <span className="weight-badge mono">{(allocationWeight * 100).toFixed(0)}%</span>
+            </div>
+            <input
+              type="range"
+              min="0.05"
+              max="1.0"
+              step="0.05"
+              value={allocationWeight}
+              onChange={e => setAllocationWeight(parseFloat(e.target.value))}
+              className="weight-slider"
+            />
+            <p className="field-hint">Proportion of parent basket orders routed to this account.</p>
+          </div>
+
+          {/* Security Notice */}
+          <div className="security-notice">
+            <ShieldCheck size={18} className="shield-icon" />
+            <div>
+              <strong>Fernet AES-128 Local Encryption</strong>
+              <p>Credentials are encrypted locally with a master key in <code>~/.multitrader_key</code>. They never leave your device.</p>
+            </div>
+          </div>
+
+          {/* Actions */}
+          <div className="modal-actions">
+            <button type="button" className="btn-secondary" onClick={onClose} disabled={isSubmitting}>
+              Cancel
+            </button>
+            <button type="submit" className="btn-primary" disabled={isSubmitting}>
+              {isSubmitting ? 'Saving & Authenticating...' : 'Save Credentials & Connect'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

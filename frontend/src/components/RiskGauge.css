@@ -1,0 +1,98 @@
+.risk-gauge-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 24px;
+}
+
+.gauge-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+.gauge-wrapper {
+  position: relative;
+  width: 200px;
+  height: 100px;
+  overflow: hidden;
+}
+
+.gauge-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 270deg,
+    #10b981 0deg,
+    #ffb703 60deg,
+    #f43f5e 120deg,
+    transparent 180deg
+  );
+  opacity: 0.25;
+}
+
+.gauge-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 270deg,
+    #10b981 0deg,
+    #ffb703 60deg,
+    #f43f5e 120deg,
+    transparent 180deg
+  );
+  transform-origin: center;
+  clip-path: polygon(0 0, 100% 0, 100% 50%, 0 50%);
+  transition: transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+  filter: drop-shadow(0 0 10px rgba(0, 242, 254, 0.4));
+}
+
+.gauge-cover {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  width: 160px;
+  height: 160px;
+  background: rgba(7, 10, 30, 0.95);
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.gauge-score {
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.gauge-level {
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  margin-top: 6px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.gauge-labels {
+  display: flex;
+  justify-content: space-between;
+  width: 200px;
+  margin-top: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}

@@ -1,0 +1,111 @@
+import { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
+import { Bell, Zap, ShieldCheck, PauseCircle, PlayCircle, RefreshCw } from 'lucide-react';
+import { QuickTradeDrawer } from './QuickTradeDrawer';
+import { VaultraLogo } from './VaultraLogo';
+import { fetchPollingStatus, togglePolling } from '../utils/api';
+import './Header.css';
+
+export function Header() {
+  const [time, setTime] = useState(new Date());
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [pollingMode, setPollingMode] = useState<string>('AUTO');
+  const [isPollingActive, setIsPollingActive] = useState<boolean>(false);
+  const location = useLocation();
+
+  useEffect(() => {
+    const timer = setInterval(() => setTime(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    fetchPollingStatus().then(res => {
+      setPollingMode(res.mode);
+      setIsPollingActive(res.is_active);
+    }).catch(console.error);
+  }, []);
+
+  const handleTogglePolling = async () => {
+    let nextMode: 'AUTO' | 'FORCE_ON' | 'PAUSED' = 'AUTO';
+    if (pollingMode === 'AUTO') nextMode = 'FORCE_ON';
+    else if (pollingMode === 'FORCE_ON') nextMode = 'PAUSED';
+    else nextMode = 'AUTO';
+
+    try {
+      const res = await togglePolling(nextMode);
+      setPollingMode(res.mode);
+      setIsPollingActive(res.is_active);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const getPageTitle = () => {
+    switch (location.pathname) {
+      case '/': return 'Dashboard';
+      case '/accounts': return 'Account Vault';
+      case '/trading': return 'Multi-Execution Terminal';
+      case '/portfolio': return 'Consolidated Portfolio';
+      case '/ai': return 'AI Control System';
+      case '/backtest': return 'Strategy Backtest Engine';
+      case '/settings': return 'System Settings';
+      default: return 'Vaultra Terminal';
+    }
+  };
+
+  return (
+    <>
+      <header className="header">
+        <div className="header-left" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <VaultraLogo size={24} />
+          <h2 style={{ margin: 0 }}>{getPageTitle()}</h2>
+        </div>
+        <div className="header-right">
+          {/* Master Live Data Polling Control Button */}
+          <button 
+            className="btn-secondary mono"
+            onClick={handleTogglePolling}
+            style={{
+              padding: '6px 12px',
+              fontSize: '11px',
+              fontWeight: '700',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              borderColor: pollingMode === 'FORCE_ON' ? 'var(--accent-cyan)' : pollingMode === 'PAUSED' ? 'var(--loss-red)' : 'rgba(255,255,255,0.15)',
+              color: pollingMode === 'FORCE_ON' ? 'var(--accent-cyan)' : pollingMode === 'PAUSED' ? 'var(--loss-red)' : 'var(--accent-amber)'
+            }}
+            title="Click to cycle Master Live Polling mode (AUTO -> FORCE ON -> PAUSED)"
+          >
+            {pollingMode === 'AUTO' && <RefreshCw size={13} className="spin-slow" />}
+            {pollingMode === 'FORCE_ON' && <PlayCircle size={13} />}
+            {pollingMode === 'PAUSED' && <PauseCircle size={13} />}
+            <span>POLLING: {pollingMode} ({isPollingActive ? 'ACTIVE' : 'IDLE'})</span>
+          </button>
+
+          <div className="system-badge mono">
+            <ShieldCheck size={14} color="var(--accent-lime)" />
+            <span>ENCRYPTION ACTIVE</span>
+          </div>
+
+          <div className="clock mono">
+            {time.toLocaleTimeString('en-IN', { hour12: false })} IST
+          </div>
+
+          <button className="icon-btn" title="System Notifications">
+            <Bell size={18} />
+            <span className="badge-dot"></span>
+          </button>
+
+          <button className="btn-primary flex-btn" onClick={() => setIsDrawerOpen(true)}>
+            <Zap size={16} />
+            <span>Quick Trade</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Quick Trade Overlay Drawer */}
+      <QuickTradeDrawer isOpen={isDrawerOpen} onClose={() => setIsDrawerOpen(false)} />
+    </>
+  );
+}

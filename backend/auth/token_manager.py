@@ -1,0 +1,80 @@
+"""TokenManager for managing broker clients."""
+from __future__ import annotations
+import asyncio
+import logging
+from typing import List, Dict, Optional
+from brokers.base import BrokerClient
+from brokers.zerodha import ZerodhaClient
+from brokers.upstox import UpstoxClient
+from config import ACCOUNTS, AccountConfig, save_accounts
+
+logger = logging.getLogger(__name__)
+
+class TokenManager:
+    def __init__(self):
+        self.clients: Dict[str, BrokerClient] = {}
+        self.configs: Dict[str, AccountConfig] = {}
+        self._initialize_clients()
+
+    def _initialize_clients(self):
+        for config in ACCOUNTS:
+            self._register_client(config)
+
+    def _register_client(self, config: AccountConfig):
+        self.configs[config.account_id] = config
+        if config.broker == "zerodha":
+            self.clients[config.account_id] = ZerodhaClient(config)
+        elif config.broker == "upstox":
+            self.clients[config.account_id] = UpstoxClient(config)
+
+    async def connect_all(self):
+        tasks = [client.authenticate() for client in self.clients.values()]
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+    def get_client(self, account_id: str) -> Optional[BrokerClient]:
+        return self.clients.get(account_id)
+
+    def get_all_clients(self) -> List[BrokerClient]:
+        return list(self.clients.values())
+
+    def get_account_status(self) -> List[dict]:
+        return [
+            {
+                "account_id": client.account_id,
+                "user_id": client.config.user_id,
+                "broker": client.broker_name,
+                "label": client.config.label,
+                "is_authenticated": client.is_authenticated,
+                "allocation_weight": client.config.allocation_weight,
+                "has_password": bool(client.config.password),
+                "has_totp": bool(client.config.totp_secret),
+                "totp_masked": client.config.totp_secret[:4] + "****" if client.config.totp_secret else "Not Configured"
+            }
+            for client in self.clients.values()
+        ]
+
+    async def add_or_update_account(self, config: AccountConfig) -> bool:
+        """Adds or updates an account configuration, encrypts & saves, and connects."""
+        self._register_client(config)
+        save_accounts(list(self.configs.values()))
+        # Authenticate newly registered client
+        client = self.clients[config.account_id]
+        return await client.authenticate()
+
+    def delete_account(self, account_id: str) -> bool:
+        """Deletes an account from active memory and persistent storage."""
+        if account_id in self.clients:
+            del self.clients[account_id]
+            del self.configs[account_id]
+            save_accounts(list(self.configs.values()))
+            return True
+        return False
+
+    def update_allocation_weights(self, weights_map: Dict[str, float]):
+        """Updates allocation weights for multiple accounts at once."""
+        for acc_id, weight in weights_map.items():
+            if acc_id in self.configs:
+                self.configs[acc_id].allocation_weight = float(weight)
+                if acc_id in self.clients:
+                    self.clients[acc_id].config.allocation_weight = float(weight)
+        save_accounts(list(self.configs.values()))

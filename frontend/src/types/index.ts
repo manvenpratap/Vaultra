@@ -1,0 +1,125 @@
+export interface Account {
+  id: string;
+  account_id?: string;
+  broker: 'ZERODHA' | 'UPSTOX' | 'zerodha' | 'upstox';
+  label: string;
+  userId: string;
+  user_id?: string;
+  allocationWeight: number;
+  status: 'connected' | 'disconnected' | 'error';
+  hasPassword?: boolean;
+  hasTotp?: boolean;
+  totpMasked?: string;
+}
+
+export interface AccountSaveRequest {
+  account_id?: string;
+  user_id: string;
+  password: string;
+  totp_secret: string;
+  broker: 'zerodha' | 'upstox';
+  label: string;
+  allocation_weight: number;
+}
+
+export interface Holding {
+  symbol: string;
+  qty: number;
+  avgPrice: number;
+  currentPrice: number;
+  pnl: number;
+  pnlPct: number;
+  broker: string;
+  accountId: string;
+}
+
+export interface MFHolding {
+  fund_name: string;
+  fundName?: string;
+  folio: string;
+  quantity: number;
+  average_nav: number;
+  averageNav?: number;
+  last_nav: number;
+  lastNav?: number;
+  invested_amount: number;
+  investedAmount?: number;
+  current_value: number;
+  currentValue?: number;
+  pnl: number;
+  pnl_pct: number;
+  pnlPct?: number;
+  broker: string;
+  account_id: string;
+  accountId?: string;
+}
+
+export interface Position {
+  symbol: string;
+  qty: number;
+  avgPrice: number;
+  currentPrice: number;
+  pnl: number;
+  product: string;
+  broker: string;
+  accountId: string;
+}
+
+export interface MarginInfo {
+  availableCash: number;
+  usedMargin: number;
+  totalCollateral: number;
+  broker: string;
+  accountId: string;
+}
+
+export interface Quote {
+  symbol: string;
+  ltp: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+  changePct: number;
+}
+
+export interface PortfolioSummary {
+  totalValue: number;
+  totalPnl: number;
+  totalPnlPct: number;
+  totalInvested: number;
+  accounts: AccountSummary[];
+  topHoldings: Holding[];
+}
+
+export interface AccountSummary {
+  id: string;
+  label: string;
+  broker: string;
+  value: number;
+  pnl: number;
+  pnlPct: number;
+}
+
+export interface OrderRequest {
+  symbol: string;
+  quantity: number;
+  transactionType: 'BUY' | 'SELL';
+  orderType: 'MARKET' | 'LIMIT' | 'SL' | 'SL-M';
+  product: 'CNC' | 'MIS' | 'NRML';
+  price?: number;
+  triggerPrice?: number;
+  accounts: string[] | 'ALL';
+}
+
+export interface TradeSignal {
+  ticketId: string;
+  symbol: string;
+  action: string;
+  confidence: number;
+  targetPrice: number;
+  stopLoss: number;
+  rationale: string;
+  status: 'pending' | 'approved' | 'rejected' | 'executed';
+}

@@ -1,0 +1,117 @@
+.watchlist-manager-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.watchlist-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.watchlist-select {
+  background: rgba(13, 18, 51, 0.9);
+  border: 1px solid var(--glass-border-bright);
+  color: var(--accent-amber);
+  font-weight: 700;
+  font-size: 13px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  outline: none;
+  flex: 1;
+}
+
+.create-wl-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.add-symbol-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 4px 10px;
+  margin-bottom: 12px;
+}
+
+.add-symbol-form input {
+  background: transparent;
+  border: none;
+  font-size: 12px;
+  padding: 6px 0;
+  box-shadow: none;
+}
+
+.watchlist-symbols-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 480px;
+  overflow-y: auto;
+}
+
+.watchlist-item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.watchlist-item-row:hover {
+  background: rgba(255, 159, 28, 0.08);
+  border-color: var(--accent-amber);
+  transform: translateX(2px);
+}
+
+.wl-sym-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.wl-sym-name {
+  font-weight: 800;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.wl-sym-exchange {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.wl-sym-price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.ltp-val {
+  font-weight: 700;
+  font-size: 13px;
+  color: #ffffff;
+}
+
+.chg-val {
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.wl-sym-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

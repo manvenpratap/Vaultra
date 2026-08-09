@@ -1,0 +1,173 @@
+# MultiTrader: Zero-Cost Multi-Broker Family Trading Workstation
+
+A multi-broker, multi-login trader workstation for managing multiple Zerodha and Upstox accounts from a single app. Everything is 100% free of cost with zero monthly subscription fees.
+
+![AI Trading Command Center Architecture](AI_Trading_Command_Center_Architecture.png)
+
+---
+
+## Key Features
+
+- **Multi-Broker, Multi-Account Support**: Manage 4 Zerodha + 1 Upstox family account simultaneously from a unified command center. Supports unlimited accounts.
+- **Zero API Fee Execution**:
+  - **Zerodha**: Captures `enctoken` session via reverse-engineered web login and TOTP (using `jugaad-trader` pattern), saving ₹2,000/month in Kite Connect fees.
+  - **Upstox**: Uses official free Developer API v2/v3 + `upstox-totp` for automated daily login.
+- **Proportional Order Dispatch**: Orders are split across family accounts based on custom portfolio allocation weights (e.g. Father 35%, Mother 25%, Son 20%, Daughter 10%, Brother 10%) and dispatched concurrently via ThreadPoolExecutor.
+- **Unified Real-time Market Ticker**: Aggregates WebSocket market streams from Zerodha and Upstox into a single pooled WebSocket connection.
+- **Risk Management & Stop Loss**: AFL-style trailing stop-loss with peak P&L tracking, daily loss circuit breaker, and position sizing limits.
+- **AI Recommendation Ready (Phase 2)**: Modular architecture ready to connect Google Gemini (free tier) and Ollama local LLMs with a SEBI-compliant approval-first physical human-in-the-loop barrier.
+- **Premium Dark Glassmorphism UI**: Built with React, TypeScript, and vanilla CSS for a high-end visual design system.
+
+---
+
+## System Architecture
+
+```
+                                 ┌──────────────────────────────────────────────┐
+                                 │      MultiTrader React UI (Port 5173)        │
+                                 └──────────────────────┬───────────────────────┘
+                                                        │
+                                          REST APIs & WebSocket Stream
+                                                        │
+                                                        ▼
+                                 ┌──────────────────────────────────────────────┐
+                                 │        FastAPI Core Server (Port 8000)       │
+                                 └──────────────────────┬───────────────────────┘
+                                                        │
+         ┌──────────────────────────────────────────────┼──────────────────────────────────────────────┐
+         ▼                                              ▼                                              ▼
+┌──────────────────┐                           ┌──────────────────┐                           ┌──────────────────┐
+│ Token Vault &    │                           │ Multi-Broker     │                           │ Market Data &    │
+│ 2FA TOTP Engine  │                           │ Orchestrator     │                           │ WebSocket Proxy  │
+└────────┬─────────┘                           └────────┬─────────┘                           └────────┬─────────┘
+         │                                              │                                              │
+         ├──────────────────────────────────────────────┼──────────────────────────────────────────────┤
+         ▼                                              ▼                                              ▼
+┌────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                       Family Broker Accounts Layer                                     │
+├──────────────────────────────────────────────┬─────────────────────────────────────────────────────────┤
+│ Zerodha Accounts (4 Accounts)                │ Upstox Accounts (1 Account)                             │
+│ - Father (AB1234) — Weight 35%               │ - Brother (UP9988) — Weight 10%                         │
+│ - Mother (CD5678) — Weight 25%               │                                                         │
+│ - Son (EF9012) — Weight 20%                  │                                                         │
+│ - Daughter (GH3456) — Weight 10%             │                                                         │
+└──────────────────────────────────────────────┴─────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Project Structure
+
+```
+MultiTrader/
+├── backend/
+│   ├── main.py                      # FastAPI application entrypoint & lifespan
+│   ├── config.py                    # Environment configuration & default accounts fallback
+│   ├── requirements.txt             # Python dependencies
+│   ├── brokers/
+│   │   ├── base.py                  # Abstract BrokerClient & normalized dataclasses
+│   │   ├── zerodha.py               # Free Zerodha web client (enctoken)
+│   │   └── upstox.py                # Official free Upstox SDK client
+│   ├── auth/
+│   │   ├── credential_vault.py      # Fernet symmetric encryption at rest
+│   │   ├── token_manager.py         # Multi-account token cache & connections
+│   │   └── totp_generator.py        # RFC 6238 TOTP generator
+│   ├── orchestrator/
+│   │   ├── multi_broker.py          # Concurrent proportional order dispatcher
+│   │   ├── portfolio_manager.py     # Multi-account holdings & positions aggregator
+│   │   └── risk_manager.py          # Trailing stop-loss & risk checks
+│   ├── market_data/
+│   │   ├── websocket_proxy.py       # Unified market data streamer
+│   │   ├── historical.py            # Free NSE historical data (jugaad-data)
+│   │   └── feature_engine.py        # pandas-ta indicator computation
+│   └── api/                         # REST & WebSocket API endpoints
+│       ├── accounts.py
+│       ├── orders.py
+│       ├── portfolio.py
+│       ├── market.py
+│       ├── ai_signals.py
+│       └── websocket.py
+│
+├── frontend/
+│   ├── index.html
+│   ├── package.json
+│   ├── vite.config.ts
+│   └── src/
+│       ├── index.css                # Premium dark glassmorphism design system
+│       ├── App.tsx                  # React Router setup
+│       ├── components/              # 10 UI components (OrderForm, AccountCard, etc.)
+│       ├── pages/                   # 7 Pages (Dashboard, Accounts, Trading, etc.)
+│       ├── hooks/                   # Custom WebSocket & API hooks
+│       ├── types/                   # TypeScript interfaces
+│       └── utils/                   # Currency formatters & API client
+│
+├── .env.example                     # Environment template for 5 family accounts
+├── start.sh                         # One-command launch script
+└── README.md
+```
+
+---
+
+## Quick Start Guide
+
+### Prerequisites
+- Python 3.11+
+- Node.js 18+ and npm
+
+### 1. Easy One-Command Launch
+```bash
+./start.sh
+```
+This script automatically:
+1. Creates virtual environment `backend/venv` and installs Python dependencies.
+2. Installs frontend npm packages under `frontend/node_modules`.
+3. Launches the FastAPI backend on `http://localhost:8000`.
+4. Launches the React Vite frontend on `http://localhost:5173`.
+
+### 2. Access the Application
+- **Frontend Workstation**: [http://localhost:5173](http://localhost:5173)
+- **Backend API Docs**: [http://localhost:8000/docs](http://localhost:8000/docs)
+
+---
+
+## Configuring Real Accounts (`.env`)
+
+Copy `.env.example` to `.env` and fill in your family account credentials:
+
+```env
+# Zerodha Account 1 (Father)
+ZERODHA_1_USER_ID=AB1234
+ZERODHA_1_PASSWORD=your_password
+ZERODHA_1_TOTP_SECRET=YOUR_BASE32_TOTP_SECRET
+ZERODHA_1_LABEL=Father
+ZERODHA_1_ALLOCATION_WEIGHT=0.35
+
+# Zerodha Account 2 (Mother)
+ZERODHA_2_USER_ID=CD5678
+ZERODHA_2_PASSWORD=your_password
+ZERODHA_2_TOTP_SECRET=YOUR_BASE32_TOTP_SECRET
+ZERODHA_2_LABEL=Mother
+ZERODHA_2_ALLOCATION_WEIGHT=0.25
+
+# Upstox Account 1 (Brother)
+UPSTOX_1_CLIENT_ID=your_upstox_api_key
+UPSTOX_1_SECRET=your_upstox_api_secret
+UPSTOX_1_TOTP_SECRET=YOUR_BASE32_TOTP_SECRET
+UPSTOX_1_LABEL=Brother
+UPSTOX_1_ALLOCATION_WEIGHT=0.10
+
+# Development Mode (Set to False when trading live)
+DEV_MODE=True
+```
+
+---
+
+## Safety & Compliance
+
+- **SEBI Compliant Approval-First Architecture**: AI recommendations are generated as pending tickets and require explicit manual authorization via the UI. No automated trades hit the exchange without user click.
+- **Local Storage Encryption**: All credentials and TOTP secrets are encrypted locally using AES-128 (Fernet). No sensitive credentials are sent to external servers.
+
+---
+
+## License
+MIT License. Free for personal and family quantitative trading.

@@ -1,0 +1,77 @@
+.ticker-container {
+  overflow: hidden;
+  padding: 14px 20px;
+  border-radius: 16px;
+  margin-bottom: 24px;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  background: rgba(14, 20, 56, 0.7);
+  border: 1px solid rgba(0, 242, 254, 0.2);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+.ticker-scroll {
+  display: inline-flex;
+  gap: 48px;
+  animation: scroll 35s linear infinite;
+}
+
+.ticker-scroll:hover {
+  animation-play-state: paused;
+}
+
+.ticker-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  padding: 6px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  transition: all 0.2s ease;
+}
+
+.ticker-item:hover {
+  background: rgba(0, 242, 254, 0.08);
+  border-color: var(--accent-cyan);
+}
+
+.ticker-symbol {
+  font-weight: 700;
+  font-size: 13px;
+  color: #f8fafc;
+  letter-spacing: 0.5px;
+}
+
+.ticker-price {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ticker-change {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+
+.ticker-change.profit {
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399 !important;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.ticker-change.loss {
+  background: rgba(244, 63, 94, 0.15);
+  color: #fb7185 !important;
+  border: 1px solid rgba(244, 63, 94, 0.3);
+}
+
+@keyframes scroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-33.33%); }
+}
