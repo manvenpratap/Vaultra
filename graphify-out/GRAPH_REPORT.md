@@ -1,7 +1,7 @@
 # Graph Report - MultiTrader  (2026-08-10)
 
 ## Corpus Check
-- 67 files · ~404,837 words
+- 67 files · ~404,856 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
@@ -10,7 +10,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `63f6f86b`
+- Built from commit: `dd34044d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -114,15 +114,15 @@ Nodes (6): FreeKiteClient, Reverse-engineered web-login session manager for Zero
 
 ### Community 10 - "Upstox Broker Client Integration"
 Cohesion: 0.17
-Nodes (3): OrderResponse, Position, UpstoxClient
+Nodes (3): BrokerClient, OrderResponse, UpstoxClient
 
 ### Community 11 - "Native TOTP RFC-6238 Generator & Configuration"
-Cohesion: 0.23
-Nodes (5): WebSocketState, Quote, Listener, WebSocketManager, wsManager
+Cohesion: 0.2
+Nodes (8): AccountConfig, FreeUpstoxClient, generate_totp_native(), The "Antigravity" Multi-Broker Multi-Account Consolidated Trading Workstation Ba, Automated OAuth 2.0 Token Manager for Upstox portfolio execution.     Utilizes u, Triggers headless authorization to obtain fresh daily token., Automates Upstox's OAuth flow headless:         1. Fetches TOTP dynamically from, Native implementation of RFC 6238 TOTP (Time-Based One-Time Password) algorithm.
 
 ### Community 12 - "Zerodha Client, Order & Position Models"
-Cohesion: 0.2
-Nodes (3): BrokerClient, Order, ZerodhaClient
+Cohesion: 0.23
+Nodes (5): WebSocketState, Quote, Listener, WebSocketManager, wsManager
 
 ### Community 13 - "Portfolio Manager & Multi-Broker Orchestrator"
 Cohesion: 0.18
@@ -130,19 +130,19 @@ Nodes (4): MFHolding, MultiBrokerOrchestrator, MultiBrokerOrchestrator class., P
 
 ### Community 14 - "Parallel Multi-Account Dispatcher"
 Cohesion: 0.2
-Nodes (4): MultiBrokerOrchestrator, Orchestrates execution of trading commands concurrently across all configured fa, Establish connections for all child account sessions in parallel., Synchronous REST dispatcher running inside thread worker.
+Nodes (3): Holding, Order, ZerodhaClient
 
 ### Community 15 - "Market Hours & Polling Control State Machine"
-Cohesion: 0.22
-Nodes (6): AccountConfig, Connectable, PlatformConfig, The "Antigravity" Multi-Broker Multi-Account Consolidated Trading Workstation Ba, Centralized, secure configuration parameters.     Sourced from environment varia, Protocol conforming to magic-di's asynchronous lifecycle hooks.     Enables clea
+Cohesion: 0.2
+Nodes (4): MultiBrokerOrchestrator, Orchestrates execution of trading commands concurrently across all configured fa, Establish connections for all child account sessions in parallel., Synchronous REST dispatcher running inside thread worker.
 
-### Community 16 - "Upstox Headless OAuth 2.0 Auth Manager"
-Cohesion: 0.25
-Nodes (6): FreeUpstoxClient, generate_totp_native(), Automated OAuth 2.0 Token Manager for Upstox portfolio execution.     Utilizes u, Triggers headless authorization to obtain fresh daily token., Automates Upstox's OAuth flow headless:         1. Fetches TOTP dynamically from, Native implementation of RFC 6238 TOTP (Time-Based One-Time Password) algorithm.
+### Community 17 - "Workstation Main Controller & Order Execution Engine"
+Cohesion: 0.29
+Nodes (4): Executes a parent order concurrently across multiple child accounts in parallel., The main controller of the workstation app.     Implements a strict Approval-Fir, Explicit manual approval trigger.         Simulates the user physically clicking, TradingWorkstationApp
 
 ### Community 18 - "AI Analytical Pipeline & Signal Generation"
 Cohesion: 0.29
-Nodes (4): Executes a parent order concurrently across multiple child accounts in parallel., The main controller of the workstation app.     Implements a strict Approval-Fir, Explicit manual approval trigger.         Simulates the user physically clicking, TradingWorkstationApp
+Nodes (4): Connectable, PlatformConfig, Centralized, secure configuration parameters.     Sourced from environment varia, Protocol conforming to magic-di's asynchronous lifecycle hooks.     Enables clea
 
 ### Community 19 - "UI Layout & Styling Tokens"
 Cohesion: 0.33
@@ -152,7 +152,7 @@ Nodes (3): MultiAgentAnalyticalNetwork, Simulates the structural debate of the T
 Cohesion: 0.47
 Nodes (3): clean_symbol(), HistoricalDataService, HistoricalDataService fetching real NSE historical market data.
 
-### Community 22 - "System Diagnostics & Error Handling"
+### Community 23 - "Model Context Protocol (MCP) Read-Only Assistant"
 Cohesion: 0.4
 Nodes (3): ModelContextProtocolClient, Exposes read-only portfolio analysis capabilities directly to AI assistants., Provides read-only consolidation of holdings across all family accounts.
 
@@ -164,11 +164,11 @@ Nodes (3): ModelContextProtocolClient, Exposes read-only portfolio analysis capa
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `TokenManager` connect `Community 4` to `Community 0`, `Community 10`, `Community 12`, `Community 6`?**
+- **Why does `TokenManager` connect `Community 4` to `Community 0`, `Community 10`, `Community 6`, `Community 14`?**
   _High betweenness centrality (0.095) - this node is a cross-community bridge._
 - **Why does `AccountConfig` connect `Community 0` to `Community 4`?**
   _High betweenness centrality (0.070) - this node is a cross-community bridge._
-- **Why does `lifespan()` connect `Community 4` to `Community 17`, `Community 5`?**
+- **Why does `lifespan()` connect `Community 4` to `Community 16`, `Community 5`?**
   _High betweenness centrality (0.039) - this node is a cross-community bridge._
 - **Are the 10 inferred relationships involving `UpstoxClient` (e.g. with `BrokerClient` and `OrderResponse`) actually correct?**
   _`UpstoxClient` has 10 INFERRED edges - model-reasoned connections that need verification._
