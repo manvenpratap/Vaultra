@@ -1,11 +1,17 @@
 import { useNavigate } from 'react-router-dom';
 import { ShieldCheck, Key, Lock, Users } from 'lucide-react';
+import { ThemeSwitcher } from '../components/ThemeSwitcher';
 
 export function Settings() {
   const navigate = useNavigate();
 
   return (
-    <div className="page-container">
+    <div className="page-container" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+      {/* Theme Switcher Experience Card */}
+      <div className="glass-card" style={{ borderLeft: '4px solid var(--accent-cyan)' }}>
+        <ThemeSwitcher />
+      </div>
+
       <div className="grid grid-cols-2">
         {/* Credential Vault & Security Status */}
         <div className="glass-card" style={{ gridColumn: '1 / -1', borderLeft: '4px solid var(--profit-green)' }}>
@@ -42,7 +48,7 @@ export function Settings() {
               <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <ShieldCheck size={12} /> Encrypted Storage File
               </div>
-              <div className="mono" style={{ fontSize: '13px', color: 'var(--accent-purple)' }}>~/.multitrader_accounts.json</div>
+              <div className="mono" style={{ fontSize: '13px', color: 'var(--accent-violet)' }}>~/.multitrader_accounts.json</div>
             </div>
           </div>
         </div>
@@ -52,18 +58,15 @@ export function Settings() {
           <h3 style={{ marginBottom: '24px' }}>General Settings</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span>Theme Mode</span>
-              <select style={{ width: 'auto', padding: '6px 12px' }}>
-                <option>Dark Glassmorphism (Default)</option>
-                <option>High Contrast Dark</option>
-              </select>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span>Market Feed Rate</span>
               <select style={{ width: 'auto', padding: '6px 12px' }}>
                 <option>Real-time (Shared WebSocket)</option>
                 <option>1 Second Polling</option>
               </select>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span>Execution Auto-Approve</span>
+              <input type="checkbox" defaultChecked />
             </div>
           </div>
         </div>
@@ -74,7 +77,7 @@ export function Settings() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span>Max Daily Drawdown (%)</span>
-              <input type="number" defaultValue={5} style={{ width: '80px', textAlign: 'right', padding: '6px 10px' }} />
+              <input type="number" defaultValue={2.5} style={{ width: '80px', textAlign: 'right', padding: '6px 10px' }} />
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span>Auto Square-off Time</span>

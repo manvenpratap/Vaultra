@@ -1,0 +1,46 @@
+import { useTheme, THEME_DETAILS, ThemeMode } from '../context/ThemeContext';
+import { Palette, Check } from 'lucide-react';
+import './ThemeSwitcher.css';
+
+export function ThemeSwitcher() {
+  const { theme, setTheme } = useTheme();
+
+  return (
+    <div className="theme-switcher-container">
+      <div className="theme-switcher-header">
+        <Palette size={20} color="var(--accent-cyan)" />
+        <div>
+          <h3>Visual Experience Engine</h3>
+          <p className="mono text-muted">Select an immersive interface layout and spatial vibe theme</p>
+        </div>
+      </div>
+
+      <div className="theme-grid">
+        {(Object.keys(THEME_DETAILS) as ThemeMode[]).map((themeKey) => {
+          const detail = THEME_DETAILS[themeKey];
+          const isActive = theme === themeKey;
+          return (
+            <div
+              key={themeKey}
+              className={`theme-card ${isActive ? 'active' : ''}`}
+              onClick={() => setTheme(themeKey)}
+            >
+              <div className="theme-card-header">
+                <span className="theme-icon">{detail.icon}</span>
+                <span className="theme-name">{detail.name}</span>
+                {isActive && <Check size={16} color="var(--profit-green)" className="active-check" />}
+              </div>
+
+              <p className="theme-desc">{detail.description}</p>
+
+              <div className="theme-preview-bar">
+                <span className="preview-dot" style={{ backgroundColor: detail.primaryAccent }}></span>
+                <span className="preview-label mono">{themeKey.toUpperCase()} MODE</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,102 @@
+.theme-switcher-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.theme-switcher-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.theme-switcher-header h3 {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.theme-switcher-header p {
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.theme-card {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--card-radius);
+  padding: 16px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+}
+
+.theme-card:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: var(--glass-border-bright);
+  transform: translateY(-2px);
+}
+
+.theme-card.active {
+  border-color: var(--accent-cyan);
+  background: rgba(1, 244, 255, 0.05);
+  box-shadow: 0 0 20px rgba(1, 244, 255, 0.15);
+}
+
+.theme-card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.theme-icon {
+  font-size: 18px;
+}
+
+.theme-name {
+  font-weight: 700;
+  font-size: 14px;
+  flex: 1;
+}
+
+.active-check {
+  margin-left: auto;
+}
+
+.theme-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+  margin-bottom: 12px;
+}
+
+.theme-preview-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--glass-border);
+}
+
+.preview-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.preview-label {
+  font-size: 10px;
+  color: var(--text-muted);
+  letter-spacing: 0.5px;
+}

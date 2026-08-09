@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Bell, Zap, ShieldCheck, PauseCircle, PlayCircle, RefreshCw } from 'lucide-react';
+import { Bell, Zap, ShieldCheck, PauseCircle, PlayCircle, RefreshCw, Palette } from 'lucide-react';
 import { QuickTradeDrawer } from './QuickTradeDrawer';
 import { VaultraLogo } from './VaultraLogo';
+import { useTheme, ThemeMode } from '../context/ThemeContext';
 import { fetchPollingStatus, togglePolling } from '../utils/api';
 import './Header.css';
 
@@ -12,6 +13,7 @@ export function Header() {
   const [pollingMode, setPollingMode] = useState<string>('AUTO');
   const [isPollingActive, setIsPollingActive] = useState<boolean>(false);
   const location = useLocation();
+  const { theme, setTheme } = useTheme();
 
   useEffect(() => {
     const timer = setInterval(() => setTime(new Date()), 1000);
@@ -61,6 +63,30 @@ export function Header() {
           <h2 style={{ margin: 0 }}>{getPageTitle()}</h2>
         </div>
         <div className="header-right">
+          {/* Quick Theme Experience Switcher */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <Palette size={14} color="var(--accent-cyan)" />
+            <select
+              value={theme}
+              onChange={(e) => setTheme(e.target.value as ThemeMode)}
+              className="btn-secondary mono"
+              style={{
+                padding: '5px 10px',
+                fontSize: '11px',
+                fontWeight: '700',
+                outline: 'none',
+                cursor: 'pointer',
+                borderColor: 'var(--glass-border-bright)'
+              }}
+              title="Select Visual Experience Theme"
+            >
+              <option value="cyberpunk">⚡ CYBERPUNK HUD</option>
+              <option value="bloomberg">📊 BLOOMBERG PRO</option>
+              <option value="zen">✨ NEUMORPHIC ZEN</option>
+              <option value="holographic">🛸 MATRIX HOLO</option>
+            </select>
+          </div>
+
           {/* Master Live Data Polling Control Button */}
           <button 
             className="btn-secondary mono"
