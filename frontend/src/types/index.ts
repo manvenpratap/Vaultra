@@ -58,6 +58,45 @@ export interface MFHolding {
   accountId?: string;
 }
 
+export interface SIPItem {
+  sip_id: string;
+  sipId?: string;
+  fund_name: string;
+  fundName?: string;
+  installment_amount: number;
+  installmentAmount?: number;
+  frequency: string;
+  next_trigger_date: string;
+  nextTriggerDate?: string;
+  status: 'ACTIVE' | 'PAUSED' | 'CANCELLED' | string;
+  completed_installments: number;
+  completedInstallments?: number;
+  broker: string;
+  account_id: string;
+  accountId?: string;
+}
+
+export interface OpenOrder {
+  order_id: string;
+  orderId?: string;
+  symbol: string;
+  transaction_type: 'BUY' | 'SELL' | string;
+  transactionType?: 'BUY' | 'SELL' | string;
+  quantity: number;
+  qty?: number;
+  price: number;
+  trigger_price?: number;
+  triggerPrice?: number;
+  order_type: 'LIMIT' | 'MARKET' | 'SL' | 'SL-M' | string;
+  orderType?: string;
+  product: 'CNC' | 'MIS' | 'NRML' | string;
+  status: string;
+  timestamp?: string;
+  broker: string;
+  account_id: string;
+  accountId?: string;
+}
+
 export interface Position {
   symbol: string;
   qty: number;
@@ -119,6 +158,13 @@ export interface PortfolioSummary {
   total_mf_pnl?: number;
   totalMfPnlPct?: number;
   total_mf_pct?: number;
+
+  activeSipsCount?: number;
+  active_sips_count?: number;
+  monthlySipCommitment?: number;
+  monthly_sip_commitment?: number;
+  openOrdersCount?: number;
+  open_orders_count?: number;
 
   totalUsedMargin?: number;
   total_used_margin?: number;

@@ -2,7 +2,7 @@
 from __future__ import annotations
 import asyncio
 from typing import List, Dict, Any, Optional
-from brokers.base import BrokerClient, Holding, Position, MFHolding
+from brokers.base import BrokerClient, Holding, Position, MFHolding, SIPItem
 from .multi_broker import MultiBrokerOrchestrator
 
 SECTOR_MAPPING = {
@@ -110,6 +110,36 @@ class PortfolioManager:
                 })
         return mf_list
 
+    async def get_consolidated_sips(self, account_id: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Fetch active Systematic Investment Plans across connected accounts."""
+        clients = [c for c in self.orchestrator.clients if c.is_authenticated]
+        if account_id and account_id != 'ALL':
+            clients = [c for c in clients if c.account_id == account_id]
+
+        tasks = [client.get_sips() for client in clients]
+        results = await asyncio.gather(*tasks)
+        
+        sip_list = []
+        for account_sips in results:
+            for s in account_sips:
+                sip_list.append({
+                    "sip_id": s.sip_id,
+                    "fund_name": s.fund_name,
+                    "fundName": s.fund_name,
+                    "installment_amount": s.installment_amount,
+                    "installmentAmount": s.installment_amount,
+                    "frequency": s.frequency,
+                    "next_trigger_date": s.next_trigger_date,
+                    "nextTriggerDate": s.next_trigger_date,
+                    "status": s.status,
+                    "completed_installments": s.completed_installments,
+                    "completedInstallments": s.completed_installments,
+                    "broker": s.broker,
+                    "account_id": s.account_id,
+                    "accountId": s.account_id
+                })
+        return sip_list
+
     async def get_consolidated_positions(self, account_id: Optional[str] = None) -> List[Dict[str, Any]]:
         clients = [c for c in self.orchestrator.clients if c.is_authenticated]
         if account_id and account_id != 'ALL':
@@ -144,6 +174,42 @@ class PortfolioManager:
                 agg["total_pnl"] += pos.pnl
         return list(aggregated.values())
 
+    async def get_consolidated_open_orders(self, account_id: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Fetch pending/open limit & stop-loss orders across connected accounts."""
+        clients = [c for c in self.orchestrator.clients if c.is_authenticated]
+        if account_id and account_id != 'ALL':
+            clients = [c for c in clients if c.account_id == account_id]
+
+        tasks = [client.get_order_book() for client in clients]
+        results = await asyncio.gather(*tasks)
+        
+        open_orders = []
+        for account_orders in results:
+            for o in account_orders:
+                st = str(o.status).upper()
+                if st in ("OPEN", "TRIGGER PENDING", "PENDING", "SUBMITTED"):
+                    open_orders.append({
+                        "order_id": o.order_id,
+                        "orderId": o.order_id,
+                        "symbol": o.symbol,
+                        "transaction_type": o.tx_type,
+                        "transactionType": o.tx_type,
+                        "quantity": o.qty,
+                        "qty": o.qty,
+                        "price": o.price,
+                        "trigger_price": getattr(o, "trigger_price", 0.0),
+                        "triggerPrice": getattr(o, "trigger_price", 0.0),
+                        "order_type": getattr(o, "order_type", "LIMIT"),
+                        "orderType": getattr(o, "order_type", "LIMIT"),
+                        "product": getattr(o, "product", "CNC"),
+                        "status": o.status,
+                        "timestamp": o.timestamp.isoformat() if hasattr(o, "timestamp") and o.timestamp else "",
+                        "broker": o.broker,
+                        "account_id": o.account_id,
+                        "accountId": o.account_id
+                    })
+        return open_orders
+
     async def get_portfolio_summary(self, account_id: Optional[str] = None) -> Dict[str, Any]:
         clients = [c for c in self.orchestrator.clients if c.is_authenticated]
         if account_id and account_id != 'ALL':
@@ -164,6 +230,13 @@ class PortfolioManager:
         mf_pnl = sum((m.get("pnl") or 0.0) for m in mf_holdings)
         mf_value = sum((m.get("current_value") or m.get("currentValue") or 0.0) for m in mf_holdings)
         mf_invested = sum((m.get("invested_amount") or m.get("investedAmount") or 0.0) for m in mf_holdings)
+
+        sips = await self.get_consolidated_sips(account_id)
+        active_sips_count = len([s for s in sips if s.get("status") == "ACTIVE"])
+        monthly_sip_commitment = sum(s.get("installment_amount", 0.0) for s in sips if s.get("status") == "ACTIVE")
+
+        open_orders = await self.get_consolidated_open_orders(account_id)
+        open_orders_count = len(open_orders)
 
         total_invested = stock_invested + mf_invested
         total_value = total_cash + stock_holdings_value + mf_value
@@ -199,6 +272,13 @@ class PortfolioManager:
             "totalMfPnl": round(mf_pnl, 2),
             "total_mf_pnl_pct": round((mf_pnl / mf_invested * 100), 2) if mf_invested > 0 else 0.0,
             "totalMfPnlPct": round((mf_pnl / mf_invested * 100), 2) if mf_invested > 0 else 0.0,
+
+            "active_sips_count": active_sips_count,
+            "activeSipsCount": active_sips_count,
+            "monthly_sip_commitment": round(monthly_sip_commitment, 2),
+            "monthlySipCommitment": round(monthly_sip_commitment, 2),
+            "open_orders_count": open_orders_count,
+            "openOrdersCount": open_orders_count,
 
             "total_used_margin": round(total_used, 2),
             "totalUsedMargin": round(total_used, 2)
@@ -240,6 +320,7 @@ class PortfolioManager:
             c_holdings = await client.get_holdings()
             c_mf = await client.get_mf_holdings()
             c_margins = await client.get_margins()
+            c_sips = await client.get_sips()
 
             c_stock_val = sum(h.qty * h.current_price for h in c_holdings)
             c_stock_inv = sum(h.qty * h.avg_price for h in c_holdings)
@@ -269,6 +350,8 @@ class PortfolioManager:
                 "mf_value": round(c_mf_val, 2),
                 "mf_invested": round(c_mf_inv, 2),
                 "mf_pnl": round(c_mf_pnl, 2),
+                "sips_count": len(c_sips),
+                "sip_commitment": sum(s.installment_amount for s in c_sips if s.status == "ACTIVE"),
                 "cash_balance": round(c_cash, 2),
                 "total_account_value": round(c_total_val, 2),
                 "total_account_invested": round(c_total_inv, 2),

@@ -26,6 +26,9 @@ class Order:
     broker: str
     account_id: str
     timestamp: datetime.datetime
+    order_type: str = "LIMIT"
+    product: str = "CNC"
+    trigger_price: float = 0.0
     
     @classmethod
     def from_dict(cls, data: dict) -> Order:
@@ -62,6 +65,22 @@ class MFHolding:
 
     @classmethod
     def from_dict(cls, data: dict) -> MFHolding:
+        return cls(**data)
+
+@dataclass
+class SIPItem:
+    sip_id: str
+    fund_name: str
+    installment_amount: float
+    frequency: str
+    next_trigger_date: str
+    status: str
+    completed_installments: int
+    broker: str
+    account_id: str
+
+    @classmethod
+    def from_dict(cls, data: dict) -> SIPItem:
         return cls(**data)
 
 @dataclass
@@ -134,6 +153,9 @@ class BrokerClient(ABC):
     @abstractmethod
     async def get_order_book(self) -> List[Order]:
         pass
+
+    async def get_sips(self) -> List[SIPItem]:
+        return []
 
     @abstractmethod
     async def get_quotes(self, symbols: List[str]) -> Dict[str, Quote]:

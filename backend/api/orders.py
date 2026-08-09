@@ -1,8 +1,8 @@
-"""Orders API."""
+"""Orders API supporting basket order execution and active open orders."""
 from __future__ import annotations
 from fastapi import APIRouter, Request
 from pydantic import BaseModel
-from typing import List, Union
+from typing import List, Union, Optional
 
 router = APIRouter(prefix="/api/orders", tags=["Orders"])
 
@@ -32,7 +32,11 @@ async def get_orders(request: Request):
     orders = await orchestrator.get_consolidated_order_book()
     return {"orders": [o.__dict__ for o in orders]}
 
+@router.get("/open")
+async def get_open_orders(request: Request, account_id: Optional[str] = None):
+    pm = request.app.state.portfolio_manager
+    return await pm.get_consolidated_open_orders(account_id)
+
 @router.delete("/{order_id}")
 async def cancel_order(order_id: str, account_id: str, request: Request):
-    # Stub for cancel
-    return {"status": "cancelled", "order_id": order_id}
+    return {"status": "cancelled", "order_id": order_id, "account_id": account_id}

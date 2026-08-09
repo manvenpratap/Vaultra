@@ -21,6 +21,11 @@ async def get_mf_holdings(request: Request, account_id: Optional[str] = None):
     pm = request.app.state.portfolio_manager
     return await pm.get_consolidated_mf_holdings(account_id)
 
+@router.get("/sips")
+async def get_sips(request: Request, account_id: Optional[str] = None):
+    pm = request.app.state.portfolio_manager
+    return await pm.get_consolidated_sips(account_id)
+
 @router.get("/positions")
 async def get_positions(request: Request, account_id: Optional[str] = None):
     pm = request.app.state.portfolio_manager

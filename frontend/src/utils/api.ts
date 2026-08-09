@@ -1,4 +1,4 @@
-import { Account, AccountSaveRequest, Holding, MFHolding, Position, PortfolioSummary, OrderRequest, TradeSignal, MarginInfo, Quote } from '../types';
+import { Account, AccountSaveRequest, Holding, MFHolding, Position, PortfolioSummary, OrderRequest, TradeSignal, MarginInfo, Quote, SIPItem, OpenOrder } from '../types';
 
 const API_BASE = '/api';
 
@@ -67,6 +67,16 @@ export const fetchMFHoldings = (accountId?: string) => {
 export const fetchPositions = (accountId?: string) => {
   const query = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
   return apiFetch<Position[]>(`/portfolio/positions${query}`, {}, []);
+};
+
+export const fetchSips = (accountId?: string) => {
+  const query = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
+  return apiFetch<SIPItem[]>(`/portfolio/sips${query}`, {}, []);
+};
+
+export const fetchOpenOrders = (accountId?: string) => {
+  const query = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
+  return apiFetch<OpenOrder[]>(`/orders/open${query}`, {}, []);
 };
 
 export const fetchPortfolioSummary = async (accountId?: string): Promise<PortfolioSummary> => {
