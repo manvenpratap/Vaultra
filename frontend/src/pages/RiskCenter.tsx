@@ -190,45 +190,119 @@ export function RiskCenter() {
     }
   };
 
+  const [scenarioMode, setScenarioMode] = useState<'all' | 'base' | 'bull' | 'bear'>('all');
+
+  const rawFuturePoints = rawTrajectoryData?.sip_future || [];
+  const baseFutureData = rawFuturePoints.map((pt: any) => pt.base_case || pt.projected_corpus || 0);
+  const bullFutureData = rawFuturePoints.map((pt: any) => pt.bull_case || (pt.projected_corpus * 1.03) || 0);
+  const bearFutureData = rawFuturePoints.map((pt: any) => pt.bear_case || (pt.projected_corpus * 0.96) || 0);
+
+  const histLastVal = trajectory.historical[trajectory.historical.length - 1] || 0;
+
+  const datasets = [];
+
+  // 1. Historical dataset
+  datasets.push({
+    label: 'Historical Asset Growth',
+    data: trajectory.historical,
+    borderColor: '#3b82f6',
+    backgroundColor: 'rgba(59, 130, 246, 0.12)',
+    fill: true,
+    tension: 0.4,
+    pointRadius: 3,
+    pointHoverRadius: 6,
+  });
+
+  // 2. Base Case (+12% CAGR)
+  if (scenarioMode === 'all' || scenarioMode === 'base') {
+    datasets.push({
+      label: 'Base Case (+12% CAGR)',
+      data: [histLastVal, ...baseFutureData],
+      borderColor: '#8b5cf6',
+      borderDash: [6, 4],
+      backgroundColor: 'transparent',
+      fill: false,
+      tension: 0.4,
+      pointRadius: 2,
+      pointHoverRadius: 5,
+    });
+  }
+
+  // 3. Bull Case (+15% CAGR)
+  if (scenarioMode === 'all' || scenarioMode === 'bull') {
+    datasets.push({
+      label: 'Bull Case (+15% CAGR)',
+      data: [histLastVal, ...bullFutureData],
+      borderColor: '#00f5d4',
+      borderDash: [4, 4],
+      backgroundColor: 'transparent',
+      fill: false,
+      tension: 0.4,
+      pointRadius: 2,
+      pointHoverRadius: 5,
+    });
+  }
+
+  // 4. Bear Case (+8% CAGR)
+  if (scenarioMode === 'all' || scenarioMode === 'bear') {
+    datasets.push({
+      label: 'Defensive Case (+8% CAGR)',
+      data: [histLastVal, ...bearFutureData],
+      borderColor: '#ff9f1c',
+      borderDash: [3, 3],
+      backgroundColor: 'transparent',
+      fill: false,
+      tension: 0.4,
+      pointRadius: 2,
+      pointHoverRadius: 5,
+    });
+  }
+
   const chartData = {
-    labels: trajectory.labels,
-    datasets: [
-      {
-        label: 'Historical Growth',
-        data: trajectory.historical,
-        borderColor: '#3b82f6',
-        backgroundColor: 'rgba(59, 130, 246, 0.1)',
-        fill: true,
-        tension: 0.4
-      },
-      {
-        label: 'Projected Growth (12M Forward)',
-        data: trajectory.projected.map((val: number, i: number) => i === 0 ? trajectory.historical[trajectory.historical.length - 1] : val),
-        borderColor: '#8b5cf6',
-        borderDash: [5, 5],
-        backgroundColor: 'transparent',
-        fill: false,
-        tension: 0.4
-      }
-    ]
+    labels: [...trajectory.labels, ...rawFuturePoints.map((pt: any) => `Month ${pt.month}`)],
+    datasets
   };
 
   const chartOptions = {
     responsive: true,
+    maintainAspectRatio: false,
     plugins: {
       legend: {
         position: 'top' as const,
-        labels: { color: '#9ca3af' }
+        labels: { 
+          color: '#cbd5e1',
+          font: { family: 'Space Grotesk', size: 11, weight: 'bold' as const },
+          usePointStyle: true,
+          padding: 14
+        }
+      },
+      tooltip: {
+        backgroundColor: 'rgba(15, 23, 42, 0.92)',
+        titleColor: '#f1f5f9',
+        bodyColor: '#00f5d4',
+        borderColor: 'rgba(255,255,255,0.15)',
+        borderWidth: 1,
+        padding: 12,
+        callbacks: {
+          label: (context: any) => {
+            const val = context.raw || 0;
+            return `${context.dataset.label}: ₹${Number(val).toLocaleString('en-IN')}`;
+          }
+        }
       }
     },
     scales: {
       y: {
-        grid: { color: 'rgba(255,255,255,0.05)' },
-        ticks: { color: '#9ca3af' }
+        grid: { color: 'rgba(255,255,255,0.06)' },
+        ticks: { 
+          color: '#94a3b8',
+          font: { family: 'JetBrains Mono', size: 10 },
+          callback: (val: any) => `₹${(Number(val) / 100000).toFixed(1)}L`
+        }
       },
       x: {
-        grid: { color: 'rgba(255,255,255,0.05)' },
-        ticks: { color: '#9ca3af' }
+        grid: { color: 'rgba(255,255,255,0.04)' },
+        ticks: { color: '#94a3b8', font: { size: 10 } }
       }
     }
   };
@@ -341,13 +415,91 @@ export function RiskCenter() {
 
       {/* Trajectory & Alerts Row */}
       <div className="charts-row">
-        <div 
-          className="chart-card clickable-risk-card"
-          onClick={() => setActiveDrawer({ type: 'trajectory_detail', title: 'Historical & Projected Trajectory Table', data: rawTrajectoryData })}
-        >
-          <span className="click-hint-badge">↗ FULL TABLE</span>
-          <h3>Growth Trajectory & Projection</h3>
-          <Line data={chartData} options={chartOptions} height={100} />
+        <div className="chart-card clickable-risk-card" style={{ display: 'flex', flexDirection: 'column' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
+            <div>
+              <h3 style={{ margin: 0, fontSize: 16 }}>Growth Trajectory & Projection</h3>
+              <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Historical performance blended with multi-scenario compound forecasting</div>
+            </div>
+
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+              <div style={{ display: 'flex', background: 'rgba(255,255,255,0.05)', borderRadius: 6, padding: 3, gap: 2 }}>
+                {[
+                  { id: 'all', label: 'All Cases' },
+                  { id: 'base', label: 'Base (+12%)' },
+                  { id: 'bull', label: 'Bull (+15%)' },
+                  { id: 'bear', label: 'Bear (+8%)' }
+                ].map(sc => (
+                  <button
+                    key={sc.id}
+                    onClick={(e) => { e.stopPropagation(); setScenarioMode(sc.id as any); }}
+                    style={{
+                      padding: '4px 8px',
+                      fontSize: 10,
+                      fontWeight: 700,
+                      borderRadius: 4,
+                      border: 'none',
+                      cursor: 'pointer',
+                      background: scenarioMode === sc.id ? 'var(--accent-amber)' : 'transparent',
+                      color: scenarioMode === sc.id ? '#000' : 'var(--text-secondary)',
+                      transition: 'all 0.15s ease'
+                    }}
+                  >
+                    {sc.label}
+                  </button>
+                ))}
+              </div>
+
+              <button 
+                className="btn-secondary" 
+                onClick={() => setActiveDrawer({ type: 'trajectory_detail', title: 'Historical & Projected Trajectory Table', data: rawTrajectoryData })}
+                style={{ fontSize: 11, padding: '4px 10px' }}
+              >
+                ↗ Table
+              </button>
+            </div>
+          </div>
+
+          {/* Top KPI Overlay Bar */}
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
+            gap: 12,
+            marginBottom: 16,
+            background: 'rgba(255,255,255,0.03)',
+            borderRadius: 8,
+            padding: 10,
+            border: '1px solid rgba(255,255,255,0.05)'
+          }}>
+            <div>
+              <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Current Assets</div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'JetBrains Mono, monospace' }}>
+                ₹{Number(rawTrajectoryData?.summary?.total_current || 0).toLocaleString('en-IN')}
+              </div>
+            </div>
+            <div>
+              <div style={{ fontSize: 10, color: '#8b5cf6', textTransform: 'uppercase' }}>12M Base (+12%)</div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: '#8b5cf6', fontFamily: 'JetBrains Mono, monospace' }}>
+                ₹{Number(rawTrajectoryData?.summary?.projected_corpus_12m || 0).toLocaleString('en-IN')}
+              </div>
+            </div>
+            <div>
+              <div style={{ fontSize: 10, color: '#00f5d4', textTransform: 'uppercase' }}>36M (3Y Milestone)</div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: '#00f5d4', fontFamily: 'JetBrains Mono, monospace' }}>
+                ₹{Number(rawTrajectoryData?.summary?.projected_corpus_36m || 0).toLocaleString('en-IN')}
+              </div>
+            </div>
+            <div>
+              <div style={{ fontSize: 10, color: 'var(--accent-amber)', textTransform: 'uppercase' }}>60M (5Y Target)</div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent-amber)', fontFamily: 'JetBrains Mono, monospace' }}>
+                ₹{Number(rawTrajectoryData?.summary?.projected_corpus_60m || 0).toLocaleString('en-IN')}
+              </div>
+            </div>
+          </div>
+
+          <div style={{ height: 260, position: 'relative' }}>
+            <Line data={chartData} options={chartOptions} />
+          </div>
         </div>
 
         <div 

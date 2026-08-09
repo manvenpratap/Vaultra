@@ -501,33 +501,64 @@ class RiskManager:
                 "invested":    round(total_invested, 2),
             })
 
-        # SIP projection (12 months forward)
+        # SIP projection (12 months forward with multi-scenario returns)
         sip_projections = self.project_sip_trajectory(sips, mf_holdings, months=12)
-        total_sip_corpus = mf_current
+        total_monthly_sip = sum(
+            float(s.get("installment_amount") or s.get("installmentAmount") or 0)
+            for s in sips
+            if s.get("status", "ACTIVE").upper() in ("ACTIVE", "RUNNING")
+        )
+
         sip_future_points = []
+        base_rate = 0.12 / 12.0  # 12% p.a.
+        bull_rate = 0.15 / 12.0  # 15% p.a.
+        bear_rate = 0.08 / 12.0  # 8% p.a.
+
+        cur_corpus = total_current if total_current > 0 else 100000.0
+
+        base_corpus = cur_corpus
+        bull_corpus = cur_corpus
+        bear_corpus = cur_corpus
+
         for mo in range(1, 13):
-            corpus = total_sip_corpus
-            for sp in sip_projections:
-                if mo <= len(sp["monthly_trajectory"]):
-                    corpus += sp["monthly_trajectory"][mo - 1] - total_sip_corpus / max(len(sip_projections), 1)
+            base_corpus = base_corpus * (1 + base_rate) + total_monthly_sip
+            bull_corpus = bull_corpus * (1 + bull_rate) + total_monthly_sip
+            bear_corpus = bear_corpus * (1 + bear_rate) + total_monthly_sip
             pt_date = today + timedelta(days=int(mo * 30.5))
+
             sip_future_points.append({
                 "month": mo,
                 "date":  pt_date.isoformat(),
-                "projected_corpus": round(corpus, 2),
+                "projected_corpus": round(base_corpus, 2),
+                "base_case": round(base_corpus, 2),
+                "bull_case": round(bull_corpus, 2),
+                "bear_case": round(bear_corpus, 2),
             })
+
+        # Multi-year milestone compounding (36M & 60M)
+        corpus_36m_base = cur_corpus
+        corpus_60m_base = cur_corpus
+        for mo in range(1, 37):
+            corpus_36m_base = corpus_36m_base * (1 + base_rate) + total_monthly_sip
+        for mo in range(1, 61):
+            corpus_60m_base = corpus_60m_base * (1 + base_rate) + total_monthly_sip
 
         return {
             "summary": {
-                "equity_invested":   round(eq_invested, 2),
-                "equity_current":    round(eq_current, 2),
-                "equity_return_pct": round((eq_current - eq_invested) / max(eq_invested, 1) * 100, 2),
-                "mf_invested":       round(mf_invested, 2),
-                "mf_current":        round(mf_current, 2),
-                "mf_return_pct":     round((mf_current - mf_invested) / max(mf_invested, 1) * 100, 2),
-                "total_invested":    round(total_invested, 2),
-                "total_current":     round(total_current, 2),
-                "total_return_pct":  round((total_current - total_invested) / max(total_invested, 1) * 100, 2),
+                "equity_invested":        round(eq_invested, 2),
+                "equity_current":         round(eq_current, 2),
+                "equity_return_pct":      round((eq_current - eq_invested) / max(eq_invested, 1) * 100, 2),
+                "mf_invested":            round(mf_invested, 2),
+                "mf_current":             round(mf_current, 2),
+                "mf_return_pct":          round((mf_current - mf_invested) / max(mf_invested, 1) * 100, 2),
+                "total_invested":         round(total_invested, 2),
+                "total_current":          round(total_current, 2),
+                "total_return_pct":       round((total_current - total_invested) / max(total_invested, 1) * 100, 2),
+                "monthly_sip_amount":     round(total_monthly_sip, 2),
+                "projected_corpus_12m":   round(base_corpus, 2),
+                "projected_corpus_36m":   round(corpus_36m_base, 2),
+                "projected_corpus_60m":   round(corpus_60m_base, 2),
+                "projected_gain_12m":     round(base_corpus - (total_invested + total_monthly_sip * 12), 2),
             },
             "history":          history_points,
             "sip_projections":  sip_projections,
