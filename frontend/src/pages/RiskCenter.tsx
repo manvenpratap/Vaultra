@@ -158,14 +158,24 @@ export function RiskCenter() {
         }
 
         if (trajRes && trajRes.history) {
-          const labels = trajRes.history.map((h: any) => h.date ? h.date.substring(5, 7) : `M${h.month}`);
+          const formatMonthYear = (dateStr: string) => {
+            if (!dateStr) return '';
+            try {
+              const d = new Date(dateStr);
+              return d.toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
+            } catch {
+              return dateStr;
+            }
+          };
+
+          const histLabels = trajRes.history.map((h: any) => formatMonthYear(h.date));
+          const futureLabels = trajRes.sip_future ? trajRes.sip_future.map((f: any) => formatMonthYear(f.date)) : [];
           const historicalVals = trajRes.history.map((h: any) => h.total);
-          const projectedVals = trajRes.sip_future ? trajRes.sip_future.map((f: any) => f.projected_corpus) : [];
 
           setTrajectory({
-            labels: labels.concat(trajRes.sip_future ? trajRes.sip_future.map((_: any, i: number) => `+${i+1}M`) : []),
+            labels: [...histLabels, ...futureLabels],
             historical: historicalVals,
-            projected: new Array(historicalVals.length - 1).fill(null).concat([historicalVals[historicalVals.length - 1]]).concat(projectedVals)
+            rawFuture: trajRes.sip_future || []
           });
         }
       } catch (err) {
@@ -191,78 +201,78 @@ export function RiskCenter() {
     }
   };
 
-
-
-  const rawFuturePoints = rawTrajectoryData?.sip_future || [];
+  const rawFuturePoints = trajectory.rawFuture || [];
   const baseFutureData = rawFuturePoints.map((pt: any) => pt.base_case || pt.projected_corpus || 0);
   const bullFutureData = rawFuturePoints.map((pt: any) => pt.bull_case || (pt.projected_corpus * 1.03) || 0);
   const bearFutureData = rawFuturePoints.map((pt: any) => pt.bear_case || (pt.projected_corpus * 0.96) || 0);
 
   const histLastVal = trajectory.historical[trajectory.historical.length - 1] || 0;
+  const nullPadding = new Array(trajectory.historical.length - 1).fill(null);
 
   const datasets = [];
 
-  // 1. Historical dataset
+  // 1. Historical dataset (plotted from index 0 to N-1)
   datasets.push({
     label: 'Historical Asset Growth',
     data: trajectory.historical,
     borderColor: '#3b82f6',
     backgroundColor: 'rgba(59, 130, 246, 0.12)',
     fill: true,
-    tension: 0.4,
+    tension: 0.3,
     pointRadius: 3,
     pointHoverRadius: 6,
   });
 
-  // 2. Base Case (+12% CAGR)
+  // 2. Base Case (+12% CAGR) (plotted starting from index N-1 at histLastVal)
   if (scenarioMode === 'all' || scenarioMode === 'base') {
     datasets.push({
       label: 'Base Case (+12% CAGR)',
-      data: [histLastVal, ...baseFutureData],
+      data: [...nullPadding, histLastVal, ...baseFutureData],
       borderColor: '#8b5cf6',
       borderDash: [6, 4],
       backgroundColor: 'transparent',
       fill: false,
-      tension: 0.4,
+      tension: 0.3,
       pointRadius: 2,
       pointHoverRadius: 5,
     });
   }
 
-  // 3. Bull Case (+15% CAGR)
+  // 3. Bull Case (+15% CAGR) (plotted starting from index N-1 at histLastVal)
   if (scenarioMode === 'all' || scenarioMode === 'bull') {
     datasets.push({
       label: 'Bull Case (+15% CAGR)',
-      data: [histLastVal, ...bullFutureData],
+      data: [...nullPadding, histLastVal, ...bullFutureData],
       borderColor: '#00f5d4',
       borderDash: [4, 4],
       backgroundColor: 'transparent',
       fill: false,
-      tension: 0.4,
+      tension: 0.3,
       pointRadius: 2,
       pointHoverRadius: 5,
     });
   }
 
-  // 4. Bear Case (+8% CAGR)
+  // 4. Bear Case (+8% CAGR) (plotted starting from index N-1 at histLastVal)
   if (scenarioMode === 'all' || scenarioMode === 'bear') {
     datasets.push({
       label: 'Defensive Case (+8% CAGR)',
-      data: [histLastVal, ...bearFutureData],
+      data: [...nullPadding, histLastVal, ...bearFutureData],
       borderColor: '#ff9f1c',
       borderDash: [3, 3],
       backgroundColor: 'transparent',
       fill: false,
-      tension: 0.4,
+      tension: 0.3,
       pointRadius: 2,
       pointHoverRadius: 5,
     });
   }
 
   const chartData = {
-    labels: [...trajectory.labels, ...rawFuturePoints.map((pt: any) => `Month ${pt.month}`)],
+    labels: trajectory.labels,
     datasets
   };
+
 
   const chartOptions = {
     responsive: true,
@@ -303,7 +313,13 @@ export function RiskCenter() {
       },
       x: {
         grid: { color: 'rgba(255,255,255,0.04)' },
-        ticks: { color: '#94a3b8', font: { size: 10 } }
+        ticks: { 
+          color: '#94a3b8', 
+          font: { family: 'Space Grotesk', size: 10 },
+          maxRotation: 0,
+          autoSkip: true,
+          maxTicksLimit: 10
+        }
       }
     }
   };
