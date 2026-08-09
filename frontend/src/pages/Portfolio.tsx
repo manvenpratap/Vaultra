@@ -3,15 +3,16 @@ import { PortfolioTable } from '../components/PortfolioTable';
 import { AssetAllocationDonutChart } from '../components/AssetAllocationDonutChart';
 import { SectorDistributionChart } from '../components/SectorDistributionChart';
 import { AccountComparisonChart } from '../components/AccountComparisonChart';
+import { SmallcaseManager } from '../components/SmallcaseManager';
 import { fetchHoldings, fetchMFHoldings, fetchPositions, fetchPortfolioSummary, fetchPortfolioAnalyzer, fetchAccounts } from '../utils/api';
 import { Holding, MFHolding, Position, PortfolioSummary, Account } from '../types';
 import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
-import { Layers, Activity, PieChart, BarChart3, UserCheck } from 'lucide-react';
+import { Layers, Activity, PieChart, BarChart3, UserCheck, Layers3 } from 'lucide-react';
 
 export function Portfolio() {
   const [selectedAccountId, setSelectedAccountId] = useState<string>('ALL');
   const [accounts, setAccounts] = useState<Account[]>([]);
-  const [activeTab, setActiveTab] = useState<'holdings' | 'mf' | 'positions' | 'analyzer'>('holdings');
+  const [activeTab, setActiveTab] = useState<'holdings' | 'mf' | 'positions' | 'analyzer' | 'smallcase'>('holdings');
   const [holdings, setHoldings] = useState<Holding[]>([]);
   const [mfHoldings, setMfHoldings] = useState<MFHolding[]>([]);
   const [positions, setPositions] = useState<Position[]>([]);
@@ -111,7 +112,7 @@ export function Portfolio() {
       </div>
 
       {/* Navigation Tabs */}
-      <div style={{ display: 'flex', gap: '16px', marginBottom: '-8px' }}>
+      <div style={{ display: 'flex', gap: '12px', marginBottom: '-8px', flexWrap: 'wrap' }}>
         <button 
           className={activeTab === 'holdings' ? 'btn-primary' : 'btn-secondary'}
           onClick={() => setActiveTab('holdings')}
@@ -132,6 +133,13 @@ export function Portfolio() {
           style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
         >
           <Activity size={16} /> Open Positions ({positions.length})
+        </button>
+        <button 
+          className={activeTab === 'smallcase' ? 'btn-primary' : 'btn-secondary'}
+          onClick={() => setActiveTab('smallcase')}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+        >
+          <Layers3 size={16} color="var(--accent-amber)" /> Smallcase Baskets
         </button>
         <button 
           className={activeTab === 'analyzer' ? 'btn-primary' : 'btn-secondary'}
@@ -225,7 +233,12 @@ export function Portfolio() {
         <PortfolioTable data={positions} type="positions" />
       )}
 
-      {/* Tab 4: Family & Individual Portfolio Analyzer with Visual Graphs */}
+      {/* Tab 4: Smallcase Thematic Baskets & Gateway */}
+      {activeTab === 'smallcase' && (
+        <SmallcaseManager />
+      )}
+
+      {/* Tab 5: Family & Individual Portfolio Analyzer with Visual Graphs */}
       {activeTab === 'analyzer' && analyzerData && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
           {/* Top Visual Row: Donut Chart & Sector Breakdown */}

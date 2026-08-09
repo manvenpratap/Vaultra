@@ -11,6 +11,7 @@ from auth.token_manager import TokenManager
 from orchestrator.multi_broker import MultiBrokerOrchestrator
 from orchestrator.portfolio_manager import PortfolioManager
 from orchestrator.risk_manager import RiskManager
+from orchestrator.smallcase_manager import SmallcaseManager
 from market_data.websocket_proxy import MarketDataBroadcaster
 from api import api_router
 from api.websocket import router as ws_router
@@ -20,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    logger.info("Starting OmniTrader API...")
+    logger.info("Starting Vaultra API...")
     
     # Initialize Core Services
     token_manager = TokenManager()
@@ -29,6 +30,7 @@ async def lifespan(app: FastAPI):
     orchestrator = MultiBrokerOrchestrator(token_manager)
     portfolio_manager = PortfolioManager(orchestrator)
     risk_manager = RiskManager()
+    smallcase_manager = SmallcaseManager(orchestrator)
     market_broadcaster = MarketDataBroadcaster()
     
     # Store in app state
@@ -36,6 +38,7 @@ async def lifespan(app: FastAPI):
     app.state.orchestrator = orchestrator
     app.state.portfolio_manager = portfolio_manager
     app.state.risk_manager = risk_manager
+    app.state.smallcase_manager = smallcase_manager
     app.state.market_broadcaster = market_broadcaster
     
     # Start background tasks
@@ -43,7 +46,7 @@ async def lifespan(app: FastAPI):
     
     yield
     
-    logger.info("Shutting down OmniTrader API...")
+    logger.info("Shutting down Vaultra API...")
     market_broadcaster.is_running = False
     await bg_task
 

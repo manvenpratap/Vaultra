@@ -1,0 +1,41 @@
+"""Smallcase REST API Endpoints."""
+from __future__ import annotations
+from fastapi import APIRouter, Request, HTTPException, Query
+from pydantic import BaseModel
+from typing import List, Optional
+
+router = APIRouter(prefix="/smallcase", tags=["smallcase"])
+
+class SmallcaseExecuteRequest(BaseModel):
+    smallcase_id: str
+    account_ids: List[str]
+    multiplier: int = 1
+
+@router.get("/baskets")
+async def get_smallcase_baskets(request: Request):
+    """Returns Smallcase thematic basket catalog."""
+    smallcase_manager = request.app.state.smallcase_manager
+    return smallcase_manager.get_baskets()
+
+@router.get("/investments")
+async def get_smallcase_investments(
+    request: Request,
+    account_id: Optional[str] = Query(None, description="Optional account ID filter")
+):
+    """Returns active Smallcase holdings & investments across accounts."""
+    smallcase_manager = request.app.state.smallcase_manager
+    return smallcase_manager.get_investments(account_id)
+
+@router.post("/execute")
+async def execute_smallcase_basket(payload: SmallcaseExecuteRequest, request: Request):
+    """Executes a Smallcase thematic basket across specified family accounts."""
+    smallcase_manager = request.app.state.smallcase_manager
+    try:
+        res = await smallcase_manager.execute_smallcase(
+            smallcase_id=payload.smallcase_id,
+            account_ids=payload.account_ids,
+            multiplier=payload.multiplier
+        )
+        return res
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))

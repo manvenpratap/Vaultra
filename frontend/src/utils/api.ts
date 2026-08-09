@@ -104,6 +104,19 @@ export const fetchPortfolioSummary = async (accountId?: string): Promise<Portfol
 
 export const fetchPortfolioAnalyzer = () => apiFetch<any>('/portfolio/analyzer', {}, null);
 
+export const fetchSmallcaseBaskets = () => apiFetch<any[]>('/smallcase/baskets', {}, []);
+
+export const fetchSmallcaseInvestments = (accountId?: string) => {
+  const query = accountId ? `?account_id=${accountId}` : '';
+  return apiFetch<any[]>(`/smallcase/investments${query}`, {}, []);
+};
+
+export const executeSmallcaseBasket = (payload: { smallcase_id: string; account_ids: string[]; multiplier?: number }) => 
+  apiFetch<{ status: string; message: string; total_investment: number }>('/smallcase/execute', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  });
+
 export const fetchMargins = () => apiFetch<{margins: MarginInfo[]}>('/portfolio/margins', {}, { margins: [] });
 
 export const placeOrder = (order: OrderRequest) => apiFetch<{status: string, message: string}>('/orders/place', {

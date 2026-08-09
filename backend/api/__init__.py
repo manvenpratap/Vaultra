@@ -7,12 +7,14 @@ from .portfolio import router as portfolio_router
 from .market import router as market_router
 from .ai_signals import router as ai_router
 from .watchlists import router as watchlists_router
+from .smallcase import router as smallcase_router
 from .websocket import router as ws_router
 
-api_router = APIRouter()
+api_router = APIRouter(prefix="/api")
 api_router.include_router(accounts_router)
 api_router.include_router(orders_router)
 api_router.include_router(portfolio_router)
 api_router.include_router(market_router)
 api_router.include_router(ai_router)
 api_router.include_router(watchlists_router)
+api_router.include_router(smallcase_router)
