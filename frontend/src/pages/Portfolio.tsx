@@ -387,7 +387,7 @@ export function Portfolio() {
                             className="btn-secondary" 
                             style={{ padding: '2px 4px' }}
                             title={sip.status === 'ACTIVE' ? "Pause SIP" : "Resume SIP"}
-                            onClick={() => handlePauseSip(sip.sip_id, sip.account_id || sip.accountId || '', sip.status)}
+                            onClick={() => handlePauseSip(sip.sip_id || sip.sipId || '', sip.account_id || sip.accountId || '', sip.status)}
                           >
                             {sip.status === 'ACTIVE' ? <Pause size={12} color="var(--accent-amber)" /> : <Play size={12} color="var(--accent-cyan)" />}
                           </button>
@@ -395,7 +395,7 @@ export function Portfolio() {
                             className="btn-secondary" 
                             style={{ padding: '2px 4px' }}
                             title="Cancel SIP"
-                            onClick={() => handleCancelSip(sip.sip_id, sip.account_id || sip.accountId || '')}
+                            onClick={() => handleCancelSip(sip.sip_id || sip.sipId || '', sip.account_id || sip.accountId || '')}
                           >
                             <X size={12} color="var(--accent-rose)" />
                           </button>
