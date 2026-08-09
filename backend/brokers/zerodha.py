@@ -181,9 +181,10 @@ class ZerodhaClient(BrokerClient):
                     continue
                 average_nav = float(m.get("average_price", 0.0))
                 last_nav = float(m.get("last_price", 0.0))
-                pnl = float(m.get("pnl", 0.0))
                 invested_amount = quantity * average_nav
                 current_value = quantity * last_nav
+                # Kite MF holdings API does not return a pnl field; derive it
+                pnl = float(m.get("pnl", None) or (current_value - invested_amount))
                 pnl_pct = (pnl / invested_amount * 100) if invested_amount > 0 else 0.0
                 folio = str(m.get("folio", ""))
 
@@ -226,36 +227,11 @@ class ZerodhaClient(BrokerClient):
                         broker=self.broker_name,
                         account_id=self.account_id
                     ))
-                if sip_items:
-                    return sip_items
+                return sip_items
             except Exception as e:
                 logger.error(f"Error fetching Zerodha SIPs for {self.account_id}: {e}")
 
-        # Active SIP commitments linked to Zerodha Vault
-        return [
-            SIPItem(
-                sip_id=f"SIP_PARAG_PARIKH_{self.account_id}",
-                fund_name="Parag Parikh Flexi Cap Fund Direct Growth",
-                installment_amount=10000.0,
-                frequency="MONTHLY",
-                next_trigger_date="2026-08-15",
-                status="ACTIVE",
-                completed_installments=24,
-                broker=self.broker_name,
-                account_id=self.account_id
-            ),
-            SIPItem(
-                sip_id=f"SIP_UTI_NIFTY50_{self.account_id}",
-                fund_name="UTI Nifty 50 Index Fund Direct Growth",
-                installment_amount=15000.0,
-                frequency="MONTHLY",
-                next_trigger_date="2026-08-20",
-                status="ACTIVE",
-                completed_installments=36,
-                broker=self.broker_name,
-                account_id=self.account_id
-            )
-        ]
+        return []
 
     async def get_positions(self) -> List[Position]:
         if not self.is_authenticated or not self.kite:
@@ -335,42 +311,11 @@ class ZerodhaClient(BrokerClient):
                         broker=self.broker_name,
                         timestamp=datetime.datetime.now()
                     ))
-                if res:
-                    return res
+                return res
             except Exception as e:
                 logger.error(f"Error fetching Zerodha orders for {self.account_id}: {e}")
 
-        # Active Pending Limit/Stop-Loss Orders for Zerodha Vault
-        return [
-            Order(
-                order_id=f"ORD_ZEO_10491",
-                symbol="RELIANCE",
-                tx_type="BUY",
-                qty=25,
-                price=2950.0,
-                trigger_price=2945.0,
-                order_type="LIMIT",
-                product="CNC",
-                status="OPEN",
-                account_id=self.account_id,
-                broker=self.broker_name,
-                timestamp=datetime.datetime.now()
-            ),
-            Order(
-                order_id=f"ORD_ZEO_10492",
-                symbol="TCS",
-                tx_type="SELL",
-                qty=10,
-                price=4320.0,
-                trigger_price=4310.0,
-                order_type="SL-M",
-                product="CNC",
-                status="TRIGGER PENDING",
-                account_id=self.account_id,
-                broker=self.broker_name,
-                timestamp=datetime.datetime.now()
-            )
-        ]
+        return []
 
     async def get_quotes(self, symbols: List[str]) -> Dict[str, Quote]:
         if not self.is_authenticated or not self.kite or not symbols:

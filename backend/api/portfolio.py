@@ -68,8 +68,8 @@ async def get_risk_status(request: Request):
     rm = request.app.state.risk_manager
     pm = request.app.state.portfolio_manager
     summary = await pm.get_portfolio_summary()
-    tot_val = summary.get("total_value") or 6296851.61
-    tot_pnl = summary.get("total_pnl") or 1312378.36
+    tot_val = summary.get("total_value") or 0.0
+    tot_pnl = summary.get("total_pnl") or 0.0
     return rm.get_risk_status(tot_val, tot_pnl)
 
 @router.post("/verify-risk")
@@ -77,5 +77,5 @@ async def verify_risk(request: Request, payload: OrderVerifyRequest):
     rm = request.app.state.risk_manager
     pm = request.app.state.portfolio_manager
     summary = await pm.get_portfolio_summary()
-    tot_val = summary.get("total_value") or 6296851.61
+    tot_val = summary.get("total_value") or 0.0
     return rm.verify_order(payload.symbol, payload.quantity, payload.price, tot_val)
