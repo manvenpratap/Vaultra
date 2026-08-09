@@ -10,6 +10,7 @@ import {
   Settings, 
   PanelLeftClose, 
   PanelLeftOpen,
+  ShieldAlert,
   FileText
 } from 'lucide-react';
 import { VaultraLogo } from './VaultraLogo';
@@ -20,10 +21,11 @@ const navItems = [
   { path: '/accounts', icon: Users, label: 'Accounts & Vault', tag: '02' },
   { path: '/trading', icon: LineChart, label: 'Multi-Terminal', tag: '03' },
   { path: '/portfolio', icon: Briefcase, label: 'Consolidated Assets', tag: '04' },
-  { path: '/ai', icon: Bot, label: 'AI Signal Control', tag: '05' },
-  { path: '/backtest', icon: Activity, label: 'Strategy Backtest', tag: '06' },
-  { path: '/reports', icon: FileText, label: 'Reports & Tax', tag: '07' },
-  { path: '/settings', icon: Settings, label: 'System Settings', tag: '08' }
+  { path: '/risk', icon: ShieldAlert, label: 'Risk & Trajectory', tag: '05' },
+  { path: '/ai', icon: Bot, label: 'AI Signal Control', tag: '06' },
+  { path: '/backtest', icon: Activity, label: 'Strategy Backtest', tag: '07' },
+  { path: '/reports', icon: FileText, label: 'Reports & Tax', tag: '08' },
+  { path: '/settings', icon: Settings, label: 'System Settings', tag: '09' }
 ];
 
 export function Sidebar() {

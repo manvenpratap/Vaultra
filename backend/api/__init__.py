@@ -11,6 +11,7 @@ from .smallcase import router as smallcase_router
 from .websocket import router as ws_router
 from .gtt import router as gtt_router
 from .reports import router as reports_router
+from .mf import router as mf_router
 
 api_router = APIRouter()
 api_router.include_router(accounts_router)
@@ -22,3 +23,4 @@ api_router.include_router(watchlists_router)
 api_router.include_router(smallcase_router)
 api_router.include_router(gtt_router)
 api_router.include_router(reports_router)
+api_router.include_router(mf_router)

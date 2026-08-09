@@ -7,9 +7,62 @@ import { SmallcaseManager } from '../components/SmallcaseManager';
 import { fetchHoldings, fetchMFHoldings, fetchPositions, fetchPortfolioSummary, fetchPortfolioAnalyzer, fetchAccounts, fetchSips, fetchOpenOrders } from '../utils/api';
 import { Holding, MFHolding, Position, PortfolioSummary, Account, SIPItem, OpenOrder } from '../types';
 import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
-import { Layers, Activity, PieChart, BarChart3, UserCheck, Layers3, Calendar, Clock } from 'lucide-react';
+import { Layers, Activity, PieChart, BarChart3, UserCheck, Layers3, Calendar, Clock, Plus, RefreshCw, X, Play, Pause } from 'lucide-react';
+import { placeMFOrder, placeMFSIP, cancelMFSIP, modifyMFSIP } from '../utils/api';
 
 export function Portfolio() {
+  const [mfModalState, setMfModalState] = useState<{ isOpen: boolean; mode: 'buy' | 'redeem' | 'sip'; symbol?: string; accountId?: string } | null>(null);
+  const [mfForm, setMfForm] = useState({ symbol: '', amount: 1000, qty: 0, type: 'amount', freq: 'monthly', date: 1, accountId: '' });
+  const [mfLoading, setMfLoading] = useState(false);
+
+  const handleMfSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMfLoading(true);
+    try {
+      if (mfModalState?.mode === 'sip') {
+        await placeMFSIP({
+          account_id: mfForm.accountId,
+          tradingsymbol: mfForm.symbol.toUpperCase(),
+          amount: mfForm.amount,
+          frequency: mfForm.freq,
+          instalment_day: mfForm.date
+        });
+        alert('SIP Placed Successfully');
+      } else {
+        await placeMFOrder({
+          account_id: mfForm.accountId,
+          tradingsymbol: mfForm.symbol.toUpperCase(),
+          transaction_type: mfModalState?.mode === 'buy' ? 'BUY' : 'SELL',
+          ...(mfForm.type === 'amount' ? { amount: mfForm.amount } : { quantity: mfForm.qty })
+        });
+        alert(`Mutual Fund ${mfModalState?.mode === 'buy' ? 'Buy' : 'Redeem'} Order Placed Successfully`);
+      }
+      setMfModalState(null);
+    } catch (err: any) {
+      alert(err.message || 'Action failed');
+    } finally {
+      setMfLoading(false);
+    }
+  };
+
+  const handleCancelSip = async (sipId: string, accId: string) => {
+    if (!confirm('Are you sure you want to cancel this SIP?')) return;
+    try {
+      await cancelMFSIP(sipId, accId);
+      alert('SIP Cancelled');
+    } catch(err:any) {
+      alert(err.message);
+    }
+  };
+
+  const handlePauseSip = async (sipId: string, accId: string, currentStatus: string) => {
+    try {
+      await modifyMFSIP({ account_id: accId, sip_id: sipId, status: currentStatus === 'ACTIVE' ? 'paused' : 'active' });
+      alert(`SIP ${currentStatus === 'ACTIVE' ? 'Paused' : 'Resumed'}`);
+    } catch(err:any) {
+      alert(err.message);
+    }
+  };
   const [selectedAccountId, setSelectedAccountId] = useState<string>('ALL');
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [activeTab, setActiveTab] = useState<'holdings' | 'mf' | 'sips' | 'positions' | 'open_orders' | 'smallcase' | 'analyzer'>('holdings');
@@ -181,7 +234,15 @@ export function Portfolio() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
             <div>
               <span className="section-tag">[ MUTUAL_FUNDS_PORTFOLIO ]</span>
-              <h3 className="section-title">Consolidated Mutual Fund Folios</h3>
+              <h3 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                Consolidated Mutual Fund Folios
+                <button className="btn-primary" style={{ padding: '4px 10px', fontSize: '12px' }} onClick={() => { setMfModalState({ isOpen: true, mode: 'buy' }); setMfForm(prev => ({...prev, accountId: selectedAccountId !== 'ALL' ? selectedAccountId : accounts[0]?.id || ''})); }}>
+                  <Plus size={14} /> Invest
+                </button>
+                <button className="btn-secondary" style={{ padding: '4px 10px', fontSize: '12px' }} onClick={() => { setMfModalState({ isOpen: true, mode: 'sip' }); setMfForm(prev => ({...prev, accountId: selectedAccountId !== 'ALL' ? selectedAccountId : accounts[0]?.id || ''})); }}>
+                  <RefreshCw size={14} /> New SIP
+                </button>
+              </h3>
             </div>
             <div className="mono" style={{ fontSize: '13px', display: 'flex', gap: '16px' }}>
               <span>Invested: <strong style={{ color: 'var(--text-primary)' }}>{formatCurrency(totalMfInvested)}</strong></span>
@@ -235,9 +296,21 @@ export function Portfolio() {
                         {formatCurrency(pnl)} ({formatPercent(pnlPct)})
                       </td>
                       <td>
-                        <span className="badge badge-success" style={{ fontSize: '10px' }}>
-                          {(mf.broker || 'ZERODHA').toUpperCase()}
-                        </span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <span className="badge badge-success" style={{ fontSize: '10px' }}>
+                            {(mf.broker || 'ZERODHA').toUpperCase()}
+                          </span>
+                          <button 
+                            className="btn-secondary" 
+                            style={{ padding: '2px 6px', fontSize: '10px', color: 'var(--accent-rose)', borderColor: 'var(--accent-rose)' }}
+                            onClick={() => {
+                              setMfForm(prev => ({ ...prev, symbol: mf.fund_name || mf.fundName || '', accountId: mf.account_id || selectedAccountId }));
+                              setMfModalState({ isOpen: true, mode: 'redeem', symbol: mf.fund_name || mf.fundName, accountId: mf.account_id || selectedAccountId });
+                            }}
+                          >
+                            Redeem
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -306,9 +379,27 @@ export function Portfolio() {
                         </span>
                       </td>
                       <td>
-                        <span className="badge badge-success" style={{ fontSize: '10px' }}>
-                          {(sip.broker || 'ZERODHA').toUpperCase()} ({sip.account_id || sip.accountId})
-                        </span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <span className="badge badge-success" style={{ fontSize: '10px' }}>
+                            {(sip.broker || 'ZERODHA').toUpperCase()}
+                          </span>
+                          <button 
+                            className="btn-secondary" 
+                            style={{ padding: '2px 4px' }}
+                            title={sip.status === 'ACTIVE' ? "Pause SIP" : "Resume SIP"}
+                            onClick={() => handlePauseSip(sip.sip_id, sip.account_id || sip.accountId || '', sip.status)}
+                          >
+                            {sip.status === 'ACTIVE' ? <Pause size={12} color="var(--accent-amber)" /> : <Play size={12} color="var(--accent-cyan)" />}
+                          </button>
+                          <button 
+                            className="btn-secondary" 
+                            style={{ padding: '2px 4px' }}
+                            title="Cancel SIP"
+                            onClick={() => handleCancelSip(sip.sip_id, sip.account_id || sip.accountId || '')}
+                          >
+                            <X size={12} color="var(--accent-rose)" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -505,6 +596,107 @@ export function Portfolio() {
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+      )}
+      {/* MF Modal */}
+      {mfModalState?.isOpen && (
+        <div className="modal-overlay">
+          <div className="modal-content glass-card" style={{ maxWidth: '400px', padding: '24px' }}>
+            <h3 style={{ marginTop: 0, marginBottom: '16px', display: 'flex', justifyContent: 'space-between' }}>
+              {mfModalState.mode === 'buy' ? 'Invest in Mutual Fund' : mfModalState.mode === 'redeem' ? 'Redeem Mutual Fund' : 'Start SIP'}
+              <button onClick={() => setMfModalState(null)} className="btn-secondary" style={{ padding: '4px' }}><X size={16} /></button>
+            </h3>
+            <form onSubmit={handleMfSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div>
+                <label className="mono" style={{ fontSize: '10px' }}>ACCOUNT</label>
+                <select 
+                  className="mono"
+                  style={{ width: '100%', padding: '8px' }}
+                  value={mfForm.accountId}
+                  onChange={e => setMfForm({...mfForm, accountId: e.target.value})}
+                  required
+                >
+                  <option value="">Select Account</option>
+                  {accounts.filter(a => a.status === 'connected').map(a => (
+                    <option key={a.id} value={a.id}>{a.label} ({a.broker})</option>
+                  ))}
+                </select>
+              </div>
+              
+              <div>
+                <label className="mono" style={{ fontSize: '10px' }}>SCHEME SYMBOL</label>
+                <input 
+                  type="text" 
+                  className="mono" 
+                  style={{ width: '100%', padding: '8px', textTransform: 'uppercase' }}
+                  value={mfForm.symbol}
+                  onChange={e => setMfForm({...mfForm, symbol: e.target.value})}
+                  placeholder="e.g. INF200K01VW8"
+                  required
+                />
+              </div>
+
+              {mfModalState.mode === 'redeem' ? (
+                <div style={{ display: 'flex', gap: '12px' }}>
+                  <label className="checkbox-label">
+                    <input type="radio" checked={mfForm.type === 'amount'} onChange={() => setMfForm({...mfForm, type: 'amount'})} /> Amount
+                  </label>
+                  <label className="checkbox-label">
+                    <input type="radio" checked={mfForm.type === 'qty'} onChange={() => setMfForm({...mfForm, type: 'qty'})} /> Units
+                  </label>
+                </div>
+              ) : null}
+
+              {(!mfModalState.mode.includes('redeem') || mfForm.type === 'amount') && (
+                <div>
+                  <label className="mono" style={{ fontSize: '10px' }}>AMOUNT (₹)</label>
+                  <input 
+                    type="number" 
+                    className="mono" 
+                    style={{ width: '100%', padding: '8px' }}
+                    value={mfForm.amount}
+                    onChange={e => setMfForm({...mfForm, amount: Number(e.target.value)})}
+                    required
+                  />
+                </div>
+              )}
+
+              {mfModalState.mode === 'redeem' && mfForm.type === 'qty' && (
+                <div>
+                  <label className="mono" style={{ fontSize: '10px' }}>UNITS</label>
+                  <input 
+                    type="number" 
+                    className="mono" 
+                    style={{ width: '100%', padding: '8px' }}
+                    value={mfForm.qty}
+                    onChange={e => setMfForm({...mfForm, qty: Number(e.target.value)})}
+                    required
+                  />
+                </div>
+              )}
+
+              {mfModalState.mode === 'sip' && (
+                <div style={{ display: 'flex', gap: '12px' }}>
+                  <div style={{ flex: 1 }}>
+                    <label className="mono" style={{ fontSize: '10px' }}>FREQUENCY</label>
+                    <select className="mono" style={{ width: '100%', padding: '8px' }} value={mfForm.freq} onChange={e => setMfForm({...mfForm, freq: e.target.value})}>
+                      <option value="weekly">Weekly</option>
+                      <option value="monthly">Monthly</option>
+                      <option value="quarterly">Quarterly</option>
+                    </select>
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <label className="mono" style={{ fontSize: '10px' }}>INSTALLMENT DAY</label>
+                    <input type="number" min={1} max={31} className="mono" style={{ width: '100%', padding: '8px' }} value={mfForm.date} onChange={e => setMfForm({...mfForm, date: Number(e.target.value)})} />
+                  </div>
+                </div>
+              )}
+
+              <button type="submit" className="btn-primary" style={{ padding: '12px', marginTop: '12px' }} disabled={mfLoading}>
+                {mfLoading ? 'Processing...' : 'Confirm'}
+              </button>
+            </form>
           </div>
         </div>
       )}

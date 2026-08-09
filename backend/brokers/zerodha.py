@@ -284,6 +284,35 @@ class ZerodhaClient(BrokerClient):
             logger.error(f"Error fetching Zerodha positions for {self.account_id}: {e}")
             return []
 
+    async def convert_position(
+        self,
+        exchange: str,
+        tradingsymbol: str,
+        transaction_type: str,
+        position_type: str,
+        quantity: int,
+        old_product: str,
+        new_product: str,
+    ) -> bool:
+        """Convert position product type (e.g. MIS -> CNC)."""
+        if not self.is_authenticated or not self.kite:
+            return False
+        try:
+            res = await asyncio.to_thread(
+                self.kite.convert_position,
+                exchange=exchange,
+                tradingsymbol=tradingsymbol,
+                transaction_type=transaction_type,
+                position_type=position_type,
+                quantity=quantity,
+                old_product=old_product,
+                new_product=new_product,
+            )
+            return bool(res)
+        except Exception as e:
+            logger.error(f"Error converting position for {self.account_id}: {e}")
+            return False
+
     async def get_margins(self) -> MarginInfo:
         if not self.is_authenticated or not self.kite:
             return MarginInfo(0.0, 0.0, 0.0, self.broker_name, self.account_id)

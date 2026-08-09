@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAccounts } from '../hooks/useAccounts';
-import { placeOrder } from '../utils/api';
+import { placeOrder, fetchOrderMargins } from '../utils/api';
 import { OrderRequest } from '../types';
 import { formatCurrency } from '../utils/formatters';
 import { Zap, Info, CheckCircle2, AlertTriangle, Sliders, Layers } from 'lucide-react';
@@ -27,6 +27,43 @@ export function OrderForm({ initialSymbol, onOrderExecuted }: OrderFormProps) {
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState<{msg: string, type: 'success'|'error'} | null>(null);
   const [selectedAnalyticsSymbol, setSelectedAnalyticsSymbol] = useState<string | null>(null);
+  const [requiredMargin, setRequiredMargin] = useState<number | null>(null);
+  const [marginLoading, setMarginLoading] = useState(false);
+
+  useEffect(() => {
+    if (!symbol || !qty || qty <= 0) {
+      setRequiredMargin(null);
+      return;
+    }
+    const getMargin = async () => {
+      setMarginLoading(true);
+      try {
+        const res = await fetchOrderMargins([{
+          exchange: 'NSE',
+          tradingsymbol: symbol.toUpperCase(),
+          transaction_type: txType,
+          quantity: Number(qty),
+          price: orderType === 'LIMIT' || orderType === 'SL' ? Number(price || 0) : 0,
+          product,
+          order_type: orderType
+        }]);
+        if (res && res.length > 0 && res[0].total !== undefined) {
+           setRequiredMargin(res[0].total);
+        } else if (res && res.data && res.data.length > 0 && res.data[0].total !== undefined) {
+           setRequiredMargin(res.data[0].total);
+        } else {
+           setRequiredMargin(null);
+        }
+      } catch (err) {
+        setRequiredMargin(null);
+      } finally {
+        setMarginLoading(false);
+      }
+    };
+    
+    const timer = setTimeout(getMargin, 500);
+    return () => clearTimeout(timer);
+  }, [symbol, qty, txType, orderType, product, price]);
 
   useEffect(() => {
     if (initialSymbol) {
@@ -297,6 +334,14 @@ export function OrderForm({ initialSymbol, onOrderExecuted }: OrderFormProps) {
         </div>
 
         {/* Submit Execution Button */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', background: 'rgba(0, 0, 0, 0.2)', padding: '12px', borderRadius: '8px', border: '1px solid rgba(0, 245, 212, 0.1)' }}>
+          <span className="mono" style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+            REQUIRED MARGIN
+          </span>
+          <span className="mono" style={{ fontSize: '16px', fontWeight: '800', color: marginLoading ? 'var(--text-muted)' : 'var(--accent-cyan)' }}>
+            {marginLoading ? 'Calculating...' : (requiredMargin !== null ? formatCurrency(requiredMargin) : '---')}
+          </span>
+        </div>
         <button 
           type="submit" 
           className={`submit-btn ${txType === 'BUY' ? 'btn-primary' : 'btn-danger'}`}

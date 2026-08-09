@@ -297,3 +297,77 @@ export const placeGTTOrder = (req: {
 export const modifyGTTOrder = (triggerId: number, req: any) => apiFetch<any>(`/gtt/${triggerId}`, { method: 'PUT', body: JSON.stringify(req) });
 
 export const deleteGTTOrder = (triggerId: number, accountId: string) => apiFetch<any>(`/gtt/${triggerId}?account_id=${accountId}`, { method: 'DELETE' });
+
+// Deep Risk & Trajectory APIs
+export const fetchDeepRiskProfile = (accountId?: string) => {
+  const query = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
+  return apiFetch<any>(`/portfolio/risk/deep${query}`, {}, null);
+};
+
+export const fetchRiskTrajectory = (accountId?: string) => {
+  const query = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
+  return apiFetch<any>(`/portfolio/risk/trajectory${query}`, {}, null);
+};
+
+// MF Order & SIP Management APIs
+export const fetchMFInstruments = () => apiFetch<any>('/mf/instruments', {}, null);
+export const fetchMFOrders = (accountId?: string) => {
+  const query = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
+  return apiFetch<any>(`/mf/orders${query}`, {}, null);
+};
+
+export const placeMFOrder = (req: {
+  account_id: string;
+  tradingsymbol: string;
+  transaction_type: 'BUY' | 'SELL';
+  amount?: number;
+  quantity?: number;
+  tag?: string;
+}) => apiFetch<any>('/mf/order/place', { method: 'POST', body: JSON.stringify(req) });
+
+export const cancelMFOrder = (orderId: string, accountId: string) =>
+  apiFetch<any>(`/mf/order/${orderId}?account_id=${accountId}`, { method: 'DELETE' });
+
+export const placeMFSIP = (req: {
+  account_id: string;
+  tradingsymbol: string;
+  amount: number;
+  frequency: string;
+  instalment_day: number;
+  instalments?: number;
+  initial_amount?: number;
+}) => apiFetch<any>('/mf/sip/place', { method: 'POST', body: JSON.stringify(req) });
+
+export const modifyMFSIP = (req: {
+  account_id: string;
+  sip_id: string;
+  amount?: number;
+  frequency?: string;
+  instalment_day?: number;
+  status?: 'active' | 'paused';
+}) => apiFetch<any>('/mf/sip/modify', { method: 'PUT', body: JSON.stringify(req) });
+
+export const cancelMFSIP = (sipId: string, accountId: string) =>
+  apiFetch<any>(`/mf/sip/${sipId}?account_id=${accountId}`, { method: 'DELETE' });
+
+// Pre-trade Margin Calculation
+export const fetchOrderMargins = (params: any) =>
+  apiFetch<any>('/market/kite/order-margins', { method: 'POST', body: JSON.stringify(params) }, null);
+
+// Position Conversion (MIS -> CNC)
+export const convertPosition = (params: {
+  account_id: string;
+  exchange: string;
+  tradingsymbol: string;
+  transaction_type: string;
+  position_type: string;
+  quantity: number;
+  old_product: string;
+  new_product: string;
+}) => apiFetch<any>('/portfolio/positions/convert', { method: 'POST', body: JSON.stringify(params) }, null);
+
+// Full Order History
+export const fetchAllOrders = (accountId?: string) => {
+  const query = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
+  return apiFetch<any[]>(`/orders/${query}`, {}, []);
+};

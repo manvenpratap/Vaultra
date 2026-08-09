@@ -8,6 +8,7 @@ import { Trading } from './pages/Trading';
 import { Portfolio } from './pages/Portfolio';
 import { AICommand } from './pages/AICommand';
 import { Backtest } from './pages/Backtest';
+import { RiskCenter } from './pages/RiskCenter';
 import { Reports } from './pages/Reports';
 import { Settings } from './pages/Settings';
 import './index.css';
@@ -25,6 +26,7 @@ function App() {
               <Route path="/accounts" element={<Accounts />} />
               <Route path="/trading" element={<Trading />} />
               <Route path="/portfolio" element={<Portfolio />} />
+              <Route path="/risk" element={<RiskCenter />} />
               <Route path="/ai" element={<AICommand />} />
               <Route path="/backtest" element={<Backtest />} />
               <Route path="/reports" element={<Reports />} />

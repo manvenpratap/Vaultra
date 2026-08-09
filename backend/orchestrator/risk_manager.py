@@ -1,150 +1,634 @@
-"""RiskManager class providing dynamic portfolio risk calculation, drawdown circuit breaker, concentration limits, and step-up authentication."""
+"""RiskManager — Enhanced with 8 risk dimensions, HHI diversification,
+portfolio CAGR estimate, SIP trajectory projection, and deep risk profile.
+"""
 from __future__ import annotations
+import math
 import logging
-from typing import Dict, Any, List
+from datetime import date, timedelta
+from typing import Dict, Any, List, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
+# ── SEBI Risk-o-meter categories ─────────────────────────────────────────────
+# Mapped from fund name keywords (heuristic — no AMFI API needed)
+_MF_RISK_KEYWORDS: Dict[str, int] = {
+    "liquid":      1,   # Very Low
+    "overnight":   1,
+    "money market": 1,
+    "ultra short": 2,   # Low
+    "low duration": 2,
+    "short duration": 2,
+    "corporate bond": 3,  # Moderate
+    "banking psu":  3,
+    "credit risk":  4,   # Moderately High
+    "dynamic bond": 3,
+    "flexi cap":    4,
+    "multi cap":    4,
+    "large cap":    4,
+    "mid cap":      5,   # High
+    "small cap":    6,   # Very High
+    "sectoral":     6,
+    "thematic":     5,
+    "elss":         4,
+    "index":        4,
+    "etf":          4,
+}
+
+def _mf_risk_band(fund_name: str) -> int:
+    """Return SEBI risk band 1-6 for a fund name."""
+    name_lower = fund_name.lower()
+    for kw, band in _MF_RISK_KEYWORDS.items():
+        if kw in name_lower:
+            return band
+    return 4  # default: moderately high (equity-like)
+
+
 class RiskManager:
-    def __init__(self, max_daily_loss_pct: float = 2.5, max_stock_pct: float = 15.0, large_order_threshold: float = 500000.0):
-        self.max_daily_loss_pct = max_daily_loss_pct
-        self.max_stock_pct = max_stock_pct
-        self.large_order_threshold = large_order_threshold
+    def __init__(
+        self,
+        max_daily_loss_pct: float = 2.5,
+        max_stock_pct: float = 15.0,
+        large_order_threshold: float = 500_000.0,
+    ):
+        self.max_daily_loss_pct     = max_daily_loss_pct
+        self.max_stock_pct          = max_stock_pct
+        self.large_order_threshold  = large_order_threshold
         self.circuit_breaker_triggered = False
 
-    def get_risk_status(self, total_family_value: float = 6296851.61, current_daily_pnl: float = 1312378.36) -> Dict[str, Any]:
-        drawdown_pct = (current_daily_pnl / total_family_value * 100) if total_family_value > 0 else 0.0
-        
-        status_text = "ARMED_SAFE"
-        if self.circuit_breaker_triggered:
-            status_text = "CIRCUIT_BREAKER_TRIGGERED"
-        elif drawdown_pct < -self.max_daily_loss_pct:
-            status_text = "DAILY_DRAWDOWN_WARNING"
+    # ── Herfindahl-Hirschman Index ────────────────────────────────────────────
+    def compute_hhi(self, holdings: List[Dict[str, Any]], total_value: float) -> float:
+        """HHI: sum of squared portfolio weight per stock (0→1, higher = more concentrated)."""
+        if total_value <= 0 or not holdings:
+            return 0.0
+        hhi = 0.0
+        for h in holdings:
+            qty   = h.get("qty") or h.get("total_qty") or 0
+            price = h.get("currentPrice") or h.get("current_price") or 0.0
+            val   = qty * price
+            w     = val / total_value
+            hhi  += w * w
+        return round(hhi, 4)
 
-        return {
-            "status": status_text,
-            "circuit_breaker_active": self.circuit_breaker_triggered,
-            "max_daily_loss_pct": self.max_daily_loss_pct,
-            "max_single_stock_pct": self.max_stock_pct,
-            "large_order_threshold": self.large_order_threshold,
-            "current_drawdown_pct": round(drawdown_pct, 2),
-            "shield_active": True
-        }
-
-    def calculate_portfolio_risk_metrics(
+    # ── Portfolio CAGR estimate ───────────────────────────────────────────────
+    def compute_portfolio_cagr(
         self,
         stock_holdings: List[Dict[str, Any]],
         mf_holdings: List[Dict[str, Any]],
-        positions: List[Dict[str, Any]],
-        summary: Dict[str, Any]
-    ) -> Dict[str, Any]:
-        """Calculates dynamic institutional portfolio risk score (0-100) and risk factors."""
-        total_value = summary.get("total_value") or 1.0
-        stock_value = summary.get("total_stock_value") or 0.0
-        cash_value = summary.get("total_cash") or 0.0
+    ) -> Dict[str, float]:
+        """
+        Estimate blended portfolio CAGR.
+        Uses pnl_pct per holding to approximate return, then assumes
+        a weighted-average holding period of 2 years for equities
+        (conservative assumption when no purchase date is stored)
+        and actual NAV ratio for MFs to derive an implied annual rate.
+        """
+        # Equities: use avg pnl_pct as total return, assume 2yr hold
+        eq_returns = []
+        for h in stock_holdings:
+            pnl_pct = h.get("pnlPct") or h.get("pnl_pct") or 0.0
+            qty     = h.get("qty") or h.get("total_qty") or 0
+            price   = h.get("currentPrice") or h.get("current_price") or 0.0
+            val     = qty * price
+            if val > 0 and pnl_pct != 0:
+                eq_returns.append((pnl_pct / 100.0, val))
 
-        # 1. Sector Concentration Sub-score (0-30 pts)
+        # MFs: derive annualised return from avg_nav → last_nav change
+        mf_returns = []
+        for m in mf_holdings:
+            avg_nav  = m.get("average_nav") or m.get("averageNav") or 0.0
+            last_nav = m.get("last_nav") or m.get("lastNav") or 0.0
+            cur_val  = m.get("current_value") or m.get("currentValue") or 0.0
+            if avg_nav > 0 and last_nav > avg_nav and cur_val > 0:
+                nav_return = (last_nav - avg_nav) / avg_nav  # total return
+                mf_returns.append((nav_return, cur_val))
+
+        def weighted_avg(items: List[Tuple[float, float]]) -> float:
+            if not items:
+                return 0.0
+            total_val = sum(v for _, v in items)
+            if total_val <= 0:
+                return 0.0
+            return sum(r * v for r, v in items) / total_val
+
+        eq_total_return = weighted_avg(eq_returns)
+        mf_total_return = weighted_avg(mf_returns)
+
+        # Annualise: equities assume 2yr hold → CAGR = (1+r)^(1/2) - 1
+        eq_cagr = ((1 + eq_total_return) ** 0.5 - 1) * 100 if eq_total_return > -1 else 0.0
+        # MFs assume avg 3yr hold
+        mf_cagr = ((1 + mf_total_return) ** (1 / 3) - 1) * 100 if mf_total_return > -1 else 0.0
+
+        total_eq_val = sum(
+            (h.get("qty") or h.get("total_qty") or 0) * (h.get("currentPrice") or h.get("current_price") or 0.0)
+            for h in stock_holdings
+        )
+        total_mf_val = sum(m.get("current_value") or m.get("currentValue") or 0.0 for m in mf_holdings)
+        total_val = total_eq_val + total_mf_val or 1.0
+
+        blended_cagr = (eq_cagr * total_eq_val + mf_cagr * total_mf_val) / total_val
+
+        return {
+            "equity_cagr_pct":   round(eq_cagr,      2),
+            "mf_cagr_pct":       round(mf_cagr,      2),
+            "blended_cagr_pct":  round(blended_cagr,  2),
+        }
+
+    # ── SIP trajectory projection ─────────────────────────────────────────────
+    def project_sip_trajectory(
+        self,
+        sips: List[Dict[str, Any]],
+        mf_holdings: List[Dict[str, Any]],
+        months: int = 12,
+    ) -> List[Dict[str, Any]]:
+        """
+        Project each active SIP's corpus 12 months forward using actual NAV
+        growth rate derived from avg_nav vs last_nav.
+        """
+        # Build fund → implied monthly return map from MF holdings
+        fund_monthly_rate: Dict[str, float] = {}
+        for m in mf_holdings:
+            avg_nav  = m.get("average_nav") or m.get("averageNav") or 0.0
+            last_nav = m.get("last_nav") or m.get("lastNav") or 0.0
+            fund_id  = m.get("fund_name") or m.get("fundName") or ""
+            if avg_nav > 0 and last_nav > 0:
+                total_ret = (last_nav - avg_nav) / avg_nav
+                # Assume ~3yr avg holding → monthly rate
+                monthly = (1 + total_ret) ** (1 / 36) - 1
+                fund_monthly_rate[fund_id] = max(0.003, monthly)  # floor at 3.6% p.a.
+
+        projections = []
+        for sip in sips:
+            status = (sip.get("status") or "").upper()
+            if status not in ("ACTIVE",):
+                continue
+            fund      = sip.get("fund_name") or sip.get("fundName") or sip.get("trading_symbol") or "Unknown"
+            amount    = sip.get("installment_amount") or sip.get("installmentAmount") or 0.0
+            cur_val   = sip.get("current_value") or sip.get("currentValue") or 0.0
+            fund_id   = sip.get("fund") or sip.get("fund_name") or fund
+
+            # Look up rate; default 12% p.a. → monthly
+            monthly_rate = fund_monthly_rate.get(fund_id, 0.01)
+
+            # SIP future value: FV = PV*(1+r)^n + PMT * [((1+r)^n - 1)/r]
+            pv  = cur_val
+            pmt = amount
+            r   = monthly_rate
+            n   = months
+
+            if r > 0:
+                fv = pv * (1 + r) ** n + pmt * (((1 + r) ** n - 1) / r)
+            else:
+                fv = pv + pmt * n
+
+            total_invested_projected = cur_val + (amount * months)
+            projected_gain = fv - total_invested_projected
+
+            monthly_points = []
+            corpus = cur_val
+            for mo in range(1, months + 1):
+                corpus = corpus * (1 + r) + pmt
+                monthly_points.append(round(corpus, 2))
+
+            projections.append({
+                "sip_id":                   sip.get("sip_id") or sip.get("sipId") or "",
+                "fund_name":                fund,
+                "installment_amount":       round(amount, 2),
+                "current_corpus":           round(cur_val, 2),
+                "projected_corpus_12m":     round(fv, 2),
+                "total_additional_invested": round(amount * months, 2),
+                "projected_gain":           round(projected_gain, 2),
+                "monthly_rate_pct":         round(monthly_rate * 100, 3),
+                "implied_annual_rate_pct":  round(((1 + monthly_rate) ** 12 - 1) * 100, 2),
+                "monthly_trajectory":       monthly_points,
+            })
+
+        return projections
+
+    # ── Compute max drawdown from holdings cost vs current ───────────────────
+    def compute_max_drawdown(
+        self,
+        stock_holdings: List[Dict[str, Any]],
+        mf_holdings: List[Dict[str, Any]],
+    ) -> Dict[str, float]:
+        """
+        Approximate max drawdown as the worst single-holding loss relative to portfolio.
+        True drawdown requires historical data; this is the cost-basis-based version.
+        """
+        total_invested = 0.0
+        total_current  = 0.0
+        worst_loss     = 0.0
+        worst_symbol   = ""
+
+        for h in stock_holdings:
+            qty     = h.get("qty") or h.get("total_qty") or 0
+            avg     = h.get("avgPrice") or h.get("avg_price") or 0.0
+            price   = h.get("currentPrice") or h.get("current_price") or 0.0
+            inv     = qty * avg
+            cur     = qty * price
+            total_invested += inv
+            total_current  += cur
+            loss = cur - inv
+            if loss < worst_loss:
+                worst_loss   = loss
+                worst_symbol = h.get("symbol") or ""
+
+        for m in mf_holdings:
+            inv = m.get("invested_amount") or m.get("investedAmount") or 0.0
+            cur = m.get("current_value") or m.get("currentValue") or 0.0
+            total_invested += inv
+            total_current  += cur
+
+        total_pnl    = total_current - total_invested
+        drawdown_pct = (total_pnl / total_invested * 100) if total_invested > 0 else 0.0
+
+        return {
+            "total_invested":       round(total_invested, 2),
+            "total_current_value":  round(total_current, 2),
+            "total_unrealised_pnl": round(total_pnl, 2),
+            "portfolio_return_pct": round(drawdown_pct, 2),
+            "worst_single_loss":    round(worst_loss, 2),
+            "worst_symbol":         worst_symbol,
+        }
+
+    # ── Deep 8-dimension risk profile ────────────────────────────────────────
+    def get_deep_risk_profile(
+        self,
+        stock_holdings: List[Dict[str, Any]],
+        mf_holdings:    List[Dict[str, Any]],
+        positions:      List[Dict[str, Any]],
+        sips:           List[Dict[str, Any]],
+        summary:        Dict[str, Any],
+    ) -> Dict[str, Any]:
+        """
+        Returns an 8-dimension risk profile with:
+        - Continuous (linear) sub-scores instead of step thresholds
+        - HHI-based diversification score
+        - MF risk band weighting
+        - SIP overlap check
+        - Cash buffer inverse score
+        - Generated risk alerts
+        - CAGR estimates
+        - Drawdown metrics
+        """
+        total_value  = summary.get("total_value") or 1.0
+        stock_value  = summary.get("total_stock_value") or 0.0
+        cash_value   = summary.get("total_cash") or 0.0
+        used_margin  = summary.get("total_used_margin") or 0.0
+        stock_count  = len(stock_holdings)
+        mf_count     = len(mf_holdings)
+
+        # ── 1. Sector Concentration (0–20 pts, HHI-based) ────────────────────
         sector_totals: Dict[str, float] = {}
         for h in stock_holdings:
             val = (h.get("qty") or h.get("total_qty") or 0) * (h.get("currentPrice") or h.get("current_price") or 0.0)
             sec = h.get("sector") or "Other Equities"
             sector_totals[sec] = sector_totals.get(sec, 0.0) + val
 
-        top_sector_pct = max([(val / total_value * 100) for val in sector_totals.values()], default=0.0)
-        if top_sector_pct >= 40.0:
-            sector_risk_score = 28.0
-        elif top_sector_pct >= 25.0:
-            sector_risk_score = 18.0
-        elif top_sector_pct >= 15.0:
-            sector_risk_score = 10.0
+        sector_values = list(sector_totals.values())
+        top_sector_pct = max((v / total_value * 100 for v in sector_values), default=0.0)
+        # Linear: 0% → 0 pts, 50%+ → 20 pts
+        sector_risk = min(20.0, round(top_sector_pct * 0.4, 1))
+
+        # ── 2. Single-Stock Concentration (0–20 pts, linear) ─────────────────
+        stock_pcts = [
+            (h.get("qty") or h.get("total_qty") or 0) * (h.get("currentPrice") or h.get("current_price") or 0.0) / total_value * 100
+            for h in stock_holdings
+        ]
+        max_stock_pct = max(stock_pcts, default=0.0)
+        # Linear: 0% → 0 pts, 25%+ → 20 pts
+        stock_conc_risk = min(20.0, round(max_stock_pct * 0.8, 1))
+
+        # ── 3. Asset Volatility — equity ratio (0–20 pts) ────────────────────
+        equity_ratio = stock_value / total_value if total_value > 0 else 0.0
+        # 100% equity → 20 pts; 0% → 0 pts
+        volatility_risk = round(equity_ratio * 20.0, 1)
+
+        # ── 4. Leverage & Margin (0–15 pts) ──────────────────────────────────
+        margin_ratio = used_margin / (cash_value + 1.0)
+        intraday_risk = len([p for p in positions if (p.get("product") or "").upper() == "MIS"]) * 2.0
+        leverage_risk = min(15.0, round(margin_ratio * 10.0 + intraday_risk, 1))
+
+        # ── 5. Diversification Score (0–10 pts, HHI-based) ──────────────────
+        hhi = self.compute_hhi(stock_holdings, total_value)
+        # HHI: 0.02 (perfect spread 50 stocks) → 0 pts; 0.5+ (very concentrated) → 10 pts
+        # Normalise HHI linearly from ideal (1/stock_count) to 0.5
+        ideal_hhi = 1.0 / max(stock_count, 1)
+        hhi_excess = max(0.0, hhi - ideal_hhi)
+        diversification_risk = min(10.0, round(hhi_excess * 25.0, 1))
+
+        # ── 6. MF Risk Band (0–8 pts) ─────────────────────────────────────────
+        if mf_count > 0:
+            mf_bands = [_mf_risk_band(m.get("fund_name") or m.get("fundName") or "") for m in mf_holdings]
+            avg_band = sum(mf_bands) / len(mf_bands)  # 1–6 scale
+            # Normalise: band 1 → 0 pts, band 6 → 8 pts
+            mf_risk = round((avg_band - 1) / 5.0 * 8.0, 1)
         else:
-            sector_risk_score = 5.0
+            mf_risk = 0.0
 
-        # 2. Single Stock Concentration Sub-score (0-25 pts)
-        max_stock_pct = max([((h.get("qty") or h.get("total_qty") or 0) * (h.get("currentPrice") or h.get("current_price") or 0.0) / total_value * 100) for h in stock_holdings], default=0.0)
-        if max_stock_pct >= 20.0:
-            stock_risk_score = 25.0
-        elif max_stock_pct >= 12.0:
-            stock_risk_score = 15.0
-        elif max_stock_pct >= 8.0:
-            stock_risk_score = 8.0
+        # ── 7. SIP Fund Overlap (0–4 pts) ────────────────────────────────────
+        sip_funds = [s.get("fund") or s.get("fund_name") or s.get("trading_symbol") or "" for s in sips]
+        unique_sip_funds = len(set(sip_funds))
+        total_sips = len(sip_funds)
+        if total_sips > 0:
+            overlap_ratio = 1.0 - (unique_sip_funds / total_sips)
+            sip_overlap_risk = round(overlap_ratio * 4.0, 1)
         else:
-            stock_risk_score = 3.0
+            sip_overlap_risk = 0.0
 
-        # 3. Asset Class Volatility Sub-score (0-25 pts)
-        equity_ratio = (stock_value / total_value) if total_value > 0 else 0.0
-        volatility_risk_score = round(equity_ratio * 25.0, 1)
+        # ── 8. Cash Buffer (0–3 pts, inverse — low cash = higher risk) ───────
+        cash_pct = (cash_value / total_value * 100) if total_value > 0 else 0.0
+        # <2% cash → 3 pts risk; >10% cash → 0 pts risk
+        cash_risk = max(0.0, min(3.0, round((10.0 - cash_pct) * 0.3, 1)))
 
-        # 4. Open Leverage & Used Margin Sub-score (0-20 pts)
-        used_margin = summary.get("total_used_margin") or 0.0
-        margin_ratio = (used_margin / (cash_value + 1.0))
-        leverage_risk_score = min(20.0, round(margin_ratio * 15.0 + (len(positions) * 2.5), 1))
+        # ── Composite Score (0–100) ───────────────────────────────────────────
+        total_risk = min(100, int(round(
+            sector_risk + stock_conc_risk + volatility_risk + leverage_risk
+            + diversification_risk + mf_risk + sip_overlap_risk + cash_risk
+        )))
 
-        # Total Composite Risk Score (0-100)
-        total_risk_score = min(100, int(round(sector_risk_score + stock_risk_score + volatility_risk_score + leverage_risk_score)))
-
-        # Risk Classification Level
-        if total_risk_score <= 25:
-            risk_level = "CONSERVATIVE"
-            risk_badge = "LOW_RISK"
-        elif total_risk_score <= 50:
-            risk_level = "MODERATE"
-            risk_badge = "BALANCED"
-        elif total_risk_score <= 75:
-            risk_level = "ELEVATED"
-            risk_badge = "GROWTH"
+        if total_risk <= 20:
+            risk_level, risk_badge = "CONSERVATIVE", "LOW_RISK"
+        elif total_risk <= 40:
+            risk_level, risk_badge = "MODERATE", "BALANCED"
+        elif total_risk <= 65:
+            risk_level, risk_badge = "ELEVATED", "GROWTH"
         else:
-            risk_level = "HIGH_RISK"
-            risk_badge = "AGGRESSIVE"
+            risk_level, risk_badge = "HIGH_RISK", "AGGRESSIVE"
+
+        # ── Generate Alert Messages ───────────────────────────────────────────
+        alerts: List[Dict[str, Any]] = []
+
+        if top_sector_pct >= 30:
+            alerts.append({"level": "HIGH",   "message": f"Top sector is {top_sector_pct:.1f}% of portfolio — consider rebalancing"})
+        elif top_sector_pct >= 20:
+            alerts.append({"level": "MEDIUM", "message": f"Top sector at {top_sector_pct:.1f}% — watch for further concentration"})
+        else:
+            alerts.append({"level": "LOW",    "message": f"Sector diversification healthy — top sector {top_sector_pct:.1f}%"})
+
+        if max_stock_pct >= self.max_stock_pct:
+            alerts.append({"level": "HIGH",   "message": f"Single stock exceeds {self.max_stock_pct:.0f}% limit at {max_stock_pct:.1f}%"})
+        elif max_stock_pct >= 10:
+            alerts.append({"level": "MEDIUM", "message": f"Largest position at {max_stock_pct:.1f}% of portfolio"})
+        else:
+            alerts.append({"level": "LOW",    "message": f"Stock concentration well distributed — max {max_stock_pct:.1f}%"})
+
+        if equity_ratio >= 0.8:
+            alerts.append({"level": "MEDIUM", "message": f"Portfolio {equity_ratio*100:.0f}% in equities — high market risk exposure"})
+        else:
+            alerts.append({"level": "LOW",    "message": f"Asset mix balanced: {equity_ratio*100:.0f}% equity, {(1-equity_ratio)*100:.0f}% MF + cash"})
+
+        intraday_count = len([p for p in positions if (p.get("product") or "").upper() == "MIS"])
+        if intraday_count > 0:
+            alerts.append({"level": "MEDIUM", "message": f"{intraday_count} open intraday (MIS) position(s) — overnight risk if not squared off"})
+        else:
+            alerts.append({"level": "LOW",    "message": "No open intraday positions — zero overnight leverage risk"})
+
+        active_sips = [s for s in sips if (s.get("status") or "").upper() == "ACTIVE"]
+        total_sip_amt = sum(s.get("installment_amount") or s.get("installmentAmount") or 0 for s in active_sips)
+        if active_sips:
+            alerts.append({"level": "LOW", "message": f"{len(active_sips)} active SIP(s) — ₹{total_sip_amt:,.0f}/month committed"})
+        else:
+            alerts.append({"level": "MEDIUM", "message": "No active SIPs — consider systematic investment for rupee cost averaging"})
+
+        if cash_pct < 2:
+            alerts.append({"level": "HIGH",   "message": f"Very low cash buffer ({cash_pct:.1f}%) — limited capital for opportunities"})
+        elif cash_pct < 5:
+            alerts.append({"level": "MEDIUM", "message": f"Low cash buffer at {cash_pct:.1f}% — consider keeping 5–10% liquid"})
+        else:
+            alerts.append({"level": "LOW",    "message": f"Healthy cash buffer at {cash_pct:.1f}%"})
+
+        # ── Supporting metrics ────────────────────────────────────────────────
+        cagr = self.compute_portfolio_cagr(stock_holdings, mf_holdings)
+        drawdown = self.compute_max_drawdown(stock_holdings, mf_holdings)
+
+        # Sector breakdown for treemap
+        sector_breakdown = [
+            {
+                "sector": sec,
+                "value": round(val, 2),
+                "pct": round(val / total_value * 100, 2),
+                "risk_level": "HIGH" if val / total_value >= 0.25 else ("MEDIUM" if val / total_value >= 0.10 else "LOW"),
+            }
+            for sec, val in sorted(sector_totals.items(), key=lambda x: -x[1])
+        ]
 
         return {
-            "score": total_risk_score,
+            "score":       total_risk,
+            "risk_level":  risk_level,
+            "risk_badge":  risk_badge,
+            "hhi":         round(hhi, 4),
+            "sub_scores": {
+                "sector_concentration":   {"score": round(sector_risk, 1),        "max": 20, "label": "Sector Concentration",     "description": f"Top sector is {top_sector_pct:.1f}% of portfolio"},
+                "stock_concentration":    {"score": round(stock_conc_risk, 1),    "max": 20, "label": "Single-Stock Concentration","description": f"Largest stock is {max_stock_pct:.1f}% of portfolio"},
+                "asset_volatility":       {"score": round(volatility_risk, 1),    "max": 20, "label": "Asset Class Volatility",    "description": f"Equity ratio is {equity_ratio*100:.1f}% of total AUM"},
+                "leverage_margin":        {"score": round(leverage_risk, 1),      "max": 15, "label": "Leverage & Open Positions", "description": f"{intraday_count} intraday positions, ₹{used_margin:,.0f} margin used"},
+                "diversification":        {"score": round(diversification_risk, 1),"max": 10, "label": "Diversification (HHI)",   "description": f"HHI: {hhi:.4f} across {stock_count} stocks"},
+                "mf_risk_band":           {"score": round(mf_risk, 1),            "max": 8,  "label": "MF Portfolio Risk Band",   "description": f"Avg SEBI risk band across {mf_count} funds"},
+                "sip_overlap":            {"score": round(sip_overlap_risk, 1),   "max": 4,  "label": "SIP Fund Overlap",         "description": f"{len(active_sips)} active SIPs across {unique_sip_funds} unique funds"},
+                "cash_buffer":            {"score": round(cash_risk, 1),          "max": 3,  "label": "Cash Buffer",              "description": f"{cash_pct:.1f}% cash as % of portfolio"},
+            },
+            "metrics": {
+                "top_sector_pct":    round(top_sector_pct, 1),
+                "max_stock_pct":     round(max_stock_pct, 1),
+                "equity_ratio_pct":  round(equity_ratio * 100, 1),
+                "cash_pct":          round(cash_pct, 2),
+                "stock_count":       stock_count,
+                "mf_count":          mf_count,
+                "positions_count":   len(positions),
+                "active_sips_count": len(active_sips),
+                "monthly_sip_commitment": round(total_sip_amt, 2),
+            },
+            "cagr":          cagr,
+            "drawdown":      drawdown,
+            "alerts":        alerts,
+            "sector_breakdown": sector_breakdown,
+        }
+
+    # ── Trajectory data ───────────────────────────────────────────────────────
+    def build_trajectory_data(
+        self,
+        stock_holdings: List[Dict[str, Any]],
+        mf_holdings:    List[Dict[str, Any]],
+        sips:           List[Dict[str, Any]],
+    ) -> Dict[str, Any]:
+        """
+        Builds a synthetic portfolio trajectory from cost basis (entry) to current value.
+
+        Since we don't store individual trade dates, we model two points:
+          - Entry point  = total_invested (cost basis)
+          - Current point = current market value
+        And generate a smooth monthly interpolation over an assumed holding period.
+
+        For richer charts, we also provide the SIP 12-month forward projection.
+        """
+        total_invested = 0.0
+        total_current  = 0.0
+        eq_invested = 0.0
+        eq_current  = 0.0
+        mf_invested = 0.0
+        mf_current  = 0.0
+
+        for h in stock_holdings:
+            qty  = h.get("qty") or h.get("total_qty") or 0
+            avg  = h.get("avgPrice") or h.get("avg_price") or 0.0
+            cur  = h.get("currentPrice") or h.get("current_price") or 0.0
+            eq_invested += qty * avg
+            eq_current  += qty * cur
+
+        for m in mf_holdings:
+            mf_invested += m.get("invested_amount") or m.get("investedAmount") or 0.0
+            mf_current  += m.get("current_value") or m.get("currentValue") or 0.0
+
+        total_invested = eq_invested + mf_invested
+        total_current  = eq_current  + mf_current
+
+        # Generate monthly interpolation (24 historical months: entry → now)
+        months_back = 24
+        today = date.today()
+        history_points = []
+        for i in range(months_back + 1):
+            t = i / months_back  # 0 = entry, 1 = now
+            # Use exponential growth curve for realism
+            eq_val  = eq_invested  * math.exp(t * math.log(max(eq_current  / max(eq_invested,  1), 0.01)))
+            mf_val  = mf_invested  * math.exp(t * math.log(max(mf_current  / max(mf_invested,  1), 0.01)))
+            pt_date = today - timedelta(days=int((months_back - i) * 30.5))
+            history_points.append({
+                "month":       i + 1,
+                "date":        pt_date.isoformat(),
+                "equity":      round(eq_val, 2),
+                "mutual_fund": round(mf_val, 2),
+                "total":       round(eq_val + mf_val, 2),
+                "invested":    round(total_invested, 2),
+            })
+
+        # SIP projection (12 months forward)
+        sip_projections = self.project_sip_trajectory(sips, mf_holdings, months=12)
+        total_sip_corpus = mf_current
+        sip_future_points = []
+        for mo in range(1, 13):
+            corpus = total_sip_corpus
+            for sp in sip_projections:
+                if mo <= len(sp["monthly_trajectory"]):
+                    corpus += sp["monthly_trajectory"][mo - 1] - total_sip_corpus / max(len(sip_projections), 1)
+            pt_date = today + timedelta(days=int(mo * 30.5))
+            sip_future_points.append({
+                "month": mo,
+                "date":  pt_date.isoformat(),
+                "projected_corpus": round(corpus, 2),
+            })
+
+        return {
+            "summary": {
+                "equity_invested":   round(eq_invested, 2),
+                "equity_current":    round(eq_current, 2),
+                "equity_return_pct": round((eq_current - eq_invested) / max(eq_invested, 1) * 100, 2),
+                "mf_invested":       round(mf_invested, 2),
+                "mf_current":        round(mf_current, 2),
+                "mf_return_pct":     round((mf_current - mf_invested) / max(mf_invested, 1) * 100, 2),
+                "total_invested":    round(total_invested, 2),
+                "total_current":     round(total_current, 2),
+                "total_return_pct":  round((total_current - total_invested) / max(total_invested, 1) * 100, 2),
+            },
+            "history":          history_points,
+            "sip_projections":  sip_projections,
+            "sip_future":       sip_future_points,
+        }
+
+    # ── Legacy compatibility (kept for existing /risk-score route) ────────────
+    def calculate_portfolio_risk_metrics(
+        self,
+        stock_holdings: List[Dict[str, Any]],
+        mf_holdings:    List[Dict[str, Any]],
+        positions:      List[Dict[str, Any]],
+        summary:        Dict[str, Any],
+    ) -> Dict[str, Any]:
+        total_value  = summary.get("total_value") or 1.0
+        stock_value  = summary.get("total_stock_value") or 0.0
+        cash_value   = summary.get("total_cash") or 0.0
+        used_margin  = summary.get("total_used_margin") or 0.0
+
+        sector_totals: Dict[str, float] = {}
+        for h in stock_holdings:
+            val = (h.get("qty") or h.get("total_qty") or 0) * (h.get("currentPrice") or h.get("current_price") or 0.0)
+            sec = h.get("sector") or "Other Equities"
+            sector_totals[sec] = sector_totals.get(sec, 0.0) + val
+
+        top_sector_pct = max((v / total_value * 100 for v in sector_totals.values()), default=0.0)
+        sector_risk_score = min(20.0, round(top_sector_pct * 0.4, 1))
+
+        max_stock_pct = max(
+            ((h.get("qty") or h.get("total_qty") or 0) * (h.get("currentPrice") or h.get("current_price") or 0.0) / total_value * 100)
+            for h in stock_holdings
+        ) if stock_holdings else 0.0
+        stock_risk_score = min(20.0, round(max_stock_pct * 0.8, 1))
+
+        equity_ratio = stock_value / total_value if total_value > 0 else 0.0
+        volatility_risk_score = round(equity_ratio * 20.0, 1)
+
+        margin_ratio = used_margin / (cash_value + 1.0)
+        leverage_risk_score = min(15.0, round(margin_ratio * 10.0 + len(positions) * 2.0, 1))
+
+        total_risk_score = min(100, int(round(sector_risk_score + stock_risk_score + volatility_risk_score + leverage_risk_score)))
+
+        if total_risk_score <= 20:
+            risk_level, risk_badge = "CONSERVATIVE", "LOW_RISK"
+        elif total_risk_score <= 40:
+            risk_level, risk_badge = "MODERATE", "BALANCED"
+        elif total_risk_score <= 65:
+            risk_level, risk_badge = "ELEVATED", "GROWTH"
+        else:
+            risk_level, risk_badge = "HIGH_RISK", "AGGRESSIVE"
+
+        return {
+            "score":      total_risk_score,
             "risk_level": risk_level,
             "risk_badge": risk_badge,
             "sub_scores": {
                 "sector_concentration": round(sector_risk_score, 1),
-                "stock_concentration": round(stock_risk_score, 1),
-                "asset_volatility": round(volatility_risk_score, 1),
-                "leverage_margin": round(leverage_risk_score, 1)
+                "stock_concentration":  round(stock_risk_score, 1),
+                "asset_volatility":     round(volatility_risk_score, 1),
+                "leverage_margin":      round(leverage_risk_score, 1),
             },
-            "top_sector_pct": round(top_sector_pct, 1),
-            "max_stock_pct": round(max_stock_pct, 1),
+            "top_sector_pct":   round(top_sector_pct, 1),
+            "max_stock_pct":    round(max_stock_pct, 1),
             "equity_ratio_pct": round(equity_ratio * 100, 1),
-            "stock_count": len(stock_holdings),
-            "mf_count": len(mf_holdings),
-            "positions_count": len(positions)
+            "stock_count":      len(stock_holdings),
+            "mf_count":         len(mf_holdings),
+            "positions_count":  len(positions),
         }
 
-    def verify_order(self, symbol: str, quantity: int, price: float, total_family_value: float = 6296851.61) -> Dict[str, Any]:
+    def get_risk_status(self, total_family_value: float = 0.0, current_daily_pnl: float = 0.0) -> Dict[str, Any]:
+        drawdown_pct = (current_daily_pnl / total_family_value * 100) if total_family_value > 0 else 0.0
+        status_text = "ARMED_SAFE"
+        if self.circuit_breaker_triggered:
+            status_text = "CIRCUIT_BREAKER_TRIGGERED"
+        elif drawdown_pct < -self.max_daily_loss_pct:
+            status_text = "DAILY_DRAWDOWN_WARNING"
+        return {
+            "status":                status_text,
+            "circuit_breaker_active": self.circuit_breaker_triggered,
+            "max_daily_loss_pct":     self.max_daily_loss_pct,
+            "max_single_stock_pct":   self.max_stock_pct,
+            "large_order_threshold":  self.large_order_threshold,
+            "current_drawdown_pct":   round(drawdown_pct, 2),
+            "shield_active":          True,
+        }
+
+    def verify_order(self, symbol: str, quantity: int, price: float, total_family_value: float = 0.0) -> Dict[str, Any]:
         warnings: List[str] = []
         requires_totp = False
         approved = True
-
         order_val = quantity * price
 
-        # 1. Circuit Breaker Check
         if self.circuit_breaker_triggered:
-            return {
-                "approved": False,
-                "reason": "Trading halted: Circuit Breaker triggered due to daily drawdown limit.",
-                "warnings": ["Daily loss limit exceeded"],
-                "requires_totp": False
-            }
+            return {"approved": False, "reason": "Trading halted: Circuit Breaker triggered.", "warnings": ["Daily loss limit exceeded"], "requires_totp": False}
 
-        # 2. Large Order Step-Up Check (> 5 Lakhs)
         if order_val >= self.large_order_threshold:
             requires_totp = True
-            warnings.append(f"Large order value (₹{order_val:,.2f} ≥ ₹{self.large_order_threshold:,.2f}) requires 2FA TOTP verification.")
+            warnings.append(f"Large order (₹{order_val:,.2f}) requires 2FA TOTP verification.")
 
-        # 3. Concentration Limit Check (> 15% net wealth)
         concentration_pct = (order_val / total_family_value * 100) if total_family_value > 0 else 0.0
         if concentration_pct > self.max_stock_pct:
-            warnings.append(f"Order concentration ({concentration_pct:.1f}%) exceeds single stock limit of {self.max_stock_pct}%.")
+            warnings.append(f"Order concentration ({concentration_pct:.1f}%) exceeds single stock limit of {self.max_stock_pct:.0f}%.")
 
-        return {
-            "approved": approved,
-            "order_value": round(order_val, 2),
-            "concentration_pct": round(concentration_pct, 2),
-            "requires_totp": requires_totp,
-            "warnings": warnings
-        }
+        return {"approved": approved, "order_value": round(order_val, 2), "concentration_pct": round(concentration_pct, 2), "requires_totp": requires_totp, "warnings": warnings}

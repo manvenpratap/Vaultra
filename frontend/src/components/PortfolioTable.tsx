@@ -1,17 +1,42 @@
 import React, { useState, useMemo } from 'react';
 import { Holding, Position } from '../types';
 import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
-import { ChevronDown, ChevronRight, Search, Info } from 'lucide-react';
+import { ChevronDown, ChevronRight, Search, Info, RefreshCw } from 'lucide-react';
 import { InstrumentDetailsModal } from './InstrumentDetailsModal';
+import { convertPosition } from '../utils/api';
 import './PortfolioTable.css';
 
 interface PortfolioTableProps {
   data: (Holding | Position | any)[];
   type: 'holdings' | 'positions';
   onQuickTrade?: (symbol: string) => void;
+  onRefresh?: () => void;
 }
 
-export function PortfolioTable({ data, type: _type, onQuickTrade }: PortfolioTableProps) {
+export function PortfolioTable({ data, type: _type, onQuickTrade, onRefresh }: PortfolioTableProps) {
+  const [converting, setConverting] = useState<string | null>(null);
+
+  const handleConvert = async (item: any) => {
+    try {
+      setConverting(item.symbol);
+      await convertPosition({
+        account_id: item.accountId ?? item.account_id,
+        exchange: item.exchange || 'NSE',
+        tradingsymbol: item.symbol,
+        transaction_type: item.transaction_type || (item.qty > 0 ? 'BUY' : 'SELL'),
+        position_type: 'day',
+        quantity: Math.abs(item.qty ?? item.total_qty ?? 0),
+        old_product: 'MIS',
+        new_product: 'CNC'
+      });
+      if (onRefresh) onRefresh();
+      alert('Position converted successfully');
+    } catch (err: any) {
+      alert(`Conversion failed: ${err.message}`);
+    } finally {
+      setConverting(null);
+    }
+  };
   const [filter, setFilter] = useState('');
   const [sortCol, setSortCol] = useState<string>('symbol');
   const [sortAsc, setSortAsc] = useState(true);
@@ -175,7 +200,30 @@ export function PortfolioTable({ data, type: _type, onQuickTrade }: PortfolioTab
                         </td>
                         <td className="mono right-align">{itemQty}</td>
                         <td className="mono right-align">{formatCurrency(itemAvg)}</td>
-                        <td className="mono right-align">-</td>
+                        <td className="mono right-align">
+                          {_type === 'positions' && item.product === 'MIS' && (
+                            <button
+                              onClick={() => handleConvert(item)}
+                              disabled={converting === item.symbol}
+                              style={{
+                                background: 'rgba(255, 159, 28, 0.1)',
+                                border: '1px solid rgba(255, 159, 28, 0.3)',
+                                color: 'var(--accent-amber)',
+                                borderRadius: '4px',
+                                padding: '2px 6px',
+                                fontSize: '10px',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                cursor: 'pointer',
+                                marginLeft: '8px'
+                              }}
+                            >
+                              <RefreshCw size={11} /> {converting === item.symbol ? 'Converting...' : 'Convert to CNC'}
+                            </button>
+                          )}
+                          {_type !== 'positions' || item.product !== 'MIS' ? '-' : null}
+                        </td>
                         <td className={`mono right-align ${getPnlClass(itemPnl)}`}>{formatCurrency(itemPnl)}</td>
                         <td className={`mono right-align ${getPnlClass(itemPnlPct)}`}>
                           {formatPercent(itemPnlPct)}
