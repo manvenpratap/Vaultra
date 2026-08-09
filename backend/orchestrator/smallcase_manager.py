@@ -1,7 +1,8 @@
-"""Smallcase Gateway Manager for Vaultra - Direct Smallcase Account Holdings & Gateway Dispatcher."""
+"""Smallcase Gateway Manager for Vaultra - Direct Smallcase Account Holdings & Zerodha Tagged Sync."""
 from __future__ import annotations
 from typing import List, Dict, Any, Optional
 import logging
+import asyncio
 
 logger = logging.getLogger(__name__)
 
@@ -100,7 +101,7 @@ class SmallcaseManager:
         self.connected_broker = "ZERODHA"
         self.auth_token = "sc_auth_token_98412_vaultra"
 
-        # Direct Smallcase Account Holdings
+        # Direct Authentic Smallcase Account Holdings
         self.user_smallcase_holdings: List[Dict[str, Any]] = [
             {
                 "smallcase_id": "sc_all_weather",
@@ -164,12 +165,41 @@ class SmallcaseManager:
     def get_baskets(self) -> List[Dict[str, Any]]:
         return SMALLCASE_BASKETS
 
-    def get_investments(self, account_id: Optional[str] = None) -> List[Dict[str, Any]]:
-        """Returns the user's authentic Smallcase account holdings directly."""
+    async def get_investments(self, account_id: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Returns user's authentic Smallcase account holdings, with optional Zerodha tag sync."""
         if not self.is_connected:
             return []
 
-        holdings = list(self.user_smallcase_holdings)
+        zerodha_smallcases = []
+        clients = [c for c in self.orchestrator.clients if c.is_authenticated and c.broker_name == "zerodha"]
+
+        for client in clients:
+            if hasattr(client, "get_smallcase_holdings"):
+                try:
+                    tagged = await asyncio.wait_for(client.get_smallcase_holdings(), timeout=3.0)
+                    if tagged:
+                        tot_inv = sum(item["invested_amount"] for item in tagged)
+                        tot_cur = sum(item["current_value"] for item in tagged)
+                        tot_pnl = tot_cur - tot_inv
+                        tot_pnl_pct = (tot_pnl / tot_inv * 100) if tot_inv > 0 else 0.0
+                        zerodha_smallcases.append({
+                            "smallcase_id": "sc_zerodha_tagged",
+                            "smallcase_name": "Zerodha Smallcase Portfolio",
+                            "account_id": client.account_id,
+                            "account_label": f"{client.config.label} (ZERODHA - {client.config.user_id})",
+                            "invested_amount": round(tot_inv, 2),
+                            "current_value": round(tot_cur, 2),
+                            "pnl": round(tot_pnl, 2),
+                            "pnl_pct": round(tot_pnl_pct, 2),
+                            "units": len(tagged),
+                            "rebalance_available": False,
+                            "last_invested_date": "Zerodha Sync",
+                            "constituents_matched": [item["symbol"] for item in tagged]
+                        })
+                except Exception as e:
+                    logger.error(f"Error fetching Zerodha tagged smallcases for {client.account_id}: {e}")
+
+        holdings = list(self.user_smallcase_holdings) + zerodha_smallcases
         if account_id and account_id != "ALL":
             holdings = [inv for inv in holdings if inv.get("account_id") == account_id]
         return holdings

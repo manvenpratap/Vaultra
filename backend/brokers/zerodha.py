@@ -130,6 +130,43 @@ class ZerodhaClient(BrokerClient):
             logger.error(f"Error fetching Zerodha holdings for {self.account_id}: {e}")
             return []
 
+    async def get_smallcase_holdings(self) -> List[Dict[str, Any]]:
+        """Extracts Smallcase-tagged holdings directly from Zerodha Kite response."""
+        if not self._is_authenticated or not self.kite:
+            return []
+
+        try:
+            raw_holdings = await asyncio.to_thread(self.kite.holdings)
+            smallcase_items = []
+            for h in raw_holdings:
+                tag = str(h.get("tag", "")).lower()
+                if "smallcase" in tag or tag.startswith("sc_") or h.get("smallcase"):
+                    qty = int(h.get("quantity", 0)) + int(h.get("t1_quantity", 0))
+                    avg_price = float(h.get("average_price", 0.0))
+                    last_price = float(h.get("last_price", 0.0))
+                    invested = qty * avg_price
+                    current = qty * last_price
+                    pnl = current - invested
+                    pnl_pct = (pnl / invested * 100) if invested > 0 else 0.0
+
+                    smallcase_items.append({
+                        "symbol": h.get("tradingsymbol", ""),
+                        "qty": qty,
+                        "avg_price": avg_price,
+                        "current_price": last_price,
+                        "invested_amount": round(invested, 2),
+                        "current_value": round(current, 2),
+                        "pnl": round(pnl, 2),
+                        "pnl_pct": round(pnl_pct, 2),
+                        "tag": tag,
+                        "broker": self.broker_name,
+                        "account_id": self.account_id
+                    })
+            return smallcase_items
+        except Exception as e:
+            logger.error(f"Error fetching Zerodha tagged smallcase holdings for {self.account_id}: {e}")
+            return []
+
     async def get_mf_holdings(self) -> List[MFHolding]:
         if not self._is_authenticated or not self.kite:
             return []

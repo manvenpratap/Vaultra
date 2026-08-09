@@ -52,7 +52,7 @@ async def get_smallcase_investments(
 ):
     """Returns user's authentic Smallcase holdings directly."""
     smallcase_manager = request.app.state.smallcase_manager
-    return smallcase_manager.get_investments(account_id)
+    return await smallcase_manager.get_investments(account_id)
 
 @router.post("/add-holding")
 async def add_smallcase_holding(payload: SmallcaseAddHoldingRequest, request: Request):
