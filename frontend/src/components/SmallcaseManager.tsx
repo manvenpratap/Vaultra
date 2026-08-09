@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Layers, ShieldCheck, Zap, ArrowUpRight, CheckCircle, RefreshCw, Layers3 } from 'lucide-react';
-import { fetchSmallcaseBaskets, fetchSmallcaseInvestments, executeSmallcaseBasket, fetchAccounts } from '../utils/api';
+import { Layers, ShieldCheck, Zap, ArrowUpRight, CheckCircle, RefreshCw, Layers3, LogIn, LogOut, Lock, KeyRound } from 'lucide-react';
+import { fetchSmallcaseBaskets, fetchSmallcaseInvestments, executeSmallcaseBasket, fetchAccounts, fetchSmallcaseStatus, connectSmallcaseGateway, disconnectSmallcaseGateway } from '../utils/api';
 import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
 import { Account } from '../types';
 import './SmallcaseManager.css';
@@ -94,14 +94,25 @@ export function SmallcaseManager() {
   const [baskets, setBaskets] = useState<any[]>(DEFAULT_BASKETS);
   const [investments, setInvestments] = useState<any[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [status, setStatus] = useState<{ is_connected: boolean; gateway_user_id: string; connected_broker: string; connected_accounts_count: number }>({
+    is_connected: true,
+    gateway_user_id: 'sc_user_98412',
+    connected_broker: 'ZERODHA',
+    connected_accounts_count: 2
+  });
+
   const [selectedBasket, setSelectedBasket] = useState<any | null>(null);
   const [selectedAccounts, setSelectedAccounts] = useState<string[]>([]);
   const [multiplier, setMultiplier] = useState<number>(1);
   const [executing, setExecuting] = useState<boolean>(false);
   const [executionMessage, setExecutionMessage] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'baskets' | 'holdings'>('baskets');
+  const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
+  const [connectingBroker, setConnectingBroker] = useState<string>('ZERODHA');
 
   useEffect(() => {
+    fetchSmallcaseStatus().then(setStatus).catch(console.error);
+
     fetchSmallcaseBaskets().then(res => {
       if (Array.isArray(res) && res.length > 0) {
         setBaskets(res);
@@ -116,8 +127,46 @@ export function SmallcaseManager() {
     }).catch(console.error);
   }, []);
 
+  const handleConnect = async (brokerName: string) => {
+    try {
+      const res = await connectSmallcaseGateway(brokerName);
+      if (res.is_connected) {
+        setStatus({
+          is_connected: true,
+          gateway_user_id: 'sc_user_98412',
+          connected_broker: brokerName.toUpperCase(),
+          connected_accounts_count: accounts.length
+        });
+        fetchSmallcaseInvestments().then(setInvestments);
+        setShowAuthModal(false);
+      }
+    } catch (err) {
+      console.error('Smallcase connect error:', err);
+    }
+  };
+
+  const handleDisconnect = async () => {
+    try {
+      await disconnectSmallcaseGateway();
+      setStatus({
+        is_connected: false,
+        gateway_user_id: '',
+        connected_broker: '',
+        connected_accounts_count: 0
+      });
+      setInvestments([]);
+    } catch (err) {
+      console.error('Smallcase disconnect error:', err);
+    }
+  };
+
   const handleExecute = async () => {
     if (!selectedBasket || selectedAccounts.length === 0) return;
+    if (!status.is_connected) {
+      setShowAuthModal(true);
+      return;
+    }
+
     setExecuting(true);
     setExecutionMessage(null);
 
@@ -146,6 +195,48 @@ export function SmallcaseManager() {
 
   return (
     <div className="smallcase-container" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+      {/* Smallcase Authentication Banner */}
+      <div className="glass-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 20px', borderLeft: `4px solid ${status.is_connected ? 'var(--profit-green)' : 'var(--loss-red)'}`, background: 'rgba(255,255,255,0.02)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ background: status.is_connected ? 'rgba(0, 245, 212, 0.15)' : 'rgba(255, 42, 109, 0.15)', padding: '8px', borderRadius: '8px', color: status.is_connected ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+            {status.is_connected ? <CheckCircle size={20} /> : <Lock size={20} />}
+          </div>
+          <div>
+            <div style={{ fontWeight: '800', fontSize: '14px', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              Smallcase Gateway Status: 
+              <span className={`badge ${status.is_connected ? 'badge-success' : 'badge-danger'}`}>
+                {status.is_connected ? `CONNECTED (${status.connected_broker} SSO)` : 'NOT LOGGED IN'}
+              </span>
+            </div>
+            <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
+              {status.is_connected 
+                ? `User ID: ${status.gateway_user_id} | Authenticated Vault Accounts: ${status.connected_accounts_count}`
+                : 'Connect your broker account (Zerodha Kite or Upstox) to sync Smallcase holdings & execute basket orders.'}
+            </div>
+          </div>
+        </div>
+
+        <div>
+          {status.is_connected ? (
+            <button
+              className="btn-secondary"
+              onClick={handleDisconnect}
+              style={{ padding: '6px 14px', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}
+            >
+              <LogOut size={14} /> Disconnect Gateway
+            </button>
+          ) : (
+            <button
+              className="btn-primary"
+              onClick={() => setShowAuthModal(true)}
+              style={{ padding: '8px 16px', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}
+            >
+              <LogIn size={14} /> Connect Smallcase Gateway →
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* Smallcase Gateway Header Bar */}
       <div className="glass-card stat-card-amber" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '20px 24px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
@@ -248,7 +339,13 @@ export function SmallcaseManager() {
               {/* Execution Button */}
               <button
                 className="btn-primary"
-                onClick={() => setSelectedBasket(basket)}
+                onClick={() => {
+                  if (!status.is_connected) {
+                    setShowAuthModal(true);
+                  } else {
+                    setSelectedBasket(basket);
+                  }
+                }}
                 style={{ width: '100%', marginTop: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
               >
                 <Zap size={16} /> Invest in {basket.name} →
@@ -261,52 +358,118 @@ export function SmallcaseManager() {
       {/* Tab 2: Active Smallcase Holdings */}
       {activeTab === 'holdings' && (
         <div className="glass-card">
-          <table style={{ width: '100%' }}>
-            <thead>
-              <tr>
-                <th>Smallcase Theme</th>
-                <th>Account Vault</th>
-                <th>Invested Amount</th>
-                <th>Current Value</th>
-                <th>P&L Returns</th>
-                <th>Rebalance Status</th>
-                <th>Last Invested</th>
-              </tr>
-            </thead>
-            <tbody>
-              {investments.map((inv, i) => (
-                <tr key={i}>
-                  <td>
-                    <strong style={{ color: 'var(--text-primary)' }}>{inv.smallcase_name}</strong>
-                  </td>
-                  <td className="mono" style={{ fontSize: '12px', color: 'var(--accent-cyan)' }}>
-                    {inv.account_id}
-                  </td>
-                  <td className="mono">{formatCurrency(inv.invested_amount)}</td>
-                  <td className="mono" style={{ fontWeight: '700', color: 'var(--text-primary)' }}>
-                    {formatCurrency(inv.current_value)}
-                  </td>
-                  <td className={`mono ${getPnlClass(inv.pnl)}`} style={{ fontWeight: '700' }}>
-                    {formatCurrency(inv.pnl)} ({formatPercent(inv.pnl_pct)})
-                  </td>
-                  <td>
-                    {inv.rebalance_available ? (
-                      <span className="badge badge-warning" style={{ fontSize: '10px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                        <RefreshCw size={10} className="spin-slow" /> Rebalance Ready
-                      </span>
-                    ) : (
-                      <span className="badge badge-success" style={{ fontSize: '10px' }}>
-                        Balanced
-                      </span>
-                    )}
-                  </td>
-                  <td className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                    {inv.last_invested_date}
-                  </td>
+          {!status.is_connected ? (
+            <div style={{ textAlign: 'center', padding: '48px', color: 'var(--text-secondary)' }}>
+              <Lock size={40} color="var(--loss-red)" style={{ marginBottom: '12px' }} />
+              <h3 style={{ fontSize: '18px', fontWeight: '800', color: 'var(--text-primary)' }}>Smallcase Gateway Logged Out</h3>
+              <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '20px' }}>Connect your Zerodha Kite or Upstox account to sync active Smallcase folios and positions.</p>
+              <button className="btn-primary" onClick={() => setShowAuthModal(true)}>
+                <LogIn size={16} /> Authenticate Smallcase Gateway Now
+              </button>
+            </div>
+          ) : (
+            <table style={{ width: '100%' }}>
+              <thead>
+                <tr>
+                  <th>Smallcase Theme</th>
+                  <th>Account Vault</th>
+                  <th>Invested Amount</th>
+                  <th>Current Value</th>
+                  <th>P&L Returns</th>
+                  <th>Rebalance Status</th>
+                  <th>Last Invested</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {investments.map((inv, i) => (
+                  <tr key={i}>
+                    <td>
+                      <strong style={{ color: 'var(--text-primary)' }}>{inv.smallcase_name}</strong>
+                    </td>
+                    <td className="mono" style={{ fontSize: '12px', color: 'var(--accent-cyan)' }}>
+                      {inv.account_id}
+                    </td>
+                    <td className="mono">{formatCurrency(inv.invested_amount)}</td>
+                    <td className="mono" style={{ fontWeight: '700', color: 'var(--text-primary)' }}>
+                      {formatCurrency(inv.current_value)}
+                    </td>
+                    <td className={`mono ${getPnlClass(inv.pnl)}`} style={{ fontWeight: '700' }}>
+                      {formatCurrency(inv.pnl)} ({formatPercent(inv.pnl_pct)})
+                    </td>
+                    <td>
+                      {inv.rebalance_available ? (
+                        <span className="badge badge-warning" style={{ fontSize: '10px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                          <RefreshCw size={10} className="spin-slow" /> Rebalance Ready
+                        </span>
+                      ) : (
+                        <span className="badge badge-success" style={{ fontSize: '10px' }}>
+                          Balanced
+                        </span>
+                      )}
+                    </td>
+                    <td className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                      {inv.last_invested_date}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
+      {/* Smallcase Gateway Login Modal */}
+      {showAuthModal && (
+        <div className="modal-overlay" onClick={() => setShowAuthModal(false)}>
+          <div className="glass-card modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '480px', width: '90%' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+              <div>
+                <span className="section-tag">[ SMALLCASE_SSO_CONNECT ]</span>
+                <h3 style={{ fontSize: '20px', fontWeight: '800', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <KeyRound size={20} color="var(--accent-amber)" /> Connect Smallcase Gateway
+                </h3>
+              </div>
+              <button className="icon-btn" onClick={() => setShowAuthModal(false)}>✕</button>
+            </div>
+
+            <p style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '20px' }}>
+              Select your primary broker authentication gateway to connect your Smallcase account and enable multi-vault portfolio sync:
+            </p>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '24px' }}>
+              <div 
+                className={`glass-card ${connectingBroker === 'ZERODHA' ? 'stat-card-cyan' : ''}`}
+                onClick={() => setConnectingBroker('ZERODHA')}
+                style={{ padding: '14px', cursor: 'pointer', border: '1px solid var(--glass-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+              >
+                <div>
+                  <div style={{ fontWeight: '800', color: 'var(--text-primary)' }}>Zerodha Kite Connect SSO</div>
+                  <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Authenticates via Zerodha Family Vault (LV5439)</div>
+                </div>
+                <span className="badge badge-zerodha">ZERODHA</span>
+              </div>
+
+              <div 
+                className={`glass-card ${connectingBroker === 'UPSTOX' ? 'stat-card-cyan' : ''}`}
+                onClick={() => setConnectingBroker('UPSTOX')}
+                style={{ padding: '14px', cursor: 'pointer', border: '1px solid var(--glass-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+              >
+                <div>
+                  <div style={{ fontWeight: '800', color: 'var(--text-primary)' }}>Upstox OAuth Connect SSO</div>
+                  <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Authenticates via Upstox Active Vault (20492)</div>
+                </div>
+                <span className="badge badge-upstox">UPSTOX</span>
+              </div>
+            </div>
+
+            <button
+              className="btn-primary"
+              onClick={() => handleConnect(connectingBroker)}
+              style={{ width: '100%', padding: '14px', fontSize: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+            >
+              <LogIn size={18} /> Authenticate {connectingBroker} Gateway Session
+            </button>
+          </div>
         </div>
       )}
 

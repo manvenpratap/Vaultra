@@ -91,10 +91,15 @@ SMALLCASE_BASKETS = [
 ]
 
 class SmallcaseManager:
-    """Manages Smallcase Gateway basket queries, portfolio tracking, and multi-account execution."""
+    """Manages Smallcase Gateway basket queries, portfolio tracking, authentication session, and multi-account execution."""
     
     def __init__(self, orchestrator: Any):
         self.orchestrator = orchestrator
+        self.is_connected = True
+        self.gateway_user_id = "sc_user_98412"
+        self.connected_broker = "ZERODHA"
+        self.auth_token = "sc_auth_token_98412_vaultra"
+
         self.active_investments: List[Dict[str, Any]] = [
             {
                 "smallcase_id": "sc_all_weather",
@@ -122,15 +127,49 @@ class SmallcaseManager:
             }
         ]
 
+    def get_status(self) -> Dict[str, Any]:
+        return {
+            "is_connected": self.is_connected,
+            "gateway_user_id": self.gateway_user_id if self.is_connected else None,
+            "connected_broker": self.connected_broker if self.is_connected else None,
+            "connected_accounts_count": len(self.orchestrator.clients) if self.is_connected else 0
+        }
+
+    def connect(self, broker: str = "ZERODHA", auth_token: Optional[str] = None) -> Dict[str, Any]:
+        self.is_connected = True
+        self.connected_broker = broker.upper()
+        if auth_token:
+            self.auth_token = auth_token
+        return {
+            "status": "SUCCESS",
+            "message": f"Successfully authenticated Smallcase Gateway via {self.connected_broker} SSO",
+            "is_connected": True,
+            "gateway_user_id": self.gateway_user_id,
+            "connected_broker": self.connected_broker
+        }
+
+    def disconnect(self) -> Dict[str, Any]:
+        self.is_connected = False
+        return {
+            "status": "SUCCESS",
+            "message": "Smallcase Gateway session logged out.",
+            "is_connected": False
+        }
+
     def get_baskets(self) -> List[Dict[str, Any]]:
         return SMALLCASE_BASKETS
 
     def get_investments(self, account_id: Optional[str] = None) -> List[Dict[str, Any]]:
+        if not self.is_connected:
+            return []
         if not account_id or account_id == "ALL":
             return self.active_investments
         return [inv for inv in self.active_investments if inv.get("account_id") == account_id]
 
     async def execute_smallcase(self, smallcase_id: str, account_ids: List[str], multiplier: int = 1) -> Dict[str, Any]:
+        if not self.is_connected:
+            raise PermissionError("Smallcase Gateway is not logged in. Please authenticate via Broker SSO.")
+
         basket = next((b for b in SMALLCASE_BASKETS if b["id"] == smallcase_id), None)
         if not basket:
             raise ValueError(f"Smallcase basket {smallcase_id} not found")

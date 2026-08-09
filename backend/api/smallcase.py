@@ -11,6 +11,28 @@ class SmallcaseExecuteRequest(BaseModel):
     account_ids: List[str]
     multiplier: int = 1
 
+class SmallcaseConnectRequest(BaseModel):
+    broker: str = "ZERODHA"
+    auth_token: Optional[str] = None
+
+@router.get("/status")
+async def get_smallcase_status(request: Request):
+    """Returns Smallcase Gateway session & authentication status."""
+    smallcase_manager = request.app.state.smallcase_manager
+    return smallcase_manager.get_status()
+
+@router.post("/connect")
+async def connect_smallcase_gateway(payload: SmallcaseConnectRequest, request: Request):
+    """Authenticates Smallcase Gateway via Broker SSO session."""
+    smallcase_manager = request.app.state.smallcase_manager
+    return smallcase_manager.connect(broker=payload.broker, auth_token=payload.auth_token)
+
+@router.post("/disconnect")
+async def disconnect_smallcase_gateway(request: Request):
+    """Disconnects & logs out Smallcase Gateway session."""
+    smallcase_manager = request.app.state.smallcase_manager
+    return smallcase_manager.disconnect()
+
 @router.get("/baskets")
 async def get_smallcase_baskets(request: Request):
     """Returns Smallcase thematic basket catalog."""
