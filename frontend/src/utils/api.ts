@@ -1,4 +1,4 @@
-import { Account, AccountSaveRequest, Holding, MFHolding, Position, PortfolioSummary, OrderRequest, TradeSignal, MarginInfo, Quote, SIPItem, OpenOrder } from '../types';
+import { Account, AccountSaveRequest, Holding, MFHolding, Position, PortfolioSummary, OrderRequest, MarginInfo, Quote, SIPItem, OpenOrder } from '../types';
 
 const API_BASE = '/api';
 
@@ -161,7 +161,7 @@ export const placeOrder = (order: OrderRequest) => apiFetch<{status: string, mes
   body: JSON.stringify(order)
 });
 
-export const fetchAISignals = () => apiFetch<TradeSignal[]>('/ai/signals', {}, []);
+export const fetchAISignals = () => apiFetch<{ active_signals: any[]; history: any[] }>('/ai/signals', {}, { active_signals: [], history: [] });
 
 export const approveSignal = (ticketId: string) => apiFetch<{status: string}>(`/ai/signals/${ticketId}/approve`, {
   method: 'POST'
@@ -392,3 +392,16 @@ export const runBacktest = (req: BacktestRunRequest) =>
 
 export const fetchBacktestPresets = () =>
   apiFetch<{ strategies: any[] }>('/backtest/preset-strategies', {}, { strategies: [] });
+
+// AI Signals API
+export const analyzeSymbolAI = (symbol: string) =>
+  apiFetch<any>(`/ai/analyze/${symbol}`, { method: 'POST' }, null);
+
+export const scanAIMarket = () =>
+  apiFetch<any>('/ai/scan', { method: 'POST' }, null);
+
+export const approveAISignal = (ticketId: string, accountIds?: string[]) =>
+  apiFetch<any>(`/ai/signals/${ticketId}/approve`, { method: 'POST', body: JSON.stringify({ account_ids: accountIds }) });
+
+export const rejectAISignal = (ticketId: string) =>
+  apiFetch<any>(`/ai/signals/${ticketId}/reject`, { method: 'POST' });

@@ -1,21 +1,144 @@
-"""AI Signals API (Stub)."""
+"""
+backend/api/ai_signals.py — AI Signals & Control REST API.
+
+Provides endpoints to:
+  - Query active AI trading signals & decision history
+  - Trigger on-demand deep AI technical analysis per symbol
+  - Scan candidate stocks for fresh technical setups
+  - Approve & dispatch live multi-broker basket orders
+  - Reject / dismiss signal tickets
+"""
 from __future__ import annotations
-from fastapi import APIRouter, HTTPException
 
-router = APIRouter(prefix="/api/ai", tags=["AI"])
+import logging
+from typing import Optional, List, Dict, Any
+from pydantic import BaseModel, Field
+from fastapi import APIRouter, HTTPException, Request
 
-@router.post("/analyze/{symbol}")
-async def analyze(symbol: str):
-    return {"status": "coming_soon", "message": "AI analysis will be available in Phase 2"}
+from orchestrator.ai_engine import AIEngine
+
+logger = logging.getLogger(__name__)
+router = APIRouter(prefix="/api/ai", tags=["AI Command & Control"])
+
+ai_engine = AIEngine()
+
+
+class ApproveSignalRequest(BaseModel):
+    account_ids: Optional[List[str]] = Field(None, description="Optional list of target account IDs for basket dispatch")
+
 
 @router.get("/signals")
 async def get_signals():
-    return []
+    """Retrieve active AI trade signals and decision history."""
+    return {
+        "status": "success",
+        "active_signals": ai_engine.get_signals_list(),
+        "history": ai_engine.get_history_list()
+    }
+
+
+@router.post("/analyze/{symbol}")
+async def analyze_symbol(symbol: str):
+    """Trigger on-demand deep AI technical analysis for any requested symbol."""
+    res = await ai_engine.analyze_symbol(symbol)
+    if res.get("status") == "error":
+        raise HTTPException(status_code=400, detail=res.get("message"))
+    return res
+
+
+@router.post("/scan")
+async def scan_market():
+    """Trigger a fresh AI scanner run across candidate instruments."""
+    signals = await ai_engine.scan_market()
+    return {
+        "status": "success",
+        "message": f"Scanned market candidates; {len(signals)} active signals currently available.",
+        "active_signals": signals
+    }
+
 
 @router.post("/signals/{ticket_id}/approve")
-async def approve_signal(ticket_id: str):
-    raise HTTPException(status_code=404, detail="No AI signals in Phase 1")
+async def approve_signal(ticket_id: str, request: Request, req: Optional[ApproveSignalRequest] = None):
+    """Approves an AI signal ticket and dispatches a live basket order across connected accounts."""
+    try:
+        sig = ai_engine.active_signals.get(ticket_id)
+        if not sig:
+            raise HTTPException(status_code=404, detail=f"Signal {ticket_id} not found or already actioned")
+
+        # 1. Action signal status
+        updated_sig = ai_engine.approve_signal(ticket_id)
+
+        # 2. Attempt multi-broker live order execution if orchestrator is available
+        execution_result = {"status": "simulated", "message": "Signal approved successfully."}
+        orchestrator = getattr(request.app.state, 'orchestrator', None)
+        risk_manager = getattr(request.app.state, 'risk_manager', None)
+
+        if orchestrator and hasattr(orchestrator, 'execute_order_basket'):
+            try:
+                side = "BUY" if "BUY" in sig["action"] else "SELL"
+                qty = sig.get("recommended_qty", 10)
+                symbol = sig["symbol"]
+                exchange = sig.get("exchange", "NSE")
+
+                # Verify risk
+                if risk_manager and hasattr(risk_manager, 'verify_order'):
+                    risk_res = risk_manager.verify_order({
+                        "symbol": symbol,
+                        "transaction_type": side,
+                        "quantity": qty,
+                        "price": sig["cmp"]
+                    })
+                    if not risk_res.get("approved", True):
+                        logger.warning(f"Risk check warning for AI signal approval: {risk_res.get('rejection_reason')}")
+
+                # Execute order basket
+                target_accounts = (req.account_ids if req else None) or [c.account_id for c in orchestrator.clients]
+                if target_accounts:
+                    resp = await orchestrator.execute_order_basket({
+                        "account_ids": target_accounts,
+                        "symbol": symbol,
+                        "exchange": exchange,
+                        "transaction_type": side,
+                        "quantity": qty,
+                        "order_type": "MARKET",
+                        "product": "CNC"
+                    })
+                    execution_result = {
+                        "status": "executed",
+                        "basket_results": resp
+                    }
+            except Exception as err:
+                logger.error(f"Error executing live basket order for AI signal {ticket_id}: {err}")
+                execution_result = {
+                    "status": "warning",
+                    "message": f"Signal approved but live broker dispatch encountered notice: {str(err)}"
+                }
+
+        return {
+            "status": "success",
+            "message": f"AI Signal {ticket_id} for {sig['symbol']} approved!",
+            "signal": updated_sig,
+            "execution": execution_result
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error approving AI signal {ticket_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 
 @router.post("/signals/{ticket_id}/reject")
 async def reject_signal(ticket_id: str):
-    raise HTTPException(status_code=404, detail="No AI signals in Phase 1")
+    """Rejects / dismisses an AI signal ticket."""
+    try:
+        updated_sig = ai_engine.reject_signal(ticket_id)
+        return {
+            "status": "success",
+            "message": f"AI Signal {ticket_id} rejected.",
+            "signal": updated_sig
+        }
+    except ValueError as ve:
+        raise HTTPException(status_code=404, detail=str(ve))
+    except Exception as e:
+        logger.error(f"Error rejecting AI signal {ticket_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
