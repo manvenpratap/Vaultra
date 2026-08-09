@@ -1,7 +1,7 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@700;800&family=JetBrains+Mono:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@700;800&family=JetBrains+Mono:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&family=Fira+Code:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=DM+Mono:wght@400;500&display=swap');
 
 /* ==========================================================================
-   VAULTRA THEME ENGINE: 4 DISTINCT VISUAL EXPERIENCES
+   VAULTRA THEME ENGINE: 4 DISTINCT VISUAL EXPERIENCES & TYPOGRAPHY
    ========================================================================== */
 
 /* --- 1. DEFAULT CYBERPUNK HUD THEME --- */
@@ -63,9 +63,9 @@
   --text-secondary: #ffb703;
   --text-muted: #b58300;
 
-  --font-display: 'JetBrains Mono', monospace;
-  --font-body: 'JetBrains Mono', monospace;
-  --font-mono: 'JetBrains Mono', monospace;
+  --font-display: 'IBM Plex Mono', monospace;
+  --font-body: 'IBM Plex Mono', monospace;
+  --font-mono: 'IBM Plex Mono', monospace;
 
   --card-radius: 0px;
   --button-radius: 0px;
@@ -98,9 +98,9 @@
   --text-secondary: #cbd5e1;
   --text-muted: #64748b;
 
-  --font-display: 'Inter', sans-serif;
+  --font-display: 'Outfit', sans-serif;
   --font-body: 'Inter', sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  --font-mono: 'Fira Code', monospace;
 
   --card-radius: 20px;
   --button-radius: 12px;
@@ -133,9 +133,9 @@
   --text-secondary: #334155;
   --text-muted: #64748b;
 
-  --font-display: 'Inter', sans-serif;
-  --font-body: 'Space Grotesk', sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  --font-display: 'Plus Jakarta Sans', sans-serif;
+  --font-body: 'Plus Jakarta Sans', sans-serif;
+  --font-mono: 'DM Mono', monospace;
 
   --card-radius: 12px;
   --button-radius: 8px;
