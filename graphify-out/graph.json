@@ -78,9 +78,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L94",
       "id": "multitrader_trader_workstation_connectable",
-      "community": 13,
+      "community": 23,
       "norm_label": "connectable",
-      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
+      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
     },
     {
       "label": ".__connect__()",
@@ -88,9 +88,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L99",
       "id": "multitrader_trader_workstation_connectable_connect",
-      "community": 13,
+      "community": 23,
       "norm_label": ".__connect__()",
-      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
+      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
     },
     {
       "label": ".__disconnect__()",
@@ -98,9 +98,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L102",
       "id": "multitrader_trader_workstation_connectable_disconnect",
-      "community": 13,
+      "community": 23,
       "norm_label": ".__disconnect__()",
-      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
+      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
     },
     {
       "label": "DependencyInjector",
@@ -108,9 +108,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L106",
       "id": "multitrader_trader_workstation_dependencyinjector",
-      "community": 29,
+      "community": 28,
       "norm_label": "dependencyinjector",
-      "community_name": "Trade Audit Trail & Execution Logging"
+      "community_name": "Mutual Funds Folio Analytics Engine"
     },
     {
       "label": ".__init__()",
@@ -118,9 +118,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L111",
       "id": "multitrader_trader_workstation_dependencyinjector_init",
-      "community": 29,
+      "community": 28,
       "norm_label": ".__init__()",
-      "community_name": "Trade Audit Trail & Execution Logging"
+      "community_name": "Mutual Funds Folio Analytics Engine"
     },
     {
       "label": ".register()",
@@ -128,9 +128,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L114",
       "id": "multitrader_trader_workstation_dependencyinjector_register",
-      "community": 29,
+      "community": 28,
       "norm_label": ".register()",
-      "community_name": "Trade Audit Trail & Execution Logging"
+      "community_name": "Mutual Funds Folio Analytics Engine"
     },
     {
       "label": ".resolve()",
@@ -138,9 +138,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L118",
       "id": "multitrader_trader_workstation_dependencyinjector_resolve",
-      "community": 29,
+      "community": 28,
       "norm_label": ".resolve()",
-      "community_name": "Trade Audit Trail & Execution Logging"
+      "community_name": "Mutual Funds Folio Analytics Engine"
     },
     {
       "label": "PlatformConfig",
@@ -148,9 +148,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L125",
       "id": "multitrader_trader_workstation_platformconfig",
-      "community": 13,
+      "community": 23,
       "norm_label": "platformconfig",
-      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
+      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
     },
     {
       "label": ".__connect__()",
@@ -158,9 +158,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L135",
       "id": "multitrader_trader_workstation_platformconfig_connect",
-      "community": 13,
+      "community": 23,
       "norm_label": ".__connect__()",
-      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
+      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
     },
     {
       "label": "FreeKiteClient",
@@ -258,9 +258,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L277",
       "id": "multitrader_trader_workstation_freeupstoxclient",
-      "community": 24,
+      "community": 13,
       "norm_label": "freeupstoxclient",
-      "community_name": "Order Book & Depth Models"
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
     },
     {
       "label": ".__init__()",
@@ -268,9 +268,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L283",
       "id": "multitrader_trader_workstation_freeupstoxclient_init",
-      "community": 24,
+      "community": 13,
       "norm_label": ".__init__()",
-      "community_name": "Order Book & Depth Models"
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
     },
     {
       "label": ".__connect__()",
@@ -278,9 +278,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L293",
       "id": "multitrader_trader_workstation_freeupstoxclient_connect",
-      "community": 24,
+      "community": 13,
       "norm_label": ".__connect__()",
-      "community_name": "Order Book & Depth Models"
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
     },
     {
       "label": ".generate_and_cache_token()",
@@ -288,9 +288,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L298",
       "id": "multitrader_trader_workstation_freeupstoxclient_generate_and_cache_token",
-      "community": 24,
+      "community": 13,
       "norm_label": ".generate_and_cache_token()",
-      "community_name": "Order Book & Depth Models"
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
     },
     {
       "label": ".get_auth_headers()",
@@ -358,9 +358,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L365",
       "id": "multitrader_trader_workstation_multibrokerorchestrator_execute_order_basket",
-      "community": 23,
+      "community": 24,
       "norm_label": ".execute_order_basket()",
-      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+      "community_name": "Order Book & Depth Models"
     },
     {
       "label": "._dispatch_single_order()",
@@ -468,9 +468,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L548",
       "id": "multitrader_trader_workstation_modelcontextprotocolclient",
-      "community": 28,
+      "community": 29,
       "norm_label": "modelcontextprotocolclient",
-      "community_name": "Mutual Funds Folio Analytics Engine"
+      "community_name": "Trade Audit Trail & Execution Logging"
     },
     {
       "label": ".__init__()",
@@ -478,9 +478,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L553",
       "id": "multitrader_trader_workstation_modelcontextprotocolclient_init",
-      "community": 28,
+      "community": 29,
       "norm_label": ".__init__()",
-      "community_name": "Mutual Funds Folio Analytics Engine"
+      "community_name": "Trade Audit Trail & Execution Logging"
     },
     {
       "label": ".get_consolidated_holdings()",
@@ -488,9 +488,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L556",
       "id": "multitrader_trader_workstation_modelcontextprotocolclient_get_consolidated_holdings",
-      "community": 28,
+      "community": 29,
       "norm_label": ".get_consolidated_holdings()",
-      "community_name": "Mutual Funds Folio Analytics Engine"
+      "community_name": "Trade Audit Trail & Execution Logging"
     },
     {
       "label": "MultiAgentAnalyticalNetwork",
@@ -528,9 +528,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L610",
       "id": "multitrader_trader_workstation_tradingworkstationapp",
-      "community": 23,
+      "community": 24,
       "norm_label": "tradingworkstationapp",
-      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+      "community_name": "Order Book & Depth Models"
     },
     {
       "label": ".__init__()",
@@ -538,9 +538,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L616",
       "id": "multitrader_trader_workstation_tradingworkstationapp_init",
-      "community": 23,
+      "community": 24,
       "norm_label": ".__init__()",
-      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+      "community_name": "Order Book & Depth Models"
     },
     {
       "label": ".analyze_and_draft()",
@@ -558,9 +558,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L638",
       "id": "multitrader_trader_workstation_tradingworkstationapp_approve_and_execute_ticket",
-      "community": 23,
+      "community": 24,
       "norm_label": ".approve_and_execute_ticket()",
-      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+      "community_name": "Order Book & Depth Models"
     },
     {
       "label": "main()",
@@ -598,9 +598,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L95",
       "id": "multitrader_trader_workstation_rationale_95",
-      "community": 13,
+      "community": 23,
       "norm_label": "protocol conforming to magic-di's asynchronous lifecycle hooks.     enables clea",
-      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
+      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
     },
     {
       "label": "A lightweight implementation of type-driven dependency injection.     Ensures sh",
@@ -608,9 +608,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L107",
       "id": "multitrader_trader_workstation_rationale_107",
-      "community": 29,
+      "community": 28,
       "norm_label": "a lightweight implementation of type-driven dependency injection.     ensures sh",
-      "community_name": "Trade Audit Trail & Execution Logging"
+      "community_name": "Mutual Funds Folio Analytics Engine"
     },
     {
       "label": "Centralized, secure configuration parameters.     Sourced from environment varia",
@@ -618,9 +618,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L126",
       "id": "multitrader_trader_workstation_rationale_126",
-      "community": 13,
+      "community": 23,
       "norm_label": "centralized, secure configuration parameters.     sourced from environment varia",
-      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
+      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
     },
     {
       "label": "Reverse-engineered web-login session manager for Zerodha Kite.     Bypasses Kite",
@@ -678,9 +678,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L278",
       "id": "multitrader_trader_workstation_rationale_278",
-      "community": 24,
+      "community": 13,
       "norm_label": "automated oauth 2.0 token manager for upstox portfolio execution.     utilizes u",
-      "community_name": "Order Book & Depth Models"
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
     },
     {
       "label": "Triggers headless authorization to obtain fresh daily token.",
@@ -688,9 +688,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L294",
       "id": "multitrader_trader_workstation_rationale_294",
-      "community": 24,
+      "community": 13,
       "norm_label": "triggers headless authorization to obtain fresh daily token.",
-      "community_name": "Order Book & Depth Models"
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
     },
     {
       "label": "Automates Upstox's OAuth flow headless:         1. Fetches TOTP dynamically from",
@@ -698,9 +698,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L299",
       "id": "multitrader_trader_workstation_rationale_299",
-      "community": 24,
+      "community": 13,
       "norm_label": "automates upstox's oauth flow headless:         1. fetches totp dynamically from",
-      "community_name": "Order Book & Depth Models"
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
     },
     {
       "label": "Orchestrates execution of trading commands concurrently across all configured fa",
@@ -728,9 +728,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L366",
       "id": "multitrader_trader_workstation_rationale_366",
-      "community": 23,
+      "community": 24,
       "norm_label": "executes a parent order concurrently across multiple child accounts in parallel.",
-      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+      "community_name": "Order Book & Depth Models"
     },
     {
       "label": "Synchronous REST dispatcher running inside thread worker.",
@@ -788,9 +788,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L549",
       "id": "multitrader_trader_workstation_rationale_549",
-      "community": 28,
+      "community": 29,
       "norm_label": "exposes read-only portfolio analysis capabilities directly to ai assistants.",
-      "community_name": "Mutual Funds Folio Analytics Engine"
+      "community_name": "Trade Audit Trail & Execution Logging"
     },
     {
       "label": "Provides read-only consolidation of holdings across all family accounts.",
@@ -798,9 +798,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L557",
       "id": "multitrader_trader_workstation_rationale_557",
-      "community": 28,
+      "community": 29,
       "norm_label": "provides read-only consolidation of holdings across all family accounts.",
-      "community_name": "Mutual Funds Folio Analytics Engine"
+      "community_name": "Trade Audit Trail & Execution Logging"
     },
     {
       "label": "Simulates the structural debate of the TradingAgents framework.     Consists of",
@@ -818,9 +818,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L611",
       "id": "multitrader_trader_workstation_rationale_611",
-      "community": 23,
+      "community": 24,
       "norm_label": "the main controller of the workstation app.     implements a strict approval-fir",
-      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+      "community_name": "Order Book & Depth Models"
     },
     {
       "label": "Runs the AI pipeline and caches the output as a pending trade ticket.",
@@ -838,9 +838,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L639",
       "id": "multitrader_trader_workstation_rationale_639",
-      "community": 23,
+      "community": 24,
       "norm_label": "explicit manual approval trigger.         simulates the user physically clicking",
-      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+      "community_name": "Order Book & Depth Models"
     },
     {
       "label": "vite.config.ts",
@@ -2587,9 +2587,9 @@
       "source_file": "backend/main.py",
       "source_location": "L1",
       "id": "backend_main_py",
-      "community": 15,
+      "community": 14,
       "norm_label": "main.py",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": "lifespan()",
@@ -2597,9 +2597,9 @@
       "source_file": "backend/main.py",
       "source_location": "L23",
       "id": "backend_main_lifespan",
-      "community": 15,
+      "community": 14,
       "norm_label": "lifespan()",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": "health_check()",
@@ -2607,9 +2607,9 @@
       "source_file": "backend/main.py",
       "source_location": "L67",
       "id": "backend_main_health_check",
-      "community": 15,
+      "community": 14,
       "norm_label": "health_check()",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": "Main application entry point.",
@@ -2617,9 +2617,9 @@
       "source_file": "backend/main.py",
       "source_location": "L1",
       "id": "backend_main_rationale_1",
-      "community": 15,
+      "community": 14,
       "norm_label": "main application entry point.",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": "upstox.py",
@@ -2637,9 +2637,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L12",
       "id": "brokers_upstox_upstoxclient",
-      "community": 14,
+      "community": 15,
       "norm_label": "upstoxclient",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": "BrokerClient",
@@ -2657,9 +2657,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L13",
       "id": "brokers_upstox_upstoxclient_init",
-      "community": 14,
+      "community": 15,
       "norm_label": ".__init__()",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": "is_authenticated()",
@@ -2697,9 +2697,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L30",
       "id": "brokers_upstox_upstoxclient_authenticate",
-      "community": 14,
+      "community": 15,
       "norm_label": ".authenticate()",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": ".place_order()",
@@ -2707,9 +2707,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L37",
       "id": "brokers_upstox_upstoxclient_place_order",
-      "community": 14,
+      "community": 15,
       "norm_label": ".place_order()",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": ".get_holdings()",
@@ -2717,9 +2717,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L42",
       "id": "brokers_upstox_upstoxclient_get_holdings",
-      "community": 14,
+      "community": 15,
       "norm_label": ".get_holdings()",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": ".get_mf_holdings()",
@@ -2727,9 +2727,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L46",
       "id": "brokers_upstox_upstoxclient_get_mf_holdings",
-      "community": 14,
+      "community": 15,
       "norm_label": ".get_mf_holdings()",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": ".get_positions()",
@@ -2737,9 +2737,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L50",
       "id": "brokers_upstox_upstoxclient_get_positions",
-      "community": 14,
+      "community": 15,
       "norm_label": ".get_positions()",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": ".get_margins()",
@@ -2747,9 +2747,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L54",
       "id": "brokers_upstox_upstoxclient_get_margins",
-      "community": 14,
+      "community": 15,
       "norm_label": ".get_margins()",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": ".get_order_book()",
@@ -2757,9 +2757,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L58",
       "id": "brokers_upstox_upstoxclient_get_order_book",
-      "community": 14,
+      "community": 15,
       "norm_label": ".get_order_book()",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": ".get_quotes()",
@@ -2767,9 +2767,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L62",
       "id": "brokers_upstox_upstoxclient_get_quotes",
-      "community": 14,
+      "community": 15,
       "norm_label": ".get_quotes()",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": "Upstox broker integration.",
@@ -2857,9 +2857,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L74",
       "id": "brokers_zerodha_zerodhaclient_place_order",
-      "community": 14,
+      "community": 15,
       "norm_label": ".place_order()",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": ".get_holdings()",
@@ -2965,9 +2965,9 @@
       "source_file": "backend/brokers/base.py",
       "source_location": "L9",
       "id": "brokers_base_orderresponse",
-      "community": 14,
+      "community": 15,
       "norm_label": "orderresponse",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": "from_dict()",
@@ -2995,9 +2995,9 @@
       "source_file": "backend/brokers/base.py",
       "source_location": "L35",
       "id": "brokers_base_holding",
-      "community": 15,
+      "community": 5,
       "norm_label": "holding",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Navigation Shell & Main App Views"
     },
     {
       "label": "MFHolding",
@@ -3015,9 +3015,9 @@
       "source_file": "backend/brokers/base.py",
       "source_location": "L68",
       "id": "brokers_base_position",
-      "community": 5,
+      "community": 14,
       "norm_label": "position",
-      "community_name": "Navigation Shell & Main App Views"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": "MarginInfo",
@@ -4565,9 +4565,9 @@
       "source_file": "backend/orchestrator/portfolio_manager.py",
       "source_location": "L33",
       "id": "orchestrator_portfolio_manager_portfoliomanager",
-      "community": 15,
+      "community": 14,
       "norm_label": "portfoliomanager",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": ".__init__()",
@@ -4575,9 +4575,9 @@
       "source_file": "backend/orchestrator/portfolio_manager.py",
       "source_location": "L34",
       "id": "orchestrator_portfolio_manager_portfoliomanager_init",
-      "community": 15,
+      "community": 14,
       "norm_label": ".__init__()",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": ".get_consolidated_holdings()",
@@ -4585,9 +4585,9 @@
       "source_file": "backend/orchestrator/portfolio_manager.py",
       "source_location": "L37",
       "id": "orchestrator_portfolio_manager_portfoliomanager_get_consolidated_holdings",
-      "community": 15,
+      "community": 14,
       "norm_label": ".get_consolidated_holdings()",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": ".get_consolidated_mf_holdings()",
@@ -4595,9 +4595,9 @@
       "source_file": "backend/orchestrator/portfolio_manager.py",
       "source_location": "L79",
       "id": "orchestrator_portfolio_manager_portfoliomanager_get_consolidated_mf_holdings",
-      "community": 15,
+      "community": 14,
       "norm_label": ".get_consolidated_mf_holdings()",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": ".get_consolidated_positions()",
@@ -4605,9 +4605,9 @@
       "source_file": "backend/orchestrator/portfolio_manager.py",
       "source_location": "L113",
       "id": "orchestrator_portfolio_manager_portfoliomanager_get_consolidated_positions",
-      "community": 15,
+      "community": 14,
       "norm_label": ".get_consolidated_positions()",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": ".get_portfolio_summary()",
@@ -4615,9 +4615,9 @@
       "source_file": "backend/orchestrator/portfolio_manager.py",
       "source_location": "L147",
       "id": "orchestrator_portfolio_manager_portfoliomanager_get_portfolio_summary",
-      "community": 15,
+      "community": 14,
       "norm_label": ".get_portfolio_summary()",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": ".get_family_portfolio_analysis()",
@@ -4625,9 +4625,9 @@
       "source_file": "backend/orchestrator/portfolio_manager.py",
       "source_location": "L190",
       "id": "orchestrator_portfolio_manager_portfoliomanager_get_family_portfolio_analysis",
-      "community": 15,
+      "community": 14,
       "norm_label": ".get_family_portfolio_analysis()",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": "PortfolioManager class with individual and family portfolio analyzer.",
@@ -4723,7 +4723,7 @@
       "label": ".execute_smallcase()",
       "file_type": "code",
       "source_file": "backend/orchestrator/smallcase_manager.py",
-      "source_location": "L201",
+      "source_location": "L242",
       "id": "orchestrator_smallcase_manager_smallcasemanager_execute_smallcase",
       "community": 11,
       "norm_label": ".execute_smallcase()",
@@ -4750,13 +4750,13 @@
       "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
-      "label": "Dynamically scans connected broker accounts to extract real Smallcase holdings.",
+      "label": "Dynamically scans connected broker accounts to calculate exact live Smallcase ho",
       "file_type": "rationale",
       "source_file": "backend/orchestrator/smallcase_manager.py",
       "source_location": "L138",
       "id": "orchestrator_smallcase_manager_rationale_138",
       "community": 11,
-      "norm_label": "dynamically scans connected broker accounts to extract real smallcase holdings.",
+      "norm_label": "dynamically scans connected broker accounts to calculate exact live smallcase ho",
       "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
@@ -13912,9 +13912,9 @@
       "source_file": "backend/orchestrator/smallcase_manager.py",
       "source_location": "L137",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "orchestrator_smallcase_manager_smallcasemanager",
-      "target": "orchestrator_smallcase_manager_smallcasemanager_get_live_investments",
-      "confidence_score": 1.0
+      "target": "orchestrator_smallcase_manager_smallcasemanager_get_live_investments"
     },
     {
       "relation": "method",
@@ -13932,9 +13932,9 @@
       "source_file": "backend/orchestrator/smallcase_manager.py",
       "source_location": "L95",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "orchestrator_smallcase_manager_rationale_95",
-      "target": "orchestrator_smallcase_manager_smallcasemanager",
-      "confidence_score": 1.0
+      "target": "orchestrator_smallcase_manager_smallcasemanager"
     },
     {
       "relation": "method",
@@ -13962,9 +13962,9 @@
       "source_file": "backend/orchestrator/smallcase_manager.py",
       "source_location": "L138",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "orchestrator_smallcase_manager_rationale_138",
-      "target": "orchestrator_smallcase_manager_smallcasemanager_get_live_investments",
-      "confidence_score": 1.0
+      "target": "orchestrator_smallcase_manager_smallcasemanager_get_live_investments"
     },
     {
       "relation": "contains",
@@ -14188,5 +14188,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "490ded7563a1b46c144e1356ff9ff11d49725acc"
+  "built_at_commit": "e00cf7025b8295dba1e7e8661870b6ff652d4cce"
 }

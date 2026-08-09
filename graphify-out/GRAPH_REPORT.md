@@ -1,7 +1,7 @@
 # Graph Report - MultiTrader  (2026-08-10)
 
 ## Corpus Check
-- 74 files · ~411,387 words
+- 74 files · ~411,585 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
@@ -10,7 +10,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `490ded75`
+- Built from commit: `e00cf702`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -101,7 +101,7 @@ Nodes (10): TokenManager for managing broker clients., Adds or updates an accoun
 
 ### Community 5 - "Navigation Shell & Main App Views"
 Cohesion: 0.11
-Nodes (6): ABC, BrokerClient, MarginInfo, Position, Quote, Base broker client definition and data models.
+Nodes (6): ABC, BrokerClient, Holding, MarginInfo, Quote, Base broker client definition and data models.
 
 ### Community 6 - "Base Broker Interface & Core Data Models"
 Cohesion: 0.18
@@ -125,19 +125,19 @@ Nodes (7): AccountCreateUpdateRequest, Accounts API supporting full frontend CRU
 
 ### Community 11 - "Native TOTP RFC-6238 Generator & Configuration"
 Cohesion: 0.14
-Nodes (5): Smallcase Gateway & Thematic Basket Execution Manager for Vaultra with Live Brok, Dynamically scans connected broker accounts to extract real Smallcase holdings., Manages Smallcase Gateway basket queries, portfolio tracking, authentication ses, Manages Smallcase Gateway basket queries, live broker holdings sync, authenticat, SmallcaseManager
+Nodes (5): Smallcase Gateway & Thematic Basket Execution Manager for Vaultra with Live Brok, Dynamically scans connected broker accounts to calculate exact live Smallcase ho, Manages Smallcase Gateway basket queries, portfolio tracking, authentication ses, Manages Smallcase Gateway basket queries, live broker holdings sync, authenticat, SmallcaseManager
 
 ### Community 12 - "Zerodha Client, Order & Position Models"
 Cohesion: 0.21
 Nodes (6): FreeKiteClient, Reverse-engineered web-login session manager for Zerodha Kite.     Bypasses Kite, Lifecycle hook: Load cached enctoken or execute headless auth., Pings user profile endpoint with the captured enctoken to verify vitality., Executes a programmatic login flow bypassing Selenium by reproducing Kite's API, Fallback email parser.         Logs into mailbox using imap_tools, extracts the
 
 ### Community 13 - "Portfolio Manager & Multi-Broker Orchestrator"
-Cohesion: 0.18
-Nodes (8): AccountConfig, Connectable, generate_totp_native(), PlatformConfig, The "Antigravity" Multi-Broker Multi-Account Consolidated Trading Workstation Ba, Centralized, secure configuration parameters.     Sourced from environment varia, Native implementation of RFC 6238 TOTP (Time-Based One-Time Password) algorithm., Protocol conforming to magic-di's asynchronous lifecycle hooks.     Enables clea
+Cohesion: 0.2
+Nodes (8): AccountConfig, FreeUpstoxClient, generate_totp_native(), The "Antigravity" Multi-Broker Multi-Account Consolidated Trading Workstation Ba, Automated OAuth 2.0 Token Manager for Upstox portfolio execution.     Utilizes u, Triggers headless authorization to obtain fresh daily token., Automates Upstox's OAuth flow headless:         1. Fetches TOTP dynamically from, Native implementation of RFC 6238 TOTP (Time-Based One-Time Password) algorithm.
 
-### Community 15 - "Market Hours & Polling Control State Machine"
+### Community 14 - "Parallel Multi-Account Dispatcher"
 Cohesion: 0.23
-Nodes (4): lifespan(), Main application entry point., Holding, PortfolioManager
+Nodes (4): lifespan(), Main application entry point., Position, PortfolioManager
 
 ### Community 17 - "Workstation Main Controller & Order Execution Engine"
 Cohesion: 0.2
@@ -161,17 +161,17 @@ Nodes (3): RiskManager class providing dynamic portfolio risk calculation, drawd
 
 ### Community 23 - "Model Context Protocol (MCP) Read-Only Assistant"
 Cohesion: 0.29
-Nodes (4): Executes a parent order concurrently across multiple child accounts in parallel., The main controller of the workstation app.     Implements a strict Approval-Fir, Explicit manual approval trigger.         Simulates the user physically clicking, TradingWorkstationApp
+Nodes (4): Connectable, PlatformConfig, Centralized, secure configuration parameters.     Sourced from environment varia, Protocol conforming to magic-di's asynchronous lifecycle hooks.     Enables clea
 
 ### Community 24 - "Order Book & Depth Models"
-Cohesion: 0.33
-Nodes (4): FreeUpstoxClient, Automated OAuth 2.0 Token Manager for Upstox portfolio execution.     Utilizes u, Triggers headless authorization to obtain fresh daily token., Automates Upstox's OAuth flow headless:         1. Fetches TOTP dynamically from
+Cohesion: 0.29
+Nodes (4): Executes a parent order concurrently across multiple child accounts in parallel., The main controller of the workstation app.     Implements a strict Approval-Fir, Explicit manual approval trigger.         Simulates the user physically clicking, TradingWorkstationApp
 
 ### Community 25 - "Account Margin & Collateral Calculators"
 Cohesion: 0.33
 Nodes (3): MultiAgentAnalyticalNetwork, Simulates the structural debate of the TradingAgents framework.     Consists of, Runs the AI pipeline and caches the output as a pending trade ticket.
 
-### Community 28 - "Mutual Funds Folio Analytics Engine"
+### Community 29 - "Trade Audit Trail & Execution Logging"
 Cohesion: 0.4
 Nodes (3): ModelContextProtocolClient, Exposes read-only portfolio analysis capabilities directly to AI assistants., Provides read-only consolidation of holdings across all family accounts.
 
@@ -191,7 +191,7 @@ _Questions this graph is uniquely positioned to answer:_
   _High betweenness centrality (0.091) - this node is a cross-community bridge._
 - **Why does `AccountConfig` connect `Community 4` to `Community 10`?**
   _High betweenness centrality (0.072) - this node is a cross-community bridge._
-- **Why does `lifespan()` connect `Community 15` to `Community 2`, `Community 4`, `Community 22`?**
+- **Why does `lifespan()` connect `Community 14` to `Community 2`, `Community 4`, `Community 22`?**
   _High betweenness centrality (0.035) - this node is a cross-community bridge._
 - **Are the 10 inferred relationships involving `UpstoxClient` (e.g. with `BrokerClient` and `OrderResponse`) actually correct?**
   _`UpstoxClient` has 10 INFERRED edges - model-reasoned connections that need verification._
