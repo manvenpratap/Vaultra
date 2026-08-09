@@ -127,8 +127,8 @@ class AIEngine:
             sig3["ticket_id"]: sig3
         }
 
-    async def get_active_signals(() -> List[Dict[str, Any]]:
-        pass
+    def get_active_signals(self) -> List[Dict[str, Any]]:
+        return list(self.active_signals.values())
 
     def get_signals_list(self) -> List[Dict[str, Any]]:
         return list(self.active_signals.values())
