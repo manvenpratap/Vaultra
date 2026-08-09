@@ -104,6 +104,11 @@ export const fetchPortfolioSummary = async (accountId?: string): Promise<Portfol
 
 export const fetchPortfolioAnalyzer = () => apiFetch<any>('/portfolio/analyzer', {}, null);
 
+export const fetchPortfolioRiskScore = (accountId?: string) => {
+  const query = accountId ? `?account_id=${accountId}` : '';
+  return apiFetch<any>(`/portfolio/risk-score${query}`, {}, null);
+};
+
 export const fetchSmallcaseBaskets = () => apiFetch<any[]>('/smallcase/baskets', {}, []);
 
 export const fetchSmallcaseInvestments = (accountId?: string) => {

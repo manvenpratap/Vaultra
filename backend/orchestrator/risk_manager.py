@@ -1,4 +1,4 @@
-"""RiskManager class providing institutional risk guards, max drawdown circuit breaker, concentration limits, and step-up authentication."""
+"""RiskManager class providing dynamic portfolio risk calculation, drawdown circuit breaker, concentration limits, and step-up authentication."""
 from __future__ import annotations
 import logging
 from typing import Dict, Any, List
@@ -29,6 +29,90 @@ class RiskManager:
             "large_order_threshold": self.large_order_threshold,
             "current_drawdown_pct": round(drawdown_pct, 2),
             "shield_active": True
+        }
+
+    def calculate_portfolio_risk_metrics(
+        self,
+        stock_holdings: List[Dict[str, Any]],
+        mf_holdings: List[Dict[str, Any]],
+        positions: List[Dict[str, Any]],
+        summary: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """Calculates dynamic institutional portfolio risk score (0-100) and risk factors."""
+        total_value = summary.get("total_value") or 1.0
+        stock_value = summary.get("total_stock_value") or 0.0
+        cash_value = summary.get("total_cash") or 0.0
+
+        # 1. Sector Concentration Sub-score (0-30 pts)
+        sector_totals: Dict[str, float] = {}
+        for h in stock_holdings:
+            val = (h.get("qty") or h.get("total_qty") or 0) * (h.get("currentPrice") or h.get("current_price") or 0.0)
+            sec = h.get("sector") or "Other Equities"
+            sector_totals[sec] = sector_totals.get(sec, 0.0) + val
+
+        top_sector_pct = max([(val / total_value * 100) for val in sector_totals.values()], default=0.0)
+        if top_sector_pct >= 40.0:
+            sector_risk_score = 28.0
+        elif top_sector_pct >= 25.0:
+            sector_risk_score = 18.0
+        elif top_sector_pct >= 15.0:
+            sector_risk_score = 10.0
+        else:
+            sector_risk_score = 5.0
+
+        # 2. Single Stock Concentration Sub-score (0-25 pts)
+        max_stock_pct = max([((h.get("qty") or h.get("total_qty") or 0) * (h.get("currentPrice") or h.get("current_price") or 0.0) / total_value * 100) for h in stock_holdings], default=0.0)
+        if max_stock_pct >= 20.0:
+            stock_risk_score = 25.0
+        elif max_stock_pct >= 12.0:
+            stock_risk_score = 15.0
+        elif max_stock_pct >= 8.0:
+            stock_risk_score = 8.0
+        else:
+            stock_risk_score = 3.0
+
+        # 3. Asset Class Volatility Sub-score (0-25 pts)
+        equity_ratio = (stock_value / total_value) if total_value > 0 else 0.0
+        volatility_risk_score = round(equity_ratio * 25.0, 1)
+
+        # 4. Open Leverage & Used Margin Sub-score (0-20 pts)
+        used_margin = summary.get("total_used_margin") or 0.0
+        margin_ratio = (used_margin / (cash_value + 1.0))
+        leverage_risk_score = min(20.0, round(margin_ratio * 15.0 + (len(positions) * 2.5), 1))
+
+        # Total Composite Risk Score (0-100)
+        total_risk_score = min(100, int(round(sector_risk_score + stock_risk_score + volatility_risk_score + leverage_risk_score)))
+
+        # Risk Classification Level
+        if total_risk_score <= 25:
+            risk_level = "CONSERVATIVE"
+            risk_badge = "LOW_RISK"
+        elif total_risk_score <= 50:
+            risk_level = "MODERATE"
+            risk_badge = "BALANCED"
+        elif total_risk_score <= 75:
+            risk_level = "ELEVATED"
+            risk_badge = "GROWTH"
+        else:
+            risk_level = "HIGH_RISK"
+            risk_badge = "AGGRESSIVE"
+
+        return {
+            "score": total_risk_score,
+            "risk_level": risk_level,
+            "risk_badge": risk_badge,
+            "sub_scores": {
+                "sector_concentration": round(sector_risk_score, 1),
+                "stock_concentration": round(stock_risk_score, 1),
+                "asset_volatility": round(volatility_risk_score, 1),
+                "leverage_margin": round(leverage_risk_score, 1)
+            },
+            "top_sector_pct": round(top_sector_pct, 1),
+            "max_stock_pct": round(max_stock_pct, 1),
+            "equity_ratio_pct": round(equity_ratio * 100, 1),
+            "stock_count": len(stock_holdings),
+            "mf_count": len(mf_holdings),
+            "positions_count": len(positions)
         }
 
     def verify_order(self, symbol: str, quantity: int, price: float, total_family_value: float = 6296851.61) -> Dict[str, Any]:

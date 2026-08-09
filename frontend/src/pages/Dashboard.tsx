@@ -156,7 +156,7 @@ export function Dashboard() {
       {section2Open && (
         <div className="grid grid-cols-3" style={{ gridTemplateColumns: '2.2fr 1fr' }}>
           <PnLChart data={chartData} labels={chartLabels} />
-          <RiskGauge score={accounts.length > 0 ? 25 : 0} />
+          <RiskGauge />
         </div>
       )}
 

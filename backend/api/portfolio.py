@@ -31,6 +31,18 @@ async def get_summary(request: Request, account_id: Optional[str] = None):
     pm = request.app.state.portfolio_manager
     return await pm.get_portfolio_summary(account_id)
 
+@router.get("/risk-score")
+async def get_risk_score(request: Request, account_id: Optional[str] = None):
+    pm = request.app.state.portfolio_manager
+    rm = request.app.state.risk_manager
+
+    holdings = await pm.get_consolidated_holdings(account_id)
+    mf_holdings = await pm.get_consolidated_mf_holdings(account_id)
+    positions = await pm.get_consolidated_positions(account_id)
+    summary = await pm.get_portfolio_summary(account_id)
+
+    return rm.calculate_portfolio_risk_metrics(holdings, mf_holdings, positions, summary)
+
 @router.get("/analyzer")
 async def get_analyzer(request: Request):
     pm = request.app.state.portfolio_manager
