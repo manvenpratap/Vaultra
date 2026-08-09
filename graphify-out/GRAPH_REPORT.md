@@ -1,16 +1,16 @@
 # Graph Report - MultiTrader  (2026-08-10)
 
 ## Corpus Check
-- 73 files · ~407,738 words
+- 74 files · ~408,941 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 479 nodes · 826 edges · 43 communities (28 shown, 15 thin omitted)
+- 482 nodes · 840 edges · 43 communities (29 shown, 14 thin omitted)
 - Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 47 edges (avg confidence: 0.59)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `0515a384`
+- Built from commit: `53599e28`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -56,16 +56,16 @@
 - [[_COMMUNITY_Community 39|Community 39]]
 
 ## God Nodes (most connected - your core abstractions)
-1. `apiFetch()` - 27 edges
-2. `formatCurrency()` - 27 edges
+1. `formatCurrency()` - 29 edges
+2. `apiFetch()` - 27 edges
 3. `UpstoxClient` - 21 edges
 4. `ZerodhaClient` - 21 edges
 5. `main()` - 20 edges
 6. `TokenManager` - 16 edges
-7. `getPnlClass()` - 13 edges
-8. `PortfolioManager` - 13 edges
-9. `FreeKiteClient` - 12 edges
-10. `formatPercent()` - 12 edges
+7. `getPnlClass()` - 15 edges
+8. `formatPercent()` - 14 edges
+9. `PortfolioManager` - 13 edges
+10. `FreeKiteClient` - 12 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `TokenManager` --uses--> `AccountConfig`  [INFERRED]
@@ -79,19 +79,19 @@
 - `lifespan()` --calls--> `MarketDataBroadcaster`  [INFERRED]
   backend/main.py → backend/market_data/websocket_proxy.py
 
-## Communities (43 total, 15 thin omitted)
+## Communities (43 total, 14 thin omitted)
 
 ### Community 0 - "Frontend UI Components & Workspace Controls"
 Cohesion: 0.06
-Nodes (45): AccountCard(), AccountCardProps, AccountComparisonChart(), AccountComparisonProps, AccountItem, AssetAllocationDonutChart(), AssetAllocationProps, InstrumentDetailsModal() (+37 more)
+Nodes (55): AccountCard(), AccountCardProps, AccountComparisonChart(), AccountComparisonProps, AccountItem, AccountModal(), AccountModalProps, AssetAllocationDonutChart() (+47 more)
 
 ### Community 1 - "REST API Endpoints & Request Validation Contracts"
-Cohesion: 0.1
-Nodes (44): Watchlist, WatchlistManagerProps, WebSocketState, Account, AccountSaveRequest, AccountSummary, Holding, MarginInfo (+36 more)
+Cohesion: 0.11
+Nodes (35): QuickTradeDrawerProps, Watchlist, WatchlistManagerProps, AccountSaveRequest, MarginInfo, TradeSignal, addSymbolToWatchlist(), apiFetch() (+27 more)
 
 ### Community 2 - "Market Charts, Level-2 Depth & Analytics Components"
-Cohesion: 0.09
-Nodes (22): AccountModal(), AccountModalProps, AISignalCard(), Header(), QuickTradeDrawer(), QuickTradeDrawerProps, navItems, Sidebar() (+14 more)
+Cohesion: 0.12
+Nodes (16): AISignalCard(), Header(), navItems, Sidebar(), ThemeSwitcher(), VaultraLogo(), VaultraLogoProps, THEME_DETAILS (+8 more)
 
 ### Community 3 - "Market Data Engine, Realtime Quotes & yfinance Fetcher"
 Cohesion: 0.08
@@ -106,58 +106,62 @@ Cohesion: 0.12
 Nodes (5): ABC, BrokerClient, MarginInfo, Quote, Base broker client definition and data models.
 
 ### Community 6 - "Base Broker Interface & Core Data Models"
+Cohesion: 0.18
+Nodes (8): useMarketData(), useWebSocket(), WebSocketState, Trading(), Quote, Listener, WebSocketManager, wsManager
+
+### Community 7 - "Documentation, Quickstart & Environment Configs"
 Cohesion: 0.12
 Nodes (15): 1. Easy One-Command Launch, 2. Access the Application, code:block1 (┌──────────────────────────────────────────────┐), code:block2 (MultiTrader/), code:bash (./start.sh), code:env (# Zerodha Account 1 (Father)), Configuring Real Accounts (`.env`), Key Features (+7 more)
 
-### Community 7 - "Documentation, Quickstart & Environment Configs"
+### Community 8 - "WebSocket Tick Proxy & Trailing Stop Engine"
 Cohesion: 0.21
 Nodes (7): main(), AFL-Style trailing stop-loss configuration with peak P&L tracking.     Ratchets, Updates the trailing state based on the current tick price.         Returns True, High-performance pooled WebSocket connector.     Maintains a SINGLE active conne, Simulates normalized tick updates broadcast over the ZeroMQ bus., TrailingStopLoss, UnifiedWebSocketProxy
 
-### Community 8 - "WebSocket Tick Proxy & Trailing Stop Engine"
+### Community 9 - "Zerodha Kite Web Auth & Programmatic Session Client"
 Cohesion: 0.21
 Nodes (6): FreeKiteClient, Reverse-engineered web-login session manager for Zerodha Kite.     Bypasses Kite, Lifecycle hook: Load cached enctoken or execute headless auth., Pings user profile endpoint with the captured enctoken to verify vitality., Executes a programmatic login flow bypassing Selenium by reproducing Kite's API, Fallback email parser.         Logs into mailbox using imap_tools, extracts the
 
-### Community 9 - "Zerodha Kite Web Auth & Programmatic Session Client"
-Cohesion: 0.17
-Nodes (3): BrokerClient, OrderResponse, UpstoxClient
-
 ### Community 10 - "Upstox Broker Client Integration"
+Cohesion: 0.2
+Nodes (3): Order, OrderResponse, ZerodhaClient
+
+### Community 12 - "Zerodha Client, Order & Position Models"
 Cohesion: 0.18
 Nodes (4): MFHolding, MultiBrokerOrchestrator, MultiBrokerOrchestrator class., PortfolioManager class with individual and family portfolio analyzer.
 
-### Community 11 - "Native TOTP RFC-6238 Generator & Configuration"
-Cohesion: 0.2
-Nodes (3): Order, Position, ZerodhaClient
-
-### Community 12 - "Zerodha Client, Order & Position Models"
+### Community 13 - "Portfolio Manager & Multi-Broker Orchestrator"
 Cohesion: 0.22
 Nodes (6): AccountConfig, Connectable, PlatformConfig, The "Antigravity" Multi-Broker Multi-Account Consolidated Trading Workstation Ba, Centralized, secure configuration parameters.     Sourced from environment varia, Protocol conforming to magic-di's asynchronous lifecycle hooks.     Enables clea
 
-### Community 13 - "Portfolio Manager & Multi-Broker Orchestrator"
+### Community 14 - "Parallel Multi-Account Dispatcher"
 Cohesion: 0.2
 Nodes (4): MultiBrokerOrchestrator, Orchestrates execution of trading commands concurrently across all configured fa, Establish connections for all child account sessions in parallel., Synchronous REST dispatcher running inside thread worker.
 
-### Community 15 - "Market Hours & Polling Control State Machine"
+### Community 16 - "Upstox Headless OAuth 2.0 Auth Manager"
 Cohesion: 0.25
 Nodes (6): FreeUpstoxClient, generate_totp_native(), Automated OAuth 2.0 Token Manager for Upstox portfolio execution.     Utilizes u, Triggers headless authorization to obtain fresh daily token., Automates Upstox's OAuth flow headless:         1. Fetches TOTP dynamically from, Native implementation of RFC 6238 TOTP (Time-Based One-Time Password) algorithm.
 
-### Community 16 - "Upstox Headless OAuth 2.0 Auth Manager"
-Cohesion: 0.47
-Nodes (8): add_symbol(), create_watchlist(), delete_watchlist(), get_all_watchlists(), load_custom_watchlists(), Watchlist API for managing multiple custom watchlists and automatic smart watchl, remove_symbol(), save_custom_watchlists()
-
-### Community 18 - "AI Analytical Pipeline & Signal Generation"
+### Community 17 - "Workstation Main Controller & Order Execution Engine"
 Cohesion: 0.22
 Nodes (8): execute_smallcase_basket(), get_smallcase_baskets(), get_smallcase_investments(), Smallcase REST API Endpoints., Returns Smallcase thematic basket catalog., Returns active Smallcase holdings & investments across accounts., Executes a Smallcase thematic basket across specified family accounts., SmallcaseExecuteRequest
 
-### Community 21 - "Historical Data Service & NSE Symbol Cleaner"
+### Community 18 - "AI Analytical Pipeline & Signal Generation"
+Cohesion: 0.47
+Nodes (8): add_symbol(), create_watchlist(), delete_watchlist(), get_all_watchlists(), load_custom_watchlists(), Watchlist API for managing multiple custom watchlists and automatic smart watchl, remove_symbol(), save_custom_watchlists()
+
+### Community 20 - "API Utility & Helper Functions"
+Cohesion: 0.33
+Nodes (3): Holding, Position, PortfolioManager
+
+### Community 22 - "System Diagnostics & Error Handling"
 Cohesion: 0.25
 Nodes (3): Smallcase Gateway & Thematic Basket Execution Manager for Vaultra., Manages Smallcase Gateway basket queries, portfolio tracking, and multi-account, SmallcaseManager
 
-### Community 22 - "System Diagnostics & Error Handling"
+### Community 23 - "Model Context Protocol (MCP) Read-Only Assistant"
 Cohesion: 0.29
 Nodes (4): Executes a parent order concurrently across multiple child accounts in parallel., The main controller of the workstation app.     Implements a strict Approval-Fir, Explicit manual approval trigger.         Simulates the user physically clicking, TradingWorkstationApp
 
-### Community 23 - "Model Context Protocol (MCP) Read-Only Assistant"
+### Community 24 - "Order Book & Depth Models"
 Cohesion: 0.33
 Nodes (3): MultiAgentAnalyticalNetwork, Simulates the structural debate of the TradingAgents framework.     Consists of, Runs the AI pipeline and caches the output as a pending trade ticket.
 
@@ -165,11 +169,11 @@ Nodes (3): MultiAgentAnalyticalNetwork, Simulates the structural debate of the T
 Cohesion: 0.47
 Nodes (3): clean_symbol(), HistoricalDataService, HistoricalDataService fetching real NSE historical market data.
 
-### Community 27 - "Watchlist Persistence & Auto-Sync Engine"
+### Community 28 - "Mutual Funds Folio Analytics Engine"
 Cohesion: 0.33
-Nodes (6): AccountCreateUpdateRequest, PollingToggleRequest, OrderVerifyRequest, SymbolAddRequest, WatchlistCreateRequest, BaseModel
+Nodes (6): WeightsUpdateRequest, PollingToggleRequest, OrderVerifyRequest, SymbolAddRequest, WatchlistCreateRequest, BaseModel
 
-### Community 30 - "Backend Build Automation Script"
+### Community 29 - "Trade Audit Trail & Execution Logging"
 Cohesion: 0.4
 Nodes (3): ModelContextProtocolClient, Exposes read-only portfolio analysis capabilities directly to AI assistants., Provides read-only consolidation of holdings across all family accounts.
 
@@ -178,24 +182,24 @@ Cohesion: 0.67
 Nodes (3): AccountConfig, load_accounts(), Configuration module for loading environment variables and account details.
 
 ## Knowledge Gaps
-- **102 isolated node(s):** `The "Antigravity" Multi-Broker Multi-Account Consolidated Trading Workstation Ba`, `Native implementation of RFC 6238 TOTP (Time-Based One-Time Password) algorithm.`, `Protocol conforming to magic-di's asynchronous lifecycle hooks.     Enables clea`, `A lightweight implementation of type-driven dependency injection.     Ensures sh`, `Centralized, secure configuration parameters.     Sourced from environment varia` (+97 more)
+- **103 isolated node(s):** `The "Antigravity" Multi-Broker Multi-Account Consolidated Trading Workstation Ba`, `Native implementation of RFC 6238 TOTP (Time-Based One-Time Password) algorithm.`, `Protocol conforming to magic-di's asynchronous lifecycle hooks.     Enables clea`, `A lightweight implementation of type-driven dependency injection.     Ensures sh`, `Centralized, secure configuration parameters.     Sourced from environment varia` (+98 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **15 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **14 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `TokenManager` connect `Community 3` to `Community 9`, `Community 11`, `Community 5`, `Community 35`?**
-  _High betweenness centrality (0.089) - this node is a cross-community bridge._
-- **Why does `AccountConfig` connect `Community 35` to `Community 27`, `Community 17`, `Community 3`?**
-  _High betweenness centrality (0.069) - this node is a cross-community bridge._
+- **Why does `TokenManager` connect `Community 3` to `Community 35`, `Community 10`, `Community 11`, `Community 5`?**
+  _High betweenness centrality (0.088) - this node is a cross-community bridge._
+- **Why does `AccountConfig` connect `Community 35` to `Community 19`, `Community 3`, `Community 28`?**
+  _High betweenness centrality (0.068) - this node is a cross-community bridge._
 - **Why does `lifespan()` connect `Community 3` to `Community 20`, `Community 4`?**
-  _High betweenness centrality (0.035) - this node is a cross-community bridge._
+  _High betweenness centrality (0.034) - this node is a cross-community bridge._
 - **Are the 10 inferred relationships involving `UpstoxClient` (e.g. with `BrokerClient` and `OrderResponse`) actually correct?**
   _`UpstoxClient` has 10 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 10 inferred relationships involving `ZerodhaClient` (e.g. with `BrokerClient` and `OrderResponse`) actually correct?**
   _`ZerodhaClient` has 10 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `The "Antigravity" Multi-Broker Multi-Account Consolidated Trading Workstation Ba`, `Native implementation of RFC 6238 TOTP (Time-Based One-Time Password) algorithm.`, `Protocol conforming to magic-di's asynchronous lifecycle hooks.     Enables clea` to the rest of the system?**
-  _102 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _103 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Community 0` be split into smaller, more focused modules?**
   _Cohesion score 0.06 - nodes in this community are weakly interconnected._
