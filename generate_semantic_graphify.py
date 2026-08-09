@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Script to apply human-readable semantic module titles to Graphify communities."""
+"""Script to apply human-readable semantic module titles to Graphify communities across REPORT, JSON, and HTML visualizers."""
 
 import json
 import re
@@ -55,9 +55,9 @@ def update_report():
 
     # Replace headings like '### Community 0 - "Community 0"'
     for cid, cname in COMMUNITY_NAMES.items():
-        old_pattern = f'### Community {cid} - "Community {cid}"'
+        old_heading = f'### Community {cid} - "Community {cid}"'
         new_heading = f'### Community {cid} - "{cname}"'
-        content = content.replace(old_pattern, new_heading)
+        content = content.replace(old_heading, new_heading)
 
         # Replace navigation list items like '[[_COMMUNITY_Community 0|Community 0]]'
         nav_old = f'[[_COMMUNITY_Community {cid}|Community {cid}]]'
@@ -86,6 +86,28 @@ def update_graph_json():
         json.dump(data, f, indent=2)
     print(f"Updated {GRAPH_JSON_PATH} with community_name attributes.")
 
+def update_graph_html():
+    if not os.path.exists(GRAPH_HTML_PATH):
+        print(f"File {GRAPH_HTML_PATH} not found.")
+        return
+
+    with open(GRAPH_HTML_PATH, "r", encoding="utf-8") as f:
+        content = f.read()
+
+    # Update RAW_NODES community_name strings and LEGEND labels in graph.html
+    for cid, cname in COMMUNITY_NAMES.items():
+        # Replace RAW_NODES community_name
+        content = content.replace(f'"community_name": "Community {cid}"', f'"community_name": "{cname}"')
+        
+        # Replace LEGEND labels
+        content = content.replace(f'"label": "Community {cid}"', f'"label": "{cname}"')
+        content = content.replace(f'label: "Community {cid}"', f'label: "{cname}"')
+
+    with open(GRAPH_HTML_PATH, "w", encoding="utf-8") as f:
+        f.write(content)
+    print(f"Updated {GRAPH_HTML_PATH} with semantic community titles.")
+
 if __name__ == "__main__":
     update_report()
     update_graph_json()
+    update_graph_html()
