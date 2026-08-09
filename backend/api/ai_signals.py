@@ -167,11 +167,15 @@ async def reject_signal(ticket_id: str):
         updated_sig = ai_engine.reject_signal(ticket_id)
         return {
             "status": "success",
-            "message": f"AI Signal {ticket_id} rejected.",
+            "message": f"AI Signal {ticket_id} for {updated_sig['symbol']} rejected.",
             "signal": updated_sig
         }
-    except ValueError as ve:
-        raise HTTPException(status_code=404, detail=str(ve))
     except Exception as e:
-        logger.error(f"Error rejecting AI signal {ticket_id}: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.delete("/history")
+async def clear_ai_history():
+    """Clears all AI signal decision audit history."""
+    res = ai_engine.clear_history()
+    return res

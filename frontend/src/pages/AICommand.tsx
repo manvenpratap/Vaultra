@@ -5,7 +5,8 @@ import {
   scanAIMarket, 
   scanAIPortfolio,
   approveAISignal, 
-  rejectAISignal 
+  rejectAISignal,
+  clearAIHistory
 } from '../utils/api';
 import { 
   Sparkles, 
@@ -15,7 +16,8 @@ import {
   RefreshCw, 
   ShieldAlert,
   ShieldCheck,
-  Scale
+  Scale,
+  Trash2
 } from 'lucide-react';
 import '../components/AISignalCard.css';
 
@@ -127,6 +129,20 @@ export function AICommand() {
       }
     } catch (err: any) {
       setActionNotice({ type: 'error', text: err.message || 'Rejection failed' });
+    }
+  };
+
+  const handleClearHistory = async () => {
+    if (!window.confirm('Are you sure you want to clear all decision audit history?')) return;
+    setActionNotice(null);
+    try {
+      const res = await clearAIHistory();
+      if (res && res.status === 'success') {
+        setActionNotice({ type: 'success', text: `Cleared ${res.cleared_count || 0} audit history logs.` });
+        loadSignals();
+      }
+    } catch (err: any) {
+      setActionNotice({ type: 'error', text: err.message || 'Failed to clear history' });
     }
   };
 
@@ -245,37 +261,49 @@ export function AICommand() {
       )}
 
       {/* Tabs */}
-      <div style={{ display: 'flex', borderBottom: '1px solid rgba(255,255,255,0.08)', marginBottom: '24px', gap: '8px' }}>
-        <button
-          onClick={() => setFilterTab('active')}
-          style={{
-            padding: '12px 20px',
-            background: 'transparent',
-            border: 'none',
-            borderBottom: filterTab === 'active' ? '2px solid var(--accent-cyan)' : '2px solid transparent',
-            color: filterTab === 'active' ? 'var(--accent-cyan)' : 'var(--text-secondary)',
-            cursor: 'pointer',
-            fontWeight: filterTab === 'active' ? 700 : 400,
-            fontSize: '14px'
-          }}
-        >
-          Active AI Signals ({activeSignals.length})
-        </button>
-        <button
-          onClick={() => setFilterTab('history')}
-          style={{
-            padding: '12px 20px',
-            background: 'transparent',
-            border: 'none',
-            borderBottom: filterTab === 'history' ? '2px solid var(--accent-cyan)' : '2px solid transparent',
-            color: filterTab === 'history' ? 'var(--accent-cyan)' : 'var(--text-secondary)',
-            cursor: 'pointer',
-            fontWeight: filterTab === 'history' ? 700 : 400,
-            fontSize: '14px'
-          }}
-        >
-          Decision Audit History ({history.length})
-        </button>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.08)', marginBottom: '24px' }}>
+        <div style={{ display: 'flex', gap: '8px' }}>
+          <button
+            onClick={() => setFilterTab('active')}
+            style={{
+              padding: '12px 20px',
+              background: 'transparent',
+              border: 'none',
+              borderBottom: filterTab === 'active' ? '2px solid var(--accent-cyan)' : '2px solid transparent',
+              color: filterTab === 'active' ? 'var(--accent-cyan)' : 'var(--text-secondary)',
+              cursor: 'pointer',
+              fontWeight: filterTab === 'active' ? 700 : 400,
+              fontSize: '14px'
+            }}
+          >
+            Active AI Signals ({activeSignals.length})
+          </button>
+          <button
+            onClick={() => setFilterTab('history')}
+            style={{
+              padding: '12px 20px',
+              background: 'transparent',
+              border: 'none',
+              borderBottom: filterTab === 'history' ? '2px solid var(--accent-cyan)' : '2px solid transparent',
+              color: filterTab === 'history' ? 'var(--accent-cyan)' : 'var(--text-secondary)',
+              cursor: 'pointer',
+              fontWeight: filterTab === 'history' ? 700 : 400,
+              fontSize: '14px'
+            }}
+          >
+            Decision Audit History ({history.length})
+          </button>
+        </div>
+
+        {filterTab === 'history' && history.length > 0 && (
+          <button 
+            className="btn-reject" 
+            onClick={handleClearHistory} 
+            style={{ padding: '6px 14px', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}
+          >
+            <Trash2 size={14} /> Clear Audit History
+          </button>
+        )}
       </div>
 
       {/* Active Signals Grid */}

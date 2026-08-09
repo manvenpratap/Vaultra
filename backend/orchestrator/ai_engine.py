@@ -4,17 +4,17 @@ backend/orchestrator/ai_engine.py
 Autonomous AI Signal Generation, Technical Analysis & Portfolio Hedging Engine.
 
 Features:
+- Deterministic signal deduplication by symbol and category.
+- Clear history functionality.
 - Completely dynamic signal generation based on real market data and real portfolio holdings.
 - Technical & momentum indicator analysis (RSI, SMA crossovers, MACD) for equities & indices.
 - Portfolio concentration rebalancing alerts (>15% single-stock weight).
 - Derivatives options coverage signals (Covered Call & Protective Put) for large holdings.
-- On-demand AI analysis per symbol.
 """
 from __future__ import annotations
 
 import logging
 import datetime
-import uuid
 from typing import List, Dict, Any, Optional
 import pandas as pd
 import numpy as np
@@ -43,6 +43,12 @@ class AIEngine:
 
     def get_history_list(self) -> List[Dict[str, Any]]:
         return self.signal_history
+
+    def clear_history(self) -> Dict[str, Any]:
+        """Clears all decision audit history."""
+        count = len(self.signal_history)
+        self.signal_history.clear()
+        return {"status": "success", "cleared_count": count}
 
     async def scan_portfolio_holdings(self, holdings: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """Scans real live portfolio holdings and generates Rebalancing & Derivatives Hedging Signals."""
@@ -233,8 +239,11 @@ class AIEngine:
         reward = abs(target - cmp)
         rr = round(reward / (risk + 1e-9), 2)
 
+        # Deterministic Ticket ID based on symbol for clean deduplication
+        ticket_id = f"SIG-{sym_clean}"
+
         return {
-            "ticket_id": f"SIG-{uuid.uuid4().hex[:4].upper()}",
+            "ticket_id": ticket_id,
             "symbol": sym_clean,
             "exchange": "NSE",
             "category": "TECHNICAL_TRADE",
@@ -263,6 +272,7 @@ class AIEngine:
             try:
                 sig = await self.analyze_symbol(sym)
                 if sig and sig.get("status") != "error" and sig["action"] in ("STRONG_BUY", "BUY", "SELL", "STRONG_SELL"):
+                    # Deduplicate active signals by ticket_id
                     self.active_signals[sig["ticket_id"]] = sig
             except Exception as e:
                 logger.error(f"Error scanning {sym}: {e}")

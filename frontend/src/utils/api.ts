@@ -408,3 +408,6 @@ export const approveAISignal = (ticketId: string, accountIds?: string[]) =>
 
 export const rejectAISignal = (ticketId: string) =>
   apiFetch<any>(`/ai/signals/${ticketId}/reject`, { method: 'POST' });
+
+export const clearAIHistory = () =>
+  apiFetch<any>('/ai/history', { method: 'DELETE' });
