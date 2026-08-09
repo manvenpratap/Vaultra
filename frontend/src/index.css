@@ -147,7 +147,7 @@
 }
 
 /* ==========================================================================
-   GLOBAL STYLES & TRANSITIONS
+   GLOBAL STYLES & LAYOUT SYSTEM
    ========================================================================== */
 
 * {
@@ -165,7 +165,7 @@ body {
   color: var(--text-primary);
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
-  transition: background-color 0.4s ease, color 0.4s ease;
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 h1, h2, h3, .font-display {
@@ -188,7 +188,65 @@ h1, h2, h3, .font-display {
   text-shadow: 0 0 10px var(--loss-glow);
 }
 
-/* Tactile Card Component */
+/* --- Layout Utility Structure --- */
+.app-layout {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  margin-left: 260px;
+}
+
+@media (max-width: 768px) {
+  .main-content {
+    margin-left: 0;
+  }
+}
+
+.page-container {
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.grid {
+  display: grid;
+  gap: 24px;
+}
+
+.grid-cols-1 { grid-template-columns: repeat(1, 1fr); }
+.grid-cols-2 { grid-template-columns: repeat(2, 1fr); }
+.grid-cols-3 { grid-template-columns: repeat(3, 1fr); }
+.grid-cols-4 { grid-template-columns: repeat(4, 1fr); }
+
+@media (max-width: 1024px) {
+  .grid-cols-4 { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 768px) {
+  .grid-cols-2, .grid-cols-3, .grid-cols-4 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.section-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent-amber);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+  display: block;
+}
+
+/* --- Card Components --- */
 .glass-card {
   background: var(--bg-card);
   backdrop-filter: blur(16px);
@@ -196,7 +254,7 @@ h1, h2, h3, .font-display {
   border: 1px solid var(--glass-border);
   border-radius: var(--card-radius);
   padding: 24px;
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   position: relative;
   overflow: hidden;
   box-shadow: var(--card-shadow);
@@ -218,18 +276,73 @@ h1, h2, h3, .font-display {
   transform: translateY(-2px);
 }
 
-/* Buttons */
+/* Stat Card Top Accent Highlight Lines */
+.stat-card-cyan { border-top: 2px solid var(--accent-cyan); }
+.stat-card-emerald { border-top: 2px solid var(--accent-lime); }
+.stat-card-purple { border-top: 2px solid var(--accent-violet); }
+.stat-card-amber { border-top: 2px solid var(--accent-amber); }
+
+/* --- Badges --- */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--button-radius);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
+.badge-success {
+  background: rgba(0, 245, 212, 0.12);
+  color: var(--accent-lime);
+  border: 1px solid rgba(0, 245, 212, 0.3);
+}
+
+.badge-zerodha {
+  background: rgba(0, 102, 255, 0.15);
+  color: #60a5fa;
+  border: 1px solid rgba(0, 102, 255, 0.4);
+}
+
+.badge-upstox {
+  background: rgba(157, 78, 221, 0.15);
+  color: #c084fc;
+  border: 1px solid rgba(157, 78, 221, 0.4);
+}
+
+.badge-warning {
+  background: rgba(255, 159, 28, 0.12);
+  color: var(--accent-amber);
+  border: 1px solid rgba(255, 159, 28, 0.3);
+}
+
+.badge-danger {
+  background: rgba(255, 42, 109, 0.12);
+  color: var(--loss-red);
+  border: 1px solid rgba(255, 42, 109, 0.3);
+}
+
+/* --- Buttons --- */
 .btn-primary {
   background: linear-gradient(135deg, var(--accent-amber), #e68a00);
   color: #000;
   font-weight: 700;
   font-family: var(--font-body);
+  font-size: 13px;
   border: none;
   border-radius: var(--button-radius);
   padding: 10px 20px;
   cursor: pointer;
   transition: all 0.2s ease;
   box-shadow: 0 4px 14px rgba(255, 159, 28, 0.3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 
 [data-theme="bloomberg"] .btn-primary {
@@ -258,14 +371,39 @@ h1, h2, h3, .font-display {
   border-radius: var(--button-radius);
   padding: 10px 20px;
   font-weight: 600;
+  font-size: 13px;
   font-family: var(--font-body);
   cursor: pointer;
   transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 
 .btn-secondary:hover {
   background: rgba(255, 255, 255, 0.1);
   border-color: var(--glass-border-bright);
+}
+
+.btn-danger {
+  background: rgba(255, 42, 109, 0.1);
+  color: var(--loss-red);
+  border: 1px solid rgba(255, 42, 109, 0.3);
+  border-radius: var(--button-radius);
+  padding: 10px 20px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.btn-danger:hover {
+  background: rgba(255, 42, 109, 0.2);
 }
 
 .icon-btn {
@@ -287,7 +425,55 @@ h1, h2, h3, .font-display {
   color: var(--accent-amber);
 }
 
-/* Animations */
+/* --- Inputs, Selects & Textareas --- */
+input, select, textarea {
+  background: var(--bg-secondary);
+  border: 1px solid var(--glass-border-bright);
+  color: var(--text-primary);
+  padding: 10px 14px;
+  border-radius: var(--button-radius);
+  font-family: var(--font-body);
+  font-size: 14px;
+  outline: none;
+  transition: all 0.2s ease;
+  width: 100%;
+}
+
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent-amber);
+  box-shadow: 0 0 0 2px rgba(255, 159, 28, 0.2);
+}
+
+/* --- Tables --- */
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th {
+  text-align: left;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--glass-border-bright);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+td {
+  padding: 16px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  font-size: 14px;
+}
+
+tr:hover td {
+  background: rgba(255, 159, 28, 0.03);
+}
+
+/* --- Animations --- */
 @keyframes spin-slow {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
@@ -297,18 +483,21 @@ h1, h2, h3, .font-display {
   animation: spin-slow 8s linear infinite;
 }
 
-/* Scrollbars */
+/* --- Scrollbars --- */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
+
 ::-webkit-scrollbar-track {
   background: var(--bg-primary);
 }
+
 ::-webkit-scrollbar-thumb {
   background: var(--glass-border-bright);
   border-radius: 3px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
   background: var(--accent-amber);
 }
