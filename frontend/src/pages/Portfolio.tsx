@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react';
 import { PortfolioTable } from '../components/PortfolioTable';
+import { AssetAllocationDonutChart } from '../components/AssetAllocationDonutChart';
+import { SectorDistributionChart } from '../components/SectorDistributionChart';
+import { AccountComparisonChart } from '../components/AccountComparisonChart';
 import { fetchHoldings, fetchMFHoldings, fetchPositions, fetchPortfolioSummary, fetchPortfolioAnalyzer, fetchAccounts } from '../utils/api';
 import { Holding, MFHolding, Position, PortfolioSummary, Account } from '../types';
 import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
@@ -41,11 +44,11 @@ export function Portfolio() {
 
   return (
     <div className="page-container">
-      {/* Account Selector Filter Header Bar */}
+      {/* Scope Selector Filter Header Bar */}
       <div className="glass-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 24px', borderLeft: '4px solid var(--accent-amber)' }}>
         <div>
           <span className="section-tag">[ PORTFOLIO_SCOPE ]</span>
-          <h2 style={{ fontSize: '18px', fontWeight: '800', margin: '2px 0 0 0' }}>
+          <h2 className="section-title">
             {selectedAccountLabel}
           </h2>
         </div>
@@ -57,7 +60,7 @@ export function Portfolio() {
             onChange={e => setSelectedAccountId(e.target.value)}
             className="mono"
             style={{
-              background: '#0c101d',
+              background: 'var(--bg-secondary)',
               border: '1px solid var(--accent-amber)',
               color: 'var(--accent-amber)',
               padding: '8px 14px',
@@ -83,7 +86,7 @@ export function Portfolio() {
       <div className="glass-card stat-card-cyan" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px', padding: '24px', textAlign: 'center' }}>
         <div>
           <div style={{ fontSize: '12px', fontWeight: '600', color: 'var(--text-secondary)', marginBottom: '8px' }}>CONSOLIDATED VALUE</div>
-          <div className="mono" style={{ fontSize: '22px', fontWeight: '800', color: '#ffffff' }}>
+          <div className="mono" style={{ fontSize: '22px', fontWeight: '800', color: 'var(--text-primary)' }}>
             {formatCurrency(summary?.totalValue)}
           </div>
         </div>
@@ -135,7 +138,7 @@ export function Portfolio() {
           onClick={() => setActiveTab('analyzer')}
           style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', marginLeft: 'auto' }}
         >
-          <BarChart3 size={16} color="var(--accent-amber)" /> Family & Account Analyzer
+          <BarChart3 size={16} color="var(--accent-amber)" /> Visual Charts & Family Analyzer
         </button>
       </div>
 
@@ -150,10 +153,10 @@ export function Portfolio() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
             <div>
               <span className="section-tag">[ MUTUAL_FUNDS_PORTFOLIO ]</span>
-              <h3 style={{ fontSize: '18px', fontWeight: '800', margin: 0 }}>Consolidated Mutual Fund Folios</h3>
+              <h3 className="section-title">Consolidated Mutual Fund Folios</h3>
             </div>
             <div className="mono" style={{ fontSize: '13px', display: 'flex', gap: '16px' }}>
-              <span>Invested: <strong style={{ color: '#fff' }}>{formatCurrency(totalMfInvested)}</strong></span>
+              <span>Invested: <strong style={{ color: 'var(--text-primary)' }}>{formatCurrency(totalMfInvested)}</strong></span>
               <span>Value: <strong style={{ color: 'var(--accent-lime)' }}>{formatCurrency(totalMfValue)}</strong></span>
               <span>P&L: <strong className={getPnlClass(totalMfPnl)}>{formatCurrency(totalMfPnl)} ({formatPercent(mfPnlPct)})</strong></span>
             </div>
@@ -190,7 +193,7 @@ export function Portfolio() {
                   return (
                     <tr key={i}>
                       <td>
-                        <strong style={{ color: '#fff' }}>{mf.fund_name || mf.fundName}</strong>
+                        <strong style={{ color: 'var(--text-primary)' }}>{mf.fund_name || mf.fundName}</strong>
                       </td>
                       <td className="mono" style={{ fontSize: '12px', color: 'var(--accent-cyan)' }}>
                         {mf.folio}
@@ -199,7 +202,7 @@ export function Portfolio() {
                       <td className="mono">{formatCurrency(mf.average_nav || mf.averageNav)}</td>
                       <td className="mono">{formatCurrency(mf.last_nav || mf.lastNav)}</td>
                       <td className="mono">{formatCurrency(inv)}</td>
-                      <td className="mono" style={{ fontWeight: '700', color: '#fff' }}>{formatCurrency(curVal)}</td>
+                      <td className="mono" style={{ fontWeight: '700', color: 'var(--text-primary)' }}>{formatCurrency(curVal)}</td>
                       <td className={`mono ${getPnlClass(pnl)}`} style={{ fontWeight: '700' }}>
                         {formatCurrency(pnl)} ({formatPercent(pnlPct)})
                       </td>
@@ -222,54 +225,50 @@ export function Portfolio() {
         <PortfolioTable data={positions} type="positions" />
       )}
 
-      {/* Tab 4: Family & Individual Portfolio Analyzer */}
+      {/* Tab 4: Family & Individual Portfolio Analyzer with Visual Graphs */}
       {activeTab === 'analyzer' && analyzerData && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-          {/* Asset Allocation Breakdown Bar */}
-          <div className="glass-card stat-card-amber">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <div>
-                <span className="section-tag">[ ASSET_ALLOCATION_MATRIX ]</span>
-                <h3 style={{ fontSize: '18px', fontWeight: '800', margin: 0 }}>Family Capital Allocation</h3>
-              </div>
-              <div className="mono" style={{ fontSize: '16px', fontWeight: '800', color: 'var(--accent-amber)' }}>
-                TOTAL WEALTH: {formatCurrency(analyzerData.family_total_value)}
-              </div>
+          {/* Top Visual Row: Donut Chart & Sector Breakdown */}
+          <div className="grid grid-cols-2">
+            {/* Chart 1: Donut Asset Allocation Chart */}
+            <div className="glass-card stat-card-amber">
+              <span className="section-tag">[ ASSET_CLASS_ALLOCATION ]</span>
+              <h3 className="section-title" style={{ marginBottom: '12px' }}>Asset Allocation Donut Matrix</h3>
+              <AssetAllocationDonutChart
+                stocks={analyzerData.asset_allocation.stocks}
+                mutualFunds={analyzerData.asset_allocation.mutual_funds}
+                cash={analyzerData.asset_allocation.cash}
+                totalValue={analyzerData.family_total_value}
+              />
             </div>
 
-            {/* Asset Allocation Visual Progress Bar */}
-            <div style={{ height: '14px', background: 'rgba(255,255,255,0.05)', borderRadius: '8px', overflow: 'hidden', display: 'flex', marginBottom: '16px' }}>
-              <div title="Stocks" style={{ width: `${analyzerData.asset_allocation.stocks_pct}%`, background: 'var(--accent-amber)' }}></div>
-              <div title="Mutual Funds" style={{ width: `${analyzerData.asset_allocation.mutual_funds_pct}%`, background: 'var(--accent-lime)' }}></div>
-              <div title="Cash" style={{ width: `${analyzerData.asset_allocation.cash_pct}%`, background: 'var(--accent-cyan)' }}></div>
-            </div>
-
-            <div className="grid grid-cols-3" style={{ textAlign: 'center' }}>
-              <div style={{ background: 'rgba(255, 159, 28, 0.08)', padding: '14px', borderRadius: '10px' }}>
-                <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>EQUITY STOCKS</div>
-                <div className="mono" style={{ fontSize: '20px', fontWeight: '800', color: 'var(--accent-amber)' }}>
-                  {formatCurrency(analyzerData.asset_allocation.stocks)} ({analyzerData.asset_allocation.stocks_pct}%)
-                </div>
-              </div>
-              <div style={{ background: 'rgba(0, 245, 212, 0.08)', padding: '14px', borderRadius: '10px' }}>
-                <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>MUTUAL FUNDS</div>
-                <div className="mono" style={{ fontSize: '20px', fontWeight: '800', color: 'var(--accent-lime)' }}>
-                  {formatCurrency(analyzerData.asset_allocation.mutual_funds)} ({analyzerData.asset_allocation.mutual_funds_pct}%)
-                </div>
-              </div>
-              <div style={{ background: 'rgba(1, 244, 255, 0.08)', padding: '14px', borderRadius: '10px' }}>
-                <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>AVAILABLE CASH</div>
-                <div className="mono" style={{ fontSize: '20px', fontWeight: '800', color: 'var(--accent-cyan)' }}>
-                  {formatCurrency(analyzerData.asset_allocation.cash)} ({analyzerData.asset_allocation.cash_pct}%)
-                </div>
-              </div>
+            {/* Chart 2: Sector Exposure Graph */}
+            <div className="glass-card stat-card-cyan">
+              <span className="section-tag">[ SECTOR_EXPOSURE_ANALYSIS ]</span>
+              <h3 className="section-title" style={{ marginBottom: '12px' }}>Industry Sector Diversification</h3>
+              <SectorDistributionChart sectors={analyzerData.sector_breakdown} />
             </div>
           </div>
 
-          {/* Per-Account Family Breakdown Cards */}
+          {/* Chart 3: Account Comparison Bar Graphs */}
+          <div className="glass-card stat-card-purple">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+              <div>
+                <span className="section-tag">[ FAMILY_VAULT_COMPARISON ]</span>
+                <h3 className="section-title">Family Account Capital Comparison</h3>
+              </div>
+              <span className="badge badge-success">
+                {analyzerData.accounts_breakdown.length} ACTIVE VAULTS
+              </span>
+            </div>
+
+            <AccountComparisonChart accounts={analyzerData.accounts_breakdown} />
+          </div>
+
+          {/* Per-Account Detailed Analytics Cards */}
           <div>
             <span className="section-tag">[ INDIVIDUAL_ACCOUNT_BREAKDOWN ]</span>
-            <h3 style={{ fontSize: '18px', fontWeight: '800', marginBottom: '16px' }}>Family Member Account Analytics</h3>
+            <h3 className="section-title" style={{ marginBottom: '16px' }}>Family Member Account Analytics</h3>
             <div className="grid grid-cols-2">
               {analyzerData.accounts_breakdown.map((acc: any) => (
                 <div key={acc.account_id} className="glass-card stat-card-purple" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -284,11 +283,11 @@ export function Portfolio() {
                       </div>
                     </div>
                     <span className="badge badge-success" style={{ fontSize: '11px' }}>
-                      SHARE OF WEALTH: {acc.share_of_family_wealth_pct}%
+                      SHARE: {acc.share_of_family_wealth_pct}%
                     </span>
                   </div>
 
-                  <div className="mono" style={{ fontSize: '24px', fontWeight: '800', color: '#ffffff' }}>
+                  <div className="mono" style={{ fontSize: '24px', fontWeight: '800', color: 'var(--text-primary)' }}>
                     {formatCurrency(acc.total_account_value)}
                     <span className={`mono ${getPnlClass(acc.total_account_pnl)}`} style={{ fontSize: '13px', marginLeft: '10px' }}>
                       ({formatCurrency(acc.total_account_pnl)} P&L)
@@ -320,27 +319,6 @@ export function Portfolio() {
                   >
                     Analyze {acc.label}'s Individual Portfolio →
                   </button>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Sector Exposure Breakdown */}
-          <div className="glass-card">
-            <span className="section-tag">[ SECTOR_EXPOSURE_ANALYSIS ]</span>
-            <h3 style={{ fontSize: '18px', fontWeight: '800', marginBottom: '16px' }}>Industry Sector Diversification</h3>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {analyzerData.sector_breakdown.map((sec: any) => (
-                <div key={sec.sector}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '4px' }}>
-                    <span style={{ fontWeight: '700', color: 'var(--text-primary)' }}>{sec.sector}</span>
-                    <span className="mono" style={{ color: 'var(--accent-cyan)' }}>
-                      {formatCurrency(sec.value)} ({sec.percentage}%)
-                    </span>
-                  </div>
-                  <div style={{ height: '8px', background: 'rgba(255,255,255,0.05)', borderRadius: '4px', overflow: 'hidden' }}>
-                    <div style={{ width: `${sec.percentage}%`, height: '100%', background: 'linear-gradient(90deg, var(--accent-cyan), var(--accent-amber))' }}></div>
-                  </div>
                 </div>
               ))}
             </div>
