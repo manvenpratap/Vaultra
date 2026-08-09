@@ -15,36 +15,36 @@
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- [[_COMMUNITY_Community 0|Community 0]]
-- [[_COMMUNITY_Community 1|Community 1]]
-- [[_COMMUNITY_Community 2|Community 2]]
-- [[_COMMUNITY_Community 3|Community 3]]
-- [[_COMMUNITY_Community 4|Community 4]]
-- [[_COMMUNITY_Community 5|Community 5]]
-- [[_COMMUNITY_Community 6|Community 6]]
-- [[_COMMUNITY_Community 7|Community 7]]
-- [[_COMMUNITY_Community 8|Community 8]]
-- [[_COMMUNITY_Community 9|Community 9]]
-- [[_COMMUNITY_Community 10|Community 10]]
-- [[_COMMUNITY_Community 11|Community 11]]
-- [[_COMMUNITY_Community 12|Community 12]]
-- [[_COMMUNITY_Community 13|Community 13]]
-- [[_COMMUNITY_Community 14|Community 14]]
-- [[_COMMUNITY_Community 15|Community 15]]
-- [[_COMMUNITY_Community 16|Community 16]]
-- [[_COMMUNITY_Community 17|Community 17]]
-- [[_COMMUNITY_Community 18|Community 18]]
-- [[_COMMUNITY_Community 19|Community 19]]
-- [[_COMMUNITY_Community 20|Community 20]]
-- [[_COMMUNITY_Community 21|Community 21]]
-- [[_COMMUNITY_Community 22|Community 22]]
-- [[_COMMUNITY_Community 23|Community 23]]
-- [[_COMMUNITY_Community 24|Community 24]]
-- [[_COMMUNITY_Community 25|Community 25]]
-- [[_COMMUNITY_Community 26|Community 26]]
-- [[_COMMUNITY_Community 27|Community 27]]
-- [[_COMMUNITY_Community 28|Community 28]]
-- [[_COMMUNITY_Community 29|Community 29]]
+- [[_COMMUNITY_Community 0|Frontend UI Components & Workspace Controls (Community 0)]]
+- [[_COMMUNITY_Community 1|REST API Endpoints & Request Validation Contracts (Community 1)]]
+- [[_COMMUNITY_Community 2|Market Charts, Level-2 Depth & Analytics Components (Community 2)]]
+- [[_COMMUNITY_Community 3|Market Data Engine, Realtime Quotes & yfinance Fetcher (Community 3)]]
+- [[_COMMUNITY_Community 4|Token Manager & Vault Credential Operations (Community 4)]]
+- [[_COMMUNITY_Community 5|Navigation Shell & Main App Views (Community 5)]]
+- [[_COMMUNITY_Community 6|Base Broker Interface & Core Data Models (Community 6)]]
+- [[_COMMUNITY_Community 7|Documentation, Quickstart & Environment Configs (Community 7)]]
+- [[_COMMUNITY_Community 8|WebSocket Tick Proxy & Trailing Stop Engine (Community 8)]]
+- [[_COMMUNITY_Community 9|Zerodha Kite Web Auth & Programmatic Session Client (Community 9)]]
+- [[_COMMUNITY_Community 10|Upstox Broker Client Integration (Community 10)]]
+- [[_COMMUNITY_Community 11|Native TOTP RFC-6238 Generator & Configuration (Community 11)]]
+- [[_COMMUNITY_Community 12|Zerodha Client, Order & Position Models (Community 12)]]
+- [[_COMMUNITY_Community 13|Portfolio Manager & Multi-Broker Orchestrator (Community 13)]]
+- [[_COMMUNITY_Community 14|Parallel Multi-Account Dispatcher (Community 14)]]
+- [[_COMMUNITY_Community 15|Market Hours & Polling Control State Machine (Community 15)]]
+- [[_COMMUNITY_Community 16|Upstox Headless OAuth 2.0 Auth Manager (Community 16)]]
+- [[_COMMUNITY_Community 17|Workstation Main Controller & Order Execution Engine (Community 17)]]
+- [[_COMMUNITY_Community 18|AI Analytical Pipeline & Signal Generation (Community 18)]]
+- [[_COMMUNITY_Community 19|UI Layout & Styling Tokens (Community 19)]]
+- [[_COMMUNITY_Community 20|API Utility & Helper Functions (Community 20)]]
+- [[_COMMUNITY_Community 21|Historical Data Service & NSE Symbol Cleaner (Community 21)]]
+- [[_COMMUNITY_Community 22|System Diagnostics & Error Handling (Community 22)]]
+- [[_COMMUNITY_Community 23|Model Context Protocol (MCP) Read-Only Assistant (Community 23)]]
+- [[_COMMUNITY_Community 24|Order Book & Depth Models (Community 24)]]
+- [[_COMMUNITY_Community 25|Account Margin & Collateral Calculators (Community 25)]]
+- [[_COMMUNITY_Community 26|Risk Engine & Drawdown Circuit Breaker (Community 26)]]
+- [[_COMMUNITY_Community 27|Watchlist Persistence & Auto-Sync Engine (Community 27)]]
+- [[_COMMUNITY_Community 28|Mutual Funds Folio Analytics Engine (Community 28)]]
+- [[_COMMUNITY_Community 29|Trade Audit Trail & Execution Logging (Community 29)]]
 
 ## God Nodes (most connected - your core abstractions)
 1. `apiFetch()` - 24 edges
@@ -72,83 +72,83 @@
 
 ## Communities (33 total, 10 thin omitted)
 
-### Community 0 - "Community 0"
+### Community 0 - "Frontend UI Components & Workspace Controls"
 Cohesion: 0.08
 Nodes (49): AccountModal(), AccountModalProps, PortfolioTable(), QuickTradeDrawerProps, Watchlist, WatchlistManager(), WatchlistManagerProps, useWebSocket() (+41 more)
 
-### Community 1 - "Community 1"
+### Community 1 - "REST API Endpoints & Request Validation Contracts"
 Cohesion: 0.05
 Nodes (21): AccountCreateUpdateRequest, Accounts API supporting full frontend CRUD and credential management., WeightsUpdateRequest, AI Signals API (Stub)., OrderRequest, OrderVerifyRequest, Portfolio & Risk API supporting consolidated, individual, and family portfolio a, add_symbol() (+13 more)
 
-### Community 2 - "Community 2"
+### Community 2 - "Market Charts, Level-2 Depth & Analytics Components"
 Cohesion: 0.09
 Nodes (33): AccountCard(), AccountCardProps, InstrumentDetailsModal(), InstrumentDetailsModalProps, DepthOrder, MarketDepthMatrix(), MarketDepthMatrixProps, MarketTicker() (+25 more)
 
-### Community 3 - "Community 3"
+### Community 3 - "Market Data Engine, Realtime Quotes & yfinance Fetcher"
 Cohesion: 0.09
 Nodes (16): clean_symbol(), get_instrument_analytics(), get_polling_status(), get_quotes(), PollingToggleRequest, Market Data API providing live quotes, historical data, fundamental & technical, toggle_polling(), FeatureEngine (+8 more)
 
-### Community 4 - "Community 4"
+### Community 4 - "Token Manager & Vault Credential Operations"
 Cohesion: 0.08
 Nodes (11): TokenManager for managing broker clients., Adds or updates an account configuration, encrypts & saves, and connects., Deletes an account from active memory and persistent storage., Updates allocation weights for multiple accounts at once., TokenManager, Saves accounts to persistent encrypted file., save_accounts(), lifespan() (+3 more)
 
-### Community 5 - "Community 5"
+### Community 5 - "Navigation Shell & Main App Views"
 Cohesion: 0.16
 Nodes (9): AISignalCard(), Header(), navItems, Sidebar(), VaultraLogo(), VaultraLogoProps, AICommand(), Backtest() (+1 more)
 
-### Community 6 - "Community 6"
+### Community 6 - "Base Broker Interface & Core Data Models"
 Cohesion: 0.12
 Nodes (5): ABC, BrokerClient, MarginInfo, Quote, Base broker client definition and data models.
 
-### Community 7 - "Community 7"
+### Community 7 - "Documentation, Quickstart & Environment Configs"
 Cohesion: 0.12
 Nodes (15): 1. Easy One-Command Launch, 2. Access the Application, code:block1 (┌──────────────────────────────────────────────┐), code:block2 (MultiTrader/), code:bash (./start.sh), code:env (# Zerodha Account 1 (Father)), Configuring Real Accounts (`.env`), Key Features (+7 more)
 
-### Community 8 - "Community 8"
+### Community 8 - "WebSocket Tick Proxy & Trailing Stop Engine"
 Cohesion: 0.21
 Nodes (7): main(), AFL-Style trailing stop-loss configuration with peak P&L tracking.     Ratchets, Updates the trailing state based on the current tick price.         Returns True, High-performance pooled WebSocket connector.     Maintains a SINGLE active conne, Simulates normalized tick updates broadcast over the ZeroMQ bus., TrailingStopLoss, UnifiedWebSocketProxy
 
-### Community 9 - "Community 9"
+### Community 9 - "Zerodha Kite Web Auth & Programmatic Session Client"
 Cohesion: 0.21
 Nodes (6): FreeKiteClient, Reverse-engineered web-login session manager for Zerodha Kite.     Bypasses Kite, Lifecycle hook: Load cached enctoken or execute headless auth., Pings user profile endpoint with the captured enctoken to verify vitality., Executes a programmatic login flow bypassing Selenium by reproducing Kite's API, Fallback email parser.         Logs into mailbox using imap_tools, extracts the
 
-### Community 10 - "Community 10"
+### Community 10 - "Upstox Broker Client Integration"
 Cohesion: 0.17
 Nodes (3): BrokerClient, OrderResponse, UpstoxClient
 
-### Community 11 - "Community 11"
+### Community 11 - "Native TOTP RFC-6238 Generator & Configuration"
 Cohesion: 0.18
 Nodes (8): AccountConfig, Connectable, generate_totp_native(), PlatformConfig, The "Antigravity" Multi-Broker Multi-Account Consolidated Trading Workstation Ba, Centralized, secure configuration parameters.     Sourced from environment varia, Native implementation of RFC 6238 TOTP (Time-Based One-Time Password) algorithm., Protocol conforming to magic-di's asynchronous lifecycle hooks.     Enables clea
 
-### Community 12 - "Community 12"
+### Community 12 - "Zerodha Client, Order & Position Models"
 Cohesion: 0.2
 Nodes (3): Order, Position, ZerodhaClient
 
-### Community 13 - "Community 13"
+### Community 13 - "Portfolio Manager & Multi-Broker Orchestrator"
 Cohesion: 0.18
 Nodes (4): MFHolding, MultiBrokerOrchestrator, MultiBrokerOrchestrator class., PortfolioManager class with individual and family portfolio analyzer.
 
-### Community 14 - "Community 14"
+### Community 14 - "Parallel Multi-Account Dispatcher"
 Cohesion: 0.2
 Nodes (4): MultiBrokerOrchestrator, Orchestrates execution of trading commands concurrently across all configured fa, Establish connections for all child account sessions in parallel., Synchronous REST dispatcher running inside thread worker.
 
-### Community 16 - "Community 16"
+### Community 16 - "Upstox Headless OAuth 2.0 Auth Manager"
 Cohesion: 0.33
 Nodes (4): FreeUpstoxClient, Automated OAuth 2.0 Token Manager for Upstox portfolio execution.     Utilizes u, Triggers headless authorization to obtain fresh daily token., Automates Upstox's OAuth flow headless:         1. Fetches TOTP dynamically from
 
-### Community 17 - "Community 17"
+### Community 17 - "Workstation Main Controller & Order Execution Engine"
 Cohesion: 0.29
 Nodes (4): Executes a parent order concurrently across multiple child accounts in parallel., The main controller of the workstation app.     Implements a strict Approval-Fir, Explicit manual approval trigger.         Simulates the user physically clicking, TradingWorkstationApp
 
-### Community 18 - "Community 18"
+### Community 18 - "AI Analytical Pipeline & Signal Generation"
 Cohesion: 0.33
 Nodes (3): MultiAgentAnalyticalNetwork, Simulates the structural debate of the TradingAgents framework.     Consists of, Runs the AI pipeline and caches the output as a pending trade ticket.
 
-### Community 21 - "Community 21"
+### Community 21 - "Historical Data Service & NSE Symbol Cleaner"
 Cohesion: 0.47
 Nodes (3): clean_symbol(), HistoricalDataService, HistoricalDataService fetching real NSE historical market data.
 
-### Community 23 - "Community 23"
+### Community 23 - "Model Context Protocol (MCP) Read-Only Assistant"
 Cohesion: 0.4
 Nodes (3): ModelContextProtocolClient, Exposes read-only portfolio analysis capabilities directly to AI assistants., Provides read-only consolidation of holdings across all family accounts.
 
