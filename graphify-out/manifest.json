@@ -36,8 +36,8 @@
     "hash": "49c210990dfb1c1cfbd37bce807d3609"
   },
   "/Volumes/Study/Projects/MultiTrader/frontend/src/utils/api.ts": {
-    "mtime": 1786304992.720896,
-    "hash": "d56dd641c3d0bef59f51af076ee7747a"
+    "mtime": 1786305346.0933614,
+    "hash": "b95a8cb712b827ece4fe383bab387b3f"
   },
   "/Volumes/Study/Projects/MultiTrader/frontend/src/utils/formatters.ts": {
     "mtime": 1786299190.8411644,
@@ -96,8 +96,8 @@
     "hash": "3c61c85199b11daf107cb007c18844f9"
   },
   "/Volumes/Study/Projects/MultiTrader/frontend/src/components/SmallcaseManager.tsx": {
-    "mtime": 1786305194.9795425,
-    "hash": "43e615b0e26b7e9574b026673cf5e69e"
+    "mtime": 1786305353.0560372,
+    "hash": "7e84b65962dfc68089e8d8c553682e24"
   },
   "/Volumes/Study/Projects/MultiTrader/frontend/src/components/Header.tsx": {
     "mtime": 1786304451.9204931,
@@ -240,8 +240,8 @@
     "hash": "1c10e2ffcac4eec3ab3b99415b232815"
   },
   "/Volumes/Study/Projects/MultiTrader/backend/api/smallcase.py": {
-    "mtime": 1786305174.944487,
-    "hash": "f40019efcfa8dc176be567e8144974b9"
+    "mtime": 1786305344.1562555,
+    "hash": "c042e73dda51465bcc59db59364a20be"
   },
   "/Volumes/Study/Projects/MultiTrader/backend/api/watchlists.py": {
     "mtime": 1786301004.418823,
@@ -284,8 +284,8 @@
     "hash": "69588606b5c3ce04c3dfa4aad5fb3174"
   },
   "/Volumes/Study/Projects/MultiTrader/backend/orchestrator/smallcase_manager.py": {
-    "mtime": 1786304811.2779734,
-    "hash": "e72b27ca7a9203aa048b6793f9c67388"
+    "mtime": 1786305341.5517929,
+    "hash": "48f68fecacc9bd6c68d506dafdea0237"
   },
   "/Volumes/Study/Projects/MultiTrader/backend/orchestrator/risk_manager.py": {
     "mtime": 1786304989.7129858,
