@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
-export type ThemeMode = 'cyberpunk' | 'bloomberg' | 'zen' | 'holographic';
+export type ThemeMode = 'cyberpunk' | 'bloomberg' | 'zen' | 'light';
 
 interface ThemeContextType {
   theme: ThemeMode;
@@ -32,11 +32,11 @@ export const THEME_DETAILS: Record<ThemeMode, { name: string; description: strin
     icon: '✨',
     primaryAccent: '#6366f1'
   },
-  holographic: {
-    name: 'Matrix Holo Grid',
-    description: 'Sci-Fi tactical HUD with phosphor matrix green scanlines, HUD brackets, and vector grid graphics.',
-    icon: '🛸',
-    primaryAccent: '#00ff66'
+  light: {
+    name: 'Solar Aurora (Light)',
+    description: 'Pristine high-contrast executive light mode with clean ivory cards, deep slate text, and electric blue accents.',
+    icon: '☀️',
+    primaryAccent: '#2563eb'
   }
 };
 
@@ -45,6 +45,8 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [theme, setThemeState] = useState<ThemeMode>(() => {
     const saved = localStorage.getItem('vaultra_theme');
+    // Migration: if saved theme was holographic, switch to light
+    if (saved === 'holographic') return 'light';
     return (saved as ThemeMode) || 'cyberpunk';
   });
 

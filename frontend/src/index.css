@@ -109,41 +109,41 @@
   --bg-pattern-size: 100% 100%;
 }
 
-/* --- 4. MATRIX HOLOGRAPHIC SCI-FI HUD THEME --- */
-[data-theme="holographic"] {
-  --bg-primary: #020a06;
-  --bg-secondary: #05140c;
-  --bg-card: rgba(5, 24, 14, 0.88);
-  --bg-card-hover: rgba(8, 36, 21, 0.95);
-  --glass-border: rgba(0, 255, 102, 0.25);
-  --glass-border-bright: rgba(0, 255, 102, 0.6);
+/* --- 4. SOLAR AURORA (PRISTINE LIGHT LUXE) THEME --- */
+[data-theme="light"] {
+  --bg-primary: #f8fafc;
+  --bg-secondary: #ffffff;
+  --bg-card: #ffffff;
+  --bg-card-hover: #f1f5f9;
+  --glass-border: rgba(0, 0, 0, 0.08);
+  --glass-border-bright: rgba(37, 99, 235, 0.3);
   
-  --accent-amber: #00ff66;
-  --accent-lime: #00ff66;
-  --accent-cyan: #00f0ff;
-  --accent-violet: #00ffaa;
-  --accent-blue: #00d9ff;
+  --accent-amber: #d97706;
+  --accent-lime: #059669;
+  --accent-cyan: #2563eb;
+  --accent-violet: #7c3aed;
+  --accent-blue: #2563eb;
   
-  --profit-green: #00ff66;
-  --profit-glow: rgba(0, 255, 102, 0.6);
-  --loss-red: #ff0055;
-  --loss-glow: rgba(255, 0, 85, 0.6);
+  --profit-green: #059669;
+  --profit-glow: rgba(5, 150, 105, 0.25);
+  --loss-red: #dc2626;
+  --loss-glow: rgba(220, 38, 38, 0.25);
 
-  --text-primary: #00ff66;
-  --text-secondary: #52ff97;
-  --text-muted: #1c7540;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
 
-  --font-display: 'JetBrains Mono', monospace;
+  --font-display: 'Inter', sans-serif;
   --font-body: 'Space Grotesk', sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 
-  --card-radius: 4px;
-  --button-radius: 4px;
-  --card-shadow: 0 0 15px rgba(0, 255, 102, 0.15), inset 0 0 15px rgba(0, 255, 102, 0.05);
+  --card-radius: 12px;
+  --button-radius: 8px;
+  --card-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.06), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
   --bg-pattern: 
-    linear-gradient(rgba(0, 255, 102, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 255, 102, 0.04) 1px, transparent 1px);
-  --bg-pattern-size: 24px 24px;
+    linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+  --bg-pattern-size: 32px 32px;
 }
 
 /* ==========================================================================
@@ -302,16 +302,34 @@ h1, h2, h3, .font-display {
   border: 1px solid rgba(0, 245, 212, 0.3);
 }
 
+[data-theme="light"] .badge-success {
+  background: rgba(5, 150, 105, 0.1);
+  color: #059669;
+  border-color: rgba(5, 150, 105, 0.3);
+}
+
 .badge-zerodha {
   background: rgba(0, 102, 255, 0.15);
   color: #60a5fa;
   border: 1px solid rgba(0, 102, 255, 0.4);
 }
 
+[data-theme="light"] .badge-zerodha {
+  background: rgba(37, 99, 235, 0.1);
+  color: #2563eb;
+  border-color: rgba(37, 99, 235, 0.3);
+}
+
 .badge-upstox {
   background: rgba(157, 78, 221, 0.15);
   color: #c084fc;
   border: 1px solid rgba(157, 78, 221, 0.4);
+}
+
+[data-theme="light"] .badge-upstox {
+  background: rgba(124, 58, 237, 0.1);
+  color: #7c3aed;
+  border-color: rgba(124, 58, 237, 0.3);
 }
 
 .badge-warning {
@@ -352,11 +370,10 @@ h1, h2, h3, .font-display {
   letter-spacing: 1px;
 }
 
-[data-theme="holographic"] .btn-primary {
-  background: #00ff66;
-  color: #020a06;
-  box-shadow: 0 0 15px rgba(0, 255, 102, 0.5);
-  text-transform: uppercase;
+[data-theme="light"] .btn-primary {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
 }
 
 .btn-primary:hover {
@@ -379,6 +396,12 @@ h1, h2, h3, .font-display {
   align-items: center;
   justify-content: center;
   gap: 8px;
+}
+
+[data-theme="light"] .btn-secondary {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.12);
+  color: #0f172a;
 }
 
 .btn-secondary:hover {
@@ -420,6 +443,12 @@ h1, h2, h3, .font-display {
   transition: all 0.2s ease;
 }
 
+[data-theme="light"] .icon-btn {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.12);
+  color: #0f172a;
+}
+
 .icon-btn:hover {
   background: rgba(255, 255, 255, 0.12);
   color: var(--accent-amber);
@@ -444,6 +473,14 @@ input:focus, select:focus, textarea:focus {
   box-shadow: 0 0 0 2px rgba(255, 159, 28, 0.2);
 }
 
+[data-theme="light"] input,
+[data-theme="light"] select,
+[data-theme="light"] textarea {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.15);
+  color: #0f172a;
+}
+
 /* --- Tables --- */
 table {
   width: 100%;
@@ -463,14 +500,27 @@ th {
   background: rgba(255, 255, 255, 0.02);
 }
 
+[data-theme="light"] th {
+  background: #f1f5f9;
+  border-bottom-color: rgba(0, 0, 0, 0.08);
+}
+
 td {
   padding: 16px 18px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.04);
   font-size: 14px;
 }
 
+[data-theme="light"] td {
+  border-bottom-color: rgba(0, 0, 0, 0.05);
+}
+
 tr:hover td {
   background: rgba(255, 159, 28, 0.03);
+}
+
+[data-theme="light"] tr:hover td {
+  background: rgba(37, 99, 235, 0.04);
 }
 
 /* --- Animations --- */

@@ -83,7 +83,7 @@ export function Header() {
               <option value="cyberpunk">⚡ CYBERPUNK HUD</option>
               <option value="bloomberg">📊 BLOOMBERG PRO</option>
               <option value="zen">✨ NEUMORPHIC ZEN</option>
-              <option value="holographic">🛸 MATRIX HOLO</option>
+              <option value="light">☀️ SOLAR AURORA (LIGHT)</option>
             </select>
           </div>
 
