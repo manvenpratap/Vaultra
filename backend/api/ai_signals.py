@@ -28,11 +28,24 @@ class ApproveSignalRequest(BaseModel):
 
 
 @router.get("/signals")
-async def get_signals():
-    """Retrieve active AI trade signals and decision history."""
+async def get_signals(request: Request):
+    """Retrieve active AI trade signals and decision history dynamically derived from real holdings and market data."""
+    active = ai_engine.get_signals_list()
+    if not active:
+        pm = getattr(request.app.state, 'portfolio_manager', None)
+        holdings = []
+        if pm and hasattr(pm, 'get_consolidated_holdings'):
+            try:
+                res = await pm.get_consolidated_holdings()
+                holdings = [h.__dict__ if hasattr(h, '__dict__') else h for h in (res or [])]
+            except Exception as e:
+                logger.warning(f"Error getting holdings for AI signal auto-scan: {e}")
+        await ai_engine.scan_portfolio_holdings(holdings)
+        active = ai_engine.get_signals_list()
+
     return {
         "status": "success",
-        "active_signals": ai_engine.get_signals_list(),
+        "active_signals": active,
         "history": ai_engine.get_history_list()
     }
 

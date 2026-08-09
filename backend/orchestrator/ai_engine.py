@@ -1,14 +1,14 @@
 """
 backend/orchestrator/ai_engine.py
 
-Autonomous AI Signal Generation, Portfolio Rebalancing & Derivatives Coverage Engine.
+Autonomous AI Signal Generation, Technical Analysis & Portfolio Hedging Engine.
 
 Features:
-- Scans live portfolio holdings for concentration risk (>15% weight) and recommends rebalancing.
-- Analyzes large equity holdings for Derivatives Coverage & Hedging (Protective Put, Covered Call).
-- Multi-dimensional technical indicator scoring for trade setups.
+- Completely dynamic signal generation based on real market data and real portfolio holdings.
+- Technical & momentum indicator analysis (RSI, SMA crossovers, MACD) for equities & indices.
+- Portfolio concentration rebalancing alerts (>15% single-stock weight).
+- Derivatives options coverage signals (Covered Call & Protective Put) for large holdings.
 - On-demand AI analysis per symbol.
-- Integrated approval & basket execution handler.
 """
 from __future__ import annotations
 
@@ -34,111 +34,6 @@ class AIEngine:
         self.data_service = HistoricalDataService()
         self.active_signals: Dict[str, Dict[str, Any]] = {}
         self.signal_history: List[Dict[str, Any]] = []
-        self._initialize_sample_signals()
-
-    def _initialize_sample_signals(self):
-        """Seed initial active AI signals including Rebalancing & Derivatives Hedging."""
-        now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        
-        # 1. Technical Trade Signal
-        sig1 = {
-            "ticket_id": "SIG-8091",
-            "symbol": "RELIANCE",
-            "exchange": "NSE",
-            "category": "TECHNICAL_TRADE",
-            "action": "STRONG_BUY",
-            "confidence": 92.5,
-            "cmp": 2894.50,
-            "target": 3150.00,
-            "stop_loss": 2780.00,
-            "potential_roi": 8.83,
-            "risk_reward": 2.24,
-            "recommended_qty": 25,
-            "timestamp": now,
-            "status": "PENDING",
-            "reasoning": [
-                "Bullish 20/50 SMA crossover confirmed with 1.8x volume expansion.",
-                "RSI at 58.4 rebounding from 45 oversold support level.",
-                "Consolidated assets sector allocation weight remains under 15% risk threshold."
-            ],
-            "technical_indicators": {
-                "rsi": 58.4,
-                "macd": "BULLISH_CROSS",
-                "trend": "UPTREND",
-                "volatility": "MODERATE"
-            }
-        }
-
-        # 2. Derivatives Hedging Coverage Signal
-        sig2 = {
-            "ticket_id": "SIG-8092",
-            "symbol": "TCS",
-            "exchange": "NFO",
-            "category": "DERIVATIVES_HEDGE",
-            "action": "HEDGE_COVERED_CALL",
-            "confidence": 88.0,
-            "cmp": 4120.00,
-            "target": 4350.00,
-            "stop_loss": 3980.00,
-            "potential_roi": 3.40,
-            "risk_reward": 2.10,
-            "recommended_qty": 175,  # 1 Lot
-            "option_details": {
-                "strike_price": 4300.0,
-                "option_type": "CE",
-                "expiry": "28-AUG-2025",
-                "premium": 42.50,
-                "estimated_income": 7437.50
-            },
-            "timestamp": now,
-            "status": "PENDING",
-            "reasoning": [
-                "Derivatives Coverage: TCS holding value exceeds ₹5,00,000 across accounts.",
-                "Sell 4300 CE (Out-of-The-Money) to generate ₹7,437 monthly option premium yield.",
-                "Provides downside buffer while retaining upside up to ₹4,300 strike price."
-            ],
-            "technical_indicators": {
-                "rsi": 64.2,
-                "macd": "SIDEWAYS",
-                "trend": "CONSOLIDATION",
-                "volatility": "LOW"
-            }
-        }
-
-        # 3. Portfolio Rebalance Signal
-        sig3 = {
-            "ticket_id": "SIG-8093",
-            "symbol": "ACE",
-            "exchange": "NSE",
-            "category": "PORTFOLIO_REBALANCE",
-            "action": "REBALANCE_REDUCE",
-            "confidence": 85.5,
-            "cmp": 945.34,
-            "target": 900.00,
-            "stop_loss": 980.00,
-            "potential_roi": -4.80,
-            "risk_reward": 1.90,
-            "recommended_qty": 20,
-            "timestamp": now,
-            "status": "PENDING",
-            "reasoning": [
-                "Portfolio Concentration Alert: ACE weight represents 28.4% of total equity holdings (Threshold: 15%).",
-                "Trim 20 shares to lock in gains and reallocate proceeds into diversified Index ETFs.",
-                "Reduces institutional concentration risk index HHI from 0.24 to 0.14."
-            ],
-            "technical_indicators": {
-                "rsi": 71.8,
-                "macd": "OVERBOUGHT",
-                "trend": "EXTENDED",
-                "volatility": "HIGH"
-            }
-        }
-
-        self.active_signals = {
-            sig1["ticket_id"]: sig1,
-            sig2["ticket_id"]: sig2,
-            sig3["ticket_id"]: sig3
-        }
 
     def get_active_signals(self) -> List[Dict[str, Any]]:
         return list(self.active_signals.values())
@@ -150,9 +45,9 @@ class AIEngine:
         return self.signal_history
 
     async def scan_portfolio_holdings(self, holdings: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        """Scans live portfolio holdings and generates Rebalancing and Derivatives Hedging Signals."""
+        """Scans real live portfolio holdings and generates Rebalancing & Derivatives Hedging Signals."""
         if not holdings:
-            return self.get_signals_list()
+            return await self.scan_market()
 
         total_equity_val = sum(
             float(h.get("current_value") or h.get("currentValue") or (h.get("qty", 0) * h.get("ltp", 0)))
@@ -160,7 +55,7 @@ class AIEngine:
         )
 
         if total_equity_val <= 0:
-            return self.get_signals_list()
+            return await self.scan_market()
 
         now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
@@ -175,7 +70,7 @@ class AIEngine:
 
             weight_pct = (val / total_equity_val) * 100.0
 
-            # 1. Check Portfolio Overweight Rebalancing (>15% concentration)
+            # 1. Check Portfolio Overweight Rebalancing (>15% concentration risk)
             if weight_pct > 15.0:
                 ticket_id = f"REBAL-{symbol}"
                 trim_qty = max(int(qty * 0.3), 1)
@@ -205,7 +100,7 @@ class AIEngine:
                     }
                 }
 
-            # 2. Check Derivatives Coverage & Hedging (for holdings > ₹100,000)
+            # 2. Check Derivatives Coverage & Options Hedging (for holdings >= ₹100,000)
             if val >= 100000.0:
                 ticket_id = f"HEDGE-{symbol}"
                 otm_strike = round(ltp * 1.05 / 50) * 50  # 5% OTM strike
@@ -246,10 +141,13 @@ class AIEngine:
                     }
                 }
 
+        # Also run market scanner for fresh technical trade signals
+        await self.scan_market()
+
         return self.get_signals_list()
 
     async def analyze_symbol(self, symbol: str) -> Dict[str, Any]:
-        """Perform on-demand deep AI technical analysis for any requested symbol."""
+        """Perform on-demand deep AI technical analysis using real historical market data."""
         sym_clean = symbol.strip().upper()
         today = datetime.date.today()
         from_dt = today - datetime.timedelta(days=180)
@@ -360,7 +258,7 @@ class AIEngine:
         }
 
     async def scan_market(self) -> List[Dict[str, Any]]:
-        """Scans candidate symbols and updates active AI signals."""
+        """Scans candidate symbols using real historical data and updates active AI signals."""
         for sym in SCAN_SYMBOLS[:5]:
             try:
                 sig = await self.analyze_symbol(sym)
