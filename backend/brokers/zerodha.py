@@ -207,31 +207,35 @@ class ZerodhaClient(BrokerClient):
             return []
 
     async def get_sips(self) -> List[SIPItem]:
-        """Fetch active SIP commitments for Zerodha account."""
-        if not self.is_authenticated:
+        """Fetch active SIP commitments for Zerodha account via Kite mf_sips()."""
+        if not self.is_authenticated or not self.kite:
+            logger.warning(f"get_sips: kite session not available for {self.account_id} (kite={self.kite is not None})")
             return []
 
-        if self.kite:
-            try:
-                raw_sips = await asyncio.to_thread(self.kite.sips)
-                sip_items = []
-                for s in raw_sips:
-                    sip_items.append(SIPItem(
-                        sip_id=str(s.get("sip_id", s.get("id", ""))),
-                        fund_name=s.get("tradingsymbol") or s.get("fund_name", "Mutual Fund SIP"),
-                        installment_amount=float(s.get("installment_amount") or s.get("amount", 0.0)),
-                        frequency=str(s.get("frequency", "MONTHLY")).upper(),
-                        next_trigger_date=str(s.get("next_trigger_date") or s.get("next_date", "2026-08-15")),
-                        status=str(s.get("status", "ACTIVE")).upper(),
-                        completed_installments=int(s.get("completed_instalments") or s.get("installments", 12)),
-                        broker=self.broker_name,
-                        account_id=self.account_id
-                    ))
-                return sip_items
-            except Exception as e:
-                logger.error(f"Error fetching Zerodha SIPs for {self.account_id}: {e}")
+        try:
+            raw_sips = await asyncio.to_thread(self.kite.mf_sips)
+            logger.info(f"get_sips: received {len(raw_sips)} SIP records for {self.account_id}")
+            sip_items = []
+            for s in raw_sips:
+                logger.debug(f"get_sips raw record: {s}")
+                sip_items.append(SIPItem(
+                    sip_id=str(s.get("sip_id", s.get("id", ""))),
+                    fund_name=s.get("tradingsymbol") or s.get("fund", "Mutual Fund SIP"),
+                    # Kite API field is 'instalment_amount' (single l)
+                    installment_amount=float(s.get("instalment_amount") or s.get("amount", 0.0)),
+                    frequency=str(s.get("frequency", "MONTHLY")).upper(),
+                    # Kite API field is 'next_instalment'
+                    next_trigger_date=str(s.get("next_instalment") or s.get("next_trigger_date") or ""),
+                    status=str(s.get("status", "ACTIVE")).upper(),
+                    completed_installments=int(s.get("completed_instalments") or s.get("completed_installments") or 0),
+                    broker=self.broker_name,
+                    account_id=self.account_id
+                ))
+            return sip_items
+        except Exception as e:
+            logger.error(f"Error fetching Zerodha SIPs for {self.account_id}: {e}", exc_info=True)
+            return []
 
-        return []
 
     async def get_positions(self) -> List[Position]:
         if not self.is_authenticated or not self.kite:
