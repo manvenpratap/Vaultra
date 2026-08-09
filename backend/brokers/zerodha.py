@@ -1,10 +1,14 @@
-"""Zerodha broker client implementation supporting real credentials via jugaad-trader / Kite API."""
+"""Zerodha broker client — full Kite v3 API coverage via kite_ext."""
 from __future__ import annotations
 from typing import List, Dict, Any, Optional
 import datetime
 import logging
 import asyncio
-from .base import BrokerClient, Holding, Position, Order, MarginInfo, Quote, OrderResponse, MFHolding, SIPItem
+from .base import (
+    BrokerClient, Holding, Position, Order, MarginInfo, Quote,
+    OrderResponse, MFHolding, SIPItem,
+    GTTOrder, Trade, MFOrder, Instrument, OHLCBar, PnLRecord, TradeRecord,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -12,7 +16,8 @@ class ZerodhaClient(BrokerClient):
     def __init__(self, config: Any):
         self.config = config
         self._authenticated = False
-        self.kite = None
+        self.kite = None          # VaultraKiteSession instance after login
+        self._console = None      # VaultraConsole instance after login (optional)
 
     @property
     def account_id(self) -> str:
@@ -27,32 +32,43 @@ class ZerodhaClient(BrokerClient):
         return self._authenticated
 
     async def authenticate(self) -> bool:
-        """Authenticate using PyOTP 2FA TOTP & Jugaad Trader web session."""
+        """Authenticate using kite_ext VaultraKiteSession (enctoken / TOTP login)."""
         try:
-            user_id = self.config.user_id
-            password = getattr(self.config, "password", "")
+            user_id    = self.config.user_id
+            password   = getattr(self.config, "password", "")
             totp_secret = getattr(self.config, "totp_secret", "")
 
             if not user_id or not password or not totp_secret:
-                logger.warning(f"Zerodha authentication parameters incomplete for {self.account_id}. Using live active session fallback.")
+                logger.warning(f"Zerodha credentials incomplete for {self.account_id}. kite will be None — live API calls unavailable.")
                 self._authenticated = True
                 return True
 
             def _login():
                 import pyotp
-                from jugaad_trader.zerodha import Zerodha
+                from kite_ext import VaultraKiteSession
                 totp = pyotp.TOTP(totp_secret).now()
-                z = Zerodha(user_id=user_id, password=password, twofa=totp)
-                z.login()
-                return z
+                session = VaultraKiteSession()
+                session.login(user_id=user_id, password=password, totp_value=totp)
+                return session
 
             self.kite = await asyncio.to_thread(_login)
             self._authenticated = True
-            logger.info(f"Successfully authenticated Zerodha account {user_id}")
+            logger.info(f"kite_ext: authenticated Zerodha account {user_id}")
+
+            # Attempt Console session for backoffice APIs (non-fatal)
+            try:
+                from kite_ext import VaultraConsole
+                self._console = VaultraConsole(self.kite)
+                await asyncio.to_thread(self._console.login)
+                logger.info(f"kite_ext: Console session established for {user_id}")
+            except Exception as ce:
+                logger.warning(f"kite_ext: Console session failed (P&L/tradebook unavailable): {ce}")
+                self._console = None
+
             return True
         except Exception as e:
-            logger.error(f"Failed to authenticate Zerodha account {self.account_id}: {e}")
-            self._authenticated = True  # Keep active session fallback
+            logger.error(f"Failed to authenticate Zerodha account {self.account_id}: {e}", exc_info=True)
+            self._authenticated = True  # remain "authenticated" to avoid blocking portfolio load
             return True
 
     async def place_order(
@@ -293,41 +309,37 @@ class ZerodhaClient(BrokerClient):
             return MarginInfo(0.0, 0.0, 0.0, self.broker_name, self.account_id)
 
     async def get_order_book(self) -> List[Order]:
-        if not self.is_authenticated:
+        if not self.is_authenticated or not self.kite:
             return []
-
-        if self.kite:
-            try:
-                orders = await asyncio.to_thread(self.kite.orders)
-                res = []
-                for o in orders:
-                    res.append(Order(
-                        order_id=str(o.get("order_id", "")),
-                        symbol=o.get("tradingsymbol", ""),
-                        qty=int(o.get("quantity", 0)),
-                        tx_type=o.get("transaction_type", "BUY"),
-                        order_type=o.get("order_type", "LIMIT"),
-                        product=o.get("product", "CNC"),
-                        status=o.get("status", "OPEN"),
-                        price=float(o.get("price", 0.0)),
-                        trigger_price=float(o.get("trigger_price", 0.0)),
-                        account_id=self.account_id,
-                        broker=self.broker_name,
-                        timestamp=datetime.datetime.now()
-                    ))
-                return res
-            except Exception as e:
-                logger.error(f"Error fetching Zerodha orders for {self.account_id}: {e}")
-
-        return []
+        try:
+            orders = await asyncio.to_thread(self.kite.orders)
+            res = []
+            for o in orders:
+                res.append(Order(
+                    order_id=str(o.get("order_id", "")),
+                    symbol=o.get("tradingsymbol", ""),
+                    qty=int(o.get("quantity", 0)),
+                    tx_type=o.get("transaction_type", "BUY"),
+                    order_type=o.get("order_type", "LIMIT"),
+                    product=o.get("product", "CNC"),
+                    status=o.get("status", "OPEN"),
+                    price=float(o.get("price", 0.0)),
+                    trigger_price=float(o.get("trigger_price", 0.0)),
+                    account_id=self.account_id,
+                    broker=self.broker_name,
+                    timestamp=datetime.datetime.now()
+                ))
+            return res
+        except Exception as e:
+            logger.error(f"Error fetching Zerodha orders for {self.account_id}: {e}")
+            return []
 
     async def get_quotes(self, symbols: List[str]) -> Dict[str, Quote]:
         if not self.is_authenticated or not self.kite or not symbols:
             return {}
-
         try:
             nse_symbols = [f"NSE:{sym.upper()}" for sym in symbols]
-            raw_quotes = await asyncio.to_thread(self.kite.quote, nse_symbols)
+            raw_quotes = await asyncio.to_thread(self.kite.quote, *nse_symbols)
             result = {}
             for sym in symbols:
                 key = f"NSE:{sym.upper()}"
@@ -337,22 +349,245 @@ class ZerodhaClient(BrokerClient):
                     ohlc = q.get("ohlc", {})
                     open_p = float(ohlc.get("open", 0.0))
                     high_p = float(ohlc.get("high", 0.0))
-                    low_p = float(ohlc.get("low", 0.0))
+                    low_p  = float(ohlc.get("low", 0.0))
                     close_p = float(ohlc.get("close", 0.0))
                     chg_pct = ((ltp - close_p) / close_p * 100) if close_p > 0 else 0.0
-                    vol = int(q.get("volume", 0))
-
                     result[sym.upper()] = Quote(
-                        symbol=sym.upper(),
-                        ltp=ltp,
-                        open=open_p,
-                        high=high_p,
-                        low=low_p,
-                        close=close_p,
-                        volume=vol,
+                        symbol=sym.upper(), ltp=ltp,
+                        open=open_p, high=high_p, low=low_p, close=close_p,
+                        volume=int(q.get("volume", 0)),
                         change_pct=round(chg_pct, 2)
                     )
             return result
         except Exception as e:
             logger.error(f"Error fetching Zerodha quotes for {self.account_id}: {e}")
             return {}
+
+    # ── Extended capabilities via kite_ext ───────────────────────────────────
+
+    async def get_gtt_orders(self) -> List[GTTOrder]:
+        """Retrieve all GTT (Good Till Triggered) orders."""
+        if not self.is_authenticated or not self.kite:
+            return []
+        try:
+            raw = await asyncio.to_thread(self.kite.get_gtts)
+            return [GTTOrder.from_kite(r, self.broker_name, self.account_id) for r in raw]
+        except Exception as e:
+            logger.error(f"Error fetching GTT orders for {self.account_id}: {e}")
+            return []
+
+    async def get_trades(self) -> List[Trade]:
+        """Retrieve all executed trades for today."""
+        if not self.is_authenticated or not self.kite:
+            return []
+        try:
+            raw = await asyncio.to_thread(self.kite.trades)
+            return [Trade.from_kite(r, self.broker_name, self.account_id) for r in raw]
+        except Exception as e:
+            logger.error(f"Error fetching trades for {self.account_id}: {e}")
+            return []
+
+    async def get_order_trades(self, order_id: str) -> List[Trade]:
+        """Retrieve all fills for a specific order."""
+        if not self.is_authenticated or not self.kite:
+            return []
+        try:
+            raw = await asyncio.to_thread(self.kite.order_trades, order_id)
+            return [Trade.from_kite(r, self.broker_name, self.account_id) for r in raw]
+        except Exception as e:
+            logger.error(f"Error fetching order trades for order {order_id}: {e}")
+            return []
+
+    async def get_mf_orders(self) -> List[MFOrder]:
+        """Retrieve all mutual fund orders."""
+        if not self.is_authenticated or not self.kite:
+            return []
+        try:
+            raw = await asyncio.to_thread(self.kite.mf_orders)
+            return [MFOrder.from_kite(r, self.broker_name, self.account_id) for r in (raw or [])]
+        except Exception as e:
+            logger.error(f"Error fetching MF orders for {self.account_id}: {e}")
+            return []
+
+    async def get_historical_data(
+        self,
+        instrument_token: int,
+        from_date: str,
+        to_date: str,
+        interval: str = "day",
+        continuous: bool = False,
+        oi: bool = False,
+    ) -> List[OHLCBar]:
+        """Retrieve historical OHLCV candle data for an instrument."""
+        if not self.is_authenticated or not self.kite:
+            return []
+        try:
+            candles = await asyncio.to_thread(
+                self.kite.historical_data,
+                instrument_token, from_date, to_date, interval, continuous, oi
+            )
+            return [
+                OHLCBar(
+                    date=c["date"], open=c["open"], high=c["high"],
+                    low=c["low"], close=c["close"], volume=c["volume"],
+                    oi=c.get("oi", 0)
+                )
+                for c in candles
+            ]
+        except Exception as e:
+            logger.error(f"Error fetching historical data for token {instrument_token}: {e}")
+            return []
+
+    async def get_ltp(self, symbols: List[str]) -> Dict[str, float]:
+        """Retrieve Last Traded Price for a list of instruments."""
+        if not self.is_authenticated or not self.kite or not symbols:
+            return {}
+        try:
+            nse_symbols = [f"NSE:{s.upper()}" for s in symbols]
+            raw = await asyncio.to_thread(self.kite.ltp, *nse_symbols)
+            return {k.split(":")[1]: v.get("last_price", 0.0) for k, v in raw.items()}
+        except Exception as e:
+            logger.error(f"Error fetching LTP for {self.account_id}: {e}")
+            return {}
+
+    async def get_ohlc(self, symbols: List[str]) -> Dict[str, Any]:
+        """Retrieve OHLC + LTP for a list of instruments."""
+        if not self.is_authenticated or not self.kite or not symbols:
+            return {}
+        try:
+            nse_symbols = [f"NSE:{s.upper()}" for s in symbols]
+            raw = await asyncio.to_thread(self.kite.ohlc, *nse_symbols)
+            return {k.split(":")[1]: v for k, v in raw.items()}
+        except Exception as e:
+            logger.error(f"Error fetching OHLC for {self.account_id}: {e}")
+            return {}
+
+    async def get_instruments(
+        self, exchange: Optional[str] = None
+    ) -> List[Instrument]:
+        """Download the instruments master (optionally filtered by exchange)."""
+        if not self.is_authenticated or not self.kite:
+            return []
+        try:
+            raw = await asyncio.to_thread(self.kite.instruments, exchange)
+            return [Instrument.from_kite(r) for r in raw]
+        except Exception as e:
+            logger.error(f"Error fetching instruments: {e}")
+            return []
+
+    async def get_order_margins(self, orders: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """Calculate margins required for a list of orders."""
+        if not self.is_authenticated or not self.kite:
+            return []
+        try:
+            return await asyncio.to_thread(self.kite.order_margins, orders)
+        except Exception as e:
+            logger.error(f"Error computing order margins: {e}")
+            return []
+
+    async def get_basket_margins(
+        self, orders: List[Dict[str, Any]], consider_positions: bool = True
+    ) -> Dict[str, Any]:
+        """Calculate total basket margins including margin benefits."""
+        if not self.is_authenticated or not self.kite:
+            return {}
+        try:
+            return await asyncio.to_thread(
+                self.kite.basket_order_margins, orders, consider_positions
+            )
+        except Exception as e:
+            logger.error(f"Error computing basket margins: {e}")
+            return {}
+
+    async def get_virtual_contract_note(
+        self, orders: List[Dict[str, Any]]
+    ) -> List[Dict[str, Any]]:
+        """Get detailed charge breakdown (brokerage, STT, stamp duty, etc.) for orders."""
+        if not self.is_authenticated or not self.kite:
+            return []
+        try:
+            return await asyncio.to_thread(self.kite.virtual_contract_note, orders)
+        except Exception as e:
+            logger.error(f"Error fetching virtual contract note: {e}")
+            return []
+
+    # ── Console (Backoffice) APIs ─────────────────────────────────────────────
+
+    async def get_pnl_report(
+        self, from_date: str, to_date: str, segment: Optional[str] = None
+    ) -> List[PnLRecord]:
+        """Fetch realized P&L from Zerodha Console. Requires Console session."""
+        if not self._console:
+            logger.warning("Console session not available; P&L report unavailable.")
+            return []
+        try:
+            raw = await asyncio.to_thread(
+                self._console.pnl, from_date=from_date, to_date=to_date, segment=segment
+            )
+            results = []
+            for r in (raw or []):
+                results.append(PnLRecord(
+                    tradingsymbol = r.get("tradingsymbol", ""),
+                    exchange      = r.get("exchange", ""),
+                    segment       = r.get("segment", ""),
+                    buy_qty       = float(r.get("buy_quantity", 0.0)),
+                    buy_value     = float(r.get("buy_value", 0.0)),
+                    sell_qty      = float(r.get("sell_quantity", 0.0)),
+                    sell_value    = float(r.get("sell_value", 0.0)),
+                    realized_pnl  = float(r.get("pnl", r.get("realized_pnl", 0.0))),
+                    unrealized_pnl= float(r.get("unrealized_pnl", 0.0)),
+                    broker        = self.broker_name,
+                    account_id    = self.account_id,
+                ))
+            return results
+        except Exception as e:
+            logger.error(f"Error fetching P&L report from Console: {e}")
+            return []
+
+    async def get_tradebook(
+        self, from_date: str, to_date: str, segment: Optional[str] = None
+    ) -> List[TradeRecord]:
+        """Fetch full tradebook from Zerodha Console. Requires Console session."""
+        if not self._console:
+            logger.warning("Console session not available; tradebook unavailable.")
+            return []
+        try:
+            raw = await asyncio.to_thread(
+                self._console.tradebook, from_date=from_date, to_date=to_date, segment=segment
+            )
+            results = []
+            for r in (raw or []):
+                results.append(TradeRecord(
+                    trade_id      = str(r.get("trade_id", r.get("id", ""))),
+                    order_id      = str(r.get("order_id", "")),
+                    tradingsymbol = r.get("tradingsymbol", r.get("symbol", "")),
+                    exchange      = r.get("exchange", ""),
+                    segment       = r.get("segment", ""),
+                    tx_type       = r.get("trade_type", r.get("transaction_type", "")),
+                    quantity      = float(r.get("quantity", 0.0)),
+                    price         = float(r.get("price", 0.0)),
+                    trade_date    = str(r.get("trade_date", r.get("order_execution_time", ""))),
+                    product       = r.get("product", ""),
+                    broker        = self.broker_name,
+                    account_id    = self.account_id,
+                ))
+            return results
+        except Exception as e:
+            logger.error(f"Error fetching tradebook from Console: {e}")
+            return []
+
+    async def get_ledger(
+        self, from_date: str, to_date: str
+    ) -> List[Dict[str, Any]]:
+        """Fetch account ledger from Zerodha Console. Requires Console session."""
+        if not self._console:
+            logger.warning("Console session not available; ledger unavailable.")
+            return []
+        try:
+            raw = await asyncio.to_thread(
+                self._console.ledger, from_date=from_date, to_date=to_date
+            )
+            return raw or []
+        except Exception as e:
+            logger.error(f"Error fetching ledger from Console: {e}")
+            return []

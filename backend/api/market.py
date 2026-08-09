@@ -287,3 +287,198 @@ async def get_indicators(symbol: str):
     df = feature_engine.compute_indicators(df)
     signals = feature_engine.get_latest_signals(df)
     return {"symbol": symbol, "indicators": signals}
+
+
+# ── Kite-native market data endpoints ────────────────────────────────────────
+
+def _get_any_zerodha_broker():
+    """Return first available authenticated Zerodha broker with kite session."""
+    try:
+        from orchestrator.portfolio_manager import PortfolioManager
+        pm = PortfolioManager()
+        for broker in pm.get_all_brokers():
+            if broker.broker_name == "zerodha" and broker.kite:
+                return broker
+    except Exception:
+        pass
+    return None
+
+
+@router.get("/kite/ltp")
+async def kite_ltp(symbols: str):
+    """
+    Fetch Last Traded Price for comma-separated symbols via Kite API.
+
+    Example: /api/market/kite/ltp?symbols=RELIANCE,TCS,INFY
+    """
+    broker = _get_any_zerodha_broker()
+    if not broker:
+        return {"status": "error", "message": "No Kite session available"}
+    sym_list = [s.strip().upper() for s in symbols.split(",") if s.strip()]
+    result = await broker.get_ltp(sym_list)
+    return {"status": "success", "data": result}
+
+
+@router.get("/kite/ohlc")
+async def kite_ohlc(symbols: str):
+    """
+    Fetch OHLC + LTP for comma-separated symbols via Kite API.
+
+    Example: /api/market/kite/ohlc?symbols=RELIANCE,TCS
+    """
+    broker = _get_any_zerodha_broker()
+    if not broker:
+        return {"status": "error", "message": "No Kite session available"}
+    sym_list = [s.strip().upper() for s in symbols.split(",") if s.strip()]
+    result = await broker.get_ohlc(sym_list)
+    return {"status": "success", "data": result}
+
+
+@router.get("/kite/historical/{instrument_token}")
+async def kite_historical(
+    instrument_token: int,
+    from_date: str,
+    to_date: str,
+    interval: str = "day",
+    continuous: bool = False,
+    oi: bool = False,
+):
+    """
+    Fetch OHLCV historical candles for an instrument via Kite API.
+
+    **interval** options: `minute`, `3minute`, `5minute`, `10minute`, `15minute`,
+    `30minute`, `60minute`, `day`, `week`, `month`
+    """
+    broker = _get_any_zerodha_broker()
+    if not broker:
+        return {"status": "error", "message": "No Kite session available"}
+    candles = await broker.get_historical_data(
+        instrument_token=instrument_token,
+        from_date=from_date,
+        to_date=to_date,
+        interval=interval,
+        continuous=continuous,
+        oi=oi,
+    )
+    data = [
+        {"date": str(c.date), "open": c.open, "high": c.high,
+         "low": c.low, "close": c.close, "volume": c.volume, "oi": c.oi}
+        for c in candles
+    ]
+    return {"status": "success", "count": len(data), "data": data}
+
+
+@router.get("/kite/instruments")
+async def kite_instruments(exchange: str = "NSE"):
+    """
+    Download the instruments master for a given exchange.
+
+    Returns all tradable instruments (tokens, names, expiry, strike, lot size, etc.)
+    Useful for searching instrument tokens needed by historical data and quote APIs.
+    """
+    broker = _get_any_zerodha_broker()
+    if not broker:
+        return {"status": "error", "message": "No Kite session available"}
+    instruments = await broker.get_instruments(exchange.upper())
+    data = [
+        {
+            "instrument_token": i.instrument_token,
+            "exchange_token":   i.exchange_token,
+            "tradingsymbol":    i.tradingsymbol,
+            "name":             i.name,
+            "last_price":       i.last_price,
+            "expiry":           str(i.expiry) if i.expiry else "",
+            "strike":           i.strike,
+            "tick_size":        i.tick_size,
+            "lot_size":         i.lot_size,
+            "instrument_type":  i.instrument_type,
+            "segment":          i.segment,
+            "exchange":         i.exchange,
+        }
+        for i in instruments
+    ]
+    return {"status": "success", "exchange": exchange, "count": len(data), "data": data}
+
+
+class MarginOrderRequest(BaseModel):
+    account_id: str
+    orders: list
+
+
+@router.post("/kite/order-margins")
+async def kite_order_margins(req: MarginOrderRequest):
+    """
+    Calculate the margin required for a list of proposed orders (pre-trade margin check).
+
+    Accepts the same order parameters as place_order (variety, exchange, tradingsymbol,
+    transaction_type, quantity, product, order_type, price, trigger_price).
+    """
+    from orchestrator.portfolio_manager import PortfolioManager
+    pm = PortfolioManager()
+    broker = pm.get_broker(req.account_id)
+    if not broker:
+        return {"status": "error", "message": f"Account {req.account_id} not found"}
+    result = await broker.get_order_margins(req.orders)
+    return {"status": "success", "data": result}
+
+
+@router.post("/kite/basket-margins")
+async def kite_basket_margins(req: MarginOrderRequest):
+    """
+    Calculate combined basket margins for a list of orders, accounting for margin benefits
+    from hedges and offsetting positions.
+    """
+    from orchestrator.portfolio_manager import PortfolioManager
+    pm = PortfolioManager()
+    broker = pm.get_broker(req.account_id)
+    if not broker:
+        return {"status": "error", "message": f"Account {req.account_id} not found"}
+    result = await broker.get_basket_margins(req.orders)
+    return {"status": "success", "data": result}
+
+
+@router.post("/kite/contract-note")
+async def kite_virtual_contract_note(req: MarginOrderRequest):
+    """
+    Get a detailed virtual contract note (brokerage, STT, exchange charges,
+    stamp duty, GST) for a basket of proposed orders — before placing them.
+    """
+    from orchestrator.portfolio_manager import PortfolioManager
+    pm = PortfolioManager()
+    broker = pm.get_broker(req.account_id)
+    if not broker:
+        return {"status": "error", "message": f"Account {req.account_id} not found"}
+    result = await broker.get_virtual_contract_note(req.orders)
+    return {"status": "success", "data": result}
+
+
+@router.get("/kite/trades")
+async def kite_today_trades(account_id: str = None):
+    """Retrieve all executed trades for today across all (or a specific) account."""
+    try:
+        from orchestrator.portfolio_manager import PortfolioManager
+        pm = PortfolioManager()
+        brokers = [pm.get_broker(account_id)] if account_id else pm.get_all_brokers()
+        all_trades = []
+        for broker in brokers:
+            if broker is None:
+                continue
+            trades = await broker.get_trades()
+            for t in trades:
+                all_trades.append({
+                    "trade_id":      t.trade_id,
+                    "order_id":      t.order_id,
+                    "symbol":        t.symbol,
+                    "exchange":      t.exchange,
+                    "tx_type":       t.tx_type,
+                    "quantity":      t.quantity,
+                    "price":         t.price,
+                    "product":       t.product,
+                    "fill_timestamp": t.fill_timestamp,
+                    "broker":        t.broker,
+                    "account_id":    t.account_id,
+                })
+        return {"status": "success", "count": len(all_trades), "data": all_trades}
+    except Exception as e:
+        logger.error(f"Error fetching today's trades: {e}")
+        return {"status": "error", "message": str(e)}
