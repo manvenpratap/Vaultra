@@ -371,3 +371,24 @@ export const fetchAllOrders = (accountId?: string) => {
   const query = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
   return apiFetch<any[]>(`/orders/${query}`, {}, []);
 };
+
+// Strategy Backtest API
+export interface BacktestRunRequest {
+  symbol: string;
+  strategy_type: string;
+  from_date?: string;
+  to_date?: string;
+  initial_capital?: number;
+  position_size_pct?: number;
+  stop_loss_pct?: number;
+  target_pct?: number;
+  slippage_pct?: number;
+  brokerage_per_trade?: number;
+  params?: Record<string, any>;
+}
+
+export const runBacktest = (req: BacktestRunRequest) =>
+  apiFetch<any>('/backtest/run', { method: 'POST', body: JSON.stringify(req) }, null);
+
+export const fetchBacktestPresets = () =>
+  apiFetch<{ strategies: any[] }>('/backtest/preset-strategies', {}, { strategies: [] });
