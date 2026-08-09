@@ -10,7 +10,7 @@ from .watchlists import router as watchlists_router
 from .smallcase import router as smallcase_router
 from .websocket import router as ws_router
 
-api_router = APIRouter(prefix="/api")
+api_router = APIRouter()
 api_router.include_router(accounts_router)
 api_router.include_router(orders_router)
 api_router.include_router(portfolio_router)

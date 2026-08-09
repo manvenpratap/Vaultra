@@ -4,7 +4,7 @@ from fastapi import APIRouter, Request, HTTPException, Query
 from pydantic import BaseModel
 from typing import List, Optional
 
-router = APIRouter(prefix="/smallcase", tags=["smallcase"])
+router = APIRouter(prefix="/api/smallcase", tags=["smallcase"])
 
 class SmallcaseExecuteRequest(BaseModel):
     smallcase_id: str
