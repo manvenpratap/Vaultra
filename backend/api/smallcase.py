@@ -44,9 +44,9 @@ async def get_smallcase_investments(
     request: Request,
     account_id: Optional[str] = Query(None, description="Optional account ID filter")
 ):
-    """Returns active Smallcase holdings & investments across accounts."""
+    """Returns active Smallcase holdings dynamically extracted from live broker accounts."""
     smallcase_manager = request.app.state.smallcase_manager
-    return smallcase_manager.get_investments(account_id)
+    return await smallcase_manager.get_live_investments(account_id)
 
 @router.post("/execute")
 async def execute_smallcase_basket(payload: SmallcaseExecuteRequest, request: Request):
