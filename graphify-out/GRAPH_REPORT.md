@@ -1,7 +1,7 @@
 # Graph Report - MultiTrader  (2026-08-10)
 
 ## Corpus Check
-- 74 files · ~410,157 words
+- 74 files · ~410,192 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
@@ -10,7 +10,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `2e5959cf`
+- Built from commit: `65db702f`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -135,11 +135,11 @@ Nodes (6): FreeKiteClient, Reverse-engineered web-login session manager for Zero
 
 ### Community 13 - "Portfolio Manager & Multi-Broker Orchestrator"
 Cohesion: 0.17
-Nodes (3): Holding, OrderResponse, UpstoxClient
+Nodes (4): Holding, Order, Extracts Smallcase-tagged holdings directly from Zerodha Kite response., ZerodhaClient
 
 ### Community 14 - "Parallel Multi-Account Dispatcher"
 Cohesion: 0.17
-Nodes (4): BrokerClient, Order, Extracts Smallcase-tagged holdings directly from Zerodha Kite response., ZerodhaClient
+Nodes (3): BrokerClient, OrderResponse, UpstoxClient
 
 ### Community 15 - "Market Hours & Polling Control State Machine"
 Cohesion: 0.18
@@ -177,7 +177,7 @@ Nodes (3): MultiAgentAnalyticalNetwork, Simulates the structural debate of the T
 Cohesion: 0.47
 Nodes (3): clean_symbol(), HistoricalDataService, HistoricalDataService fetching real NSE historical market data.
 
-### Community 29 - "Trade Audit Trail & Execution Logging"
+### Community 30 - "Backend Build Automation Script"
 Cohesion: 0.4
 Nodes (3): ModelContextProtocolClient, Exposes read-only portfolio analysis capabilities directly to AI assistants., Provides read-only consolidation of holdings across all family accounts.
 
