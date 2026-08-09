@@ -172,19 +172,36 @@ class PortfolioManager:
 
         return {
             "total_value": round(total_value, 2),
+            "totalValue": round(total_value, 2),
             "total_invested": round(total_invested, 2),
+            "totalInvested": round(total_invested, 2),
             "total_pnl": round(total_pnl, 2),
+            "totalPnl": round(total_pnl, 2),
             "total_pnl_pct": total_pnl_pct,
+            "totalPnlPct": total_pnl_pct,
             "total_cash": round(total_cash, 2),
+            "totalCash": round(total_cash, 2),
+
             "total_stock_value": round(stock_holdings_value, 2),
+            "totalStockValue": round(stock_holdings_value, 2),
             "total_stock_invested": round(stock_invested, 2),
+            "totalStockInvested": round(stock_invested, 2),
             "total_stock_pnl": round(stock_pnl, 2),
+            "totalStockPnl": round(stock_pnl, 2),
             "total_stock_pnl_pct": round((stock_pnl / stock_invested * 100), 2) if stock_invested > 0 else 0.0,
+            "totalStockPnlPct": round((stock_pnl / stock_invested * 100), 2) if stock_invested > 0 else 0.0,
+
             "total_mf_value": round(mf_value, 2),
+            "totalMfValue": round(mf_value, 2),
             "total_mf_invested": round(mf_invested, 2),
+            "totalMfInvested": round(mf_invested, 2),
             "total_mf_pnl": round(mf_pnl, 2),
+            "totalMfPnl": round(mf_pnl, 2),
             "total_mf_pnl_pct": round((mf_pnl / mf_invested * 100), 2) if mf_invested > 0 else 0.0,
-            "total_used_margin": round(total_used, 2)
+            "totalMfPnlPct": round((mf_pnl / mf_invested * 100), 2) if mf_invested > 0 else 0.0,
+
+            "total_used_margin": round(total_used, 2),
+            "totalUsedMargin": round(total_used, 2)
         }
 
     async def get_family_portfolio_analysis(self) -> Dict[str, Any]:

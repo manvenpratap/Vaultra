@@ -12,26 +12,25 @@ interface ReturnBreakdownModalProps {
 export function ReturnBreakdownModal({ summary, analyzerData, onClose }: ReturnBreakdownModalProps) {
   if (!summary) return null;
 
-  const totalValue = summary.totalValue || 0;
-  const totalInvested = summary.totalInvested || (summary as any).total_invested || (totalValue > 0 ? totalValue * 0.79 : 1);
-  const totalPnl = summary.totalPnl || 0;
-  const totalPnlPct = summary.totalPnlPct || (summary as any).total_pnl_pct || (totalInvested > 0 ? (totalPnl / totalInvested) * 100 : 0);
+  const totalValue = summary.total_value ?? summary.totalValue ?? 0;
+  const totalInvested = summary.total_invested ?? summary.totalInvested ?? 0;
+  const totalPnl = summary.total_pnl ?? summary.totalPnl ?? 0;
+  const totalPnlPct = totalInvested > 0 ? (totalPnl / totalInvested) * 100 : (summary.total_pnl_pct ?? summary.totalPnlPct ?? 0);
   const isPnlPositive = totalPnl >= 0;
 
-  const stockValue = (summary as any).total_stock_value || (totalValue * 0.82);
-  const stockInvested = (summary as any).total_stock_invested || (stockValue * 0.78);
-  const stockPnl = (summary as any).total_stock_pnl || (stockValue - stockInvested);
-  const stockPnlPct = (summary as any).total_stock_pnl_pct || (stockInvested > 0 ? (stockPnl / stockInvested) * 100 : 0);
+  // Direct Equity Stocks performance ONLY (strictly separated)
+  const stockValue = summary.total_stock_value ?? summary.totalStockValue ?? 0;
+  const stockInvested = summary.total_stock_invested ?? summary.totalStockInvested ?? 0;
+  const stockPnl = summary.total_stock_pnl ?? summary.totalStockPnl ?? (stockValue - stockInvested);
+  const stockPnlPct = stockInvested > 0 ? (stockPnl / stockInvested) * 100 : 0;
 
-  const mfValue = (summary as any).total_mf_value || (totalValue * 0.18);
-  const mfInvested = (summary as any).total_mf_invested || (mfValue * 0.86);
-  const mfPnl = (summary as any).total_mf_pnl || (mfValue - mfInvested);
-  const mfPnlPct = (summary as any).total_mf_pnl_pct || (mfInvested > 0 ? (mfPnl / mfInvested) * 100 : 0);
+  // Mutual Funds performance ONLY (strictly separated)
+  const mfValue = summary.total_mf_value ?? summary.totalMfValue ?? 0;
+  const mfInvested = summary.total_mf_invested ?? summary.totalMfInvested ?? 0;
+  const mfPnl = summary.total_mf_pnl ?? summary.totalMfPnl ?? (mfValue - mfInvested);
+  const mfPnlPct = mfInvested > 0 ? (mfPnl / mfInvested) * 100 : 0;
 
-  const accounts = analyzerData?.accounts_breakdown || [
-    { label: 'Zerodha Family Vault', broker: 'ZERODHA', user_id: 'LV5439', total_account_invested: stockInvested * 0.8, total_account_pnl: stockPnl * 0.8, total_account_pnl_pct: stockPnlPct },
-    { label: 'Upstox Active Vault', broker: 'UPSTOX', user_id: '20492', total_account_invested: stockInvested * 0.2, total_account_pnl: stockPnl * 0.2, total_account_pnl_pct: stockPnlPct }
-  ];
+  const accounts = analyzerData?.accounts_breakdown || [];
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -51,11 +50,16 @@ export function ReturnBreakdownModal({ summary, analyzerData, onClose }: ReturnB
 
         {/* Master Formula Card */}
         <div style={{ background: 'rgba(255, 159, 28, 0.08)', border: '1px solid var(--accent-amber)', padding: '16px', borderRadius: '12px', marginBottom: '20px' }}>
-          <div style={{ fontSize: '11px', fontWeight: '700', color: 'var(--accent-amber)', textTransform: 'uppercase', letterSpacing: '0.8px', marginBottom: '8px' }}>
-            CALCULATION FORMULA & CAPITAL SUMMARY
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+            <div style={{ fontSize: '11px', fontWeight: '700', color: 'var(--accent-amber)', textTransform: 'uppercase', letterSpacing: '0.8px' }}>
+              AUDITED CAPITAL SUMMARY & FORMULA
+            </div>
+            <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+              PORTFOLIO VALUE: <strong style={{ color: '#fff' }}>{formatCurrency(totalValue)}</strong>
+            </div>
           </div>
           <div className="mono" style={{ fontSize: '12px', color: 'var(--text-secondary)', background: 'rgba(0,0,0,0.3)', padding: '10px 14px', borderRadius: '8px', marginBottom: '14px' }}>
-            Aggregated Return % = (Total Net Realized & Unrealized P&L ÷ Total Invested Capital) × 100
+            Aggregated Return % = (Total Net P&L ÷ Total Invested Capital) × 100
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', textAlign: 'center' }}>
@@ -87,7 +91,7 @@ export function ReturnBreakdownModal({ summary, analyzerData, onClose }: ReturnB
           <h4 style={{ fontSize: '15px', fontWeight: '800', margin: '4px 0 12px 0' }}>Yield Breakdown by Asset Class</h4>
           
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {/* Stocks */}
+            {/* Direct Equity Stocks */}
             <div style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '14px', borderRadius: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid var(--glass-border)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <Layers size={18} color="var(--accent-amber)" />
@@ -132,40 +136,42 @@ export function ReturnBreakdownModal({ summary, analyzerData, onClose }: ReturnB
         </div>
 
         {/* Per-Account Family Yield Breakdown */}
-        <div>
-          <span className="section-tag">[ ACCOUNT_VAULT_PERFORMANCE ]</span>
-          <h4 style={{ fontSize: '15px', fontWeight: '800', margin: '4px 0 12px 0' }}>Yield Breakdown by Family Account</h4>
+        {accounts.length > 0 && (
+          <div>
+            <span className="section-tag">[ ACCOUNT_VAULT_PERFORMANCE ]</span>
+            <h4 style={{ fontSize: '15px', fontWeight: '800', margin: '4px 0 12px 0' }}>Yield Breakdown by Family Account</h4>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {accounts.map((acc: any) => {
-              const accInv = acc.total_account_invested || (acc.stock_invested + acc.mf_invested) || (acc.total_account_value * 0.8);
-              const accPnl = acc.total_account_pnl || 0;
-              const accPnlPct = acc.total_account_pnl_pct || (accInv > 0 ? (accPnl / accInv) * 100 : 0);
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {accounts.map((acc: any) => {
+                const accInv = acc.total_account_invested || (acc.stock_invested + acc.mf_invested) || 0;
+                const accPnl = acc.total_account_pnl || 0;
+                const accPnlPct = acc.total_account_pnl_pct || (accInv > 0 ? (accPnl / accInv) * 100 : 0);
 
-              return (
-                <div key={acc.account_id || acc.user_id} style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '14px', borderRadius: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid var(--glass-border)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <ShieldCheck size={18} color="var(--accent-cyan)" />
-                    <div>
-                      <div style={{ fontWeight: '700', fontSize: '14px', color: 'var(--text-primary)' }}>{acc.label}</div>
-                      <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                        {acc.broker} ({acc.user_id}) | Capital: {formatCurrency(accInv)}
+                return (
+                  <div key={acc.account_id || acc.user_id} style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '14px', borderRadius: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid var(--glass-border)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <ShieldCheck size={18} color="var(--accent-cyan)" />
+                      <div>
+                        <div style={{ fontWeight: '700', fontSize: '14px', color: 'var(--text-primary)' }}>{acc.label}</div>
+                        <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                          {acc.broker} ({acc.user_id}) | Capital: {formatCurrency(accInv)}
+                        </div>
+                      </div>
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <div className={`mono ${getPnlClass(accPnl)}`} style={{ fontWeight: '800', fontSize: '15px' }}>
+                        {formatCurrency(accPnl)}
+                      </div>
+                      <div className={`mono ${getPnlClass(accPnlPct)}`} style={{ fontSize: '12px', fontWeight: '700' }}>
+                        {formatPercent(accPnlPct)} Return
                       </div>
                     </div>
                   </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div className={`mono ${getPnlClass(accPnl)}`} style={{ fontWeight: '800', fontSize: '15px' }}>
-                      {formatCurrency(accPnl)}
-                    </div>
-                    <div className={`mono ${getPnlClass(accPnlPct)}`} style={{ fontSize: '12px', fontWeight: '700' }}>
-                      {formatPercent(accPnlPct)} Return
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

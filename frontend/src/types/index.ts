@@ -26,11 +26,15 @@ export interface Holding {
   symbol: string;
   qty: number;
   avgPrice: number;
+  avg_price?: number;
   currentPrice: number;
+  current_price?: number;
   pnl: number;
   pnlPct: number;
+  pnl_pct?: number;
   broker: string;
   accountId: string;
+  account_id?: string;
 }
 
 export interface MFHolding {
@@ -85,12 +89,42 @@ export interface Quote {
 }
 
 export interface PortfolioSummary {
-  totalValue: number;
-  totalPnl: number;
-  totalPnlPct: number;
-  totalInvested: number;
-  accounts: AccountSummary[];
-  topHoldings: Holding[];
+  totalValue?: number;
+  total_value?: number;
+  totalInvested?: number;
+  total_invested?: number;
+  totalPnl?: number;
+  total_pnl?: number;
+  totalPnlPct?: number;
+  total_pnl_pct?: number;
+  totalCash?: number;
+  total_cash?: number;
+
+  // Direct Stock Performance
+  totalStockValue?: number;
+  total_stock_value?: number;
+  totalStockInvested?: number;
+  total_stock_invested?: number;
+  totalStockPnl?: number;
+  total_stock_pnl?: number;
+  totalStockPnlPct?: number;
+  total_stock_pnl_pct?: number;
+
+  // Mutual Funds Performance
+  totalMfValue?: number;
+  total_mf_value?: number;
+  totalMfInvested?: number;
+  total_mf_invested?: number;
+  totalMfPnl?: number;
+  total_mf_pnl?: number;
+  totalMfPnlPct?: number;
+  total_mf_pct?: number;
+
+  totalUsedMargin?: number;
+  total_used_margin?: number;
+
+  accounts?: AccountSummary[];
+  topHoldings?: Holding[];
 }
 
 export interface AccountSummary {
