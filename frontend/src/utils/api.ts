@@ -127,6 +127,12 @@ export const fetchSmallcaseInvestments = (accountId?: string) => {
   return apiFetch<any[]>(`/smallcase/investments${query}`, {}, []);
 };
 
+export const addSmallcaseHolding = (payload: { smallcase_name: string; account_id: string; invested_amount: number; current_value: number }) =>
+  apiFetch<{ status: string; message: string }>('/smallcase/add-holding', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  });
+
 export const executeSmallcaseBasket = (payload: { smallcase_id: string; account_ids: string[]; multiplier?: number }) => 
   apiFetch<{ status: string; message: string; total_investment: number }>('/smallcase/execute', {
     method: 'POST',

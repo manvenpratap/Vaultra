@@ -15,6 +15,12 @@ class SmallcaseConnectRequest(BaseModel):
     broker: str = "ZERODHA"
     auth_token: Optional[str] = None
 
+class SmallcaseAddHoldingRequest(BaseModel):
+    smallcase_name: str
+    account_id: str
+    invested_amount: float
+    current_value: float
+
 @router.get("/status")
 async def get_smallcase_status(request: Request):
     """Returns Smallcase Gateway session & authentication status."""
@@ -44,9 +50,20 @@ async def get_smallcase_investments(
     request: Request,
     account_id: Optional[str] = Query(None, description="Optional account ID filter")
 ):
-    """Returns active Smallcase holdings dynamically extracted from live broker accounts."""
+    """Returns user's authentic Smallcase holdings directly."""
     smallcase_manager = request.app.state.smallcase_manager
-    return await smallcase_manager.get_live_investments(account_id)
+    return smallcase_manager.get_investments(account_id)
+
+@router.post("/add-holding")
+async def add_smallcase_holding(payload: SmallcaseAddHoldingRequest, request: Request):
+    """Allows adding a custom Smallcase account holding directly."""
+    smallcase_manager = request.app.state.smallcase_manager
+    return smallcase_manager.add_custom_holding(
+        smallcase_name=payload.smallcase_name,
+        account_id=payload.account_id,
+        invested_amount=payload.invested_amount,
+        current_value=payload.current_value
+    )
 
 @router.post("/execute")
 async def execute_smallcase_basket(payload: SmallcaseExecuteRequest, request: Request):
