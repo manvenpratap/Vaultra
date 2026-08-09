@@ -400,6 +400,9 @@ export const analyzeSymbolAI = (symbol: string) =>
 export const scanAIMarket = () =>
   apiFetch<any>('/ai/scan', { method: 'POST' }, null);
 
+export const scanAIPortfolio = () =>
+  apiFetch<any>('/ai/scan-portfolio', { method: 'POST' }, null);
+
 export const approveAISignal = (ticketId: string, accountIds?: string[]) =>
   apiFetch<any>(`/ai/signals/${ticketId}/approve`, { method: 'POST', body: JSON.stringify({ account_ids: accountIds }) });
 

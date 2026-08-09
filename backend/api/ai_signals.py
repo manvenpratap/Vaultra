@@ -57,6 +57,26 @@ async def scan_market():
     }
 
 
+@router.post("/scan-portfolio")
+async def scan_portfolio_signals(request: Request):
+    """Scans consolidated portfolio holdings for Rebalancing and Derivatives Hedging coverage."""
+    pm = getattr(request.app.state, 'portfolio_manager', None)
+    holdings = []
+    if pm and hasattr(pm, 'get_consolidated_holdings'):
+        try:
+            res = await pm.get_consolidated_holdings()
+            holdings = [h.__dict__ if hasattr(h, '__dict__') else h for h in (res or [])]
+        except Exception as e:
+            logger.warning(f"Error getting holdings for AI scan: {e}")
+
+    signals = await ai_engine.scan_portfolio_holdings(holdings)
+    return {
+        "status": "success",
+        "message": f"Scanned {len(holdings)} portfolio holdings; generated {len(signals)} rebalancing & derivatives coverage signals.",
+        "active_signals": signals
+    }
+
+
 @router.post("/signals/{ticket_id}/approve")
 async def approve_signal(ticket_id: str, request: Request, req: Optional[ApproveSignalRequest] = None):
     """Approves an AI signal ticket and dispatches a live basket order across connected accounts."""

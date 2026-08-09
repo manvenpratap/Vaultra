@@ -3,6 +3,7 @@ import {
   fetchAISignals, 
   analyzeSymbolAI, 
   scanAIMarket, 
+  scanAIPortfolio,
   approveAISignal, 
   rejectAISignal 
 } from '../utils/api';
@@ -12,7 +13,9 @@ import {
   XCircle, 
   Search, 
   RefreshCw, 
-  ShieldAlert
+  ShieldAlert,
+  ShieldCheck,
+  Scale
 } from 'lucide-react';
 import '../components/AISignalCard.css';
 
@@ -21,6 +24,7 @@ export function AICommand() {
   const [history, setHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [scanLoading, setScanLoading] = useState(false);
+  const [portfolioScanLoading, setPortfolioScanLoading] = useState(false);
   const [searchSymbol, setSearchSymbol] = useState('');
   const [searchResult, setSearchResult] = useState<any>(null);
   const [searchLoading, setSearchLoading] = useState(false);
@@ -58,6 +62,25 @@ export function AICommand() {
       setActionNotice({ type: 'error', text: err.message || 'Scan failed.' });
     } finally {
       setScanLoading(false);
+    }
+  };
+
+  const handlePortfolioScan = async () => {
+    setPortfolioScanLoading(true);
+    setActionNotice(null);
+    try {
+      const res = await scanAIPortfolio();
+      if (res && res.active_signals) {
+        setActiveSignals(res.active_signals);
+        setActionNotice({ 
+          type: 'success', 
+          text: res.message || 'Portfolio holdings scanned! Rebalancing & derivatives hedging signals generated.' 
+        });
+      }
+    } catch (err: any) {
+      setActionNotice({ type: 'error', text: err.message || 'Portfolio scan failed.' });
+    } finally {
+      setPortfolioScanLoading(false);
     }
   };
 
@@ -107,6 +130,17 @@ export function AICommand() {
     }
   };
 
+  const getCategoryBadge = (category: string) => {
+    switch (category) {
+      case 'PORTFOLIO_REBALANCE':
+        return <span className="category-badge-rebalance"><Scale size={10} style={{ display: 'inline', marginRight: 4 }} /> PORTFOLIO REBALANCE</span>;
+      case 'DERIVATIVES_HEDGE':
+        return <span className="category-badge-hedge"><ShieldCheck size={10} style={{ display: 'inline', marginRight: 4 }} /> DERIVATIVES COVERAGE</span>;
+      default:
+        return <span className="category-badge-tech"><Sparkles size={10} style={{ display: 'inline', marginRight: 4 }} /> TECHNICAL TRADE</span>;
+    }
+  };
+
   return (
     <div className="ai-container">
       {/* Header */}
@@ -115,14 +149,15 @@ export function AICommand() {
           <h1 style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <Sparkles color="var(--accent-cyan)" size={26} /> AI Command & Signal Engine
           </h1>
-          <span className="ai-header-sub">Gemini 1.5 & Quantitative Technical Model Engine</span>
+          <span className="ai-header-sub">Quant AI Engine • Portfolio Rebalancing & Derivatives Coverage</span>
         </div>
-        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-          <div className="ai-status-pill">
-            <div className="ai-status-dot"></div> AI ENGINE ACTIVE
-          </div>
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+          <button className="btn-primary" onClick={handlePortfolioScan} disabled={portfolioScanLoading} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 16px', fontWeight: 700 }}>
+            <ShieldCheck size={16} /> {portfolioScanLoading ? 'Scanning Portfolio...' : 'Scan Portfolio & Hedging'}
+          </button>
+
           <button className="btn-secondary" onClick={handleScan} disabled={scanLoading} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <RefreshCw size={14} className={scanLoading ? 'spin' : ''} /> {scanLoading ? 'Scanning...' : 'Scan Market Now'}
+            <RefreshCw size={14} className={scanLoading ? 'spin' : ''} /> {scanLoading ? 'Scanning...' : 'Scan Market'}
           </button>
         </div>
       </header>
@@ -179,7 +214,7 @@ export function AICommand() {
               <div className="price-block-val mono">₹{searchResult.cmp?.toFixed(2)}</div>
             </div>
             <div>
-              <div className="price-block-label">Target Target</div>
+              <div className="price-block-label">Target</div>
               <div className="price-block-val mono text-success">₹{searchResult.target?.toFixed(2)} (+{searchResult.potential_roi}%)</div>
             </div>
             <div>
@@ -224,7 +259,7 @@ export function AICommand() {
             fontSize: '14px'
           }}
         >
-          Active AI Trade Signals ({activeSignals.length})
+          Active AI Signals ({activeSignals.length})
         </button>
         <button
           onClick={() => setFilterTab('history')}
@@ -255,20 +290,24 @@ export function AICommand() {
                   <div>
                     <div className="signal-header">
                       <div>
-                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontFamily: 'monospace' }}>{sig.ticket_id}</div>
-                        <h3 style={{ margin: '4px 0 0 0', fontSize: '20px' }}>{sig.symbol}</h3>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                          <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontFamily: 'monospace' }}>{sig.ticket_id}</span>
+                          {getCategoryBadge(sig.category)}
+                        </div>
+                        <h3 style={{ margin: '2px 0 0 0', fontSize: '20px' }}>{sig.symbol}</h3>
                       </div>
                       <span className={
-                        sig.action === 'STRONG_BUY' ? 'action-badge-strong-buy' :
-                        sig.action === 'BUY' ? 'action-badge-buy' : 'action-badge-sell'
+                        sig.action.includes('BUY') ? 'action-badge-strong-buy' :
+                        sig.action.includes('REDUCE') ? 'action-badge-sell' :
+                        sig.action.includes('HEDGE') ? 'action-badge-buy' : 'action-badge-sell'
                       }>
-                        {sig.action.replace('_', ' ')}
+                        {sig.action.replace(/_/g, ' ')}
                       </span>
                     </div>
 
-                    <div style={{ marginBottom: '16px' }}>
+                    <div style={{ marginBottom: '14px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'var(--text-muted)' }}>
-                        <span>Confidence Score</span>
+                        <span>AI Confidence Score</span>
                         <span className="mono" style={{ fontWeight: 700, color: 'var(--accent-cyan)' }}>{sig.confidence}%</span>
                       </div>
                       <div className="confidence-bar-bg">
@@ -276,13 +315,27 @@ export function AICommand() {
                       </div>
                     </div>
 
+                    {/* Option Details Box if Derivatives Hedge */}
+                    {sig.option_details && (
+                      <div className="option-details-box">
+                        <div>
+                          <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>OPTION CONTRACT HEDGE</div>
+                          <strong style={{ color: '#ba68c8' }}>{sig.symbol} {sig.option_details.strike_price} {sig.option_details.option_type} ({sig.option_details.expiry})</strong>
+                        </div>
+                        <div style={{ textAlign: 'right' }}>
+                          <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>EST. MONTHLY YIELD</div>
+                          <strong className="mono text-success">+₹{sig.option_details.estimated_income?.toLocaleString()}</strong>
+                        </div>
+                      </div>
+                    )}
+
                     <div className="signal-prices">
                       <div>
                         <div className="price-block-label">Market Price</div>
                         <div className="price-block-val mono">₹{sig.cmp?.toFixed(2)}</div>
                       </div>
                       <div>
-                        <div className="price-block-label">Target</div>
+                        <div className="price-block-label">{sig.category === 'PORTFOLIO_REBALANCE' ? 'Target Price' : 'Target'}</div>
                         <div className="price-block-val mono text-success">₹{sig.target?.toFixed(2)}</div>
                       </div>
                       <div>
@@ -294,7 +347,7 @@ export function AICommand() {
                     <div className="reasoning-list">
                       {sig.reasoning?.map((r: string, idx: number) => (
                         <div key={idx} className="reasoning-item">
-                          <span style={{ color: 'var(--accent-amber)' }}>❖</span> {r}
+                          <span style={{ color: sig.category === 'PORTFOLIO_REBALANCE' ? 'var(--accent-amber)' : sig.category === 'DERIVATIVES_HEDGE' ? '#ba68c8' : 'var(--accent-cyan)' }}>❖</span> {r}
                         </div>
                       ))}
                     </div>
@@ -317,7 +370,7 @@ export function AICommand() {
                 <Sparkles size={36} color="var(--accent-amber)" style={{ marginBottom: 12 }} />
                 <h3 style={{ margin: 0, color: 'var(--text-primary)' }}>No Active AI Signals Triggered</h3>
                 <p style={{ color: 'var(--text-muted)', fontSize: 13, marginTop: 6 }}>
-                  Click <strong>Scan Market Now</strong> or search any symbol in the diagnostic bar above to run a fresh AI quantitative scan.
+                  Click <strong>Scan Portfolio & Hedging</strong> to scan holdings or search any symbol in the diagnostic bar above.
                 </p>
               </div>
             )
@@ -333,6 +386,7 @@ export function AICommand() {
               <thead>
                 <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: 0.5 }}>
                   <th style={{ padding: '14px 16px' }}>Ticket ID</th>
+                  <th style={{ padding: '14px 16px' }}>Category</th>
                   <th style={{ padding: '14px 16px' }}>Symbol</th>
                   <th style={{ padding: '14px 16px' }}>Signal Action</th>
                   <th style={{ padding: '14px 16px' }}>Confidence</th>
@@ -347,6 +401,7 @@ export function AICommand() {
                   history.map((h: any, i: number) => (
                     <tr key={i} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
                       <td style={{ padding: '14px 16px', fontSize: '11px', color: 'var(--text-muted)' }} className="mono">{h.ticket_id}</td>
+                      <td style={{ padding: '14px 16px' }}>{getCategoryBadge(h.category)}</td>
                       <td style={{ padding: '14px 16px' }}><strong>{h.symbol}</strong></td>
                       <td style={{ padding: '14px 16px' }}>
                         <span className={h.action.includes('BUY') ? 'badge-success' : 'badge-danger'} style={{ padding: '2px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: 700 }}>
@@ -372,7 +427,7 @@ export function AICommand() {
                     </tr>
                   ))
                 ) : (
-                  <tr><td colSpan={8} style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>No decision history logged yet.</td></tr>
+                  <tr><td colSpan={9} style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>No decision history logged yet.</td></tr>
                 )}
               </tbody>
             </table>
