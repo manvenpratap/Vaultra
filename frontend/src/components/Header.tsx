@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Bell, Zap, ShieldCheck, PauseCircle, PlayCircle, RefreshCw, Palette } from 'lucide-react';
 import { QuickTradeDrawer } from './QuickTradeDrawer';
-import { VaultraLogo } from './VaultraLogo';
 import { useTheme, ThemeMode } from '../context/ThemeContext';
 import { fetchPollingStatus, togglePolling } from '../utils/api';
 import './Header.css';
@@ -60,8 +59,7 @@ export function Header() {
   return (
     <>
       <header className="header">
-        <div className="header-left" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <VaultraLogo size={24} />
+        <div className="header-left">
           <h2 style={{ margin: 0 }}>{getPageTitle()}</h2>
         </div>
         <div className="header-right">
