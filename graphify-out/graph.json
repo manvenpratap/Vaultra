@@ -59,9 +59,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L1",
       "id": "trader_workstation_py",
-      "community": 13,
+      "community": 16,
       "norm_label": "trader_workstation.py",
-      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
+      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
     },
     {
       "label": "generate_totp_native()",
@@ -69,9 +69,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L47",
       "id": "multitrader_trader_workstation_generate_totp_native",
-      "community": 13,
+      "community": 17,
       "norm_label": "generate_totp_native()",
-      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
+      "community_name": "Workstation Main Controller & Order Execution Engine"
     },
     {
       "label": "Connectable",
@@ -79,9 +79,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L94",
       "id": "multitrader_trader_workstation_connectable",
-      "community": 13,
+      "community": 16,
       "norm_label": "connectable",
-      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
+      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
     },
     {
       "label": ".__connect__()",
@@ -89,9 +89,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L99",
       "id": "multitrader_trader_workstation_connectable_connect",
-      "community": 13,
+      "community": 16,
       "norm_label": ".__connect__()",
-      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
+      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
     },
     {
       "label": ".__disconnect__()",
@@ -99,9 +99,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L102",
       "id": "multitrader_trader_workstation_connectable_disconnect",
-      "community": 13,
+      "community": 16,
       "norm_label": ".__disconnect__()",
-      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
+      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
     },
     {
       "label": "DependencyInjector",
@@ -109,9 +109,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L106",
       "id": "multitrader_trader_workstation_dependencyinjector",
-      "community": 24,
+      "community": 23,
       "norm_label": "dependencyinjector",
-      "community_name": "Order Book & Depth Models"
+      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
     },
     {
       "label": ".__init__()",
@@ -119,9 +119,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L111",
       "id": "multitrader_trader_workstation_dependencyinjector_init",
-      "community": 24,
+      "community": 23,
       "norm_label": ".__init__()",
-      "community_name": "Order Book & Depth Models"
+      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
     },
     {
       "label": ".register()",
@@ -129,9 +129,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L114",
       "id": "multitrader_trader_workstation_dependencyinjector_register",
-      "community": 24,
+      "community": 23,
       "norm_label": ".register()",
-      "community_name": "Order Book & Depth Models"
+      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
     },
     {
       "label": ".resolve()",
@@ -139,9 +139,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L118",
       "id": "multitrader_trader_workstation_dependencyinjector_resolve",
-      "community": 24,
+      "community": 23,
       "norm_label": ".resolve()",
-      "community_name": "Order Book & Depth Models"
+      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
     },
     {
       "label": "PlatformConfig",
@@ -149,9 +149,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L125",
       "id": "multitrader_trader_workstation_platformconfig",
-      "community": 13,
+      "community": 16,
       "norm_label": "platformconfig",
-      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
+      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
     },
     {
       "label": ".__connect__()",
@@ -159,9 +159,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L135",
       "id": "multitrader_trader_workstation_platformconfig_connect",
-      "community": 13,
+      "community": 16,
       "norm_label": ".__connect__()",
-      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
+      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
     },
     {
       "label": "FreeKiteClient",
@@ -169,9 +169,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L143",
       "id": "multitrader_trader_workstation_freekiteclient",
-      "community": 12,
+      "community": 11,
       "norm_label": "freekiteclient",
-      "community_name": "Zerodha Client, Order & Position Models"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": ".__init__()",
@@ -179,9 +179,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L149",
       "id": "multitrader_trader_workstation_freekiteclient_init",
-      "community": 12,
+      "community": 11,
       "norm_label": ".__init__()",
-      "community_name": "Zerodha Client, Order & Position Models"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": ".__connect__()",
@@ -189,9 +189,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L157",
       "id": "multitrader_trader_workstation_freekiteclient_connect",
-      "community": 12,
+      "community": 11,
       "norm_label": ".__connect__()",
-      "community_name": "Zerodha Client, Order & Position Models"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": ".load_cached_token()",
@@ -199,9 +199,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L167",
       "id": "multitrader_trader_workstation_freekiteclient_load_cached_token",
-      "community": 12,
+      "community": 11,
       "norm_label": ".load_cached_token()",
-      "community_name": "Zerodha Client, Order & Position Models"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": ".cache_token()",
@@ -209,9 +209,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L178",
       "id": "multitrader_trader_workstation_freekiteclient_cache_token",
-      "community": 12,
+      "community": 11,
       "norm_label": ".cache_token()",
-      "community_name": "Zerodha Client, Order & Position Models"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": ".validate_session()",
@@ -219,9 +219,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L186",
       "id": "multitrader_trader_workstation_freekiteclient_validate_session",
-      "community": 12,
+      "community": 11,
       "norm_label": ".validate_session()",
-      "community_name": "Zerodha Client, Order & Position Models"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": ".authenticate_headless()",
@@ -229,9 +229,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L208",
       "id": "multitrader_trader_workstation_freekiteclient_authenticate_headless",
-      "community": 12,
+      "community": 11,
       "norm_label": ".authenticate_headless()",
-      "community_name": "Zerodha Client, Order & Position Models"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": ".fetch_otp_via_imap()",
@@ -239,9 +239,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L259",
       "id": "multitrader_trader_workstation_freekiteclient_fetch_otp_via_imap",
-      "community": 12,
+      "community": 11,
       "norm_label": ".fetch_otp_via_imap()",
-      "community_name": "Zerodha Client, Order & Position Models"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": ".get_headers()",
@@ -249,9 +249,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L270",
       "id": "multitrader_trader_workstation_freekiteclient_get_headers",
-      "community": 16,
+      "community": 15,
       "norm_label": ".get_headers()",
-      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": "FreeUpstoxClient",
@@ -259,9 +259,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L277",
       "id": "multitrader_trader_workstation_freeupstoxclient",
-      "community": 18,
+      "community": 17,
       "norm_label": "freeupstoxclient",
-      "community_name": "AI Analytical Pipeline & Signal Generation"
+      "community_name": "Workstation Main Controller & Order Execution Engine"
     },
     {
       "label": ".__init__()",
@@ -269,9 +269,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L283",
       "id": "multitrader_trader_workstation_freeupstoxclient_init",
-      "community": 18,
+      "community": 17,
       "norm_label": ".__init__()",
-      "community_name": "AI Analytical Pipeline & Signal Generation"
+      "community_name": "Workstation Main Controller & Order Execution Engine"
     },
     {
       "label": ".__connect__()",
@@ -279,9 +279,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L293",
       "id": "multitrader_trader_workstation_freeupstoxclient_connect",
-      "community": 18,
+      "community": 17,
       "norm_label": ".__connect__()",
-      "community_name": "AI Analytical Pipeline & Signal Generation"
+      "community_name": "Workstation Main Controller & Order Execution Engine"
     },
     {
       "label": ".generate_and_cache_token()",
@@ -289,9 +289,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L298",
       "id": "multitrader_trader_workstation_freeupstoxclient_generate_and_cache_token",
-      "community": 18,
+      "community": 17,
       "norm_label": ".generate_and_cache_token()",
-      "community_name": "AI Analytical Pipeline & Signal Generation"
+      "community_name": "Workstation Main Controller & Order Execution Engine"
     },
     {
       "label": ".get_auth_headers()",
@@ -299,9 +299,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L323",
       "id": "multitrader_trader_workstation_freeupstoxclient_get_auth_headers",
-      "community": 16,
+      "community": 15,
       "norm_label": ".get_auth_headers()",
-      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": "AccountConfig",
@@ -309,9 +309,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L336",
       "id": "multitrader_trader_workstation_accountconfig",
-      "community": 13,
+      "community": 16,
       "norm_label": "accountconfig",
-      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
+      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
     },
     {
       "label": "MultiBrokerOrchestrator",
@@ -319,9 +319,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L343",
       "id": "multitrader_trader_workstation_multibrokerorchestrator",
-      "community": 16,
+      "community": 15,
       "norm_label": "multibrokerorchestrator",
-      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": ".__init__()",
@@ -329,9 +329,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L348",
       "id": "multitrader_trader_workstation_multibrokerorchestrator_init",
-      "community": 16,
+      "community": 15,
       "norm_label": ".__init__()",
-      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": ".__connect__()",
@@ -339,9 +339,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L352",
       "id": "multitrader_trader_workstation_multibrokerorchestrator_connect",
-      "community": 16,
+      "community": 15,
       "norm_label": ".__connect__()",
-      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": ".__disconnect__()",
@@ -349,9 +349,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L361",
       "id": "multitrader_trader_workstation_multibrokerorchestrator_disconnect",
-      "community": 16,
+      "community": 15,
       "norm_label": ".__disconnect__()",
-      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": ".execute_order_basket()",
@@ -369,9 +369,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L396",
       "id": "multitrader_trader_workstation_multibrokerorchestrator_dispatch_single_order",
-      "community": 16,
+      "community": 15,
       "norm_label": "._dispatch_single_order()",
-      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": "TrailingStopLoss",
@@ -469,9 +469,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L548",
       "id": "multitrader_trader_workstation_modelcontextprotocolclient",
-      "community": 23,
+      "community": 24,
       "norm_label": "modelcontextprotocolclient",
-      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+      "community_name": "Order Book & Depth Models"
     },
     {
       "label": ".__init__()",
@@ -479,9 +479,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L553",
       "id": "multitrader_trader_workstation_modelcontextprotocolclient_init",
-      "community": 23,
+      "community": 24,
       "norm_label": ".__init__()",
-      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+      "community_name": "Order Book & Depth Models"
     },
     {
       "label": ".get_consolidated_holdings()",
@@ -489,9 +489,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L556",
       "id": "multitrader_trader_workstation_modelcontextprotocolclient_get_consolidated_holdings",
-      "community": 23,
+      "community": 24,
       "norm_label": ".get_consolidated_holdings()",
-      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+      "community_name": "Order Book & Depth Models"
     },
     {
       "label": "MultiAgentAnalyticalNetwork",
@@ -579,9 +579,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L1",
       "id": "multitrader_trader_workstation_rationale_1",
-      "community": 13,
+      "community": 16,
       "norm_label": "the \"antigravity\" multi-broker multi-account consolidated trading workstation ba",
-      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
+      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
     },
     {
       "label": "Native implementation of RFC 6238 TOTP (Time-Based One-Time Password) algorithm.",
@@ -589,9 +589,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L48",
       "id": "multitrader_trader_workstation_rationale_48",
-      "community": 13,
+      "community": 17,
       "norm_label": "native implementation of rfc 6238 totp (time-based one-time password) algorithm.",
-      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
+      "community_name": "Workstation Main Controller & Order Execution Engine"
     },
     {
       "label": "Protocol conforming to magic-di's asynchronous lifecycle hooks.     Enables clea",
@@ -599,9 +599,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L95",
       "id": "multitrader_trader_workstation_rationale_95",
-      "community": 13,
+      "community": 16,
       "norm_label": "protocol conforming to magic-di's asynchronous lifecycle hooks.     enables clea",
-      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
+      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
     },
     {
       "label": "A lightweight implementation of type-driven dependency injection.     Ensures sh",
@@ -609,9 +609,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L107",
       "id": "multitrader_trader_workstation_rationale_107",
-      "community": 24,
+      "community": 23,
       "norm_label": "a lightweight implementation of type-driven dependency injection.     ensures sh",
-      "community_name": "Order Book & Depth Models"
+      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
     },
     {
       "label": "Centralized, secure configuration parameters.     Sourced from environment varia",
@@ -619,9 +619,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L126",
       "id": "multitrader_trader_workstation_rationale_126",
-      "community": 13,
+      "community": 16,
       "norm_label": "centralized, secure configuration parameters.     sourced from environment varia",
-      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
+      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
     },
     {
       "label": "Reverse-engineered web-login session manager for Zerodha Kite.     Bypasses Kite",
@@ -629,9 +629,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L144",
       "id": "multitrader_trader_workstation_rationale_144",
-      "community": 12,
+      "community": 11,
       "norm_label": "reverse-engineered web-login session manager for zerodha kite.     bypasses kite",
-      "community_name": "Zerodha Client, Order & Position Models"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": "Lifecycle hook: Load cached enctoken or execute headless auth.",
@@ -639,9 +639,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L158",
       "id": "multitrader_trader_workstation_rationale_158",
-      "community": 12,
+      "community": 11,
       "norm_label": "lifecycle hook: load cached enctoken or execute headless auth.",
-      "community_name": "Zerodha Client, Order & Position Models"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": "Pings user profile endpoint with the captured enctoken to verify vitality.",
@@ -649,9 +649,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L187",
       "id": "multitrader_trader_workstation_rationale_187",
-      "community": 12,
+      "community": 11,
       "norm_label": "pings user profile endpoint with the captured enctoken to verify vitality.",
-      "community_name": "Zerodha Client, Order & Position Models"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": "Executes a programmatic login flow bypassing Selenium by reproducing Kite's API",
@@ -659,9 +659,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L209",
       "id": "multitrader_trader_workstation_rationale_209",
-      "community": 12,
+      "community": 11,
       "norm_label": "executes a programmatic login flow bypassing selenium by reproducing kite's api",
-      "community_name": "Zerodha Client, Order & Position Models"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": "Fallback email parser.         Logs into mailbox using imap_tools, extracts the",
@@ -669,9 +669,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L260",
       "id": "multitrader_trader_workstation_rationale_260",
-      "community": 12,
+      "community": 11,
       "norm_label": "fallback email parser.         logs into mailbox using imap_tools, extracts the",
-      "community_name": "Zerodha Client, Order & Position Models"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": "Automated OAuth 2.0 Token Manager for Upstox portfolio execution.     Utilizes u",
@@ -679,9 +679,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L278",
       "id": "multitrader_trader_workstation_rationale_278",
-      "community": 18,
+      "community": 17,
       "norm_label": "automated oauth 2.0 token manager for upstox portfolio execution.     utilizes u",
-      "community_name": "AI Analytical Pipeline & Signal Generation"
+      "community_name": "Workstation Main Controller & Order Execution Engine"
     },
     {
       "label": "Triggers headless authorization to obtain fresh daily token.",
@@ -689,9 +689,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L294",
       "id": "multitrader_trader_workstation_rationale_294",
-      "community": 18,
+      "community": 17,
       "norm_label": "triggers headless authorization to obtain fresh daily token.",
-      "community_name": "AI Analytical Pipeline & Signal Generation"
+      "community_name": "Workstation Main Controller & Order Execution Engine"
     },
     {
       "label": "Automates Upstox's OAuth flow headless:         1. Fetches TOTP dynamically from",
@@ -699,9 +699,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L299",
       "id": "multitrader_trader_workstation_rationale_299",
-      "community": 18,
+      "community": 17,
       "norm_label": "automates upstox's oauth flow headless:         1. fetches totp dynamically from",
-      "community_name": "AI Analytical Pipeline & Signal Generation"
+      "community_name": "Workstation Main Controller & Order Execution Engine"
     },
     {
       "label": "Orchestrates execution of trading commands concurrently across all configured fa",
@@ -709,9 +709,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L344",
       "id": "multitrader_trader_workstation_rationale_344",
-      "community": 16,
+      "community": 15,
       "norm_label": "orchestrates execution of trading commands concurrently across all configured fa",
-      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": "Establish connections for all child account sessions in parallel.",
@@ -719,9 +719,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L353",
       "id": "multitrader_trader_workstation_rationale_353",
-      "community": 16,
+      "community": 15,
       "norm_label": "establish connections for all child account sessions in parallel.",
-      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": "Executes a parent order concurrently across multiple child accounts in parallel.",
@@ -739,9 +739,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L397",
       "id": "multitrader_trader_workstation_rationale_397",
-      "community": 16,
+      "community": 15,
       "norm_label": "synchronous rest dispatcher running inside thread worker.",
-      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": "AFL-Style trailing stop-loss configuration with peak P&L tracking.     Ratchets",
@@ -789,9 +789,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L549",
       "id": "multitrader_trader_workstation_rationale_549",
-      "community": 23,
+      "community": 24,
       "norm_label": "exposes read-only portfolio analysis capabilities directly to ai assistants.",
-      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+      "community_name": "Order Book & Depth Models"
     },
     {
       "label": "Provides read-only consolidation of holdings across all family accounts.",
@@ -799,9 +799,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L557",
       "id": "multitrader_trader_workstation_rationale_557",
-      "community": 23,
+      "community": 24,
       "norm_label": "provides read-only consolidation of holdings across all family accounts.",
-      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+      "community_name": "Order Book & Depth Models"
     },
     {
       "label": "Simulates the structural debate of the TradingAgents framework.     Consists of",
@@ -2628,9 +2628,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L1",
       "id": "backend_brokers_upstox_py",
-      "community": 26,
+      "community": 25,
       "norm_label": "upstox.py",
-      "community_name": "Risk Engine & Drawdown Circuit Breaker"
+      "community_name": "Account Margin & Collateral Calculators"
     },
     {
       "label": "UpstoxClient",
@@ -2638,9 +2638,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L12",
       "id": "brokers_upstox_upstoxclient",
-      "community": 11,
+      "community": 12,
       "norm_label": "upstoxclient",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Zerodha Client, Order & Position Models"
     },
     {
       "label": "BrokerClient",
@@ -2648,9 +2648,9 @@
       "source_file": "",
       "source_location": "",
       "id": "brokerclient",
-      "community": 11,
+      "community": 13,
       "norm_label": "brokerclient",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
     },
     {
       "label": ".__init__()",
@@ -2658,9 +2658,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L13",
       "id": "brokers_upstox_upstoxclient_init",
-      "community": 11,
+      "community": 12,
       "norm_label": ".__init__()",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Zerodha Client, Order & Position Models"
     },
     {
       "label": "is_authenticated()",
@@ -2668,9 +2668,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L19",
       "id": "brokers_upstox_is_authenticated",
-      "community": 26,
+      "community": 25,
       "norm_label": "is_authenticated()",
-      "community_name": "Risk Engine & Drawdown Circuit Breaker"
+      "community_name": "Account Margin & Collateral Calculators"
     },
     {
       "label": "account_id()",
@@ -2678,9 +2678,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L23",
       "id": "brokers_upstox_account_id",
-      "community": 26,
+      "community": 25,
       "norm_label": "account_id()",
-      "community_name": "Risk Engine & Drawdown Circuit Breaker"
+      "community_name": "Account Margin & Collateral Calculators"
     },
     {
       "label": "broker_name()",
@@ -2688,9 +2688,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L27",
       "id": "brokers_upstox_broker_name",
-      "community": 26,
+      "community": 25,
       "norm_label": "broker_name()",
-      "community_name": "Risk Engine & Drawdown Circuit Breaker"
+      "community_name": "Account Margin & Collateral Calculators"
     },
     {
       "label": ".authenticate()",
@@ -2698,9 +2698,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L30",
       "id": "brokers_upstox_upstoxclient_authenticate",
-      "community": 11,
+      "community": 12,
       "norm_label": ".authenticate()",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Zerodha Client, Order & Position Models"
     },
     {
       "label": ".place_order()",
@@ -2708,9 +2708,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L37",
       "id": "brokers_upstox_upstoxclient_place_order",
-      "community": 11,
+      "community": 12,
       "norm_label": ".place_order()",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Zerodha Client, Order & Position Models"
     },
     {
       "label": ".get_holdings()",
@@ -2718,9 +2718,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L42",
       "id": "brokers_upstox_upstoxclient_get_holdings",
-      "community": 11,
+      "community": 12,
       "norm_label": ".get_holdings()",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Zerodha Client, Order & Position Models"
     },
     {
       "label": ".get_mf_holdings()",
@@ -2728,9 +2728,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L46",
       "id": "brokers_upstox_upstoxclient_get_mf_holdings",
-      "community": 11,
+      "community": 12,
       "norm_label": ".get_mf_holdings()",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Zerodha Client, Order & Position Models"
     },
     {
       "label": ".get_positions()",
@@ -2738,9 +2738,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L50",
       "id": "brokers_upstox_upstoxclient_get_positions",
-      "community": 11,
+      "community": 12,
       "norm_label": ".get_positions()",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Zerodha Client, Order & Position Models"
     },
     {
       "label": ".get_margins()",
@@ -2748,9 +2748,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L54",
       "id": "brokers_upstox_upstoxclient_get_margins",
-      "community": 11,
+      "community": 12,
       "norm_label": ".get_margins()",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Zerodha Client, Order & Position Models"
     },
     {
       "label": ".get_order_book()",
@@ -2758,9 +2758,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L58",
       "id": "brokers_upstox_upstoxclient_get_order_book",
-      "community": 11,
+      "community": 12,
       "norm_label": ".get_order_book()",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Zerodha Client, Order & Position Models"
     },
     {
       "label": ".get_quotes()",
@@ -2768,9 +2768,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L62",
       "id": "brokers_upstox_upstoxclient_get_quotes",
-      "community": 11,
+      "community": 12,
       "norm_label": ".get_quotes()",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Zerodha Client, Order & Position Models"
     },
     {
       "label": "Upstox broker integration.",
@@ -2778,9 +2778,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L1",
       "id": "brokers_upstox_rationale_1",
-      "community": 26,
+      "community": 25,
       "norm_label": "upstox broker integration.",
-      "community_name": "Risk Engine & Drawdown Circuit Breaker"
+      "community_name": "Account Margin & Collateral Calculators"
     },
     {
       "label": "zerodha.py",
@@ -2788,9 +2788,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L1",
       "id": "backend_brokers_zerodha_py",
-      "community": 25,
+      "community": 26,
       "norm_label": "zerodha.py",
-      "community_name": "Account Margin & Collateral Calculators"
+      "community_name": "Risk Engine & Drawdown Circuit Breaker"
     },
     {
       "label": "ZerodhaClient",
@@ -2798,9 +2798,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L18",
       "id": "brokers_zerodha_zerodhaclient",
-      "community": 14,
+      "community": 13,
       "norm_label": "zerodhaclient",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
     },
     {
       "label": ".__init__()",
@@ -2808,9 +2808,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L19",
       "id": "brokers_zerodha_zerodhaclient_init",
-      "community": 14,
+      "community": 13,
       "norm_label": ".__init__()",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
     },
     {
       "label": "is_authenticated()",
@@ -2818,9 +2818,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L25",
       "id": "brokers_zerodha_is_authenticated",
-      "community": 25,
+      "community": 26,
       "norm_label": "is_authenticated()",
-      "community_name": "Account Margin & Collateral Calculators"
+      "community_name": "Risk Engine & Drawdown Circuit Breaker"
     },
     {
       "label": "account_id()",
@@ -2828,9 +2828,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L29",
       "id": "brokers_zerodha_account_id",
-      "community": 25,
+      "community": 26,
       "norm_label": "account_id()",
-      "community_name": "Account Margin & Collateral Calculators"
+      "community_name": "Risk Engine & Drawdown Circuit Breaker"
     },
     {
       "label": "broker_name()",
@@ -2838,9 +2838,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L33",
       "id": "brokers_zerodha_broker_name",
-      "community": 25,
+      "community": 26,
       "norm_label": "broker_name()",
-      "community_name": "Account Margin & Collateral Calculators"
+      "community_name": "Risk Engine & Drawdown Circuit Breaker"
     },
     {
       "label": ".authenticate()",
@@ -2848,9 +2848,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L36",
       "id": "brokers_zerodha_zerodhaclient_authenticate",
-      "community": 14,
+      "community": 13,
       "norm_label": ".authenticate()",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
     },
     {
       "label": ".place_order()",
@@ -2858,9 +2858,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L74",
       "id": "brokers_zerodha_zerodhaclient_place_order",
-      "community": 11,
+      "community": 12,
       "norm_label": ".place_order()",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Zerodha Client, Order & Position Models"
     },
     {
       "label": ".get_holdings()",
@@ -2868,9 +2868,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L104",
       "id": "brokers_zerodha_zerodhaclient_get_holdings",
-      "community": 14,
+      "community": 13,
       "norm_label": ".get_holdings()",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
     },
     {
       "label": ".get_smallcase_holdings()",
@@ -2878,9 +2878,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L133",
       "id": "brokers_zerodha_zerodhaclient_get_smallcase_holdings",
-      "community": 14,
+      "community": 13,
       "norm_label": ".get_smallcase_holdings()",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
     },
     {
       "label": ".get_mf_holdings()",
@@ -2888,9 +2888,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L170",
       "id": "brokers_zerodha_zerodhaclient_get_mf_holdings",
-      "community": 14,
+      "community": 13,
       "norm_label": ".get_mf_holdings()",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
     },
     {
       "label": ".get_positions()",
@@ -2898,9 +2898,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L206",
       "id": "brokers_zerodha_zerodhaclient_get_positions",
-      "community": 14,
+      "community": 13,
       "norm_label": ".get_positions()",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
     },
     {
       "label": ".get_margins()",
@@ -2908,9 +2908,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L237",
       "id": "brokers_zerodha_zerodhaclient_get_margins",
-      "community": 14,
+      "community": 13,
       "norm_label": ".get_margins()",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
     },
     {
       "label": ".get_order_book()",
@@ -2918,9 +2918,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L261",
       "id": "brokers_zerodha_zerodhaclient_get_order_book",
-      "community": 14,
+      "community": 13,
       "norm_label": ".get_order_book()",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
     },
     {
       "label": ".get_quotes()",
@@ -2928,9 +2928,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L286",
       "id": "brokers_zerodha_zerodhaclient_get_quotes",
-      "community": 14,
+      "community": 13,
       "norm_label": ".get_quotes()",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
     },
     {
       "label": "Zerodha real broker integration using jugaad-trader and Zerodha Kite Web protoco",
@@ -2938,9 +2938,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L1",
       "id": "brokers_zerodha_rationale_1",
-      "community": 25,
+      "community": 26,
       "norm_label": "zerodha real broker integration using jugaad-trader and zerodha kite web protoco",
-      "community_name": "Account Margin & Collateral Calculators"
+      "community_name": "Risk Engine & Drawdown Circuit Breaker"
     },
     {
       "label": "Extracts Smallcase-tagged holdings directly from Zerodha Kite response.",
@@ -2948,9 +2948,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L134",
       "id": "brokers_zerodha_rationale_134",
-      "community": 14,
+      "community": 13,
       "norm_label": "extracts smallcase-tagged holdings directly from zerodha kite response.",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
     },
     {
       "label": "__init__.py",
@@ -2988,9 +2988,9 @@
       "source_file": "backend/brokers/base.py",
       "source_location": "L9",
       "id": "brokers_base_orderresponse",
-      "community": 11,
+      "community": 12,
       "norm_label": "orderresponse",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Zerodha Client, Order & Position Models"
     },
     {
       "label": "from_dict()",
@@ -3008,9 +3008,9 @@
       "source_file": "backend/brokers/base.py",
       "source_location": "L19",
       "id": "brokers_base_order",
-      "community": 14,
+      "community": 13,
       "norm_label": "order",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
     },
     {
       "label": "Holding",
@@ -3018,9 +3018,9 @@
       "source_file": "backend/brokers/base.py",
       "source_location": "L35",
       "id": "brokers_base_holding",
-      "community": 11,
+      "community": 18,
       "norm_label": "holding",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "AI Analytical Pipeline & Signal Generation"
     },
     {
       "label": "MFHolding",
@@ -3028,9 +3028,9 @@
       "source_file": "backend/brokers/base.py",
       "source_location": "L50",
       "id": "brokers_base_mfholding",
-      "community": 15,
+      "community": 14,
       "norm_label": "mfholding",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": "Position",
@@ -3038,9 +3038,9 @@
       "source_file": "backend/brokers/base.py",
       "source_location": "L68",
       "id": "brokers_base_position",
-      "community": 17,
+      "community": 12,
       "norm_label": "position",
-      "community_name": "Workstation Main Controller & Order Execution Engine"
+      "community_name": "Zerodha Client, Order & Position Models"
     },
     {
       "label": "MarginInfo",
@@ -4517,9 +4517,9 @@
       "source_file": "backend/orchestrator/multi_broker.py",
       "source_location": "L1",
       "id": "backend_orchestrator_multi_broker_py",
-      "community": 15,
+      "community": 14,
       "norm_label": "multi_broker.py",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": "MultiBrokerOrchestrator",
@@ -4527,9 +4527,9 @@
       "source_file": "backend/orchestrator/multi_broker.py",
       "source_location": "L8",
       "id": "orchestrator_multi_broker_multibrokerorchestrator",
-      "community": 15,
+      "community": 14,
       "norm_label": "multibrokerorchestrator",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": ".__init__()",
@@ -4537,9 +4537,9 @@
       "source_file": "backend/orchestrator/multi_broker.py",
       "source_location": "L9",
       "id": "orchestrator_multi_broker_multibrokerorchestrator_init",
-      "community": 15,
+      "community": 14,
       "norm_label": ".__init__()",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": "clients()",
@@ -4547,9 +4547,9 @@
       "source_file": "backend/orchestrator/multi_broker.py",
       "source_location": "L14",
       "id": "orchestrator_multi_broker_clients",
-      "community": 15,
+      "community": 14,
       "norm_label": "clients()",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": ".execute_order_basket()",
@@ -4557,9 +4557,9 @@
       "source_file": "backend/orchestrator/multi_broker.py",
       "source_location": "L17",
       "id": "orchestrator_multi_broker_multibrokerorchestrator_execute_order_basket",
-      "community": 15,
+      "community": 14,
       "norm_label": ".execute_order_basket()",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": ".get_consolidated_order_book()",
@@ -4567,9 +4567,9 @@
       "source_file": "backend/orchestrator/multi_broker.py",
       "source_location": "L31",
       "id": "orchestrator_multi_broker_multibrokerorchestrator_get_consolidated_order_book",
-      "community": 15,
+      "community": 14,
       "norm_label": ".get_consolidated_order_book()",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": ".get_consolidated_mf_holdings()",
@@ -4577,9 +4577,9 @@
       "source_file": "backend/orchestrator/multi_broker.py",
       "source_location": "L39",
       "id": "orchestrator_multi_broker_multibrokerorchestrator_get_consolidated_mf_holdings",
-      "community": 15,
+      "community": 14,
       "norm_label": ".get_consolidated_mf_holdings()",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": "MultiBrokerOrchestrator class.",
@@ -4587,9 +4587,9 @@
       "source_file": "backend/orchestrator/multi_broker.py",
       "source_location": "L1",
       "id": "orchestrator_multi_broker_rationale_1",
-      "community": 15,
+      "community": 14,
       "norm_label": "multibrokerorchestrator class.",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": "__init__.py",
@@ -4617,9 +4617,9 @@
       "source_file": "backend/orchestrator/portfolio_manager.py",
       "source_location": "L1",
       "id": "backend_orchestrator_portfolio_manager_py",
-      "community": 15,
+      "community": 14,
       "norm_label": "portfolio_manager.py",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": "PortfolioManager",
@@ -4627,9 +4627,9 @@
       "source_file": "backend/orchestrator/portfolio_manager.py",
       "source_location": "L33",
       "id": "orchestrator_portfolio_manager_portfoliomanager",
-      "community": 17,
+      "community": 18,
       "norm_label": "portfoliomanager",
-      "community_name": "Workstation Main Controller & Order Execution Engine"
+      "community_name": "AI Analytical Pipeline & Signal Generation"
     },
     {
       "label": ".__init__()",
@@ -4637,9 +4637,9 @@
       "source_file": "backend/orchestrator/portfolio_manager.py",
       "source_location": "L34",
       "id": "orchestrator_portfolio_manager_portfoliomanager_init",
-      "community": 17,
+      "community": 18,
       "norm_label": ".__init__()",
-      "community_name": "Workstation Main Controller & Order Execution Engine"
+      "community_name": "AI Analytical Pipeline & Signal Generation"
     },
     {
       "label": ".get_consolidated_holdings()",
@@ -4647,9 +4647,9 @@
       "source_file": "backend/orchestrator/portfolio_manager.py",
       "source_location": "L37",
       "id": "orchestrator_portfolio_manager_portfoliomanager_get_consolidated_holdings",
-      "community": 17,
+      "community": 18,
       "norm_label": ".get_consolidated_holdings()",
-      "community_name": "Workstation Main Controller & Order Execution Engine"
+      "community_name": "AI Analytical Pipeline & Signal Generation"
     },
     {
       "label": ".get_consolidated_mf_holdings()",
@@ -4657,9 +4657,9 @@
       "source_file": "backend/orchestrator/portfolio_manager.py",
       "source_location": "L79",
       "id": "orchestrator_portfolio_manager_portfoliomanager_get_consolidated_mf_holdings",
-      "community": 17,
+      "community": 18,
       "norm_label": ".get_consolidated_mf_holdings()",
-      "community_name": "Workstation Main Controller & Order Execution Engine"
+      "community_name": "AI Analytical Pipeline & Signal Generation"
     },
     {
       "label": ".get_consolidated_positions()",
@@ -4667,9 +4667,9 @@
       "source_file": "backend/orchestrator/portfolio_manager.py",
       "source_location": "L113",
       "id": "orchestrator_portfolio_manager_portfoliomanager_get_consolidated_positions",
-      "community": 17,
+      "community": 18,
       "norm_label": ".get_consolidated_positions()",
-      "community_name": "Workstation Main Controller & Order Execution Engine"
+      "community_name": "AI Analytical Pipeline & Signal Generation"
     },
     {
       "label": ".get_portfolio_summary()",
@@ -4677,9 +4677,9 @@
       "source_file": "backend/orchestrator/portfolio_manager.py",
       "source_location": "L147",
       "id": "orchestrator_portfolio_manager_portfoliomanager_get_portfolio_summary",
-      "community": 17,
+      "community": 18,
       "norm_label": ".get_portfolio_summary()",
-      "community_name": "Workstation Main Controller & Order Execution Engine"
+      "community_name": "AI Analytical Pipeline & Signal Generation"
     },
     {
       "label": ".get_family_portfolio_analysis()",
@@ -4687,9 +4687,9 @@
       "source_file": "backend/orchestrator/portfolio_manager.py",
       "source_location": "L190",
       "id": "orchestrator_portfolio_manager_portfoliomanager_get_family_portfolio_analysis",
-      "community": 17,
+      "community": 18,
       "norm_label": ".get_family_portfolio_analysis()",
-      "community_name": "Workstation Main Controller & Order Execution Engine"
+      "community_name": "AI Analytical Pipeline & Signal Generation"
     },
     {
       "label": "PortfolioManager class with individual and family portfolio analyzer.",
@@ -4697,9 +4697,9 @@
       "source_file": "backend/orchestrator/portfolio_manager.py",
       "source_location": "L1",
       "id": "orchestrator_portfolio_manager_rationale_1",
-      "community": 15,
+      "community": 14,
       "norm_label": "portfoliomanager class with individual and family portfolio analyzer.",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": "smallcase_manager.py",
@@ -14492,5 +14492,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "7bb979e380adf414fa76d425dfe66a5b0e34c91a"
+  "built_at_commit": "680b96bf8a05631a277c49ec7dc40e8cf82d7fb5"
 }
