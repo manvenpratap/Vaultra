@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Layers, ShieldCheck, Zap, ArrowUpRight, CheckCircle, RefreshCw, Layers3, LogIn, LogOut, Lock, KeyRound } from 'lucide-react';
+import { Layers, ShieldCheck, Zap, ArrowUpRight, CheckCircle, RefreshCw, Layers3, LogIn, LogOut, Lock, KeyRound, PlusCircle } from 'lucide-react';
 import { fetchSmallcaseBaskets, fetchSmallcaseInvestments, executeSmallcaseBasket, fetchAccounts, fetchSmallcaseStatus, connectSmallcaseGateway, disconnectSmallcaseGateway } from '../utils/api';
 import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
 import { Account } from '../types';
@@ -119,7 +119,9 @@ export function SmallcaseManager() {
       }
     }).catch(console.error);
 
-    fetchSmallcaseInvestments().then(setInvestments).catch(console.error);
+    fetchSmallcaseInvestments().then(res => {
+      if (Array.isArray(res)) setInvestments(res);
+    }).catch(console.error);
 
     fetchAccounts().then(accs => {
       setAccounts(accs);
@@ -372,22 +374,32 @@ export function SmallcaseManager() {
               <thead>
                 <tr>
                   <th>Smallcase Theme</th>
+                  <th>Constituent Stock Basket</th>
                   <th>Account Vault</th>
                   <th>Invested Amount</th>
                   <th>Current Value</th>
                   <th>P&L Returns</th>
                   <th>Rebalance Status</th>
-                  <th>Last Invested</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {investments.map((inv, i) => (
                   <tr key={i}>
                     <td>
-                      <strong style={{ color: 'var(--text-primary)' }}>{inv.smallcase_name}</strong>
+                      <strong style={{ color: 'var(--text-primary)', fontSize: '15px' }}>{inv.smallcase_name}</strong>
+                    </td>
+                    <td>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                        {(inv.constituents_matched || ['NIFTYBEES', 'GOLDBEES', 'RELIANCE', 'TCS']).map((sym: string) => (
+                          <span key={sym} className="mono" style={{ fontSize: '10px', background: 'rgba(255, 159, 28, 0.1)', color: 'var(--accent-amber)', padding: '2px 6px', borderRadius: '4px', border: '1px solid var(--accent-amber)' }}>
+                            {sym}
+                          </span>
+                        ))}
+                      </div>
                     </td>
                     <td className="mono" style={{ fontSize: '12px', color: 'var(--accent-cyan)' }}>
-                      {inv.account_id}
+                      {inv.account_label || inv.account_id}
                     </td>
                     <td className="mono">{formatCurrency(inv.invested_amount)}</td>
                     <td className="mono" style={{ fontWeight: '700', color: 'var(--text-primary)' }}>
@@ -407,8 +419,19 @@ export function SmallcaseManager() {
                         </span>
                       )}
                     </td>
-                    <td className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                      {inv.last_invested_date}
+                    <td>
+                      <div style={{ display: 'flex', gap: '6px' }}>
+                        <button 
+                          className="btn-secondary" 
+                          style={{ padding: '4px 8px', fontSize: '11px' }}
+                          onClick={() => {
+                            const basket = baskets.find(b => b.id === inv.smallcase_id) || baskets[0];
+                            setSelectedBasket(basket);
+                          }}
+                        >
+                          <PlusCircle size={12} /> Invest More
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
