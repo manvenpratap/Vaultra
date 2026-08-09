@@ -87,16 +87,21 @@ export const fetchPortfolioSummary = async (accountId?: string): Promise<Portfol
     };
   }
 
-  const totalInvested = holdings.reduce((sum, h) => sum + (h.qty * h.avgPrice), 0);
-  const totalValue = summary.total_value || 0;
-  const totalPnl = summary.total_pnl || 0;
-  const totalPnlPct = totalInvested > 0 ? (totalPnl / totalInvested) * 100 : 0;
-
   return {
-    totalValue,
-    totalPnl,
-    totalPnlPct: Number(totalPnlPct.toFixed(2)),
-    totalInvested: Number(totalInvested.toFixed(2)),
+    ...summary,
+    totalValue: summary.total_value ?? summary.totalValue ?? 0,
+    totalInvested: summary.total_invested ?? summary.totalInvested ?? 0,
+    totalPnl: summary.total_pnl ?? summary.totalPnl ?? 0,
+    totalPnlPct: summary.total_pnl_pct ?? summary.totalPnlPct ?? 0,
+    totalCash: summary.total_cash ?? summary.totalCash ?? 0,
+    totalStockValue: summary.total_stock_value ?? summary.totalStockValue ?? 0,
+    totalStockInvested: summary.total_stock_invested ?? summary.totalStockInvested ?? 0,
+    totalStockPnl: summary.total_stock_pnl ?? summary.totalStockPnl ?? 0,
+    totalStockPnlPct: summary.total_stock_pnl_pct ?? summary.totalStockPnlPct ?? 0,
+    totalMfValue: summary.total_mf_value ?? summary.totalMfValue ?? 0,
+    totalMfInvested: summary.total_mf_invested ?? summary.totalMfInvested ?? 0,
+    totalMfPnl: summary.total_mf_pnl ?? summary.totalMfPnl ?? 0,
+    totalMfPnlPct: summary.total_mf_pnl_pct ?? summary.totalMfPnlPct ?? 0,
     accounts: [],
     topHoldings: holdings.slice(0, 5)
   };
