@@ -9,8 +9,9 @@
       "source_file": "generate_semantic_graphify.py",
       "source_location": "L1",
       "id": "generate_semantic_graphify_py",
-      "community": 34,
-      "norm_label": "generate_semantic_graphify.py"
+      "community": 32,
+      "norm_label": "generate_semantic_graphify.py",
+      "community_name": "Terminal Ticker Tape Streamer"
     },
     {
       "label": "update_report()",
@@ -18,8 +19,9 @@
       "source_file": "generate_semantic_graphify.py",
       "source_location": "L48",
       "id": "multitrader_generate_semantic_graphify_update_report",
-      "community": 34,
-      "norm_label": "update_report()"
+      "community": 32,
+      "norm_label": "update_report()",
+      "community_name": "Terminal Ticker Tape Streamer"
     },
     {
       "label": "update_graph_json()",
@@ -27,8 +29,9 @@
       "source_file": "generate_semantic_graphify.py",
       "source_location": "L71",
       "id": "multitrader_generate_semantic_graphify_update_graph_json",
-      "community": 34,
-      "norm_label": "update_graph_json()"
+      "community": 32,
+      "norm_label": "update_graph_json()",
+      "community_name": "Terminal Ticker Tape Streamer"
     },
     {
       "label": "update_graph_html()",
@@ -36,8 +39,9 @@
       "source_file": "generate_semantic_graphify.py",
       "source_location": "L89",
       "id": "multitrader_generate_semantic_graphify_update_graph_html",
-      "community": 34,
-      "norm_label": "update_graph_html()"
+      "community": 32,
+      "norm_label": "update_graph_html()",
+      "community_name": "Terminal Ticker Tape Streamer"
     },
     {
       "label": "build_backend.py",
@@ -45,7 +49,7 @@
       "source_file": "build_backend.py",
       "source_location": "L1",
       "id": "build_backend_py",
-      "community": 40,
+      "community": 37,
       "norm_label": "build_backend.py"
     },
     {
@@ -54,9 +58,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L1",
       "id": "trader_workstation_py",
-      "community": 13,
+      "community": 15,
       "norm_label": "trader_workstation.py",
-      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": "generate_totp_native()",
@@ -64,9 +68,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L47",
       "id": "multitrader_trader_workstation_generate_totp_native",
-      "community": 16,
+      "community": 17,
       "norm_label": "generate_totp_native()",
-      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
+      "community_name": "Workstation Main Controller & Order Execution Engine"
     },
     {
       "label": "Connectable",
@@ -74,9 +78,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L94",
       "id": "multitrader_trader_workstation_connectable",
-      "community": 13,
+      "community": 15,
       "norm_label": "connectable",
-      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": ".__connect__()",
@@ -84,9 +88,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L99",
       "id": "multitrader_trader_workstation_connectable_connect",
-      "community": 13,
+      "community": 15,
       "norm_label": ".__connect__()",
-      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": ".__disconnect__()",
@@ -94,9 +98,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L102",
       "id": "multitrader_trader_workstation_connectable_disconnect",
-      "community": 13,
+      "community": 15,
       "norm_label": ".__disconnect__()",
-      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": "DependencyInjector",
@@ -104,9 +108,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L106",
       "id": "multitrader_trader_workstation_dependencyinjector",
-      "community": 30,
+      "community": 29,
       "norm_label": "dependencyinjector",
-      "community_name": "Backend Build Automation Script"
+      "community_name": "Trade Audit Trail & Execution Logging"
     },
     {
       "label": ".__init__()",
@@ -114,9 +118,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L111",
       "id": "multitrader_trader_workstation_dependencyinjector_init",
-      "community": 30,
+      "community": 29,
       "norm_label": ".__init__()",
-      "community_name": "Backend Build Automation Script"
+      "community_name": "Trade Audit Trail & Execution Logging"
     },
     {
       "label": ".register()",
@@ -124,9 +128,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L114",
       "id": "multitrader_trader_workstation_dependencyinjector_register",
-      "community": 30,
+      "community": 29,
       "norm_label": ".register()",
-      "community_name": "Backend Build Automation Script"
+      "community_name": "Trade Audit Trail & Execution Logging"
     },
     {
       "label": ".resolve()",
@@ -134,9 +138,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L118",
       "id": "multitrader_trader_workstation_dependencyinjector_resolve",
-      "community": 30,
+      "community": 29,
       "norm_label": ".resolve()",
-      "community_name": "Backend Build Automation Script"
+      "community_name": "Trade Audit Trail & Execution Logging"
     },
     {
       "label": "PlatformConfig",
@@ -144,9 +148,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L125",
       "id": "multitrader_trader_workstation_platformconfig",
-      "community": 13,
+      "community": 15,
       "norm_label": "platformconfig",
-      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": ".__connect__()",
@@ -154,9 +158,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L135",
       "id": "multitrader_trader_workstation_platformconfig_connect",
-      "community": 13,
+      "community": 15,
       "norm_label": ".__connect__()",
-      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": "FreeKiteClient",
@@ -254,9 +258,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L277",
       "id": "multitrader_trader_workstation_freeupstoxclient",
-      "community": 16,
+      "community": 17,
       "norm_label": "freeupstoxclient",
-      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
+      "community_name": "Workstation Main Controller & Order Execution Engine"
     },
     {
       "label": ".__init__()",
@@ -264,9 +268,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L283",
       "id": "multitrader_trader_workstation_freeupstoxclient_init",
-      "community": 16,
+      "community": 17,
       "norm_label": ".__init__()",
-      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
+      "community_name": "Workstation Main Controller & Order Execution Engine"
     },
     {
       "label": ".__connect__()",
@@ -274,9 +278,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L293",
       "id": "multitrader_trader_workstation_freeupstoxclient_connect",
-      "community": 16,
+      "community": 17,
       "norm_label": ".__connect__()",
-      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
+      "community_name": "Workstation Main Controller & Order Execution Engine"
     },
     {
       "label": ".generate_and_cache_token()",
@@ -284,9 +288,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L298",
       "id": "multitrader_trader_workstation_freeupstoxclient_generate_and_cache_token",
-      "community": 16,
+      "community": 17,
       "norm_label": ".generate_and_cache_token()",
-      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
+      "community_name": "Workstation Main Controller & Order Execution Engine"
     },
     {
       "label": ".get_auth_headers()",
@@ -304,9 +308,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L336",
       "id": "multitrader_trader_workstation_accountconfig",
-      "community": 13,
+      "community": 15,
       "norm_label": "accountconfig",
-      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": "MultiBrokerOrchestrator",
@@ -354,9 +358,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L365",
       "id": "multitrader_trader_workstation_multibrokerorchestrator_execute_order_basket",
-      "community": 23,
+      "community": 24,
       "norm_label": ".execute_order_basket()",
-      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+      "community_name": "Order Book & Depth Models"
     },
     {
       "label": "._dispatch_single_order()",
@@ -464,9 +468,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L548",
       "id": "multitrader_trader_workstation_modelcontextprotocolclient",
-      "community": 29,
+      "community": 28,
       "norm_label": "modelcontextprotocolclient",
-      "community_name": "Trade Audit Trail & Execution Logging"
+      "community_name": "Mutual Funds Folio Analytics Engine"
     },
     {
       "label": ".__init__()",
@@ -474,9 +478,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L553",
       "id": "multitrader_trader_workstation_modelcontextprotocolclient_init",
-      "community": 29,
+      "community": 28,
       "norm_label": ".__init__()",
-      "community_name": "Trade Audit Trail & Execution Logging"
+      "community_name": "Mutual Funds Folio Analytics Engine"
     },
     {
       "label": ".get_consolidated_holdings()",
@@ -484,9 +488,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L556",
       "id": "multitrader_trader_workstation_modelcontextprotocolclient_get_consolidated_holdings",
-      "community": 29,
+      "community": 28,
       "norm_label": ".get_consolidated_holdings()",
-      "community_name": "Trade Audit Trail & Execution Logging"
+      "community_name": "Mutual Funds Folio Analytics Engine"
     },
     {
       "label": "MultiAgentAnalyticalNetwork",
@@ -494,9 +498,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L570",
       "id": "multitrader_trader_workstation_multiagentanalyticalnetwork",
-      "community": 24,
+      "community": 25,
       "norm_label": "multiagentanalyticalnetwork",
-      "community_name": "Order Book & Depth Models"
+      "community_name": "Account Margin & Collateral Calculators"
     },
     {
       "label": ".__init__()",
@@ -504,9 +508,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L576",
       "id": "multitrader_trader_workstation_multiagentanalyticalnetwork_init",
-      "community": 24,
+      "community": 25,
       "norm_label": ".__init__()",
-      "community_name": "Order Book & Depth Models"
+      "community_name": "Account Margin & Collateral Calculators"
     },
     {
       "label": ".generate_recommendation()",
@@ -514,9 +518,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L579",
       "id": "multitrader_trader_workstation_multiagentanalyticalnetwork_generate_recommendation",
-      "community": 24,
+      "community": 25,
       "norm_label": ".generate_recommendation()",
-      "community_name": "Order Book & Depth Models"
+      "community_name": "Account Margin & Collateral Calculators"
     },
     {
       "label": "TradingWorkstationApp",
@@ -524,9 +528,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L610",
       "id": "multitrader_trader_workstation_tradingworkstationapp",
-      "community": 23,
+      "community": 24,
       "norm_label": "tradingworkstationapp",
-      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+      "community_name": "Order Book & Depth Models"
     },
     {
       "label": ".__init__()",
@@ -534,9 +538,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L616",
       "id": "multitrader_trader_workstation_tradingworkstationapp_init",
-      "community": 23,
+      "community": 24,
       "norm_label": ".__init__()",
-      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+      "community_name": "Order Book & Depth Models"
     },
     {
       "label": ".analyze_and_draft()",
@@ -544,9 +548,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L622",
       "id": "multitrader_trader_workstation_tradingworkstationapp_analyze_and_draft",
-      "community": 24,
+      "community": 25,
       "norm_label": ".analyze_and_draft()",
-      "community_name": "Order Book & Depth Models"
+      "community_name": "Account Margin & Collateral Calculators"
     },
     {
       "label": ".approve_and_execute_ticket()",
@@ -554,9 +558,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L638",
       "id": "multitrader_trader_workstation_tradingworkstationapp_approve_and_execute_ticket",
-      "community": 23,
+      "community": 24,
       "norm_label": ".approve_and_execute_ticket()",
-      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+      "community_name": "Order Book & Depth Models"
     },
     {
       "label": "main()",
@@ -574,9 +578,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L1",
       "id": "multitrader_trader_workstation_rationale_1",
-      "community": 13,
+      "community": 15,
       "norm_label": "the \"antigravity\" multi-broker multi-account consolidated trading workstation ba",
-      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": "Native implementation of RFC 6238 TOTP (Time-Based One-Time Password) algorithm.",
@@ -584,9 +588,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L48",
       "id": "multitrader_trader_workstation_rationale_48",
-      "community": 16,
+      "community": 17,
       "norm_label": "native implementation of rfc 6238 totp (time-based one-time password) algorithm.",
-      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
+      "community_name": "Workstation Main Controller & Order Execution Engine"
     },
     {
       "label": "Protocol conforming to magic-di's asynchronous lifecycle hooks.     Enables clea",
@@ -594,9 +598,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L95",
       "id": "multitrader_trader_workstation_rationale_95",
-      "community": 13,
+      "community": 15,
       "norm_label": "protocol conforming to magic-di's asynchronous lifecycle hooks.     enables clea",
-      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": "A lightweight implementation of type-driven dependency injection.     Ensures sh",
@@ -604,9 +608,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L107",
       "id": "multitrader_trader_workstation_rationale_107",
-      "community": 30,
+      "community": 29,
       "norm_label": "a lightweight implementation of type-driven dependency injection.     ensures sh",
-      "community_name": "Backend Build Automation Script"
+      "community_name": "Trade Audit Trail & Execution Logging"
     },
     {
       "label": "Centralized, secure configuration parameters.     Sourced from environment varia",
@@ -614,9 +618,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L126",
       "id": "multitrader_trader_workstation_rationale_126",
-      "community": 13,
+      "community": 15,
       "norm_label": "centralized, secure configuration parameters.     sourced from environment varia",
-      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": "Reverse-engineered web-login session manager for Zerodha Kite.     Bypasses Kite",
@@ -674,9 +678,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L278",
       "id": "multitrader_trader_workstation_rationale_278",
-      "community": 16,
+      "community": 17,
       "norm_label": "automated oauth 2.0 token manager for upstox portfolio execution.     utilizes u",
-      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
+      "community_name": "Workstation Main Controller & Order Execution Engine"
     },
     {
       "label": "Triggers headless authorization to obtain fresh daily token.",
@@ -684,9 +688,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L294",
       "id": "multitrader_trader_workstation_rationale_294",
-      "community": 16,
+      "community": 17,
       "norm_label": "triggers headless authorization to obtain fresh daily token.",
-      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
+      "community_name": "Workstation Main Controller & Order Execution Engine"
     },
     {
       "label": "Automates Upstox's OAuth flow headless:         1. Fetches TOTP dynamically from",
@@ -694,9 +698,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L299",
       "id": "multitrader_trader_workstation_rationale_299",
-      "community": 16,
+      "community": 17,
       "norm_label": "automates upstox's oauth flow headless:         1. fetches totp dynamically from",
-      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
+      "community_name": "Workstation Main Controller & Order Execution Engine"
     },
     {
       "label": "Orchestrates execution of trading commands concurrently across all configured fa",
@@ -724,9 +728,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L366",
       "id": "multitrader_trader_workstation_rationale_366",
-      "community": 23,
+      "community": 24,
       "norm_label": "executes a parent order concurrently across multiple child accounts in parallel.",
-      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+      "community_name": "Order Book & Depth Models"
     },
     {
       "label": "Synchronous REST dispatcher running inside thread worker.",
@@ -784,9 +788,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L549",
       "id": "multitrader_trader_workstation_rationale_549",
-      "community": 29,
+      "community": 28,
       "norm_label": "exposes read-only portfolio analysis capabilities directly to ai assistants.",
-      "community_name": "Trade Audit Trail & Execution Logging"
+      "community_name": "Mutual Funds Folio Analytics Engine"
     },
     {
       "label": "Provides read-only consolidation of holdings across all family accounts.",
@@ -794,9 +798,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L557",
       "id": "multitrader_trader_workstation_rationale_557",
-      "community": 29,
+      "community": 28,
       "norm_label": "provides read-only consolidation of holdings across all family accounts.",
-      "community_name": "Trade Audit Trail & Execution Logging"
+      "community_name": "Mutual Funds Folio Analytics Engine"
     },
     {
       "label": "Simulates the structural debate of the TradingAgents framework.     Consists of",
@@ -804,9 +808,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L571",
       "id": "multitrader_trader_workstation_rationale_571",
-      "community": 24,
+      "community": 25,
       "norm_label": "simulates the structural debate of the tradingagents framework.     consists of",
-      "community_name": "Order Book & Depth Models"
+      "community_name": "Account Margin & Collateral Calculators"
     },
     {
       "label": "The main controller of the workstation app.     Implements a strict Approval-Fir",
@@ -814,9 +818,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L611",
       "id": "multitrader_trader_workstation_rationale_611",
-      "community": 23,
+      "community": 24,
       "norm_label": "the main controller of the workstation app.     implements a strict approval-fir",
-      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+      "community_name": "Order Book & Depth Models"
     },
     {
       "label": "Runs the AI pipeline and caches the output as a pending trade ticket.",
@@ -824,9 +828,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L623",
       "id": "multitrader_trader_workstation_rationale_623",
-      "community": 24,
+      "community": 25,
       "norm_label": "runs the ai pipeline and caches the output as a pending trade ticket.",
-      "community_name": "Order Book & Depth Models"
+      "community_name": "Account Margin & Collateral Calculators"
     },
     {
       "label": "Explicit manual approval trigger.         Simulates the user physically clicking",
@@ -834,9 +838,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L639",
       "id": "multitrader_trader_workstation_rationale_639",
-      "community": 23,
+      "community": 24,
       "norm_label": "explicit manual approval trigger.         simulates the user physically clicking",
-      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+      "community_name": "Order Book & Depth Models"
     },
     {
       "label": "vite.config.ts",
@@ -844,7 +848,7 @@
       "source_file": "frontend/vite.config.ts",
       "source_location": "L1",
       "id": "frontend_vite_config_ts",
-      "community": 41,
+      "community": 38,
       "norm_label": "vite.config.ts"
     },
     {
@@ -853,9 +857,9 @@
       "source_file": "frontend/src/App.tsx",
       "source_location": "L1",
       "id": "frontend_src_app_tsx",
-      "community": 2,
+      "community": 4,
       "norm_label": "app.tsx",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "App()",
@@ -863,9 +867,9 @@
       "source_file": "frontend/src/App.tsx",
       "source_location": "L14",
       "id": "src_app_app",
-      "community": 2,
+      "community": 4,
       "norm_label": "app()",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "main.tsx",
@@ -873,9 +877,9 @@
       "source_file": "frontend/src/main.tsx",
       "source_location": "L1",
       "id": "frontend_src_main_tsx",
-      "community": 2,
+      "community": 4,
       "norm_label": "main.tsx",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "index.ts",
@@ -1003,9 +1007,9 @@
       "source_file": "frontend/src/context/ThemeContext.tsx",
       "source_location": "L1",
       "id": "frontend_src_context_themecontext_tsx",
-      "community": 2,
+      "community": 4,
       "norm_label": "themecontext.tsx",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "ThemeMode",
@@ -1013,9 +1017,9 @@
       "source_file": "frontend/src/context/ThemeContext.tsx",
       "source_location": "L3",
       "id": "context_themecontext_thememode",
-      "community": 2,
+      "community": 4,
       "norm_label": "thememode",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "ThemeContextType",
@@ -1023,9 +1027,9 @@
       "source_file": "frontend/src/context/ThemeContext.tsx",
       "source_location": "L5",
       "id": "context_themecontext_themecontexttype",
-      "community": 2,
+      "community": 4,
       "norm_label": "themecontexttype",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "THEME_DETAILS",
@@ -1033,9 +1037,9 @@
       "source_file": "frontend/src/context/ThemeContext.tsx",
       "source_location": "L16",
       "id": "context_themecontext_theme_details",
-      "community": 2,
+      "community": 4,
       "norm_label": "theme_details",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "ThemeContext",
@@ -1043,9 +1047,9 @@
       "source_file": "frontend/src/context/ThemeContext.tsx",
       "source_location": "L43",
       "id": "context_themecontext_themecontext",
-      "community": 2,
+      "community": 4,
       "norm_label": "themecontext",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "ThemeProvider()",
@@ -1053,9 +1057,9 @@
       "source_file": "frontend/src/context/ThemeContext.tsx",
       "source_location": "L45",
       "id": "context_themecontext_themeprovider",
-      "community": 2,
+      "community": 4,
       "norm_label": "themeprovider()",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "useTheme()",
@@ -1063,9 +1067,9 @@
       "source_file": "frontend/src/context/ThemeContext.tsx",
       "source_location": "L70",
       "id": "context_themecontext_usetheme",
-      "community": 2,
+      "community": 4,
       "norm_label": "usetheme()",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "websocket.ts",
@@ -1193,9 +1197,9 @@
       "source_file": "frontend/src/utils/api.ts",
       "source_location": "L57",
       "id": "utils_api_fetchholdings",
-      "community": 1,
+      "community": 0,
       "norm_label": "fetchholdings()",
-      "community_name": "REST API Endpoints & Request Validation Contracts"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "fetchMFHoldings()",
@@ -1223,9 +1227,9 @@
       "source_file": "frontend/src/utils/api.ts",
       "source_location": "L72",
       "id": "utils_api_fetchportfoliosummary",
-      "community": 1,
+      "community": 0,
       "norm_label": "fetchportfoliosummary()",
-      "community_name": "REST API Endpoints & Request Validation Contracts"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "fetchPortfolioAnalyzer()",
@@ -1233,15 +1237,25 @@
       "source_file": "frontend/src/utils/api.ts",
       "source_location": "L105",
       "id": "utils_api_fetchportfolioanalyzer",
-      "community": 1,
+      "community": 0,
       "norm_label": "fetchportfolioanalyzer()",
+      "community_name": "Frontend UI Components & Workspace Controls"
+    },
+    {
+      "label": "fetchPortfolioRiskScore()",
+      "file_type": "code",
+      "source_file": "frontend/src/utils/api.ts",
+      "source_location": "L107",
+      "id": "utils_api_fetchportfolioriskscore",
+      "community": 1,
+      "norm_label": "fetchportfolioriskscore()",
       "community_name": "REST API Endpoints & Request Validation Contracts"
     },
     {
       "label": "fetchSmallcaseBaskets()",
       "file_type": "code",
       "source_file": "frontend/src/utils/api.ts",
-      "source_location": "L107",
+      "source_location": "L112",
       "id": "utils_api_fetchsmallcasebaskets",
       "community": 1,
       "norm_label": "fetchsmallcasebaskets()",
@@ -1251,7 +1265,7 @@
       "label": "fetchSmallcaseInvestments()",
       "file_type": "code",
       "source_file": "frontend/src/utils/api.ts",
-      "source_location": "L109",
+      "source_location": "L114",
       "id": "utils_api_fetchsmallcaseinvestments",
       "community": 1,
       "norm_label": "fetchsmallcaseinvestments()",
@@ -1261,7 +1275,7 @@
       "label": "executeSmallcaseBasket()",
       "file_type": "code",
       "source_file": "frontend/src/utils/api.ts",
-      "source_location": "L114",
+      "source_location": "L119",
       "id": "utils_api_executesmallcasebasket",
       "community": 1,
       "norm_label": "executesmallcasebasket()",
@@ -1271,7 +1285,7 @@
       "label": "fetchMargins()",
       "file_type": "code",
       "source_file": "frontend/src/utils/api.ts",
-      "source_location": "L120",
+      "source_location": "L125",
       "id": "utils_api_fetchmargins",
       "community": 1,
       "norm_label": "fetchmargins()",
@@ -1281,7 +1295,7 @@
       "label": "placeOrder()",
       "file_type": "code",
       "source_file": "frontend/src/utils/api.ts",
-      "source_location": "L122",
+      "source_location": "L127",
       "id": "utils_api_placeorder",
       "community": 1,
       "norm_label": "placeorder()",
@@ -1291,7 +1305,7 @@
       "label": "fetchAISignals()",
       "file_type": "code",
       "source_file": "frontend/src/utils/api.ts",
-      "source_location": "L127",
+      "source_location": "L132",
       "id": "utils_api_fetchaisignals",
       "community": 1,
       "norm_label": "fetchaisignals()",
@@ -1301,7 +1315,7 @@
       "label": "approveSignal()",
       "file_type": "code",
       "source_file": "frontend/src/utils/api.ts",
-      "source_location": "L129",
+      "source_location": "L134",
       "id": "utils_api_approvesignal",
       "community": 1,
       "norm_label": "approvesignal()",
@@ -1311,7 +1325,7 @@
       "label": "rejectSignal()",
       "file_type": "code",
       "source_file": "frontend/src/utils/api.ts",
-      "source_location": "L133",
+      "source_location": "L138",
       "id": "utils_api_rejectsignal",
       "community": 1,
       "norm_label": "rejectsignal()",
@@ -1321,17 +1335,17 @@
       "label": "fetchQuotes()",
       "file_type": "code",
       "source_file": "frontend/src/utils/api.ts",
-      "source_location": "L137",
+      "source_location": "L142",
       "id": "utils_api_fetchquotes",
-      "community": 1,
+      "community": 6,
       "norm_label": "fetchquotes()",
-      "community_name": "REST API Endpoints & Request Validation Contracts"
+      "community_name": "Base Broker Interface & Core Data Models"
     },
     {
       "label": "saveAccount()",
       "file_type": "code",
       "source_file": "frontend/src/utils/api.ts",
-      "source_location": "L153",
+      "source_location": "L158",
       "id": "utils_api_saveaccount",
       "community": 1,
       "norm_label": "saveaccount()",
@@ -1341,7 +1355,7 @@
       "label": "deleteAccount()",
       "file_type": "code",
       "source_file": "frontend/src/utils/api.ts",
-      "source_location": "L158",
+      "source_location": "L163",
       "id": "utils_api_deleteaccount",
       "community": 1,
       "norm_label": "deleteaccount()",
@@ -1351,7 +1365,7 @@
       "label": "reconnectAllAccounts()",
       "file_type": "code",
       "source_file": "frontend/src/utils/api.ts",
-      "source_location": "L162",
+      "source_location": "L167",
       "id": "utils_api_reconnectallaccounts",
       "community": 1,
       "norm_label": "reconnectallaccounts()",
@@ -1361,7 +1375,7 @@
       "label": "reconnectAccount()",
       "file_type": "code",
       "source_file": "frontend/src/utils/api.ts",
-      "source_location": "L166",
+      "source_location": "L171",
       "id": "utils_api_reconnectaccount",
       "community": 1,
       "norm_label": "reconnectaccount()",
@@ -1371,7 +1385,7 @@
       "label": "updateWeights()",
       "file_type": "code",
       "source_file": "frontend/src/utils/api.ts",
-      "source_location": "L170",
+      "source_location": "L175",
       "id": "utils_api_updateweights",
       "community": 1,
       "norm_label": "updateweights()",
@@ -1381,7 +1395,7 @@
       "label": "fetchPollingStatus()",
       "file_type": "code",
       "source_file": "frontend/src/utils/api.ts",
-      "source_location": "L175",
+      "source_location": "L180",
       "id": "utils_api_fetchpollingstatus",
       "community": 1,
       "norm_label": "fetchpollingstatus()",
@@ -1391,7 +1405,7 @@
       "label": "togglePolling()",
       "file_type": "code",
       "source_file": "frontend/src/utils/api.ts",
-      "source_location": "L177",
+      "source_location": "L182",
       "id": "utils_api_togglepolling",
       "community": 1,
       "norm_label": "togglepolling()",
@@ -1401,17 +1415,17 @@
       "label": "fetchInstrumentAnalytics()",
       "file_type": "code",
       "source_file": "frontend/src/utils/api.ts",
-      "source_location": "L182",
+      "source_location": "L187",
       "id": "utils_api_fetchinstrumentanalytics",
-      "community": 1,
+      "community": 0,
       "norm_label": "fetchinstrumentanalytics()",
-      "community_name": "REST API Endpoints & Request Validation Contracts"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "fetchWatchlists()",
       "file_type": "code",
       "source_file": "frontend/src/utils/api.ts",
-      "source_location": "L184",
+      "source_location": "L189",
       "id": "utils_api_fetchwatchlists",
       "community": 1,
       "norm_label": "fetchwatchlists()",
@@ -1421,7 +1435,7 @@
       "label": "createWatchlist()",
       "file_type": "code",
       "source_file": "frontend/src/utils/api.ts",
-      "source_location": "L186",
+      "source_location": "L191",
       "id": "utils_api_createwatchlist",
       "community": 1,
       "norm_label": "createwatchlist()",
@@ -1431,7 +1445,7 @@
       "label": "addSymbolToWatchlist()",
       "file_type": "code",
       "source_file": "frontend/src/utils/api.ts",
-      "source_location": "L191",
+      "source_location": "L196",
       "id": "utils_api_addsymboltowatchlist",
       "community": 1,
       "norm_label": "addsymboltowatchlist()",
@@ -1441,7 +1455,7 @@
       "label": "removeSymbolFromWatchlist()",
       "file_type": "code",
       "source_file": "frontend/src/utils/api.ts",
-      "source_location": "L196",
+      "source_location": "L201",
       "id": "utils_api_removesymbolfromwatchlist",
       "community": 1,
       "norm_label": "removesymbolfromwatchlist()",
@@ -1451,7 +1465,7 @@
       "label": "deleteWatchlist()",
       "file_type": "code",
       "source_file": "frontend/src/utils/api.ts",
-      "source_location": "L200",
+      "source_location": "L205",
       "id": "utils_api_deletewatchlist",
       "community": 1,
       "norm_label": "deletewatchlist()",
@@ -1523,9 +1537,9 @@
       "source_file": "frontend/src/components/ThemeSwitcher.tsx",
       "source_location": "L1",
       "id": "frontend_src_components_themeswitcher_tsx",
-      "community": 2,
+      "community": 4,
       "norm_label": "themeswitcher.tsx",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "ThemeSwitcher()",
@@ -1533,9 +1547,9 @@
       "source_file": "frontend/src/components/ThemeSwitcher.tsx",
       "source_location": "L5",
       "id": "components_themeswitcher_themeswitcher",
-      "community": 2,
+      "community": 4,
       "norm_label": "themeswitcher()",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "OrderForm.tsx",
@@ -1783,9 +1797,9 @@
       "source_file": "frontend/src/components/AISignalCard.tsx",
       "source_location": "L1",
       "id": "frontend_src_components_aisignalcard_tsx",
-      "community": 2,
+      "community": 4,
       "norm_label": "aisignalcard.tsx",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "AISignalCard()",
@@ -1793,9 +1807,9 @@
       "source_file": "frontend/src/components/AISignalCard.tsx",
       "source_location": "L4",
       "id": "components_aisignalcard_aisignalcard",
-      "community": 2,
+      "community": 4,
       "norm_label": "aisignalcard()",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "MarketTicker.tsx",
@@ -1963,9 +1977,9 @@
       "source_file": "frontend/src/components/Header.tsx",
       "source_location": "L1",
       "id": "frontend_src_components_header_tsx",
-      "community": 2,
+      "community": 1,
       "norm_label": "header.tsx",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "REST API Endpoints & Request Validation Contracts"
     },
     {
       "label": "Header()",
@@ -1973,9 +1987,9 @@
       "source_file": "frontend/src/components/Header.tsx",
       "source_location": "L10",
       "id": "components_header_header",
-      "community": 2,
+      "community": 4,
       "norm_label": "header()",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "RiskGauge.tsx",
@@ -1983,29 +1997,29 @@
       "source_file": "frontend/src/components/RiskGauge.tsx",
       "source_location": "L1",
       "id": "frontend_src_components_riskgauge_tsx",
-      "community": 0,
+      "community": 1,
       "norm_label": "riskgauge.tsx",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "REST API Endpoints & Request Validation Contracts"
     },
     {
       "label": "RiskGaugeProps",
       "file_type": "code",
       "source_file": "frontend/src/components/RiskGauge.tsx",
-      "source_location": "L3",
+      "source_location": "L6",
       "id": "components_riskgauge_riskgaugeprops",
-      "community": 0,
+      "community": 1,
       "norm_label": "riskgaugeprops",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "REST API Endpoints & Request Validation Contracts"
     },
     {
       "label": "RiskGauge()",
       "file_type": "code",
       "source_file": "frontend/src/components/RiskGauge.tsx",
-      "source_location": "L7",
+      "source_location": "L11",
       "id": "components_riskgauge_riskgauge",
-      "community": 0,
+      "community": 1,
       "norm_label": "riskgauge()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "REST API Endpoints & Request Validation Contracts"
     },
     {
       "label": "Sidebar.tsx",
@@ -2013,9 +2027,9 @@
       "source_file": "frontend/src/components/Sidebar.tsx",
       "source_location": "L1",
       "id": "frontend_src_components_sidebar_tsx",
-      "community": 2,
+      "community": 4,
       "norm_label": "sidebar.tsx",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "navItems",
@@ -2023,9 +2037,9 @@
       "source_file": "frontend/src/components/Sidebar.tsx",
       "source_location": "L17",
       "id": "components_sidebar_navitems",
-      "community": 2,
+      "community": 4,
       "norm_label": "navitems",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "Sidebar()",
@@ -2033,9 +2047,9 @@
       "source_file": "frontend/src/components/Sidebar.tsx",
       "source_location": "L27",
       "id": "components_sidebar_sidebar",
-      "community": 2,
+      "community": 4,
       "norm_label": "sidebar()",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "VaultraLogo.tsx",
@@ -2043,9 +2057,9 @@
       "source_file": "frontend/src/components/VaultraLogo.tsx",
       "source_location": "L1",
       "id": "frontend_src_components_vaultralogo_tsx",
-      "community": 2,
+      "community": 4,
       "norm_label": "vaultralogo.tsx",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "VaultraLogoProps",
@@ -2053,9 +2067,9 @@
       "source_file": "frontend/src/components/VaultraLogo.tsx",
       "source_location": "L1",
       "id": "components_vaultralogo_vaultralogoprops",
-      "community": 2,
+      "community": 4,
       "norm_label": "vaultralogoprops",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "VaultraLogo()",
@@ -2063,9 +2077,9 @@
       "source_file": "frontend/src/components/VaultraLogo.tsx",
       "source_location": "L7",
       "id": "components_vaultralogo_vaultralogo",
-      "community": 2,
+      "community": 4,
       "norm_label": "vaultralogo()",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "QuickTradeDrawer.tsx",
@@ -2093,9 +2107,9 @@
       "source_file": "frontend/src/components/QuickTradeDrawer.tsx",
       "source_location": "L12",
       "id": "components_quicktradedrawer_quicktradedrawer",
-      "community": 0,
+      "community": 1,
       "norm_label": "quicktradedrawer()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "REST API Endpoints & Request Validation Contracts"
     },
     {
       "label": "AccountComparisonChart.tsx",
@@ -2303,9 +2317,9 @@
       "source_file": "frontend/src/pages/Settings.tsx",
       "source_location": "L1",
       "id": "frontend_src_pages_settings_tsx",
-      "community": 2,
+      "community": 4,
       "norm_label": "settings.tsx",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "Settings()",
@@ -2313,9 +2327,9 @@
       "source_file": "frontend/src/pages/Settings.tsx",
       "source_location": "L5",
       "id": "pages_settings_settings",
-      "community": 2,
+      "community": 4,
       "norm_label": "settings()",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "Dashboard.tsx",
@@ -2353,9 +2367,9 @@
       "source_file": "frontend/src/pages/Backtest.tsx",
       "source_location": "L1",
       "id": "frontend_src_pages_backtest_tsx",
-      "community": 2,
+      "community": 4,
       "norm_label": "backtest.tsx",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "Backtest()",
@@ -2363,9 +2377,9 @@
       "source_file": "frontend/src/pages/Backtest.tsx",
       "source_location": "L4",
       "id": "pages_backtest_backtest",
-      "community": 2,
+      "community": 4,
       "norm_label": "backtest()",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "Trading.tsx",
@@ -2403,9 +2417,9 @@
       "source_file": "frontend/src/pages/Trading.tsx",
       "source_location": "L30",
       "id": "pages_trading_trading",
-      "community": 6,
+      "community": 4,
       "norm_label": "trading()",
-      "community_name": "Base Broker Interface & Core Data Models"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "AICommand.tsx",
@@ -2413,9 +2427,9 @@
       "source_file": "frontend/src/pages/AICommand.tsx",
       "source_location": "L1",
       "id": "frontend_src_pages_aicommand_tsx",
-      "community": 2,
+      "community": 4,
       "norm_label": "aicommand.tsx",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "AICommand()",
@@ -2423,9 +2437,9 @@
       "source_file": "frontend/src/pages/AICommand.tsx",
       "source_location": "L3",
       "id": "pages_aicommand_aicommand",
-      "community": 2,
+      "community": 4,
       "norm_label": "aicommand()",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "Portfolio.tsx",
@@ -2473,8 +2487,9 @@
       "source_file": "backend/config.py",
       "source_location": "L1",
       "id": "backend_config_py",
-      "community": 35,
-      "norm_label": "config.py"
+      "community": 16,
+      "norm_label": "config.py",
+      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
     },
     {
       "label": "AccountConfig",
@@ -2482,8 +2497,9 @@
       "source_file": "backend/config.py",
       "source_location": "L13",
       "id": "backend_config_accountconfig",
-      "community": 35,
-      "norm_label": "accountconfig"
+      "community": 16,
+      "norm_label": "accountconfig",
+      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
     },
     {
       "label": "load_accounts()",
@@ -2491,8 +2507,9 @@
       "source_file": "backend/config.py",
       "source_location": "L29",
       "id": "backend_config_load_accounts",
-      "community": 35,
-      "norm_label": "load_accounts()"
+      "community": 16,
+      "norm_label": "load_accounts()",
+      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
     },
     {
       "label": "save_accounts()",
@@ -2510,8 +2527,9 @@
       "source_file": "backend/config.py",
       "source_location": "L1",
       "id": "backend_config_rationale_1",
-      "community": 35,
-      "norm_label": "configuration module for loading environment variables and account details."
+      "community": 16,
+      "norm_label": "configuration module for loading environment variables and account details.",
+      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
     },
     {
       "label": "Saves accounts to persistent encrypted file.",
@@ -2569,8 +2587,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L1",
       "id": "backend_brokers_upstox_py",
-      "community": 33,
-      "norm_label": "upstox.py"
+      "community": 31,
+      "norm_label": "upstox.py",
+      "community_name": "FastAPI Application Setup & Lifespan Hooks"
     },
     {
       "label": "UpstoxClient",
@@ -2578,9 +2597,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L12",
       "id": "brokers_upstox_upstoxclient",
-      "community": 11,
+      "community": 10,
       "norm_label": "upstoxclient",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Upstox Broker Client Integration"
     },
     {
       "label": "BrokerClient",
@@ -2588,9 +2607,9 @@
       "source_file": "",
       "source_location": "",
       "id": "brokerclient",
-      "community": 11,
+      "community": 12,
       "norm_label": "brokerclient",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Zerodha Client, Order & Position Models"
     },
     {
       "label": ".__init__()",
@@ -2598,9 +2617,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L13",
       "id": "brokers_upstox_upstoxclient_init",
-      "community": 11,
+      "community": 10,
       "norm_label": ".__init__()",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Upstox Broker Client Integration"
     },
     {
       "label": "is_authenticated()",
@@ -2608,8 +2627,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L19",
       "id": "brokers_upstox_is_authenticated",
-      "community": 33,
-      "norm_label": "is_authenticated()"
+      "community": 31,
+      "norm_label": "is_authenticated()",
+      "community_name": "FastAPI Application Setup & Lifespan Hooks"
     },
     {
       "label": "account_id()",
@@ -2617,8 +2637,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L23",
       "id": "brokers_upstox_account_id",
-      "community": 33,
-      "norm_label": "account_id()"
+      "community": 31,
+      "norm_label": "account_id()",
+      "community_name": "FastAPI Application Setup & Lifespan Hooks"
     },
     {
       "label": "broker_name()",
@@ -2626,8 +2647,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L27",
       "id": "brokers_upstox_broker_name",
-      "community": 33,
-      "norm_label": "broker_name()"
+      "community": 31,
+      "norm_label": "broker_name()",
+      "community_name": "FastAPI Application Setup & Lifespan Hooks"
     },
     {
       "label": ".authenticate()",
@@ -2635,9 +2657,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L30",
       "id": "brokers_upstox_upstoxclient_authenticate",
-      "community": 11,
+      "community": 10,
       "norm_label": ".authenticate()",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Upstox Broker Client Integration"
     },
     {
       "label": ".place_order()",
@@ -2645,9 +2667,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L37",
       "id": "brokers_upstox_upstoxclient_place_order",
-      "community": 11,
+      "community": 10,
       "norm_label": ".place_order()",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Upstox Broker Client Integration"
     },
     {
       "label": ".get_holdings()",
@@ -2655,9 +2677,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L42",
       "id": "brokers_upstox_upstoxclient_get_holdings",
-      "community": 11,
+      "community": 10,
       "norm_label": ".get_holdings()",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Upstox Broker Client Integration"
     },
     {
       "label": ".get_mf_holdings()",
@@ -2665,9 +2687,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L46",
       "id": "brokers_upstox_upstoxclient_get_mf_holdings",
-      "community": 11,
+      "community": 10,
       "norm_label": ".get_mf_holdings()",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Upstox Broker Client Integration"
     },
     {
       "label": ".get_positions()",
@@ -2675,9 +2697,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L50",
       "id": "brokers_upstox_upstoxclient_get_positions",
-      "community": 11,
+      "community": 10,
       "norm_label": ".get_positions()",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Upstox Broker Client Integration"
     },
     {
       "label": ".get_margins()",
@@ -2685,9 +2707,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L54",
       "id": "brokers_upstox_upstoxclient_get_margins",
-      "community": 11,
+      "community": 10,
       "norm_label": ".get_margins()",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Upstox Broker Client Integration"
     },
     {
       "label": ".get_order_book()",
@@ -2695,9 +2717,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L58",
       "id": "brokers_upstox_upstoxclient_get_order_book",
-      "community": 11,
+      "community": 10,
       "norm_label": ".get_order_book()",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Upstox Broker Client Integration"
     },
     {
       "label": ".get_quotes()",
@@ -2705,9 +2727,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L62",
       "id": "brokers_upstox_upstoxclient_get_quotes",
-      "community": 11,
+      "community": 10,
       "norm_label": ".get_quotes()",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Upstox Broker Client Integration"
     },
     {
       "label": "Upstox broker integration.",
@@ -2715,8 +2737,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L1",
       "id": "brokers_upstox_rationale_1",
-      "community": 33,
-      "norm_label": "upstox broker integration."
+      "community": 31,
+      "norm_label": "upstox broker integration.",
+      "community_name": "FastAPI Application Setup & Lifespan Hooks"
     },
     {
       "label": "zerodha.py",
@@ -2724,9 +2747,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L1",
       "id": "backend_brokers_zerodha_py",
-      "community": 32,
+      "community": 30,
       "norm_label": "zerodha.py",
-      "community_name": "Terminal Ticker Tape Streamer"
+      "community_name": "Backend Build Automation Script"
     },
     {
       "label": "ZerodhaClient",
@@ -2734,9 +2757,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L18",
       "id": "brokers_zerodha_zerodhaclient",
-      "community": 10,
+      "community": 12,
       "norm_label": "zerodhaclient",
-      "community_name": "Upstox Broker Client Integration"
+      "community_name": "Zerodha Client, Order & Position Models"
     },
     {
       "label": ".__init__()",
@@ -2744,9 +2767,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L19",
       "id": "brokers_zerodha_zerodhaclient_init",
-      "community": 10,
+      "community": 12,
       "norm_label": ".__init__()",
-      "community_name": "Upstox Broker Client Integration"
+      "community_name": "Zerodha Client, Order & Position Models"
     },
     {
       "label": "is_authenticated()",
@@ -2754,9 +2777,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L25",
       "id": "brokers_zerodha_is_authenticated",
-      "community": 32,
+      "community": 30,
       "norm_label": "is_authenticated()",
-      "community_name": "Terminal Ticker Tape Streamer"
+      "community_name": "Backend Build Automation Script"
     },
     {
       "label": "account_id()",
@@ -2764,9 +2787,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L29",
       "id": "brokers_zerodha_account_id",
-      "community": 32,
+      "community": 30,
       "norm_label": "account_id()",
-      "community_name": "Terminal Ticker Tape Streamer"
+      "community_name": "Backend Build Automation Script"
     },
     {
       "label": "broker_name()",
@@ -2774,9 +2797,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L33",
       "id": "brokers_zerodha_broker_name",
-      "community": 32,
+      "community": 30,
       "norm_label": "broker_name()",
-      "community_name": "Terminal Ticker Tape Streamer"
+      "community_name": "Backend Build Automation Script"
     },
     {
       "label": ".authenticate()",
@@ -2784,9 +2807,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L36",
       "id": "brokers_zerodha_zerodhaclient_authenticate",
-      "community": 10,
+      "community": 12,
       "norm_label": ".authenticate()",
-      "community_name": "Upstox Broker Client Integration"
+      "community_name": "Zerodha Client, Order & Position Models"
     },
     {
       "label": ".place_order()",
@@ -2804,9 +2827,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L104",
       "id": "brokers_zerodha_zerodhaclient_get_holdings",
-      "community": 10,
+      "community": 12,
       "norm_label": ".get_holdings()",
-      "community_name": "Upstox Broker Client Integration"
+      "community_name": "Zerodha Client, Order & Position Models"
     },
     {
       "label": ".get_mf_holdings()",
@@ -2814,9 +2837,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L133",
       "id": "brokers_zerodha_zerodhaclient_get_mf_holdings",
-      "community": 10,
+      "community": 12,
       "norm_label": ".get_mf_holdings()",
-      "community_name": "Upstox Broker Client Integration"
+      "community_name": "Zerodha Client, Order & Position Models"
     },
     {
       "label": ".get_positions()",
@@ -2824,9 +2847,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L169",
       "id": "brokers_zerodha_zerodhaclient_get_positions",
-      "community": 10,
+      "community": 12,
       "norm_label": ".get_positions()",
-      "community_name": "Upstox Broker Client Integration"
+      "community_name": "Zerodha Client, Order & Position Models"
     },
     {
       "label": ".get_margins()",
@@ -2834,9 +2857,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L200",
       "id": "brokers_zerodha_zerodhaclient_get_margins",
-      "community": 10,
+      "community": 12,
       "norm_label": ".get_margins()",
-      "community_name": "Upstox Broker Client Integration"
+      "community_name": "Zerodha Client, Order & Position Models"
     },
     {
       "label": ".get_order_book()",
@@ -2844,9 +2867,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L224",
       "id": "brokers_zerodha_zerodhaclient_get_order_book",
-      "community": 10,
+      "community": 12,
       "norm_label": ".get_order_book()",
-      "community_name": "Upstox Broker Client Integration"
+      "community_name": "Zerodha Client, Order & Position Models"
     },
     {
       "label": ".get_quotes()",
@@ -2854,9 +2877,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L249",
       "id": "brokers_zerodha_zerodhaclient_get_quotes",
-      "community": 10,
+      "community": 12,
       "norm_label": ".get_quotes()",
-      "community_name": "Upstox Broker Client Integration"
+      "community_name": "Zerodha Client, Order & Position Models"
     },
     {
       "label": "Zerodha real broker integration using jugaad-trader and Zerodha Kite Web protoco",
@@ -2864,9 +2887,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L1",
       "id": "brokers_zerodha_rationale_1",
-      "community": 32,
+      "community": 30,
       "norm_label": "zerodha real broker integration using jugaad-trader and zerodha kite web protoco",
-      "community_name": "Terminal Ticker Tape Streamer"
+      "community_name": "Backend Build Automation Script"
     },
     {
       "label": "__init__.py",
@@ -2874,7 +2897,7 @@
       "source_file": "backend/brokers/__init__.py",
       "source_location": "L1",
       "id": "backend_brokers_init_py",
-      "community": 37,
+      "community": 34,
       "norm_label": "__init__.py"
     },
     {
@@ -2883,7 +2906,7 @@
       "source_file": "backend/brokers/__init__.py",
       "source_location": "L1",
       "id": "brokers_init_rationale_1",
-      "community": 37,
+      "community": 34,
       "norm_label": "broker integrations package."
     },
     {
@@ -2922,9 +2945,9 @@
       "source_file": "backend/brokers/base.py",
       "source_location": "L19",
       "id": "brokers_base_order",
-      "community": 10,
+      "community": 12,
       "norm_label": "order",
-      "community_name": "Upstox Broker Client Integration"
+      "community_name": "Zerodha Client, Order & Position Models"
     },
     {
       "label": "Holding",
@@ -2942,9 +2965,9 @@
       "source_file": "backend/brokers/base.py",
       "source_location": "L50",
       "id": "brokers_base_mfholding",
-      "community": 12,
+      "community": 11,
       "norm_label": "mfholding",
-      "community_name": "Zerodha Client, Order & Position Models"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": "Position",
@@ -2952,9 +2975,9 @@
       "source_file": "backend/brokers/base.py",
       "source_location": "L68",
       "id": "brokers_base_position",
-      "community": 20,
+      "community": 10,
       "norm_label": "position",
-      "community_name": "API Utility & Helper Functions"
+      "community_name": "Upstox Broker Client Integration"
     },
     {
       "label": "MarginInfo",
@@ -3282,7 +3305,7 @@
       "source_file": "backend/auth/__init__.py",
       "source_location": "L1",
       "id": "backend_auth_init_py",
-      "community": 38,
+      "community": 35,
       "norm_label": "__init__.py"
     },
     {
@@ -3291,7 +3314,7 @@
       "source_file": "backend/auth/__init__.py",
       "source_location": "L1",
       "id": "auth_init_rationale_1",
-      "community": 38,
+      "community": 35,
       "norm_label": "authentication and credentials package."
     },
     {
@@ -3300,7 +3323,7 @@
       "source_file": "backend/auth/totp_generator.py",
       "source_location": "L1",
       "id": "backend_auth_totp_generator_py",
-      "community": 36,
+      "community": 33,
       "norm_label": "totp_generator.py"
     },
     {
@@ -3309,7 +3332,7 @@
       "source_file": "backend/auth/totp_generator.py",
       "source_location": "L10",
       "id": "auth_totp_generator_generate_totp",
-      "community": 36,
+      "community": 33,
       "norm_label": "generate_totp()"
     },
     {
@@ -3318,7 +3341,7 @@
       "source_file": "backend/auth/totp_generator.py",
       "source_location": "L1",
       "id": "auth_totp_generator_rationale_1",
-      "community": 36,
+      "community": 33,
       "norm_label": "native rfc 6238 totp generator."
     },
     {
@@ -3327,9 +3350,9 @@
       "source_file": "backend/auth/credential_vault.py",
       "source_location": "L1",
       "id": "backend_auth_credential_vault_py",
-      "community": 25,
+      "community": 26,
       "norm_label": "credential_vault.py",
-      "community_name": "Account Margin & Collateral Calculators"
+      "community_name": "Risk Engine & Drawdown Circuit Breaker"
     },
     {
       "label": "CredentialVault",
@@ -3337,9 +3360,9 @@
       "source_file": "backend/auth/credential_vault.py",
       "source_location": "L6",
       "id": "auth_credential_vault_credentialvault",
-      "community": 25,
+      "community": 26,
       "norm_label": "credentialvault",
-      "community_name": "Account Margin & Collateral Calculators"
+      "community_name": "Risk Engine & Drawdown Circuit Breaker"
     },
     {
       "label": ".__init__()",
@@ -3347,9 +3370,9 @@
       "source_file": "backend/auth/credential_vault.py",
       "source_location": "L7",
       "id": "auth_credential_vault_credentialvault_init",
-      "community": 25,
+      "community": 26,
       "norm_label": ".__init__()",
-      "community_name": "Account Margin & Collateral Calculators"
+      "community_name": "Risk Engine & Drawdown Circuit Breaker"
     },
     {
       "label": ".encrypt()",
@@ -3357,9 +3380,9 @@
       "source_file": "backend/auth/credential_vault.py",
       "source_location": "L17",
       "id": "auth_credential_vault_credentialvault_encrypt",
-      "community": 25,
+      "community": 26,
       "norm_label": ".encrypt()",
-      "community_name": "Account Margin & Collateral Calculators"
+      "community_name": "Risk Engine & Drawdown Circuit Breaker"
     },
     {
       "label": ".decrypt()",
@@ -3367,9 +3390,9 @@
       "source_file": "backend/auth/credential_vault.py",
       "source_location": "L20",
       "id": "auth_credential_vault_credentialvault_decrypt",
-      "community": 25,
+      "community": 26,
       "norm_label": ".decrypt()",
-      "community_name": "Account Margin & Collateral Calculators"
+      "community_name": "Risk Engine & Drawdown Circuit Breaker"
     },
     {
       "label": "CredentialVault using cryptography.Fernet.",
@@ -3377,9 +3400,9 @@
       "source_file": "backend/auth/credential_vault.py",
       "source_location": "L1",
       "id": "auth_credential_vault_rationale_1",
-      "community": 25,
+      "community": 26,
       "norm_label": "credentialvault using cryptography.fernet.",
-      "community_name": "Account Margin & Collateral Calculators"
+      "community_name": "Risk Engine & Drawdown Circuit Breaker"
     },
     {
       "label": "feature_engine.py",
@@ -3387,9 +3410,9 @@
       "source_file": "backend/market_data/feature_engine.py",
       "source_location": "L1",
       "id": "backend_market_data_feature_engine_py",
-      "community": 31,
+      "community": 2,
       "norm_label": "feature_engine.py",
-      "community_name": "FastAPI Application Setup & Lifespan Hooks"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "FeatureEngine",
@@ -3397,9 +3420,9 @@
       "source_file": "backend/market_data/feature_engine.py",
       "source_location": "L15",
       "id": "market_data_feature_engine_featureengine",
-      "community": 31,
+      "community": 2,
       "norm_label": "featureengine",
-      "community_name": "FastAPI Application Setup & Lifespan Hooks"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": ".compute_indicators()",
@@ -3407,9 +3430,9 @@
       "source_file": "backend/market_data/feature_engine.py",
       "source_location": "L16",
       "id": "market_data_feature_engine_featureengine_compute_indicators",
-      "community": 31,
+      "community": 2,
       "norm_label": ".compute_indicators()",
-      "community_name": "FastAPI Application Setup & Lifespan Hooks"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": ".get_latest_signals()",
@@ -3417,9 +3440,9 @@
       "source_file": "backend/market_data/feature_engine.py",
       "source_location": "L31",
       "id": "market_data_feature_engine_featureengine_get_latest_signals",
-      "community": 31,
+      "community": 2,
       "norm_label": ".get_latest_signals()",
-      "community_name": "FastAPI Application Setup & Lifespan Hooks"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "FeatureEngine for Technical Analysis.",
@@ -3427,9 +3450,9 @@
       "source_file": "backend/market_data/feature_engine.py",
       "source_location": "L1",
       "id": "market_data_feature_engine_rationale_1",
-      "community": 31,
+      "community": 2,
       "norm_label": "featureengine for technical analysis.",
-      "community_name": "FastAPI Application Setup & Lifespan Hooks"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "__init__.py",
@@ -3437,7 +3460,7 @@
       "source_file": "backend/market_data/__init__.py",
       "source_location": "L1",
       "id": "backend_market_data_init_py",
-      "community": 42,
+      "community": 39,
       "norm_label": "__init__.py"
     },
     {
@@ -3446,9 +3469,9 @@
       "source_file": "backend/market_data/historical.py",
       "source_location": "L1",
       "id": "backend_market_data_historical_py",
-      "community": 26,
+      "community": 2,
       "norm_label": "historical.py",
-      "community_name": "Risk Engine & Drawdown Circuit Breaker"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "clean_symbol()",
@@ -3456,9 +3479,9 @@
       "source_file": "backend/market_data/historical.py",
       "source_location": "L16",
       "id": "market_data_historical_clean_symbol",
-      "community": 26,
+      "community": 2,
       "norm_label": "clean_symbol()",
-      "community_name": "Risk Engine & Drawdown Circuit Breaker"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "HistoricalDataService",
@@ -3466,9 +3489,9 @@
       "source_file": "backend/market_data/historical.py",
       "source_location": "L24",
       "id": "market_data_historical_historicaldataservice",
-      "community": 26,
+      "community": 2,
       "norm_label": "historicaldataservice",
-      "community_name": "Risk Engine & Drawdown Circuit Breaker"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": ".get_stock_history()",
@@ -3476,9 +3499,9 @@
       "source_file": "backend/market_data/historical.py",
       "source_location": "L25",
       "id": "market_data_historical_historicaldataservice_get_stock_history",
-      "community": 26,
+      "community": 2,
       "norm_label": ".get_stock_history()",
-      "community_name": "Risk Engine & Drawdown Circuit Breaker"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": ".get_index_history()",
@@ -3486,9 +3509,9 @@
       "source_file": "backend/market_data/historical.py",
       "source_location": "L48",
       "id": "market_data_historical_historicaldataservice_get_index_history",
-      "community": 26,
+      "community": 2,
       "norm_label": ".get_index_history()",
-      "community_name": "Risk Engine & Drawdown Circuit Breaker"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "HistoricalDataService fetching real NSE historical market data.",
@@ -3496,9 +3519,9 @@
       "source_file": "backend/market_data/historical.py",
       "source_location": "L1",
       "id": "market_data_historical_rationale_1",
-      "community": 26,
+      "community": 2,
       "norm_label": "historicaldataservice fetching real nse historical market data.",
-      "community_name": "Risk Engine & Drawdown Circuit Breaker"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "websocket_proxy.py",
@@ -3506,9 +3529,9 @@
       "source_file": "backend/market_data/websocket_proxy.py",
       "source_location": "L1",
       "id": "backend_market_data_websocket_proxy_py",
-      "community": 4,
+      "community": 2,
       "norm_label": "websocket_proxy.py",
-      "community_name": "Token Manager & Vault Credential Operations"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "MarketDataBroadcaster",
@@ -3516,9 +3539,9 @@
       "source_file": "backend/market_data/websocket_proxy.py",
       "source_location": "L21",
       "id": "market_data_websocket_proxy_marketdatabroadcaster",
-      "community": 4,
+      "community": 2,
       "norm_label": "marketdatabroadcaster",
-      "community_name": "Token Manager & Vault Credential Operations"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": ".__init__()",
@@ -3526,9 +3549,9 @@
       "source_file": "backend/market_data/websocket_proxy.py",
       "source_location": "L22",
       "id": "market_data_websocket_proxy_marketdatabroadcaster_init",
-      "community": 4,
+      "community": 2,
       "norm_label": ".__init__()",
-      "community_name": "Token Manager & Vault Credential Operations"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": ".connect()",
@@ -3536,9 +3559,9 @@
       "source_file": "backend/market_data/websocket_proxy.py",
       "source_location": "L27",
       "id": "market_data_websocket_proxy_marketdatabroadcaster_connect",
-      "community": 4,
+      "community": 2,
       "norm_label": ".connect()",
-      "community_name": "Token Manager & Vault Credential Operations"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": ".disconnect()",
@@ -3546,9 +3569,9 @@
       "source_file": "backend/market_data/websocket_proxy.py",
       "source_location": "L37",
       "id": "market_data_websocket_proxy_marketdatabroadcaster_disconnect",
-      "community": 4,
+      "community": 2,
       "norm_label": ".disconnect()",
-      "community_name": "Token Manager & Vault Credential Operations"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": ".broadcast()",
@@ -3556,9 +3579,9 @@
       "source_file": "backend/market_data/websocket_proxy.py",
       "source_location": "L40",
       "id": "market_data_websocket_proxy_marketdatabroadcaster_broadcast",
-      "community": 4,
+      "community": 2,
       "norm_label": ".broadcast()",
-      "community_name": "Token Manager & Vault Credential Operations"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": ".fetch_ticks()",
@@ -3566,9 +3589,9 @@
       "source_file": "backend/market_data/websocket_proxy.py",
       "source_location": "L50",
       "id": "market_data_websocket_proxy_marketdatabroadcaster_fetch_ticks",
-      "community": 4,
+      "community": 2,
       "norm_label": ".fetch_ticks()",
-      "community_name": "Token Manager & Vault Credential Operations"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": ".start_mock_stream()",
@@ -3576,9 +3599,9 @@
       "source_file": "backend/market_data/websocket_proxy.py",
       "source_location": "L78",
       "id": "market_data_websocket_proxy_marketdatabroadcaster_start_mock_stream",
-      "community": 4,
+      "community": 2,
       "norm_label": ".start_mock_stream()",
-      "community_name": "Token Manager & Vault Credential Operations"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "MarketDataBroadcaster for streaming live price ticks with zero off-market pollin",
@@ -3586,9 +3609,9 @@
       "source_file": "backend/market_data/websocket_proxy.py",
       "source_location": "L1",
       "id": "market_data_websocket_proxy_rationale_1",
-      "community": 4,
+      "community": 2,
       "norm_label": "marketdatabroadcaster for streaming live price ticks with zero off-market pollin",
-      "community_name": "Token Manager & Vault Credential Operations"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "market_hours.py",
@@ -3596,9 +3619,9 @@
       "source_file": "backend/market_data/market_hours.py",
       "source_location": "L1",
       "id": "backend_market_data_market_hours_py",
-      "community": 4,
+      "community": 2,
       "norm_label": "market_hours.py",
-      "community_name": "Token Manager & Vault Credential Operations"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "set_master_polling_mode()",
@@ -3606,9 +3629,9 @@
       "source_file": "backend/market_data/market_hours.py",
       "source_location": "L8",
       "id": "market_data_market_hours_set_master_polling_mode",
-      "community": 4,
+      "community": 2,
       "norm_label": "set_master_polling_mode()",
-      "community_name": "Token Manager & Vault Credential Operations"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "get_master_polling_mode()",
@@ -3616,9 +3639,9 @@
       "source_file": "backend/market_data/market_hours.py",
       "source_location": "L15",
       "id": "market_data_market_hours_get_master_polling_mode",
-      "community": 4,
+      "community": 2,
       "norm_label": "get_master_polling_mode()",
-      "community_name": "Token Manager & Vault Credential Operations"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "is_market_open()",
@@ -3626,9 +3649,9 @@
       "source_file": "backend/market_data/market_hours.py",
       "source_location": "L18",
       "id": "market_data_market_hours_is_market_open",
-      "community": 4,
+      "community": 2,
       "norm_label": "is_market_open()",
-      "community_name": "Token Manager & Vault Credential Operations"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "Market Hours Utility Engine with Master Manual Override Mode.",
@@ -3636,9 +3659,9 @@
       "source_file": "backend/market_data/market_hours.py",
       "source_location": "L1",
       "id": "market_data_market_hours_rationale_1",
-      "community": 4,
+      "community": 2,
       "norm_label": "market hours utility engine with master manual override mode.",
-      "community_name": "Token Manager & Vault Credential Operations"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "Returns True if Indian stock market (NSE/BSE) is currently open for live trading",
@@ -3646,9 +3669,9 @@
       "source_file": "backend/market_data/market_hours.py",
       "source_location": "L19",
       "id": "market_data_market_hours_rationale_19",
-      "community": 4,
+      "community": 2,
       "norm_label": "returns true if indian stock market (nse/bse) is currently open for live trading",
-      "community_name": "Token Manager & Vault Credential Operations"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "ai_signals.py",
@@ -3716,9 +3739,9 @@
       "source_file": "backend/api/smallcase.py",
       "source_location": "L1",
       "id": "backend_api_smallcase_py",
-      "community": 17,
+      "community": 18,
       "norm_label": "smallcase.py",
-      "community_name": "Workstation Main Controller & Order Execution Engine"
+      "community_name": "AI Analytical Pipeline & Signal Generation"
     },
     {
       "label": "SmallcaseExecuteRequest",
@@ -3726,9 +3749,9 @@
       "source_file": "backend/api/smallcase.py",
       "source_location": "L9",
       "id": "api_smallcase_smallcaseexecuterequest",
-      "community": 17,
+      "community": 18,
       "norm_label": "smallcaseexecuterequest",
-      "community_name": "Workstation Main Controller & Order Execution Engine"
+      "community_name": "AI Analytical Pipeline & Signal Generation"
     },
     {
       "label": "BaseModel",
@@ -3736,9 +3759,9 @@
       "source_file": "",
       "source_location": "",
       "id": "basemodel",
-      "community": 28,
+      "community": 16,
       "norm_label": "basemodel",
-      "community_name": "Mutual Funds Folio Analytics Engine"
+      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
     },
     {
       "label": "get_smallcase_baskets()",
@@ -3746,9 +3769,9 @@
       "source_file": "backend/api/smallcase.py",
       "source_location": "L15",
       "id": "api_smallcase_get_smallcase_baskets",
-      "community": 17,
+      "community": 18,
       "norm_label": "get_smallcase_baskets()",
-      "community_name": "Workstation Main Controller & Order Execution Engine"
+      "community_name": "AI Analytical Pipeline & Signal Generation"
     },
     {
       "label": "get_smallcase_investments()",
@@ -3756,9 +3779,9 @@
       "source_file": "backend/api/smallcase.py",
       "source_location": "L21",
       "id": "api_smallcase_get_smallcase_investments",
-      "community": 17,
+      "community": 18,
       "norm_label": "get_smallcase_investments()",
-      "community_name": "Workstation Main Controller & Order Execution Engine"
+      "community_name": "AI Analytical Pipeline & Signal Generation"
     },
     {
       "label": "execute_smallcase_basket()",
@@ -3766,9 +3789,9 @@
       "source_file": "backend/api/smallcase.py",
       "source_location": "L30",
       "id": "api_smallcase_execute_smallcase_basket",
-      "community": 17,
+      "community": 18,
       "norm_label": "execute_smallcase_basket()",
-      "community_name": "Workstation Main Controller & Order Execution Engine"
+      "community_name": "AI Analytical Pipeline & Signal Generation"
     },
     {
       "label": "Smallcase REST API Endpoints.",
@@ -3776,9 +3799,9 @@
       "source_file": "backend/api/smallcase.py",
       "source_location": "L1",
       "id": "api_smallcase_rationale_1",
-      "community": 17,
+      "community": 18,
       "norm_label": "smallcase rest api endpoints.",
-      "community_name": "Workstation Main Controller & Order Execution Engine"
+      "community_name": "AI Analytical Pipeline & Signal Generation"
     },
     {
       "label": "Returns Smallcase thematic basket catalog.",
@@ -3786,9 +3809,9 @@
       "source_file": "backend/api/smallcase.py",
       "source_location": "L16",
       "id": "api_smallcase_rationale_16",
-      "community": 17,
+      "community": 18,
       "norm_label": "returns smallcase thematic basket catalog.",
-      "community_name": "Workstation Main Controller & Order Execution Engine"
+      "community_name": "AI Analytical Pipeline & Signal Generation"
     },
     {
       "label": "Returns active Smallcase holdings & investments across accounts.",
@@ -3796,9 +3819,9 @@
       "source_file": "backend/api/smallcase.py",
       "source_location": "L25",
       "id": "api_smallcase_rationale_25",
-      "community": 17,
+      "community": 18,
       "norm_label": "returns active smallcase holdings & investments across accounts.",
-      "community_name": "Workstation Main Controller & Order Execution Engine"
+      "community_name": "AI Analytical Pipeline & Signal Generation"
     },
     {
       "label": "Executes a Smallcase thematic basket across specified family accounts.",
@@ -3806,9 +3829,9 @@
       "source_file": "backend/api/smallcase.py",
       "source_location": "L31",
       "id": "api_smallcase_rationale_31",
-      "community": 17,
+      "community": 18,
       "norm_label": "executes a smallcase thematic basket across specified family accounts.",
-      "community_name": "Workstation Main Controller & Order Execution Engine"
+      "community_name": "AI Analytical Pipeline & Signal Generation"
     },
     {
       "label": "watchlists.py",
@@ -3816,9 +3839,9 @@
       "source_file": "backend/api/watchlists.py",
       "source_location": "L1",
       "id": "backend_api_watchlists_py",
-      "community": 18,
+      "community": 19,
       "norm_label": "watchlists.py",
-      "community_name": "AI Analytical Pipeline & Signal Generation"
+      "community_name": "UI Layout & Styling Tokens"
     },
     {
       "label": "WatchlistCreateRequest",
@@ -3826,9 +3849,9 @@
       "source_file": "backend/api/watchlists.py",
       "source_location": "L16",
       "id": "api_watchlists_watchlistcreaterequest",
-      "community": 28,
+      "community": 16,
       "norm_label": "watchlistcreaterequest",
-      "community_name": "Mutual Funds Folio Analytics Engine"
+      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
     },
     {
       "label": "SymbolAddRequest",
@@ -3836,9 +3859,9 @@
       "source_file": "backend/api/watchlists.py",
       "source_location": "L20",
       "id": "api_watchlists_symboladdrequest",
-      "community": 28,
+      "community": 16,
       "norm_label": "symboladdrequest",
-      "community_name": "Mutual Funds Folio Analytics Engine"
+      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
     },
     {
       "label": "load_custom_watchlists()",
@@ -3846,9 +3869,9 @@
       "source_file": "backend/api/watchlists.py",
       "source_location": "L23",
       "id": "api_watchlists_load_custom_watchlists",
-      "community": 18,
+      "community": 19,
       "norm_label": "load_custom_watchlists()",
-      "community_name": "AI Analytical Pipeline & Signal Generation"
+      "community_name": "UI Layout & Styling Tokens"
     },
     {
       "label": "save_custom_watchlists()",
@@ -3856,9 +3879,9 @@
       "source_file": "backend/api/watchlists.py",
       "source_location": "L47",
       "id": "api_watchlists_save_custom_watchlists",
-      "community": 18,
+      "community": 19,
       "norm_label": "save_custom_watchlists()",
-      "community_name": "AI Analytical Pipeline & Signal Generation"
+      "community_name": "UI Layout & Styling Tokens"
     },
     {
       "label": "get_all_watchlists()",
@@ -3866,9 +3889,9 @@
       "source_file": "backend/api/watchlists.py",
       "source_location": "L52",
       "id": "api_watchlists_get_all_watchlists",
-      "community": 18,
+      "community": 19,
       "norm_label": "get_all_watchlists()",
-      "community_name": "AI Analytical Pipeline & Signal Generation"
+      "community_name": "UI Layout & Styling Tokens"
     },
     {
       "label": "create_watchlist()",
@@ -3876,9 +3899,9 @@
       "source_file": "backend/api/watchlists.py",
       "source_location": "L83",
       "id": "api_watchlists_create_watchlist",
-      "community": 18,
+      "community": 19,
       "norm_label": "create_watchlist()",
-      "community_name": "AI Analytical Pipeline & Signal Generation"
+      "community_name": "UI Layout & Styling Tokens"
     },
     {
       "label": "add_symbol()",
@@ -3886,9 +3909,9 @@
       "source_file": "backend/api/watchlists.py",
       "source_location": "L97",
       "id": "api_watchlists_add_symbol",
-      "community": 18,
+      "community": 19,
       "norm_label": "add_symbol()",
-      "community_name": "AI Analytical Pipeline & Signal Generation"
+      "community_name": "UI Layout & Styling Tokens"
     },
     {
       "label": "remove_symbol()",
@@ -3896,9 +3919,9 @@
       "source_file": "backend/api/watchlists.py",
       "source_location": "L111",
       "id": "api_watchlists_remove_symbol",
-      "community": 18,
+      "community": 19,
       "norm_label": "remove_symbol()",
-      "community_name": "AI Analytical Pipeline & Signal Generation"
+      "community_name": "UI Layout & Styling Tokens"
     },
     {
       "label": "delete_watchlist()",
@@ -3906,9 +3929,9 @@
       "source_file": "backend/api/watchlists.py",
       "source_location": "L125",
       "id": "api_watchlists_delete_watchlist",
-      "community": 18,
+      "community": 19,
       "norm_label": "delete_watchlist()",
-      "community_name": "AI Analytical Pipeline & Signal Generation"
+      "community_name": "UI Layout & Styling Tokens"
     },
     {
       "label": "Watchlist API for managing multiple custom watchlists and automatic smart watchl",
@@ -3916,9 +3939,9 @@
       "source_file": "backend/api/watchlists.py",
       "source_location": "L1",
       "id": "api_watchlists_rationale_1",
-      "community": 18,
+      "community": 19,
       "norm_label": "watchlist api for managing multiple custom watchlists and automatic smart watchl",
-      "community_name": "AI Analytical Pipeline & Signal Generation"
+      "community_name": "UI Layout & Styling Tokens"
     },
     {
       "label": "accounts.py",
@@ -3926,9 +3949,9 @@
       "source_file": "backend/api/accounts.py",
       "source_location": "L1",
       "id": "backend_api_accounts_py",
-      "community": 19,
+      "community": 21,
       "norm_label": "accounts.py",
-      "community_name": "UI Layout & Styling Tokens"
+      "community_name": "Historical Data Service & NSE Symbol Cleaner"
     },
     {
       "label": "AccountCreateUpdateRequest",
@@ -3936,9 +3959,9 @@
       "source_file": "backend/api/accounts.py",
       "source_location": "L10",
       "id": "api_accounts_accountcreateupdaterequest",
-      "community": 19,
+      "community": 16,
       "norm_label": "accountcreateupdaterequest",
-      "community_name": "UI Layout & Styling Tokens"
+      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
     },
     {
       "label": "WeightsUpdateRequest",
@@ -3946,9 +3969,9 @@
       "source_file": "backend/api/accounts.py",
       "source_location": "L19",
       "id": "api_accounts_weightsupdaterequest",
-      "community": 28,
+      "community": 16,
       "norm_label": "weightsupdaterequest",
-      "community_name": "Mutual Funds Folio Analytics Engine"
+      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
     },
     {
       "label": "list_accounts()",
@@ -3956,9 +3979,9 @@
       "source_file": "backend/api/accounts.py",
       "source_location": "L23",
       "id": "api_accounts_list_accounts",
-      "community": 19,
+      "community": 21,
       "norm_label": "list_accounts()",
-      "community_name": "UI Layout & Styling Tokens"
+      "community_name": "Historical Data Service & NSE Symbol Cleaner"
     },
     {
       "label": "save_account()",
@@ -3966,9 +3989,9 @@
       "source_file": "backend/api/accounts.py",
       "source_location": "L28",
       "id": "api_accounts_save_account",
-      "community": 19,
+      "community": 21,
       "norm_label": "save_account()",
-      "community_name": "UI Layout & Styling Tokens"
+      "community_name": "Historical Data Service & NSE Symbol Cleaner"
     },
     {
       "label": "delete_account()",
@@ -3976,9 +3999,9 @@
       "source_file": "backend/api/accounts.py",
       "source_location": "L58",
       "id": "api_accounts_delete_account",
-      "community": 19,
+      "community": 21,
       "norm_label": "delete_account()",
-      "community_name": "UI Layout & Styling Tokens"
+      "community_name": "Historical Data Service & NSE Symbol Cleaner"
     },
     {
       "label": "reconnect_account()",
@@ -3986,9 +4009,9 @@
       "source_file": "backend/api/accounts.py",
       "source_location": "L66",
       "id": "api_accounts_reconnect_account",
-      "community": 19,
+      "community": 21,
       "norm_label": "reconnect_account()",
-      "community_name": "UI Layout & Styling Tokens"
+      "community_name": "Historical Data Service & NSE Symbol Cleaner"
     },
     {
       "label": "reconnect_all_accounts()",
@@ -3996,9 +4019,9 @@
       "source_file": "backend/api/accounts.py",
       "source_location": "L75",
       "id": "api_accounts_reconnect_all_accounts",
-      "community": 19,
+      "community": 21,
       "norm_label": "reconnect_all_accounts()",
-      "community_name": "UI Layout & Styling Tokens"
+      "community_name": "Historical Data Service & NSE Symbol Cleaner"
     },
     {
       "label": "update_weights()",
@@ -4006,9 +4029,9 @@
       "source_file": "backend/api/accounts.py",
       "source_location": "L81",
       "id": "api_accounts_update_weights",
-      "community": 19,
+      "community": 21,
       "norm_label": "update_weights()",
-      "community_name": "UI Layout & Styling Tokens"
+      "community_name": "Historical Data Service & NSE Symbol Cleaner"
     },
     {
       "label": "Accounts API supporting full frontend CRUD and credential management.",
@@ -4016,9 +4039,9 @@
       "source_file": "backend/api/accounts.py",
       "source_location": "L1",
       "id": "api_accounts_rationale_1",
-      "community": 19,
+      "community": 21,
       "norm_label": "accounts api supporting full frontend crud and credential management.",
-      "community_name": "UI Layout & Styling Tokens"
+      "community_name": "Historical Data Service & NSE Symbol Cleaner"
     },
     {
       "label": "market.py",
@@ -4026,9 +4049,9 @@
       "source_file": "backend/api/market.py",
       "source_location": "L1",
       "id": "backend_api_market_py",
-      "community": 4,
+      "community": 2,
       "norm_label": "market.py",
-      "community_name": "Token Manager & Vault Credential Operations"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "PollingToggleRequest",
@@ -4036,9 +4059,9 @@
       "source_file": "backend/api/market.py",
       "source_location": "L27",
       "id": "api_market_pollingtogglerequest",
-      "community": 28,
+      "community": 2,
       "norm_label": "pollingtogglerequest",
-      "community_name": "Mutual Funds Folio Analytics Engine"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "clean_symbol()",
@@ -4046,9 +4069,9 @@
       "source_file": "backend/api/market.py",
       "source_location": "L36",
       "id": "api_market_clean_symbol",
-      "community": 4,
+      "community": 2,
       "norm_label": "clean_symbol()",
-      "community_name": "Token Manager & Vault Credential Operations"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "get_polling_status()",
@@ -4056,9 +4079,9 @@
       "source_file": "backend/api/market.py",
       "source_location": "L45",
       "id": "api_market_get_polling_status",
-      "community": 4,
+      "community": 2,
       "norm_label": "get_polling_status()",
-      "community_name": "Token Manager & Vault Credential Operations"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "toggle_polling()",
@@ -4066,9 +4089,9 @@
       "source_file": "backend/api/market.py",
       "source_location": "L52",
       "id": "api_market_toggle_polling",
-      "community": 4,
+      "community": 2,
       "norm_label": "toggle_polling()",
-      "community_name": "Token Manager & Vault Credential Operations"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "get_quotes()",
@@ -4076,9 +4099,9 @@
       "source_file": "backend/api/market.py",
       "source_location": "L61",
       "id": "api_market_get_quotes",
-      "community": 4,
+      "community": 2,
       "norm_label": "get_quotes()",
-      "community_name": "Token Manager & Vault Credential Operations"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "get_instrument_analytics()",
@@ -4086,9 +4109,9 @@
       "source_file": "backend/api/market.py",
       "source_location": "L132",
       "id": "api_market_get_instrument_analytics",
-      "community": 4,
+      "community": 2,
       "norm_label": "get_instrument_analytics()",
-      "community_name": "Token Manager & Vault Credential Operations"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "get_history()",
@@ -4096,9 +4119,9 @@
       "source_file": "backend/api/market.py",
       "source_location": "L274",
       "id": "api_market_get_history",
-      "community": 4,
+      "community": 2,
       "norm_label": "get_history()",
-      "community_name": "Token Manager & Vault Credential Operations"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "get_indicators()",
@@ -4106,9 +4129,9 @@
       "source_file": "backend/api/market.py",
       "source_location": "L281",
       "id": "api_market_get_indicators",
-      "community": 4,
+      "community": 2,
       "norm_label": "get_indicators()",
-      "community_name": "Token Manager & Vault Credential Operations"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "Market Data API providing live quotes, historical data, fundamental & technical",
@@ -4116,9 +4139,9 @@
       "source_file": "backend/api/market.py",
       "source_location": "L1",
       "id": "api_market_rationale_1",
-      "community": 4,
+      "community": 2,
       "norm_label": "market data api providing live quotes, historical data, fundamental & technical",
-      "community_name": "Token Manager & Vault Credential Operations"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "__init__.py",
@@ -4126,9 +4149,9 @@
       "source_file": "backend/api/__init__.py",
       "source_location": "L1",
       "id": "backend_api_init_py",
-      "community": 21,
+      "community": 22,
       "norm_label": "__init__.py",
-      "community_name": "Historical Data Service & NSE Symbol Cleaner"
+      "community_name": "System Diagnostics & Error Handling"
     },
     {
       "label": "orders.py",
@@ -4136,9 +4159,9 @@
       "source_file": "backend/api/orders.py",
       "source_location": "L1",
       "id": "backend_api_orders_py",
-      "community": 21,
+      "community": 22,
       "norm_label": "orders.py",
-      "community_name": "Historical Data Service & NSE Symbol Cleaner"
+      "community_name": "System Diagnostics & Error Handling"
     },
     {
       "label": "OrderRequest",
@@ -4146,9 +4169,9 @@
       "source_file": "backend/api/orders.py",
       "source_location": "L9",
       "id": "api_orders_orderrequest",
-      "community": 21,
+      "community": 22,
       "norm_label": "orderrequest",
-      "community_name": "Historical Data Service & NSE Symbol Cleaner"
+      "community_name": "System Diagnostics & Error Handling"
     },
     {
       "label": "place_order()",
@@ -4156,9 +4179,9 @@
       "source_file": "backend/api/orders.py",
       "source_location": "L18",
       "id": "api_orders_place_order",
-      "community": 21,
+      "community": 22,
       "norm_label": "place_order()",
-      "community_name": "Historical Data Service & NSE Symbol Cleaner"
+      "community_name": "System Diagnostics & Error Handling"
     },
     {
       "label": "get_orders()",
@@ -4166,9 +4189,9 @@
       "source_file": "backend/api/orders.py",
       "source_location": "L30",
       "id": "api_orders_get_orders",
-      "community": 21,
+      "community": 22,
       "norm_label": "get_orders()",
-      "community_name": "Historical Data Service & NSE Symbol Cleaner"
+      "community_name": "System Diagnostics & Error Handling"
     },
     {
       "label": "cancel_order()",
@@ -4176,9 +4199,9 @@
       "source_file": "backend/api/orders.py",
       "source_location": "L36",
       "id": "api_orders_cancel_order",
-      "community": 21,
+      "community": 22,
       "norm_label": "cancel_order()",
-      "community_name": "Historical Data Service & NSE Symbol Cleaner"
+      "community_name": "System Diagnostics & Error Handling"
     },
     {
       "label": "portfolio.py",
@@ -4186,9 +4209,9 @@
       "source_file": "backend/api/portfolio.py",
       "source_location": "L1",
       "id": "backend_api_portfolio_py",
-      "community": 15,
+      "community": 13,
       "norm_label": "portfolio.py",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
     },
     {
       "label": "OrderVerifyRequest",
@@ -4196,9 +4219,9 @@
       "source_file": "backend/api/portfolio.py",
       "source_location": "L9",
       "id": "api_portfolio_orderverifyrequest",
-      "community": 28,
+      "community": 16,
       "norm_label": "orderverifyrequest",
-      "community_name": "Mutual Funds Folio Analytics Engine"
+      "community_name": "Upstox Headless OAuth 2.0 Auth Manager"
     },
     {
       "label": "get_holdings()",
@@ -4206,9 +4229,9 @@
       "source_file": "backend/api/portfolio.py",
       "source_location": "L15",
       "id": "api_portfolio_get_holdings",
-      "community": 15,
+      "community": 13,
       "norm_label": "get_holdings()",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
     },
     {
       "label": "get_mf_holdings()",
@@ -4216,9 +4239,9 @@
       "source_file": "backend/api/portfolio.py",
       "source_location": "L20",
       "id": "api_portfolio_get_mf_holdings",
-      "community": 15,
+      "community": 13,
       "norm_label": "get_mf_holdings()",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
     },
     {
       "label": "get_positions()",
@@ -4226,9 +4249,9 @@
       "source_file": "backend/api/portfolio.py",
       "source_location": "L25",
       "id": "api_portfolio_get_positions",
-      "community": 15,
+      "community": 13,
       "norm_label": "get_positions()",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
     },
     {
       "label": "get_summary()",
@@ -4236,49 +4259,59 @@
       "source_file": "backend/api/portfolio.py",
       "source_location": "L30",
       "id": "api_portfolio_get_summary",
-      "community": 15,
+      "community": 13,
       "norm_label": "get_summary()",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
+    },
+    {
+      "label": "get_risk_score()",
+      "file_type": "code",
+      "source_file": "backend/api/portfolio.py",
+      "source_location": "L35",
+      "id": "api_portfolio_get_risk_score",
+      "community": 13,
+      "norm_label": "get_risk_score()",
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
     },
     {
       "label": "get_analyzer()",
       "file_type": "code",
       "source_file": "backend/api/portfolio.py",
-      "source_location": "L35",
+      "source_location": "L47",
       "id": "api_portfolio_get_analyzer",
-      "community": 15,
+      "community": 13,
       "norm_label": "get_analyzer()",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
     },
     {
       "label": "get_margins()",
       "file_type": "code",
       "source_file": "backend/api/portfolio.py",
-      "source_location": "L40",
+      "source_location": "L52",
       "id": "api_portfolio_get_margins",
-      "community": 15,
+      "community": 13,
       "norm_label": "get_margins()",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
     },
     {
       "label": "get_risk_status()",
       "file_type": "code",
       "source_file": "backend/api/portfolio.py",
-      "source_location": "L50",
+      "source_location": "L62",
       "id": "api_portfolio_get_risk_status",
-      "community": 15,
+      "community": 13,
       "norm_label": "get_risk_status()",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
     },
     {
       "label": "verify_risk()",
       "file_type": "code",
       "source_file": "backend/api/portfolio.py",
-      "source_location": "L59",
+      "source_location": "L71",
       "id": "api_portfolio_verify_risk",
-      "community": 15,
+      "community": 13,
       "norm_label": "verify_risk()",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
     },
     {
       "label": "Portfolio & Risk API supporting consolidated, individual, and family portfolio a",
@@ -4286,9 +4319,9 @@
       "source_file": "backend/api/portfolio.py",
       "source_location": "L1",
       "id": "api_portfolio_rationale_1",
-      "community": 15,
+      "community": 13,
       "norm_label": "portfolio & risk api supporting consolidated, individual, and family portfolio a",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
     },
     {
       "label": "websocket.py",
@@ -4296,9 +4329,9 @@
       "source_file": "backend/api/websocket.py",
       "source_location": "L1",
       "id": "backend_api_websocket_py",
-      "community": 21,
+      "community": 22,
       "norm_label": "websocket.py",
-      "community_name": "Historical Data Service & NSE Symbol Cleaner"
+      "community_name": "System Diagnostics & Error Handling"
     },
     {
       "label": "websocket_endpoint()",
@@ -4306,9 +4339,9 @@
       "source_file": "backend/api/websocket.py",
       "source_location": "L8",
       "id": "api_websocket_websocket_endpoint",
-      "community": 21,
+      "community": 22,
       "norm_label": "websocket_endpoint()",
-      "community_name": "Historical Data Service & NSE Symbol Cleaner"
+      "community_name": "System Diagnostics & Error Handling"
     },
     {
       "label": "multi_broker.py",
@@ -4316,9 +4349,9 @@
       "source_file": "backend/orchestrator/multi_broker.py",
       "source_location": "L1",
       "id": "backend_orchestrator_multi_broker_py",
-      "community": 12,
+      "community": 11,
       "norm_label": "multi_broker.py",
-      "community_name": "Zerodha Client, Order & Position Models"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": "MultiBrokerOrchestrator",
@@ -4326,9 +4359,9 @@
       "source_file": "backend/orchestrator/multi_broker.py",
       "source_location": "L8",
       "id": "orchestrator_multi_broker_multibrokerorchestrator",
-      "community": 12,
+      "community": 11,
       "norm_label": "multibrokerorchestrator",
-      "community_name": "Zerodha Client, Order & Position Models"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": ".__init__()",
@@ -4336,9 +4369,9 @@
       "source_file": "backend/orchestrator/multi_broker.py",
       "source_location": "L9",
       "id": "orchestrator_multi_broker_multibrokerorchestrator_init",
-      "community": 12,
+      "community": 11,
       "norm_label": ".__init__()",
-      "community_name": "Zerodha Client, Order & Position Models"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": "clients()",
@@ -4346,9 +4379,9 @@
       "source_file": "backend/orchestrator/multi_broker.py",
       "source_location": "L14",
       "id": "orchestrator_multi_broker_clients",
-      "community": 12,
+      "community": 11,
       "norm_label": "clients()",
-      "community_name": "Zerodha Client, Order & Position Models"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": ".execute_order_basket()",
@@ -4356,9 +4389,9 @@
       "source_file": "backend/orchestrator/multi_broker.py",
       "source_location": "L17",
       "id": "orchestrator_multi_broker_multibrokerorchestrator_execute_order_basket",
-      "community": 12,
+      "community": 11,
       "norm_label": ".execute_order_basket()",
-      "community_name": "Zerodha Client, Order & Position Models"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": ".get_consolidated_order_book()",
@@ -4366,9 +4399,9 @@
       "source_file": "backend/orchestrator/multi_broker.py",
       "source_location": "L31",
       "id": "orchestrator_multi_broker_multibrokerorchestrator_get_consolidated_order_book",
-      "community": 12,
+      "community": 11,
       "norm_label": ".get_consolidated_order_book()",
-      "community_name": "Zerodha Client, Order & Position Models"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": ".get_consolidated_mf_holdings()",
@@ -4376,9 +4409,9 @@
       "source_file": "backend/orchestrator/multi_broker.py",
       "source_location": "L39",
       "id": "orchestrator_multi_broker_multibrokerorchestrator_get_consolidated_mf_holdings",
-      "community": 12,
+      "community": 11,
       "norm_label": ".get_consolidated_mf_holdings()",
-      "community_name": "Zerodha Client, Order & Position Models"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": "MultiBrokerOrchestrator class.",
@@ -4386,9 +4419,9 @@
       "source_file": "backend/orchestrator/multi_broker.py",
       "source_location": "L1",
       "id": "orchestrator_multi_broker_rationale_1",
-      "community": 12,
+      "community": 11,
       "norm_label": "multibrokerorchestrator class.",
-      "community_name": "Zerodha Client, Order & Position Models"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": "__init__.py",
@@ -4396,7 +4429,7 @@
       "source_file": "backend/orchestrator/__init__.py",
       "source_location": "L1",
       "id": "backend_orchestrator_init_py",
-      "community": 39,
+      "community": 36,
       "norm_label": "__init__.py"
     },
     {
@@ -4405,7 +4438,7 @@
       "source_file": "backend/orchestrator/__init__.py",
       "source_location": "L1",
       "id": "orchestrator_init_rationale_1",
-      "community": 39,
+      "community": 36,
       "norm_label": "orchestrator package."
     },
     {
@@ -4414,9 +4447,9 @@
       "source_file": "backend/orchestrator/portfolio_manager.py",
       "source_location": "L1",
       "id": "backend_orchestrator_portfolio_manager_py",
-      "community": 12,
+      "community": 11,
       "norm_label": "portfolio_manager.py",
-      "community_name": "Zerodha Client, Order & Position Models"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": "PortfolioManager",
@@ -4494,9 +4527,9 @@
       "source_file": "backend/orchestrator/portfolio_manager.py",
       "source_location": "L1",
       "id": "orchestrator_portfolio_manager_rationale_1",
-      "community": 12,
+      "community": 11,
       "norm_label": "portfoliomanager class with individual and family portfolio analyzer.",
-      "community_name": "Zerodha Client, Order & Position Models"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": "smallcase_manager.py",
@@ -4504,9 +4537,9 @@
       "source_file": "backend/orchestrator/smallcase_manager.py",
       "source_location": "L1",
       "id": "backend_orchestrator_smallcase_manager_py",
-      "community": 22,
+      "community": 23,
       "norm_label": "smallcase_manager.py",
-      "community_name": "System Diagnostics & Error Handling"
+      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
     },
     {
       "label": "SmallcaseManager",
@@ -4514,9 +4547,9 @@
       "source_file": "backend/orchestrator/smallcase_manager.py",
       "source_location": "L93",
       "id": "orchestrator_smallcase_manager_smallcasemanager",
-      "community": 22,
+      "community": 23,
       "norm_label": "smallcasemanager",
-      "community_name": "System Diagnostics & Error Handling"
+      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
     },
     {
       "label": ".__init__()",
@@ -4524,9 +4557,9 @@
       "source_file": "backend/orchestrator/smallcase_manager.py",
       "source_location": "L96",
       "id": "orchestrator_smallcase_manager_smallcasemanager_init",
-      "community": 22,
+      "community": 23,
       "norm_label": ".__init__()",
-      "community_name": "System Diagnostics & Error Handling"
+      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
     },
     {
       "label": ".get_baskets()",
@@ -4534,9 +4567,9 @@
       "source_file": "backend/orchestrator/smallcase_manager.py",
       "source_location": "L125",
       "id": "orchestrator_smallcase_manager_smallcasemanager_get_baskets",
-      "community": 22,
+      "community": 23,
       "norm_label": ".get_baskets()",
-      "community_name": "System Diagnostics & Error Handling"
+      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
     },
     {
       "label": ".get_investments()",
@@ -4544,9 +4577,9 @@
       "source_file": "backend/orchestrator/smallcase_manager.py",
       "source_location": "L128",
       "id": "orchestrator_smallcase_manager_smallcasemanager_get_investments",
-      "community": 22,
+      "community": 23,
       "norm_label": ".get_investments()",
-      "community_name": "System Diagnostics & Error Handling"
+      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
     },
     {
       "label": ".execute_smallcase()",
@@ -4554,9 +4587,9 @@
       "source_file": "backend/orchestrator/smallcase_manager.py",
       "source_location": "L133",
       "id": "orchestrator_smallcase_manager_smallcasemanager_execute_smallcase",
-      "community": 22,
+      "community": 23,
       "norm_label": ".execute_smallcase()",
-      "community_name": "System Diagnostics & Error Handling"
+      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
     },
     {
       "label": "Smallcase Gateway & Thematic Basket Execution Manager for Vaultra.",
@@ -4564,9 +4597,9 @@
       "source_file": "backend/orchestrator/smallcase_manager.py",
       "source_location": "L1",
       "id": "orchestrator_smallcase_manager_rationale_1",
-      "community": 22,
+      "community": 23,
       "norm_label": "smallcase gateway & thematic basket execution manager for vaultra.",
-      "community_name": "System Diagnostics & Error Handling"
+      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
     },
     {
       "label": "Manages Smallcase Gateway basket queries, portfolio tracking, and multi-account",
@@ -4574,9 +4607,9 @@
       "source_file": "backend/orchestrator/smallcase_manager.py",
       "source_location": "L94",
       "id": "orchestrator_smallcase_manager_rationale_94",
-      "community": 22,
+      "community": 23,
       "norm_label": "manages smallcase gateway basket queries, portfolio tracking, and multi-account",
-      "community_name": "System Diagnostics & Error Handling"
+      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
     },
     {
       "label": "risk_manager.py",
@@ -4619,23 +4652,43 @@
       "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
-      "label": ".verify_order()",
+      "label": ".calculate_portfolio_risk_metrics()",
       "file_type": "code",
       "source_file": "backend/orchestrator/risk_manager.py",
       "source_location": "L34",
+      "id": "orchestrator_risk_manager_riskmanager_calculate_portfolio_risk_metrics",
+      "community": 3,
+      "norm_label": ".calculate_portfolio_risk_metrics()",
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
+    },
+    {
+      "label": ".verify_order()",
+      "file_type": "code",
+      "source_file": "backend/orchestrator/risk_manager.py",
+      "source_location": "L118",
       "id": "orchestrator_risk_manager_riskmanager_verify_order",
       "community": 3,
       "norm_label": ".verify_order()",
       "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
-      "label": "RiskManager class providing institutional risk guards, max drawdown circuit brea",
+      "label": "RiskManager class providing dynamic portfolio risk calculation, drawdown circuit",
       "file_type": "rationale",
       "source_file": "backend/orchestrator/risk_manager.py",
       "source_location": "L1",
       "id": "orchestrator_risk_manager_rationale_1",
       "community": 3,
-      "norm_label": "riskmanager class providing institutional risk guards, max drawdown circuit brea",
+      "norm_label": "riskmanager class providing dynamic portfolio risk calculation, drawdown circuit",
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
+    },
+    {
+      "label": "Calculates dynamic institutional portfolio risk score (0-100) and risk factors.",
+      "file_type": "rationale",
+      "source_file": "backend/orchestrator/risk_manager.py",
+      "source_location": "L41",
+      "id": "orchestrator_risk_manager_rationale_41",
+      "community": 3,
+      "norm_label": "calculates dynamic institutional portfolio risk score (0-100) and risk factors.",
       "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
@@ -6414,9 +6467,9 @@
       "source_file": "frontend/src/components/ReturnBreakdownModal.tsx",
       "source_location": "L2",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "frontend_src_components_returnbreakdownmodal_tsx",
-      "target": "frontend_src_types_index_ts",
-      "confidence_score": 1.0
+      "target": "frontend_src_types_index_ts"
     },
     {
       "relation": "imports_from",
@@ -6843,9 +6896,9 @@
       "source_file": "frontend/src/components/ReturnBreakdownModal.tsx",
       "source_location": "L2",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "frontend_src_components_returnbreakdownmodal_tsx",
-      "target": "types_index_portfoliosummary",
-      "confidence_score": 1.0
+      "target": "types_index_portfoliosummary"
     },
     {
       "relation": "imports",
@@ -7261,6 +7314,16 @@
       "source_file": "frontend/src/utils/api.ts",
       "source_location": "L107",
       "weight": 1.0,
+      "source": "frontend_src_utils_api_ts",
+      "target": "utils_api_fetchportfolioriskscore",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/utils/api.ts",
+      "source_location": "L107",
+      "weight": 1.0,
       "confidence_score": 1.0,
       "source": "frontend_src_utils_api_ts",
       "target": "utils_api_fetchsmallcasebaskets"
@@ -7523,6 +7586,17 @@
       "relation": "imports_from",
       "context": "import",
       "confidence": "EXTRACTED",
+      "source_file": "frontend/src/components/RiskGauge.tsx",
+      "source_location": "L2",
+      "weight": 1.0,
+      "source": "frontend_src_components_riskgauge_tsx",
+      "target": "frontend_src_utils_api_ts",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
       "source_file": "frontend/src/components/QuickTradeDrawer.tsx",
       "source_location": "L4",
       "weight": 1.0,
@@ -7650,6 +7724,17 @@
       "confidence_score": 1.0,
       "source": "utils_api_fetchportfolioanalyzer",
       "target": "utils_api_apifetch"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/utils/api.ts",
+      "source_location": "L109",
+      "weight": 1.0,
+      "source": "utils_api_fetchportfolioriskscore",
+      "target": "utils_api_apifetch",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -7988,9 +8073,9 @@
       "source_file": "frontend/src/pages/Dashboard.tsx",
       "source_location": "L10",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "frontend_src_pages_dashboard_tsx",
-      "target": "utils_api_fetchportfolioanalyzer",
-      "confidence_score": 1.0
+      "target": "utils_api_fetchportfolioanalyzer"
     },
     {
       "relation": "imports",
@@ -8002,6 +8087,17 @@
       "confidence_score": 1.0,
       "source": "frontend_src_pages_portfolio_tsx",
       "target": "utils_api_fetchportfolioanalyzer"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/components/RiskGauge.tsx",
+      "source_location": "L2",
+      "weight": 1.0,
+      "source": "frontend_src_components_riskgauge_tsx",
+      "target": "utils_api_fetchportfolioriskscore",
+      "confidence_score": 1.0
     },
     {
       "relation": "imports",
@@ -8324,9 +8420,9 @@
       "source_file": "frontend/src/components/ReturnBreakdownModal.tsx",
       "source_location": "L1",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "frontend_src_components_returnbreakdownmodal_tsx",
-      "target": "frontend_src_utils_formatters_ts",
-      "confidence_score": 1.0
+      "target": "frontend_src_utils_formatters_ts"
     },
     {
       "relation": "imports_from",
@@ -8511,9 +8607,9 @@
       "source_file": "frontend/src/components/ReturnBreakdownModal.tsx",
       "source_location": "L1",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "frontend_src_components_returnbreakdownmodal_tsx",
-      "target": "utils_formatters_formatcurrency",
-      "confidence_score": 1.0
+      "target": "utils_formatters_formatcurrency"
     },
     {
       "relation": "imports",
@@ -8808,9 +8904,9 @@
       "source_file": "frontend/src/components/ReturnBreakdownModal.tsx",
       "source_location": "L1",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "frontend_src_components_returnbreakdownmodal_tsx",
-      "target": "utils_formatters_formatpercent",
-      "confidence_score": 1.0
+      "target": "utils_formatters_formatpercent"
     },
     {
       "relation": "imports",
@@ -8951,9 +9047,9 @@
       "source_file": "frontend/src/components/ReturnBreakdownModal.tsx",
       "source_location": "L1",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "frontend_src_components_returnbreakdownmodal_tsx",
-      "target": "utils_formatters_getpnlclass",
-      "confidence_score": 1.0
+      "target": "utils_formatters_getpnlclass"
     },
     {
       "relation": "imports",
@@ -9274,9 +9370,9 @@
       "source_file": "frontend/src/components/ReturnBreakdownModal.tsx",
       "source_location": "L6",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "frontend_src_components_returnbreakdownmodal_tsx",
-      "target": "components_returnbreakdownmodal_returnbreakdownmodalprops",
-      "confidence_score": 1.0
+      "target": "components_returnbreakdownmodal_returnbreakdownmodalprops"
     },
     {
       "relation": "contains",
@@ -9284,9 +9380,9 @@
       "source_file": "frontend/src/components/ReturnBreakdownModal.tsx",
       "source_location": "L12",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "frontend_src_components_returnbreakdownmodal_tsx",
-      "target": "components_returnbreakdownmodal_returnbreakdownmodal",
-      "confidence_score": 1.0
+      "target": "components_returnbreakdownmodal_returnbreakdownmodal"
     },
     {
       "relation": "imports_from",
@@ -9295,9 +9391,9 @@
       "source_file": "frontend/src/pages/Dashboard.tsx",
       "source_location": "L7",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "frontend_src_pages_dashboard_tsx",
-      "target": "frontend_src_components_returnbreakdownmodal_tsx",
-      "confidence_score": 1.0
+      "target": "frontend_src_components_returnbreakdownmodal_tsx"
     },
     {
       "relation": "imports",
@@ -9306,9 +9402,9 @@
       "source_file": "frontend/src/pages/Dashboard.tsx",
       "source_location": "L7",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "frontend_src_pages_dashboard_tsx",
-      "target": "components_returnbreakdownmodal_returnbreakdownmodal",
-      "confidence_score": 1.0
+      "target": "components_returnbreakdownmodal_returnbreakdownmodal"
     },
     {
       "relation": "contains",
@@ -13037,6 +13133,16 @@
       "source_file": "backend/api/portfolio.py",
       "source_location": "L35",
       "weight": 1.0,
+      "source": "backend_api_portfolio_py",
+      "target": "api_portfolio_get_risk_score",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/api/portfolio.py",
+      "source_location": "L35",
+      "weight": 1.0,
       "confidence_score": 1.0,
       "source": "backend_api_portfolio_py",
       "target": "api_portfolio_get_analyzer"
@@ -13432,9 +13538,29 @@
       "source_file": "backend/orchestrator/risk_manager.py",
       "source_location": "L34",
       "weight": 1.0,
+      "source": "orchestrator_risk_manager_riskmanager",
+      "target": "orchestrator_risk_manager_riskmanager_calculate_portfolio_risk_metrics",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/orchestrator/risk_manager.py",
+      "source_location": "L34",
+      "weight": 1.0,
       "confidence_score": 1.0,
       "source": "orchestrator_risk_manager_riskmanager",
       "target": "orchestrator_risk_manager_riskmanager_verify_order"
+    },
+    {
+      "relation": "rationale_for",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/orchestrator/risk_manager.py",
+      "source_location": "L41",
+      "weight": 1.0,
+      "source": "orchestrator_risk_manager_rationale_41",
+      "target": "orchestrator_risk_manager_riskmanager_calculate_portfolio_risk_metrics",
+      "confidence_score": 1.0
     },
     {
       "relation": "contains",
@@ -13588,5 +13714,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "53599e285ebc09b488636858fcb8f5c2f265fb91"
+  "built_at_commit": "bccef78ac03d747f0b73f721aaf2fea83691e6e2"
 }
