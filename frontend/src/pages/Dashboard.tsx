@@ -8,7 +8,7 @@ import { ReturnBreakdownModal } from '../components/ReturnBreakdownModal';
 import { DashboardDetailDrawer, DrawerType } from '../components/DashboardDetailDrawer';
 import { useAccounts } from '../hooks/useAccounts';
 import { useMarketData } from '../hooks/useMarketData';
-import { fetchPortfolioSummary, fetchPortfolioAnalyzer } from '../utils/api';
+import { fetchPortfolioSummary, fetchPortfolioAnalyzer, fetchRiskTrajectory } from '../utils/api';
 import { PortfolioSummary, Account } from '../types';
 import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
 // Clickable card wrapper with hover glow effect
@@ -58,6 +58,8 @@ export function Dashboard() {
   const { accounts, margins } = useAccounts();
   const [summary, setSummary] = useState<PortfolioSummary | null>(null);
   const [analyzerData, setAnalyzerData] = useState<any | null>(null);
+  const [trajectoryData, setTrajectoryData] = useState<number[]>([]);
+  const [trajectoryLabels, setTrajectoryLabels] = useState<string[]>([]);
 
   // Dynamic Ticker Symbols derived from real user holdings
   const dynamicSymbols = (summary as any)?.holdings?.map((h: any) => h.symbol || h.tradingsymbol).filter(Boolean) || [];
@@ -82,6 +84,21 @@ export function Dashboard() {
   useEffect(() => {
     fetchPortfolioSummary().then(setSummary).catch(console.error);
     fetchPortfolioAnalyzer().then(setAnalyzerData).catch(console.error);
+    fetchRiskTrajectory().then((trajRes: any) => {
+      if (trajRes && trajRes.history && trajRes.history.length > 0) {
+        const labels = trajRes.history.map((h: any) => {
+          if (!h.date) return `M${h.month}`;
+          try {
+            return new Date(h.date).toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
+          } catch {
+            return `M${h.month}`;
+          }
+        });
+        const vals = trajRes.history.map((h: any) => h.total);
+        setTrajectoryLabels(labels);
+        setTrajectoryData(vals);
+      }
+    }).catch(console.error);
   }, []);
 
   const openDrawer = (type: DrawerType, account?: Account) => {
@@ -89,9 +106,12 @@ export function Dashboard() {
     setDrawerAccount(account || null);
   };
 
-  const hasValue = (summary?.totalValue || 0) > 0;
-  const chartData   = hasValue ? [summary?.totalInvested || 0, summary?.totalValue || 0] : [0, 0];
-  const chartLabels = hasValue ? ['Capital Invested', 'Current Assets'] : ['Start', 'Now'];
+  const chartData = trajectoryData.length > 0
+    ? trajectoryData
+    : (summary?.totalValue ? [summary.totalInvested || (summary.totalValue * 0.8), summary.totalValue] : []);
+  const chartLabels = trajectoryLabels.length > 0
+    ? trajectoryLabels
+    : (summary?.totalValue ? ['Invested', 'Current Assets'] : []);
   const totalPnl = summary?.totalPnl || 0;
   const isPnlPositive = totalPnl >= 0;
 

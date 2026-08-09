@@ -109,7 +109,9 @@ export function PnLChart({ data, labels }: PnLChartProps) {
           color: '#64748b',
           font: { family: 'JetBrains Mono', size: 11 },
           callback: function(value: any) {
-            return new Intl.NumberFormat('en-IN', { notation: "compact", compactDisplay: "short" }).format(value);
+            const num = Number(value);
+            if (num >= 100000) return `₹${(num / 100000).toFixed(1)}L`;
+            return `₹${num.toLocaleString('en-IN')}`;
           }
         }
       },
@@ -121,15 +123,24 @@ export function PnLChart({ data, labels }: PnLChartProps) {
     },
   };
 
+  const isLoading = !data || data.length === 0 || (data.length === 2 && data[0] === 0 && data[1] === 0);
+
   return (
-    <div className="glass-card stat-card-cyan" style={{ height: '320px', padding: '20px 24px' }}>
+    <div className="glass-card stat-card-cyan" style={{ height: '320px', padding: '20px 24px', display: 'flex', flexDirection: 'column' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
         <h3 style={{ fontSize: '15px', fontWeight: '700', color: 'var(--text-primary)' }}>Consolidated Asset Valuation Growth</h3>
         <span className="badge badge-success" style={{ fontSize: '10px' }}>Live Portfolio Tracking</span>
       </div>
-      <div style={{ height: '240px' }}>
-        <Line ref={chartRef} options={options} data={chartData} />
+      <div style={{ flex: 1, minHeight: '240px', position: 'relative' }}>
+        {isLoading ? (
+          <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
+            Loading asset valuation stream...
+          </div>
+        ) : (
+          <Line ref={chartRef} options={options} data={chartData} />
+        )}
       </div>
     </div>
   );
 }
+
