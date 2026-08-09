@@ -20,7 +20,7 @@ export function RiskGauge({ score: propScore, accountId }: RiskGaugeProps) {
 
   const score = riskData?.score ?? (propScore !== undefined ? propScore : 28);
   const normalizedScore = Math.max(0, Math.min(100, score));
-  const rotation = (normalizedScore / 100) * 180;
+  const needleAngle = -90 + (normalizedScore / 100) * 180;
   
   let riskLevel = riskData?.risk_level || 'Moderate';
   let color = 'var(--profit-green)';
@@ -43,34 +43,79 @@ export function RiskGauge({ score: propScore, accountId }: RiskGaugeProps) {
         style={{ cursor: 'pointer', position: 'relative' }}
         title="Click to view detailed Risk Factor Matrix"
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: '16px' }}>
           <div>
             <span className="section-tag" style={{ fontSize: '10px' }}>[ RISK_GUARD_V1 ]</span>
-            <h3 className="section-title" style={{ fontSize: '16px' }}>Portfolio Risk Index</h3>
+            <h3 className="section-title" style={{ fontSize: '16px', margin: 0 }}>Portfolio Risk Index</h3>
           </div>
           <span className="badge badge-warning" style={{ fontSize: '10px' }}>
             DYNAMIC
           </span>
         </div>
 
-        <div className="gauge-wrapper">
-          <div className="gauge-bg"></div>
-          <div 
-            className="gauge-fill" 
-            style={{ transform: `rotate(${rotation}deg)`, backgroundColor: color }}
-          ></div>
-          <div className="gauge-cover">
-            <div className="gauge-score mono" style={{ color }}>{normalizedScore}</div>
-            <div className="gauge-level">{riskLevel}</div>
+        {/* SVG Arc Gauge */}
+        <div style={{ position: 'relative', width: '220px', height: '120px', margin: '0 auto', display: 'flex', justifyContent: 'center' }}>
+          <svg width="220" height="120" viewBox="0 0 220 120">
+            <defs>
+              <linearGradient id="riskGaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#10b981" />
+                <stop offset="40%" stopColor="#ffb703" />
+                <stop offset="75%" stopColor="#ff7b00" />
+                <stop offset="100%" stopColor="#f43f5e" />
+              </linearGradient>
+            </defs>
+
+            {/* Track Arc */}
+            <path
+              d="M 20 105 A 90 90 0 0 1 200 105"
+              fill="none"
+              stroke="var(--glass-border-bright)"
+              strokeWidth="14"
+              strokeLinecap="round"
+            />
+
+            {/* Gradient Value Arc */}
+            <path
+              d="M 20 105 A 90 90 0 0 1 200 105"
+              fill="none"
+              stroke="url(#riskGaugeGrad)"
+              strokeWidth="14"
+              strokeLinecap="round"
+              strokeDasharray="283"
+              strokeDashoffset={283 - (normalizedScore / 100) * 283}
+              style={{ transition: 'stroke-dashoffset 1s ease-out' }}
+            />
+
+            {/* Needle Pivot & Indicator Line */}
+            <g transform={`translate(110, 105) rotate(${needleAngle})`}>
+              <line x1="0" y1="0" x2="0" y2="-68" stroke={color} strokeWidth="3" strokeLinecap="round" />
+              <circle cx="0" cy="0" r="6" fill={color} stroke="var(--bg-card)" strokeWidth="2" />
+            </g>
+          </svg>
+
+          {/* Center Score Overlay */}
+          <div style={{
+            position: 'absolute',
+            bottom: '2px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            textAlign: 'center'
+          }}>
+            <div className="mono" style={{ fontSize: '32px', fontWeight: '900', color, lineHeight: 1 }}>
+              {normalizedScore}
+            </div>
+            <div style={{ fontSize: '11px', fontWeight: '700', color: 'var(--text-secondary)', textTransform: 'uppercase', marginTop: '2px', letterSpacing: '0.5px' }}>
+              {riskLevel}
+            </div>
           </div>
         </div>
-        
-        <div className="gauge-labels">
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', width: '220px', margin: '6px auto 0 auto', fontSize: '10px', color: 'var(--text-muted)', fontWeight: 600 }}>
           <span>0 (Safe)</span>
           <span>100 (Aggressive)</span>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'center', gap: '6px', fontSize: '11px', color: 'var(--accent-amber)', marginTop: '12px', fontWeight: '700' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '4px', fontSize: '11px', color: 'var(--accent-amber)', marginTop: '12px', fontWeight: '700' }}>
           <Info size={12} /> CLICK FOR RISK MATRIX BREAKDOWN <ChevronRight size={12} />
         </div>
       </div>
