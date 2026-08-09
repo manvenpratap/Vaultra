@@ -1,0 +1,274 @@
+{
+  "/Volumes/Study/Projects/MultiTrader/build_backend.py": {
+    "mtime": 1786297606.767394,
+    "hash": "9f25f4089662a9c43c65e64c969f6a85"
+  },
+  "/Volumes/Study/Projects/MultiTrader/trader_workstation.py": {
+    "mtime": 1786296386.849999,
+    "hash": "da085b0038fb4176f2b78b5b6c7db24f"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/vite.config.ts": {
+    "mtime": 1786297759.8554628,
+    "hash": "d3cee6d534577289529beeddff90b26c"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/App.tsx": {
+    "mtime": 1786297750.391313,
+    "hash": "494ee7a657972dca92556e631b934405"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/main.tsx": {
+    "mtime": 1786297757.3600001,
+    "hash": "78fffb4190e85688f3e63b8caaf799e5"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/types/index.ts": {
+    "mtime": 1786302216.0411887,
+    "hash": "f074464537ce62ef6ca7646e3f08c571"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/utils/websocket.ts": {
+    "mtime": 1786299065.2526968,
+    "hash": "49c210990dfb1c1cfbd37bce807d3609"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/utils/api.ts": {
+    "mtime": 1786302415.1372952,
+    "hash": "cc1b7be15cbc1e5a923af5ecd40dd142"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/utils/formatters.ts": {
+    "mtime": 1786299190.8411644,
+    "hash": "455843cc71074c0ea40c78c60e64dbb0"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/components/OrderForm.tsx": {
+    "mtime": 1786302640.304108,
+    "hash": "af023035c5a5dbfc7f6cc766404956a3"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/components/TradingViewChart.tsx": {
+    "mtime": 1786302837.4197164,
+    "hash": "f5d166ce00539a7de44ec65eadc463e9"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/components/AccountCard.tsx": {
+    "mtime": 1786300629.139752,
+    "hash": "dfc7dc5b0dfa49f1dee0967de401f530"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/components/AccountModal.tsx": {
+    "mtime": 1786298863.5300207,
+    "hash": "19cc795853aa0ab422b6d79a8c8374ad"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/components/AISignalCard.tsx": {
+    "mtime": 1786297658.838736,
+    "hash": "bd4cec4c536147c75f87c35b2722e4f7"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/components/MarketTicker.tsx": {
+    "mtime": 1786299078.2245069,
+    "hash": "0d9d519fbf4cf23fa9269f9f37ceb0c9"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/components/TrailingStopPanel.tsx": {
+    "mtime": 1786297910.6922698,
+    "hash": "45ff58e9a3bcd1652044175e2dabbd1a"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/components/WatchlistManager.tsx": {
+    "mtime": 1786302432.2274067,
+    "hash": "830938104dd7aca087b9d92b4807ee52"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/components/MarketDepthMatrix.tsx": {
+    "mtime": 1786302799.0955698,
+    "hash": "3c61c85199b11daf107cb007c18844f9"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/components/Header.tsx": {
+    "mtime": 1786303663.3288898,
+    "hash": "31776964cb136815ab403bddd243b0f1"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/components/RiskGauge.tsx": {
+    "mtime": 1786297676.9190233,
+    "hash": "bccf2fc8e43507ecc22a478e698475f9"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/components/Sidebar.tsx": {
+    "mtime": 1786303660.8518095,
+    "hash": "6793131eb8e4fdb34d15182c0e0f8709"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/components/VaultraLogo.tsx": {
+    "mtime": 1786303658.631209,
+    "hash": "833f354c1a8b890db131097f970630e2"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/components/QuickTradeDrawer.tsx": {
+    "mtime": 1786300837.57848,
+    "hash": "7867bfef796a5f2c9bab422152800da9"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/components/PnLChart.tsx": {
+    "mtime": 1786300600.2155588,
+    "hash": "f200b042533e24217b72332fb1483a8f"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/components/InstrumentDetailsModal.tsx": {
+    "mtime": 1786302436.554121,
+    "hash": "eea654c4a4674a02d0ac86a69b9bef6c"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/components/PortfolioTable.tsx": {
+    "mtime": 1786302428.0248067,
+    "hash": "430c6128cda29803980fa5e5827653ba"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/hooks/useAccounts.ts": {
+    "mtime": 1786301488.302561,
+    "hash": "63a615a238c396d43da5a7be323034e8"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/hooks/useWebSocket.ts": {
+    "mtime": 1786299068.0072734,
+    "hash": "08285f7485f08183bc2e24ddb98d4a1e"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/hooks/useMarketData.ts": {
+    "mtime": 1786299073.2775342,
+    "hash": "20383ebdbf5f9db8e1e89c2305328db5"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/pages/Settings.tsx": {
+    "mtime": 1786298914.7443287,
+    "hash": "d141c29c2039f7109391b2c7d6bb20fd"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/pages/Dashboard.tsx": {
+    "mtime": 1786300826.4161167,
+    "hash": "2a2fb08b299c2f9f20cbe3ac673cb96b"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/pages/Backtest.tsx": {
+    "mtime": 1786297750.2638721,
+    "hash": "6080afdf2f563911ebdf6a3c3dc8ea07"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/pages/Trading.tsx": {
+    "mtime": 1786302957.3735511,
+    "hash": "9b5c812a948b77bca1ae97f65a2bd772"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/pages/AICommand.tsx": {
+    "mtime": 1786297747.7250109,
+    "hash": "64de989604899c91c80092b28f01b538"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/pages/Portfolio.tsx": {
+    "mtime": 1786302042.9163485,
+    "hash": "731a2fbf867d83cc90c49d6524c94efa"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/pages/Accounts.tsx": {
+    "mtime": 1786299484.2031372,
+    "hash": "2656360b3d68eee61fce01c0d1a1c0cf"
+  },
+  "/Volumes/Study/Projects/MultiTrader/backend/config.py": {
+    "mtime": 1786299652.2250838,
+    "hash": "3c7b56a313aa51bf6efaabf544475d5b"
+  },
+  "/Volumes/Study/Projects/MultiTrader/backend/main.py": {
+    "mtime": 1786303641.6547337,
+    "hash": "c35ba9dd5bd166be3b65621ce9564fd1"
+  },
+  "/Volumes/Study/Projects/MultiTrader/backend/brokers/upstox.py": {
+    "mtime": 1786301322.1387644,
+    "hash": "b2fdde0adca3abeaf1e489e81c9b86eb"
+  },
+  "/Volumes/Study/Projects/MultiTrader/backend/brokers/zerodha.py": {
+    "mtime": 1786301318.9030156,
+    "hash": "c4ed2c60274f99e5e5851eddd05be80d"
+  },
+  "/Volumes/Study/Projects/MultiTrader/backend/brokers/__init__.py": {
+    "mtime": 1786297610.708608,
+    "hash": "b91d3986582028da2f2bd2d13c18bb41"
+  },
+  "/Volumes/Study/Projects/MultiTrader/backend/brokers/base.py": {
+    "mtime": 1786301313.2656906,
+    "hash": "2877862e4651cfb11af6ec3615829672"
+  },
+  "/Volumes/Study/Projects/MultiTrader/backend/auth/token_manager.py": {
+    "mtime": 1786298828.9793372,
+    "hash": "91fb9a191da0273ee16b89e90060f1a0"
+  },
+  "/Volumes/Study/Projects/MultiTrader/backend/auth/__init__.py": {
+    "mtime": 1786297610.70894,
+    "hash": "490497d5a9993627206c5c8805003503"
+  },
+  "/Volumes/Study/Projects/MultiTrader/backend/auth/totp_generator.py": {
+    "mtime": 1786297610.7090132,
+    "hash": "5929952f93bc06f6d7c19226a0e33899"
+  },
+  "/Volumes/Study/Projects/MultiTrader/backend/auth/credential_vault.py": {
+    "mtime": 1786299654.6784098,
+    "hash": "f78ed5175cc4976564c90e7f186838cb"
+  },
+  "/Volumes/Study/Projects/MultiTrader/backend/market_data/feature_engine.py": {
+    "mtime": 1786298047.0242238,
+    "hash": "e91f54e83c01f70b6b31cba90aea5350"
+  },
+  "/Volumes/Study/Projects/MultiTrader/backend/market_data/__init__.py": {
+    "mtime": 1786297610.71036,
+    "hash": "e2634c8387f2ed04fbc4848511148315"
+  },
+  "/Volumes/Study/Projects/MultiTrader/backend/market_data/historical.py": {
+    "mtime": 1786300976.5092962,
+    "hash": "8784d94e098ea8dd4ba7668cbc273354"
+  },
+  "/Volumes/Study/Projects/MultiTrader/backend/market_data/websocket_proxy.py": {
+    "mtime": 1786301715.938053,
+    "hash": "9d38b9ea4facddf5c9e9d80af6857ec4"
+  },
+  "/Volumes/Study/Projects/MultiTrader/backend/market_data/market_hours.py": {
+    "mtime": 1786301759.6473029,
+    "hash": "bb773ca2f0419a355e606ddd10a134ac"
+  },
+  "/Volumes/Study/Projects/MultiTrader/backend/api/ai_signals.py": {
+    "mtime": 1786297610.7115057,
+    "hash": "1c10e2ffcac4eec3ab3b99415b232815"
+  },
+  "/Volumes/Study/Projects/MultiTrader/backend/api/watchlists.py": {
+    "mtime": 1786301004.418823,
+    "hash": "ec118fd662c468a9ea80d102a9d8b3a6"
+  },
+  "/Volumes/Study/Projects/MultiTrader/backend/api/accounts.py": {
+    "mtime": 1786298832.7492638,
+    "hash": "972c5a45c2b4650e65837ce97987ad7f"
+  },
+  "/Volumes/Study/Projects/MultiTrader/backend/api/market.py": {
+    "mtime": 1786302376.2541578,
+    "hash": "61590ce382007a015db3b8373f8f97da"
+  },
+  "/Volumes/Study/Projects/MultiTrader/backend/api/__init__.py": {
+    "mtime": 1786301007.6111407,
+    "hash": "89c85131bd0e379577480f0ecbfd7864"
+  },
+  "/Volumes/Study/Projects/MultiTrader/backend/api/orders.py": {
+    "mtime": 1786297610.711203,
+    "hash": "3d0d6d060fc01988bd94eca402ab78a3"
+  },
+  "/Volumes/Study/Projects/MultiTrader/backend/api/portfolio.py": {
+    "mtime": 1786302808.624043,
+    "hash": "58c7e5047c0aa7e208432adb4e12c79d"
+  },
+  "/Volumes/Study/Projects/MultiTrader/backend/api/websocket.py": {
+    "mtime": 1786297610.7115917,
+    "hash": "9abc2120f6d8325c7982053656d3cf10"
+  },
+  "/Volumes/Study/Projects/MultiTrader/backend/orchestrator/multi_broker.py": {
+    "mtime": 1786301325.2265215,
+    "hash": "e4b693c4574739ca33b92650c1b1a916"
+  },
+  "/Volumes/Study/Projects/MultiTrader/backend/orchestrator/__init__.py": {
+    "mtime": 1786297610.7098854,
+    "hash": "6f819415c5dbd4985b60efb79aab9728"
+  },
+  "/Volumes/Study/Projects/MultiTrader/backend/orchestrator/portfolio_manager.py": {
+    "mtime": 1786302262.1401782,
+    "hash": "107dbde925323f22d7a61513e90004a9"
+  },
+  "/Volumes/Study/Projects/MultiTrader/backend/orchestrator/risk_manager.py": {
+    "mtime": 1786302801.5375278,
+    "hash": "0209dfd97ecc4329a94c7296b1a63743"
+  },
+  "/Volumes/Study/Projects/MultiTrader/README.md": {
+    "mtime": 1786298554.7213397,
+    "hash": "22168d096865645db80a513e6418afc2"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/index.html": {
+    "mtime": 1786303640.1818602,
+    "hash": "3a5abb8db0594b16d823299f74cf103f"
+  },
+  "/Volumes/Study/Projects/MultiTrader/backend/requirements.txt": {
+    "mtime": 1786297610.7083714,
+    "hash": "13e6689b9fb917e5376ed576aa6f71a1"
+  },
+  "/Volumes/Study/Projects/MultiTrader/Building_a_Modern_Quant_Stack.png": {
+    "mtime": 1786295909.262156,
+    "hash": "6316c146340875eb0a6a73d6921d1a18"
+  },
+  "/Volumes/Study/Projects/MultiTrader/AI_Trading_Command_Center_Architecture.png": {
+    "mtime": 1786296364.8548543,
+    "hash": "86c1cbb8853ec26fff3948400e2ccc3e"
+  }
+}
