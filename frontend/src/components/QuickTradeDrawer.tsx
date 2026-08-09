@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { X, Zap, ShieldCheck, ArrowUpRight, ArrowDownRight, Layers } from 'lucide-react';
 import { useAccounts } from '../hooks/useAccounts';
 import { placeOrder } from '../utils/api';
@@ -11,14 +11,26 @@ interface QuickTradeDrawerProps {
 
 export function QuickTradeDrawer({ isOpen, onClose }: QuickTradeDrawerProps) {
   const { accounts } = useAccounts();
-  const [symbol, setSymbol] = useState('RELIANCE');
+  const [symbol, setSymbol] = useState('');
   const [qty, setQty] = useState<number>(100);
   const [txType, setTxType] = useState<'BUY' | 'SELL'>('BUY');
   const [orderType, setOrderType] = useState<'MARKET' | 'LIMIT'>('MARKET');
-  const [price, setPrice] = useState<number>(2450.0);
+  const [price, setPrice] = useState<number>(0);
   const [selectedAccount, setSelectedAccount] = useState<string>('ALL');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch('/api/portfolio/holdings')
+      .then(r => r.json())
+      .then(data => {
+        if (Array.isArray(data) && data.length > 0) {
+          const sym = data[0].symbol || data[0].tradingsymbol;
+          if (sym) setSymbol(sym);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   if (!isOpen) return null;
 

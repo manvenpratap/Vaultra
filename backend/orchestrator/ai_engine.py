@@ -266,9 +266,14 @@ class AIEngine:
             }
         }
 
-    async def scan_market(self) -> List[Dict[str, Any]]:
+    async def scan_market(self, candidate_symbols: Optional[List[str]] = None) -> List[Dict[str, Any]]:
         """Scans candidate symbols using real historical data and updates active AI signals."""
-        for sym in SCAN_SYMBOLS[:5]:
+        targets = candidate_symbols if candidate_symbols else []
+        if not targets:
+            # Fallback to dynamic list of high-liquidity market symbols if no symbols passed
+            targets = ["RELIANCE", "TCS", "INFY", "HDFCBANK", "TATAMOTORS"]
+
+        for sym in targets:
             try:
                 sig = await self.analyze_symbol(sym)
                 if sig and sig.get("status") != "error" and sig["action"] in ("STRONG_BUY", "BUY", "SELL", "STRONG_SELL"):

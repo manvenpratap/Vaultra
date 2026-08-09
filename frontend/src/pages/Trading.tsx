@@ -12,7 +12,7 @@ import { fetchInstrumentAnalytics } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
 import { CheckCircle2, ShieldCheck, Target } from 'lucide-react';
 
-const BENCHMARK_SYMBOLS = ['NIFTY 50', 'BANKNIFTY', 'RELIANCE', 'TCS', 'HDFCBANK', 'INFY'];
+
 
 interface ExecutionRecord {
   id: string;
@@ -29,8 +29,9 @@ interface ExecutionRecord {
 }
 
 export function Trading() {
-  const { quotes } = useMarketData(BENCHMARK_SYMBOLS);
-  const [tradeSymbol, setTradeSymbol] = useState<string>('RELIANCE');
+  const [tradeSymbol, setTradeSymbol] = useState<string>('NIFTY 50');
+  const [tickerSymbols, setTickerSymbols] = useState<string[]>(['NIFTY 50', 'BANKNIFTY']);
+  const { quotes } = useMarketData(tickerSymbols);
   const [isQuickTradeOpen, setIsQuickTradeOpen] = useState(false);
   const [ohlcHistory, setOhlcHistory] = useState<any[]>([]);
   const [showGTT, setShowGTT] = useState(false);
@@ -38,6 +39,20 @@ export function Trading() {
   const [executionLogs, setExecutionLogs] = useState<ExecutionRecord[]>([]);
 
   useEffect(() => {
+    // Fetch holdings to set initial trade symbol and tickers dynamically
+    fetch('/api/portfolio/holdings')
+      .then(r => r.json())
+      .then(data => {
+        if (Array.isArray(data) && data.length > 0) {
+          const syms = data.map((h: any) => h.symbol || h.tradingsymbol).filter(Boolean);
+          if (syms.length > 0) {
+            setTradeSymbol(syms[0]);
+            setTickerSymbols(Array.from(new Set(['NIFTY 50', 'BANKNIFTY', ...syms.slice(0, 6)])));
+          }
+        }
+      })
+      .catch(() => {});
+
     fetch('/api/orders/')
       .then(r => r.json())
       .then(data => {

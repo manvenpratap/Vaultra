@@ -11,9 +11,6 @@ import { useMarketData } from '../hooks/useMarketData';
 import { fetchPortfolioSummary, fetchPortfolioAnalyzer } from '../utils/api';
 import { PortfolioSummary, Account } from '../types';
 import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
-
-const TICKER_SYMBOLS = ['NIFTY 50', 'BANKNIFTY', 'RELIANCE', 'TCS', 'HDFCBANK', 'INFY'];
-
 // Clickable card wrapper with hover glow effect
 function ClickableCard({
   children, onClick, accentColor = 'var(--accent-amber)', className = '', hint = 'Click for details'
@@ -59,9 +56,16 @@ function ClickableCard({
 
 export function Dashboard() {
   const { accounts, margins } = useAccounts();
-  const { quotes } = useMarketData(TICKER_SYMBOLS);
   const [summary, setSummary] = useState<PortfolioSummary | null>(null);
   const [analyzerData, setAnalyzerData] = useState<any | null>(null);
+
+  // Dynamic Ticker Symbols derived from real user holdings
+  const dynamicSymbols = (summary as any)?.holdings?.map((h: any) => h.symbol || h.tradingsymbol).filter(Boolean) || [];
+  const tickerSymbols = dynamicSymbols.length > 0 
+    ? Array.from(new Set(['NIFTY 50', 'BANKNIFTY', ...dynamicSymbols.slice(0, 6)]))
+    : ['NIFTY 50', 'BANKNIFTY'];
+
+  const { quotes } = useMarketData(tickerSymbols);
 
   // Minimizable Section States
   const [section1Open, setSection1Open] = useState(true);

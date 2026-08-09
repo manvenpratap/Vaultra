@@ -3,11 +3,10 @@ import { runBacktest, BacktestRunRequest } from '../utils/api';
 import { Play } from 'lucide-react';
 import './Backtest.css';
 
-const QUICK_SYMBOLS = ["RELIANCE", "TCS", "INFY", "HDFCBANK", "TATAMOTORS", "NIFTY 50"];
-
 export function Backtest() {
   // Config state
-  const [symbol, setSymbol] = useState("RELIANCE");
+  const [symbol, setSymbol] = useState("NIFTY 50");
+  const [quickSymbols, setQuickSymbols] = useState<string[]>(["NIFTY 50", "BANKNIFTY"]);
   const [strategyType, setStrategyType] = useState("sma_cross");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
@@ -29,6 +28,22 @@ export function Backtest() {
   const [errorMsg, setErrorMsg] = useState("");
   const [activeTab, setActiveTab] = useState<'overview' | 'trades' | 'monthly'>('overview');
   const [tradeSearch, setTradeSearch] = useState('');
+
+  // Fetch real holdings for quick symbols chip selection
+  useEffect(() => {
+    fetch('/api/portfolio/holdings')
+      .then(r => r.json())
+      .then(data => {
+        if (Array.isArray(data) && data.length > 0) {
+          const syms = data.map((h: any) => h.symbol || h.tradingsymbol).filter(Boolean);
+          if (syms.length > 0) {
+            setSymbol(syms[0]);
+            setQuickSymbols(Array.from(new Set([...syms.slice(0, 6), "NIFTY 50"])));
+          }
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   // Default dates: 3 years back to today
   useEffect(() => {
@@ -126,7 +141,7 @@ export function Backtest() {
               placeholder="e.g. RELIANCE, TCS, NIFTY 50"
             />
             <div className="quick-symbols">
-              {QUICK_SYMBOLS.map(sym => (
+              {quickSymbols.map(sym => (
                 <span 
                   key={sym} 
                   className={`symbol-chip ${symbol === sym ? 'active' : ''}`}

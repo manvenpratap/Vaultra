@@ -14,8 +14,14 @@ interface OrderFormProps {
 
 export function OrderForm({ initialSymbol, onOrderExecuted }: OrderFormProps) {
   const { accounts } = useAccounts();
-  const [symbol, setSymbol] = useState(initialSymbol || 'RELIANCE');
+  const [symbol, setSymbol] = useState(initialSymbol || '');
   const [qty, setQty] = useState<number>(50);
+
+  useEffect(() => {
+    if (initialSymbol) {
+      setSymbol(initialSymbol);
+    }
+  }, [initialSymbol]);
   const [txType, setTxType] = useState<'BUY' | 'SELL'>('BUY');
   const [orderType, setOrderType] = useState<'MARKET' | 'LIMIT' | 'SL' | 'SL-M'>('MARKET');
   const [product, setProduct] = useState<'CNC' | 'MIS' | 'NRML'>('MIS');
