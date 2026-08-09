@@ -124,7 +124,7 @@ export function Reports() {
   };
 
   return (
-    <div className="page-container" style={{ padding: '24px', maxWidth: '1400px', margin: '0 auto' }}>
+    <div className="page-container" style={{ padding: '24px 32px', width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}>
       <header className="page-header" style={{ marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <h1 style={{ margin: 0, fontSize: '24px', color: 'var(--text-primary)' }}>Reports & Tax Center</h1>
