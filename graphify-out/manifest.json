@@ -36,8 +36,8 @@
     "hash": "49c210990dfb1c1cfbd37bce807d3609"
   },
   "/Volumes/Study/Projects/MultiTrader/frontend/src/utils/api.ts": {
-    "mtime": 1786302415.1372952,
-    "hash": "cc1b7be15cbc1e5a923af5ecd40dd142"
+    "mtime": 1786304824.3737314,
+    "hash": "0c8db1dabc93a7ddd8f379cf4c861a94"
   },
   "/Volumes/Study/Projects/MultiTrader/frontend/src/utils/formatters.ts": {
     "mtime": 1786299190.8411644,
@@ -90,6 +90,10 @@
   "/Volumes/Study/Projects/MultiTrader/frontend/src/components/MarketDepthMatrix.tsx": {
     "mtime": 1786302799.0955698,
     "hash": "3c61c85199b11daf107cb007c18844f9"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/components/SmallcaseManager.tsx": {
+    "mtime": 1786304843.7233214,
+    "hash": "026bb69924fab5421f6e17edd3b653d3"
   },
   "/Volumes/Study/Projects/MultiTrader/frontend/src/components/Header.tsx": {
     "mtime": 1786304451.9204931,
@@ -160,8 +164,8 @@
     "hash": "64de989604899c91c80092b28f01b538"
   },
   "/Volumes/Study/Projects/MultiTrader/frontend/src/pages/Portfolio.tsx": {
-    "mtime": 1786304719.1309628,
-    "hash": "7495249f1d80193b588d912aa7a8b239"
+    "mtime": 1786304837.9027033,
+    "hash": "9d2ed5544002c9945de7230f799b695d"
   },
   "/Volumes/Study/Projects/MultiTrader/frontend/src/pages/Accounts.tsx": {
     "mtime": 1786299484.2031372,
@@ -172,8 +176,8 @@
     "hash": "3c7b56a313aa51bf6efaabf544475d5b"
   },
   "/Volumes/Study/Projects/MultiTrader/backend/main.py": {
-    "mtime": 1786303641.6547337,
-    "hash": "c35ba9dd5bd166be3b65621ce9564fd1"
+    "mtime": 1786304820.1268973,
+    "hash": "91d21b7a37d6985efd7b619c7240b22b"
   },
   "/Volumes/Study/Projects/MultiTrader/backend/brokers/upstox.py": {
     "mtime": 1786301322.1387644,
@@ -231,6 +235,10 @@
     "mtime": 1786297610.7115057,
     "hash": "1c10e2ffcac4eec3ab3b99415b232815"
   },
+  "/Volumes/Study/Projects/MultiTrader/backend/api/smallcase.py": {
+    "mtime": 1786304814.0200121,
+    "hash": "10053153080a91bf1f26b5a7cd43183b"
+  },
   "/Volumes/Study/Projects/MultiTrader/backend/api/watchlists.py": {
     "mtime": 1786301004.418823,
     "hash": "ec118fd662c468a9ea80d102a9d8b3a6"
@@ -244,8 +252,8 @@
     "hash": "61590ce382007a015db3b8373f8f97da"
   },
   "/Volumes/Study/Projects/MultiTrader/backend/api/__init__.py": {
-    "mtime": 1786301007.6111407,
-    "hash": "89c85131bd0e379577480f0ecbfd7864"
+    "mtime": 1786304818.15108,
+    "hash": "83cd4ea4fdba4243dca124a3f736113b"
   },
   "/Volumes/Study/Projects/MultiTrader/backend/api/orders.py": {
     "mtime": 1786297610.711203,
@@ -270,6 +278,10 @@
   "/Volumes/Study/Projects/MultiTrader/backend/orchestrator/portfolio_manager.py": {
     "mtime": 1786302262.1401782,
     "hash": "107dbde925323f22d7a61513e90004a9"
+  },
+  "/Volumes/Study/Projects/MultiTrader/backend/orchestrator/smallcase_manager.py": {
+    "mtime": 1786304811.2779734,
+    "hash": "e72b27ca7a9203aa048b6793f9c67388"
   },
   "/Volumes/Study/Projects/MultiTrader/backend/orchestrator/risk_manager.py": {
     "mtime": 1786302801.5375278,
