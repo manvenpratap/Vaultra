@@ -82,10 +82,10 @@ export function Header() {
               }}
               title="Select Visual Experience Theme"
             >
-              <option value="cyberpunk">⚡ CYBERPUNK HUD</option>
-              <option value="bloomberg">📊 BLOOMBERG PRO</option>
-              <option value="zen">✨ NEUMORPHIC ZEN</option>
-              <option value="light">☀️ SOLAR AURORA (LIGHT)</option>
+              <option value="cyberpunk" style={{ background: 'var(--bg-secondary)', color: 'var(--text-primary)' }}>⚡ CYBERPUNK HUD</option>
+              <option value="bloomberg" style={{ background: 'var(--bg-secondary)', color: 'var(--text-primary)' }}>📊 BLOOMBERG PRO</option>
+              <option value="zen" style={{ background: 'var(--bg-secondary)', color: 'var(--text-primary)' }}>✨ NEUMORPHIC ZEN</option>
+              <option value="light" style={{ background: 'var(--bg-secondary)', color: 'var(--text-primary)' }}>☀️ SOLAR AURORA (LIGHT)</option>
             </select>
           </div>
 
