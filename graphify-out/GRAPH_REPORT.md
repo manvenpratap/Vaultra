@@ -1,7 +1,7 @@
 # Graph Report - MultiTrader  (2026-08-10)
 
 ## Corpus Check
-- 67 files · ~404,934 words
+- 67 files · ~404,919 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
@@ -10,7 +10,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `afdd5e21`
+- Built from commit: `62951711`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -114,7 +114,7 @@ Nodes (6): FreeKiteClient, Reverse-engineered web-login session manager for Zero
 
 ### Community 10 - "Upstox Broker Client Integration"
 Cohesion: 0.17
-Nodes (3): BrokerClient, OrderResponse, UpstoxClient
+Nodes (3): OrderResponse, Position, UpstoxClient
 
 ### Community 11 - "Native TOTP RFC-6238 Generator & Configuration"
 Cohesion: 0.23
@@ -126,7 +126,7 @@ Nodes (4): MFHolding, MultiBrokerOrchestrator, MultiBrokerOrchestrator class., P
 
 ### Community 13 - "Portfolio Manager & Multi-Broker Orchestrator"
 Cohesion: 0.2
-Nodes (3): Order, Position, ZerodhaClient
+Nodes (3): BrokerClient, Order, ZerodhaClient
 
 ### Community 14 - "Parallel Multi-Account Dispatcher"
 Cohesion: 0.22
@@ -152,7 +152,7 @@ Nodes (3): MultiAgentAnalyticalNetwork, Simulates the structural debate of the T
 Cohesion: 0.47
 Nodes (3): clean_symbol(), HistoricalDataService, HistoricalDataService fetching real NSE historical market data.
 
-### Community 22 - "System Diagnostics & Error Handling"
+### Community 23 - "Model Context Protocol (MCP) Read-Only Assistant"
 Cohesion: 0.4
 Nodes (3): ModelContextProtocolClient, Exposes read-only portfolio analysis capabilities directly to AI assistants., Provides read-only consolidation of holdings across all family accounts.
 

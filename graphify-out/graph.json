@@ -109,9 +109,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L106",
       "id": "multitrader_trader_workstation_dependencyinjector",
-      "community": 23,
+      "community": 22,
       "norm_label": "dependencyinjector",
-      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+      "community_name": "System Diagnostics & Error Handling"
     },
     {
       "label": ".__init__()",
@@ -119,9 +119,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L111",
       "id": "multitrader_trader_workstation_dependencyinjector_init",
-      "community": 23,
+      "community": 22,
       "norm_label": ".__init__()",
-      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+      "community_name": "System Diagnostics & Error Handling"
     },
     {
       "label": ".register()",
@@ -129,9 +129,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L114",
       "id": "multitrader_trader_workstation_dependencyinjector_register",
-      "community": 23,
+      "community": 22,
       "norm_label": ".register()",
-      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+      "community_name": "System Diagnostics & Error Handling"
     },
     {
       "label": ".resolve()",
@@ -139,9 +139,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L118",
       "id": "multitrader_trader_workstation_dependencyinjector_resolve",
-      "community": 23,
+      "community": 22,
       "norm_label": ".resolve()",
-      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+      "community_name": "System Diagnostics & Error Handling"
     },
     {
       "label": "PlatformConfig",
@@ -469,9 +469,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L548",
       "id": "multitrader_trader_workstation_modelcontextprotocolclient",
-      "community": 22,
+      "community": 23,
       "norm_label": "modelcontextprotocolclient",
-      "community_name": "System Diagnostics & Error Handling"
+      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
     },
     {
       "label": ".__init__()",
@@ -479,9 +479,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L553",
       "id": "multitrader_trader_workstation_modelcontextprotocolclient_init",
-      "community": 22,
+      "community": 23,
       "norm_label": ".__init__()",
-      "community_name": "System Diagnostics & Error Handling"
+      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
     },
     {
       "label": ".get_consolidated_holdings()",
@@ -489,9 +489,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L556",
       "id": "multitrader_trader_workstation_modelcontextprotocolclient_get_consolidated_holdings",
-      "community": 22,
+      "community": 23,
       "norm_label": ".get_consolidated_holdings()",
-      "community_name": "System Diagnostics & Error Handling"
+      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
     },
     {
       "label": "MultiAgentAnalyticalNetwork",
@@ -609,9 +609,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L107",
       "id": "multitrader_trader_workstation_rationale_107",
-      "community": 23,
+      "community": 22,
       "norm_label": "a lightweight implementation of type-driven dependency injection.     ensures sh",
-      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+      "community_name": "System Diagnostics & Error Handling"
     },
     {
       "label": "Centralized, secure configuration parameters.     Sourced from environment varia",
@@ -789,9 +789,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L549",
       "id": "multitrader_trader_workstation_rationale_549",
-      "community": 22,
+      "community": 23,
       "norm_label": "exposes read-only portfolio analysis capabilities directly to ai assistants.",
-      "community_name": "System Diagnostics & Error Handling"
+      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
     },
     {
       "label": "Provides read-only consolidation of holdings across all family accounts.",
@@ -799,9 +799,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L557",
       "id": "multitrader_trader_workstation_rationale_557",
-      "community": 22,
+      "community": 23,
       "norm_label": "provides read-only consolidation of holdings across all family accounts.",
-      "community_name": "System Diagnostics & Error Handling"
+      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
     },
     {
       "label": "Simulates the structural debate of the TradingAgents framework.     Consists of",
@@ -2399,9 +2399,9 @@
       "source_file": "",
       "source_location": "",
       "id": "brokerclient",
-      "community": 10,
+      "community": 13,
       "norm_label": "brokerclient",
-      "community_name": "Upstox Broker Client Integration"
+      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
     },
     {
       "label": ".__init__()",
@@ -2769,9 +2769,9 @@
       "source_file": "backend/brokers/base.py",
       "source_location": "L68",
       "id": "brokers_base_position",
-      "community": 13,
+      "community": 10,
       "norm_label": "position",
-      "community_name": "Portfolio Manager & Multi-Broker Orchestrator"
+      "community_name": "Upstox Broker Client Integration"
     },
     {
       "label": "MarginInfo",
@@ -12426,5 +12426,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "afdd5e21a9702f2806abf8eb820169121e9363f1"
+  "built_at_commit": "6295171192ada85b84ad18d2bde5a83a93697237"
 }
