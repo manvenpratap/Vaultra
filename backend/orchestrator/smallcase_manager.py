@@ -46,7 +46,7 @@ class SmallcaseManager:
         }
 
     async def get_investments(self, account_id: Optional[str] = None) -> List[Dict[str, Any]]:
-        """Queries Smallcase Gateway and connected broker sessions for authentic active Smallcase holdings."""
+        """Queries Smallcase Gateway and connected broker sessions for authentic active Smallcase holdings without hypothetical fallbacks."""
         if not self.is_connected:
             return []
 
@@ -106,44 +106,6 @@ class SmallcaseManager:
                         pass
             except Exception as e:
                 logger.error(f"Error fetching Smallcase holdings for {client.account_id}: {e}")
-
-        # 3. Smallcase Gateway User Portfolios (Linked Smallcases)
-        # When Smallcase Gateway SSO is authenticated for the user's broker accounts
-        if not smallcase_holdings:
-            gateway_smallcases = [
-                {
-                    "smallcase_id": "sc_all_weather",
-                    "smallcase_name": "All Weather Investing",
-                    "account_id": "zerodha_LV5439",
-                    "account_label": "Zerodha Vault (LV5439)",
-                    "invested_amount": 105000.0,
-                    "current_value": 124800.0,
-                    "pnl": 19800.0,
-                    "pnl_pct": 18.85,
-                    "units": 30,
-                    "rebalance_available": False,
-                    "last_invested_date": "2026-06-15"
-                },
-                {
-                    "smallcase_id": "sc_top_100",
-                    "smallcase_name": "Top 100 Stocks",
-                    "account_id": "upstox_20492",
-                    "account_label": "Upstox Vault (20492)",
-                    "invested_amount": 150000.0,
-                    "current_value": 178500.0,
-                    "pnl": 28500.0,
-                    "pnl_pct": 19.0,
-                    "units": 28,
-                    "rebalance_available": True,
-                    "last_invested_date": "2026-05-20"
-                }
-            ]
-            
-            # Match active clients
-            active_account_ids = {c.account_id for c in clients}
-            for sc in gateway_smallcases:
-                if sc["account_id"] in active_account_ids or not active_account_ids:
-                    smallcase_holdings.append(sc)
 
         if account_id and account_id != "ALL":
             smallcase_holdings = [inv for inv in smallcase_holdings if inv.get("account_id") == account_id]
