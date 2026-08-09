@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { ShieldCheck, CheckCircle, RefreshCw, Layers3, LogIn, LogOut, Lock, KeyRound, PlusCircle, Plus } from 'lucide-react';
-import { fetchSmallcaseInvestments, fetchAccounts, fetchSmallcaseStatus, connectSmallcaseGateway, disconnectSmallcaseGateway, addSmallcaseHolding } from '../utils/api';
+import { ShieldCheck, CheckCircle, RefreshCw, Layers3, LogIn, LogOut, Lock, KeyRound } from 'lucide-react';
+import { fetchSmallcaseInvestments, fetchAccounts, fetchSmallcaseStatus, connectSmallcaseGateway, disconnectSmallcaseGateway } from '../utils/api';
 import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
 import { Account } from '../types';
 import './SmallcaseManager.css';
@@ -18,13 +18,6 @@ export function SmallcaseManager() {
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
   const [connectingBroker, setConnectingBroker] = useState<string>('ZERODHA');
 
-  // Custom Holding Modal
-  const [showAddModal, setShowAddModal] = useState<boolean>(false);
-  const [newHoldingName, setNewHoldingName] = useState<string>('');
-  const [newHoldingAccount, setNewHoldingAccount] = useState<string>('');
-  const [newHoldingInvested, setNewHoldingInvested] = useState<string>('');
-  const [newHoldingCurrent, setNewHoldingCurrent] = useState<string>('');
-
   useEffect(() => {
     fetchSmallcaseStatus().then(setStatus).catch(console.error);
 
@@ -32,10 +25,7 @@ export function SmallcaseManager() {
       if (Array.isArray(res)) setInvestments(res);
     }).catch(console.error);
 
-    fetchAccounts().then(accs => {
-      setAccounts(accs);
-      if (accs.length > 0) setNewHoldingAccount(accs[0].id);
-    }).catch(console.error);
+    fetchAccounts().then(setAccounts).catch(console.error);
   }, []);
 
   const handleConnect = async (brokerName: string) => {
@@ -68,27 +58,6 @@ export function SmallcaseManager() {
       setInvestments([]);
     } catch (err) {
       console.error('Smallcase disconnect error:', err);
-    }
-  };
-
-  const handleAddHoldingSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newHoldingName || !newHoldingInvested || !newHoldingCurrent) return;
-
-    try {
-      await addSmallcaseHolding({
-        smallcase_name: newHoldingName.trim(),
-        account_id: newHoldingAccount || 'zerodha_LV5439',
-        invested_amount: parseFloat(newHoldingInvested),
-        current_value: parseFloat(newHoldingCurrent)
-      });
-      fetchSmallcaseInvestments().then(setInvestments);
-      setShowAddModal(false);
-      setNewHoldingName('');
-      setNewHoldingInvested('');
-      setNewHoldingCurrent('');
-    } catch (err) {
-      console.error('Add holding error:', err);
     }
   };
 
@@ -170,23 +139,11 @@ export function SmallcaseManager() {
       </div>
 
       {/* Action Header Bar */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <ShieldCheck size={18} color="var(--accent-cyan)" />
-          <h3 style={{ fontSize: '16px', fontWeight: '800', margin: 0, color: 'var(--text-primary)' }}>
-            Connected Smallcase Accounts ({investments.length})
-          </h3>
-        </div>
-
-        {status.is_connected && (
-          <button
-            className="btn-primary"
-            onClick={() => setShowAddModal(true)}
-            style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', padding: '8px 14px' }}
-          >
-            <Plus size={16} /> Link / Add Smallcase Portfolio
-          </button>
-        )}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <ShieldCheck size={18} color="var(--accent-cyan)" />
+        <h3 style={{ fontSize: '16px', fontWeight: '800', margin: 0, color: 'var(--text-primary)' }}>
+          Connected Smallcase Accounts ({investments.length})
+        </h3>
       </div>
 
       {/* Active Smallcase Holdings Table */}
@@ -204,10 +161,7 @@ export function SmallcaseManager() {
           <div style={{ textAlign: 'center', padding: '48px', color: 'var(--text-secondary)' }}>
             <Layers3 size={40} color="var(--accent-amber)" style={{ marginBottom: '12px' }} />
             <h3 style={{ fontSize: '18px', fontWeight: '800', color: 'var(--text-primary)' }}>No Active Smallcase Portfolios Found</h3>
-            <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '20px' }}>Link an existing Smallcase portfolio or connect Zerodha to view active positions.</p>
-            <button className="btn-primary" onClick={() => setShowAddModal(true)}>
-              <Plus size={16} /> Link Smallcase Portfolio Now
-            </button>
+            <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '20px' }}>Connect Zerodha to view active positions.</p>
           </div>
         ) : (
           <table style={{ width: '100%' }}>
@@ -254,94 +208,6 @@ export function SmallcaseManager() {
           </table>
         )}
       </div>
-
-      {/* Add Custom Smallcase Holding Modal */}
-      {showAddModal && (
-        <div className="modal-overlay" onClick={() => setShowAddModal(false)}>
-          <div className="glass-card modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '480px', width: '90%' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <div>
-                <span className="section-tag">[ SMALLCASE_PORTFOLIO_LINK ]</span>
-                <h3 style={{ fontSize: '20px', fontWeight: '800', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <PlusCircle size={20} color="var(--accent-amber)" /> Link Existing Smallcase Portfolio
-                </h3>
-              </div>
-              <button className="icon-btn" onClick={() => setShowAddModal(false)}>✕</button>
-            </div>
-
-            <form onSubmit={handleAddHoldingSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <div>
-                <label className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
-                  SMALLCASE THEME NAME:
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. All Weather Investing, Speciality Chemicals"
-                  value={newHoldingName}
-                  onChange={e => setNewHoldingName(e.target.value)}
-                  required
-                  style={{ width: '100%', padding: '10px', background: 'rgba(0,0,0,0.3)', border: '1px solid var(--glass-border)', color: '#fff', borderRadius: '8px' }}
-                />
-              </div>
-
-              <div>
-                <label className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
-                  SELECT LINKED BROKER ACCOUNT:
-                </label>
-                <select
-                  value={newHoldingAccount}
-                  onChange={e => setNewHoldingAccount(e.target.value)}
-                  style={{ width: '100%', padding: '10px', background: 'rgba(0,0,0,0.3)', border: '1px solid var(--glass-border)', color: '#fff', borderRadius: '8px' }}
-                >
-                  {accounts.map(acc => (
-                    <option key={acc.id} value={acc.id}>
-                      {acc.label} ({acc.broker.toUpperCase()} - {acc.userId})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                <div>
-                  <label className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
-                    TOTAL INVESTED (₹):
-                  </label>
-                  <input
-                    type="number"
-                    placeholder="100000"
-                    value={newHoldingInvested}
-                    onChange={e => setNewHoldingInvested(e.target.value)}
-                    required
-                    style={{ width: '100%', padding: '10px', background: 'rgba(0,0,0,0.3)', border: '1px solid var(--glass-border)', color: '#fff', borderRadius: '8px' }}
-                  />
-                </div>
-
-                <div>
-                  <label className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
-                    CURRENT VALUE (₹):
-                  </label>
-                  <input
-                    type="number"
-                    placeholder="125000"
-                    value={newHoldingCurrent}
-                    onChange={e => setNewHoldingCurrent(e.target.value)}
-                    required
-                    style={{ width: '100%', padding: '10px', background: 'rgba(0,0,0,0.3)', border: '1px solid var(--glass-border)', color: '#fff', borderRadius: '8px' }}
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                className="btn-primary"
-                style={{ width: '100%', padding: '12px', fontSize: '14px', marginTop: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
-              >
-                <Plus size={16} /> Link Smallcase Portfolio Now
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* Smallcase Gateway Login Modal */}
       {showAuthModal && (
