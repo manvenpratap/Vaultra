@@ -38,7 +38,7 @@ export function VaultraLogo({ size = 28, className = '', showText = false }: Vau
         {/* Outer Hexagonal Shield Vault Ring */}
         <polygon
           points="20,2 36,10 36,30 20,38 4,30 4,10"
-          fill="rgba(11, 15, 25, 0.9)"
+          fill="var(--bg-secondary)"
           stroke="url(#vaultraShieldGrad)"
           strokeWidth="1.8"
           strokeLinejoin="round"
@@ -66,7 +66,7 @@ export function VaultraLogo({ size = 28, className = '', showText = false }: Vau
 
       {showText && (
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span className="logo-text" style={{ fontSize: '18px', fontWeight: '900', letterSpacing: '1.5px', color: '#ffffff', lineHeight: 1 }}>
+          <span className="logo-text" style={{ fontSize: '18px', fontWeight: '900', letterSpacing: '1.5px', color: 'var(--text-primary)', lineHeight: 1 }}>
             VAULTRA
           </span>
           <span className="logo-sub mono" style={{ fontSize: '9px', color: 'var(--accent-cyan)', letterSpacing: '1px', marginTop: '3px' }}>
