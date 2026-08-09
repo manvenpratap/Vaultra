@@ -48,8 +48,10 @@ export function Header() {
       case '/accounts': return 'Account Vault';
       case '/trading': return 'Multi-Execution Terminal';
       case '/portfolio': return 'Consolidated Portfolio';
-      case '/ai': return 'AI Control System';
+      case '/risk': return 'Risk & Trajectory Engine';
+      case '/ai': return 'AI Signal Control System';
       case '/backtest': return 'Strategy Backtest Engine';
+      case '/reports': return 'Reports & Tax Center';
       case '/settings': return 'System Settings';
       default: return 'Vaultra Terminal';
     }
