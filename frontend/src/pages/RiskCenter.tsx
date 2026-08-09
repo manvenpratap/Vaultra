@@ -81,7 +81,8 @@ export function RiskCenter() {
   const [trajectory, setTrajectory] = useState<any>(null);
   const [rawTrajectoryData, setRawTrajectoryData] = useState<any>(null);
 
-  // Drawer state
+  // Drawer & scenario state
+  const [scenarioMode, setScenarioMode] = useState<'all' | 'base' | 'bull' | 'bear'>('all');
   const [activeDrawer, setActiveDrawer] = useState<{ type: RiskDrawerType; title: string; data?: any } | null>(null);
 
   useEffect(() => {
@@ -190,7 +191,7 @@ export function RiskCenter() {
     }
   };
 
-  const [scenarioMode, setScenarioMode] = useState<'all' | 'base' | 'bull' | 'bear'>('all');
+
 
   const rawFuturePoints = rawTrajectoryData?.sip_future || [];
   const baseFutureData = rawFuturePoints.map((pt: any) => pt.base_case || pt.projected_corpus || 0);
