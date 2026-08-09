@@ -545,26 +545,40 @@ class ZerodhaClient(BrokerClient):
     async def get_pnl_report(
         self, from_date: str, to_date: str, segment: Optional[str] = None
     ) -> List[PnLRecord]:
-        """Fetch realized P&L from Zerodha Console. Requires Console session."""
         if not self._console:
-            logger.warning("Console session not available; P&L report unavailable.")
-            return []
+            try:
+                from kite_ext import VaultraConsole
+                self._console = VaultraConsole(self.kite)
+                self._console.login()
+            except Exception as ce:
+                logger.warning(f"Console session not available: {ce}")
+                return []
+        if self._console and not getattr(self._console, "is_authenticated", False):
+            try:
+                self._console.login()
+            except Exception as ce:
+                logger.warning(f"Console session login failed: {ce}")
         try:
             raw = await asyncio.to_thread(
                 self._console.pnl, from_date=from_date, to_date=to_date, segment=segment
             )
             results = []
+            def _f(val):
+                if val is None: return 0.0
+                try: return float(val)
+                except (ValueError, TypeError): return 0.0
+
             for r in (raw or []):
                 results.append(PnLRecord(
                     tradingsymbol = r.get("tradingsymbol", ""),
-                    exchange      = r.get("exchange", ""),
-                    segment       = r.get("segment", ""),
-                    buy_qty       = float(r.get("buy_quantity", 0.0)),
-                    buy_value     = float(r.get("buy_value", 0.0)),
-                    sell_qty      = float(r.get("sell_quantity", 0.0)),
-                    sell_value    = float(r.get("sell_value", 0.0)),
-                    realized_pnl  = float(r.get("pnl", r.get("realized_pnl", 0.0))),
-                    unrealized_pnl= float(r.get("unrealized_pnl", 0.0)),
+                    exchange      = r.get("exchange") or "NSE",
+                    segment       = r.get("segment") or "EQ",
+                    buy_qty       = _f(r.get("quantity") or r.get("buy_quantity")),
+                    buy_value     = _f(r.get("buy_value")),
+                    sell_qty      = _f(r.get("quantity") or r.get("sell_quantity")),
+                    sell_value    = _f(r.get("sell_value")),
+                    realized_pnl  = _f(r.get("realized_profit") if r.get("realized_profit") is not None else r.get("pnl") or r.get("realized_pnl")),
+                    unrealized_pnl= _f(r.get("unrealized_profit") if r.get("unrealized_profit") is not None else r.get("unrealized_pnl")),
                     broker        = self.broker_name,
                     account_id    = self.account_id,
                 ))

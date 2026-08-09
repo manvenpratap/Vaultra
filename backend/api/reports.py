@@ -53,7 +53,7 @@ async def get_pnl_report(
         if hasattr(broker, 'get_pnl_report'):
             records = await asyncio.wait_for(
                 broker.get_pnl_report(from_date=from_date, to_date=to_date, segment=segment),
-                timeout=5.0
+                timeout=12.0
             )
     except Exception as e:
         logger.warning(f"Console P&L report timeout or error: {e}")

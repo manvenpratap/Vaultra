@@ -179,7 +179,23 @@ class VaultraConsole:
             to_date:   'YYYY-MM-DD'
             segment:   'EQ', 'FO', 'CD', 'COM', 'MF'
         """
-        return self._get("pnl", from_date=from_date, to_date=to_date, segment=segment)
+        import time
+        res = self._get("pnl", from_date=from_date, to_date=to_date, segment=segment or "EQ", view_type="combined")
+        if isinstance(res, dict):
+            state = res.get("state")
+            result = res.get("result", [])
+            if state in ("SUCCESS", "COMPLETED"):
+                return result
+            # Poll up to 3 times for async job completion
+            for _ in range(3):
+                time.sleep(1.0)
+                res = self._get("pnl", from_date=from_date, to_date=to_date, segment=segment or "EQ", view_type="combined")
+                if isinstance(res, dict):
+                    if res.get("state") in ("SUCCESS", "COMPLETED"):
+                        return res.get("result", [])
+                    result = res.get("result", [])
+            return result
+        return res if isinstance(res, list) else []
 
     def pnl_summary(
         self,
@@ -239,7 +255,8 @@ class VaultraConsole:
     # ── Internal helpers ──────────────────────────────────────────────────────
 
     def _custom_headers(self) -> Dict[str, str]:
-        return {
+        public_token = self._session.cookies.get("public_token") or ""
+        headers = {
             "Referer":        "https://console.zerodha.com/",
             "X-Kite-Version": "3",
             "Sec-Fetch-Site": "same-origin",
@@ -247,6 +264,9 @@ class VaultraConsole:
             "Sec-Fetch-Dest": "empty",
             "User-Agent":     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
         }
+        if public_token:
+            headers["X-CSRFToken"] = public_token
+        return headers
 
     def _get(self, route: str, **kwargs) -> Any:
         """Perform a GET request to a Console API route."""
