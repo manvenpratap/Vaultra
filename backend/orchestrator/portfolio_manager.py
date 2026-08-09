@@ -158,20 +158,32 @@ class PortfolioManager:
         stock_holdings = await self.get_consolidated_holdings(account_id)
         stock_pnl = sum((h.get("pnl") or h.get("total_pnl") or 0.0) for h in stock_holdings)
         stock_holdings_value = sum((h.get("qty") or h.get("total_qty") or 0) * (h.get("currentPrice") or h.get("current_price") or 0.0) for h in stock_holdings)
+        stock_invested = sum((h.get("qty") or h.get("total_qty") or 0) * (h.get("avgPrice") or h.get("avg_price") or 0.0) for h in stock_holdings)
 
         mf_holdings = await self.get_consolidated_mf_holdings(account_id)
         mf_pnl = sum((m.get("pnl") or 0.0) for m in mf_holdings)
         mf_value = sum((m.get("current_value") or m.get("currentValue") or 0.0) for m in mf_holdings)
+        mf_invested = sum((m.get("invested_amount") or m.get("investedAmount") or 0.0) for m in mf_holdings)
 
+        total_invested = stock_invested + mf_invested
         total_value = total_cash + stock_holdings_value + mf_value
         total_pnl = stock_pnl + mf_pnl
-        
+        total_pnl_pct = round((total_pnl / total_invested * 100), 2) if total_invested > 0 else 0.0
+
         return {
             "total_value": round(total_value, 2),
+            "total_invested": round(total_invested, 2),
             "total_pnl": round(total_pnl, 2),
+            "total_pnl_pct": total_pnl_pct,
             "total_cash": round(total_cash, 2),
             "total_stock_value": round(stock_holdings_value, 2),
+            "total_stock_invested": round(stock_invested, 2),
+            "total_stock_pnl": round(stock_pnl, 2),
+            "total_stock_pnl_pct": round((stock_pnl / stock_invested * 100), 2) if stock_invested > 0 else 0.0,
             "total_mf_value": round(mf_value, 2),
+            "total_mf_invested": round(mf_invested, 2),
+            "total_mf_pnl": round(mf_pnl, 2),
+            "total_mf_pnl_pct": round((mf_pnl / mf_invested * 100), 2) if mf_invested > 0 else 0.0,
             "total_used_margin": round(total_used, 2)
         }
 
@@ -213,12 +225,18 @@ class PortfolioManager:
             c_margins = await client.get_margins()
 
             c_stock_val = sum(h.qty * h.current_price for h in c_holdings)
+            c_stock_inv = sum(h.qty * h.avg_price for h in c_holdings)
             c_stock_pnl = sum(h.pnl for h in c_holdings)
+            
             c_mf_val = sum(m.current_value for m in c_mf)
+            c_mf_inv = sum(m.invested_amount for m in c_mf)
             c_mf_pnl = sum(m.pnl for m in c_mf)
+            
             c_cash = c_margins.available_cash
             c_total_val = c_stock_val + c_mf_val + c_cash
+            c_total_inv = c_stock_inv + c_mf_inv
             c_total_pnl = c_stock_pnl + c_mf_pnl
+            c_total_pnl_pct = round((c_total_pnl / c_total_inv * 100), 2) if c_total_inv > 0 else 0.0
 
             account_analyses.append({
                 "account_id": client.account_id,
@@ -228,19 +246,25 @@ class PortfolioManager:
                 "allocation_weight": client.config.allocation_weight,
                 "stock_holdings_count": len(c_holdings),
                 "stock_value": round(c_stock_val, 2),
+                "stock_invested": round(c_stock_inv, 2),
                 "stock_pnl": round(c_stock_pnl, 2),
                 "mf_holdings_count": len(c_mf),
                 "mf_value": round(c_mf_val, 2),
+                "mf_invested": round(c_mf_inv, 2),
                 "mf_pnl": round(c_mf_pnl, 2),
                 "cash_balance": round(c_cash, 2),
                 "total_account_value": round(c_total_val, 2),
+                "total_account_invested": round(c_total_inv, 2),
                 "total_account_pnl": round(c_total_pnl, 2),
+                "total_account_pnl_pct": c_total_pnl_pct,
                 "share_of_family_wealth_pct": round((c_total_val / total_family_value) * 100, 2)
             })
 
         return {
             "family_total_value": round(total_family_value, 2),
+            "family_total_invested": summary["total_invested"],
             "family_total_pnl": summary["total_pnl"],
+            "family_total_pnl_pct": summary["total_pnl_pct"],
             "asset_allocation": {
                 "stocks": round(summary["total_stock_value"], 2),
                 "stocks_pct": round((summary["total_stock_value"] / total_family_value) * 100, 2),

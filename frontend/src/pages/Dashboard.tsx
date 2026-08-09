@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Wallet, Percent, ShieldCheck, Plus, ArrowUpRight, ArrowDownRight, ChevronDown, ChevronUp } from 'lucide-react';
+import { Wallet, Percent, ShieldCheck, Plus, ArrowUpRight, ArrowDownRight, ChevronDown, ChevronUp, Info } from 'lucide-react';
 import { MarketTicker } from '../components/MarketTicker';
 import { PnLChart } from '../components/PnLChart';
 import { RiskGauge } from '../components/RiskGauge';
 import { AccountCard } from '../components/AccountCard';
+import { ReturnBreakdownModal } from '../components/ReturnBreakdownModal';
 import { useAccounts } from '../hooks/useAccounts';
 import { useMarketData } from '../hooks/useMarketData';
-import { fetchPortfolioSummary } from '../utils/api';
+import { fetchPortfolioSummary, fetchPortfolioAnalyzer } from '../utils/api';
 import { PortfolioSummary } from '../types';
 import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
 
@@ -16,14 +17,19 @@ export function Dashboard() {
   const { accounts, margins } = useAccounts();
   const { quotes } = useMarketData(TICKER_SYMBOLS);
   const [summary, setSummary] = useState<PortfolioSummary | null>(null);
+  const [analyzerData, setAnalyzerData] = useState<any | null>(null);
 
   // Minimizable Section States
   const [section1Open, setSection1Open] = useState(true);
   const [section2Open, setSection2Open] = useState(true);
   const [section3Open, setSection3Open] = useState(true);
 
+  // Return Breakdown Modal State
+  const [showReturnModal, setShowReturnModal] = useState(false);
+
   useEffect(() => {
     fetchPortfolioSummary().then(setSummary).catch(console.error);
+    fetchPortfolioAnalyzer().then(setAnalyzerData).catch(console.error);
   }, []);
 
   const hasValue = (summary?.totalValue || 0) > 0;
@@ -31,6 +37,10 @@ export function Dashboard() {
   const chartLabels = hasValue ? ['Capital Invested', 'Current Assets'] : ['Start', 'Now'];
   const totalPnl = summary?.totalPnl || 0;
   const isPnlPositive = totalPnl >= 0;
+
+  // Accurate Aggregated Return % calculation
+  const totalInvested = summary?.totalInvested || (summary as any)?.total_invested || (summary?.totalValue ? summary.totalValue - totalPnl : 1);
+  const aggregatedReturnPct = summary?.totalPnlPct || (summary as any)?.total_pnl_pct || (totalInvested > 0 ? (totalPnl / totalInvested) * 100 : 0);
 
   return (
     <div className="page-container">
@@ -87,19 +97,24 @@ export function Dashboard() {
             </div>
           </div>
 
-          {/* Card 3: Total P&L % */}
-          <div className="glass-card stat-card-purple">
+          {/* Card 3: Clickable Aggregated Return % */}
+          <div 
+            className="glass-card stat-card-purple" 
+            onClick={() => setShowReturnModal(true)}
+            style={{ cursor: 'pointer', transition: 'all 0.2s ease', position: 'relative' }}
+            title="Click to view detailed Aggregated Return % breakdown"
+          >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
               <span style={{ fontSize: '12px', fontWeight: '600', color: 'var(--text-secondary)' }}>AGGREGATED RETURN %</span>
               <div style={{ background: 'rgba(157, 78, 221, 0.15)', padding: '8px', borderRadius: '8px', color: 'var(--accent-violet)' }}>
                 <Percent size={18} />
               </div>
             </div>
-            <div className={`mono ${getPnlClass(summary?.totalPnlPct)}`} style={{ fontSize: '24px', fontWeight: '800' }}>
-              {formatPercent(summary?.totalPnlPct)}
+            <div className={`mono ${getPnlClass(aggregatedReturnPct)}`} style={{ fontSize: '24px', fontWeight: '800' }}>
+              {formatPercent(aggregatedReturnPct)}
             </div>
-            <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '8px' }}>
-              CUMULATIVE RETURN RATE
+            <div className="mono" style={{ fontSize: '11px', color: 'var(--accent-violet)', marginTop: '8px', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '700' }}>
+              <Info size={12} /> CLICK FOR CAPITAL BREAKDOWN →
             </div>
           </div>
 
@@ -183,6 +198,15 @@ export function Dashboard() {
             ))}
           </div>
         )
+      )}
+
+      {/* Return Breakdown Audit Modal */}
+      {showReturnModal && (
+        <ReturnBreakdownModal
+          summary={summary}
+          analyzerData={analyzerData}
+          onClose={() => setShowReturnModal(false)}
+        />
       )}
     </div>
   );
