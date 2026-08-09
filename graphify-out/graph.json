@@ -59,9 +59,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L1",
       "id": "trader_workstation_py",
-      "community": 14,
+      "community": 15,
       "norm_label": "trader_workstation.py",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": "generate_totp_native()",
@@ -79,9 +79,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L94",
       "id": "multitrader_trader_workstation_connectable",
-      "community": 14,
+      "community": 15,
       "norm_label": "connectable",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": ".__connect__()",
@@ -89,9 +89,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L99",
       "id": "multitrader_trader_workstation_connectable_connect",
-      "community": 14,
+      "community": 15,
       "norm_label": ".__connect__()",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": ".__disconnect__()",
@@ -99,9 +99,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L102",
       "id": "multitrader_trader_workstation_connectable_disconnect",
-      "community": 14,
+      "community": 15,
       "norm_label": ".__disconnect__()",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": "DependencyInjector",
@@ -149,9 +149,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L125",
       "id": "multitrader_trader_workstation_platformconfig",
-      "community": 14,
+      "community": 15,
       "norm_label": "platformconfig",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": ".__connect__()",
@@ -159,9 +159,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L135",
       "id": "multitrader_trader_workstation_platformconfig_connect",
-      "community": 14,
+      "community": 15,
       "norm_label": ".__connect__()",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": "FreeKiteClient",
@@ -169,9 +169,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L143",
       "id": "multitrader_trader_workstation_freekiteclient",
-      "community": 9,
+      "community": 10,
       "norm_label": "freekiteclient",
-      "community_name": "Zerodha Kite Web Auth & Programmatic Session Client"
+      "community_name": "Upstox Broker Client Integration"
     },
     {
       "label": ".__init__()",
@@ -179,9 +179,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L149",
       "id": "multitrader_trader_workstation_freekiteclient_init",
-      "community": 9,
+      "community": 10,
       "norm_label": ".__init__()",
-      "community_name": "Zerodha Kite Web Auth & Programmatic Session Client"
+      "community_name": "Upstox Broker Client Integration"
     },
     {
       "label": ".__connect__()",
@@ -189,9 +189,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L157",
       "id": "multitrader_trader_workstation_freekiteclient_connect",
-      "community": 9,
+      "community": 10,
       "norm_label": ".__connect__()",
-      "community_name": "Zerodha Kite Web Auth & Programmatic Session Client"
+      "community_name": "Upstox Broker Client Integration"
     },
     {
       "label": ".load_cached_token()",
@@ -199,9 +199,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L167",
       "id": "multitrader_trader_workstation_freekiteclient_load_cached_token",
-      "community": 9,
+      "community": 10,
       "norm_label": ".load_cached_token()",
-      "community_name": "Zerodha Kite Web Auth & Programmatic Session Client"
+      "community_name": "Upstox Broker Client Integration"
     },
     {
       "label": ".cache_token()",
@@ -209,9 +209,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L178",
       "id": "multitrader_trader_workstation_freekiteclient_cache_token",
-      "community": 9,
+      "community": 10,
       "norm_label": ".cache_token()",
-      "community_name": "Zerodha Kite Web Auth & Programmatic Session Client"
+      "community_name": "Upstox Broker Client Integration"
     },
     {
       "label": ".validate_session()",
@@ -219,9 +219,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L186",
       "id": "multitrader_trader_workstation_freekiteclient_validate_session",
-      "community": 9,
+      "community": 10,
       "norm_label": ".validate_session()",
-      "community_name": "Zerodha Kite Web Auth & Programmatic Session Client"
+      "community_name": "Upstox Broker Client Integration"
     },
     {
       "label": ".authenticate_headless()",
@@ -229,9 +229,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L208",
       "id": "multitrader_trader_workstation_freekiteclient_authenticate_headless",
-      "community": 9,
+      "community": 10,
       "norm_label": ".authenticate_headless()",
-      "community_name": "Zerodha Kite Web Auth & Programmatic Session Client"
+      "community_name": "Upstox Broker Client Integration"
     },
     {
       "label": ".fetch_otp_via_imap()",
@@ -239,9 +239,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L259",
       "id": "multitrader_trader_workstation_freekiteclient_fetch_otp_via_imap",
-      "community": 9,
+      "community": 10,
       "norm_label": ".fetch_otp_via_imap()",
-      "community_name": "Zerodha Kite Web Auth & Programmatic Session Client"
+      "community_name": "Upstox Broker Client Integration"
     },
     {
       "label": ".get_headers()",
@@ -249,9 +249,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L270",
       "id": "multitrader_trader_workstation_freekiteclient_get_headers",
-      "community": 15,
+      "community": 14,
       "norm_label": ".get_headers()",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": "FreeUpstoxClient",
@@ -299,9 +299,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L323",
       "id": "multitrader_trader_workstation_freeupstoxclient_get_auth_headers",
-      "community": 15,
+      "community": 14,
       "norm_label": ".get_auth_headers()",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": "AccountConfig",
@@ -309,9 +309,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L336",
       "id": "multitrader_trader_workstation_accountconfig",
-      "community": 14,
+      "community": 15,
       "norm_label": "accountconfig",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": "MultiBrokerOrchestrator",
@@ -319,9 +319,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L343",
       "id": "multitrader_trader_workstation_multibrokerorchestrator",
-      "community": 15,
+      "community": 14,
       "norm_label": "multibrokerorchestrator",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": ".__init__()",
@@ -329,9 +329,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L348",
       "id": "multitrader_trader_workstation_multibrokerorchestrator_init",
-      "community": 15,
+      "community": 14,
       "norm_label": ".__init__()",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": ".__connect__()",
@@ -339,9 +339,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L352",
       "id": "multitrader_trader_workstation_multibrokerorchestrator_connect",
-      "community": 15,
+      "community": 14,
       "norm_label": ".__connect__()",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": ".__disconnect__()",
@@ -349,9 +349,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L361",
       "id": "multitrader_trader_workstation_multibrokerorchestrator_disconnect",
-      "community": 15,
+      "community": 14,
       "norm_label": ".__disconnect__()",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": ".execute_order_basket()",
@@ -369,9 +369,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L396",
       "id": "multitrader_trader_workstation_multibrokerorchestrator_dispatch_single_order",
-      "community": 15,
+      "community": 14,
       "norm_label": "._dispatch_single_order()",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": "TrailingStopLoss",
@@ -379,9 +379,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L452",
       "id": "multitrader_trader_workstation_trailingstoploss",
-      "community": 8,
+      "community": 9,
       "norm_label": "trailingstoploss",
-      "community_name": "WebSocket Tick Proxy & Trailing Stop Engine"
+      "community_name": "Zerodha Kite Web Auth & Programmatic Session Client"
     },
     {
       "label": ".update_price()",
@@ -389,9 +389,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L463",
       "id": "multitrader_trader_workstation_trailingstoploss_update_price",
-      "community": 8,
+      "community": 9,
       "norm_label": ".update_price()",
-      "community_name": "WebSocket Tick Proxy & Trailing Stop Engine"
+      "community_name": "Zerodha Kite Web Auth & Programmatic Session Client"
     },
     {
       "label": "UnifiedWebSocketProxy",
@@ -399,9 +399,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L491",
       "id": "multitrader_trader_workstation_unifiedwebsocketproxy",
-      "community": 8,
+      "community": 9,
       "norm_label": "unifiedwebsocketproxy",
-      "community_name": "WebSocket Tick Proxy & Trailing Stop Engine"
+      "community_name": "Zerodha Kite Web Auth & Programmatic Session Client"
     },
     {
       "label": ".__init__()",
@@ -409,9 +409,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L497",
       "id": "multitrader_trader_workstation_unifiedwebsocketproxy_init",
-      "community": 8,
+      "community": 9,
       "norm_label": ".__init__()",
-      "community_name": "WebSocket Tick Proxy & Trailing Stop Engine"
+      "community_name": "Zerodha Kite Web Auth & Programmatic Session Client"
     },
     {
       "label": ".__connect__()",
@@ -419,9 +419,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L503",
       "id": "multitrader_trader_workstation_unifiedwebsocketproxy_connect",
-      "community": 8,
+      "community": 9,
       "norm_label": ".__connect__()",
-      "community_name": "WebSocket Tick Proxy & Trailing Stop Engine"
+      "community_name": "Zerodha Kite Web Auth & Programmatic Session Client"
     },
     {
       "label": ".__disconnect__()",
@@ -429,9 +429,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L508",
       "id": "multitrader_trader_workstation_unifiedwebsocketproxy_disconnect",
-      "community": 8,
+      "community": 9,
       "norm_label": ".__disconnect__()",
-      "community_name": "WebSocket Tick Proxy & Trailing Stop Engine"
+      "community_name": "Zerodha Kite Web Auth & Programmatic Session Client"
     },
     {
       "label": ".subscribe()",
@@ -439,9 +439,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L512",
       "id": "multitrader_trader_workstation_unifiedwebsocketproxy_subscribe",
-      "community": 8,
+      "community": 9,
       "norm_label": ".subscribe()",
-      "community_name": "WebSocket Tick Proxy & Trailing Stop Engine"
+      "community_name": "Zerodha Kite Web Auth & Programmatic Session Client"
     },
     {
       "label": "._mock_streaming_loop()",
@@ -449,9 +449,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L516",
       "id": "multitrader_trader_workstation_unifiedwebsocketproxy_mock_streaming_loop",
-      "community": 8,
+      "community": 9,
       "norm_label": "._mock_streaming_loop()",
-      "community_name": "WebSocket Tick Proxy & Trailing Stop Engine"
+      "community_name": "Zerodha Kite Web Auth & Programmatic Session Client"
     },
     {
       "label": ".on_tick()",
@@ -459,9 +459,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L539",
       "id": "multitrader_trader_workstation_unifiedwebsocketproxy_on_tick",
-      "community": 8,
+      "community": 9,
       "norm_label": ".on_tick()",
-      "community_name": "WebSocket Tick Proxy & Trailing Stop Engine"
+      "community_name": "Zerodha Kite Web Auth & Programmatic Session Client"
     },
     {
       "label": "ModelContextProtocolClient",
@@ -469,9 +469,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L548",
       "id": "multitrader_trader_workstation_modelcontextprotocolclient",
-      "community": 23,
+      "community": 21,
       "norm_label": "modelcontextprotocolclient",
-      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+      "community_name": "Historical Data Service & NSE Symbol Cleaner"
     },
     {
       "label": ".__init__()",
@@ -479,9 +479,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L553",
       "id": "multitrader_trader_workstation_modelcontextprotocolclient_init",
-      "community": 23,
+      "community": 21,
       "norm_label": ".__init__()",
-      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+      "community_name": "Historical Data Service & NSE Symbol Cleaner"
     },
     {
       "label": ".get_consolidated_holdings()",
@@ -489,9 +489,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L556",
       "id": "multitrader_trader_workstation_modelcontextprotocolclient_get_consolidated_holdings",
-      "community": 23,
+      "community": 21,
       "norm_label": ".get_consolidated_holdings()",
-      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+      "community_name": "Historical Data Service & NSE Symbol Cleaner"
     },
     {
       "label": "MultiAgentAnalyticalNetwork",
@@ -569,9 +569,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L673",
       "id": "multitrader_trader_workstation_main",
-      "community": 8,
+      "community": 9,
       "norm_label": "main()",
-      "community_name": "WebSocket Tick Proxy & Trailing Stop Engine"
+      "community_name": "Zerodha Kite Web Auth & Programmatic Session Client"
     },
     {
       "label": "The \"Antigravity\" Multi-Broker Multi-Account Consolidated Trading Workstation Ba",
@@ -579,9 +579,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L1",
       "id": "multitrader_trader_workstation_rationale_1",
-      "community": 14,
+      "community": 15,
       "norm_label": "the \"antigravity\" multi-broker multi-account consolidated trading workstation ba",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": "Native implementation of RFC 6238 TOTP (Time-Based One-Time Password) algorithm.",
@@ -599,9 +599,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L95",
       "id": "multitrader_trader_workstation_rationale_95",
-      "community": 14,
+      "community": 15,
       "norm_label": "protocol conforming to magic-di's asynchronous lifecycle hooks.     enables clea",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": "A lightweight implementation of type-driven dependency injection.     Ensures sh",
@@ -619,9 +619,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L126",
       "id": "multitrader_trader_workstation_rationale_126",
-      "community": 14,
+      "community": 15,
       "norm_label": "centralized, secure configuration parameters.     sourced from environment varia",
-      "community_name": "Parallel Multi-Account Dispatcher"
+      "community_name": "Market Hours & Polling Control State Machine"
     },
     {
       "label": "Reverse-engineered web-login session manager for Zerodha Kite.     Bypasses Kite",
@@ -629,9 +629,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L144",
       "id": "multitrader_trader_workstation_rationale_144",
-      "community": 9,
+      "community": 10,
       "norm_label": "reverse-engineered web-login session manager for zerodha kite.     bypasses kite",
-      "community_name": "Zerodha Kite Web Auth & Programmatic Session Client"
+      "community_name": "Upstox Broker Client Integration"
     },
     {
       "label": "Lifecycle hook: Load cached enctoken or execute headless auth.",
@@ -639,9 +639,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L158",
       "id": "multitrader_trader_workstation_rationale_158",
-      "community": 9,
+      "community": 10,
       "norm_label": "lifecycle hook: load cached enctoken or execute headless auth.",
-      "community_name": "Zerodha Kite Web Auth & Programmatic Session Client"
+      "community_name": "Upstox Broker Client Integration"
     },
     {
       "label": "Pings user profile endpoint with the captured enctoken to verify vitality.",
@@ -649,9 +649,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L187",
       "id": "multitrader_trader_workstation_rationale_187",
-      "community": 9,
+      "community": 10,
       "norm_label": "pings user profile endpoint with the captured enctoken to verify vitality.",
-      "community_name": "Zerodha Kite Web Auth & Programmatic Session Client"
+      "community_name": "Upstox Broker Client Integration"
     },
     {
       "label": "Executes a programmatic login flow bypassing Selenium by reproducing Kite's API",
@@ -659,9 +659,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L209",
       "id": "multitrader_trader_workstation_rationale_209",
-      "community": 9,
+      "community": 10,
       "norm_label": "executes a programmatic login flow bypassing selenium by reproducing kite's api",
-      "community_name": "Zerodha Kite Web Auth & Programmatic Session Client"
+      "community_name": "Upstox Broker Client Integration"
     },
     {
       "label": "Fallback email parser.         Logs into mailbox using imap_tools, extracts the",
@@ -669,9 +669,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L260",
       "id": "multitrader_trader_workstation_rationale_260",
-      "community": 9,
+      "community": 10,
       "norm_label": "fallback email parser.         logs into mailbox using imap_tools, extracts the",
-      "community_name": "Zerodha Kite Web Auth & Programmatic Session Client"
+      "community_name": "Upstox Broker Client Integration"
     },
     {
       "label": "Automated OAuth 2.0 Token Manager for Upstox portfolio execution.     Utilizes u",
@@ -709,9 +709,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L344",
       "id": "multitrader_trader_workstation_rationale_344",
-      "community": 15,
+      "community": 14,
       "norm_label": "orchestrates execution of trading commands concurrently across all configured fa",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": "Establish connections for all child account sessions in parallel.",
@@ -719,9 +719,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L353",
       "id": "multitrader_trader_workstation_rationale_353",
-      "community": 15,
+      "community": 14,
       "norm_label": "establish connections for all child account sessions in parallel.",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": "Executes a parent order concurrently across multiple child accounts in parallel.",
@@ -739,9 +739,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L397",
       "id": "multitrader_trader_workstation_rationale_397",
-      "community": 15,
+      "community": 14,
       "norm_label": "synchronous rest dispatcher running inside thread worker.",
-      "community_name": "Market Hours & Polling Control State Machine"
+      "community_name": "Parallel Multi-Account Dispatcher"
     },
     {
       "label": "AFL-Style trailing stop-loss configuration with peak P&L tracking.     Ratchets",
@@ -749,9 +749,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L453",
       "id": "multitrader_trader_workstation_rationale_453",
-      "community": 8,
+      "community": 9,
       "norm_label": "afl-style trailing stop-loss configuration with peak p&l tracking.     ratchets",
-      "community_name": "WebSocket Tick Proxy & Trailing Stop Engine"
+      "community_name": "Zerodha Kite Web Auth & Programmatic Session Client"
     },
     {
       "label": "Updates the trailing state based on the current tick price.         Returns True",
@@ -759,9 +759,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L464",
       "id": "multitrader_trader_workstation_rationale_464",
-      "community": 8,
+      "community": 9,
       "norm_label": "updates the trailing state based on the current tick price.         returns true",
-      "community_name": "WebSocket Tick Proxy & Trailing Stop Engine"
+      "community_name": "Zerodha Kite Web Auth & Programmatic Session Client"
     },
     {
       "label": "High-performance pooled WebSocket connector.     Maintains a SINGLE active conne",
@@ -769,9 +769,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L492",
       "id": "multitrader_trader_workstation_rationale_492",
-      "community": 8,
+      "community": 9,
       "norm_label": "high-performance pooled websocket connector.     maintains a single active conne",
-      "community_name": "WebSocket Tick Proxy & Trailing Stop Engine"
+      "community_name": "Zerodha Kite Web Auth & Programmatic Session Client"
     },
     {
       "label": "Simulates normalized tick updates broadcast over the ZeroMQ bus.",
@@ -779,9 +779,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L517",
       "id": "multitrader_trader_workstation_rationale_517",
-      "community": 8,
+      "community": 9,
       "norm_label": "simulates normalized tick updates broadcast over the zeromq bus.",
-      "community_name": "WebSocket Tick Proxy & Trailing Stop Engine"
+      "community_name": "Zerodha Kite Web Auth & Programmatic Session Client"
     },
     {
       "label": "Exposes read-only portfolio analysis capabilities directly to AI assistants.",
@@ -789,9 +789,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L549",
       "id": "multitrader_trader_workstation_rationale_549",
-      "community": 23,
+      "community": 21,
       "norm_label": "exposes read-only portfolio analysis capabilities directly to ai assistants.",
-      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+      "community_name": "Historical Data Service & NSE Symbol Cleaner"
     },
     {
       "label": "Provides read-only consolidation of holdings across all family accounts.",
@@ -799,9 +799,9 @@
       "source_file": "trader_workstation.py",
       "source_location": "L557",
       "id": "multitrader_trader_workstation_rationale_557",
-      "community": 23,
+      "community": 21,
       "norm_label": "provides read-only consolidation of holdings across all family accounts.",
-      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+      "community_name": "Historical Data Service & NSE Symbol Cleaner"
     },
     {
       "label": "Simulates the structural debate of the TradingAgents framework.     Consists of",
@@ -859,9 +859,9 @@
       "source_file": "frontend/src/App.tsx",
       "source_location": "L1",
       "id": "frontend_src_app_tsx",
-      "community": 3,
+      "community": 5,
       "norm_label": "app.tsx",
-      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
+      "community_name": "Navigation Shell & Main App Views"
     },
     {
       "label": "App()",
@@ -869,9 +869,9 @@
       "source_file": "frontend/src/App.tsx",
       "source_location": "L14",
       "id": "src_app_app",
-      "community": 3,
+      "community": 5,
       "norm_label": "app()",
-      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
+      "community_name": "Navigation Shell & Main App Views"
     },
     {
       "label": "main.tsx",
@@ -879,9 +879,9 @@
       "source_file": "frontend/src/main.tsx",
       "source_location": "L1",
       "id": "frontend_src_main_tsx",
-      "community": 3,
+      "community": 5,
       "norm_label": "main.tsx",
-      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
+      "community_name": "Navigation Shell & Main App Views"
     },
     {
       "label": "index.ts",
@@ -959,9 +959,9 @@
       "source_file": "frontend/src/types/index.ts",
       "source_location": "L76",
       "id": "types_index_quote",
-      "community": 11,
+      "community": 7,
       "norm_label": "quote",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Documentation, Quickstart & Environment Configs"
     },
     {
       "label": "PortfolioSummary",
@@ -1009,9 +1009,9 @@
       "source_file": "frontend/src/context/ThemeContext.tsx",
       "source_location": "L1",
       "id": "frontend_src_context_themecontext_tsx",
-      "community": 3,
+      "community": 5,
       "norm_label": "themecontext.tsx",
-      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
+      "community_name": "Navigation Shell & Main App Views"
     },
     {
       "label": "ThemeMode",
@@ -1019,9 +1019,9 @@
       "source_file": "frontend/src/context/ThemeContext.tsx",
       "source_location": "L3",
       "id": "context_themecontext_thememode",
-      "community": 3,
+      "community": 5,
       "norm_label": "thememode",
-      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
+      "community_name": "Navigation Shell & Main App Views"
     },
     {
       "label": "ThemeContextType",
@@ -1029,9 +1029,9 @@
       "source_file": "frontend/src/context/ThemeContext.tsx",
       "source_location": "L5",
       "id": "context_themecontext_themecontexttype",
-      "community": 3,
+      "community": 5,
       "norm_label": "themecontexttype",
-      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
+      "community_name": "Navigation Shell & Main App Views"
     },
     {
       "label": "THEME_DETAILS",
@@ -1039,9 +1039,9 @@
       "source_file": "frontend/src/context/ThemeContext.tsx",
       "source_location": "L16",
       "id": "context_themecontext_theme_details",
-      "community": 3,
+      "community": 5,
       "norm_label": "theme_details",
-      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
+      "community_name": "Navigation Shell & Main App Views"
     },
     {
       "label": "ThemeContext",
@@ -1049,9 +1049,9 @@
       "source_file": "frontend/src/context/ThemeContext.tsx",
       "source_location": "L43",
       "id": "context_themecontext_themecontext",
-      "community": 3,
+      "community": 5,
       "norm_label": "themecontext",
-      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
+      "community_name": "Navigation Shell & Main App Views"
     },
     {
       "label": "ThemeProvider()",
@@ -1059,9 +1059,9 @@
       "source_file": "frontend/src/context/ThemeContext.tsx",
       "source_location": "L45",
       "id": "context_themecontext_themeprovider",
-      "community": 3,
+      "community": 5,
       "norm_label": "themeprovider()",
-      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
+      "community_name": "Navigation Shell & Main App Views"
     },
     {
       "label": "useTheme()",
@@ -1069,9 +1069,9 @@
       "source_file": "frontend/src/context/ThemeContext.tsx",
       "source_location": "L70",
       "id": "context_themecontext_usetheme",
-      "community": 3,
+      "community": 5,
       "norm_label": "usetheme()",
-      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
+      "community_name": "Navigation Shell & Main App Views"
     },
     {
       "label": "websocket.ts",
@@ -1079,9 +1079,9 @@
       "source_file": "frontend/src/utils/websocket.ts",
       "source_location": "L1",
       "id": "frontend_src_utils_websocket_ts",
-      "community": 11,
+      "community": 7,
       "norm_label": "websocket.ts",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Documentation, Quickstart & Environment Configs"
     },
     {
       "label": "Listener",
@@ -1089,9 +1089,9 @@
       "source_file": "frontend/src/utils/websocket.ts",
       "source_location": "L3",
       "id": "utils_websocket_listener",
-      "community": 11,
+      "community": 7,
       "norm_label": "listener",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Documentation, Quickstart & Environment Configs"
     },
     {
       "label": "WebSocketManager",
@@ -1099,9 +1099,9 @@
       "source_file": "frontend/src/utils/websocket.ts",
       "source_location": "L5",
       "id": "utils_websocket_websocketmanager",
-      "community": 11,
+      "community": 7,
       "norm_label": "websocketmanager",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Documentation, Quickstart & Environment Configs"
     },
     {
       "label": ".constructor()",
@@ -1109,9 +1109,9 @@
       "source_file": "frontend/src/utils/websocket.ts",
       "source_location": "L13",
       "id": "utils_websocket_websocketmanager_constructor",
-      "community": 11,
+      "community": 7,
       "norm_label": ".constructor()",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Documentation, Quickstart & Environment Configs"
     },
     {
       "label": ".connect()",
@@ -1119,9 +1119,9 @@
       "source_file": "frontend/src/utils/websocket.ts",
       "source_location": "L17",
       "id": "utils_websocket_websocketmanager_connect",
-      "community": 11,
+      "community": 7,
       "norm_label": ".connect()",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Documentation, Quickstart & Environment Configs"
     },
     {
       "label": ".scheduleReconnect()",
@@ -1129,9 +1129,9 @@
       "source_file": "frontend/src/utils/websocket.ts",
       "source_location": "L87",
       "id": "utils_websocket_websocketmanager_schedulereconnect",
-      "community": 11,
+      "community": 7,
       "norm_label": ".schedulereconnect()",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Documentation, Quickstart & Environment Configs"
     },
     {
       "label": ".subscribe()",
@@ -1139,9 +1139,9 @@
       "source_file": "frontend/src/utils/websocket.ts",
       "source_location": "L94",
       "id": "utils_websocket_websocketmanager_subscribe",
-      "community": 11,
+      "community": 7,
       "norm_label": ".subscribe()",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Documentation, Quickstart & Environment Configs"
     },
     {
       "label": ".notifyListeners()",
@@ -1149,9 +1149,9 @@
       "source_file": "frontend/src/utils/websocket.ts",
       "source_location": "L104",
       "id": "utils_websocket_websocketmanager_notifylisteners",
-      "community": 11,
+      "community": 7,
       "norm_label": ".notifylisteners()",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Documentation, Quickstart & Environment Configs"
     },
     {
       "label": "wsManager",
@@ -1159,9 +1159,9 @@
       "source_file": "frontend/src/utils/websocket.ts",
       "source_location": "L109",
       "id": "utils_websocket_wsmanager",
-      "community": 11,
+      "community": 7,
       "norm_label": "wsmanager",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Documentation, Quickstart & Environment Configs"
     },
     {
       "label": "api.ts",
@@ -1299,9 +1299,9 @@
       "source_file": "frontend/src/utils/api.ts",
       "source_location": "L124",
       "id": "utils_api_fetchquotes",
-      "community": 1,
+      "community": 7,
       "norm_label": "fetchquotes()",
-      "community_name": "REST API Endpoints & Request Validation Contracts"
+      "community_name": "Documentation, Quickstart & Environment Configs"
     },
     {
       "label": "saveAccount()",
@@ -1439,9 +1439,9 @@
       "source_file": "frontend/src/utils/formatters.ts",
       "source_location": "L1",
       "id": "frontend_src_utils_formatters_ts",
-      "community": 2,
+      "community": 0,
       "norm_label": "formatters.ts",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "formatCurrency()",
@@ -1449,9 +1449,9 @@
       "source_file": "frontend/src/utils/formatters.ts",
       "source_location": "L1",
       "id": "utils_formatters_formatcurrency",
-      "community": 2,
+      "community": 0,
       "norm_label": "formatcurrency()",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "formatPercent()",
@@ -1459,9 +1459,9 @@
       "source_file": "frontend/src/utils/formatters.ts",
       "source_location": "L10",
       "id": "utils_formatters_formatpercent",
-      "community": 2,
+      "community": 0,
       "norm_label": "formatpercent()",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "formatNumber()",
@@ -1469,9 +1469,9 @@
       "source_file": "frontend/src/utils/formatters.ts",
       "source_location": "L16",
       "id": "utils_formatters_formatnumber",
-      "community": 2,
+      "community": 0,
       "norm_label": "formatnumber()",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "formatTime()",
@@ -1479,9 +1479,9 @@
       "source_file": "frontend/src/utils/formatters.ts",
       "source_location": "L21",
       "id": "utils_formatters_formattime",
-      "community": 2,
+      "community": 0,
       "norm_label": "formattime()",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "getPnlClass()",
@@ -1489,9 +1489,9 @@
       "source_file": "frontend/src/utils/formatters.ts",
       "source_location": "L37",
       "id": "utils_formatters_getpnlclass",
-      "community": 2,
+      "community": 0,
       "norm_label": "getpnlclass()",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "ThemeSwitcher.tsx",
@@ -1499,9 +1499,9 @@
       "source_file": "frontend/src/components/ThemeSwitcher.tsx",
       "source_location": "L1",
       "id": "frontend_src_components_themeswitcher_tsx",
-      "community": 3,
+      "community": 5,
       "norm_label": "themeswitcher.tsx",
-      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
+      "community_name": "Navigation Shell & Main App Views"
     },
     {
       "label": "ThemeSwitcher()",
@@ -1509,9 +1509,9 @@
       "source_file": "frontend/src/components/ThemeSwitcher.tsx",
       "source_location": "L5",
       "id": "components_themeswitcher_themeswitcher",
-      "community": 3,
+      "community": 5,
       "norm_label": "themeswitcher()",
-      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
+      "community_name": "Navigation Shell & Main App Views"
     },
     {
       "label": "OrderForm.tsx",
@@ -1519,9 +1519,9 @@
       "source_file": "frontend/src/components/OrderForm.tsx",
       "source_location": "L1",
       "id": "frontend_src_components_orderform_tsx",
-      "community": 1,
+      "community": 0,
       "norm_label": "orderform.tsx",
-      "community_name": "REST API Endpoints & Request Validation Contracts"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "OrderFormProps",
@@ -1529,9 +1529,9 @@
       "source_file": "frontend/src/components/OrderForm.tsx",
       "source_location": "L10",
       "id": "components_orderform_orderformprops",
-      "community": 1,
+      "community": 0,
       "norm_label": "orderformprops",
-      "community_name": "REST API Endpoints & Request Validation Contracts"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "OrderForm()",
@@ -1539,9 +1539,9 @@
       "source_file": "frontend/src/components/OrderForm.tsx",
       "source_location": "L15",
       "id": "components_orderform_orderform",
-      "community": 1,
+      "community": 0,
       "norm_label": "orderform()",
-      "community_name": "REST API Endpoints & Request Validation Contracts"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "TradingViewChart.tsx",
@@ -1549,9 +1549,9 @@
       "source_file": "frontend/src/components/TradingViewChart.tsx",
       "source_location": "L1",
       "id": "frontend_src_components_tradingviewchart_tsx",
-      "community": 2,
+      "community": 0,
       "norm_label": "tradingviewchart.tsx",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "OHLCPoint",
@@ -1559,9 +1559,9 @@
       "source_file": "frontend/src/components/TradingViewChart.tsx",
       "source_location": "L5",
       "id": "components_tradingviewchart_ohlcpoint",
-      "community": 2,
+      "community": 0,
       "norm_label": "ohlcpoint",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "TradingViewChartProps",
@@ -1569,9 +1569,9 @@
       "source_file": "frontend/src/components/TradingViewChart.tsx",
       "source_location": "L14",
       "id": "components_tradingviewchart_tradingviewchartprops",
-      "community": 2,
+      "community": 0,
       "norm_label": "tradingviewchartprops",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "TradingViewChart()",
@@ -1579,9 +1579,59 @@
       "source_file": "frontend/src/components/TradingViewChart.tsx",
       "source_location": "L20",
       "id": "components_tradingviewchart_tradingviewchart",
-      "community": 2,
+      "community": 0,
       "norm_label": "tradingviewchart()",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
+    },
+    {
+      "label": "SectorDistributionChart.tsx",
+      "file_type": "code",
+      "source_file": "frontend/src/components/SectorDistributionChart.tsx",
+      "source_location": "L1",
+      "id": "frontend_src_components_sectordistributionchart_tsx",
+      "community": 23,
+      "norm_label": "sectordistributionchart.tsx",
+      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+    },
+    {
+      "label": "SectorItem",
+      "file_type": "code",
+      "source_file": "frontend/src/components/SectorDistributionChart.tsx",
+      "source_location": "L3",
+      "id": "components_sectordistributionchart_sectoritem",
+      "community": 23,
+      "norm_label": "sectoritem",
+      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+    },
+    {
+      "label": "SectorDistributionProps",
+      "file_type": "code",
+      "source_file": "frontend/src/components/SectorDistributionChart.tsx",
+      "source_location": "L9",
+      "id": "components_sectordistributionchart_sectordistributionprops",
+      "community": 23,
+      "norm_label": "sectordistributionprops",
+      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+    },
+    {
+      "label": "SECTOR_COLORS",
+      "file_type": "code",
+      "source_file": "frontend/src/components/SectorDistributionChart.tsx",
+      "source_location": "L13",
+      "id": "components_sectordistributionchart_sector_colors",
+      "community": 23,
+      "norm_label": "sector_colors",
+      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
+    },
+    {
+      "label": "SectorDistributionChart()",
+      "file_type": "code",
+      "source_file": "frontend/src/components/SectorDistributionChart.tsx",
+      "source_location": "L23",
+      "id": "components_sectordistributionchart_sectordistributionchart",
+      "community": 23,
+      "norm_label": "sectordistributionchart()",
+      "community_name": "Model Context Protocol (MCP) Read-Only Assistant"
     },
     {
       "label": "AccountCard.tsx",
@@ -1589,9 +1639,9 @@
       "source_file": "frontend/src/components/AccountCard.tsx",
       "source_location": "L1",
       "id": "frontend_src_components_accountcard_tsx",
-      "community": 2,
+      "community": 0,
       "norm_label": "accountcard.tsx",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "AccountCardProps",
@@ -1599,9 +1649,9 @@
       "source_file": "frontend/src/components/AccountCard.tsx",
       "source_location": "L6",
       "id": "components_accountcard_accountcardprops",
-      "community": 2,
+      "community": 0,
       "norm_label": "accountcardprops",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "AccountCard()",
@@ -1609,9 +1659,9 @@
       "source_file": "frontend/src/components/AccountCard.tsx",
       "source_location": "L14",
       "id": "components_accountcard_accountcard",
-      "community": 2,
+      "community": 0,
       "norm_label": "accountcard()",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "AccountModal.tsx",
@@ -1644,14 +1694,44 @@
       "community_name": "REST API Endpoints & Request Validation Contracts"
     },
     {
+      "label": "AssetAllocationDonutChart.tsx",
+      "file_type": "code",
+      "source_file": "frontend/src/components/AssetAllocationDonutChart.tsx",
+      "source_location": "L1",
+      "id": "frontend_src_components_assetallocationdonutchart_tsx",
+      "community": 0,
+      "norm_label": "assetallocationdonutchart.tsx",
+      "community_name": "Frontend UI Components & Workspace Controls"
+    },
+    {
+      "label": "AssetAllocationProps",
+      "file_type": "code",
+      "source_file": "frontend/src/components/AssetAllocationDonutChart.tsx",
+      "source_location": "L3",
+      "id": "components_assetallocationdonutchart_assetallocationprops",
+      "community": 0,
+      "norm_label": "assetallocationprops",
+      "community_name": "Frontend UI Components & Workspace Controls"
+    },
+    {
+      "label": "AssetAllocationDonutChart()",
+      "file_type": "code",
+      "source_file": "frontend/src/components/AssetAllocationDonutChart.tsx",
+      "source_location": "L10",
+      "id": "components_assetallocationdonutchart_assetallocationdonutchart",
+      "community": 0,
+      "norm_label": "assetallocationdonutchart()",
+      "community_name": "Frontend UI Components & Workspace Controls"
+    },
+    {
       "label": "AISignalCard.tsx",
       "file_type": "code",
       "source_file": "frontend/src/components/AISignalCard.tsx",
       "source_location": "L1",
       "id": "frontend_src_components_aisignalcard_tsx",
-      "community": 3,
+      "community": 5,
       "norm_label": "aisignalcard.tsx",
-      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
+      "community_name": "Navigation Shell & Main App Views"
     },
     {
       "label": "AISignalCard()",
@@ -1659,9 +1739,9 @@
       "source_file": "frontend/src/components/AISignalCard.tsx",
       "source_location": "L4",
       "id": "components_aisignalcard_aisignalcard",
-      "community": 3,
+      "community": 5,
       "norm_label": "aisignalcard()",
-      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
+      "community_name": "Navigation Shell & Main App Views"
     },
     {
       "label": "MarketTicker.tsx",
@@ -1669,9 +1749,9 @@
       "source_file": "frontend/src/components/MarketTicker.tsx",
       "source_location": "L1",
       "id": "frontend_src_components_marketticker_tsx",
-      "community": 2,
+      "community": 0,
       "norm_label": "marketticker.tsx",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "MarketTickerProps",
@@ -1679,9 +1759,9 @@
       "source_file": "frontend/src/components/MarketTicker.tsx",
       "source_location": "L6",
       "id": "components_marketticker_markettickerprops",
-      "community": 2,
+      "community": 0,
       "norm_label": "markettickerprops",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "MarketTicker()",
@@ -1689,9 +1769,9 @@
       "source_file": "frontend/src/components/MarketTicker.tsx",
       "source_location": "L10",
       "id": "components_marketticker_marketticker",
-      "community": 2,
+      "community": 0,
       "norm_label": "marketticker()",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "TrailingStopPanel.tsx",
@@ -1699,9 +1779,9 @@
       "source_file": "frontend/src/components/TrailingStopPanel.tsx",
       "source_location": "L1",
       "id": "frontend_src_components_trailingstoppanel_tsx",
-      "community": 2,
+      "community": 0,
       "norm_label": "trailingstoppanel.tsx",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "TrailingStopPanelProps",
@@ -1709,9 +1789,9 @@
       "source_file": "frontend/src/components/TrailingStopPanel.tsx",
       "source_location": "L6",
       "id": "components_trailingstoppanel_trailingstoppanelprops",
-      "community": 2,
+      "community": 0,
       "norm_label": "trailingstoppanelprops",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "TrailingStopPanel()",
@@ -1719,9 +1799,9 @@
       "source_file": "frontend/src/components/TrailingStopPanel.tsx",
       "source_location": "L11",
       "id": "components_trailingstoppanel_trailingstoppanel",
-      "community": 2,
+      "community": 0,
       "norm_label": "trailingstoppanel()",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "WatchlistManager.tsx",
@@ -1729,9 +1809,9 @@
       "source_file": "frontend/src/components/WatchlistManager.tsx",
       "source_location": "L1",
       "id": "frontend_src_components_watchlistmanager_tsx",
-      "community": 1,
+      "community": 0,
       "norm_label": "watchlistmanager.tsx",
-      "community_name": "REST API Endpoints & Request Validation Contracts"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "Watchlist",
@@ -1739,9 +1819,9 @@
       "source_file": "frontend/src/components/WatchlistManager.tsx",
       "source_location": "L9",
       "id": "components_watchlistmanager_watchlist",
-      "community": 1,
+      "community": 0,
       "norm_label": "watchlist",
-      "community_name": "REST API Endpoints & Request Validation Contracts"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "WatchlistManagerProps",
@@ -1749,9 +1829,9 @@
       "source_file": "frontend/src/components/WatchlistManager.tsx",
       "source_location": "L17",
       "id": "components_watchlistmanager_watchlistmanagerprops",
-      "community": 1,
+      "community": 0,
       "norm_label": "watchlistmanagerprops",
-      "community_name": "REST API Endpoints & Request Validation Contracts"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "WatchlistManager()",
@@ -1759,9 +1839,9 @@
       "source_file": "frontend/src/components/WatchlistManager.tsx",
       "source_location": "L22",
       "id": "components_watchlistmanager_watchlistmanager",
-      "community": 2,
+      "community": 0,
       "norm_label": "watchlistmanager()",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "MarketDepthMatrix.tsx",
@@ -1769,9 +1849,9 @@
       "source_file": "frontend/src/components/MarketDepthMatrix.tsx",
       "source_location": "L1",
       "id": "frontend_src_components_marketdepthmatrix_tsx",
-      "community": 2,
+      "community": 0,
       "norm_label": "marketdepthmatrix.tsx",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "DepthOrder",
@@ -1779,9 +1859,9 @@
       "source_file": "frontend/src/components/MarketDepthMatrix.tsx",
       "source_location": "L5",
       "id": "components_marketdepthmatrix_depthorder",
-      "community": 2,
+      "community": 0,
       "norm_label": "depthorder",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "MarketDepthMatrixProps",
@@ -1789,9 +1869,9 @@
       "source_file": "frontend/src/components/MarketDepthMatrix.tsx",
       "source_location": "L11",
       "id": "components_marketdepthmatrix_marketdepthmatrixprops",
-      "community": 2,
+      "community": 0,
       "norm_label": "marketdepthmatrixprops",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "MarketDepthMatrix()",
@@ -1799,9 +1879,9 @@
       "source_file": "frontend/src/components/MarketDepthMatrix.tsx",
       "source_location": "L16",
       "id": "components_marketdepthmatrix_marketdepthmatrix",
-      "community": 2,
+      "community": 0,
       "norm_label": "marketdepthmatrix()",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "Header.tsx",
@@ -1809,9 +1889,9 @@
       "source_file": "frontend/src/components/Header.tsx",
       "source_location": "L1",
       "id": "frontend_src_components_header_tsx",
-      "community": 3,
+      "community": 1,
       "norm_label": "header.tsx",
-      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
+      "community_name": "REST API Endpoints & Request Validation Contracts"
     },
     {
       "label": "Header()",
@@ -1819,9 +1899,9 @@
       "source_file": "frontend/src/components/Header.tsx",
       "source_location": "L10",
       "id": "components_header_header",
-      "community": 3,
+      "community": 5,
       "norm_label": "header()",
-      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
+      "community_name": "Navigation Shell & Main App Views"
     },
     {
       "label": "RiskGauge.tsx",
@@ -1829,9 +1909,9 @@
       "source_file": "frontend/src/components/RiskGauge.tsx",
       "source_location": "L1",
       "id": "frontend_src_components_riskgauge_tsx",
-      "community": 2,
+      "community": 0,
       "norm_label": "riskgauge.tsx",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "RiskGaugeProps",
@@ -1839,9 +1919,9 @@
       "source_file": "frontend/src/components/RiskGauge.tsx",
       "source_location": "L3",
       "id": "components_riskgauge_riskgaugeprops",
-      "community": 2,
+      "community": 0,
       "norm_label": "riskgaugeprops",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "RiskGauge()",
@@ -1849,9 +1929,9 @@
       "source_file": "frontend/src/components/RiskGauge.tsx",
       "source_location": "L7",
       "id": "components_riskgauge_riskgauge",
-      "community": 2,
+      "community": 0,
       "norm_label": "riskgauge()",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "Sidebar.tsx",
@@ -1859,9 +1939,9 @@
       "source_file": "frontend/src/components/Sidebar.tsx",
       "source_location": "L1",
       "id": "frontend_src_components_sidebar_tsx",
-      "community": 3,
+      "community": 5,
       "norm_label": "sidebar.tsx",
-      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
+      "community_name": "Navigation Shell & Main App Views"
     },
     {
       "label": "navItems",
@@ -1869,9 +1949,9 @@
       "source_file": "frontend/src/components/Sidebar.tsx",
       "source_location": "L17",
       "id": "components_sidebar_navitems",
-      "community": 3,
+      "community": 5,
       "norm_label": "navitems",
-      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
+      "community_name": "Navigation Shell & Main App Views"
     },
     {
       "label": "Sidebar()",
@@ -1879,9 +1959,9 @@
       "source_file": "frontend/src/components/Sidebar.tsx",
       "source_location": "L27",
       "id": "components_sidebar_sidebar",
-      "community": 3,
+      "community": 5,
       "norm_label": "sidebar()",
-      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
+      "community_name": "Navigation Shell & Main App Views"
     },
     {
       "label": "VaultraLogo.tsx",
@@ -1889,9 +1969,9 @@
       "source_file": "frontend/src/components/VaultraLogo.tsx",
       "source_location": "L1",
       "id": "frontend_src_components_vaultralogo_tsx",
-      "community": 3,
+      "community": 5,
       "norm_label": "vaultralogo.tsx",
-      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
+      "community_name": "Navigation Shell & Main App Views"
     },
     {
       "label": "VaultraLogoProps",
@@ -1899,9 +1979,9 @@
       "source_file": "frontend/src/components/VaultraLogo.tsx",
       "source_location": "L1",
       "id": "components_vaultralogo_vaultralogoprops",
-      "community": 3,
+      "community": 5,
       "norm_label": "vaultralogoprops",
-      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
+      "community_name": "Navigation Shell & Main App Views"
     },
     {
       "label": "VaultraLogo()",
@@ -1909,9 +1989,9 @@
       "source_file": "frontend/src/components/VaultraLogo.tsx",
       "source_location": "L7",
       "id": "components_vaultralogo_vaultralogo",
-      "community": 3,
+      "community": 5,
       "norm_label": "vaultralogo()",
-      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
+      "community_name": "Navigation Shell & Main App Views"
     },
     {
       "label": "QuickTradeDrawer.tsx",
@@ -1944,14 +2024,54 @@
       "community_name": "REST API Endpoints & Request Validation Contracts"
     },
     {
+      "label": "AccountComparisonChart.tsx",
+      "file_type": "code",
+      "source_file": "frontend/src/components/AccountComparisonChart.tsx",
+      "source_location": "L1",
+      "id": "frontend_src_components_accountcomparisonchart_tsx",
+      "community": 0,
+      "norm_label": "accountcomparisonchart.tsx",
+      "community_name": "Frontend UI Components & Workspace Controls"
+    },
+    {
+      "label": "AccountItem",
+      "file_type": "code",
+      "source_file": "frontend/src/components/AccountComparisonChart.tsx",
+      "source_location": "L3",
+      "id": "components_accountcomparisonchart_accountitem",
+      "community": 0,
+      "norm_label": "accountitem",
+      "community_name": "Frontend UI Components & Workspace Controls"
+    },
+    {
+      "label": "AccountComparisonProps",
+      "file_type": "code",
+      "source_file": "frontend/src/components/AccountComparisonChart.tsx",
+      "source_location": "L16",
+      "id": "components_accountcomparisonchart_accountcomparisonprops",
+      "community": 0,
+      "norm_label": "accountcomparisonprops",
+      "community_name": "Frontend UI Components & Workspace Controls"
+    },
+    {
+      "label": "AccountComparisonChart()",
+      "file_type": "code",
+      "source_file": "frontend/src/components/AccountComparisonChart.tsx",
+      "source_location": "L20",
+      "id": "components_accountcomparisonchart_accountcomparisonchart",
+      "community": 0,
+      "norm_label": "accountcomparisonchart()",
+      "community_name": "Frontend UI Components & Workspace Controls"
+    },
+    {
       "label": "PnLChart.tsx",
       "file_type": "code",
       "source_file": "frontend/src/components/PnLChart.tsx",
       "source_location": "L1",
       "id": "frontend_src_components_pnlchart_tsx",
-      "community": 2,
+      "community": 0,
       "norm_label": "pnlchart.tsx",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "PnLChartProps",
@@ -1959,9 +2079,9 @@
       "source_file": "frontend/src/components/PnLChart.tsx",
       "source_location": "L26",
       "id": "components_pnlchart_pnlchartprops",
-      "community": 2,
+      "community": 0,
       "norm_label": "pnlchartprops",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "PnLChart()",
@@ -1969,9 +2089,9 @@
       "source_file": "frontend/src/components/PnLChart.tsx",
       "source_location": "L31",
       "id": "components_pnlchart_pnlchart",
-      "community": 2,
+      "community": 0,
       "norm_label": "pnlchart()",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "InstrumentDetailsModal.tsx",
@@ -1979,9 +2099,9 @@
       "source_file": "frontend/src/components/InstrumentDetailsModal.tsx",
       "source_location": "L1",
       "id": "frontend_src_components_instrumentdetailsmodal_tsx",
-      "community": 2,
+      "community": 0,
       "norm_label": "instrumentdetailsmodal.tsx",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "InstrumentDetailsModalProps",
@@ -1989,9 +2109,9 @@
       "source_file": "frontend/src/components/InstrumentDetailsModal.tsx",
       "source_location": "L7",
       "id": "components_instrumentdetailsmodal_instrumentdetailsmodalprops",
-      "community": 2,
+      "community": 0,
       "norm_label": "instrumentdetailsmodalprops",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "InstrumentDetailsModal()",
@@ -1999,9 +2119,9 @@
       "source_file": "frontend/src/components/InstrumentDetailsModal.tsx",
       "source_location": "L13",
       "id": "components_instrumentdetailsmodal_instrumentdetailsmodal",
-      "community": 2,
+      "community": 0,
       "norm_label": "instrumentdetailsmodal()",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "PortfolioTable.tsx",
@@ -2009,9 +2129,9 @@
       "source_file": "frontend/src/components/PortfolioTable.tsx",
       "source_location": "L1",
       "id": "frontend_src_components_portfoliotable_tsx",
-      "community": 2,
+      "community": 0,
       "norm_label": "portfoliotable.tsx",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "PortfolioTableProps",
@@ -2019,9 +2139,9 @@
       "source_file": "frontend/src/components/PortfolioTable.tsx",
       "source_location": "L8",
       "id": "components_portfoliotable_portfoliotableprops",
-      "community": 2,
+      "community": 0,
       "norm_label": "portfoliotableprops",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "PortfolioTable()",
@@ -2029,9 +2149,9 @@
       "source_file": "frontend/src/components/PortfolioTable.tsx",
       "source_location": "L14",
       "id": "components_portfoliotable_portfoliotable",
-      "community": 2,
+      "community": 0,
       "norm_label": "portfoliotable()",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "useAccounts.ts",
@@ -2049,9 +2169,9 @@
       "source_file": "frontend/src/hooks/useAccounts.ts",
       "source_location": "L13",
       "id": "hooks_useaccounts_useaccounts",
-      "community": 1,
+      "community": 0,
       "norm_label": "useaccounts()",
-      "community_name": "REST API Endpoints & Request Validation Contracts"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "useWebSocket.ts",
@@ -2059,9 +2179,9 @@
       "source_file": "frontend/src/hooks/useWebSocket.ts",
       "source_location": "L1",
       "id": "frontend_src_hooks_usewebsocket_ts",
-      "community": 11,
+      "community": 7,
       "norm_label": "usewebsocket.ts",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Documentation, Quickstart & Environment Configs"
     },
     {
       "label": "WebSocketState",
@@ -2069,9 +2189,9 @@
       "source_file": "frontend/src/hooks/useWebSocket.ts",
       "source_location": "L5",
       "id": "hooks_usewebsocket_websocketstate",
-      "community": 11,
+      "community": 7,
       "norm_label": "websocketstate",
-      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
+      "community_name": "Documentation, Quickstart & Environment Configs"
     },
     {
       "label": "useWebSocket()",
@@ -2079,9 +2199,9 @@
       "source_file": "frontend/src/hooks/useWebSocket.ts",
       "source_location": "L11",
       "id": "hooks_usewebsocket_usewebsocket",
-      "community": 2,
+      "community": 7,
       "norm_label": "usewebsocket()",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Documentation, Quickstart & Environment Configs"
     },
     {
       "label": "useMarketData.ts",
@@ -2089,9 +2209,9 @@
       "source_file": "frontend/src/hooks/useMarketData.ts",
       "source_location": "L1",
       "id": "frontend_src_hooks_usemarketdata_ts",
-      "community": 2,
+      "community": 7,
       "norm_label": "usemarketdata.ts",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Documentation, Quickstart & Environment Configs"
     },
     {
       "label": "useMarketData()",
@@ -2099,9 +2219,9 @@
       "source_file": "frontend/src/hooks/useMarketData.ts",
       "source_location": "L6",
       "id": "hooks_usemarketdata_usemarketdata",
-      "community": 2,
+      "community": 7,
       "norm_label": "usemarketdata()",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Documentation, Quickstart & Environment Configs"
     },
     {
       "label": "Settings.tsx",
@@ -2109,9 +2229,9 @@
       "source_file": "frontend/src/pages/Settings.tsx",
       "source_location": "L1",
       "id": "frontend_src_pages_settings_tsx",
-      "community": 3,
+      "community": 5,
       "norm_label": "settings.tsx",
-      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
+      "community_name": "Navigation Shell & Main App Views"
     },
     {
       "label": "Settings()",
@@ -2119,9 +2239,9 @@
       "source_file": "frontend/src/pages/Settings.tsx",
       "source_location": "L5",
       "id": "pages_settings_settings",
-      "community": 3,
+      "community": 5,
       "norm_label": "settings()",
-      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
+      "community_name": "Navigation Shell & Main App Views"
     },
     {
       "label": "Dashboard.tsx",
@@ -2129,9 +2249,9 @@
       "source_file": "frontend/src/pages/Dashboard.tsx",
       "source_location": "L1",
       "id": "frontend_src_pages_dashboard_tsx",
-      "community": 2,
+      "community": 0,
       "norm_label": "dashboard.tsx",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "TICKER_SYMBOLS",
@@ -2139,9 +2259,9 @@
       "source_file": "frontend/src/pages/Dashboard.tsx",
       "source_location": "L13",
       "id": "pages_dashboard_ticker_symbols",
-      "community": 2,
+      "community": 0,
       "norm_label": "ticker_symbols",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "Dashboard()",
@@ -2149,9 +2269,9 @@
       "source_file": "frontend/src/pages/Dashboard.tsx",
       "source_location": "L15",
       "id": "pages_dashboard_dashboard",
-      "community": 2,
+      "community": 0,
       "norm_label": "dashboard()",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "Backtest.tsx",
@@ -2159,9 +2279,9 @@
       "source_file": "frontend/src/pages/Backtest.tsx",
       "source_location": "L1",
       "id": "frontend_src_pages_backtest_tsx",
-      "community": 3,
+      "community": 5,
       "norm_label": "backtest.tsx",
-      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
+      "community_name": "Navigation Shell & Main App Views"
     },
     {
       "label": "Backtest()",
@@ -2169,9 +2289,9 @@
       "source_file": "frontend/src/pages/Backtest.tsx",
       "source_location": "L4",
       "id": "pages_backtest_backtest",
-      "community": 3,
+      "community": 5,
       "norm_label": "backtest()",
-      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
+      "community_name": "Navigation Shell & Main App Views"
     },
     {
       "label": "Trading.tsx",
@@ -2179,9 +2299,9 @@
       "source_file": "frontend/src/pages/Trading.tsx",
       "source_location": "L1",
       "id": "frontend_src_pages_trading_tsx",
-      "community": 2,
+      "community": 0,
       "norm_label": "trading.tsx",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "BENCHMARK_SYMBOLS",
@@ -2189,9 +2309,9 @@
       "source_file": "frontend/src/pages/Trading.tsx",
       "source_location": "L14",
       "id": "pages_trading_benchmark_symbols",
-      "community": 2,
+      "community": 0,
       "norm_label": "benchmark_symbols",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "ExecutionRecord",
@@ -2199,9 +2319,9 @@
       "source_file": "frontend/src/pages/Trading.tsx",
       "source_location": "L16",
       "id": "pages_trading_executionrecord",
-      "community": 2,
+      "community": 0,
       "norm_label": "executionrecord",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "Trading()",
@@ -2209,9 +2329,9 @@
       "source_file": "frontend/src/pages/Trading.tsx",
       "source_location": "L30",
       "id": "pages_trading_trading",
-      "community": 2,
+      "community": 7,
       "norm_label": "trading()",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Documentation, Quickstart & Environment Configs"
     },
     {
       "label": "AICommand.tsx",
@@ -2219,9 +2339,9 @@
       "source_file": "frontend/src/pages/AICommand.tsx",
       "source_location": "L1",
       "id": "frontend_src_pages_aicommand_tsx",
-      "community": 3,
+      "community": 5,
       "norm_label": "aicommand.tsx",
-      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
+      "community_name": "Navigation Shell & Main App Views"
     },
     {
       "label": "AICommand()",
@@ -2229,9 +2349,9 @@
       "source_file": "frontend/src/pages/AICommand.tsx",
       "source_location": "L3",
       "id": "pages_aicommand_aicommand",
-      "community": 3,
+      "community": 5,
       "norm_label": "aicommand()",
-      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
+      "community_name": "Navigation Shell & Main App Views"
     },
     {
       "label": "Portfolio.tsx",
@@ -2247,11 +2367,11 @@
       "label": "Portfolio()",
       "file_type": "code",
       "source_file": "frontend/src/pages/Portfolio.tsx",
-      "source_location": "L8",
+      "source_location": "L11",
       "id": "pages_portfolio_portfolio",
-      "community": 2,
+      "community": 0,
       "norm_label": "portfolio()",
-      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
+      "community_name": "Frontend UI Components & Workspace Controls"
     },
     {
       "label": "Accounts.tsx",
@@ -2279,9 +2399,9 @@
       "source_file": "backend/config.py",
       "source_location": "L1",
       "id": "backend_config_py",
-      "community": 0,
+      "community": 4,
       "norm_label": "config.py",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "AccountConfig",
@@ -2289,9 +2409,9 @@
       "source_file": "backend/config.py",
       "source_location": "L13",
       "id": "backend_config_accountconfig",
-      "community": 0,
+      "community": 4,
       "norm_label": "accountconfig",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "load_accounts()",
@@ -2299,9 +2419,9 @@
       "source_file": "backend/config.py",
       "source_location": "L29",
       "id": "backend_config_load_accounts",
-      "community": 0,
+      "community": 4,
       "norm_label": "load_accounts()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "save_accounts()",
@@ -2319,9 +2439,9 @@
       "source_file": "backend/config.py",
       "source_location": "L1",
       "id": "backend_config_rationale_1",
-      "community": 0,
+      "community": 4,
       "norm_label": "configuration module for loading environment variables and account details.",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Token Manager & Vault Credential Operations"
     },
     {
       "label": "Saves accounts to persistent encrypted file.",
@@ -2389,9 +2509,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L12",
       "id": "brokers_upstox_upstoxclient",
-      "community": 10,
+      "community": 11,
       "norm_label": "upstoxclient",
-      "community_name": "Upstox Broker Client Integration"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": "BrokerClient",
@@ -2409,9 +2529,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L13",
       "id": "brokers_upstox_upstoxclient_init",
-      "community": 10,
+      "community": 11,
       "norm_label": ".__init__()",
-      "community_name": "Upstox Broker Client Integration"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": "is_authenticated()",
@@ -2449,9 +2569,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L30",
       "id": "brokers_upstox_upstoxclient_authenticate",
-      "community": 10,
+      "community": 11,
       "norm_label": ".authenticate()",
-      "community_name": "Upstox Broker Client Integration"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": ".place_order()",
@@ -2459,9 +2579,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L37",
       "id": "brokers_upstox_upstoxclient_place_order",
-      "community": 10,
+      "community": 11,
       "norm_label": ".place_order()",
-      "community_name": "Upstox Broker Client Integration"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": ".get_holdings()",
@@ -2469,9 +2589,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L42",
       "id": "brokers_upstox_upstoxclient_get_holdings",
-      "community": 10,
+      "community": 11,
       "norm_label": ".get_holdings()",
-      "community_name": "Upstox Broker Client Integration"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": ".get_mf_holdings()",
@@ -2479,9 +2599,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L46",
       "id": "brokers_upstox_upstoxclient_get_mf_holdings",
-      "community": 10,
+      "community": 11,
       "norm_label": ".get_mf_holdings()",
-      "community_name": "Upstox Broker Client Integration"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": ".get_positions()",
@@ -2489,9 +2609,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L50",
       "id": "brokers_upstox_upstoxclient_get_positions",
-      "community": 10,
+      "community": 11,
       "norm_label": ".get_positions()",
-      "community_name": "Upstox Broker Client Integration"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": ".get_margins()",
@@ -2499,9 +2619,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L54",
       "id": "brokers_upstox_upstoxclient_get_margins",
-      "community": 10,
+      "community": 11,
       "norm_label": ".get_margins()",
-      "community_name": "Upstox Broker Client Integration"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": ".get_order_book()",
@@ -2509,9 +2629,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L58",
       "id": "brokers_upstox_upstoxclient_get_order_book",
-      "community": 10,
+      "community": 11,
       "norm_label": ".get_order_book()",
-      "community_name": "Upstox Broker Client Integration"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": ".get_quotes()",
@@ -2519,9 +2639,9 @@
       "source_file": "backend/brokers/upstox.py",
       "source_location": "L62",
       "id": "brokers_upstox_upstoxclient_get_quotes",
-      "community": 10,
+      "community": 11,
       "norm_label": ".get_quotes()",
-      "community_name": "Upstox Broker Client Integration"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": "Upstox broker integration.",
@@ -2609,9 +2729,9 @@
       "source_file": "backend/brokers/zerodha.py",
       "source_location": "L74",
       "id": "brokers_zerodha_zerodhaclient_place_order",
-      "community": 10,
+      "community": 11,
       "norm_label": ".place_order()",
-      "community_name": "Upstox Broker Client Integration"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": ".get_holdings()",
@@ -2719,9 +2839,9 @@
       "source_file": "backend/brokers/base.py",
       "source_location": "L9",
       "id": "brokers_base_orderresponse",
-      "community": 10,
+      "community": 11,
       "norm_label": "orderresponse",
-      "community_name": "Upstox Broker Client Integration"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": "from_dict()",
@@ -2769,9 +2889,9 @@
       "source_file": "backend/brokers/base.py",
       "source_location": "L68",
       "id": "brokers_base_position",
-      "community": 10,
+      "community": 11,
       "norm_label": "position",
-      "community_name": "Upstox Broker Client Integration"
+      "community_name": "Native TOTP RFC-6238 Generator & Configuration"
     },
     {
       "label": "MarginInfo",
@@ -3209,9 +3329,9 @@
       "source_file": "backend/market_data/feature_engine.py",
       "source_location": "L1",
       "id": "backend_market_data_feature_engine_py",
-      "community": 0,
+      "community": 3,
       "norm_label": "feature_engine.py",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": "FeatureEngine",
@@ -3219,9 +3339,9 @@
       "source_file": "backend/market_data/feature_engine.py",
       "source_location": "L15",
       "id": "market_data_feature_engine_featureengine",
-      "community": 0,
+      "community": 3,
       "norm_label": "featureengine",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": ".compute_indicators()",
@@ -3229,9 +3349,9 @@
       "source_file": "backend/market_data/feature_engine.py",
       "source_location": "L16",
       "id": "market_data_feature_engine_featureengine_compute_indicators",
-      "community": 0,
+      "community": 3,
       "norm_label": ".compute_indicators()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": ".get_latest_signals()",
@@ -3239,9 +3359,9 @@
       "source_file": "backend/market_data/feature_engine.py",
       "source_location": "L31",
       "id": "market_data_feature_engine_featureengine_get_latest_signals",
-      "community": 0,
+      "community": 3,
       "norm_label": ".get_latest_signals()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": "FeatureEngine for Technical Analysis.",
@@ -3249,9 +3369,9 @@
       "source_file": "backend/market_data/feature_engine.py",
       "source_location": "L1",
       "id": "market_data_feature_engine_rationale_1",
-      "community": 0,
+      "community": 3,
       "norm_label": "featureengine for technical analysis.",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": "__init__.py",
@@ -3268,9 +3388,9 @@
       "source_file": "backend/market_data/historical.py",
       "source_location": "L1",
       "id": "backend_market_data_historical_py",
-      "community": 21,
+      "community": 3,
       "norm_label": "historical.py",
-      "community_name": "Historical Data Service & NSE Symbol Cleaner"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": "clean_symbol()",
@@ -3278,9 +3398,9 @@
       "source_file": "backend/market_data/historical.py",
       "source_location": "L16",
       "id": "market_data_historical_clean_symbol",
-      "community": 21,
+      "community": 3,
       "norm_label": "clean_symbol()",
-      "community_name": "Historical Data Service & NSE Symbol Cleaner"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": "HistoricalDataService",
@@ -3288,9 +3408,9 @@
       "source_file": "backend/market_data/historical.py",
       "source_location": "L24",
       "id": "market_data_historical_historicaldataservice",
-      "community": 21,
+      "community": 3,
       "norm_label": "historicaldataservice",
-      "community_name": "Historical Data Service & NSE Symbol Cleaner"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": ".get_stock_history()",
@@ -3298,9 +3418,9 @@
       "source_file": "backend/market_data/historical.py",
       "source_location": "L25",
       "id": "market_data_historical_historicaldataservice_get_stock_history",
-      "community": 21,
+      "community": 3,
       "norm_label": ".get_stock_history()",
-      "community_name": "Historical Data Service & NSE Symbol Cleaner"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": ".get_index_history()",
@@ -3308,9 +3428,9 @@
       "source_file": "backend/market_data/historical.py",
       "source_location": "L48",
       "id": "market_data_historical_historicaldataservice_get_index_history",
-      "community": 21,
+      "community": 3,
       "norm_label": ".get_index_history()",
-      "community_name": "Historical Data Service & NSE Symbol Cleaner"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": "HistoricalDataService fetching real NSE historical market data.",
@@ -3318,9 +3438,9 @@
       "source_file": "backend/market_data/historical.py",
       "source_location": "L1",
       "id": "market_data_historical_rationale_1",
-      "community": 21,
+      "community": 3,
       "norm_label": "historicaldataservice fetching real nse historical market data.",
-      "community_name": "Historical Data Service & NSE Symbol Cleaner"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": "websocket_proxy.py",
@@ -3328,9 +3448,9 @@
       "source_file": "backend/market_data/websocket_proxy.py",
       "source_location": "L1",
       "id": "backend_market_data_websocket_proxy_py",
-      "community": 5,
+      "community": 3,
       "norm_label": "websocket_proxy.py",
-      "community_name": "Navigation Shell & Main App Views"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": "MarketDataBroadcaster",
@@ -3338,9 +3458,9 @@
       "source_file": "backend/market_data/websocket_proxy.py",
       "source_location": "L21",
       "id": "market_data_websocket_proxy_marketdatabroadcaster",
-      "community": 5,
+      "community": 3,
       "norm_label": "marketdatabroadcaster",
-      "community_name": "Navigation Shell & Main App Views"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": ".__init__()",
@@ -3348,9 +3468,9 @@
       "source_file": "backend/market_data/websocket_proxy.py",
       "source_location": "L22",
       "id": "market_data_websocket_proxy_marketdatabroadcaster_init",
-      "community": 5,
+      "community": 3,
       "norm_label": ".__init__()",
-      "community_name": "Navigation Shell & Main App Views"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": ".connect()",
@@ -3358,9 +3478,9 @@
       "source_file": "backend/market_data/websocket_proxy.py",
       "source_location": "L27",
       "id": "market_data_websocket_proxy_marketdatabroadcaster_connect",
-      "community": 5,
+      "community": 3,
       "norm_label": ".connect()",
-      "community_name": "Navigation Shell & Main App Views"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": ".disconnect()",
@@ -3368,9 +3488,9 @@
       "source_file": "backend/market_data/websocket_proxy.py",
       "source_location": "L37",
       "id": "market_data_websocket_proxy_marketdatabroadcaster_disconnect",
-      "community": 5,
+      "community": 3,
       "norm_label": ".disconnect()",
-      "community_name": "Navigation Shell & Main App Views"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": ".broadcast()",
@@ -3378,9 +3498,9 @@
       "source_file": "backend/market_data/websocket_proxy.py",
       "source_location": "L40",
       "id": "market_data_websocket_proxy_marketdatabroadcaster_broadcast",
-      "community": 5,
+      "community": 3,
       "norm_label": ".broadcast()",
-      "community_name": "Navigation Shell & Main App Views"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": ".fetch_ticks()",
@@ -3388,9 +3508,9 @@
       "source_file": "backend/market_data/websocket_proxy.py",
       "source_location": "L50",
       "id": "market_data_websocket_proxy_marketdatabroadcaster_fetch_ticks",
-      "community": 5,
+      "community": 3,
       "norm_label": ".fetch_ticks()",
-      "community_name": "Navigation Shell & Main App Views"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": ".start_mock_stream()",
@@ -3398,9 +3518,9 @@
       "source_file": "backend/market_data/websocket_proxy.py",
       "source_location": "L78",
       "id": "market_data_websocket_proxy_marketdatabroadcaster_start_mock_stream",
-      "community": 5,
+      "community": 3,
       "norm_label": ".start_mock_stream()",
-      "community_name": "Navigation Shell & Main App Views"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": "MarketDataBroadcaster for streaming live price ticks with zero off-market pollin",
@@ -3408,9 +3528,9 @@
       "source_file": "backend/market_data/websocket_proxy.py",
       "source_location": "L1",
       "id": "market_data_websocket_proxy_rationale_1",
-      "community": 5,
+      "community": 3,
       "norm_label": "marketdatabroadcaster for streaming live price ticks with zero off-market pollin",
-      "community_name": "Navigation Shell & Main App Views"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": "market_hours.py",
@@ -3418,9 +3538,9 @@
       "source_file": "backend/market_data/market_hours.py",
       "source_location": "L1",
       "id": "backend_market_data_market_hours_py",
-      "community": 5,
+      "community": 3,
       "norm_label": "market_hours.py",
-      "community_name": "Navigation Shell & Main App Views"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": "set_master_polling_mode()",
@@ -3428,9 +3548,9 @@
       "source_file": "backend/market_data/market_hours.py",
       "source_location": "L8",
       "id": "market_data_market_hours_set_master_polling_mode",
-      "community": 5,
+      "community": 3,
       "norm_label": "set_master_polling_mode()",
-      "community_name": "Navigation Shell & Main App Views"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": "get_master_polling_mode()",
@@ -3438,9 +3558,9 @@
       "source_file": "backend/market_data/market_hours.py",
       "source_location": "L15",
       "id": "market_data_market_hours_get_master_polling_mode",
-      "community": 5,
+      "community": 3,
       "norm_label": "get_master_polling_mode()",
-      "community_name": "Navigation Shell & Main App Views"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": "is_market_open()",
@@ -3448,9 +3568,9 @@
       "source_file": "backend/market_data/market_hours.py",
       "source_location": "L18",
       "id": "market_data_market_hours_is_market_open",
-      "community": 5,
+      "community": 3,
       "norm_label": "is_market_open()",
-      "community_name": "Navigation Shell & Main App Views"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": "Market Hours Utility Engine with Master Manual Override Mode.",
@@ -3458,9 +3578,9 @@
       "source_file": "backend/market_data/market_hours.py",
       "source_location": "L1",
       "id": "market_data_market_hours_rationale_1",
-      "community": 5,
+      "community": 3,
       "norm_label": "market hours utility engine with master manual override mode.",
-      "community_name": "Navigation Shell & Main App Views"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": "Returns True if Indian stock market (NSE/BSE) is currently open for live trading",
@@ -3468,9 +3588,9 @@
       "source_file": "backend/market_data/market_hours.py",
       "source_location": "L19",
       "id": "market_data_market_hours_rationale_19",
-      "community": 5,
+      "community": 3,
       "norm_label": "returns true if indian stock market (nse/bse) is currently open for live trading",
-      "community_name": "Navigation Shell & Main App Views"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": "ai_signals.py",
@@ -3478,9 +3598,9 @@
       "source_file": "backend/api/ai_signals.py",
       "source_location": "L1",
       "id": "backend_api_ai_signals_py",
-      "community": 0,
+      "community": 2,
       "norm_label": "ai_signals.py",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "analyze()",
@@ -3488,9 +3608,9 @@
       "source_file": "backend/api/ai_signals.py",
       "source_location": "L8",
       "id": "api_ai_signals_analyze",
-      "community": 0,
+      "community": 2,
       "norm_label": "analyze()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "get_signals()",
@@ -3498,9 +3618,9 @@
       "source_file": "backend/api/ai_signals.py",
       "source_location": "L12",
       "id": "api_ai_signals_get_signals",
-      "community": 0,
+      "community": 2,
       "norm_label": "get_signals()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "approve_signal()",
@@ -3508,9 +3628,9 @@
       "source_file": "backend/api/ai_signals.py",
       "source_location": "L16",
       "id": "api_ai_signals_approve_signal",
-      "community": 0,
+      "community": 2,
       "norm_label": "approve_signal()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "reject_signal()",
@@ -3518,9 +3638,9 @@
       "source_file": "backend/api/ai_signals.py",
       "source_location": "L20",
       "id": "api_ai_signals_reject_signal",
-      "community": 0,
+      "community": 2,
       "norm_label": "reject_signal()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "AI Signals API (Stub).",
@@ -3528,9 +3648,9 @@
       "source_file": "backend/api/ai_signals.py",
       "source_location": "L1",
       "id": "api_ai_signals_rationale_1",
-      "community": 0,
+      "community": 2,
       "norm_label": "ai signals api (stub).",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "watchlists.py",
@@ -3538,9 +3658,9 @@
       "source_file": "backend/api/watchlists.py",
       "source_location": "L1",
       "id": "backend_api_watchlists_py",
-      "community": 0,
+      "community": 2,
       "norm_label": "watchlists.py",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "WatchlistCreateRequest",
@@ -3548,9 +3668,9 @@
       "source_file": "backend/api/watchlists.py",
       "source_location": "L16",
       "id": "api_watchlists_watchlistcreaterequest",
-      "community": 0,
+      "community": 2,
       "norm_label": "watchlistcreaterequest",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "BaseModel",
@@ -3558,9 +3678,9 @@
       "source_file": "",
       "source_location": "",
       "id": "basemodel",
-      "community": 0,
+      "community": 2,
       "norm_label": "basemodel",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "SymbolAddRequest",
@@ -3568,9 +3688,9 @@
       "source_file": "backend/api/watchlists.py",
       "source_location": "L20",
       "id": "api_watchlists_symboladdrequest",
-      "community": 0,
+      "community": 2,
       "norm_label": "symboladdrequest",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "load_custom_watchlists()",
@@ -3578,9 +3698,9 @@
       "source_file": "backend/api/watchlists.py",
       "source_location": "L23",
       "id": "api_watchlists_load_custom_watchlists",
-      "community": 0,
+      "community": 2,
       "norm_label": "load_custom_watchlists()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "save_custom_watchlists()",
@@ -3588,9 +3708,9 @@
       "source_file": "backend/api/watchlists.py",
       "source_location": "L47",
       "id": "api_watchlists_save_custom_watchlists",
-      "community": 0,
+      "community": 2,
       "norm_label": "save_custom_watchlists()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "get_all_watchlists()",
@@ -3598,9 +3718,9 @@
       "source_file": "backend/api/watchlists.py",
       "source_location": "L52",
       "id": "api_watchlists_get_all_watchlists",
-      "community": 0,
+      "community": 2,
       "norm_label": "get_all_watchlists()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "create_watchlist()",
@@ -3608,9 +3728,9 @@
       "source_file": "backend/api/watchlists.py",
       "source_location": "L83",
       "id": "api_watchlists_create_watchlist",
-      "community": 0,
+      "community": 2,
       "norm_label": "create_watchlist()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "add_symbol()",
@@ -3618,9 +3738,9 @@
       "source_file": "backend/api/watchlists.py",
       "source_location": "L97",
       "id": "api_watchlists_add_symbol",
-      "community": 0,
+      "community": 2,
       "norm_label": "add_symbol()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "remove_symbol()",
@@ -3628,9 +3748,9 @@
       "source_file": "backend/api/watchlists.py",
       "source_location": "L111",
       "id": "api_watchlists_remove_symbol",
-      "community": 0,
+      "community": 2,
       "norm_label": "remove_symbol()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "delete_watchlist()",
@@ -3638,9 +3758,9 @@
       "source_file": "backend/api/watchlists.py",
       "source_location": "L125",
       "id": "api_watchlists_delete_watchlist",
-      "community": 0,
+      "community": 2,
       "norm_label": "delete_watchlist()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "Watchlist API for managing multiple custom watchlists and automatic smart watchl",
@@ -3648,9 +3768,9 @@
       "source_file": "backend/api/watchlists.py",
       "source_location": "L1",
       "id": "api_watchlists_rationale_1",
-      "community": 0,
+      "community": 2,
       "norm_label": "watchlist api for managing multiple custom watchlists and automatic smart watchl",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "accounts.py",
@@ -3658,9 +3778,9 @@
       "source_file": "backend/api/accounts.py",
       "source_location": "L1",
       "id": "backend_api_accounts_py",
-      "community": 0,
+      "community": 2,
       "norm_label": "accounts.py",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "AccountCreateUpdateRequest",
@@ -3668,9 +3788,9 @@
       "source_file": "backend/api/accounts.py",
       "source_location": "L10",
       "id": "api_accounts_accountcreateupdaterequest",
-      "community": 0,
+      "community": 2,
       "norm_label": "accountcreateupdaterequest",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "WeightsUpdateRequest",
@@ -3678,9 +3798,9 @@
       "source_file": "backend/api/accounts.py",
       "source_location": "L19",
       "id": "api_accounts_weightsupdaterequest",
-      "community": 0,
+      "community": 2,
       "norm_label": "weightsupdaterequest",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "list_accounts()",
@@ -3688,9 +3808,9 @@
       "source_file": "backend/api/accounts.py",
       "source_location": "L23",
       "id": "api_accounts_list_accounts",
-      "community": 0,
+      "community": 2,
       "norm_label": "list_accounts()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "save_account()",
@@ -3698,9 +3818,9 @@
       "source_file": "backend/api/accounts.py",
       "source_location": "L28",
       "id": "api_accounts_save_account",
-      "community": 0,
+      "community": 2,
       "norm_label": "save_account()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "delete_account()",
@@ -3708,9 +3828,9 @@
       "source_file": "backend/api/accounts.py",
       "source_location": "L58",
       "id": "api_accounts_delete_account",
-      "community": 0,
+      "community": 2,
       "norm_label": "delete_account()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "reconnect_account()",
@@ -3718,9 +3838,9 @@
       "source_file": "backend/api/accounts.py",
       "source_location": "L66",
       "id": "api_accounts_reconnect_account",
-      "community": 0,
+      "community": 2,
       "norm_label": "reconnect_account()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "reconnect_all_accounts()",
@@ -3728,9 +3848,9 @@
       "source_file": "backend/api/accounts.py",
       "source_location": "L75",
       "id": "api_accounts_reconnect_all_accounts",
-      "community": 0,
+      "community": 2,
       "norm_label": "reconnect_all_accounts()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "update_weights()",
@@ -3738,9 +3858,9 @@
       "source_file": "backend/api/accounts.py",
       "source_location": "L81",
       "id": "api_accounts_update_weights",
-      "community": 0,
+      "community": 2,
       "norm_label": "update_weights()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "Accounts API supporting full frontend CRUD and credential management.",
@@ -3748,9 +3868,9 @@
       "source_file": "backend/api/accounts.py",
       "source_location": "L1",
       "id": "api_accounts_rationale_1",
-      "community": 0,
+      "community": 2,
       "norm_label": "accounts api supporting full frontend crud and credential management.",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "market.py",
@@ -3758,9 +3878,9 @@
       "source_file": "backend/api/market.py",
       "source_location": "L1",
       "id": "backend_api_market_py",
-      "community": 5,
+      "community": 3,
       "norm_label": "market.py",
-      "community_name": "Navigation Shell & Main App Views"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": "PollingToggleRequest",
@@ -3768,9 +3888,9 @@
       "source_file": "backend/api/market.py",
       "source_location": "L27",
       "id": "api_market_pollingtogglerequest",
-      "community": 0,
+      "community": 3,
       "norm_label": "pollingtogglerequest",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": "clean_symbol()",
@@ -3778,9 +3898,9 @@
       "source_file": "backend/api/market.py",
       "source_location": "L36",
       "id": "api_market_clean_symbol",
-      "community": 5,
+      "community": 3,
       "norm_label": "clean_symbol()",
-      "community_name": "Navigation Shell & Main App Views"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": "get_polling_status()",
@@ -3788,9 +3908,9 @@
       "source_file": "backend/api/market.py",
       "source_location": "L45",
       "id": "api_market_get_polling_status",
-      "community": 5,
+      "community": 3,
       "norm_label": "get_polling_status()",
-      "community_name": "Navigation Shell & Main App Views"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": "toggle_polling()",
@@ -3798,9 +3918,9 @@
       "source_file": "backend/api/market.py",
       "source_location": "L52",
       "id": "api_market_toggle_polling",
-      "community": 5,
+      "community": 3,
       "norm_label": "toggle_polling()",
-      "community_name": "Navigation Shell & Main App Views"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": "get_quotes()",
@@ -3808,9 +3928,9 @@
       "source_file": "backend/api/market.py",
       "source_location": "L61",
       "id": "api_market_get_quotes",
-      "community": 5,
+      "community": 3,
       "norm_label": "get_quotes()",
-      "community_name": "Navigation Shell & Main App Views"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": "get_instrument_analytics()",
@@ -3818,9 +3938,9 @@
       "source_file": "backend/api/market.py",
       "source_location": "L132",
       "id": "api_market_get_instrument_analytics",
-      "community": 5,
+      "community": 3,
       "norm_label": "get_instrument_analytics()",
-      "community_name": "Navigation Shell & Main App Views"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": "get_history()",
@@ -3828,9 +3948,9 @@
       "source_file": "backend/api/market.py",
       "source_location": "L274",
       "id": "api_market_get_history",
-      "community": 5,
+      "community": 3,
       "norm_label": "get_history()",
-      "community_name": "Navigation Shell & Main App Views"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": "get_indicators()",
@@ -3838,9 +3958,9 @@
       "source_file": "backend/api/market.py",
       "source_location": "L281",
       "id": "api_market_get_indicators",
-      "community": 5,
+      "community": 3,
       "norm_label": "get_indicators()",
-      "community_name": "Navigation Shell & Main App Views"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": "Market Data API providing live quotes, historical data, fundamental & technical",
@@ -3848,9 +3968,9 @@
       "source_file": "backend/api/market.py",
       "source_location": "L1",
       "id": "api_market_rationale_1",
-      "community": 5,
+      "community": 3,
       "norm_label": "market data api providing live quotes, historical data, fundamental & technical",
-      "community_name": "Navigation Shell & Main App Views"
+      "community_name": "Market Data Engine, Realtime Quotes & yfinance Fetcher"
     },
     {
       "label": "__init__.py",
@@ -3858,9 +3978,9 @@
       "source_file": "backend/api/__init__.py",
       "source_location": "L1",
       "id": "backend_api_init_py",
-      "community": 0,
+      "community": 2,
       "norm_label": "__init__.py",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "orders.py",
@@ -3868,9 +3988,9 @@
       "source_file": "backend/api/orders.py",
       "source_location": "L1",
       "id": "backend_api_orders_py",
-      "community": 0,
+      "community": 2,
       "norm_label": "orders.py",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "OrderRequest",
@@ -3878,9 +3998,9 @@
       "source_file": "backend/api/orders.py",
       "source_location": "L9",
       "id": "api_orders_orderrequest",
-      "community": 0,
+      "community": 2,
       "norm_label": "orderrequest",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "place_order()",
@@ -3888,9 +4008,9 @@
       "source_file": "backend/api/orders.py",
       "source_location": "L18",
       "id": "api_orders_place_order",
-      "community": 0,
+      "community": 2,
       "norm_label": "place_order()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "get_orders()",
@@ -3898,9 +4018,9 @@
       "source_file": "backend/api/orders.py",
       "source_location": "L30",
       "id": "api_orders_get_orders",
-      "community": 0,
+      "community": 2,
       "norm_label": "get_orders()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "cancel_order()",
@@ -3908,9 +4028,9 @@
       "source_file": "backend/api/orders.py",
       "source_location": "L36",
       "id": "api_orders_cancel_order",
-      "community": 0,
+      "community": 2,
       "norm_label": "cancel_order()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "portfolio.py",
@@ -3918,9 +4038,9 @@
       "source_file": "backend/api/portfolio.py",
       "source_location": "L1",
       "id": "backend_api_portfolio_py",
-      "community": 0,
+      "community": 2,
       "norm_label": "portfolio.py",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "OrderVerifyRequest",
@@ -3928,9 +4048,9 @@
       "source_file": "backend/api/portfolio.py",
       "source_location": "L9",
       "id": "api_portfolio_orderverifyrequest",
-      "community": 0,
+      "community": 2,
       "norm_label": "orderverifyrequest",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "get_holdings()",
@@ -3938,9 +4058,9 @@
       "source_file": "backend/api/portfolio.py",
       "source_location": "L15",
       "id": "api_portfolio_get_holdings",
-      "community": 0,
+      "community": 2,
       "norm_label": "get_holdings()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "get_mf_holdings()",
@@ -3948,9 +4068,9 @@
       "source_file": "backend/api/portfolio.py",
       "source_location": "L20",
       "id": "api_portfolio_get_mf_holdings",
-      "community": 0,
+      "community": 2,
       "norm_label": "get_mf_holdings()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "get_positions()",
@@ -3958,9 +4078,9 @@
       "source_file": "backend/api/portfolio.py",
       "source_location": "L25",
       "id": "api_portfolio_get_positions",
-      "community": 0,
+      "community": 2,
       "norm_label": "get_positions()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "get_summary()",
@@ -3968,9 +4088,9 @@
       "source_file": "backend/api/portfolio.py",
       "source_location": "L30",
       "id": "api_portfolio_get_summary",
-      "community": 0,
+      "community": 2,
       "norm_label": "get_summary()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "get_analyzer()",
@@ -3978,9 +4098,9 @@
       "source_file": "backend/api/portfolio.py",
       "source_location": "L35",
       "id": "api_portfolio_get_analyzer",
-      "community": 0,
+      "community": 2,
       "norm_label": "get_analyzer()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "get_margins()",
@@ -3988,9 +4108,9 @@
       "source_file": "backend/api/portfolio.py",
       "source_location": "L40",
       "id": "api_portfolio_get_margins",
-      "community": 0,
+      "community": 2,
       "norm_label": "get_margins()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "get_risk_status()",
@@ -3998,9 +4118,9 @@
       "source_file": "backend/api/portfolio.py",
       "source_location": "L50",
       "id": "api_portfolio_get_risk_status",
-      "community": 0,
+      "community": 2,
       "norm_label": "get_risk_status()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "verify_risk()",
@@ -4008,9 +4128,9 @@
       "source_file": "backend/api/portfolio.py",
       "source_location": "L59",
       "id": "api_portfolio_verify_risk",
-      "community": 0,
+      "community": 2,
       "norm_label": "verify_risk()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "Portfolio & Risk API supporting consolidated, individual, and family portfolio a",
@@ -4018,9 +4138,9 @@
       "source_file": "backend/api/portfolio.py",
       "source_location": "L1",
       "id": "api_portfolio_rationale_1",
-      "community": 0,
+      "community": 2,
       "norm_label": "portfolio & risk api supporting consolidated, individual, and family portfolio a",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "websocket.py",
@@ -4028,9 +4148,9 @@
       "source_file": "backend/api/websocket.py",
       "source_location": "L1",
       "id": "backend_api_websocket_py",
-      "community": 0,
+      "community": 2,
       "norm_label": "websocket.py",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "websocket_endpoint()",
@@ -4038,9 +4158,9 @@
       "source_file": "backend/api/websocket.py",
       "source_location": "L8",
       "id": "api_websocket_websocket_endpoint",
-      "community": 0,
+      "community": 2,
       "norm_label": "websocket_endpoint()",
-      "community_name": "Frontend UI Components & Workspace Controls"
+      "community_name": "Market Charts, Level-2 Depth & Analytics Components"
     },
     {
       "label": "multi_broker.py",
@@ -4298,9 +4418,9 @@
       "source_file": "README.md",
       "source_location": "L1",
       "id": "readme_md",
-      "community": 7,
+      "community": 8,
       "norm_label": "readme.md",
-      "community_name": "Documentation, Quickstart & Environment Configs"
+      "community_name": "WebSocket Tick Proxy & Trailing Stop Engine"
     },
     {
       "label": "MultiTrader: Zero-Cost Multi-Broker Family Trading Workstation",
@@ -4308,9 +4428,9 @@
       "source_file": "README.md",
       "source_location": "L1",
       "id": "multitrader_readme_multitrader_zero_cost_multi_broker_family_trading_workstation",
-      "community": 7,
+      "community": 8,
       "norm_label": "multitrader: zero-cost multi-broker family trading workstation",
-      "community_name": "Documentation, Quickstart & Environment Configs"
+      "community_name": "WebSocket Tick Proxy & Trailing Stop Engine"
     },
     {
       "label": "Key Features",
@@ -4318,9 +4438,9 @@
       "source_file": "README.md",
       "source_location": "L9",
       "id": "multitrader_readme_key_features",
-      "community": 7,
+      "community": 8,
       "norm_label": "key features",
-      "community_name": "Documentation, Quickstart & Environment Configs"
+      "community_name": "WebSocket Tick Proxy & Trailing Stop Engine"
     },
     {
       "label": "System Architecture",
@@ -4328,9 +4448,9 @@
       "source_file": "README.md",
       "source_location": "L23",
       "id": "multitrader_readme_system_architecture",
-      "community": 7,
+      "community": 8,
       "norm_label": "system architecture",
-      "community_name": "Documentation, Quickstart & Environment Configs"
+      "community_name": "WebSocket Tick Proxy & Trailing Stop Engine"
     },
     {
       "label": "code:block1 (\u250c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2510)",
@@ -4338,9 +4458,9 @@
       "source_file": "README.md",
       "source_location": "L25",
       "id": "multitrader_readme_codeblock_1",
-      "community": 7,
+      "community": 8,
       "norm_label": "code:block1 (\u250c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2510)",
-      "community_name": "Documentation, Quickstart & Environment Configs"
+      "community_name": "WebSocket Tick Proxy & Trailing Stop Engine"
     },
     {
       "label": "Project Structure",
@@ -4348,9 +4468,9 @@
       "source_file": "README.md",
       "source_location": "L59",
       "id": "multitrader_readme_project_structure",
-      "community": 7,
+      "community": 8,
       "norm_label": "project structure",
-      "community_name": "Documentation, Quickstart & Environment Configs"
+      "community_name": "WebSocket Tick Proxy & Trailing Stop Engine"
     },
     {
       "label": "code:block2 (MultiTrader/)",
@@ -4358,9 +4478,9 @@
       "source_file": "README.md",
       "source_location": "L61",
       "id": "multitrader_readme_codeblock_2",
-      "community": 7,
+      "community": 8,
       "norm_label": "code:block2 (multitrader/)",
-      "community_name": "Documentation, Quickstart & Environment Configs"
+      "community_name": "WebSocket Tick Proxy & Trailing Stop Engine"
     },
     {
       "label": "Quick Start Guide",
@@ -4368,9 +4488,9 @@
       "source_file": "README.md",
       "source_location": "L111",
       "id": "multitrader_readme_quick_start_guide",
-      "community": 7,
+      "community": 8,
       "norm_label": "quick start guide",
-      "community_name": "Documentation, Quickstart & Environment Configs"
+      "community_name": "WebSocket Tick Proxy & Trailing Stop Engine"
     },
     {
       "label": "Prerequisites",
@@ -4378,9 +4498,9 @@
       "source_file": "README.md",
       "source_location": "L113",
       "id": "multitrader_readme_prerequisites",
-      "community": 7,
+      "community": 8,
       "norm_label": "prerequisites",
-      "community_name": "Documentation, Quickstart & Environment Configs"
+      "community_name": "WebSocket Tick Proxy & Trailing Stop Engine"
     },
     {
       "label": "1. Easy One-Command Launch",
@@ -4388,9 +4508,9 @@
       "source_file": "README.md",
       "source_location": "L117",
       "id": "multitrader_readme_1_easy_one_command_launch",
-      "community": 7,
+      "community": 8,
       "norm_label": "1. easy one-command launch",
-      "community_name": "Documentation, Quickstart & Environment Configs"
+      "community_name": "WebSocket Tick Proxy & Trailing Stop Engine"
     },
     {
       "label": "code:bash (./start.sh)",
@@ -4398,9 +4518,9 @@
       "source_file": "README.md",
       "source_location": "L118",
       "id": "multitrader_readme_codeblock_3",
-      "community": 7,
+      "community": 8,
       "norm_label": "code:bash (./start.sh)",
-      "community_name": "Documentation, Quickstart & Environment Configs"
+      "community_name": "WebSocket Tick Proxy & Trailing Stop Engine"
     },
     {
       "label": "2. Access the Application",
@@ -4408,9 +4528,9 @@
       "source_file": "README.md",
       "source_location": "L127",
       "id": "multitrader_readme_2_access_the_application",
-      "community": 7,
+      "community": 8,
       "norm_label": "2. access the application",
-      "community_name": "Documentation, Quickstart & Environment Configs"
+      "community_name": "WebSocket Tick Proxy & Trailing Stop Engine"
     },
     {
       "label": "Configuring Real Accounts (`.env`)",
@@ -4418,9 +4538,9 @@
       "source_file": "README.md",
       "source_location": "L133",
       "id": "multitrader_readme_configuring_real_accounts_env",
-      "community": 7,
+      "community": 8,
       "norm_label": "configuring real accounts (`.env`)",
-      "community_name": "Documentation, Quickstart & Environment Configs"
+      "community_name": "WebSocket Tick Proxy & Trailing Stop Engine"
     },
     {
       "label": "code:env (# Zerodha Account 1 (Father))",
@@ -4428,9 +4548,9 @@
       "source_file": "README.md",
       "source_location": "L137",
       "id": "multitrader_readme_codeblock_4",
-      "community": 7,
+      "community": 8,
       "norm_label": "code:env (# zerodha account 1 (father))",
-      "community_name": "Documentation, Quickstart & Environment Configs"
+      "community_name": "WebSocket Tick Proxy & Trailing Stop Engine"
     },
     {
       "label": "Safety & Compliance",
@@ -4438,9 +4558,9 @@
       "source_file": "README.md",
       "source_location": "L165",
       "id": "multitrader_readme_safety_compliance",
-      "community": 7,
+      "community": 8,
       "norm_label": "safety & compliance",
-      "community_name": "Documentation, Quickstart & Environment Configs"
+      "community_name": "WebSocket Tick Proxy & Trailing Stop Engine"
     },
     {
       "label": "License",
@@ -4448,9 +4568,9 @@
       "source_file": "README.md",
       "source_location": "L172",
       "id": "multitrader_readme_license",
-      "community": 7,
+      "community": 8,
       "norm_label": "license",
-      "community_name": "Documentation, Quickstart & Environment Configs"
+      "community_name": "WebSocket Tick Proxy & Trailing Stop Engine"
     }
   ],
   "links": [
@@ -7802,12 +7922,34 @@
       "relation": "imports_from",
       "context": "import",
       "confidence": "EXTRACTED",
+      "source_file": "frontend/src/components/SectorDistributionChart.tsx",
+      "source_location": "L1",
+      "weight": 1.0,
+      "source": "frontend_src_components_sectordistributionchart_tsx",
+      "target": "frontend_src_utils_formatters_ts",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
       "source_file": "frontend/src/components/AccountCard.tsx",
       "source_location": "L3",
       "weight": 1.0,
       "confidence_score": 1.0,
       "source": "frontend_src_components_accountcard_tsx",
       "target": "frontend_src_utils_formatters_ts"
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/components/AssetAllocationDonutChart.tsx",
+      "source_location": "L1",
+      "weight": 1.0,
+      "source": "frontend_src_components_assetallocationdonutchart_tsx",
+      "target": "frontend_src_utils_formatters_ts",
+      "confidence_score": 1.0
     },
     {
       "relation": "imports_from",
@@ -7852,6 +7994,17 @@
       "confidence_score": 1.0,
       "source": "frontend_src_components_marketdepthmatrix_tsx",
       "target": "frontend_src_utils_formatters_ts"
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/components/AccountComparisonChart.tsx",
+      "source_location": "L1",
+      "weight": 1.0,
+      "source": "frontend_src_components_accountcomparisonchart_tsx",
+      "target": "frontend_src_utils_formatters_ts",
+      "confidence_score": 1.0
     },
     {
       "relation": "imports_from",
@@ -7934,12 +8087,34 @@
       "relation": "imports",
       "context": "import",
       "confidence": "EXTRACTED",
+      "source_file": "frontend/src/components/SectorDistributionChart.tsx",
+      "source_location": "L1",
+      "weight": 1.0,
+      "source": "frontend_src_components_sectordistributionchart_tsx",
+      "target": "utils_formatters_formatcurrency",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
       "source_file": "frontend/src/components/AccountCard.tsx",
       "source_location": "L3",
       "weight": 1.0,
       "confidence_score": 1.0,
       "source": "frontend_src_components_accountcard_tsx",
       "target": "utils_formatters_formatcurrency"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/components/AssetAllocationDonutChart.tsx",
+      "source_location": "L1",
+      "weight": 1.0,
+      "source": "frontend_src_components_assetallocationdonutchart_tsx",
+      "target": "utils_formatters_formatcurrency",
+      "confidence_score": 1.0
     },
     {
       "relation": "imports",
@@ -7984,6 +8159,17 @@
       "confidence_score": 1.0,
       "source": "frontend_src_components_marketdepthmatrix_tsx",
       "target": "utils_formatters_formatcurrency"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/components/AccountComparisonChart.tsx",
+      "source_location": "L1",
+      "weight": 1.0,
+      "source": "frontend_src_components_accountcomparisonchart_tsx",
+      "target": "utils_formatters_formatcurrency",
+      "confidence_score": 1.0
     },
     {
       "relation": "imports",
@@ -8071,6 +8257,17 @@
       "source_location": "L96",
       "weight": 1.0,
       "source": "components_accountcard_accountcard",
+      "target": "utils_formatters_formatcurrency"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "frontend/src/components/AssetAllocationDonutChart.tsx",
+      "source_location": "L106",
+      "weight": 1.0,
+      "source": "components_assetallocationdonutchart_assetallocationdonutchart",
       "target": "utils_formatters_formatcurrency"
     },
     {
@@ -8237,6 +8434,17 @@
       "confidence_score": 1.0,
       "source": "frontend_src_components_tradingviewchart_tsx",
       "target": "utils_formatters_getpnlclass"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/components/AccountComparisonChart.tsx",
+      "source_location": "L1",
+      "weight": 1.0,
+      "source": "frontend_src_components_accountcomparisonchart_tsx",
+      "target": "utils_formatters_getpnlclass",
+      "confidence_score": 1.0
     },
     {
       "relation": "imports",
@@ -8510,6 +8718,68 @@
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
+      "source_file": "frontend/src/components/SectorDistributionChart.tsx",
+      "source_location": "L3",
+      "weight": 1.0,
+      "source": "frontend_src_components_sectordistributionchart_tsx",
+      "target": "components_sectordistributionchart_sectoritem",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/components/SectorDistributionChart.tsx",
+      "source_location": "L9",
+      "weight": 1.0,
+      "source": "frontend_src_components_sectordistributionchart_tsx",
+      "target": "components_sectordistributionchart_sectordistributionprops",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/components/SectorDistributionChart.tsx",
+      "source_location": "L13",
+      "weight": 1.0,
+      "source": "frontend_src_components_sectordistributionchart_tsx",
+      "target": "components_sectordistributionchart_sector_colors",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/components/SectorDistributionChart.tsx",
+      "source_location": "L23",
+      "weight": 1.0,
+      "source": "frontend_src_components_sectordistributionchart_tsx",
+      "target": "components_sectordistributionchart_sectordistributionchart",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/pages/Portfolio.tsx",
+      "source_location": "L4",
+      "weight": 1.0,
+      "source": "frontend_src_pages_portfolio_tsx",
+      "target": "frontend_src_components_sectordistributionchart_tsx",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/pages/Portfolio.tsx",
+      "source_location": "L4",
+      "weight": 1.0,
+      "source": "frontend_src_pages_portfolio_tsx",
+      "target": "components_sectordistributionchart_sectordistributionchart",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
       "source_file": "frontend/src/components/AccountCard.tsx",
       "source_location": "L6",
       "weight": 1.0,
@@ -8612,6 +8882,48 @@
       "confidence_score": 1.0,
       "source": "frontend_src_pages_accounts_tsx",
       "target": "components_accountmodal_accountmodal"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/components/AssetAllocationDonutChart.tsx",
+      "source_location": "L3",
+      "weight": 1.0,
+      "source": "frontend_src_components_assetallocationdonutchart_tsx",
+      "target": "components_assetallocationdonutchart_assetallocationprops",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/components/AssetAllocationDonutChart.tsx",
+      "source_location": "L10",
+      "weight": 1.0,
+      "source": "frontend_src_components_assetallocationdonutchart_tsx",
+      "target": "components_assetallocationdonutchart_assetallocationdonutchart",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/pages/Portfolio.tsx",
+      "source_location": "L3",
+      "weight": 1.0,
+      "source": "frontend_src_pages_portfolio_tsx",
+      "target": "frontend_src_components_assetallocationdonutchart_tsx",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/pages/Portfolio.tsx",
+      "source_location": "L3",
+      "weight": 1.0,
+      "source": "frontend_src_pages_portfolio_tsx",
+      "target": "components_assetallocationdonutchart_assetallocationdonutchart",
+      "confidence_score": 1.0
     },
     {
       "relation": "contains",
@@ -9109,6 +9421,58 @@
       "weight": 1.0,
       "source": "components_quicktradedrawer_quicktradedrawer",
       "target": "hooks_useaccounts_useaccounts"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/components/AccountComparisonChart.tsx",
+      "source_location": "L3",
+      "weight": 1.0,
+      "source": "frontend_src_components_accountcomparisonchart_tsx",
+      "target": "components_accountcomparisonchart_accountitem",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/components/AccountComparisonChart.tsx",
+      "source_location": "L16",
+      "weight": 1.0,
+      "source": "frontend_src_components_accountcomparisonchart_tsx",
+      "target": "components_accountcomparisonchart_accountcomparisonprops",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/components/AccountComparisonChart.tsx",
+      "source_location": "L20",
+      "weight": 1.0,
+      "source": "frontend_src_components_accountcomparisonchart_tsx",
+      "target": "components_accountcomparisonchart_accountcomparisonchart",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/pages/Portfolio.tsx",
+      "source_location": "L5",
+      "weight": 1.0,
+      "source": "frontend_src_pages_portfolio_tsx",
+      "target": "frontend_src_components_accountcomparisonchart_tsx",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/pages/Portfolio.tsx",
+      "source_location": "L5",
+      "weight": 1.0,
+      "source": "frontend_src_pages_portfolio_tsx",
+      "target": "components_accountcomparisonchart_accountcomparisonchart",
+      "confidence_score": 1.0
     },
     {
       "relation": "contains",
@@ -12426,5 +12790,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "6295171192ada85b84ad18d2bde5a83a93697237"
+  "built_at_commit": "5705d391ff6d167e65c993335a221bae8d5d5298"
 }

@@ -55,6 +55,10 @@
     "mtime": 1786302837.4197164,
     "hash": "f5d166ce00539a7de44ec65eadc463e9"
   },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/components/SectorDistributionChart.tsx": {
+    "mtime": 1786304705.435199,
+    "hash": "117a39e8ff58ace81b11cd9c3c8bbc0a"
+  },
   "/Volumes/Study/Projects/MultiTrader/frontend/src/components/AccountCard.tsx": {
     "mtime": 1786300629.139752,
     "hash": "dfc7dc5b0dfa49f1dee0967de401f530"
@@ -62,6 +66,10 @@
   "/Volumes/Study/Projects/MultiTrader/frontend/src/components/AccountModal.tsx": {
     "mtime": 1786298863.5300207,
     "hash": "19cc795853aa0ab422b6d79a8c8374ad"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/components/AssetAllocationDonutChart.tsx": {
+    "mtime": 1786304703.28334,
+    "hash": "c7f48b2cfb91452e40b4d8f8e7c63489"
   },
   "/Volumes/Study/Projects/MultiTrader/frontend/src/components/AISignalCard.tsx": {
     "mtime": 1786297658.838736,
@@ -102,6 +110,10 @@
   "/Volumes/Study/Projects/MultiTrader/frontend/src/components/QuickTradeDrawer.tsx": {
     "mtime": 1786300837.57848,
     "hash": "7867bfef796a5f2c9bab422152800da9"
+  },
+  "/Volumes/Study/Projects/MultiTrader/frontend/src/components/AccountComparisonChart.tsx": {
+    "mtime": 1786304707.9269528,
+    "hash": "663838a826d56d9793f73e9fb3f9c1e1"
   },
   "/Volumes/Study/Projects/MultiTrader/frontend/src/components/PnLChart.tsx": {
     "mtime": 1786300600.2155588,
@@ -148,8 +160,8 @@
     "hash": "64de989604899c91c80092b28f01b538"
   },
   "/Volumes/Study/Projects/MultiTrader/frontend/src/pages/Portfolio.tsx": {
-    "mtime": 1786302042.9163485,
-    "hash": "731a2fbf867d83cc90c49d6524c94efa"
+    "mtime": 1786304719.1309628,
+    "hash": "7495249f1d80193b588d912aa7a8b239"
   },
   "/Volumes/Study/Projects/MultiTrader/frontend/src/pages/Accounts.tsx": {
     "mtime": 1786299484.2031372,
