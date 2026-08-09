@@ -219,7 +219,7 @@ function ReturnPctPanel({ summary, analyzerData }: { summary: PortfolioSummary |
   const totalInvested = summary?.totalInvested || (summary?.totalValue ? summary.totalValue - totalPnl : 1) || 1;
   const returnPct     = summary?.totalPnlPct   || (totalInvested > 0 ? (totalPnl / totalInvested) * 100 : 0);
   const stockPnlPct   = summary?.totalStockPnlPct || summary?.total_stock_pnl_pct || 0;
-  const mfPnlPct      = summary?.totalMfPnlPct    || summary?.total_mf_pct        || 0;
+  const mfPnlPct      = summary?.totalMfPnlPct    || (summary as any)?.total_mf_pnl_pct || 0;
 
   const analyzer = analyzerData;
 

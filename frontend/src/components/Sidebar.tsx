@@ -9,7 +9,8 @@ import {
   Activity, 
   Settings, 
   PanelLeftClose, 
-  PanelLeftOpen 
+  PanelLeftOpen,
+  FileText
 } from 'lucide-react';
 import { VaultraLogo } from './VaultraLogo';
 import './Sidebar.css';
@@ -21,7 +22,8 @@ const navItems = [
   { path: '/portfolio', icon: Briefcase, label: 'Consolidated Assets', tag: '04' },
   { path: '/ai', icon: Bot, label: 'AI Signal Control', tag: '05' },
   { path: '/backtest', icon: Activity, label: 'Strategy Backtest', tag: '06' },
-  { path: '/settings', icon: Settings, label: 'System Settings', tag: '07' }
+  { path: '/reports', icon: FileText, label: 'Reports & Tax', tag: '07' },
+  { path: '/settings', icon: Settings, label: 'System Settings', tag: '08' }
 ];
 
 export function Sidebar() {

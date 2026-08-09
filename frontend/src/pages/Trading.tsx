@@ -6,10 +6,11 @@ import { QuickTradeDrawer } from '../components/QuickTradeDrawer';
 import { TradingViewChart } from '../components/TradingViewChart';
 import { MarketDepthMatrix } from '../components/MarketDepthMatrix';
 import { MarketTicker } from '../components/MarketTicker';
+import { GTTManager } from '../components/GTTManager';
 import { useMarketData } from '../hooks/useMarketData';
 import { fetchInstrumentAnalytics } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
-import { CheckCircle2, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, ShieldCheck, Target } from 'lucide-react';
 
 const BENCHMARK_SYMBOLS = ['NIFTY 50', 'BANKNIFTY', 'RELIANCE', 'TCS', 'HDFCBANK', 'INFY'];
 
@@ -32,35 +33,32 @@ export function Trading() {
   const [tradeSymbol, setTradeSymbol] = useState<string>('RELIANCE');
   const [isQuickTradeOpen, setIsQuickTradeOpen] = useState(false);
   const [ohlcHistory, setOhlcHistory] = useState<any[]>([]);
+  const [showGTT, setShowGTT] = useState(false);
 
-  const [executionLogs, setExecutionLogs] = useState<ExecutionRecord[]>([
-    {
-      id: 'ORD-984021',
-      time: '09:31:15',
-      symbol: 'ACE',
-      txType: 'BUY',
-      qty: 50,
-      orderType: 'MARKET',
-      product: 'MIS',
-      estValue: 54762.50,
-      accountsCount: 1,
-      status: 'EXECUTED',
-      message: 'Zerodha LV5439 order filled @ ₹1095.25'
-    },
-    {
-      id: 'ORD-983940',
-      time: '09:16:02',
-      symbol: 'CASTROLIND',
-      txType: 'BUY',
-      qty: 200,
-      orderType: 'MARKET',
-      product: 'CNC',
-      estValue: 38422.00,
-      accountsCount: 1,
-      status: 'EXECUTED',
-      message: 'Zerodha LV5439 delivery filled @ ₹192.11'
-    }
-  ]);
+  const [executionLogs, setExecutionLogs] = useState<ExecutionRecord[]>([]);
+
+  useEffect(() => {
+    fetch('/api/orders/')
+      .then(r => r.json())
+      .then(data => {
+        if (Array.isArray(data)) {
+          setExecutionLogs(data.map((o: any) => ({
+            id: o.order_id || o.orderId || '',
+            time: o.timestamp || '',
+            symbol: o.symbol || o.tradingsymbol || '',
+            txType: (o.transaction_type || o.transactionType || 'BUY') as 'BUY' | 'SELL',
+            qty: o.quantity || o.qty || 0,
+            orderType: o.order_type || o.orderType || '',
+            product: o.product || '',
+            estValue: (o.quantity || o.qty || 0) * (o.price || 0),
+            accountsCount: 1,
+            status: o.status || '',
+            message: o.status_message || o.statusMessage || ''
+          })));
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     fetchInstrumentAnalytics(tradeSymbol)
@@ -95,6 +93,14 @@ export function Trading() {
         </div>
         <MarketTicker quotes={quotes} />
       </div>
+
+      <div style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
+        <button onClick={() => setShowGTT(!showGTT)} className="btn-secondary">
+          <Target size={16} /> GTT Manager {showGTT ? '▲' : '▼'}
+        </button>
+      </div>
+
+      {showGTT && <GTTManager />}
 
       {/* Main Terminal Workspace Layout */}
       <div style={{ display: 'flex', gap: '24px', flexDirection: 'row' }}>

@@ -316,6 +316,25 @@ class PortfolioManager:
         ]
         sector_breakdown.sort(key=lambda x: x["value"], reverse=True)
 
+        # Top equity holdings by market value (for dashboard/drawer widgets)
+        top_holdings_list = []
+        for h in all_holdings:
+            qty = h.get("qty") or h.get("total_qty") or 0
+            price = h.get("currentPrice") or h.get("current_price") or 0.0
+            avg = h.get("avgPrice") or h.get("avg_price") or 0.0
+            val = qty * price
+            inv = qty * avg
+            pnl = val - inv
+            pnl_pct = round((pnl / inv) * 100, 2) if inv > 0 else 0.0
+            top_holdings_list.append({
+                "symbol": h.get("symbol", ""),
+                "value": round(val, 2),
+                "pnl": round(pnl, 2),
+                "return_pct": pnl_pct,
+            })
+        top_holdings_list.sort(key=lambda x: x["value"], reverse=True)
+        top_holdings_list = top_holdings_list[:10]
+
         for client in authenticated_clients:
             c_holdings = await client.get_holdings()
             c_mf = await client.get_mf_holdings()
@@ -373,6 +392,14 @@ class PortfolioManager:
                 "cash": round(summary["total_cash"], 2),
                 "cash_pct": round((summary["total_cash"] / total_family_value) * 100, 2)
             },
+            # Yield breakdown by asset class — powers the Yield Breakdown widget
+            "yield_by_asset_class": {
+                "Equities": round(summary["total_stock_pnl_pct"], 2),
+                "Mutual Funds": round(summary["total_mf_pnl_pct"], 2),
+                "Portfolio": round(summary["total_pnl_pct"], 2),
+            },
+            # Top holdings by absolute value — powers dashboard drawer top contributors
+            "top_holdings": top_holdings_list,
             "accounts_breakdown": account_analyses,
             "sector_breakdown": sector_breakdown,
             "concentration_risks": concentration_risks

@@ -1,0 +1,356 @@
+import React, { useState, useEffect } from 'react';
+import { Target, Trash2, Edit3, Plus, RefreshCw, AlertCircle, CheckCircle2, X } from 'lucide-react';
+import { fetchGTTOrders, placeGTTOrder, deleteGTTOrder, fetchAccounts } from '../utils/api';
+import { Account } from '../types';
+
+export function GTTManager() {
+  const [gttOrders, setGttOrders] = useState<any[]>([]);
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+  const [toast, setToast] = useState<{ type: 'success' | 'error', msg: string } | null>(null);
+
+  // Form State
+  const [accountId, setAccountId] = useState('');
+  const [symbol, setSymbol] = useState('');
+  const [exchange, setExchange] = useState('NSE');
+  const [triggerType, setTriggerType] = useState<'single' | 'two-leg'>('single');
+  const [lastPrice, setLastPrice] = useState(0);
+  const [triggerPrice1, setTriggerPrice1] = useState(0);
+  const [triggerPrice2, setTriggerPrice2] = useState(0); // for two-leg
+  const [txType, setTxType] = useState<'BUY' | 'SELL'>('BUY');
+  const [quantity, setQuantity] = useState(1);
+  const [product, setProduct] = useState('CNC');
+  const [orderType, setOrderType] = useState('LIMIT');
+  const [price, setPrice] = useState(0);
+
+  const loadData = async () => {
+    setLoading(true);
+    try {
+      const [gttsRes, accountsRes] = await Promise.all([
+        fetchGTTOrders(),
+        fetchAccounts()
+      ]);
+      const gttData = (gttsRes as any).data || gttsRes;
+      setGttOrders(Array.isArray(gttData) ? gttData : []);
+      setAccounts(accountsRes);
+      if (accountsRes.length > 0 && !accountId) {
+        setAccountId(accountsRes[0].id);
+      }
+    } catch (err: any) {
+      showToast('error', err.message || 'Failed to load GTT orders');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const showToast = (type: 'success' | 'error', msg: string) => {
+    setToast({ type, msg });
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  const handleDelete = async (triggerId: number, accId: string) => {
+    try {
+      setLoading(true);
+      await deleteGTTOrder(triggerId, accId);
+      showToast('success', 'GTT Order deleted');
+      loadData();
+    } catch (err: any) {
+      showToast('error', err.message || 'Failed to delete GTT order');
+      setLoading(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      setLoading(true);
+      const req: any = {
+        account_id: accountId,
+        tradingsymbol: symbol.toUpperCase(),
+        exchange,
+        trigger_type: triggerType,
+        trigger_values: triggerType === 'single' ? [triggerPrice1] : [triggerPrice1, triggerPrice2],
+        last_price: lastPrice,
+        orders: [
+          {
+            transaction_type: txType,
+            quantity,
+            product,
+            order_type: orderType,
+            price
+          }
+        ]
+      };
+      
+      // If two-leg, we need a second order (same as first for target usually, or as configured)
+      if (triggerType === 'two-leg') {
+        req.orders.push({
+            transaction_type: txType,
+            quantity,
+            product,
+            order_type: orderType,
+            price: price // typically you might have a different price, but for simplicity
+        });
+      }
+
+      // the placeGTTOrder signature in api.ts has symbol instead of tradingsymbol
+      const apiReq = { ...req, symbol: req.tradingsymbol };
+
+      await placeGTTOrder(apiReq);
+      showToast('success', 'GTT Order placed successfully');
+      setShowForm(false);
+      loadData();
+    } catch (err: any) {
+      showToast('error', err.message || 'Failed to place GTT order');
+      setLoading(false);
+    }
+  };
+
+  const activeCount = gttOrders.filter(g => g.status === 'active').length;
+  const triggeredCount = gttOrders.filter(g => g.status === 'triggered').length;
+  const cancelledCount = gttOrders.filter(g => g.status === 'cancelled').length;
+
+  return (
+    <div className="glass-card" style={{ position: 'relative' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+        <div>
+          <span className="section-tag">[ ADVANCED_ORDER_MGMT ]</span>
+          <h2 style={{ margin: '4px 0 0 0', fontSize: '18px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Target size={20} className="text-accent-amber" />
+            GTT Order Manager
+          </h2>
+        </div>
+        <div style={{ display: 'flex', gap: '12px' }}>
+          <button className="btn-secondary" onClick={loadData} disabled={loading}>
+            <RefreshCw size={16} className={loading ? 'spin' : ''} />
+          </button>
+          <button className="btn-primary" onClick={() => setShowForm(!showForm)}>
+            {showForm ? <X size={16} /> : <Plus size={16} />}
+            {showForm ? 'Close Form' : 'New GTT'}
+          </button>
+        </div>
+      </div>
+
+      {toast && (
+        <div style={{
+          padding: '8px 12px',
+          borderRadius: '4px',
+          marginBottom: '16px',
+          background: toast.type === 'success' ? 'var(--profit-green)' : 'var(--loss-red)',
+          color: '#000',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          fontWeight: 600,
+          fontSize: '13px'
+        }}>
+          {toast.type === 'success' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
+          {toast.msg}
+        </div>
+      )}
+
+      {/* Summary Bar */}
+      <div style={{ display: 'flex', gap: '24px', marginBottom: '20px', padding: '12px', background: 'rgba(0,0,0,0.2)', borderRadius: '6px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Active</span>
+          <span className="mono" style={{ fontSize: '18px', color: 'var(--profit-green)' }}>{activeCount}</span>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Triggered</span>
+          <span className="mono" style={{ fontSize: '18px', color: 'var(--accent-amber)' }}>{triggeredCount}</span>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Cancelled</span>
+          <span className="mono" style={{ fontSize: '18px', color: 'var(--loss-red)' }}>{cancelledCount}</span>
+        </div>
+      </div>
+
+      {showForm && (
+        <div style={{
+          padding: '16px',
+          background: 'rgba(30, 35, 45, 0.8)',
+          border: '1px solid rgba(255,255,255,0.1)',
+          borderRadius: '8px',
+          marginBottom: '20px'
+        }}>
+          <h3 style={{ margin: '0 0 16px 0', fontSize: '15px' }}>Place New GTT Order</h3>
+          <form onSubmit={handleSubmit} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
+            
+            <div className="form-group">
+              <label>Account</label>
+              <select value={accountId} onChange={e => setAccountId(e.target.value)} className="form-control" required>
+                {accounts.map(a => <option key={a.id} value={a.id}>{a.label} ({a.broker})</option>)}
+              </select>
+            </div>
+
+            <div className="form-group">
+              <label>Symbol</label>
+              <input type="text" value={symbol} onChange={e => setSymbol(e.target.value)} className="form-control mono" placeholder="e.g. RELIANCE" required />
+            </div>
+
+            <div className="form-group">
+              <label>Exchange</label>
+              <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <input type="radio" name="exchange" checked={exchange === 'NSE'} onChange={() => setExchange('NSE')} /> NSE
+                </label>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <input type="radio" name="exchange" checked={exchange === 'BSE'} onChange={() => setExchange('BSE')} /> BSE
+                </label>
+              </div>
+            </div>
+
+            <div className="form-group">
+              <label>Trigger Type</label>
+              <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <input type="radio" name="triggerType" checked={triggerType === 'single'} onChange={() => setTriggerType('single')} /> Single
+                </label>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <input type="radio" name="triggerType" checked={triggerType === 'two-leg'} onChange={() => setTriggerType('two-leg')} /> Two-Leg (OCO)
+                </label>
+              </div>
+            </div>
+
+            <div className="form-group">
+              <label>Last Price</label>
+              <input type="number" step="0.05" value={lastPrice} onChange={e => setLastPrice(parseFloat(e.target.value))} className="form-control mono" required />
+            </div>
+
+            <div className="form-group">
+              <label>{triggerType === 'single' ? 'Trigger Price' : 'Stop-Loss Trigger'}</label>
+              <input type="number" step="0.05" value={triggerPrice1} onChange={e => setTriggerPrice1(parseFloat(e.target.value))} className="form-control mono" required />
+            </div>
+
+            {triggerType === 'two-leg' && (
+              <div className="form-group">
+                <label>Target Trigger</label>
+                <input type="number" step="0.05" value={triggerPrice2} onChange={e => setTriggerPrice2(parseFloat(e.target.value))} className="form-control mono" required />
+              </div>
+            )}
+
+            <div className="form-group">
+              <label>Side</label>
+              <select value={txType} onChange={e => setTxType(e.target.value as any)} className="form-control">
+                <option value="BUY">BUY</option>
+                <option value="SELL">SELL</option>
+              </select>
+            </div>
+
+            <div className="form-group">
+              <label>Quantity</label>
+              <input type="number" min="1" value={quantity} onChange={e => setQuantity(parseInt(e.target.value))} className="form-control mono" required />
+            </div>
+
+            <div className="form-group">
+              <label>Product</label>
+              <select value={product} onChange={e => setProduct(e.target.value)} className="form-control">
+                <option value="CNC">CNC</option>
+                <option value="NRML">NRML</option>
+                <option value="MIS">MIS</option>
+              </select>
+            </div>
+            
+            <div className="form-group">
+              <label>Order Type</label>
+              <select value={orderType} onChange={e => setOrderType(e.target.value)} className="form-control">
+                <option value="LIMIT">LIMIT</option>
+                <option value="MARKET">MARKET</option>
+              </select>
+            </div>
+
+            <div className="form-group">
+              <label>Order Price {orderType === 'MARKET' ? '(Ignored)' : ''}</label>
+              <input type="number" step="0.05" value={price} onChange={e => setPrice(parseFloat(e.target.value))} className="form-control mono" disabled={orderType === 'MARKET'} />
+            </div>
+
+            <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
+              <button type="submit" className="btn-primary" disabled={loading}>
+                {loading ? 'Submitting...' : 'Place GTT Order'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Orders Table */}
+      <div style={{ overflowX: 'auto' }}>
+        <table style={{ width: '100%', minWidth: '800px' }}>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Symbol</th>
+              <th>Type</th>
+              <th>Trigger Price</th>
+              <th>Last Price</th>
+              <th>Side</th>
+              <th>Qty</th>
+              <th>Status</th>
+              <th>Account</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading && gttOrders.length === 0 ? (
+              <tr><td colSpan={10} style={{ textAlign: 'center', padding: '20px' }}>Loading...</td></tr>
+            ) : gttOrders.length === 0 ? (
+              <tr><td colSpan={10} style={{ textAlign: 'center', padding: '20px', color: 'var(--text-muted)' }}>No GTT orders found</td></tr>
+            ) : (
+              gttOrders.map((gtt, idx) => {
+                const order = gtt.orders?.[0] || {};
+                const t1 = gtt.trigger_values?.[0];
+                const t2 = gtt.trigger_values?.[1];
+                let badgeClass = 'badge-secondary';
+                if (gtt.status === 'active') badgeClass = 'badge-success';
+                else if (gtt.status === 'triggered') badgeClass = 'badge-warning';
+                else if (gtt.status === 'cancelled') badgeClass = 'badge-danger';
+                
+                const sideClass = order.transaction_type === 'BUY' ? 'badge-success' : 'badge-danger';
+
+                return (
+                  <tr key={gtt.trigger_id || idx}>
+                    <td className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{gtt.trigger_id}</td>
+                    <td>
+                      <strong className="mono" style={{ color: '#fff' }}>{gtt.symbol || gtt.tradingsymbol}</strong>
+                      <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>{gtt.exchange}</div>
+                    </td>
+                    <td>
+                      <span className="badge" style={{ background: 'rgba(255,255,255,0.1)' }}>{gtt.trigger_type}</span>
+                    </td>
+                    <td className="mono">
+                      {gtt.trigger_type === 'single' ? t1 : `${t1} / ${t2}`}
+                    </td>
+                    <td className="mono">{gtt.last_price}</td>
+                    <td>
+                      <span className={`badge ${sideClass}`} style={{ fontSize: '10px' }}>{order.transaction_type}</span>
+                    </td>
+                    <td className="mono">{order.quantity}</td>
+                    <td>
+                      <span className={`badge ${badgeClass}`} style={{ fontSize: '10px' }}>{gtt.status}</span>
+                    </td>
+                    <td className="mono" style={{ fontSize: '11px' }}>{gtt.account_id}</td>
+                    <td>
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <button className="btn-secondary" style={{ padding: '4px 8px' }} title="Edit (Disabled in UI for now)">
+                          <Edit3 size={14} />
+                        </button>
+                        <button className="btn-secondary" style={{ padding: '4px 8px', color: 'var(--loss-red)' }} onClick={() => handleDelete(gtt.trigger_id, gtt.account_id)}>
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

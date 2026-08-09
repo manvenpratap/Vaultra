@@ -22,7 +22,7 @@ router = APIRouter(prefix="/api/reports", tags=["Backoffice Reports"])
 def _get_zerodha_broker(account_id: Optional[str] = None):
     """Get ZerodhaClient instance — first one found if account_id is None."""
     try:
-        from core.portfolio_manager import PortfolioManager
+        from orchestrator.portfolio_manager import PortfolioManager
         pm = PortfolioManager()
         if account_id:
             broker = pm.get_broker(account_id)

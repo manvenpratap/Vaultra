@@ -237,3 +237,63 @@ export const removeSymbolFromWatchlist = (watchlistId: string, symbol: string) =
 export const deleteWatchlist = (watchlistId: string) => apiFetch<{status: string, message: string}>(`/watchlists/${watchlistId}`, {
   method: 'DELETE'
 });
+
+// Reports API
+export const fetchPnlReport = (fromDate: string, toDate: string, segment?: string, accountId?: string) => {
+  const params = new URLSearchParams({ from_date: fromDate, to_date: toDate });
+  if (segment) params.append('segment', segment);
+  if (accountId && accountId !== 'ALL') params.append('account_id', accountId);
+  return apiFetch<any>(`/reports/pnl?${params}`, {}, null);
+};
+
+export const fetchPnlSummary = (fromDate: string, toDate: string, accountId?: string) => {
+  const params = new URLSearchParams({ from_date: fromDate, to_date: toDate });
+  if (accountId && accountId !== 'ALL') params.append('account_id', accountId);
+  return apiFetch<any>(`/reports/pnl/summary?${params}`, {}, null);
+};
+
+export const fetchTradebook = (fromDate: string, toDate: string, segment?: string, accountId?: string) => {
+  const params = new URLSearchParams({ from_date: fromDate, to_date: toDate });
+  if (segment) params.append('segment', segment);
+  if (accountId && accountId !== 'ALL') params.append('account_id', accountId);
+  return apiFetch<any>(`/reports/tradebook?${params}`, {}, null);
+};
+
+export const fetchLedger = (fromDate: string, toDate: string, accountId?: string) => {
+  const params = new URLSearchParams({ from_date: fromDate, to_date: toDate });
+  if (accountId && accountId !== 'ALL') params.append('account_id', accountId);
+  return apiFetch<any>(`/reports/ledger?${params}`, {}, null);
+};
+
+export const fetchFundBalance = (accountId?: string) => {
+  const params = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
+  return apiFetch<any>(`/reports/fund-balance${params}`, {}, null);
+};
+
+export const fetchTodayTrades = (accountId?: string) => {
+  const params = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
+  return apiFetch<any[]>(`/market/kite/trades${params}`, {}, []);
+};
+
+// GTT APIs
+export const fetchGTTOrders = () => apiFetch<any[]>('/gtt/', {}, []);
+
+export const placeGTTOrder = (req: {
+  account_id: string;
+  symbol: string;
+  exchange: string;
+  trigger_type: 'single' | 'two-leg';
+  trigger_values: number[];
+  last_price: number;
+  orders: Array<{
+    transaction_type: 'BUY' | 'SELL';
+    quantity: number;
+    product: string;
+    order_type: string;
+    price: number;
+  }>;
+}) => apiFetch<any>('/gtt/place', { method: 'POST', body: JSON.stringify(req) });
+
+export const modifyGTTOrder = (triggerId: number, req: any) => apiFetch<any>(`/gtt/${triggerId}`, { method: 'PUT', body: JSON.stringify(req) });
+
+export const deleteGTTOrder = (triggerId: number, accountId: string) => apiFetch<any>(`/gtt/${triggerId}?account_id=${accountId}`, { method: 'DELETE' });
