@@ -1,5 +1,16 @@
+import { useState, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, Users, LineChart, Briefcase, Bot, Activity, Settings } from 'lucide-react';
+import { 
+  LayoutDashboard, 
+  Users, 
+  LineChart, 
+  Briefcase, 
+  Bot, 
+  Activity, 
+  Settings, 
+  PanelLeftClose, 
+  PanelLeftOpen 
+} from 'lucide-react';
 import { VaultraLogo } from './VaultraLogo';
 import './Sidebar.css';
 
@@ -14,10 +25,32 @@ const navItems = [
 ];
 
 export function Sidebar() {
+  const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
+    return localStorage.getItem('vaultra_sidebar_collapsed') === 'true';
+  });
+
+  const toggleCollapse = () => {
+    const nextState = !isCollapsed;
+    setIsCollapsed(nextState);
+    localStorage.setItem('vaultra_sidebar_collapsed', String(nextState));
+    document.documentElement.setAttribute('data-sidebar-collapsed', String(nextState));
+  };
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-sidebar-collapsed', String(isCollapsed));
+  }, [isCollapsed]);
+
   return (
-    <aside className="sidebar">
-      <div className="sidebar-header" style={{ padding: '20px 24px' }}>
-        <VaultraLogo size={32} showText={true} />
+    <aside className={`sidebar ${isCollapsed ? 'collapsed' : ''}`}>
+      <div className="sidebar-header">
+        <VaultraLogo size={28} showText={!isCollapsed} />
+        <button 
+          className="collapse-toggle-btn"
+          onClick={toggleCollapse}
+          title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+        >
+          {isCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+        </button>
       </div>
       
       <nav className="sidebar-nav">
@@ -26,9 +59,10 @@ export function Sidebar() {
             key={path}
             to={path}
             className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+            data-tooltip={label}
           >
             <span className="nav-tag mono">{tag}</span>
-            <Icon size={18} />
+            <Icon size={18} className="nav-icon" />
             <span className="nav-label">{label}</span>
           </NavLink>
         ))}
@@ -36,11 +70,13 @@ export function Sidebar() {
 
       <div className="sidebar-footer">
         <div className="connection-status">
-          <div className="status-dot connected"></div>
-          <div>
-            <div className="status-title">VAULTRA ONLINE</div>
-            <div className="status-sub mono">NSE / BSE LIVE FEED</div>
-          </div>
+          <div className="status-dot connected" title="NSE / BSE Live Feed Online"></div>
+          {!isCollapsed && (
+            <div className="status-text-wrap">
+              <div className="status-title">VAULTRA ONLINE</div>
+              <div className="status-sub mono">NSE / BSE LIVE FEED</div>
+            </div>
+          )}
         </div>
       </div>
     </aside>

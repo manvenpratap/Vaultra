@@ -201,11 +201,16 @@ h1, h2, h3, .font-display {
   flex-direction: column;
   overflow-y: auto;
   margin-left: 260px;
+  transition: margin-left 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-sidebar-collapsed="true"] .main-content {
+  margin-left: 70px;
 }
 
 @media (max-width: 768px) {
   .main-content {
-    margin-left: 0;
+    margin-left: 0 !important;
   }
 }
 
