@@ -243,7 +243,7 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
               </div>
               {broker === 'upstox' && (
                 <span style={{ fontSize: '10px', color: 'var(--accent-amber)', marginTop: '4px', display: 'block' }}>
-                  💡 Upstox API v2 requires an active OAuth Access Token from <a href="https://api.upstox.com" target="_blank" rel="noreferrer" style={{ color: 'var(--accent-cyan)' }}>api.upstox.com</a>
+                  💡 Upstox API v2 requires an active OAuth Access Token from <a href="https://upstox.com/developer/" target="_blank" rel="noreferrer" style={{ color: 'var(--accent-cyan)', textDecoration: 'underline' }}>Upstox Developer Console (upstox.com/developer)</a>
                 </span>
               )}
             </div>
