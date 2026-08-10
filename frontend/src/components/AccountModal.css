@@ -16,12 +16,12 @@
 
 .modal-card {
   width: 100%;
-  max-width: 640px;
-  background: #111640;
-  border: 1px solid rgba(0, 212, 255, 0.2);
+  max-width: 780px;
+  background: var(--bg-card);
+  border: 1px solid var(--glass-border-bright);
   border-radius: 20px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
-  padding: 28px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+  padding: 32px;
   max-height: 90vh;
   overflow-y: auto;
 }
