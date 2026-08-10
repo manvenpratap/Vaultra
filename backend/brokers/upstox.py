@@ -50,13 +50,23 @@ class UpstoxClient(BrokerClient):
             self.token = "mock_upstox_token" if DEV_MODE else ""
         return True
 
+    @property
+    def clean_token(self) -> str:
+        tok = (getattr(self.config, "password", None) or getattr(self.config, "access_token", None) or self.token or "").strip()
+        if tok.lower().startswith("bearer "):
+            tok = tok[7:].strip()
+        tok = tok.strip("'\"")
+        return tok
+
     def _test_upstox_connection_sync(self) -> tuple[bool, str]:
-        if not self.token or self.token == "mock_upstox_token":
+        token = self.clean_token
+        if not token or token == "mock_upstox_token":
             return False, "No Upstox Access Token provided. Please paste your OAuth token."
 
         headers = {
-            "Authorization": f"Bearer {self.token}",
-            "Accept": "application/json"
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/json",
+            "User-Agent": "Vaultra/1.0"
         }
         ssl_ctx = _get_ssl_context()
 
@@ -68,6 +78,20 @@ class UpstoxClient(BrokerClient):
                     res_data = json.loads(resp.read().decode("utf-8")).get("data", {})
                     name = res_data.get("user_name") or res_data.get("user_id") or "Upstox User"
                     return True, f"Authentication successful for {name}!"
+        except urllib.error.HTTPError as he:
+            try:
+                err_json = json.loads(he.read().decode("utf-8"))
+                errors = err_json.get("errors", [])
+                if errors:
+                    msg = errors[0].get("message", "Authentication error")
+                    return False, f"Upstox API Error ({he.code}): {msg}"
+            except Exception:
+                pass
+            if he.code == 401:
+                return False, "Upstox Access Token expired or invalid (HTTP 401). Please paste a new token from upstox.com/developer."
+            elif he.code == 403:
+                return False, "Upstox Access Forbidden (HTTP 403). Please check your API app permissions."
+            return False, f"Upstox authentication HTTP Error {he.code}"
         except Exception as e:
             logger.debug(f"Upstox user profile test failed: {e}")
 
@@ -77,6 +101,16 @@ class UpstoxClient(BrokerClient):
             with urllib.request.urlopen(req2, timeout=8, context=ssl_ctx) as resp2:
                 if resp2.status == 200:
                     return True, "Upstox API Authentication successful!"
+        except urllib.error.HTTPError as he:
+            try:
+                err_json = json.loads(he.read().decode("utf-8"))
+                errors = err_json.get("errors", [])
+                if errors:
+                    msg = errors[0].get("message", "Authentication error")
+                    return False, f"Upstox API Error ({he.code}): {msg}"
+            except Exception:
+                pass
+            return False, f"Upstox authentication HTTP Error {he.code}"
         except Exception as e:
             return False, f"Upstox authentication failed: {e}"
 
@@ -85,18 +119,20 @@ class UpstoxClient(BrokerClient):
     async def test_connection(self) -> tuple[bool, str]:
         return await asyncio.to_thread(self._test_upstox_connection_sync)
 
+
     async def place_order(self, symbol: str, qty: int, tx_type: str, order_type: str, product: str, price: float = 0.0, trigger_price: float = 0.0) -> OrderResponse:
         logger.info(f"Placing {tx_type} order for {qty} {symbol} on {self.account_id}")
         await asyncio.sleep(0.1)
         return OrderResponse(order_id=f"u_{random.randint(100000, 999999)}", status="SUCCESS", message="Order placed successfully")
 
     def _fetch_upstox_mf_holdings_sync(self) -> List[MFHolding]:
-        if not self.token or self.token == "mock_upstox_token":
+        token = self.clean_token
+        if not token or token == "mock_upstox_token":
             return []
 
         mf_items: List[MFHolding] = []
         headers = {
-            "Authorization": f"Bearer {self.token}",
+            "Authorization": f"Bearer {token}",
             "Accept": "application/json"
         }
         ssl_ctx = _get_ssl_context()
@@ -213,11 +249,12 @@ class UpstoxClient(BrokerClient):
         return mf_items
 
     def _fetch_upstox_holdings_sync(self) -> List[Holding]:
-        if not self.token or self.token == "mock_upstox_token":
+        token = self.clean_token
+        if not token or token == "mock_upstox_token":
             return []
 
         headers = {
-            "Authorization": f"Bearer {self.token}",
+            "Authorization": f"Bearer {token}",
             "Accept": "application/json"
         }
         ssl_ctx = _get_ssl_context()
@@ -257,11 +294,12 @@ class UpstoxClient(BrokerClient):
         return holdings
 
     def _fetch_upstox_margins_sync(self) -> MarginInfo:
-        if not self.token or self.token == "mock_upstox_token":
+        token = self.clean_token
+        if not token or token == "mock_upstox_token":
             return MarginInfo(available_cash=0.0, used_margin=0.0, total_collateral=0.0, broker=self.broker_name, account_id=self.account_id)
 
         headers = {
-            "Authorization": f"Bearer {self.token}",
+            "Authorization": f"Bearer {token}",
             "Accept": "application/json"
         }
         ssl_ctx = _get_ssl_context()

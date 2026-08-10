@@ -242,25 +242,30 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                 </button>
               </div>
               {broker === 'upstox' && (
-                <span style={{ fontSize: '10px', color: 'var(--accent-amber)', marginTop: '4px', display: 'block' }}>
-                  💡 Upstox API v2 requires an active OAuth Access Token from <a href="https://upstox.com/developer/" target="_blank" rel="noreferrer" style={{ color: 'var(--accent-cyan)', textDecoration: 'underline' }}>Upstox Developer Console (upstox.com/developer)</a>
-                </span>
+                <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '6px', background: 'rgba(255,159,28,0.08)', border: '1px solid rgba(255,159,28,0.2)', borderRadius: '8px', padding: '8px 12px' }}>
+                  <div style={{ color: 'var(--accent-amber)', fontWeight: 600, marginBottom: '2px' }}>🔑 How to get Upstox Access Token:</div>
+                  <ol style={{ paddingLeft: '16px', margin: '2px 0 0 0', lineHeight: 1.4 }}>
+                    <li>Open <a href="https://upstox.com/developer/" target="_blank" rel="noreferrer" style={{ color: 'var(--accent-cyan)', textDecoration: 'underline' }}>upstox.com/developer</a> and log in.</li>
+                    <li>Generate an <strong>OAuth Access Token</strong> or <strong>Analytics Token</strong>.</li>
+                    <li>Paste the token into the field above and click <strong>🧪 Test Connection</strong>.</li>
+                  </ol>
+                </div>
               )}
             </div>
 
             {/* 2FA TOTP Secret Key */}
             <div className="form-group">
               <label className="form-label">
-                <Key size={14} /> 2FA TOTP Base32 Secret Key
+                <Key size={14} /> 2FA TOTP Base32 Secret Key {broker === 'upstox' && <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>(Optional for Upstox)</span>}
               </label>
               <div className="password-input-wrapper">
                 <input
                   type={showTotp ? 'text' : 'password'}
                   className="input-field mono"
-                  placeholder={accountToEdit ? '•••••••• (Enter new to change)' : 'e.g. JBSWY3DPEHPK3PXP'}
+                  placeholder={broker === 'upstox' ? 'Optional (Not required for Upstox)' : accountToEdit ? '•••••••• (Enter new to change)' : 'e.g. JBSWY3DPEHPK3PXP'}
                   value={totpSecret}
                   onChange={e => { setTotpSecret(e.target.value); setTestResult(null); }}
-                  required={!accountToEdit}
+                  required={broker === 'zerodha' && !accountToEdit}
                 />
 
                 <button
