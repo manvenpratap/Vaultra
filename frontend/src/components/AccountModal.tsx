@@ -84,9 +84,49 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!userId.trim() || !password.trim() || !totpSecret.trim() || !label.trim()) {
+    if (!userId.trim() || !label.trim()) {
       alert('Please fill in all required credential fields.');
       return;
+    }
+    if (!accountToEdit && (!password.trim() || (broker === 'zerodha' && !totpSecret.trim()))) {
+      alert('Please fill in all required credential fields.');
+      return;
+    }
+
+    // Automatically test connection if not yet verified or if credentials changed
+    let verified = testResult?.success;
+    if (!verified) {
+      setIsTesting(true);
+      try {
+        const res = await testAccountCredentials({
+          account_id: accountToEdit ? accountToEdit.id : undefined,
+          user_id: userId.trim(),
+          password: password.trim(),
+          totp_secret: totpSecret.trim().toUpperCase().replace(/\s+/g, ''),
+          broker: broker,
+          label: label.trim(),
+          allocation_weight: Number(allocationWeight)
+        });
+        const success = res.is_authenticated || res.status === 'success';
+        setTestResult({
+          success,
+          message: res.message || (success ? 'Credentials authenticated successfully!' : 'Authentication failed')
+        });
+        if (!success) {
+          setIsTesting(false);
+          alert(`Authentication Test Failed:\n\n${res.message}\n\nPlease check your credentials and try again.`);
+          return;
+        }
+        verified = true;
+      } catch (err: any) {
+        setIsTesting(false);
+        const errMsg = err?.message || 'Connection test failed. Check server connection.';
+        setTestResult({ success: false, message: errMsg });
+        alert(`Authentication Test Failed:\n\n${errMsg}`);
+        return;
+      } finally {
+        setIsTesting(false);
+      }
     }
 
     setIsSubmitting(true);
@@ -108,6 +148,7 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
       setIsSubmitting(false);
     }
   };
+
 
   return (
     <div className="modal-backdrop">
@@ -170,7 +211,7 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                 className="input-field mono"
                 placeholder={broker === 'zerodha' ? 'e.g. AB1234' : 'e.g. 9876543210 / API Key'}
                 value={userId}
-                onChange={e => setUserId(e.target.value)}
+                onChange={e => { setUserId(e.target.value); setTestResult(null); }}
                 required
               />
             </div>
@@ -188,7 +229,7 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                   className="input-field mono"
                   placeholder={accountToEdit ? '•••••••• (Enter new to update)' : broker === 'zerodha' ? 'Enter password' : 'Paste OAuth Access Token (eyJhbGci...)'}
                   value={password}
-                  onChange={e => setPassword(e.target.value)}
+                  onChange={e => { setPassword(e.target.value); setTestResult(null); }}
                   required={!accountToEdit}
                 />
                 <button
@@ -217,9 +258,10 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                   className="input-field mono"
                   placeholder={accountToEdit ? '•••••••• (Enter new to change)' : 'e.g. JBSWY3DPEHPK3PXP'}
                   value={totpSecret}
-                  onChange={e => setTotpSecret(e.target.value)}
+                  onChange={e => { setTotpSecret(e.target.value); setTestResult(null); }}
                   required={!accountToEdit}
                 />
+
                 <button
                   type="button"
                   className="eye-toggle"
@@ -297,10 +339,25 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
               <button type="button" className="btn-secondary" onClick={onClose} disabled={isSubmitting || isTesting}>
                 Cancel
               </button>
-              <button type="submit" className="btn-primary" disabled={isSubmitting || isTesting}>
-                {isSubmitting ? 'Saving & Authenticating...' : 'Save Credentials & Connect'}
+              <button
+                type="submit"
+                className="btn-primary"
+                disabled={isSubmitting || isTesting}
+                style={{
+                  background: testResult?.success ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : undefined,
+                  boxShadow: testResult?.success ? '0 4px 14px rgba(16, 185, 129, 0.35)' : undefined
+                }}
+              >
+                {isSubmitting
+                  ? 'Saving Credentials...'
+                  : isTesting
+                  ? 'Authenticating...'
+                  : testResult?.success
+                  ? '✅ Save Verified Credentials'
+                  : 'Save Credentials & Connect'}
               </button>
             </div>
+
           </div>
         </form>
       </div>
