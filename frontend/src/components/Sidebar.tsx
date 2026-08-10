@@ -17,15 +17,15 @@ import { VaultraLogo } from './VaultraLogo';
 import './Sidebar.css';
 
 const navItems = [
-  { path: '/', icon: LayoutDashboard, label: 'Dashboard', tag: '01' },
-  { path: '/accounts', icon: Users, label: 'Accounts & Vault', tag: '02' },
-  { path: '/trading', icon: LineChart, label: 'Multi-Terminal', tag: '03' },
-  { path: '/portfolio', icon: Briefcase, label: 'Consolidated Assets', tag: '04' },
-  { path: '/risk', icon: ShieldAlert, label: 'Risk & Trajectory', tag: '05' },
-  { path: '/ai', icon: Bot, label: 'AI Signal Control', tag: '06' },
-  { path: '/backtest', icon: Activity, label: 'Strategy Backtest', tag: '07' },
-  { path: '/reports', icon: FileText, label: 'Reports & Tax', tag: '08' },
-  { path: '/settings', icon: Settings, label: 'System Settings', tag: '09' }
+  { path: '/', icon: LayoutDashboard, label: 'Dashboard' },
+  { path: '/accounts', icon: Users, label: 'Accounts & Vault' },
+  { path: '/trading', icon: LineChart, label: 'Multi-Terminal' },
+  { path: '/portfolio', icon: Briefcase, label: 'Consolidated Assets' },
+  { path: '/risk', icon: ShieldAlert, label: 'Risk & Trajectory' },
+  { path: '/ai', icon: Bot, label: 'AI Signal Control' },
+  { path: '/backtest', icon: Activity, label: 'Strategy Backtest' },
+  { path: '/reports', icon: FileText, label: 'Reports & Tax' },
+  { path: '/settings', icon: Settings, label: 'System Settings' }
 ];
 
 export function Sidebar() {
@@ -58,19 +58,19 @@ export function Sidebar() {
       </div>
       
       <nav className="sidebar-nav">
-        {navItems.map(({ path, icon: Icon, label, tag }) => (
+        {navItems.map(({ path, icon: Icon, label }) => (
           <NavLink
             key={path}
             to={path}
             className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
             data-tooltip={label}
           >
-            <span className="nav-tag mono">{tag}</span>
             <Icon size={18} className="nav-icon" />
             <span className="nav-label">{label}</span>
           </NavLink>
         ))}
       </nav>
+
 
       <div className="sidebar-footer">
         <div className="connection-status">
