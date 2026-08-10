@@ -316,7 +316,42 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
               color: testResult.success ? 'var(--profit-green)' : 'var(--loss-red)'
             }}>
               {testResult.success ? <CheckCircle2 size={18} /> : <AlertTriangle size={18} />}
-              <span>{testResult.message}</span>
+              <div style={{ flex: 1 }}>
+                <span>{testResult.message}</span>
+                {(() => {
+                  const match = testResult.message.match(/\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/);
+                  if (match) {
+                    const extractedIp = match[0];
+                    return (
+                      <div style={{ marginTop: '8px' }}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard.writeText(extractedIp);
+                            alert(`Copied ${extractedIp} to clipboard! Paste it into your Upstox Developer App console.`);
+                          }}
+                          style={{
+                            background: 'var(--accent-amber)',
+                            color: '#000',
+                            border: 'none',
+                            borderRadius: '6px',
+                            padding: '4px 10px',
+                            fontSize: '11px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px'
+                          }}
+                        >
+                          📋 Copy IP ({extractedIp}) to Clipboard
+                        </button>
+                      </div>
+                    );
+                  }
+                  return null;
+                })()}
+              </div>
             </div>
           )}
           </div>

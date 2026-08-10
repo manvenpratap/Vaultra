@@ -24,6 +24,14 @@ def _get_ssl_context():
     ctx.verify_mode = ssl.CERT_NONE
     return ctx
 
+def _get_public_ip() -> str:
+    try:
+        req = urllib.request.Request("https://api.ipify.org", headers={"User-Agent": "Vaultra/1.0"})
+        with urllib.request.urlopen(req, timeout=3) as resp:
+            return resp.read().decode("utf-8").strip()
+    except Exception:
+        return ""
+
 class UpstoxClient(BrokerClient):
     def __init__(self, account_config):
         self.config = account_config
@@ -79,19 +87,23 @@ class UpstoxClient(BrokerClient):
                     name = res_data.get("user_name") or res_data.get("user_id") or "Upstox User"
                     return True, f"Authentication successful for {name}!"
         except urllib.error.HTTPError as he:
+            pub_ip = _get_public_ip()
+            ip_str = f" [Your Current Public IP: {pub_ip}]" if pub_ip else ""
             try:
                 err_json = json.loads(he.read().decode("utf-8"))
                 errors = err_json.get("errors", [])
                 if errors:
                     msg = errors[0].get("message", "Authentication error")
-                    return False, f"Upstox API Error ({he.code}): {msg}"
+                    if "static ip" in msg.lower():
+                        return False, f"Upstox SEBI Static IP Error:{ip_str} {msg}"
+                    return False, f"Upstox API Error ({he.code}):{ip_str} {msg}"
             except Exception:
                 pass
             if he.code == 401:
-                return False, "Upstox Access Token expired or invalid (HTTP 401). Please paste a new token from upstox.com/developer."
+                return False, f"Upstox Access Token expired or invalid (HTTP 401).{ip_str} Please paste a new token from upstox.com/developer."
             elif he.code == 403:
-                return False, "Upstox Access Forbidden (HTTP 403). Please check your API app permissions."
-            return False, f"Upstox authentication HTTP Error {he.code}"
+                return False, f"Upstox Access Forbidden (HTTP 403).{ip_str} Please check your API app permissions or static IP setting."
+            return False, f"Upstox authentication HTTP Error {he.code}.{ip_str}"
         except Exception as e:
             logger.debug(f"Upstox user profile test failed: {e}")
 
@@ -102,19 +114,22 @@ class UpstoxClient(BrokerClient):
                 if resp2.status == 200:
                     return True, "Upstox API Authentication successful!"
         except urllib.error.HTTPError as he:
+            pub_ip = _get_public_ip()
+            ip_str = f" [Your Current Public IP: {pub_ip}]" if pub_ip else ""
             try:
                 err_json = json.loads(he.read().decode("utf-8"))
                 errors = err_json.get("errors", [])
                 if errors:
                     msg = errors[0].get("message", "Authentication error")
-                    return False, f"Upstox API Error ({he.code}): {msg}"
+                    return False, f"Upstox API Error ({he.code}):{ip_str} {msg}"
             except Exception:
                 pass
-            return False, f"Upstox authentication HTTP Error {he.code}"
+            return False, f"Upstox authentication HTTP Error {he.code}.{ip_str}"
         except Exception as e:
             return False, f"Upstox authentication failed: {e}"
 
         return False, "Invalid Upstox Access Token or unauthorized request"
+
 
     async def test_connection(self) -> tuple[bool, str]:
         return await asyncio.to_thread(self._test_upstox_connection_sync)
