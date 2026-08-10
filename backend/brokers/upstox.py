@@ -66,9 +66,9 @@ class UpstoxClient(BrokerClient):
         }
         ssl_ctx = _get_ssl_context()
 
-        # 1. Query Upstox Mutual Fund holdings API (/v2/mutual-fund/holdings)
+        # 1. Query Official Upstox Mutual Fund Holdings API (/v2/mf/holdings)
         try:
-            req = urllib.request.Request(f"{UPSTOX_BASE_URL}/mutual-fund/holdings", headers=headers)
+            req = urllib.request.Request(f"{UPSTOX_BASE_URL}/mf/holdings", headers=headers)
             with urllib.request.urlopen(req, timeout=10, context=ssl_ctx) as resp:
                 if resp.status == 200:
                     res_body = json.loads(resp.read().decode("utf-8"))
@@ -81,12 +81,48 @@ class UpstoxClient(BrokerClient):
                         last_nav = float(item.get("last_price") or item.get("nav") or 0.0)
                         inv_amt = qty * avg_nav
                         cur_val = qty * last_nav
-                        pnl = float(item.get("pnl") or (cur_val - inv_amt))
+                        pnl = float(item.get("pnl") if item.get("pnl") is not None else (cur_val - inv_amt))
                         pnl_pct = (pnl / inv_amt * 100) if inv_amt > 0 else 0.0
 
                         mf_items.append(MFHolding(
-                            fund_name=item.get("company_name") or item.get("trading_symbol") or item.get("fund_name") or "Upstox Mutual Fund",
-                            folio=str(item.get("folio_number") or item.get("isin") or ""),
+                            fund_name=item.get("fund") or item.get("company_name") or item.get("trading_symbol") or "Upstox Mutual Fund",
+                            folio=str(item.get("folio") or item.get("instrument_key") or item.get("isin") or ""),
+                            quantity=qty,
+                            average_nav=avg_nav,
+                            last_nav=last_nav,
+                            invested_amount=round(inv_amt, 2),
+                            current_value=round(cur_val, 2),
+                            pnl=round(pnl, 2),
+                            pnl_pct=round(pnl_pct, 2),
+                            broker=self.broker_name,
+                            account_id=self.account_id
+                        ))
+                    if mf_items:
+                        return mf_items
+        except Exception as e:
+            logger.debug(f"Upstox /v2/mf/holdings response info for {self.account_id}: {e}")
+
+        # 2. Secondary fallback (/v2/mutual-fund/holdings)
+        try:
+            req_mf = urllib.request.Request(f"{UPSTOX_BASE_URL}/mutual-fund/holdings", headers=headers)
+            with urllib.request.urlopen(req_mf, timeout=10, context=ssl_ctx) as resp_mf:
+                if resp_mf.status == 200:
+                    res_body = json.loads(resp_mf.read().decode("utf-8"))
+                    data = res_body.get("data", [])
+                    for item in data:
+                        qty = float(item.get("quantity") or item.get("units") or 0.0)
+                        if qty <= 0:
+                            continue
+                        avg_nav = float(item.get("average_price") or item.get("avg_nav") or 0.0)
+                        last_nav = float(item.get("last_price") or item.get("nav") or 0.0)
+                        inv_amt = qty * avg_nav
+                        cur_val = qty * last_nav
+                        pnl = float(item.get("pnl") if item.get("pnl") is not None else (cur_val - inv_amt))
+                        pnl_pct = (pnl / inv_amt * 100) if inv_amt > 0 else 0.0
+
+                        mf_items.append(MFHolding(
+                            fund_name=item.get("fund") or item.get("company_name") or item.get("trading_symbol") or "Upstox Mutual Fund",
+                            folio=str(item.get("folio") or item.get("instrument_key") or ""),
                             quantity=qty,
                             average_nav=avg_nav,
                             last_nav=last_nav,
