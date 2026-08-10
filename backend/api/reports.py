@@ -45,6 +45,7 @@ async def get_pnl_report(
     to_date:   str = Query(..., description="End date (YYYY-MM-DD)"),
     segment:   Optional[str] = Query(None, description="EQ, FO, CD, COM, MF"),
     account_id: Optional[str] = Query(None),
+    include_unrealized: bool = Query(False, description="Include open positions with 0 realized P&L"),
 ):
     """Retrieve realized P&L report from Zerodha Console or holdings fallback."""
     broker = _get_zerodha_broker(request, account_id)
@@ -58,7 +59,7 @@ async def get_pnl_report(
     except Exception as e:
         logger.warning(f"Console P&L report timeout or error: {e}")
 
-    data = [
+    raw_data = [
         {
             "tradingsymbol": getattr(r, 'tradingsymbol', ''),
             "exchange":      getattr(r, 'exchange', 'NSE'),
@@ -74,6 +75,16 @@ async def get_pnl_report(
         }
         for r in (records or [])
     ]
+
+    # Filter out rows with 0 buy/sell quantity and 0 realized P&L (unrealized open holdings) unless requested
+    if not include_unrealized:
+        data = [
+            r for r in raw_data 
+            if (r.get("buy_qty", 0) > 0 or r.get("sell_qty", 0) > 0 or abs(r.get("realized_pnl", 0.0)) > 0.001)
+        ]
+    else:
+        data = raw_data
+
     total_pnl = sum(r.get("realized_pnl", 0) for r in data)
     return {
         "status":    "success",
@@ -84,6 +95,7 @@ async def get_pnl_report(
         "count":     len(data),
         "data":      data,
     }
+
 
 
 @router.get("/pnl/summary")
