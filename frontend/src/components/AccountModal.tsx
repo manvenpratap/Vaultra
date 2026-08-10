@@ -23,6 +23,15 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
+  const [publicIp, setPublicIp] = useState<string>('');
+  const [copiedIp, setCopiedIp] = useState(false);
+
+  useEffect(() => {
+    fetch('https://api.ipify.org?format=json')
+      .then(res => res.json())
+      .then(data => setPublicIp(data.ip))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     setTestResult(null);
@@ -242,12 +251,43 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                 </button>
               </div>
               {broker === 'upstox' && (
-                <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '6px', background: 'rgba(255,159,28,0.08)', border: '1px solid rgba(255,159,28,0.2)', borderRadius: '8px', padding: '8px 12px' }}>
-                  <div style={{ color: 'var(--accent-amber)', fontWeight: 600, marginBottom: '2px' }}>🔑 How to get Upstox Access Token:</div>
-                  <ol style={{ paddingLeft: '16px', margin: '2px 0 0 0', lineHeight: 1.4 }}>
-                    <li>Open <a href="https://upstox.com/developer/" target="_blank" rel="noreferrer" style={{ color: 'var(--accent-cyan)', textDecoration: 'underline' }}>upstox.com/developer</a> and log in.</li>
-                    <li>Generate an <strong>OAuth Access Token</strong> or <strong>Analytics Token</strong>.</li>
-                    <li>Paste the token into the field above and click <strong>🧪 Test Connection</strong>.</li>
+                <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '8px', background: 'rgba(255,159,28,0.08)', border: '1px solid rgba(255,159,28,0.25)', borderRadius: '10px', padding: '10px 14px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', paddingBottom: '8px', borderBottom: '1px solid rgba(255,159,28,0.15)' }}>
+                    <div>
+                      <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>📍 Your Public IP for Upstox Console: </span>
+                      <code style={{ color: 'var(--accent-cyan)', fontWeight: 'bold', fontSize: '12px' }}>{publicIp || 'Fetching...'}</code>
+                    </div>
+                    {publicIp && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard.writeText(publicIp);
+                          setCopiedIp(true);
+                          setTimeout(() => setCopiedIp(false), 3000);
+                        }}
+                        style={{
+                          background: copiedIp ? 'var(--profit-green)' : 'linear-gradient(135deg, #00f5d4 0%, #00b4d8 100%)',
+                          color: '#000',
+                          border: 'none',
+                          borderRadius: '6px',
+                          padding: '4px 10px',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px'
+                        }}
+                      >
+                        {copiedIp ? '✓ Copied IP!' : '📋 Copy IP'}
+                      </button>
+                    )}
+                  </div>
+                  <div style={{ color: 'var(--accent-amber)', fontWeight: 600, marginBottom: '2px' }}>🔑 How to connect Upstox:</div>
+                  <ol style={{ paddingLeft: '16px', margin: '2px 0 0 0', lineHeight: 1.5 }}>
+                    <li>Open <a href="https://upstox.com/developer/" target="_blank" rel="noreferrer" style={{ color: 'var(--accent-cyan)', textDecoration: 'underline' }}>upstox.com/developer</a> and go to <strong>My Apps → Static IPs</strong>.</li>
+                    <li>Paste your Public IP (<code style={{ color: 'var(--accent-cyan)' }}>{publicIp}</code>) into <strong>Primary IP</strong> and click Save.</li>
+                    <li>Generate your <strong>OAuth Access Token</strong>, paste it above, and click <strong>🧪 Test Connection</strong>.</li>
                   </ol>
                 </div>
               )}
