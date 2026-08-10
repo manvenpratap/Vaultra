@@ -204,9 +204,9 @@ export const reconnectAccount = (_accountId: string) => apiFetch<{status: string
   method: 'POST'
 });
 
-export const updateWeights = (weightsMap: Record<string, number>) => apiFetch<{status: string}>(`/accounts/save`, {
+export const updateWeights = (weightsMap: Record<string, number>) => apiFetch<{status: string}>('/accounts/weights', {
   method: 'POST',
-  body: JSON.stringify(weightsMap)
+  body: JSON.stringify({ weights: weightsMap })
 });
 
 export const fetchPollingStatus = () => apiFetch<{mode: string, is_active: boolean}>('/market/polling-status', {}, { mode: 'AUTO', is_active: false });

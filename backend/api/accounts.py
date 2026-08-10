@@ -25,6 +25,7 @@ async def list_accounts(request: Request):
     return token_manager.get_account_status()
 
 @router.post("/")
+@router.post("/save")
 async def save_account(payload: AccountCreateUpdateRequest, request: Request):
     token_manager = request.app.state.token_manager
     
