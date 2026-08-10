@@ -8,13 +8,14 @@ export function Settings() {
   return (
     <div className="page-container" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       {/* Theme Switcher Experience Card */}
-      <div className="glass-card" style={{ borderLeft: '4px solid var(--accent-cyan)' }}>
+      <div className="glass-card">
         <ThemeSwitcher />
       </div>
 
       <div className="grid grid-cols-2">
         {/* Credential Vault & Security Status */}
-        <div className="glass-card" style={{ gridColumn: '1 / -1', borderLeft: '4px solid var(--profit-green)' }}>
+        <div className="glass-card" style={{ gridColumn: '1 / -1' }}>
+
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px' }}>
             <div>
               <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)' }}>

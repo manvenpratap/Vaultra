@@ -68,8 +68,8 @@ export function SmallcaseManager() {
 
   return (
     <div className="smallcase-container" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      {/* Smallcase Authentication Banner */}
-      <div className="glass-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 20px', borderLeft: `4px solid ${status.is_connected ? 'var(--profit-green)' : 'var(--loss-red)'}`, background: 'rgba(255,255,255,0.02)' }}>
+      <div className="glass-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 20px', background: 'rgba(255,255,255,0.02)' }}>
+
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <div style={{ background: status.is_connected ? 'rgba(0, 245, 212, 0.15)' : 'rgba(255, 42, 109, 0.15)', padding: '8px', borderRadius: '8px', color: status.is_connected ? 'var(--profit-green)' : 'var(--loss-red)' }}>
             {status.is_connected ? <CheckCircle size={20} /> : <Lock size={20} />}

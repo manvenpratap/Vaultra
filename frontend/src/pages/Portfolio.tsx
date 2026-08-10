@@ -104,8 +104,8 @@ export function Portfolio() {
 
   return (
     <div className="page-container">
-      {/* Scope Selector Filter Header Bar */}
-      <div className="glass-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 24px', borderLeft: '4px solid var(--accent-amber)' }}>
+      <div className="glass-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 24px' }}>
+
         <div>
           <span className="section-tag">[ PORTFOLIO_SCOPE ]</span>
           <h2 className="section-title">
