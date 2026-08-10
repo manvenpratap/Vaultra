@@ -23,10 +23,39 @@ from market_data.historical import HistoricalDataService
 
 logger = logging.getLogger(__name__)
 
+import asyncio
+
 SCAN_SYMBOLS = [
-    "RELIANCE", "TCS", "INFY", "HDFCBANK", "TATAMOTORS", 
-    "ICICIBANK", "BHARTIARTL", "LT", "SBIN", "ACE", "AXISBANK"
+    # Banking & Financial Services
+    "HDFCBANK", "ICICIBANK", "SBIN", "AXISBANK", "KOTAKBANK", "BANKBARODA", "PNB", "INDUSINDBK", 
+    "CANBK", "JIOFIN", "POONAWALLA", "BAJFINANCE", "BAJAJFINSV", "CHOLAFIN", "RECLTD", "PFC", 
+    "MUTHOOTFIN", "SHRIRAMFIN",
+    # IT & Technology
+    "TCS", "INFY", "WIPRO", "HCLTECH", "TECHM", "LTIM", "PERSISTENT", "COFORGE", "OFSS", 
+    "MPHASIS", "TATAELXSI", "KPITTECH",
+    # Energy, Oil & Power
+    "RELIANCE", "ONGC", "NTPC", "POWERGRID", "BPCL", "IOC", "GAIL", "COALINDIA", "ADANIENT", 
+    "ADANIPORTS", "TATAPOWER", "SUZLON", "NHPC", "SJVN", "IREDA",
+    # Automobiles & Auto Components
+    "TATAMOTORS", "MARUTI", "M&M", "HEROMOTOCO", "BAJAJ-AUTO", "EICHERMOT", "TVSMOTOR", 
+    "BOSCHLTD", "MOTHERSON", "BALKRISIND",
+    # Pharma & Healthcare
+    "SUNPHARMA", "DRREDDY", "CIPLA", "DIVISLAB", "APOLLOHOSP", "LUPIN", "AUROPHARMA", "MANKIND", 
+    "TORNTPHARM", "ZYDUSLIFE", "GLENMARK", "GUFICBIO", "EMCURE",
+    # FMCG, Retail & Consumer Durables
+    "HINDUNILVR", "ITC", "NESTLEIND", "BRITANNIA", "TATACONSUM", "DABUR", "MARICO", "GODREJCP", 
+    "VBL", "COLPAL", "TITAN", "HAVELLS", "POLYCAB", "TRENT",
+    # Metals, Mining & Materials
+    "TATASTEEL", "JSWSTEEL", "HINDALCO", "VEDL", "NATIONALUM", "NMDC", "SAIL", "JINDALSTEL",
+    # Infrastructure, Engineering & Real Estate
+    "LT", "ULTRACEMCO", "GRASIM", "AMBUJACEM", "ACC", "DLF", "GODREJPROP", "PRESTIGE", "OBEROIRLTY", 
+    "WABAG", "ACE",
+    # Defence & Capital Goods
+    "HAL", "BEL", "MAZDOCK", "BDL", "CGPOWER", "SIEMENS", "ABB",
+    # Chemicals, Telecom & Diversified
+    "UPL", "PIIND", "SRF", "DEEPAKNTR", "BHARTIARTL", "IDEA"
 ]
+
 
 
 class AIEngine:
@@ -267,21 +296,27 @@ class AIEngine:
         }
 
     async def scan_market(self, candidate_symbols: Optional[List[str]] = None) -> List[Dict[str, Any]]:
-        """Scans candidate symbols using real historical data and updates active AI signals."""
-        targets = candidate_symbols if candidate_symbols else []
-        if not targets:
-            # Fallback to dynamic list of high-liquidity market symbols if no symbols passed
-            targets = ["RELIANCE", "TCS", "INFY", "HDFCBANK", "TATAMOTORS"]
+        """Scans candidate symbols concurrently using real historical data and updates active AI signals."""
+        targets = candidate_symbols if candidate_symbols else SCAN_SYMBOLS
 
-        for sym in targets:
-            try:
-                sig = await self.analyze_symbol(sym)
-                if sig and sig.get("status") != "error" and sig["action"] in ("STRONG_BUY", "BUY", "SELL", "STRONG_SELL"):
-                    # Deduplicate active signals by ticket_id
-                    self.active_signals[sig["ticket_id"]] = sig
-            except Exception as e:
-                logger.error(f"Error scanning {sym}: {e}")
+        sem = asyncio.Semaphore(15)
+
+        async def _analyze_bounded(sym: str):
+            async with sem:
+                try:
+                    return await self.analyze_symbol(sym)
+                except Exception as e:
+                    logger.debug(f"Error scanning {sym}: {e}")
+                    return None
+
+        results = await asyncio.gather(*[_analyze_bounded(sym) for sym in targets])
+        for sig in results:
+            if sig and sig.get("status") != "error" and sig.get("action") in ("STRONG_BUY", "BUY", "SELL", "STRONG_SELL"):
+                self.active_signals[sig["ticket_id"]] = sig
+
+        logger.info(f"AI Market Scan complete across {len(targets)} shares; generated {len(self.active_signals)} active signals.")
         return list(self.active_signals.values())
+
 
     def approve_signal(self, ticket_id: str) -> Dict[str, Any]:
         """Approve signal and mark ready for execution."""

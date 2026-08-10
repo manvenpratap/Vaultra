@@ -32,7 +32,9 @@ export function AICommand() {
   const [searchLoading, setSearchLoading] = useState(false);
   const [actionNotice, setActionNotice] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
+  const [selectedUniverse, setSelectedUniverse] = useState('ALL');
   const [filterTab, setFilterTab] = useState<'active' | 'history'>('active');
+
 
   useEffect(() => {
     loadSignals();
@@ -51,14 +53,15 @@ export function AICommand() {
     }
   };
 
-  const handleScan = async () => {
+  const handleScan = async (univ?: string) => {
+    const targetUniv = univ || selectedUniverse;
     setScanLoading(true);
     setActionNotice(null);
     try {
-      const res = await scanAIMarket();
+      const res = await scanAIMarket(targetUniv);
       if (res && res.active_signals) {
         setActiveSignals(res.active_signals);
-        setActionNotice({ type: 'success', text: res.message || 'Market scan complete! Fresh signals updated.' });
+        setActionNotice({ type: 'success', text: res.message || 'Full market scan complete! Signals updated across 110+ liquid shares.' });
       }
     } catch (err: any) {
       setActionNotice({ type: 'error', text: err.message || 'Scan failed.' });
@@ -66,6 +69,7 @@ export function AICommand() {
       setScanLoading(false);
     }
   };
+
 
   const handlePortfolioScan = async () => {
     setPortfolioScanLoading(true);
@@ -168,14 +172,40 @@ export function AICommand() {
           <span className="ai-header-sub">Quant AI Engine • Portfolio Rebalancing & Derivatives Coverage</span>
         </div>
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+          <select 
+            value={selectedUniverse} 
+            onChange={(e) => {
+              setSelectedUniverse(e.target.value);
+              handleScan(e.target.value);
+            }} 
+            style={{
+              background: 'var(--bg-card)',
+              color: 'var(--text-primary)',
+              border: '1px solid var(--accent-cyan)',
+              borderRadius: '8px',
+              padding: '8px 12px',
+              fontSize: '12px',
+              fontWeight: 700,
+              cursor: 'pointer'
+            }}
+          >
+            <option value="ALL">🌐 Full Market (110+ Top NSE Shares)</option>
+            <option value="NIFTY50">🇮🇳 Nifty 50 Index</option>
+            <option value="BANKING">🏦 Banking & Financials</option>
+            <option value="IT">💻 IT & Technology</option>
+            <option value="AUTO">🚗 Automobiles</option>
+            <option value="PHARMA">💊 Pharma & Healthcare</option>
+          </select>
+
           <button className="btn-primary" onClick={handlePortfolioScan} disabled={portfolioScanLoading} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 16px', fontWeight: 700 }}>
             <ShieldCheck size={16} /> {portfolioScanLoading ? 'Scanning Portfolio...' : 'Scan Portfolio & Hedging'}
           </button>
 
-          <button className="btn-secondary" onClick={handleScan} disabled={scanLoading} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <button className="btn-secondary" onClick={() => handleScan()} disabled={scanLoading} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700 }}>
             <RefreshCw size={14} className={scanLoading ? 'spin' : ''} /> {scanLoading ? 'Scanning...' : 'Scan Market'}
           </button>
         </div>
+
       </header>
 
       {/* Action Notification Toast */}

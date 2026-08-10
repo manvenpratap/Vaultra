@@ -60,14 +60,29 @@ async def analyze_symbol(symbol: str):
 
 
 @router.post("/scan")
-async def scan_market():
-    """Trigger a fresh AI scanner run across candidate instruments."""
-    signals = await ai_engine.scan_market()
+async def scan_market(universe: Optional[str] = "ALL", symbols: Optional[List[str]] = None):
+    """Trigger a fresh AI scanner run across candidate instruments or specific stock universe."""
+    candidates = None
+    if symbols:
+        candidates = symbols
+    elif universe == "NIFTY50":
+        candidates = ["RELIANCE", "TCS", "INFY", "HDFCBANK", "TATAMOTORS", "ICICIBANK", "BHARTIARTL", "LT", "SBIN", "AXISBANK", "KOTAKBANK", "BAJFINANCE", "MARUTI", "M&M", "TITAN", "SUNPHARMA", "ULTRACEMCO", "TATASTEEL", "NTPC", "POWERGRID", "ITC", "HINDUNILVR", "JSWSTEEL", "ADANIENT", "ADANIPORTS"]
+    elif universe == "BANKING":
+        candidates = ["HDFCBANK", "ICICIBANK", "SBIN", "AXISBANK", "KOTAKBANK", "BANKBARODA", "PNB", "INDUSINDBK", "CANBK", "JIOFIN", "BAJFINANCE", "BAJAJFINSV", "POONAWALLA", "PFC", "RECLTD"]
+    elif universe == "IT":
+        candidates = ["TCS", "INFY", "WIPRO", "HCLTECH", "TECHM", "LTIM", "PERSISTENT", "COFORGE", "OFSS", "MPHASIS", "TATAELXSI", "KPITTECH"]
+    elif universe == "AUTO":
+        candidates = ["TATAMOTORS", "MARUTI", "M&M", "HEROMOTOCO", "BAJAJ-AUTO", "EICHERMOT", "TVSMOTOR", "BOSCHLTD", "MOTHERSON", "BALKRISIND"]
+    elif universe == "PHARMA":
+        candidates = ["SUNPHARMA", "DRREDDY", "CIPLA", "DIVISLAB", "APOLLOHOSP", "LUPIN", "AUROPHARMA", "MANKIND", "TORNTPHARM", "ZYDUSLIFE", "GLENMARK"]
+
+    signals = await ai_engine.scan_market(candidates)
     return {
         "status": "success",
-        "message": f"Scanned market candidates; {len(signals)} active signals currently available.",
+        "message": f"Scanned market universe ({universe or 'ALL'}); {len(signals)} active trade & hedging signals available.",
         "active_signals": signals
     }
+
 
 
 @router.post("/scan-portfolio")

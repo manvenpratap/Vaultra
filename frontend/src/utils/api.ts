@@ -402,8 +402,9 @@ export const fetchBacktestPresets = () =>
 export const analyzeSymbolAI = (symbol: string) =>
   apiFetch<any>(`/ai/analyze/${symbol}`, { method: 'POST' }, null);
 
-export const scanAIMarket = () =>
-  apiFetch<any>('/ai/scan', { method: 'POST' }, null);
+export const scanAIMarket = (universe: string = 'ALL') =>
+  apiFetch<any>(`/ai/scan?universe=${universe}`, { method: 'POST' }, null);
+
 
 export const scanAIPortfolio = () =>
   apiFetch<any>('/ai/scan-portfolio', { method: 'POST' }, null);
