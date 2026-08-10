@@ -167,7 +167,7 @@ export function AICommand() {
   const [activeSignalSearch, setActiveSignalSearch] = useState('');
 
   const filteredActiveSignals = activeSignals.filter((sig: any) => {
-    // Search query
+    // Search query (Symbol or Ticket ID)
     if (activeSignalSearch.trim()) {
       const q = activeSignalSearch.trim().toLowerCase();
       const symMatch = sig.symbol?.toLowerCase().includes(q);
@@ -176,6 +176,8 @@ export function AICommand() {
     }
     // Action filter
     if (actionFilter !== 'ALL') {
+      if (actionFilter === 'STRONG_BUY' && sig.action !== 'STRONG_BUY') return false;
+      if (actionFilter === 'STRONG_SELL' && sig.action !== 'STRONG_SELL') return false;
       if (actionFilter === 'BUY' && !sig.action.includes('BUY')) return false;
       if (actionFilter === 'SELL' && !sig.action.includes('SELL') && !sig.action.includes('REDUCE')) return false;
       if (actionFilter === 'HEDGE' && !sig.action.includes('HEDGE')) return false;
@@ -183,7 +185,9 @@ export function AICommand() {
     }
     // Category filter
     if (categoryFilter !== 'ALL') {
-      if (categoryFilter !== sig.category) return false;
+      if (categoryFilter === 'TECHNICAL_TRADE' && sig.category !== 'TECHNICAL_TRADE' && sig.category !== 'TECHNICAL') return false;
+      if (categoryFilter === 'PORTFOLIO_REBALANCE' && sig.category !== 'PORTFOLIO_REBALANCE') return false;
+      if (categoryFilter === 'DERIVATIVES_HEDGE' && sig.category !== 'DERIVATIVES_HEDGE') return false;
     }
     // Confidence filter
     if (confidenceFilter !== 'ALL') {
@@ -193,6 +197,7 @@ export function AICommand() {
     }
     return true;
   });
+
 
   const isFiltered = activeSignalSearch !== '' || actionFilter !== 'ALL' || categoryFilter !== 'ALL' || confidenceFilter !== 'ALL';
 
@@ -416,8 +421,10 @@ export function AICommand() {
                   style={{ padding: '8px 12px', borderRadius: '6px', background: 'var(--bg-dark)', color: 'var(--text-primary)', border: '1px solid var(--border-color)', fontSize: '12px', outline: 'none' }}
                 >
                   <option value="ALL">All Actions</option>
-                  <option value="BUY">🟢 Buy Signals</option>
-                  <option value="SELL">🔴 Sell / Reduce</option>
+                  <option value="STRONG_BUY">🟢 Strong Buy Only</option>
+                  <option value="BUY">🟢 Any Buy (Strong Buy & Buy)</option>
+                  <option value="STRONG_SELL">🔴 Strong Sell Only</option>
+                  <option value="SELL">🔴 Any Sell / Exit</option>
                   <option value="HEDGE">🟣 Derivatives Hedge</option>
                   <option value="REBALANCE">🟡 Portfolio Rebalance</option>
                 </select>
@@ -432,11 +439,12 @@ export function AICommand() {
                   style={{ padding: '8px 12px', borderRadius: '6px', background: 'var(--bg-dark)', color: 'var(--text-primary)', border: '1px solid var(--border-color)', fontSize: '12px', outline: 'none' }}
                 >
                   <option value="ALL">All Categories</option>
-                  <option value="TECHNICAL">✦ Technical Trade</option>
+                  <option value="TECHNICAL_TRADE">✦ Technical Trade</option>
                   <option value="PORTFOLIO_REBALANCE">⚖️ Portfolio Rebalance</option>
                   <option value="DERIVATIVES_HEDGE">🛡️ Derivatives Coverage</option>
                 </select>
               </div>
+
 
               {/* Confidence Level Dropdown */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -567,13 +575,23 @@ export function AICommand() {
             !loading && (
               <div className="glass-card" style={{ padding: '60px', textAlign: 'center' }}>
                 <Sparkles size={36} color="var(--accent-amber)" style={{ marginBottom: 12 }} />
-                <h3 style={{ margin: 0, color: 'var(--text-primary)' }}>No Active AI Signals Triggered</h3>
+                <h3 style={{ margin: 0, color: 'var(--text-primary)' }}>
+                  {isFiltered ? 'No Active Signals Match Selected Filters' : 'No Active AI Signals Triggered'}
+                </h3>
                 <p style={{ color: 'var(--text-muted)', fontSize: 13, marginTop: 6 }}>
-                  Click <strong>Scan Portfolio & Hedging</strong> to scan holdings or search any symbol in the diagnostic bar above.
+                  {isFiltered 
+                    ? `None of the ${activeSignals.length} active signals match your current search/filter selection.` 
+                    : 'Click Scan Market or Scan Portfolio & Hedging to scan liquid shares.'}
                 </p>
+                {isFiltered && (
+                  <button className="btn-secondary" onClick={resetSignalFilters} style={{ marginTop: 16, padding: '8px 20px', fontWeight: 700 }}>
+                    Reset All Filters
+                  </button>
+                )}
               </div>
             )
           )}
+
         </div>
       )}
 
