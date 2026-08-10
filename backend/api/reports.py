@@ -254,27 +254,47 @@ async def get_ledger(
 
 @router.get("/fund-balance")
 async def get_fund_balance(request: Request, account_id: Optional[str] = Query(None)):
-    """Retrieve current fund and cash balance."""
-    broker = _get_zerodha_broker(request, account_id)
+    """Retrieve current fund and cash balance across connected family accounts."""
+    orchestrator = getattr(request.app.state, 'orchestrator', None)
+    margins = []
+    if orchestrator:
+        clients = [c for c in orchestrator.clients if getattr(c, 'is_authenticated', False)]
+        if account_id and account_id != 'ALL':
+            clients = [c for c in clients if getattr(c, 'account_id', '') == account_id]
+        
+        for c in clients:
+            try:
+                m = await c.get_margins()
+                if hasattr(m, '__dict__'):
+                    margins.append(m.__dict__)
+                elif isinstance(m, dict):
+                    margins.append(m)
+            except Exception as e:
+                logger.warning(f"Error fetching margins for {getattr(c, 'account_id', 'unknown')}: {e}")
+
     try:
+        broker = _get_zerodha_broker(request, account_id)
         if getattr(broker, '_console', None):
             raw = await asyncio.to_thread(broker._console.fund_balance)
-            return {"status": "success", "data": raw}
-        elif hasattr(broker, 'get_margins'):
-            margin = await broker.get_margins()
-            return {
-                "status": "success",
-                "data": {
-                    "available_cash": margin.available_cash,
-                    "used_margin": margin.used_margin,
-                    "total_collateral": margin.total_collateral,
-                    "broker": margin.broker,
-                    "account_id": margin.account_id
-                }
-            }
+            if raw and isinstance(raw, dict) and len(raw) > 0:
+                return {"status": "success", "data": raw, "margins": margins}
     except Exception as e:
-        logger.error(f"Error fetching fund balance: {e}")
-    return {"status": "success", "data": {}}
+        logger.debug(f"Console fund balance fallback info: {e}")
+
+    total_cash = sum((m.get("available_cash") or m.get("availableCash") or 0.0) for m in margins)
+    total_used = sum((m.get("used_margin") or m.get("usedMargin") or 0.0) for m in margins)
+    total_collateral = sum((m.get("total_collateral") or m.get("totalCollateral") or 0.0) for m in margins)
+
+    return {
+        "status": "success",
+        "margins": margins,
+        "data": {
+            "available_cash": total_cash,
+            "used_margin": total_used,
+            "total_collateral": total_collateral,
+        }
+    }
+
 
 
 @router.get("/interest-statement")

@@ -421,51 +421,77 @@ export function Reports() {
         )}
 
         {!loading && activeTab === 'funds' && (
-          <div>
-            {fundData?.data && Object.keys(fundData.data).length > 0 ? (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '20px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+            {/* Consolidated Summary Cards */}
+            {fundData?.data && (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '20px' }}>
                 {Object.entries(fundData.data).map(([key, val]: [string, any]) => {
                   if (typeof val !== 'number') return null;
                   return (
-                    <div key={key} className="glass-card" style={{ padding: '24px' }}>
-                      <h4 style={{ color: 'var(--text-muted)', marginBottom: '12px', fontSize: '12px', textTransform: 'uppercase', letterSpacing: 1 }}>
+                    <div key={key} className="glass-card" style={{ padding: '20px 24px' }}>
+                      <h4 style={{ color: 'var(--text-muted)', marginBottom: '8px', fontSize: '11px', textTransform: 'uppercase', letterSpacing: 1 }}>
                         {key.replace(/_/g, ' ')}
                       </h4>
-                      <div className="mono" style={{ fontSize: '24px', fontWeight: 800 }}>
+                      <div className="mono" style={{ fontSize: '22px', fontWeight: 800, color: key.includes('cash') ? 'var(--accent-cyan)' : 'var(--text-primary)' }}>
                         ₹{val?.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                       </div>
                     </div>
                   );
                 })}
               </div>
-            ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
-                {marginsData.map((m: any, idx: number) => (
-                  <div key={idx} className="glass-card" style={{ padding: '24px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
-                      <h4 style={{ margin: 0, fontSize: 16, color: 'var(--text-primary)', fontWeight: 700 }}>{m.broker?.toUpperCase()} Vault</h4>
-                      <span className="mono" style={{ fontSize: 11, color: 'var(--accent-cyan)' }}>{m.accountId || m.account_id}</span>
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 16 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                        <span style={{ color: 'var(--text-muted)', fontSize: 13 }}>Available Cash</span>
-                        <span className="mono" style={{ color: 'var(--accent-cyan)', fontWeight: 700, fontSize: 16 }}>₹{(m.availableCash || 0).toLocaleString('en-IN')}</span>
+            )}
+
+            {/* Individual Account Margin Breakdowns */}
+            {((fundData?.margins && fundData.margins.length > 0) || marginsData.length > 0) && (
+              <div>
+                <h3 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '16px' }}>
+                  Broker Account Margins & Collateral
+                </h3>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '20px' }}>
+                  {(fundData?.margins && fundData.margins.length > 0 ? fundData.margins : marginsData).map((m: any, idx: number) => {
+                    const cash = m.available_cash ?? m.availableCash ?? 0;
+                    const used = m.used_margin ?? m.usedMargin ?? 0;
+                    const collateral = m.total_collateral ?? m.totalCollateral ?? 0;
+
+                    return (
+                      <div key={idx} className="glass-card" style={{ padding: '24px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+                          <h4 style={{ margin: 0, fontSize: 16, color: 'var(--text-primary)', fontWeight: 700 }}>
+                            {(m.broker || 'BROKER').toUpperCase()} Vault
+                          </h4>
+                          <span className="mono" style={{ fontSize: 11, color: 'var(--accent-cyan)', background: 'rgba(0,245,212,0.1)', padding: '2px 8px', borderRadius: '4px' }}>
+                            {m.account_id || m.accountId || 'UNKNOWN'}
+                          </span>
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <span style={{ color: 'var(--text-muted)', fontSize: 13 }}>Available Cash</span>
+                            <span className="mono" style={{ color: 'var(--accent-cyan)', fontWeight: 800, fontSize: 16 }}>
+                              ₹{cash.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                            </span>
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <span style={{ color: 'var(--text-muted)', fontSize: 13 }}>Used Margin</span>
+                            <span className="mono" style={{ fontWeight: 700, fontSize: 14, color: used > 0 ? 'var(--loss-red)' : 'var(--text-primary)' }}>
+                              ₹{used.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                            </span>
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <span style={{ color: 'var(--text-muted)', fontSize: 13 }}>Collateral Value</span>
+                            <span className="mono" style={{ fontWeight: 700, fontSize: 14 }}>
+                              ₹{collateral.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                            </span>
+                          </div>
+                        </div>
                       </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                        <span style={{ color: 'var(--text-muted)', fontSize: 13 }}>Used Margin</span>
-                        <span className="mono" style={{ fontWeight: 700, fontSize: 14 }}>₹{(m.usedMargin || 0).toLocaleString('en-IN')}</span>
-                      </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                        <span style={{ color: 'var(--text-muted)', fontSize: 13 }}>Collateral Value</span>
-                        <span className="mono" style={{ fontWeight: 700, fontSize: 14 }}>₹{(m.totalCollateral || 0).toLocaleString('en-IN')}</span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
+                    );
+                  })}
+                </div>
               </div>
             )}
           </div>
         )}
+
       </div>
     </div>
   );
