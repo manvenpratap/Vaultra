@@ -148,8 +148,10 @@ class UpstoxClient(BrokerClient):
         mf_items: List[MFHolding] = []
         headers = {
             "Authorization": f"Bearer {token}",
-            "Accept": "application/json"
+            "Accept": "application/json",
+            "User-Agent": "Vaultra/1.0"
         }
+
         ssl_ctx = _get_ssl_context()
 
         # 1. Query Official Upstox Mutual Fund Holdings API (/v2/mf/holdings)
@@ -273,7 +275,8 @@ class UpstoxClient(BrokerClient):
 
         headers = {
             "Authorization": f"Bearer {token}",
-            "Accept": "application/json"
+            "Accept": "application/json",
+            "User-Agent": "Vaultra/1.0"
         }
         ssl_ctx = _get_ssl_context()
         holdings: List[Holding] = []
@@ -318,7 +321,8 @@ class UpstoxClient(BrokerClient):
 
         headers = {
             "Authorization": f"Bearer {token}",
-            "Accept": "application/json"
+            "Accept": "application/json",
+            "User-Agent": "Vaultra/1.0"
         }
         ssl_ctx = _get_ssl_context()
         positions: List[Position] = []
@@ -360,8 +364,10 @@ class UpstoxClient(BrokerClient):
 
         headers = {
             "Authorization": f"Bearer {token}",
-            "Accept": "application/json"
+            "Accept": "application/json",
+            "User-Agent": "Vaultra/1.0"
         }
+
         ssl_ctx = _get_ssl_context()
         try:
             req = urllib.request.Request(f"{UPSTOX_BASE_URL}/user/get-funds-and-margin", headers=headers)
