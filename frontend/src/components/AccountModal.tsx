@@ -323,20 +323,29 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
           )}
 
           {/* Actions */}
-          <div className="modal-actions" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div className="modal-actions" style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '12px',
+            marginTop: '16px',
+            paddingTop: '16px',
+            borderTop: '1px solid var(--glass-border)'
+          }}>
             <button
               type="button"
               className="btn-secondary"
               onClick={handleTestCredentials}
               disabled={isTesting || isSubmitting}
-              style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-amber)', borderColor: 'rgba(255,159,28,0.3)' }}
+              style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-amber)', borderColor: 'rgba(255,159,28,0.3)', padding: '10px 16px' }}
             >
               {isTesting ? <RefreshCw size={14} className="spin" /> : '🧪'}
               <span>{isTesting ? 'Testing Credentials...' : 'Test Connection'}</span>
             </button>
 
-            <div style={{ display: 'flex', gap: '10px' }}>
-              <button type="button" className="btn-secondary" onClick={onClose} disabled={isSubmitting || isTesting}>
+            <div style={{ display: 'flex', gap: '10px', marginLeft: 'auto' }}>
+              <button type="button" className="btn-secondary" onClick={onClose} disabled={isSubmitting || isTesting} style={{ padding: '10px 16px' }}>
                 Cancel
               </button>
               <button
@@ -344,8 +353,11 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                 className="btn-primary"
                 disabled={isSubmitting || isTesting}
                 style={{
+                  padding: '10px 20px',
+                  fontWeight: '700',
+                  minWidth: '200px',
                   background: testResult?.success ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : undefined,
-                  boxShadow: testResult?.success ? '0 4px 14px rgba(16, 185, 129, 0.35)' : undefined
+                  boxShadow: testResult?.success ? '0 4px 14px rgba(16, 185, 129, 0.4)' : undefined
                 }}
               >
                 {isSubmitting
@@ -357,8 +369,8 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                   : 'Save Credentials & Connect'}
               </button>
             </div>
-
           </div>
+
         </form>
       </div>
     </div>

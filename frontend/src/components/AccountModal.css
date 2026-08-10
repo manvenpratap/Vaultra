@@ -207,10 +207,13 @@
 }
 
 .modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-top: 12px;
+  position: sticky;
+  bottom: -28px;
+  background: var(--bg-card);
+  padding: 16px 0 0 0;
+  margin-top: 16px;
+  border-top: 1px solid var(--glass-border);
+  z-index: 10;
 }
 
 @keyframes fadeIn {
