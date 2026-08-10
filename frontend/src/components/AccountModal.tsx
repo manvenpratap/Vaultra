@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Account } from '../types';
-import { X, Eye, EyeOff, ShieldCheck, Key, Lock, User, Percent, Tag } from 'lucide-react';
+import { X, Eye, EyeOff, ShieldCheck, Key, Lock, User, Percent, Tag, CheckCircle2, AlertTriangle, RefreshCw } from 'lucide-react';
+import { testAccountCredentials } from '../utils/api';
 import './AccountModal.css';
 
 interface AccountModalProps {
@@ -20,8 +21,11 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
   const [showPassword, setShowPassword] = useState(false);
   const [showTotp, setShowTotp] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isTesting, setIsTesting] = useState(false);
+  const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
 
   useEffect(() => {
+    setTestResult(null);
     if (accountToEdit) {
       setBroker(accountToEdit.broker.toLowerCase() as 'zerodha' | 'upstox');
       setLabel(accountToEdit.label || '');
@@ -41,8 +45,45 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
 
   if (!isOpen) return null;
 
+  const handleTestCredentials = async () => {
+    if (!userId.trim() || !password.trim()) {
+      alert('Please enter your Client ID and Password / Access Token to test.');
+      return;
+    }
+    if (broker === 'zerodha' && !totpSecret.trim()) {
+      alert('Please enter your 2FA TOTP Secret Key for Zerodha testing.');
+      return;
+    }
+
+    setIsTesting(true);
+    setTestResult(null);
+    try {
+      const res = await testAccountCredentials({
+        account_id: accountToEdit ? accountToEdit.id : undefined,
+        user_id: userId.trim(),
+        password: password.trim(),
+        totp_secret: totpSecret.trim().toUpperCase().replace(/\s+/g, ''),
+        broker: broker,
+        label: label.trim() || 'Test Account',
+        allocation_weight: Number(allocationWeight)
+      });
+      setTestResult({
+        success: res.is_authenticated || res.status === 'success',
+        message: res.message || (res.is_authenticated ? 'Credentials authenticated successfully!' : 'Authentication failed')
+      });
+    } catch (err: any) {
+      setTestResult({
+        success: false,
+        message: err?.message || 'Connection test failed. Check server connection.'
+      });
+    } finally {
+      setIsTesting(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
     if (!userId.trim() || !password.trim() || !totpSecret.trim() || !label.trim()) {
       alert('Please fill in all required credential fields.');
       return;
@@ -219,14 +260,47 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
             </div>
           </div>
 
+          {/* Live Test Connection Result Banner */}
+          {testResult && (
+            <div style={{
+              padding: '12px 16px',
+              borderRadius: '8px',
+              marginBottom: '16px',
+              fontSize: '13px',
+              fontWeight: 600,
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+              background: testResult.success ? 'rgba(16, 185, 129, 0.12)' : 'rgba(244, 63, 94, 0.12)',
+              border: `1px solid ${testResult.success ? 'var(--profit-green)' : 'var(--loss-red)'}`,
+              color: testResult.success ? 'var(--profit-green)' : 'var(--loss-red)'
+            }}>
+              {testResult.success ? <CheckCircle2 size={18} /> : <AlertTriangle size={18} />}
+              <span>{testResult.message}</span>
+            </div>
+          )}
+
           {/* Actions */}
-          <div className="modal-actions">
-            <button type="button" className="btn-secondary" onClick={onClose} disabled={isSubmitting}>
-              Cancel
+          <div className="modal-actions" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={handleTestCredentials}
+              disabled={isTesting || isSubmitting}
+              style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-amber)', borderColor: 'rgba(255,159,28,0.3)' }}
+            >
+              {isTesting ? <RefreshCw size={14} className="spin" /> : '🧪'}
+              <span>{isTesting ? 'Testing Credentials...' : 'Test Connection'}</span>
             </button>
-            <button type="submit" className="btn-primary" disabled={isSubmitting}>
-              {isSubmitting ? 'Saving & Authenticating...' : 'Save Credentials & Connect'}
-            </button>
+
+            <div style={{ display: 'flex', gap: '10px' }}>
+              <button type="button" className="btn-secondary" onClick={onClose} disabled={isSubmitting || isTesting}>
+                Cancel
+              </button>
+              <button type="submit" className="btn-primary" disabled={isSubmitting || isTesting}>
+                {isSubmitting ? 'Saving & Authenticating...' : 'Save Credentials & Connect'}
+              </button>
+            </div>
           </div>
         </form>
       </div>

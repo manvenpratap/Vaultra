@@ -50,6 +50,41 @@ class UpstoxClient(BrokerClient):
             self.token = "mock_upstox_token" if DEV_MODE else ""
         return True
 
+    def _test_upstox_connection_sync(self) -> tuple[bool, str]:
+        if not self.token or self.token == "mock_upstox_token":
+            return False, "No Upstox Access Token provided. Please paste your OAuth token."
+
+        headers = {
+            "Authorization": f"Bearer {self.token}",
+            "Accept": "application/json"
+        }
+        ssl_ctx = _get_ssl_context()
+
+        # 1. Test profile endpoint /v2/user/profile
+        try:
+            req = urllib.request.Request(f"{UPSTOX_BASE_URL}/user/profile", headers=headers)
+            with urllib.request.urlopen(req, timeout=8, context=ssl_ctx) as resp:
+                if resp.status == 200:
+                    res_data = json.loads(resp.read().decode("utf-8")).get("data", {})
+                    name = res_data.get("user_name") or res_data.get("user_id") or "Upstox User"
+                    return True, f"Authentication successful for {name}!"
+        except Exception as e:
+            logger.debug(f"Upstox user profile test failed: {e}")
+
+        # 2. Test holdings endpoint /v2/portfolio/long-term-holdings
+        try:
+            req2 = urllib.request.Request(f"{UPSTOX_BASE_URL}/portfolio/long-term-holdings", headers=headers)
+            with urllib.request.urlopen(req2, timeout=8, context=ssl_ctx) as resp2:
+                if resp2.status == 200:
+                    return True, "Upstox API Authentication successful!"
+        except Exception as e:
+            return False, f"Upstox authentication failed: {e}"
+
+        return False, "Invalid Upstox Access Token or unauthorized request"
+
+    async def test_connection(self) -> tuple[bool, str]:
+        return await asyncio.to_thread(self._test_upstox_connection_sync)
+
     async def place_order(self, symbol: str, qty: int, tx_type: str, order_type: str, product: str, price: float = 0.0, trigger_price: float = 0.0) -> OrderResponse:
         logger.info(f"Placing {tx_type} order for {qty} {symbol} on {self.account_id}")
         await asyncio.sleep(0.1)

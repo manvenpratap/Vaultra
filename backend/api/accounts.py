@@ -55,6 +55,36 @@ async def save_account(payload: AccountCreateUpdateRequest, request: Request):
         }
     }
 
+@router.post("/test-credentials")
+async def test_credentials(payload: AccountCreateUpdateRequest, request: Request):
+    from brokers.zerodha import ZerodhaClient
+    from brokers.upstox import UpstoxClient
+    
+    acc_id = payload.account_id or f"{payload.broker.lower()}_{payload.user_id.strip()}"
+    config = AccountConfig(
+        account_id=acc_id,
+        user_id=payload.user_id.strip(),
+        password=payload.password.strip(),
+        totp_secret=payload.totp_secret.strip(),
+        broker=payload.broker.lower(),
+        label=payload.label.strip(),
+        allocation_weight=float(payload.allocation_weight)
+    )
+
+    if config.broker == "zerodha":
+        client = ZerodhaClient(config)
+    elif config.broker == "upstox":
+        client = UpstoxClient(config)
+    else:
+        raise HTTPException(status_code=400, detail="Unsupported broker")
+
+    success, message = await client.test_connection()
+    return {
+        "status": "success" if success else "failed",
+        "message": message,
+        "is_authenticated": success
+    }
+
 @router.delete("/{account_id}")
 async def delete_account(account_id: str, request: Request):
     token_manager = request.app.state.token_manager

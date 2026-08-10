@@ -71,6 +71,24 @@ class ZerodhaClient(BrokerClient):
             self._authenticated = True  # remain "authenticated" to avoid blocking portfolio load
             return True
 
+    async def test_connection(self) -> tuple[bool, str]:
+        user_id = self.config.user_id.strip()
+        password = self.config.password.strip()
+        totp_secret = self.config.totp_secret.strip()
+        if not user_id or not password or not totp_secret:
+            return False, "User ID, password, and TOTP secret are required."
+        try:
+            import pyotp
+            from kite_ext import VaultraKiteSession
+            totp = pyotp.TOTP(totp_secret).now()
+            session = VaultraKiteSession()
+            res = await asyncio.to_thread(session.login, user_id=user_id, password=password, totp_value=totp)
+            if res:
+                return True, f"Zerodha authentication successful for user {user_id}!"
+            return False, "Zerodha login failed. Please check password and 2FA TOTP secret."
+        except Exception as e:
+            return False, f"Zerodha authentication error: {e}"
+
     async def place_order(
         self,
         symbol: str,

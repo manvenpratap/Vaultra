@@ -192,6 +192,11 @@ export const saveAccount = (req: AccountSaveRequest) => apiFetch<{status: string
   body: JSON.stringify(req)
 });
 
+export const testAccountCredentials = (req: AccountSaveRequest) => apiFetch<{status: string, message: string, is_authenticated: boolean}>('/accounts/test-credentials', {
+  method: 'POST',
+  body: JSON.stringify(req)
+});
+
 export const deleteAccount = (accountId: string) => apiFetch<{status: string, message: string}>(`/accounts/${accountId}`, {
   method: 'DELETE'
 });
