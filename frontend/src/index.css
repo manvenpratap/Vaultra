@@ -298,6 +298,11 @@ h1, h2, h3, .font-display {
   box-shadow: var(--card-shadow);
 }
 
+@keyframes shimmer-line {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
 .glass-card::before {
   content: '';
   position: absolute;
@@ -306,19 +311,24 @@ h1, h2, h3, .font-display {
   width: 100%;
   height: 2px;
   background: linear-gradient(90deg, transparent, var(--glass-border-bright), transparent);
+  background-size: 200% 100%;
+  animation: shimmer-line 5s linear infinite;
 }
 
 .glass-card:hover {
   background: var(--bg-card-hover);
   border-color: var(--glass-border-bright);
   transform: translateY(-2px);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
 }
 
 /* Stat Card Top Accent Highlight Lines */
-.stat-card-cyan { border-top: 2px solid var(--accent-cyan); }
-.stat-card-emerald { border-top: 2px solid var(--accent-lime); }
-.stat-card-purple { border-top: 2px solid var(--accent-violet); }
-.stat-card-amber { border-top: 2px solid var(--accent-amber); }
+.stat-card-cyan { border-top: 2px solid var(--accent-cyan) !important; }
+.stat-card-emerald { border-top: 2px solid var(--accent-lime) !important; }
+.stat-card-purple { border-top: 2px solid var(--accent-violet) !important; }
+.stat-card-amber { border-top: 2px solid var(--accent-amber) !important; }
+.stat-card-blue { border-top: 2px solid var(--accent-blue) !important; }
+
 
 /* --- Badges --- */
 .badge {
@@ -570,6 +580,37 @@ tr:hover td {
 .spin-slow {
   animation: spin-slow 8s linear infinite;
 }
+
+@keyframes pulse-ring-green {
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(0, 245, 212, 0.7); }
+  70% { transform: scale(1.05); box-shadow: 0 0 0 8px rgba(0, 245, 212, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(0, 245, 212, 0); }
+}
+
+.pulse-dot-green {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--profit-green);
+  animation: pulse-ring-green 2.2s ease-in-out infinite;
+}
+
+@keyframes pulse-ring-amber {
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 159, 28, 0.7); }
+  70% { transform: scale(1.05); box-shadow: 0 0 0 8px rgba(255, 159, 28, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 159, 28, 0); }
+}
+
+.pulse-dot-amber {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-amber);
+  animation: pulse-ring-amber 2.2s ease-in-out infinite;
+}
+
 
 /* --- Scrollbars --- */
 ::-webkit-scrollbar {
