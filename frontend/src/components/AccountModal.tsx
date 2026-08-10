@@ -136,16 +136,16 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
           </div>
 
           <div className="grid-2">
-            {/* Password / App Secret */}
+            {/* Password / App Secret / Access Token */}
             <div className="form-group">
               <label className="form-label">
-                <Lock size={14} /> {broker === 'zerodha' ? 'Zerodha Password' : 'Upstox Secret'}
+                <Lock size={14} /> {broker === 'zerodha' ? 'Zerodha Password' : 'Upstox OAuth Access Token'}
               </label>
               <div className="password-input-wrapper">
                 <input
                   type={showPassword ? 'text' : 'password'}
                   className="input-field mono"
-                  placeholder={accountToEdit ? '•••••••• (Enter new to change)' : 'Enter password'}
+                  placeholder={accountToEdit ? '•••••••• (Enter new to update)' : broker === 'zerodha' ? 'Enter password' : 'Paste OAuth Access Token (eyJhbGci...)'}
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   required={!accountToEdit}
@@ -158,6 +158,11 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
+              {broker === 'upstox' && (
+                <span style={{ fontSize: '10px', color: 'var(--accent-amber)', marginTop: '4px', display: 'block' }}>
+                  💡 Upstox API v2 requires an active OAuth Access Token from <a href="https://api.upstox.com" target="_blank" rel="noreferrer" style={{ color: 'var(--accent-cyan)' }}>api.upstox.com</a>
+                </span>
+              )}
             </div>
 
             {/* 2FA TOTP Secret Key */}
