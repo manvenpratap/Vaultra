@@ -115,6 +115,28 @@ export function Accounts() {
         </div>
       </div>
 
+      {/* Security Banner */}
+      <div className="glass-card" style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: '14px',
+        padding: '14px 20px',
+        marginBottom: '24px',
+        background: 'rgba(16, 185, 129, 0.08)',
+        border: '1px solid rgba(16, 185, 129, 0.25)',
+        borderRadius: '12px'
+      }}>
+        <ShieldCheck size={22} style={{ color: 'var(--profit-green)', flexShrink: 0 }} />
+        <div>
+          <strong style={{ color: 'var(--text-primary)', fontSize: '13px', display: 'block', marginBottom: '2px' }}>
+            🔒 Fernet AES-128 Local Vault Encryption Active
+          </strong>
+          <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+            All broker credentials & TOTP secrets are encrypted locally with a master key stored in <code style={{ color: 'var(--profit-green)', fontFamily: 'JetBrains Mono, monospace' }}>~/.multitrader_key</code>. Credentials never leave your machine.
+          </span>
+        </div>
+      </div>
+
       {/* Accounts Cards Grid */}
       {accounts.length === 0 ? (
         <div className="glass-card" style={{ textAlign: 'center', padding: '48px 24px', color: 'var(--text-secondary)' }}>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Account } from '../types';
-import { X, Eye, EyeOff, ShieldCheck, Key, Lock, User, Percent, Tag, CheckCircle2, AlertTriangle, RefreshCw } from 'lucide-react';
+import { X, Eye, EyeOff, Key, Lock, User, Percent, Tag, CheckCircle2, AlertTriangle, RefreshCw } from 'lucide-react';
 import { testAccountCredentials } from '../utils/api';
 import './AccountModal.css';
 
@@ -294,14 +294,6 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
             <p className="field-hint">Proportion of parent basket orders routed to this account.</p>
           </div>
 
-          {/* Security Notice */}
-          <div className="security-notice">
-            <ShieldCheck size={18} className="shield-icon" />
-            <div>
-              <strong>Fernet AES-128 Local Encryption</strong>
-              <p>Credentials are encrypted locally with a master key in <code>~/.multitrader_key</code>. They never leave your device.</p>
-            </div>
-          </div>
 
           {/* Live Test Connection Result Banner */}
           {testResult && (
