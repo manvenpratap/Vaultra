@@ -163,8 +163,9 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="modal-form">
-          {/* Broker Selector */}
+        <form onSubmit={handleSubmit} className="modal-form-shell">
+          <div className="modal-form-body">
+            {/* Broker Selector */}
           <div className="form-group">
             <label className="form-label">Select Broker Platform</label>
             <div className="broker-tabs">
@@ -321,18 +322,11 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
               <span>{testResult.message}</span>
             </div>
           )}
+          </div>
 
           {/* Actions */}
-          <div className="modal-actions" style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: '12px',
-            marginTop: '16px',
-            paddingTop: '16px',
-            borderTop: '1px solid var(--glass-border)'
-          }}>
+          <div className="modal-actions">
+
             <button
               type="button"
               className="btn-secondary"
