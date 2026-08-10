@@ -40,7 +40,7 @@ class UpstoxClient(BrokerClient):
 
     @property
     def is_authenticated(self) -> bool:
-        return self._is_authenticated
+        return self._is_authenticated or bool(self.clean_token and self.clean_token != "mock_upstox_token")
 
     @property
     def account_id(self) -> str:
@@ -234,20 +234,21 @@ class UpstoxClient(BrokerClient):
                     for item in data2:
                         isin = str(item.get("isin") or "")
                         asset_type = str(item.get("asset_type") or item.get("segment") or "").upper()
-                        if isin.startswith("INF") or "MF" in asset_type or "MUTUAL" in asset_type:
-                            qty = float(item.get("quantity", 0))
+                        name_str = str(item.get("company_name") or item.get("trading_symbol") or item.get("fund") or item.get("name") or "").upper()
+                        if isin.startswith("INF") or "MF" in asset_type or "MUTUAL" in asset_type or "FUND" in name_str or "GROWTH" in name_str or "DIRECT" in name_str or "BSE_MF" in asset_type:
+                            qty = float(item.get("quantity") or item.get("units") or 0.0)
                             if qty <= 0:
                                 continue
-                            avg_nav = float(item.get("average_price", 0))
-                            last_nav = float(item.get("last_price", 0))
+                            avg_nav = float(item.get("average_price") or item.get("avg_nav") or 0.0)
+                            last_nav = float(item.get("last_price") or item.get("nav") or 0.0)
                             inv_amt = qty * avg_nav
                             cur_val = qty * last_nav
-                            pnl = float(item.get("pnl", cur_val - inv_amt))
+                            pnl = float(item.get("pnl") if item.get("pnl") is not None else (cur_val - inv_amt))
                             pnl_pct = (pnl / inv_amt * 100) if inv_amt > 0 else 0.0
 
                             mf_items.append(MFHolding(
-                                fund_name=item.get("company_name") or item.get("trading_symbol") or "Upstox Mutual Fund",
-                                folio=isin,
+                                fund_name=item.get("company_name") or item.get("trading_symbol") or item.get("fund") or "Upstox Mutual Fund",
+                                folio=str(item.get("folio") or item.get("instrument_key") or isin),
                                 quantity=qty,
                                 average_nav=avg_nav,
                                 last_nav=last_nav,
@@ -261,7 +262,9 @@ class UpstoxClient(BrokerClient):
         except Exception as e:
             logger.error(f"Error fetching Upstox portfolio holdings for {self.account_id}: {e}")
 
+        logger.info(f"Upstox MF Holdings fetch completed for {self.account_id}: {len(mf_items)} funds found")
         return mf_items
+
 
     def _fetch_upstox_holdings_sync(self) -> List[Holding]:
         token = self.clean_token
@@ -308,6 +311,48 @@ class UpstoxClient(BrokerClient):
 
         return holdings
 
+    def _fetch_upstox_positions_sync(self) -> List[Position]:
+        token = self.clean_token
+        if not token or token == "mock_upstox_token":
+            return []
+
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/json"
+        }
+        ssl_ctx = _get_ssl_context()
+        positions: List[Position] = []
+        try:
+            req = urllib.request.Request(f"{UPSTOX_BASE_URL}/portfolio/short-term-positions", headers=headers)
+            with urllib.request.urlopen(req, timeout=10, context=ssl_ctx) as resp:
+                if resp.status == 200:
+                    data = json.loads(resp.read().decode("utf-8")).get("data", [])
+                    for item in data:
+                        qty = int(item.get("quantity", 0) or item.get("net_quantity", 0))
+                        if qty == 0:
+                            continue
+                        buy_price = float(item.get("buy_price", 0.0) or item.get("average_price", 0.0))
+                        last_price = float(item.get("last_price", 0.0) or item.get("close_price", 0.0))
+                        pnl = float(item.get("pnl", (last_price - buy_price) * qty))
+                        pnl_pct = (pnl / (abs(qty) * buy_price) * 100) if (abs(qty) * buy_price) > 0 else 0.0
+
+                        positions.append(Position(
+                            symbol=item.get("trading_symbol") or item.get("company_name") or "",
+                            exchange=item.get("exchange", "NSE"),
+                            product=item.get("product", "MIS"),
+                            qty=qty,
+                            buy_price=buy_price,
+                            current_price=last_price,
+                            pnl=round(pnl, 2),
+                            pnl_pct=round(pnl_pct, 2),
+                            broker=self.broker_name,
+                            account_id=self.account_id
+                        ))
+        except Exception as e:
+            logger.debug(f"Error fetching Upstox positions for {self.account_id}: {e}")
+
+        return positions
+
     def _fetch_upstox_margins_sync(self) -> MarginInfo:
         token = self.clean_token
         if not token or token == "mock_upstox_token":
@@ -349,8 +394,9 @@ class UpstoxClient(BrokerClient):
         return await asyncio.to_thread(self._fetch_upstox_mf_holdings_sync)
 
     async def get_positions(self) -> List[Position]:
-        await asyncio.sleep(0.05)
-        return []
+        if not self.is_authenticated:
+            return []
+        return await asyncio.to_thread(self._fetch_upstox_positions_sync)
 
     async def get_margins(self) -> MarginInfo:
         if not self.is_authenticated:
