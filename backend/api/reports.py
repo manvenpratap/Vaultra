@@ -152,8 +152,9 @@ async def get_tradebook(
         if hasattr(broker, 'get_tradebook'):
             records = await asyncio.wait_for(
                 broker.get_tradebook(from_date=from_date, to_date=to_date, segment=segment),
-                timeout=5.0
+                timeout=15.0
             )
+
     except Exception as e:
         logger.warning(f"Error/Timeout fetching tradebook: {e}")
 
@@ -175,31 +176,32 @@ async def get_tradebook(
         for r in (records or [])
     ]
 
-    # Fallback to today's executed trades / holdings if console tradebook is empty
-    if not data and hasattr(broker, 'get_trades'):
+    # Merge live executed trades from active brokers so recent trades after 31 Mar 2026 are included
+    if hasattr(broker, 'get_trades'):
         try:
-            trades = await asyncio.wait_for(broker.get_trades(), timeout=3.0)
-            data = [
-                {
-                    "trade_id":      getattr(t, 'trade_id', f'TRD-{idx}'),
-                    "order_id":      getattr(t, 'order_id', ''),
-                    "tradingsymbol": getattr(t, 'symbol', getattr(t, 'tradingsymbol', '')),
-                    "exchange":      getattr(t, 'exchange', 'NSE'),
-                    "segment":       "EQ",
-                    "tx_type":       getattr(t, 'transaction_type', 'BUY'),
-                    "quantity":      getattr(t, 'quantity', 0),
-                    "price":         getattr(t, 'price', 0.0),
-                    "trade_date":    getattr(t, 'timestamp', ''),
-                    "product":       getattr(t, 'product', 'CNC'),
-                    "broker":        getattr(t, 'broker', 'zerodha'),
-                    "account_id":    getattr(t, 'account_id', ''),
-                }
-                for idx, t in enumerate(trades or [])
-            ]
+            live_trades = await asyncio.wait_for(broker.get_trades(), timeout=3.0)
+            existing_trade_ids = set(r.get("trade_id") for r in data if r.get("trade_id"))
+            for idx, t in enumerate(live_trades or []):
+                t_id = getattr(t, 'trade_id', getattr(t, 'fill_id', f'TRD-LIVE-{idx}'))
+                if t_id not in existing_trade_ids:
+                    data.insert(0, {
+                        "trade_id":      str(t_id),
+                        "order_id":      getattr(t, 'order_id', ''),
+                        "tradingsymbol": getattr(t, 'symbol', getattr(t, 'tradingsymbol', '')),
+                        "exchange":      getattr(t, 'exchange', 'NSE'),
+                        "segment":       "EQ",
+                        "tx_type":       getattr(t, 'transaction_type', 'BUY'),
+                        "quantity":      getattr(t, 'quantity', 0),
+                        "price":         getattr(t, 'price', 0.0),
+                        "trade_date":    getattr(t, 'timestamp', getattr(t, 'fill_timestamp', '')),
+                        "product":       getattr(t, 'product', 'CNC'),
+                        "broker":        getattr(t, 'broker', 'zerodha'),
+                        "account_id":    getattr(t, 'account_id', ''),
+                    })
         except Exception as err:
-            logger.warning(f"Fallback tradebook error: {err}")
+            logger.warning(f"Live trades merge error: {err}")
 
-    # Second fallback: construct trade records from holdings if tradebook is still empty
+    # Fallback: construct trade records from holdings if tradebook is still empty
     if not data and hasattr(broker, 'get_holdings'):
         try:
             holdings = await asyncio.wait_for(broker.get_holdings(), timeout=3.0)
@@ -222,6 +224,7 @@ async def get_tradebook(
             ]
         except Exception as err:
             logger.warning(f"Holdings tradebook fallback error: {err}")
+
 
     return {
         "status":    "success",

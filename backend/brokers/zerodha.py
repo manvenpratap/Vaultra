@@ -617,30 +617,43 @@ class ZerodhaClient(BrokerClient):
         if not self._console:
             logger.warning("Console session not available; tradebook unavailable.")
             return []
-        try:
-            raw = await asyncio.to_thread(
-                self._console.tradebook, from_date=from_date, to_date=to_date, segment=segment
-            )
-            results = []
-            for r in (raw or []):
-                results.append(TradeRecord(
-                    trade_id      = str(r.get("trade_id", r.get("id", ""))),
-                    order_id      = str(r.get("order_id", "")),
-                    tradingsymbol = r.get("tradingsymbol", r.get("symbol", "")),
-                    exchange      = r.get("exchange", ""),
-                    segment       = r.get("segment", ""),
-                    tx_type       = r.get("trade_type", r.get("transaction_type", "")),
-                    quantity      = float(r.get("quantity", 0.0)),
-                    price         = float(r.get("price", 0.0)),
-                    trade_date    = str(r.get("trade_date", r.get("order_execution_time", ""))),
-                    product       = r.get("product", ""),
-                    broker        = self.broker_name,
-                    account_id    = self.account_id,
-                ))
-            return results
-        except Exception as e:
-            logger.error(f"Error fetching tradebook from Console: {e}")
-            return []
+        
+        segments_to_query = [segment.lower()] if (segment and segment.upper() != 'ALL') else ['eq', 'fo', 'mf', 'cd', 'com']
+        
+        async def _fetch_seg(seg: str):
+            try:
+                res = await asyncio.to_thread(
+                    self._console.tradebook, from_date=from_date, to_date=to_date, segment=seg
+                )
+                return res if isinstance(res, list) else []
+            except Exception as se:
+                logger.debug(f"Console tradebook info for segment {seg}: {se}")
+                return []
+
+        seg_results = await asyncio.gather(*[_fetch_seg(s) for s in segments_to_query])
+        raw_list = []
+        for r_list in seg_results:
+            raw_list.extend(r_list)
+
+
+        results = []
+        for r in raw_list:
+            results.append(TradeRecord(
+                trade_id      = str(r.get("trade_id") or r.get("id") or ""),
+                order_id      = str(r.get("order_id") or ""),
+                tradingsymbol = r.get("tradingsymbol") or r.get("symbol") or "",
+                exchange      = r.get("exchange") or "NSE",
+                segment       = r.get("segment") or "EQ",
+                tx_type       = r.get("trade_type") or r.get("transaction_type") or "BUY",
+                quantity      = float(r.get("quantity") or r.get("qty") or 0.0),
+                price         = float(r.get("price") or r.get("rate") or 0.0),
+                trade_date    = str(r.get("trade_date") or r.get("order_execution_time") or r.get("fill_timestamp") or ""),
+                product       = r.get("product") or "CNC",
+                broker        = self.broker_name,
+                account_id    = self.account_id,
+            ))
+        return results
+
 
     async def get_ledger(
         self, from_date: str, to_date: str
