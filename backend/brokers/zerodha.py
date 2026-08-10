@@ -587,19 +587,24 @@ class ZerodhaClient(BrokerClient):
                 except (ValueError, TypeError): return 0.0
 
             for r in (raw or []):
+                q = _f(r.get("quantity") or r.get("qty") or r.get("total_quantity"))
+                bq = _f(r.get("buy_quantity") or r.get("buy_qty") or r.get("quantity_buy") or q)
+                sq = _f(r.get("sell_quantity") or r.get("sell_qty") or r.get("quantity_sell") or q)
+
                 results.append(PnLRecord(
-                    tradingsymbol = r.get("tradingsymbol", ""),
+                    tradingsymbol = r.get("tradingsymbol") or r.get("symbol") or "",
                     exchange      = r.get("exchange") or "NSE",
                     segment       = r.get("segment") or "EQ",
-                    buy_qty       = _f(r.get("quantity") or r.get("buy_quantity")),
-                    buy_value     = _f(r.get("buy_value")),
-                    sell_qty      = _f(r.get("quantity") or r.get("sell_quantity")),
-                    sell_value    = _f(r.get("sell_value")),
-                    realized_pnl  = _f(r.get("realized_profit") if r.get("realized_profit") is not None else r.get("pnl") or r.get("realized_pnl")),
+                    buy_qty       = bq,
+                    buy_value     = _f(r.get("buy_value") or r.get("buy_amount")),
+                    sell_qty      = sq,
+                    sell_value    = _f(r.get("sell_value") or r.get("sell_amount")),
+                    realized_pnl  = _f(r.get("realized_profit") if r.get("realized_profit") is not None else r.get("pnl") if r.get("pnl") is not None else r.get("realized_pnl")),
                     unrealized_pnl= _f(r.get("unrealized_profit") if r.get("unrealized_profit") is not None else r.get("unrealized_pnl")),
                     broker        = self.broker_name,
                     account_id    = self.account_id,
                 ))
+
             return results
         except Exception as e:
             logger.error(f"Error fetching P&L report from Console: {e}")
