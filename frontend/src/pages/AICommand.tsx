@@ -161,8 +161,51 @@ export function AICommand() {
     }
   };
 
+  const [actionFilter, setActionFilter] = useState('ALL');
+  const [categoryFilter, setCategoryFilter] = useState('ALL');
+  const [confidenceFilter, setConfidenceFilter] = useState('ALL');
+  const [activeSignalSearch, setActiveSignalSearch] = useState('');
+
+  const filteredActiveSignals = activeSignals.filter((sig: any) => {
+    // Search query
+    if (activeSignalSearch.trim()) {
+      const q = activeSignalSearch.trim().toLowerCase();
+      const symMatch = sig.symbol?.toLowerCase().includes(q);
+      const idMatch = sig.ticket_id?.toLowerCase().includes(q);
+      if (!symMatch && !idMatch) return false;
+    }
+    // Action filter
+    if (actionFilter !== 'ALL') {
+      if (actionFilter === 'BUY' && !sig.action.includes('BUY')) return false;
+      if (actionFilter === 'SELL' && !sig.action.includes('SELL') && !sig.action.includes('REDUCE')) return false;
+      if (actionFilter === 'HEDGE' && !sig.action.includes('HEDGE')) return false;
+      if (actionFilter === 'REBALANCE' && !sig.action.includes('REBALANCE')) return false;
+    }
+    // Category filter
+    if (categoryFilter !== 'ALL') {
+      if (categoryFilter !== sig.category) return false;
+    }
+    // Confidence filter
+    if (confidenceFilter !== 'ALL') {
+      const conf = sig.confidence || 0;
+      if (confidenceFilter === 'HIGH' && conf < 80) return false;
+      if (confidenceFilter === 'MEDIUM' && (conf < 60 || conf >= 80)) return false;
+    }
+    return true;
+  });
+
+  const isFiltered = activeSignalSearch !== '' || actionFilter !== 'ALL' || categoryFilter !== 'ALL' || confidenceFilter !== 'ALL';
+
+  const resetSignalFilters = () => {
+    setActiveSignalSearch('');
+    setActionFilter('ALL');
+    setCategoryFilter('ALL');
+    setConfidenceFilter('ALL');
+  };
+
   return (
     <div className="ai-container">
+
       {/* Header */}
       <header className="ai-header">
         <div>
@@ -336,14 +379,112 @@ export function AICommand() {
         )}
       </div>
 
-      {/* Active Signals Grid */}
+      {/* Active Signals Section */}
       {filterTab === 'active' && (
         <div>
+          {/* Signal Filter Controls Panel */}
+          <div className="glass-card" style={{ padding: '16px 20px', marginBottom: '24px', display: 'flex', flexWrap: 'wrap', gap: '14px', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', flex: 1 }}>
+              {/* Symbol & Ticket Search */}
+              <div style={{ position: 'relative', minWidth: '220px', flex: 1 }}>
+                <Search size={14} color="var(--text-muted)" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }} />
+                <input 
+                  type="text" 
+                  placeholder="Search Symbol or Ticket ID..." 
+                  value={activeSignalSearch}
+                  onChange={(e) => setActiveSignalSearch(e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '8px 12px 8px 34px',
+                    borderRadius: '6px',
+                    background: 'var(--bg-dark)',
+                    color: 'var(--text-primary)',
+                    border: '1px solid var(--border-color)',
+                    fontSize: '12px',
+                    outline: 'none',
+                    boxSizing: 'border-box'
+                  }}
+                />
+              </div>
+
+              {/* Action Filter Dropdown */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>ACTION:</label>
+                <select 
+                  value={actionFilter} 
+                  onChange={(e) => setActionFilter(e.target.value)}
+                  style={{ padding: '8px 12px', borderRadius: '6px', background: 'var(--bg-dark)', color: 'var(--text-primary)', border: '1px solid var(--border-color)', fontSize: '12px', outline: 'none' }}
+                >
+                  <option value="ALL">All Actions</option>
+                  <option value="BUY">🟢 Buy Signals</option>
+                  <option value="SELL">🔴 Sell / Reduce</option>
+                  <option value="HEDGE">🟣 Derivatives Hedge</option>
+                  <option value="REBALANCE">🟡 Portfolio Rebalance</option>
+                </select>
+              </div>
+
+              {/* Category Filter Dropdown */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>CATEGORY:</label>
+                <select 
+                  value={categoryFilter} 
+                  onChange={(e) => setCategoryFilter(e.target.value)}
+                  style={{ padding: '8px 12px', borderRadius: '6px', background: 'var(--bg-dark)', color: 'var(--text-primary)', border: '1px solid var(--border-color)', fontSize: '12px', outline: 'none' }}
+                >
+                  <option value="ALL">All Categories</option>
+                  <option value="TECHNICAL">✦ Technical Trade</option>
+                  <option value="PORTFOLIO_REBALANCE">⚖️ Portfolio Rebalance</option>
+                  <option value="DERIVATIVES_HEDGE">🛡️ Derivatives Coverage</option>
+                </select>
+              </div>
+
+              {/* Confidence Level Dropdown */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>CONVICTION:</label>
+                <select 
+                  value={confidenceFilter} 
+                  onChange={(e) => setConfidenceFilter(e.target.value)}
+                  style={{ padding: '8px 12px', borderRadius: '6px', background: 'var(--bg-dark)', color: 'var(--text-primary)', border: '1px solid var(--border-color)', fontSize: '12px', outline: 'none' }}
+                >
+                  <option value="ALL">All Confidence</option>
+                  <option value="HIGH">🔥 High Conviction (80%+)</option>
+                  <option value="MEDIUM">⚖️ Medium Conviction (60-79%)</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Reset Filters & Results Counter */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <span className="mono" style={{ fontSize: '12px', color: 'var(--accent-cyan)', fontWeight: 700 }}>
+                Showing {filteredActiveSignals.length} of {activeSignals.length}
+              </span>
+
+              {isFiltered && (
+                <button 
+                  onClick={resetSignalFilters}
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: '6px',
+                    background: 'rgba(255, 171, 0, 0.15)',
+                    border: '1px solid rgba(255, 171, 0, 0.4)',
+                    color: 'var(--accent-amber)',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    cursor: 'pointer'
+                  }}
+                >
+                  Reset Filters
+                </button>
+              )}
+            </div>
+          </div>
+
           {loading && <div style={{ padding: '60px', textAlign: 'center', color: 'var(--text-muted)' }}>Scanning AI Signal Engine...</div>}
 
-          {!loading && activeSignals.length > 0 ? (
+          {!loading && filteredActiveSignals.length > 0 ? (
             <div className="signal-cards-grid">
-              {activeSignals.map((sig: any) => (
+              {filteredActiveSignals.map((sig: any) => (
+
                 <div key={sig.ticket_id} className="signal-card">
                   <div>
                     <div className="signal-header">
