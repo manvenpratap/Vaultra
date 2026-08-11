@@ -130,7 +130,8 @@ export function OrderForm({ initialSymbol, onOrderExecuted }: OrderFormProps) {
       {/* Header Bar */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
         <div>
-          <span className="section-tag">[ MULTI_VAULT_ORDER_ROUTER ]</span>
+          <span className="section-tag">Multi-Vault Order Router</span>
+
           <h3 className="form-title" style={{ margin: '2px 0 0 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
             Multi-Broker Trade Execution
           </h3>

@@ -101,7 +101,8 @@ export function Trading() {
       {/* Reusable Market Ticker Bar with Risk Status Tag */}
       <div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-          <span className="section-tag" style={{ margin: 0 }}>[ MULTI_TERMINAL_FEED ]</span>
+          <span className="section-tag" style={{ margin: 0 }}>Multi-Terminal Feed</span>
+
           <span className="badge badge-success" style={{ fontSize: '10px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
             <ShieldCheck size={12} /> CAPITAL GUARD ACTIVE (2.5% DRAWDOWN LIMIT)
           </span>
@@ -138,7 +139,8 @@ export function Trading() {
           <div className="glass-card stat-card-amber">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
               <div>
-                <span className="section-tag">[ REALTIME_EXECUTION_AUDIT_LOG ]</span>
+                <span className="section-tag">Realtime Execution Audit Log</span>
+
                 <h3 style={{ fontSize: '16px', fontWeight: '800', margin: '2px 0 0 0' }}>Multi-Broker Order Fill Audit</h3>
               </div>
               <span className="badge badge-success" style={{ fontSize: '10px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>

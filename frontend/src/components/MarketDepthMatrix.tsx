@@ -47,7 +47,8 @@ export function MarketDepthMatrix({ symbol, currentPrice }: MarketDepthMatrixPro
     <div className="depth-card">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <span className="section-tag">[ LEVEL_2_ORDER_BOOK_DEPTH ]</span>
+          <span className="section-tag">Level 2 Order Book Depth</span>
+
           <h4 style={{ fontSize: '15px', fontWeight: '800', margin: '2px 0 0 0', color: '#ffffff' }}>
             {symbol} Market Depth (5-Depth L2)
           </h4>

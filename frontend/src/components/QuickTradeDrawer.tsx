@@ -75,7 +75,8 @@ export function QuickTradeDrawer({ isOpen, onClose }: QuickTradeDrawerProps) {
             </div>
             <div>
               <h3 style={{ fontSize: '16px', fontWeight: '800', margin: 0 }}>QUICK TRADE EXECUTION</h3>
-              <span className="mono" style={{ fontSize: '10px', color: 'var(--accent-amber)' }}>// INSTANT MULTI-ACCOUNT DISPATCH</span>
+              <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>Multi-Broker Execution Router</span>
+
             </div>
           </div>
           <button className="icon-btn" onClick={onClose} title="Close Drawer">

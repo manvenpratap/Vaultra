@@ -117,7 +117,8 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
       {/* Header with Selector Dropdown */}
       <div className="watchlist-header">
         <div style={{ flex: 1 }}>
-          <span className="section-tag">[ WATCHLIST_ENGINE ]</span>
+          <span className="section-tag">Watchlist Engine</span>
+
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
             <select
               value={activeWatchlistId}

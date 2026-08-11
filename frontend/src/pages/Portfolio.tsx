@@ -107,11 +107,12 @@ export function Portfolio() {
       <div className="glass-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 24px' }}>
 
         <div>
-          <span className="section-tag">[ PORTFOLIO_SCOPE ]</span>
+          <span className="section-tag">Portfolio Scope</span>
           <h2 className="section-title">
             {selectedAccountLabel}
           </h2>
         </div>
+
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <label className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>FILTER ACCOUNT:</label>
@@ -233,8 +234,9 @@ export function Portfolio() {
         <div className="glass-card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
             <div>
-              <span className="section-tag">[ MUTUAL_FUNDS_PORTFOLIO ]</span>
+              <span className="section-tag">Mutual Funds Portfolio</span>
               <h3 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+
                 Consolidated Mutual Fund Folios
                 <button className="btn-primary" style={{ padding: '4px 10px', fontSize: '12px' }} onClick={() => { setMfModalState({ isOpen: true, mode: 'buy' }); setMfForm(prev => ({...prev, accountId: selectedAccountId !== 'ALL' ? selectedAccountId : accounts[0]?.id || ''})); }}>
                   <Plus size={14} /> Invest
@@ -326,9 +328,10 @@ export function Portfolio() {
         <div className="glass-card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
             <div>
-              <span className="section-tag">[ SIP_AUTOMATION_HUB ]</span>
+              <span className="section-tag">SIP Automation Hub</span>
               <h3 className="section-title">Active Systematic Investment Plans (SIPs)</h3>
             </div>
+
             <div className="mono" style={{ fontSize: '13px', display: 'flex', gap: '16px' }}>
               <span>Active SIPs: <strong style={{ color: 'var(--accent-cyan)' }}>{sips.filter(s => s.status === 'ACTIVE').length}</strong></span>
               <span>Monthly Commitment: <strong style={{ color: 'var(--accent-amber)' }}>{formatCurrency(totalSipCommitment)}</strong></span>
@@ -420,7 +423,8 @@ export function Portfolio() {
         <div className="glass-card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
             <div>
-              <span className="section-tag">[ PENDING_ORDERS_MONITOR ]</span>
+              <span className="section-tag">Pending Orders Monitor</span>
+
               <h3 className="section-title">Open & Pending Limit / Stop-Loss Orders</h3>
             </div>
             <div className="mono" style={{ fontSize: '13px' }}>
@@ -499,14 +503,15 @@ export function Portfolio() {
         <SmallcaseManager />
       )}
 
-      {/* Tab 7: Family & Individual Portfolio Analyzer with Visual Graphs */}
+      {/* Tab 7: Advanced Portfolio Analytics */}
       {activeTab === 'analyzer' && analyzerData && (
+
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
           {/* Top Visual Row: Donut Chart & Sector Breakdown */}
           <div className="grid grid-cols-2">
             {/* Chart 1: Donut Asset Allocation Chart */}
             <div className="glass-card stat-card-amber">
-              <span className="section-tag">[ ASSET_CLASS_ALLOCATION ]</span>
+              <span className="section-tag">Asset Class Allocation</span>
               <h3 className="section-title" style={{ marginBottom: '12px' }}>Asset Allocation Donut Matrix</h3>
               <AssetAllocationDonutChart
                 stocks={analyzerData.asset_allocation.stocks}
@@ -518,7 +523,7 @@ export function Portfolio() {
 
             {/* Chart 2: Sector Exposure Graph */}
             <div className="glass-card stat-card-cyan">
-              <span className="section-tag">[ SECTOR_EXPOSURE_ANALYSIS ]</span>
+              <span className="section-tag">Sector Exposure Analysis</span>
               <h3 className="section-title" style={{ marginBottom: '12px' }}>Industry Sector Diversification</h3>
               <SectorDistributionChart sectors={analyzerData.sector_breakdown} />
             </div>
@@ -528,7 +533,7 @@ export function Portfolio() {
           <div className="glass-card stat-card-purple">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
               <div>
-                <span className="section-tag">[ FAMILY_VAULT_COMPARISON ]</span>
+                <span className="section-tag">Family Vault Comparison</span>
                 <h3 className="section-title">Family Account Capital Comparison</h3>
               </div>
               <span className="badge badge-success">
@@ -541,7 +546,7 @@ export function Portfolio() {
 
           {/* Per-Account Detailed Analytics Cards */}
           <div>
-            <span className="section-tag">[ INDIVIDUAL_ACCOUNT_BREAKDOWN ]</span>
+            <span className="section-tag">Individual Account Breakdown</span>
             <h3 className="section-title" style={{ marginBottom: '16px' }}>Family Member Account Analytics</h3>
             <div className="grid grid-cols-2">
               {analyzerData.accounts_breakdown.map((acc: any) => (

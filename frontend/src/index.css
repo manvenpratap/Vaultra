@@ -259,14 +259,16 @@ h1, h2, h3, .font-display {
 }
 
 .section-tag {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 11px;
-  color: var(--accent-amber);
+  font-weight: 700;
+  color: var(--text-muted);
   text-transform: uppercase;
-  letter-spacing: 1.2px;
+  letter-spacing: 0.8px;
   margin-bottom: 4px;
   display: block;
 }
+
 
 .section-title {
   font-family: var(--font-display);

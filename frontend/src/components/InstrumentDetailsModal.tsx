@@ -157,7 +157,8 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
                   {/* Sentiment Badge */}
                   <div className={`glass-card stat-card-${technicals.sentiment_class || 'cyan'}`} style={{ padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div>
-                      <span className="section-tag">[ TECHNICAL_SENTIMENT ]</span>
+                      <span className="section-tag">Technical Sentiment</span>
+
                       <h3 style={{ fontSize: '16px', fontWeight: '800', margin: '2px 0 0 0' }}>
                         {technicals.sentiment || 'NEUTRAL'}
                       </h3>

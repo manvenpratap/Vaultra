@@ -52,7 +52,8 @@ export function TradingViewChart({ symbol, ohlcData, currentPrice }: TradingView
       <div className="chart-header">
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span className="section-tag">[ PRO_CANDLESTICK_CHART ]</span>
+            <span className="section-tag">Interactive Candlestick Chart</span>
+
             <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-cyan)', fontWeight: '700' }}>
               {symbol}.NS
             </span>

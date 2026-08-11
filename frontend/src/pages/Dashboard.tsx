@@ -128,7 +128,8 @@ export function Dashboard() {
       {/* Section 1 Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <span className="section-tag">[01 // EXECUTIVE_PORTFOLIO_SUMMARY]</span>
+          <span className="section-tag">Executive Portfolio Summary</span>
+
           <h2 className="section-title">Consolidated Capital Overview</h2>
         </div>
         <button
@@ -234,7 +235,7 @@ export function Dashboard() {
       {/* Section 2 Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <span className="section-tag">[02 // PERFORMANCE_ANALYTICS]</span>
+          <span className="section-tag">Performance Analytics</span>
           <h2 className="section-title">Portfolio Trajectory & Risk Engine</h2>
         </div>
         <button
@@ -288,7 +289,7 @@ export function Dashboard() {
       {/* Section 3 Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <span className="section-tag">[03 // ACCOUNTS_MONITORING]</span>
+          <span className="section-tag">Account Monitoring</span>
           <h2 className="section-title">Connected Family Accounts</h2>
         </div>
         <div style={{ display: 'flex', gap: '10px' }}>

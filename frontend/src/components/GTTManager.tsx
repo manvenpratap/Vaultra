@@ -119,7 +119,8 @@ export function GTTManager() {
     <div className="glass-card" style={{ position: 'relative' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
         <div>
-          <span className="section-tag">[ ADVANCED_ORDER_MGMT ]</span>
+          <span className="section-tag">Advanced Order Management</span>
+
           <h2 style={{ margin: '4px 0 0 0', fontSize: '18px', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Target size={20} className="text-accent-amber" />
             GTT Order Manager

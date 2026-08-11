@@ -38,7 +38,7 @@ export function ReturnBreakdownModal({ summary, analyzerData, onClose }: ReturnB
         {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px', borderBottom: '1px solid var(--glass-border)', paddingBottom: '14px' }}>
           <div>
-            <span className="section-tag">[ AGGREGATED_RETURN_AUDIT ]</span>
+            <span className="section-tag">Aggregated Return Audit</span>
             <h3 style={{ fontSize: '20px', fontWeight: '800', margin: '4px 0 0 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Calculator size={20} color="var(--accent-amber)" /> Return % Audit & Capital Breakdown
             </h3>
@@ -87,7 +87,7 @@ export function ReturnBreakdownModal({ summary, analyzerData, onClose }: ReturnB
 
         {/* Asset Class Breakdown */}
         <div style={{ marginBottom: '24px' }}>
-          <span className="section-tag">[ ASSET_CLASS_PERFORMANCE ]</span>
+          <span className="section-tag">Asset Class Performance</span>
           <h4 style={{ fontSize: '15px', fontWeight: '800', margin: '4px 0 12px 0' }}>Yield Breakdown by Asset Class</h4>
           
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -138,7 +138,7 @@ export function ReturnBreakdownModal({ summary, analyzerData, onClose }: ReturnB
         {/* Per-Account Family Yield Breakdown */}
         {accounts.length > 0 && (
           <div>
-            <span className="section-tag">[ ACCOUNT_VAULT_PERFORMANCE ]</span>
+            <span className="section-tag">Account Vault Performance</span>
             <h4 style={{ fontSize: '15px', fontWeight: '800', margin: '4px 0 12px 0' }}>Yield Breakdown by Family Account</h4>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>

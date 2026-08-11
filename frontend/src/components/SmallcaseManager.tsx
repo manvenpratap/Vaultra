@@ -117,7 +117,8 @@ export function SmallcaseManager() {
             <Layers3 size={28} />
           </div>
           <div>
-            <span className="section-tag">[ SMALLCASE_PORTFOLIO_HUB ]</span>
+            <span className="section-tag">Smallcase Portfolio Hub</span>
+
             <h2 className="section-title">Active Smallcase Account Holdings</h2>
           </div>
         </div>
@@ -215,7 +216,8 @@ export function SmallcaseManager() {
           <div className="glass-card modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '480px', width: '90%' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
               <div>
-                <span className="section-tag">[ SMALLCASE_SSO_CONNECT ]</span>
+                <span className="section-tag">Smallcase Gateway Authentication</span>
+
                 <h3 style={{ fontSize: '20px', fontWeight: '800', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <KeyRound size={20} color="var(--accent-amber)" /> Connect Smallcase Gateway
                 </h3>

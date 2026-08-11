@@ -45,7 +45,8 @@ export function RiskGauge({ score: propScore, accountId }: RiskGaugeProps) {
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: '16px' }}>
           <div>
-            <span className="section-tag" style={{ fontSize: '10px' }}>[ RISK_GUARD_V1 ]</span>
+            <span className="section-tag">Risk Guard</span>
+
             <h3 className="section-title" style={{ fontSize: '16px', margin: 0 }}>Portfolio Risk Index</h3>
           </div>
           <span className="badge badge-warning" style={{ fontSize: '10px' }}>
@@ -126,7 +127,8 @@ export function RiskGauge({ score: propScore, accountId }: RiskGaugeProps) {
           <div className="glass-card modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '580px', width: '90%' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px', borderBottom: '1px solid var(--glass-border)', paddingBottom: '12px' }}>
               <div>
-                <span className="section-tag">[ RISK_ANALYTICS_ENGINE ]</span>
+                <span className="section-tag">Risk Analytics Engine</span>
+
                 <h3 style={{ fontSize: '20px', fontWeight: '800', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <ShieldAlert size={22} color="var(--accent-amber)" /> Portfolio Risk Matrix Audit
                 </h3>
