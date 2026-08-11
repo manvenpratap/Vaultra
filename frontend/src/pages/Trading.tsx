@@ -10,9 +10,7 @@ import { GTTManager } from '../components/GTTManager';
 import { useMarketData } from '../hooks/useMarketData';
 import { fetchInstrumentAnalytics } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
-import { CheckCircle2, ShieldCheck, Target } from 'lucide-react';
-
-
+import { CheckCircle2, ShieldCheck, Target, Zap, Activity } from 'lucide-react';
 
 interface ExecutionRecord {
   id: string;
@@ -34,7 +32,10 @@ export function Trading() {
   const { quotes } = useMarketData(tickerSymbols);
   const [isQuickTradeOpen, setIsQuickTradeOpen] = useState(false);
   const [ohlcHistory, setOhlcHistory] = useState<any[]>([]);
-  const [showGTT, setShowGTT] = useState(false);
+  
+  // Execution Hub Active Tab: 'order_form' | 'trailing_stop' | 'gtt' | 'all'
+  const [activeTab, setActiveTab] = useState<'order_form' | 'trailing_stop' | 'gtt' | 'split'>('order_form');
+  const [rightPanelTab, setRightPanelTab] = useState<'trailing_stop' | 'market_depth'>('trailing_stop');
 
   const [executionLogs, setExecutionLogs] = useState<ExecutionRecord[]>([]);
 
@@ -110,17 +111,9 @@ export function Trading() {
         <MarketTicker quotes={quotes} />
       </div>
 
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
-        <button onClick={() => setShowGTT(!showGTT)} className="btn-secondary">
-          <Target size={16} /> GTT Manager {showGTT ? '▲' : '▼'}
-        </button>
-      </div>
-
-      {showGTT && <GTTManager />}
-
       {/* Main Terminal Workspace Layout */}
       <div style={{ display: 'flex', gap: '24px', flexDirection: 'row' }}>
-        {/* Left Column (Flex 6): TradingView Chart + Order Router + Audit Log */}
+        {/* Left Column (Flex 6): TradingView Chart + Order Execution Hub + Audit Log */}
         <div style={{ flex: '6', display: 'flex', flexDirection: 'column', gap: '24px' }}>
           {/* Pro Interactive TradingView Candlestick Chart */}
           <TradingViewChart
@@ -129,18 +122,114 @@ export function Trading() {
             currentPrice={currentLtp}
           />
 
-          {/* Multi-Account Order Router */}
-          <OrderForm 
-            initialSymbol={tradeSymbol} 
-            onOrderExecuted={handleNewOrderExecuted}
-          />
+          {/* Unified Execution & Risk Control Hub */}
+          <div className="glass-card" style={{ padding: '20px' }}>
+            {/* Execution Hub Navigation Tabs */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '12px' }}>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <button
+                  className={`btn-secondary ${activeTab === 'order_form' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('order_form')}
+                  style={{
+                    borderRadius: '8px',
+                    border: activeTab === 'order_form' ? '1px solid var(--accent-cyan)' : '1px solid transparent',
+                    background: activeTab === 'order_form' ? 'rgba(0, 245, 212, 0.12)' : 'rgba(255, 255, 255, 0.04)',
+                    color: activeTab === 'order_form' ? 'var(--accent-cyan)' : 'var(--text-secondary)',
+                    fontWeight: 700,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px'
+                  }}
+                >
+                  <Zap size={15} /> Order Router
+                </button>
+                <button
+                  className={`btn-secondary ${activeTab === 'trailing_stop' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('trailing_stop')}
+                  style={{
+                    borderRadius: '8px',
+                    border: activeTab === 'trailing_stop' ? '1px solid var(--accent-amber)' : '1px solid transparent',
+                    background: activeTab === 'trailing_stop' ? 'rgba(255, 171, 0, 0.12)' : 'rgba(255, 255, 255, 0.04)',
+                    color: activeTab === 'trailing_stop' ? 'var(--accent-amber)' : 'var(--text-secondary)',
+                    fontWeight: 700,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px'
+                  }}
+                >
+                  <Target size={15} /> Smart Trailing Stop
+                </button>
+                <button
+                  className={`btn-secondary ${activeTab === 'gtt' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('gtt')}
+                  style={{
+                    borderRadius: '8px',
+                    border: activeTab === 'gtt' ? '1px solid var(--accent-purple)' : '1px solid transparent',
+                    background: activeTab === 'gtt' ? 'rgba(186, 104, 200, 0.12)' : 'rgba(255, 255, 255, 0.04)',
+                    color: activeTab === 'gtt' ? 'var(--accent-purple)' : 'var(--text-secondary)',
+                    fontWeight: 700,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px'
+                  }}
+                >
+                  <Activity size={15} /> GTT Order Manager
+                </button>
+                <button
+                  className={`btn-secondary ${activeTab === 'split' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('split')}
+                  style={{
+                    borderRadius: '8px',
+                    border: activeTab === 'split' ? '1px solid var(--profit-green)' : '1px solid transparent',
+                    background: activeTab === 'split' ? 'rgba(0, 230, 118, 0.12)' : 'rgba(255, 255, 255, 0.04)',
+                    color: activeTab === 'split' ? 'var(--profit-green)' : 'var(--text-secondary)',
+                    fontWeight: 700,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px'
+                  }}
+                >
+                  Side-by-Side View
+                </button>
+              </div>
+
+              <div style={{ fontSize: '11px', color: 'var(--text-muted)' }} className="mono">
+                ACTIVE ASSET: <strong style={{ color: 'var(--accent-cyan)' }}>{tradeSymbol}</strong>
+              </div>
+            </div>
+
+            {/* Tab Body Rendering */}
+            {activeTab === 'order_form' && (
+              <OrderForm 
+                initialSymbol={tradeSymbol} 
+                onOrderExecuted={handleNewOrderExecuted}
+              />
+            )}
+
+            {activeTab === 'trailing_stop' && (
+              <TrailingStopPanel symbol={tradeSymbol} currentPrice={currentLtp} />
+            )}
+
+            {activeTab === 'gtt' && (
+              <GTTManager />
+            )}
+
+            {activeTab === 'split' && (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+                <OrderForm 
+                  initialSymbol={tradeSymbol} 
+                  onOrderExecuted={handleNewOrderExecuted}
+                />
+                <TrailingStopPanel symbol={tradeSymbol} currentPrice={currentLtp} />
+              </div>
+            )}
+          </div>
 
           {/* Execution Logs Audit Panel */}
           <div className="glass-card stat-card-amber">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
               <div>
                 <span className="section-tag">Realtime Execution Audit Log</span>
-
                 <h3 style={{ fontSize: '16px', fontWeight: '800', margin: '2px 0 0 0' }}>Multi-Broker Order Fill Audit</h3>
               </div>
               <span className="badge badge-success" style={{ fontSize: '10px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
@@ -197,7 +286,7 @@ export function Trading() {
           </div>
         </div>
         
-        {/* Right Column (Flex 4): Watchlist Engine + L2 Depth + Trailing Stop Loss */}
+        {/* Right Column (Flex 4): Watchlist Engine + Prominent Smart Trailing Stop / Market Depth */}
         <div style={{ flex: '4', display: 'flex', flexDirection: 'column', gap: '24px' }}>
           {/* Watchlist Manager Panel */}
           <WatchlistManager 
@@ -205,13 +294,33 @@ export function Trading() {
             onQuickTrade={handleQuickTrade}
           />
 
-          {/* Level 2 Market Depth / Order Book Matrix */}
-          <MarketDepthMatrix
-            symbol={tradeSymbol}
-            currentPrice={currentLtp}
-          />
+          {/* Right Panel Sub-Tab Controls */}
+          <div className="glass-card" style={{ padding: '16px' }}>
+            <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '10px' }}>
+              <button
+                className={`tf-btn ${rightPanelTab === 'trailing_stop' ? 'active' : ''}`}
+                style={{ flex: 1, padding: '6px 0', fontSize: '12px', fontWeight: 700 }}
+                onClick={() => setRightPanelTab('trailing_stop')}
+              >
+                🎯 Trailing Stop Shield
+              </button>
+              <button
+                className={`tf-btn ${rightPanelTab === 'market_depth' ? 'active' : ''}`}
+                style={{ flex: 1, padding: '6px 0', fontSize: '12px', fontWeight: 700 }}
+                onClick={() => setRightPanelTab('market_depth')}
+              >
+                📊 L2 Market Depth
+              </button>
+            </div>
 
-          <TrailingStopPanel symbol={tradeSymbol} currentPrice={currentLtp} />
+            {rightPanelTab === 'trailing_stop' && (
+              <TrailingStopPanel symbol={tradeSymbol} currentPrice={currentLtp} />
+            )}
+
+            {rightPanelTab === 'market_depth' && (
+              <MarketDepthMatrix symbol={tradeSymbol} currentPrice={currentLtp} />
+            )}
+          </div>
         </div>
 
         <QuickTradeDrawer isOpen={isQuickTradeOpen} onClose={() => setIsQuickTradeOpen(false)} />
