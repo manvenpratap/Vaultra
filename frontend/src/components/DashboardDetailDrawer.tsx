@@ -695,10 +695,12 @@ export function DashboardDetailDrawer({
           </div>
           <button
             onClick={onClose}
+            aria-label="Close drawer"
             style={{ background: 'rgba(255,255,255,0.07)', border: 'none', borderRadius: 8, padding: '8px', cursor: 'pointer', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center' }}
           >
             <X size={18} />
           </button>
+
         </div>
 
         {/* Scrollable content */}

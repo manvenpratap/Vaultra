@@ -739,3 +739,38 @@ tr:hover td {
   color: #2563eb !important;
   border: 1px solid rgba(37, 99, 235, 0.2) !important;
 }
+
+/* ==========================================================================
+   WCAG 2.2 AA ACCESSIBILITY: KEYBOARD FOCUS RINGS & TOUCH TARGETS
+   ========================================================================== */
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent-cyan) !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 12px var(--accent-cyan) !important;
+}
+
+/* Touch Target Padding for Mobile / Tablet Interfaces */
+button, 
+.icon-btn, 
+.tf-btn, 
+.flex-btn,
+select,
+input[type="checkbox"],
+input[type="radio"] {
+  min-height: 38px;
+  touch-action: manipulation;
+}
+
+.icon-btn {
+  min-width: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+

@@ -43,9 +43,10 @@ export function ReturnBreakdownModal({ summary, analyzerData, onClose }: ReturnB
               <Calculator size={20} color="var(--accent-amber)" /> Return % Audit & Capital Breakdown
             </h3>
           </div>
-          <button className="icon-btn" onClick={onClose} style={{ background: 'rgba(255,255,255,0.05)', border: 'none', cursor: 'pointer', padding: '6px', borderRadius: '50%', color: 'var(--text-secondary)' }}>
+          <button className="icon-btn" onClick={onClose} aria-label="Close modal" style={{ background: 'rgba(255,255,255,0.05)', border: 'none', cursor: 'pointer', padding: '6px', borderRadius: '50%', color: 'var(--text-secondary)' }}>
             <X size={18} />
           </button>
+
         </div>
 
         {/* Master Formula Card */}

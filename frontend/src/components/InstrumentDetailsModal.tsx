@@ -104,10 +104,12 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
 
             <button 
               onClick={onClose}
+              aria-label="Close modal"
               style={{ background: 'rgba(255,255,255,0.05)', border: 'none', color: '#fff', borderRadius: '50%', width: '36px', height: '36px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
             >
               <X size={20} />
             </button>
+
           </div>
         </div>
 

@@ -163,10 +163,11 @@ export function Header() {
             {time.toLocaleTimeString('en-IN', { hour12: false })} IST
           </div>
 
-          <button className="icon-btn" title="System Notifications">
+          <button className="icon-btn" title="System Notifications" aria-label="System Notifications">
             <Bell size={18} />
             <span className="badge-dot"></span>
           </button>
+
 
           <button className="btn-primary flex-btn" onClick={() => setIsDrawerOpen(true)}>
             <Zap size={16} />
