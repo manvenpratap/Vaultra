@@ -1,10 +1,31 @@
-# Environment & Credentials
+# ============================================================
+# VAULTRA MULTITRADER - GITIGNORE SECURITY MASK
+# Guarantees zero credential leaks to Git or remote repositories
+# ============================================================
+
+# Environment & Credentials (NEVER COMMIT)
 .env
+.env.*
+!.env.example
 *.pem
 *.key
-~/.zerodha_kite_token_*
+*.crt
+*.p12
+*.pfx
+*.token
+*.secret
+*credentials*
+*tokens*
+secrets/
+credentials/
 
-# Python
+# Broker Storage & Token Files
+.omnitrader_*
+.zerodha_*
+.upstox_*
+*.session
+
+# Python Runtime & Virtual Environments
 __pycache__/
 *.py[cod]
 *$py.class
@@ -16,14 +37,15 @@ build/
 venv/
 .venv/
 env/
+*.venv
 
-# Node
+# Node.js & Web Bundlers
 node_modules/
 frontend/dist/
 frontend/.vite/
 *.tsbuildinfo
 
-# IDE
+# IDEs & System Files
 .vscode/
 .idea/
 *.swp
@@ -31,15 +53,11 @@ frontend/.vite/
 *~
 .DS_Store
 
-# Logs
+# Logs & Audit Dumps
 *.log
 logs/
 
-# Database
+# Local SQLite & Databases
 *.db
 *.sqlite3
-
-# Coverage
-htmlcov/
-.coverage
-.pytest_cache/
+*.sqlite
