@@ -248,6 +248,15 @@ export const deleteAccount = (accountId: string) => apiFetch<{status: string, me
   method: 'DELETE'
 });
 
+export const reauthenticateAccount = (accountId: string) => apiFetch<any>(`/accounts/${accountId}/reauthenticate`, {
+  method: 'POST'
+});
+
+export const reauthenticateAllAccounts = () => apiFetch<any>('/accounts/reauthenticate-all', {
+  method: 'POST'
+});
+
+
 export const updateWeights = (weightsMap: Record<string, number>) => apiFetch<{status: string}>('/accounts/weights', {
 
   method: 'POST',

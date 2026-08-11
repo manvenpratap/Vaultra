@@ -95,6 +95,23 @@ class TokenManager:
         client = self.clients[config.account_id]
         return await client.authenticate()
 
+    async def reauthenticate_account(self, account_id: str) -> bool:
+        """Re-authenticates a single account using its locally saved encrypted credentials."""
+        client = self.clients.get(account_id)
+        if not client:
+            return False
+        logger.info(f"Triggering auto-reauthentication for account {account_id} using saved encrypted vault credentials...")
+        return await client.authenticate()
+
+    async def reauthenticate_all(self) -> Dict[str, Any]:
+        """Re-authenticates all registered accounts using saved encrypted vault credentials."""
+        results = {}
+        for acc_id, client in self.clients.items():
+            logger.info(f"Auto-restoring broker session for {acc_id}...")
+            res = await client.authenticate()
+            results[acc_id] = res
+        return results
+
     def delete_account(self, account_id: str) -> bool:
         """Deletes an account from active memory and persistent storage."""
         if account_id in self.clients:
@@ -112,3 +129,4 @@ class TokenManager:
                 if acc_id in self.clients:
                     self.clients[acc_id].config.allocation_weight = float(weight)
         save_accounts(list(self.configs.values()))
+

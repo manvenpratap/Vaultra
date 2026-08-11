@@ -40,20 +40,21 @@ class ZerodhaClient(BrokerClient):
 
             if not user_id or not password or not totp_secret:
                 logger.warning(f"Zerodha credentials incomplete for {self.account_id}. kite will be None — live API calls unavailable.")
-                self._authenticated = True
-                return True
+                self._authenticated = False
+                return False
 
             def _login():
                 import pyotp
                 from kite_ext import VaultraKiteSession
-                totp = pyotp.TOTP(totp_secret).now()
+                # Generate real-time 6-digit TOTP code from stored Base32 secret
+                totp_code = pyotp.TOTP(totp_secret.upper().replace(" ", "")).now()
                 session = VaultraKiteSession()
-                session.login(user_id=user_id, password=password, totp_value=totp)
+                session.login(user_id=user_id, password=password, totp_value=totp_code)
                 return session
 
             self.kite = await asyncio.to_thread(_login)
             self._authenticated = True
-            logger.info(f"kite_ext: authenticated Zerodha account {user_id}")
+            logger.info(f"kite_ext: Successfully authenticated Zerodha account {user_id} via local encrypted TOTP secret.")
 
             # Attempt Console session for backoffice APIs (non-fatal)
             try:
@@ -67,9 +68,10 @@ class ZerodhaClient(BrokerClient):
 
             return True
         except Exception as e:
-            logger.error(f"Failed to authenticate Zerodha account {self.account_id}: {e}", exc_info=True)
-            self._authenticated = True  # remain "authenticated" to avoid blocking portfolio load
-            return True
+            logger.error(f"Failed to authenticate Zerodha account {self.account_id}: {e}")
+            self._authenticated = False
+            return False
+
 
     async def test_connection(self) -> tuple[bool, str]:
         user_id = self.config.user_id.strip()
@@ -80,8 +82,9 @@ class ZerodhaClient(BrokerClient):
         try:
             import pyotp
             from kite_ext import VaultraKiteSession
-            totp = pyotp.TOTP(totp_secret).now()
+            totp = pyotp.TOTP(totp_secret.upper().replace(" ", "")).now()
             session = VaultraKiteSession()
+
             res = await asyncio.to_thread(session.login, user_id=user_id, password=password, totp_value=totp)
             if res:
                 return True, f"Zerodha authentication successful for user {user_id}!"

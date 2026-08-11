@@ -37,18 +37,30 @@ async def save_account(payload: AccountCreateUpdateRequest, request: Request):
     
     # Generate account_id if not supplied
     acc_id = payload.account_id or f"{payload.broker.lower()}_{payload.user_id.strip()}"
-    
+
+    # Retain existing password/totp if empty on update
+    existing_client = token_manager.get_client(acc_id)
+
+    pwd = payload.password.strip()
+    totp = payload.totp_secret.strip()
+    if existing_client:
+        if not pwd:
+            pwd = getattr(existing_client.config, "password", "")
+        if not totp:
+            totp = getattr(existing_client.config, "totp_secret", "")
+
     config = AccountConfig(
         account_id=acc_id,
         user_id=payload.user_id.strip(),
-        password=payload.password.strip(),
-        totp_secret=payload.totp_secret.strip(),
+        password=pwd,
+        totp_secret=totp,
         broker=payload.broker.lower(),
         label=payload.label.strip(),
         allocation_weight=float(payload.allocation_weight)
     )
     
     success = await token_manager.add_or_update_account(config)
+
     return {
         "status": "success" if success else "warning",
         "message": f"Account '{config.label}' saved and authenticated.",
@@ -66,16 +78,28 @@ async def test_credentials(payload: AccountCreateUpdateRequest, request: Request
     from brokers.zerodha import ZerodhaClient
     from brokers.upstox import UpstoxClient
     
+    token_manager = request.app.state.token_manager
     acc_id = payload.account_id or f"{payload.broker.lower()}_{payload.user_id.strip()}"
+    
+    existing_client = token_manager.get_client(acc_id)
+    pwd = payload.password.strip()
+    totp = payload.totp_secret.strip()
+    if existing_client:
+        if not pwd:
+            pwd = getattr(existing_client.config, "password", "")
+        if not totp:
+            totp = getattr(existing_client.config, "totp_secret", "")
+
     config = AccountConfig(
         account_id=acc_id,
         user_id=payload.user_id.strip(),
-        password=payload.password.strip(),
-        totp_secret=payload.totp_secret.strip(),
+        password=pwd,
+        totp_secret=totp,
         broker=payload.broker.lower(),
         label=payload.label.strip(),
         allocation_weight=float(payload.allocation_weight)
     )
+
 
     if config.broker == "zerodha":
         client = ZerodhaClient(config)
@@ -100,22 +124,39 @@ async def delete_account(account_id: str, request: Request):
     return {"status": "success", "message": f"Account {account_id} deleted."}
 
 @router.post("/{account_id}/reconnect")
+@router.post("/{account_id}/reauthenticate")
 async def reconnect_account(account_id: str, request: Request):
     token_manager = request.app.state.token_manager
     client = token_manager.get_client(account_id)
     if not client:
         raise HTTPException(status_code=404, detail="Account not found")
-    success = await client.authenticate()
-    return {"status": "success" if success else "failed", "is_authenticated": success}
+    
+    # Authenticate using stored encrypted vault credentials
+    success = await token_manager.reauthenticate_account(account_id)
+    return {
+        "status": "success" if success else "failed",
+        "account_id": account_id,
+        "label": client.config.label,
+        "is_authenticated": success,
+        "message": f"Broker session for '{client.config.label}' auto-restored via encrypted local vault credentials." if success else f"Failed to restore session for '{client.config.label}'."
+    }
 
 @router.post("/reconnect-all")
+@router.post("/reauthenticate-all")
 async def reconnect_all_accounts(request: Request):
     token_manager = request.app.state.token_manager
-    await token_manager.connect_all()
-    return {"status": "success", "accounts": token_manager.get_account_status()}
+    results = await token_manager.reauthenticate_all()
+    return {
+        "status": "success",
+        "reauthenticated_results": results,
+        "accounts": token_manager.get_account_status(),
+        "message": "All broker sessions auto-restored using locally saved encrypted credentials."
+    }
 
 @router.post("/weights")
 async def update_weights(payload: WeightsUpdateRequest, request: Request):
     token_manager = request.app.state.token_manager
     token_manager.update_allocation_weights(payload.weights)
-    return {"status": "success", "accounts": token_manager.get_account_status()}
+    return {"status": "success", "message": "Allocation weights updated."}
+
+

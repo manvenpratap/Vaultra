@@ -394,7 +394,29 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
               </div>
             </div>
           )}
+
+
+          {/* Encrypted Vault Assurance Badge */}
+
+          <div style={{
+            background: 'rgba(0, 245, 212, 0.08)',
+            border: '1px solid rgba(0, 245, 212, 0.25)',
+            borderRadius: '10px',
+            padding: '10px 14px',
+            fontSize: '11px',
+            color: 'var(--text-secondary)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+            marginTop: '8px'
+          }}>
+            <Lock size={16} color="var(--accent-cyan)" style={{ flexShrink: 0 }} />
+            <div>
+              <strong style={{ color: 'var(--accent-cyan)' }}>Zero Re-login Encrypted Local Vault:</strong> Passwords and 2FA TOTP Base32 secret keys are encrypted with AES-128 Fernet and saved locally in <code style={{ color: '#fff' }}>~/.omnitrader_accounts.json</code>. You will <strong>never</strong> have to type your password or 2FA key again when sessions expire.
+            </div>
           </div>
+          </div>
+
 
           {/* Actions */}
           <div className="modal-actions">
