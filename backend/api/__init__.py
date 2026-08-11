@@ -13,6 +13,7 @@ from .gtt import router as gtt_router
 from .reports import router as reports_router
 from .mf import router as mf_router
 from .backtest import router as backtest_router
+from .news import router as news_router
 
 api_router = APIRouter()
 api_router.include_router(accounts_router)
@@ -26,3 +27,5 @@ api_router.include_router(gtt_router)
 api_router.include_router(reports_router)
 api_router.include_router(mf_router)
 api_router.include_router(backtest_router)
+api_router.include_router(news_router)
+

@@ -195,6 +195,29 @@ export const rejectSignal = (ticketId: string) => apiFetch<{status: string}>(`/a
   method: 'POST'
 });
 
+// Market News & AI Rebalancing API
+export const fetchMarketNews = (accountId?: string) => {
+  const params = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
+  return apiFetch<any>(`/news/${params}`, {}, null);
+};
+
+export const fetchHoldingNewsImpact = (symbol?: string) => {
+  const params = symbol ? `?symbol=${encodeURIComponent(symbol)}` : '';
+  return apiFetch<any>(`/news/holding-impact${params}`, {}, null);
+};
+
+export const executeNewsRebalanceAction = (req: {
+  account_id?: string;
+  symbol: string;
+  action: string;
+  amount: number;
+  order_type?: string;
+}) => apiFetch<any>('/news/rebalance-action', {
+  method: 'POST',
+  body: JSON.stringify(req)
+});
+
+
 export const fetchQuotes = async (symbols: string[]): Promise<Quote[]> => {
   if (symbols.length === 0) return [];
   const query = symbols.join(',');

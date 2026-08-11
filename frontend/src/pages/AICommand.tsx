@@ -21,6 +21,8 @@ import {
 } from 'lucide-react';
 import '../components/AISignalCard.css';
 
+import { MarketNewsFeed } from '../components/MarketNewsFeed';
+
 export function AICommand() {
   const [activeSignals, setActiveSignals] = useState<any[]>([]);
   const [history, setHistory] = useState<any[]>([]);
@@ -33,7 +35,8 @@ export function AICommand() {
   const [actionNotice, setActionNotice] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
   const [selectedUniverse, setSelectedUniverse] = useState('ALL');
-  const [filterTab, setFilterTab] = useState<'active' | 'history'>('active');
+  const [filterTab, setFilterTab] = useState<'active' | 'news' | 'history'>('active');
+
 
 
   useEffect(() => {
@@ -357,6 +360,24 @@ export function AICommand() {
             Active AI Signals ({activeSignals.length})
           </button>
           <button
+            onClick={() => setFilterTab('news')}
+            style={{
+              padding: '12px 20px',
+              background: 'transparent',
+              border: 'none',
+              borderBottom: filterTab === 'news' ? '2px solid var(--accent-cyan)' : '2px solid transparent',
+              color: filterTab === 'news' ? 'var(--accent-cyan)' : 'var(--text-secondary)',
+              cursor: 'pointer',
+              fontWeight: filterTab === 'news' ? 700 : 400,
+              fontSize: '14px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px'
+            }}
+          >
+            📰 Verified Market News & AI Rebalance
+          </button>
+          <button
             onClick={() => setFilterTab('history')}
             style={{
               padding: '12px 20px',
@@ -384,8 +405,14 @@ export function AICommand() {
         )}
       </div>
 
+      {/* Verified Market News & Rebalancing Tab */}
+      {filterTab === 'news' && (
+        <MarketNewsFeed />
+      )}
+
       {/* Active Signals Section */}
       {filterTab === 'active' && (
+
         <div>
           {/* Signal Filter Controls Panel */}
           <div className="glass-card" style={{ padding: '16px 20px', marginBottom: '24px', display: 'flex', flexWrap: 'wrap', gap: '14px', alignItems: 'center', justifyContent: 'space-between' }}>

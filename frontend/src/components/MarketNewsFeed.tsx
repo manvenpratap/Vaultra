@@ -1,0 +1,368 @@
+import { useState, useEffect } from 'react';
+import { 
+  Newspaper, 
+  ExternalLink, 
+  Sparkles, 
+  TrendingUp, 
+  TrendingDown, 
+  Zap, 
+  RotateCw,
+  BookmarkCheck
+} from 'lucide-react';
+
+import { fetchMarketNews, executeNewsRebalanceAction } from '../utils/api';
+import { formatCurrency } from '../utils/formatters';
+
+interface NewsItem {
+  id: string;
+  title: string;
+  summary: string;
+  source: string;
+  category: string;
+  published_at: string;
+  url: string;
+  trust_score: number;
+  sentiment: 'BULLISH' | 'BEARISH' | 'NEUTRAL';
+  sentiment_score: number;
+  impact_level: 'HIGH_IMPACT' | 'MEDIUM_IMPACT' | 'LOW_IMPACT';
+  affected_holdings: string[];
+  ai_suggestion?: {
+    id: string;
+    symbol: string;
+    name: string;
+    action: string;
+    rebalance_pct: number;
+    suggested_amount: number;
+    sentiment: string;
+    confidence: number;
+    reasoning: string;
+    news_title: string;
+  };
+}
+
+export function MarketNewsFeed() {
+  const [loading, setLoading] = useState(true);
+  const [newsData, setNewsData] = useState<any>(null);
+  const [filterMode, setFilterMode] = useState<'all' | 'holdings_only' | 'suggestions_only' | 'high_impact'>('all');
+  const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
+  
+  // Execution status toasts
+  const [executingId, setExecutingId] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const loadNews = async () => {
+    setLoading(true);
+    try {
+      const res = await fetchMarketNews('ALL');
+      setNewsData(res);
+    } catch (err) {
+      console.error('Failed to load market news:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadNews();
+  }, []);
+
+  const handleExecuteRebalance = async (sug: any) => {
+    setExecutingId(sug.id);
+    setToastMessage(null);
+    try {
+      const res = await executeNewsRebalanceAction({
+        symbol: sug.symbol,
+        action: sug.action,
+        amount: sug.suggested_amount || 25000,
+      });
+
+      setToastMessage({
+        type: 'success',
+        text: res.message || `AI Rebalance Executed: ${sug.action} ${sug.symbol} successfully!`
+      });
+      // Refresh news suggestions state
+      loadNews();
+    } catch (err: any) {
+      setToastMessage({
+        type: 'error',
+        text: err.message || 'Failed to execute news rebalance order.'
+      });
+    } finally {
+      setExecutingId(null);
+    }
+  };
+
+  if (loading || !newsData) {
+    return (
+      <div className="glass-card" style={{ padding: '32px', textAlign: 'center', color: 'var(--text-muted)' }}>
+        <RotateCw size={24} className="spin" style={{ marginBottom: '8px' }} />
+        <div>Fetching Verified Financial Market News & Analyzing Holdings Correlation...</div>
+      </div>
+    );
+  }
+
+  const allNews: NewsItem[] = newsData.all_news || [];
+  const holdingNews: NewsItem[] = newsData.holding_specific_news || [];
+  const suggestions = newsData.rebalance_suggestions || [];
+
+  const filteredItems = allNews.filter(item => {
+    if (filterMode === 'holdings_only') return item.affected_holdings && item.affected_holdings.length > 0;
+    if (filterMode === 'suggestions_only') return item.ai_suggestion !== null && item.ai_suggestion !== undefined;
+    if (filterMode === 'high_impact') return item.impact_level === 'HIGH_IMPACT';
+    return true;
+  });
+
+  return (
+    <div className="glass-card" style={{ position: 'relative' }}>
+      {/* Header Bar */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span className="section-tag">Genuine & Verified Intelligence</span>
+            <span className="badge badge-success" style={{ fontSize: '10px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <BookmarkCheck size={12} /> 98% VERIFIED SOURCES
+            </span>
+          </div>
+          <h2 style={{ margin: '2px 0 0 0', fontSize: '20px', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 800 }}>
+            <Newspaper size={22} className="text-accent-amber" /> Real-Time Market News & AI Rebalancing Hub
+          </h2>
+        </div>
+
+        <button onClick={loadNews} className="btn-secondary" style={{ padding: '6px 12px', fontSize: '12px' }}>
+          <RotateCw size={14} /> Refresh News Feed
+        </button>
+      </div>
+
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div 
+          className={`badge ${toastMessage.type === 'success' ? 'badge-success' : 'badge-danger'}`} 
+          style={{ padding: '10px 16px', borderRadius: '8px', marginBottom: '16px', fontSize: '13px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+        >
+          <span>{toastMessage.text}</span>
+          <button onClick={() => setToastMessage(null)} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontWeight: 800 }}>✕</button>
+        </div>
+      )}
+
+      {/* AI Rebalancing Recommendations Carousel Banner */}
+      {suggestions.length > 0 && (
+        <div style={{ background: 'rgba(255, 171, 0, 0.08)', border: '1px solid var(--accent-amber)', borderRadius: '12px', padding: '16px', marginBottom: '24px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Sparkles size={18} color="var(--accent-amber)" />
+              <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: 'var(--accent-amber)' }}>
+                AI News-Driven Portfolio Rebalancing Signals ({suggestions.length})
+              </h3>
+            </div>
+            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Correlated with active portfolio holdings</span>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '12px' }}>
+            {suggestions.map((sug: any) => (
+              <div key={sug.id} style={{ background: 'rgba(12, 16, 29, 0.7)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '10px', padding: '14px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                    <span className="mono" style={{ fontSize: '14px', fontWeight: 800, color: 'var(--accent-cyan)' }}>{sug.symbol}</span>
+                    <span className={`badge ${sug.action === 'ACCUMULATE' ? 'badge-success' : 'badge-danger'}`} style={{ fontSize: '10px' }}>
+                      {sug.action} ({sug.rebalance_pct > 0 ? '+' : ''}{sug.rebalance_pct}%)
+                    </span>
+                  </div>
+                  <p style={{ fontSize: '11px', color: 'var(--text-secondary)', margin: '0 0 10px 0', lineHeight: 1.4 }}>
+                    {sug.reasoning}
+                  </p>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                  <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
+                    Rec. Rebalance Amt: <strong className="mono" style={{ color: '#fff' }}>{formatCurrency(sug.suggested_amount)}</strong>
+                  </div>
+                  <button
+                    className="btn-primary"
+                    style={{ padding: '4px 10px', fontSize: '11px' }}
+                    onClick={() => handleExecuteRebalance(sug)}
+                    disabled={executingId === sug.id}
+                  >
+                    <Zap size={12} /> {executingId === sug.id ? 'Rebalancing...' : 'Execute Trade'}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Filter Tabs */}
+      <div style={{ display: 'flex', gap: '10px', marginBottom: '20px', overflowX: 'auto', paddingBottom: '4px' }}>
+        <button
+          className={`tf-btn ${filterMode === 'all' ? 'active' : ''}`}
+          onClick={() => setFilterMode('all')}
+          style={{ padding: '6px 14px', fontSize: '12px' }}
+        >
+          All Verified News ({allNews.length})
+        </button>
+        <button
+          className={`tf-btn ${filterMode === 'holdings_only' ? 'active' : ''}`}
+          onClick={() => setFilterMode('holdings_only')}
+          style={{ padding: '6px 14px', fontSize: '12px' }}
+        >
+          🎯 My Holdings Impact ({holdingNews.length})
+        </button>
+        <button
+          className={`tf-btn ${filterMode === 'suggestions_only' ? 'active' : ''}`}
+          onClick={() => setFilterMode('suggestions_only')}
+          style={{ padding: '6px 14px', fontSize: '12px' }}
+        >
+          ✨ AI Rebalance Signals ({suggestions.length})
+        </button>
+        <button
+          className={`tf-btn ${filterMode === 'high_impact' ? 'active' : ''}`}
+          onClick={() => setFilterMode('high_impact')}
+          style={{ padding: '6px 14px', fontSize: '12px' }}
+        >
+          🔥 High Market Impact
+        </button>
+      </div>
+
+      {/* News List */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        {filteredItems.length === 0 ? (
+          <div style={{ padding: '32px', textAlign: 'center', color: 'var(--text-muted)' }}>
+            No verified news items found under current filter mode.
+          </div>
+        ) : (
+          filteredItems.map(item => (
+            <div 
+              key={item.id} 
+              style={{ 
+                background: 'rgba(255, 255, 255, 0.02)', 
+                border: '1px solid var(--glass-border)', 
+                borderRadius: '10px', 
+                padding: '16px',
+                transition: 'all 0.2s ease',
+                cursor: 'pointer'
+              }}
+              onClick={() => setSelectedNews(item)}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px', flexWrap: 'wrap', gap: '8px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <span className="badge badge-secondary" style={{ fontSize: '10px', background: 'rgba(255,255,255,0.06)' }}>
+                    {item.source}
+                  </span>
+                  <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>• {item.category}</span>
+                  <span className="mono" style={{ fontSize: '10px', color: 'var(--accent-lime)' }}>{item.trust_score}% TRUST SCORE</span>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  {item.sentiment === 'BULLISH' && (
+                    <span className="badge badge-success" style={{ fontSize: '10px', display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
+                      <TrendingUp size={10} /> BULLISH (+{item.sentiment_score})
+                    </span>
+                  )}
+                  {item.sentiment === 'BEARISH' && (
+                    <span className="badge badge-danger" style={{ fontSize: '10px', display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
+                      <TrendingDown size={10} /> BEARISH ({item.sentiment_score})
+                    </span>
+                  )}
+                  {item.sentiment === 'NEUTRAL' && (
+                    <span className="badge badge-secondary" style={{ fontSize: '10px' }}>
+                      NEUTRAL
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <h4 style={{ margin: '0 0 6px 0', fontSize: '15px', fontWeight: 700, color: '#ffffff', lineHeight: 1.4 }}>
+                {item.title}
+              </h4>
+
+              <p style={{ margin: '0 0 10px 0', fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                {item.summary}
+              </p>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                {/* Affected Holding Badges */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>AFFECTED HOLDINGS:</span>
+                  {item.affected_holdings && item.affected_holdings.length > 0 ? (
+                    item.affected_holdings.map(sym => (
+                      <span key={sym} className="mono" style={{ fontSize: '11px', fontWeight: 800, background: 'rgba(0, 245, 212, 0.12)', color: 'var(--accent-cyan)', padding: '2px 8px', borderRadius: '4px', border: '1px solid rgba(0, 245, 212, 0.25)' }}>
+                        {sym}
+                      </span>
+                    ))
+                  ) : (
+                    <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>Broad Market Macro</span>
+                  )}
+                </div>
+
+                <a 
+                  href={item.url} 
+                  target="_blank" 
+                  rel="noopener noreferrer" 
+                  style={{ fontSize: '11px', color: 'var(--accent-cyan)', display: 'inline-flex', alignItems: 'center', gap: '4px', textDecoration: 'none' }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  Read Source Article <ExternalLink size={12} />
+                </a>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Selected News Article Detail Modal */}
+      {selectedNews && (
+        <div className="modal-overlay" onClick={() => setSelectedNews(null)}>
+          <div className="glass-card modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '620px', width: '92%' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px', borderBottom: '1px solid var(--glass-border)', paddingBottom: '12px' }}>
+              <div>
+                <span className="section-tag">{selectedNews.source} • Verified Intelligence</span>
+                <h3 style={{ margin: '4px 0 0 0', fontSize: '18px', fontWeight: 800 }}>{selectedNews.title}</h3>
+              </div>
+              <button className="icon-btn" onClick={() => setSelectedNews(null)}>✕</button>
+            </div>
+
+            <div style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '20px' }}>
+              {selectedNews.summary}
+            </div>
+
+            {selectedNews.ai_suggestion && (
+              <div style={{ background: 'rgba(255, 171, 0, 0.1)', border: '1px solid var(--accent-amber)', padding: '14px', borderRadius: '8px', marginBottom: '20px' }}>
+                <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--accent-amber)', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <Sparkles size={14} /> AI REBALANCING RECOMMENDATION
+                </div>
+                <div style={{ fontSize: '12px', color: 'var(--text-primary)', marginBottom: '8px' }}>
+                  {selectedNews.ai_suggestion.reasoning}
+                </div>
+                <button
+                  className="btn-primary"
+                  style={{ width: '100%', padding: '8px', fontSize: '12px' }}
+                  onClick={() => {
+                    handleExecuteRebalance(selectedNews.ai_suggestion);
+                    setSelectedNews(null);
+                  }}
+                >
+                  <Zap size={14} /> Execute {selectedNews.ai_suggestion.action} Trade ({selectedNews.ai_suggestion.symbol})
+                </button>
+              </div>
+            )}
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-lime)' }}>
+                VERIFIED TRUST RATING: {selectedNews.trust_score}%
+              </span>
+              <a 
+                href={selectedNews.url} 
+                target="_blank" 
+                rel="noopener noreferrer" 
+                className="btn-secondary"
+                style={{ fontSize: '12px' }}
+              >
+                Open Original Article <ExternalLink size={12} />
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

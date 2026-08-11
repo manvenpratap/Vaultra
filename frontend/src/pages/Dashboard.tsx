@@ -6,6 +6,8 @@ import { RiskGauge } from '../components/RiskGauge';
 import { AccountCard } from '../components/AccountCard';
 import { ReturnBreakdownModal } from '../components/ReturnBreakdownModal';
 import { DashboardDetailDrawer, DrawerType } from '../components/DashboardDetailDrawer';
+import { MarketNewsFeed } from '../components/MarketNewsFeed';
+
 import { useAccounts } from '../hooks/useAccounts';
 import { useMarketData } from '../hooks/useMarketData';
 import { fetchPortfolioSummary, fetchPortfolioAnalyzer, fetchRiskTrajectory } from '../utils/api';
@@ -336,6 +338,7 @@ export function Dashboard() {
       )}
 
       {/* Return Breakdown Modal (legacy) */}
+
       {showReturnModal && (
         <ReturnBreakdownModal
           summary={summary}
@@ -343,6 +346,11 @@ export function Dashboard() {
           onClose={() => setShowReturnModal(false)}
         />
       )}
+
+      {/* Verified Financial Market News & AI Rebalance Section */}
+      <MarketNewsFeed />
+
+
 
       {/* Detail Drawer */}
       <DashboardDetailDrawer
