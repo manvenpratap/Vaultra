@@ -401,16 +401,56 @@ class RiskManager:
         cagr = self.compute_portfolio_cagr(stock_holdings, mf_holdings)
         drawdown = self.compute_max_drawdown(stock_holdings, mf_holdings)
 
-        # Sector breakdown for treemap
-        sector_breakdown = [
-            {
+        # ── Enrich Holdings & Positions Breakdown for Detail Drawers ─────────
+        holdings_breakdown = []
+        for h in sorted(stock_holdings, key=lambda x: -((x.get("qty") or x.get("total_qty") or 0) * (x.get("currentPrice") or x.get("current_price") or 0.0))):
+            qty = h.get("qty") or h.get("total_qty") or 0
+            price = h.get("currentPrice") or h.get("current_price") or 0.0
+            avg = h.get("avgPrice") or h.get("avg_price") or 0.0
+            val = qty * price
+            pct = round((val / total_value) * 100, 2) if total_value > 0 else 0.0
+            symbol = h.get("tradingsymbol") or h.get("symbol") or ""
+            sec = h.get("sector") or "Other"
+            pnl = (price - avg) * qty
+            pnl_pct = h.get("pnlPct") or h.get("pnl_pct") or (((price - avg) / avg * 100) if avg > 0 else 0.0)
+            holdings_breakdown.append({
+                "symbol": symbol,
+                "name": h.get("name") or symbol,
+                "sector": sec,
+                "qty": qty,
+                "avg_price": round(avg, 2),
+                "current_price": round(price, 2),
+                "current_value": round(val, 2),
+                "weight_pct": pct,
+                "pnl": round(pnl, 2),
+                "pnl_pct": round(pnl_pct, 2),
+                "account_id": h.get("account_id") or "Primary",
+            })
+
+        positions_breakdown = []
+        for p in positions:
+            positions_breakdown.append({
+                "symbol": p.get("tradingsymbol") or p.get("symbol") or "",
+                "product": p.get("product") or "CNC",
+                "exchange": p.get("exchange") or "NSE",
+                "quantity": p.get("quantity") or p.get("qty") or 0,
+                "buy_price": p.get("buy_price") or p.get("average_price") or 0.0,
+                "last_price": p.get("last_price") or p.get("close_price") or 0.0,
+                "pnl": p.get("pnl") or p.get("unrealised") or 0.0,
+                "account_id": p.get("account_id") or "Primary"
+            })
+
+        # Enrich Sector breakdown with specific stock symbols in that sector
+        sector_breakdown = []
+        for sec, val in sorted(sector_totals.items(), key=lambda x: -x[1]):
+            stocks_in_sec = [h for h in holdings_breakdown if h["sector"] == sec]
+            sector_breakdown.append({
                 "sector": sec,
                 "value": round(val, 2),
                 "pct": round(val / total_value * 100, 2),
                 "risk_level": "HIGH" if val / total_value >= 0.25 else ("MEDIUM" if val / total_value >= 0.10 else "LOW"),
-            }
-            for sec, val in sorted(sector_totals.items(), key=lambda x: -x[1])
-        ]
+                "stocks": stocks_in_sec,
+            })
 
         return {
             "score":       total_risk,
@@ -438,11 +478,14 @@ class RiskManager:
                 "active_sips_count": len(active_sips),
                 "monthly_sip_commitment": round(total_sip_amt, 2),
             },
-            "cagr":          cagr,
-            "drawdown":      drawdown,
-            "alerts":        alerts,
-            "sector_breakdown": sector_breakdown,
+            "cagr":              cagr,
+            "drawdown":          drawdown,
+            "alerts":            alerts,
+            "sector_breakdown":  sector_breakdown,
+            "holdings_breakdown": holdings_breakdown,
+            "positions_breakdown": positions_breakdown,
         }
+
 
     # ── Trajectory data ───────────────────────────────────────────────────────
     def build_trajectory_data(

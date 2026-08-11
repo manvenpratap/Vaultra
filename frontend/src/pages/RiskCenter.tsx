@@ -658,6 +658,7 @@ function RiskDetailDrawer({
 function ScoreDetailPanel({ data }: { data: any }) {
   if (!data) return <div style={{ color: 'var(--text-muted)' }}>No data available</div>;
   const sub = data.sub_scores || {};
+  const holdings = data.holdings_breakdown || [];
 
   return (
     <div>
@@ -669,33 +670,72 @@ function ScoreDetailPanel({ data }: { data: any }) {
       </div>
 
       <h4 style={{ color: 'var(--text-primary)', marginBottom: 12 }}>Sub-Score Weighting Matrix</h4>
-      {Object.entries(sub).map(([key, val]: [string, any]) => (
-        <div key={key} style={{ background: 'rgba(255,255,255,0.03)', padding: '12px 16px', borderRadius: 8, marginBottom: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div>
-            <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>{val.label || key}</div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{val.description}</div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 24 }}>
+        {Object.entries(sub).map(([key, val]: [string, any]) => (
+          <div key={key} style={{ background: 'rgba(255,255,255,0.03)', padding: '12px 16px', borderRadius: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid rgba(255,255,255,0.05)' }}>
+            <div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>{val.label || key}</div>
+              <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{val.description}</div>
+            </div>
+            <div className="mono" style={{ fontSize: 16, fontWeight: 700, color: 'var(--accent-amber)' }}>
+              {val.score} / {val.max} pts
+            </div>
           </div>
-          <div className="mono" style={{ fontSize: 16, fontWeight: 700, color: 'var(--accent-amber)' }}>
-            {val.score} / {val.max} pts
+        ))}
+      </div>
+
+      {holdings.length > 0 && (
+        <div>
+          <h4 style={{ color: 'var(--text-primary)', marginBottom: 12 }}>Top Portfolio Instruments Driving Risk</h4>
+          <div style={{ overflowX: 'auto' }}>
+            <table className="sip-table" style={{ fontSize: 12 }}>
+              <thead>
+                <tr>
+                  <th>Symbol</th>
+                  <th>Company / Sector</th>
+                  <th>Value (₹)</th>
+                  <th>Weight %</th>
+                  <th>Unrealized P&L</th>
+                </tr>
+              </thead>
+              <tbody>
+                {holdings.slice(0, 5).map((h: any) => (
+                  <tr key={h.symbol}>
+                    <td style={{ fontWeight: 700, color: 'var(--accent-cyan)' }}>{h.symbol}</td>
+                    <td>
+                      <div>{h.name}</div>
+                      <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{h.sector}</div>
+                    </td>
+                    <td className="mono">₹{h.current_value.toLocaleString('en-IN')}</td>
+                    <td className="mono" style={{ fontWeight: 700 }}>{h.weight_pct}%</td>
+                    <td className={`mono ${h.pnl >= 0 ? 'text-success' : 'text-danger'}`} style={{ fontWeight: 700 }}>
+                      {h.pnl >= 0 ? '+' : ''}₹{h.pnl.toLocaleString('en-IN')} ({h.pnl_pct}%)
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
-      ))}
+      )}
     </div>
   );
 }
 
 function HHIDetailPanel({ data }: { data: any }) {
   const hhi = data?.hhi || 0;
+  const holdings = data?.holdings_breakdown || [];
+
   return (
     <div>
       <div style={{ background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.2)', padding: 16, borderRadius: 12, marginBottom: 20 }}>
         <div style={{ fontSize: 12, color: '#3b82f6', fontWeight: 700, marginBottom: 4 }}>HERFINDAHL-HIRSCHMAN INDEX (HHI): {hhi}</div>
         <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
-          HHI measures market concentration by summing the squared percentage weights of all holdings in the portfolio.
+          HHI measures market concentration by summing the squared percentage weights ($w_i^2$) of all stock holdings. Higher HHI indicates capital is concentrated in fewer individual stocks.
         </p>
       </div>
 
-      <div style={{ background: 'rgba(255,255,255,0.03)', padding: 16, borderRadius: 12 }}>
+      <div style={{ background: 'rgba(255,255,255,0.03)', padding: 16, borderRadius: 12, marginBottom: 24 }}>
         <h4 style={{ margin: '0 0 12px 0', fontSize: 14, color: 'var(--text-primary)' }}>Concentration Scale Reference</h4>
         <div style={{ fontSize: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
@@ -712,12 +752,50 @@ function HHIDetailPanel({ data }: { data: any }) {
           </div>
         </div>
       </div>
+
+      {holdings.length > 0 && (
+        <div>
+          <h4 style={{ color: 'var(--text-primary)', marginBottom: 12 }}>Constituent Stock Concentration Breakdown</h4>
+          <div style={{ overflowX: 'auto' }}>
+            <table className="sip-table" style={{ fontSize: 12 }}>
+              <thead>
+                <tr>
+                  <th>Symbol</th>
+                  <th>Sector</th>
+                  <th>Holding Value (₹)</th>
+                  <th>Portfolio Share (%)</th>
+                  <th>HHI Score (w²)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {holdings.map((h: any) => {
+                  const w = h.weight_pct / 100;
+                  const hhiContrib = Math.round(w * w * 10000);
+                  return (
+                    <tr key={h.symbol}>
+                      <td style={{ fontWeight: 700, color: 'var(--accent-cyan)' }}>{h.symbol}</td>
+                      <td>{h.sector}</td>
+                      <td className="mono">₹{h.current_value.toLocaleString('en-IN')}</td>
+                      <td className="mono" style={{ fontWeight: 700 }}>{h.weight_pct}%</td>
+                      <td className="mono" style={{ fontWeight: 700, color: hhiContrib > 400 ? '#ef4444' : '#22c55e' }}>
+                        {hhiContrib} pts
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
 function CAGRDetailPanel({ data }: { data: any }) {
   const cagr = data?.cagr || {};
+  const holdings = data?.holdings_breakdown || [];
+
   return (
     <div>
       <div style={{ background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.2)', padding: 16, borderRadius: 12, marginBottom: 20 }}>
@@ -727,7 +805,7 @@ function CAGRDetailPanel({ data }: { data: any }) {
         </p>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 24 }}>
         <div style={{ background: 'rgba(255,255,255,0.03)', padding: 16, borderRadius: 12, display: 'flex', justifyContent: 'space-between' }}>
           <span>Equities Estimated CAGR</span>
           <span className="mono" style={{ color: '#22c55e', fontWeight: 700 }}>+{cagr.equity_cagr_pct || 0}%</span>
@@ -741,22 +819,58 @@ function CAGRDetailPanel({ data }: { data: any }) {
           <span className="mono" style={{ color: '#22c55e', fontWeight: 800, fontSize: 16 }}>+{cagr.blended_cagr_pct || 0}%</span>
         </div>
       </div>
+
+      {holdings.length > 0 && (
+        <div>
+          <h4 style={{ color: 'var(--text-primary)', marginBottom: 12 }}>Equities & Instruments CAGR Breakdown</h4>
+          <div style={{ overflowX: 'auto' }}>
+            <table className="sip-table" style={{ fontSize: 12 }}>
+              <thead>
+                <tr>
+                  <th>Symbol</th>
+                  <th>Sector</th>
+                  <th>Avg Cost</th>
+                  <th>Live Price</th>
+                  <th>Current Value</th>
+                  <th>Gain / Return %</th>
+                </tr>
+              </thead>
+              <tbody>
+                {holdings.map((h: any) => (
+                  <tr key={h.symbol}>
+                    <td style={{ fontWeight: 700, color: 'var(--accent-cyan)' }}>{h.symbol}</td>
+                    <td>{h.sector}</td>
+                    <td className="mono">₹{h.avg_price.toLocaleString('en-IN')}</td>
+                    <td className="mono">₹{h.current_price.toLocaleString('en-IN')}</td>
+                    <td className="mono">₹{h.current_value.toLocaleString('en-IN')}</td>
+                    <td className={`mono ${h.pnl >= 0 ? 'text-success' : 'text-danger'}`} style={{ fontWeight: 700 }}>
+                      {h.pnl >= 0 ? '+' : ''}₹{h.pnl.toLocaleString('en-IN')} ({h.pnl_pct}%)
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
 function DrawdownDetailPanel({ data }: { data: any }) {
   const dd = data?.drawdown || {};
+  const holdings = data?.holdings_breakdown || [];
+
   return (
     <div>
       <div style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', padding: 16, borderRadius: 12, marginBottom: 20 }}>
         <div style={{ fontSize: 12, color: '#ef4444', fontWeight: 700, marginBottom: 4 }}>MAX DRAWDOWN & UNREALISED P&L</div>
         <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
-          Measures current portfolio return relative to total invested capital cost basis.
+          Measures current portfolio return relative to total invested capital cost basis across all connected vaults.
         </p>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13, marginBottom: 24 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px', background: 'rgba(255,255,255,0.03)', borderRadius: 8 }}>
           <span>Total Invested Capital</span>
           <span className="mono">₹{(dd.total_invested || 0).toLocaleString('en-IN')}</span>
@@ -778,6 +892,46 @@ function DrawdownDetailPanel({ data }: { data: any }) {
           </div>
         )}
       </div>
+
+      {holdings.length > 0 && (
+        <div>
+          <h4 style={{ color: 'var(--text-primary)', marginBottom: 12 }}>All Holding Instruments P&L Audit Table</h4>
+          <div style={{ overflowX: 'auto' }}>
+            <table className="sip-table" style={{ fontSize: 12 }}>
+              <thead>
+                <tr>
+                  <th>Symbol</th>
+                  <th>Shares</th>
+                  <th>Avg Cost</th>
+                  <th>Live Price</th>
+                  <th>Current Value</th>
+                  <th>P&L (₹)</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {holdings.map((h: any) => (
+                  <tr key={h.symbol}>
+                    <td style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{h.symbol}</td>
+                    <td className="mono">{h.qty}</td>
+                    <td className="mono">₹{h.avg_price.toLocaleString('en-IN')}</td>
+                    <td className="mono">₹{h.current_price.toLocaleString('en-IN')}</td>
+                    <td className="mono">₹{h.current_value.toLocaleString('en-IN')}</td>
+                    <td className={`mono ${h.pnl >= 0 ? 'text-success' : 'text-danger'}`} style={{ fontWeight: 700 }}>
+                      {h.pnl >= 0 ? '+' : ''}₹{h.pnl.toLocaleString('en-IN')}
+                    </td>
+                    <td>
+                      <span className={`badge ${h.pnl >= 0 ? 'badge-conservative' : 'badge-high_risk'}`} style={{ fontSize: 10 }}>
+                        {h.pnl >= 0 ? 'PROFITABLE' : 'DRAWDOWN'}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -787,9 +941,9 @@ function CashDetailPanel({ data }: { data: any }) {
   return (
     <div>
       <div style={{ background: 'rgba(0,245,212,0.08)', border: '1px solid rgba(0,245,212,0.2)', padding: 16, borderRadius: 12, marginBottom: 20 }}>
-        <div style={{ fontSize: 12, color: 'var(--accent-cyan)', fontWeight: 700, marginBottom: 4 }}>LIQUID CASH BUFFER</div>
+        <div style={{ fontSize: 12, color: 'var(--accent-cyan)', fontWeight: 700, marginBottom: 4 }}>LIQUID CASH BUFFER & MARGIN BALANCE</div>
         <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
-          Available unencumbered cash balance across all family accounts.
+          Available unencumbered cash balance across all connected broker family vaults.
         </p>
       </div>
 
@@ -799,8 +953,16 @@ function CashDetailPanel({ data }: { data: any }) {
           <span className="mono" style={{ color: 'var(--accent-cyan)', fontWeight: 700 }}>{metrics.cash_pct || 0}%</span>
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', padding: 14, background: 'rgba(255,255,255,0.03)', borderRadius: 8 }}>
-          <span>Active Accounts Count</span>
-          <span className="mono">{metrics.stock_count > 0 ? 'Zerodha / Groww' : 'Consolidated'}</span>
+          <span>Active Equity Holdings Count</span>
+          <span className="mono" style={{ fontWeight: 700 }}>{metrics.stock_count || 0} Stocks</span>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', padding: 14, background: 'rgba(255,255,255,0.03)', borderRadius: 8 }}>
+          <span>Active Mutual Fund Folios</span>
+          <span className="mono" style={{ fontWeight: 700 }}>{metrics.mf_count || 0} Folios</span>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', padding: 14, background: 'rgba(255,255,255,0.03)', borderRadius: 8 }}>
+          <span>Monthly SIP Capital Commitment</span>
+          <span className="mono" style={{ color: 'var(--accent-amber)', fontWeight: 700 }}>₹{(metrics.monthly_sip_commitment || 0).toLocaleString('en-IN')} / mo</span>
         </div>
       </div>
     </div>
@@ -808,7 +970,10 @@ function CashDetailPanel({ data }: { data: any }) {
 }
 
 function SubscoreDetailPanel({ data }: { data: any }) {
-  const { score } = data;
+  const { score, profile } = data;
+  const holdings = profile?.holdings_breakdown || [];
+  const positions = profile?.positions_breakdown || [];
+
   return (
     <div>
       <div style={{ background: 'rgba(255,255,255,0.03)', padding: 16, borderRadius: 12, marginBottom: 20 }}>
@@ -818,6 +983,73 @@ function SubscoreDetailPanel({ data }: { data: any }) {
         </div>
         <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{score.description}</div>
       </div>
+
+      {/* Render context-aware holdings / positions details depending on subscore key */}
+      {score.key === 'leverage_margin' && positions.length > 0 && (
+        <div>
+          <h4 style={{ color: 'var(--text-primary)', marginBottom: 12 }}>Open Intraday & Derivative Positions Audit</h4>
+          <table className="sip-table" style={{ fontSize: 12 }}>
+            <thead>
+              <tr>
+                <th>Symbol</th>
+                <th>Product</th>
+                <th>Exchange</th>
+                <th>Qty</th>
+                <th>Buy Price</th>
+                <th>Live Price</th>
+                <th>Unrealized P&L</th>
+              </tr>
+            </thead>
+            <tbody>
+              {positions.map((p: any, idx: number) => (
+                <tr key={idx}>
+                  <td style={{ fontWeight: 700, color: 'var(--accent-cyan)' }}>{p.symbol}</td>
+                  <td><span className="badge badge-warning" style={{ fontSize: 10 }}>{p.product}</span></td>
+                  <td>{p.exchange}</td>
+                  <td className="mono">{p.quantity}</td>
+                  <td className="mono">₹{p.buy_price.toLocaleString('en-IN')}</td>
+                  <td className="mono">₹{p.last_price.toLocaleString('en-IN')}</td>
+                  <td className={`mono ${p.pnl >= 0 ? 'text-success' : 'text-danger'}`} style={{ fontWeight: 700 }}>
+                    {p.pnl >= 0 ? '+' : ''}₹{p.pnl.toLocaleString('en-IN')}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {score.key !== 'leverage_margin' && holdings.length > 0 && (
+        <div>
+          <h4 style={{ color: 'var(--text-primary)', marginBottom: 12 }}>Holdings Contribution Matrix</h4>
+          <div style={{ overflowX: 'auto' }}>
+            <table className="sip-table" style={{ fontSize: 12 }}>
+              <thead>
+                <tr>
+                  <th>Symbol</th>
+                  <th>Sector</th>
+                  <th>Shares</th>
+                  <th>Avg Price</th>
+                  <th>Current Value</th>
+                  <th>Share %</th>
+                </tr>
+              </thead>
+              <tbody>
+                {holdings.map((h: any) => (
+                  <tr key={h.symbol}>
+                    <td style={{ fontWeight: 700, color: 'var(--accent-cyan)' }}>{h.symbol}</td>
+                    <td>{h.sector}</td>
+                    <td className="mono">{h.qty}</td>
+                    <td className="mono">₹{h.avg_price.toLocaleString('en-IN')}</td>
+                    <td className="mono">₹{h.current_value.toLocaleString('en-IN')}</td>
+                    <td className="mono" style={{ fontWeight: 700 }}>{h.weight_pct}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -826,26 +1058,26 @@ function TrajectoryDetailPanel({ data }: { data: any }) {
   const history = data?.history || [];
   return (
     <div>
-      <h4 style={{ color: 'var(--text-primary)', marginBottom: 12 }}>Monthly Trajectory Data Points</h4>
+      <h4 style={{ color: 'var(--text-primary)', marginBottom: 12 }}>Monthly Trajectory Data Points (24 Months)</h4>
       <div style={{ overflowX: 'auto' }}>
         <table className="sip-table" style={{ fontSize: 12 }}>
           <thead>
             <tr>
               <th>Month</th>
               <th>Date</th>
-              <th>Equity (₹)</th>
-              <th>MF (₹)</th>
-              <th>Total (₹)</th>
+              <th>Equity Valuation (₹)</th>
+              <th>MF Valuation (₹)</th>
+              <th>Total Portfolio (₹)</th>
             </tr>
           </thead>
           <tbody>
             {history.map((h: any) => (
               <tr key={h.month}>
-                <td>M{h.month}</td>
+                <td style={{ fontWeight: 700 }}>Month {h.month}</td>
                 <td>{h.date}</td>
-                <td>₹{h.equity.toLocaleString('en-IN')}</td>
-                <td>₹{h.mutual_fund.toLocaleString('en-IN')}</td>
-                <td style={{ fontWeight: 700, color: 'var(--text-primary)' }}>₹{h.total.toLocaleString('en-IN')}</td>
+                <td className="mono">₹{h.equity.toLocaleString('en-IN')}</td>
+                <td className="mono">₹{h.mutual_fund.toLocaleString('en-IN')}</td>
+                <td className="mono" style={{ fontWeight: 800, color: 'var(--accent-cyan)' }}>₹{h.total.toLocaleString('en-IN')}</td>
               </tr>
             ))}
           </tbody>
@@ -878,31 +1110,38 @@ function SectorsDetailPanel({ data }: { data: any }) {
   const sectors = data?.sector_breakdown || [];
   return (
     <div>
-      <h4 style={{ color: 'var(--text-primary)', marginBottom: 12 }}>Full Sector Concentration Breakdown</h4>
-      <table className="sip-table" style={{ fontSize: 12 }}>
-        <thead>
-          <tr>
-            <th>Sector</th>
-            <th>Market Value (₹)</th>
-            <th>Portfolio Share</th>
-            <th>Risk Band</th>
-          </tr>
-        </thead>
-        <tbody>
-          {sectors.map((s: any) => (
-            <tr key={s.sector}>
-              <td style={{ fontWeight: 700 }}>{s.sector}</td>
-              <td className="mono">₹{s.value.toLocaleString('en-IN')}</td>
-              <td className="mono">{s.pct}%</td>
-              <td>
-                <span className={`badge ${s.risk_level === 'HIGH' ? 'badge-high_risk' : (s.risk_level === 'MEDIUM' ? 'badge-moderate' : 'badge-conservative')}`} style={{ fontSize: 10 }}>
-                  {s.risk_level}
-                </span>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <h4 style={{ color: 'var(--text-primary)', marginBottom: 12 }}>Sector Exposure & Constituent Instruments Matrix</h4>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        {sectors.map((s: any) => (
+          <div key={s.sector} style={{ background: 'rgba(255,255,255,0.03)', padding: 16, borderRadius: 12, border: '1px solid rgba(255,255,255,0.06)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <div>
+                <h4 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: 'var(--text-primary)' }}>{s.sector}</h4>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+                  Valuation: <strong className="mono" style={{ color: '#fff' }}>₹{s.value.toLocaleString('en-IN')}</strong> | Share: <strong className="mono" style={{ color: 'var(--accent-cyan)' }}>{s.pct}%</strong>
+                </div>
+              </div>
+              <span className={`badge ${s.risk_level === 'HIGH' ? 'badge-high_risk' : (s.risk_level === 'MEDIUM' ? 'badge-moderate' : 'badge-conservative')}`} style={{ fontSize: 10 }}>
+                {s.risk_level} RISK
+              </span>
+            </div>
+
+            {/* List constituent stock symbols inside this sector */}
+            {s.stocks && s.stocks.length > 0 ? (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+                {s.stocks.map((stk: any) => (
+                  <div key={stk.symbol} style={{ background: 'rgba(0,0,0,0.3)', padding: '6px 12px', borderRadius: 6, border: '1px solid rgba(255,255,255,0.08)', fontSize: 11 }}>
+                    <span style={{ fontWeight: 800, color: 'var(--accent-cyan)', marginRight: 6 }}>{stk.symbol}</span>
+                    <span className="mono" style={{ color: 'var(--text-secondary)' }}>₹{stk.current_value.toLocaleString('en-IN')} ({stk.weight_pct}%)</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Broad market sector allocation</div>
+            )}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -929,3 +1168,4 @@ function SIPDetailPanel({ data }: { data: any }) {
     </div>
   );
 }
+
