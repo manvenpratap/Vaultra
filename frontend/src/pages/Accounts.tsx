@@ -193,7 +193,9 @@ export function Accounts() {
                   fontSize: '11px',
                   fontWeight: 'bold',
                   opacity: acc.status === 'connected' ? 1 : 0.4,
-                  transition: 'width 0.3s ease'
+                  transformOrigin: 'left',
+                  transition: 'transform 0.3s ease'
+
                 }}
                 title={`${acc.label}: ${(acc.allocationWeight * 100).toFixed(0)}%`}
               >

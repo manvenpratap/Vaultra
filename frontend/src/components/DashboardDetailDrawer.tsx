@@ -36,7 +36,8 @@ interface DashboardDetailDrawerProps {
 function MiniBar({ pct, color = 'var(--accent-amber)' }: { pct: number; color?: string }) {
   return (
     <div style={{ background: 'rgba(255,255,255,0.07)', borderRadius: 4, height: 6, overflow: 'hidden', flex: 1 }}>
-      <div style={{ width: `${Math.min(Math.abs(pct), 100)}%`, height: '100%', background: color, borderRadius: 4, transition: 'width 0.6s ease' }} />
+      <div style={{ width: '100%', height: '100%', background: color, borderRadius: 4, transform: `scaleX(${Math.min(Math.abs(pct) / 100, 1)})`, transformOrigin: 'left', transition: 'transform 0.6s ease' }} />
+
     </div>
   );
 }
@@ -442,7 +443,8 @@ function RiskGaugePanel({ analyzerData: _analyzerData }: { analyzerData: any }) 
         <div className="mono" style={{ fontSize: 40, fontWeight: 800, color: riskColor }}>{riskScore.toFixed(0)}</div>
         <div style={{ fontSize: 13, fontWeight: 700, color: riskColor, marginTop: 4 }}>{riskLabel}</div>
         <div style={{ marginTop: 10, background: 'rgba(255,255,255,0.07)', borderRadius: 6, height: 8, overflow: 'hidden' }}>
-          <div style={{ width: `${riskScore}%`, height: '100%', background: `linear-gradient(90deg, var(--profit-green), ${riskColor})`, borderRadius: 6, transition: 'width 1s ease' }} />
+          <div style={{ width: '100%', height: '100%', background: `linear-gradient(90deg, var(--profit-green), ${riskColor})`, borderRadius: 6, transform: `scaleX(${Math.min(riskScore / 100, 1)})`, transformOrigin: 'left', transition: 'transform 1s ease' }} />
+
         </div>
       </div>
 

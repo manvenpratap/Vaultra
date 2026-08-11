@@ -43,12 +43,15 @@ export function SectorDistributionChart({ sectors }: SectorDistributionProps) {
             <div style={{ height: '10px', background: 'rgba(255, 255, 255, 0.05)', borderRadius: '6px', overflow: 'hidden', position: 'relative' }}>
               <div 
                 style={{ 
-                  width: `${Math.max(sec.percentage, 3)}%`, 
+                  width: '100%', 
                   height: '100%', 
                   background: color,
                   borderRadius: '6px',
                   boxShadow: `0 0 10px ${color}`,
-                  transition: 'width 0.6s cubic-bezier(0.16, 1, 0.3, 1)' 
+                  transform: `scaleX(${Math.max(sec.percentage / 100, 0.03)})`,
+                  transformOrigin: 'left',
+                  transition: 'transform 0.6s cubic-bezier(0.16, 1, 0.3, 1)' 
+
                 }} 
               />
             </div>
