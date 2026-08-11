@@ -53,6 +53,40 @@ class TokenManager:
             for client in self.clients.values()
         ]
 
+    async def check_session_health(self) -> dict:
+        """Verifies session health for all broker accounts and returns lost session alerts."""
+        account_statuses = []
+        lost_sessions = []
+        active_count = 0
+
+        for client in self.clients.values():
+            is_auth = client.is_authenticated
+            # If authenticated, double check via lightweight test if needed
+            status_entry = {
+                "account_id": client.account_id,
+                "user_id": client.config.user_id,
+                "broker": client.broker_name,
+                "label": client.config.label,
+                "is_authenticated": is_auth,
+                "allocation_weight": client.config.allocation_weight
+            }
+            account_statuses.append(status_entry)
+
+            if is_auth:
+                active_count += 1
+            else:
+                lost_sessions.append(status_entry)
+
+        return {
+            "total_accounts": len(self.clients),
+            "active_sessions": active_count,
+            "lost_sessions_count": len(lost_sessions),
+            "has_lost_session": len(lost_sessions) > 0,
+            "lost_sessions": lost_sessions,
+            "accounts": account_statuses
+        }
+
+
     async def add_or_update_account(self, config: AccountConfig) -> bool:
         """Adds or updates an account configuration, encrypts & saves, and connects."""
         self._register_client(config)

@@ -54,6 +54,30 @@ export const fetchAccounts = async (): Promise<Account[]> => {
   });
 };
 
+export const fetchSessionHealth = () => 
+  apiFetch<{
+    total_accounts: number;
+    active_sessions: number;
+    lost_sessions_count: number;
+    has_lost_session: boolean;
+    lost_sessions: any[];
+    accounts: any[];
+  }>('/accounts/health', {}, {
+    total_accounts: 0,
+    active_sessions: 0,
+    lost_sessions_count: 0,
+    has_lost_session: false,
+    lost_sessions: [],
+    accounts: []
+  });
+
+export const reconnectAccount = (accountId: string) =>
+  apiFetch<any>(`/accounts/${accountId}/reconnect`, { method: 'POST' });
+
+export const reconnectAllAccounts = () =>
+  apiFetch<any>('/accounts/reconnect-all', { method: 'POST' });
+
+
 export const fetchHoldings = (accountId?: string) => {
   const query = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
   return apiFetch<Holding[]>(`/portfolio/holdings${query}`, {}, []);
@@ -201,15 +225,8 @@ export const deleteAccount = (accountId: string) => apiFetch<{status: string, me
   method: 'DELETE'
 });
 
-export const reconnectAllAccounts = () => apiFetch<{status: string}>(`/accounts/reconnect-all`, {
-  method: 'POST'
-});
-
-export const reconnectAccount = (_accountId: string) => apiFetch<{status: string}>(`/accounts/reconnect-all`, {
-  method: 'POST'
-});
-
 export const updateWeights = (weightsMap: Record<string, number>) => apiFetch<{status: string}>('/accounts/weights', {
+
   method: 'POST',
   body: JSON.stringify({ weights: weightsMap })
 });

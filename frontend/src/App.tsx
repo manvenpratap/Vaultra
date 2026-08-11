@@ -2,6 +2,8 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
+import { SessionMonitorBanner } from './components/SessionMonitorBanner';
+
 import { Dashboard } from './pages/Dashboard';
 import { Accounts } from './pages/Accounts';
 import { Trading } from './pages/Trading';
@@ -20,6 +22,7 @@ function App() {
         <div className="app-layout">
           <Sidebar />
           <div className="main-content">
+            <SessionMonitorBanner />
             <Header />
             <Routes>
               <Route path="/" element={<Dashboard />} />

@@ -24,6 +24,12 @@ async def list_accounts(request: Request):
     token_manager = request.app.state.token_manager
     return token_manager.get_account_status()
 
+@router.get("/health")
+async def get_session_health(request: Request):
+    token_manager = request.app.state.token_manager
+    return await token_manager.check_session_health()
+
+
 @router.post("/")
 @router.post("/save")
 async def save_account(payload: AccountCreateUpdateRequest, request: Request):

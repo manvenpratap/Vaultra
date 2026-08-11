@@ -56,6 +56,17 @@ export function Header() {
     }
   };
 
+  const [sessionHealth, setSessionHealth] = useState<{ total_accounts: number; active_sessions: number; has_lost_session: boolean; lost_sessions_count: number } | null>(null);
+
+  useEffect(() => {
+    const checkSessions = () => {
+      import('../utils/api').then(m => m.fetchSessionHealth()).then(setSessionHealth).catch(console.error);
+    };
+    checkSessions();
+    const interval = setInterval(checkSessions, 10000);
+    return () => clearInterval(interval);
+  }, []);
+
   return (
     <>
       <header className="header">
@@ -63,7 +74,41 @@ export function Header() {
           <h2 style={{ margin: 0 }}>{getPageTitle()}</h2>
         </div>
         <div className="header-right">
+          {/* Live Broker Session Health Indicator */}
+          {sessionHealth && (
+            <div 
+              className="mono" 
+              style={{
+                fontSize: '11px',
+                fontWeight: 700,
+                padding: '6px 12px',
+                borderRadius: '6px',
+                background: sessionHealth.has_lost_session ? 'rgba(255, 23, 68, 0.15)' : 'rgba(0, 245, 212, 0.15)',
+                border: sessionHealth.has_lost_session ? '1px solid rgba(255, 23, 68, 0.4)' : '1px solid rgba(0, 245, 212, 0.4)',
+                color: sessionHealth.has_lost_session ? '#ff1744' : '#00f5d4',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px'
+              }}
+              title={sessionHealth.has_lost_session ? `${sessionHealth.lost_sessions_count} Broker Session Lost!` : 'All Broker Accounts Connected'}
+            >
+              <div style={{
+                width: 7,
+                height: 7,
+                borderRadius: '50%',
+                background: sessionHealth.has_lost_session ? '#ff1744' : '#00f5d4',
+                boxShadow: sessionHealth.has_lost_session ? '0 0 8px #ff1744' : '0 0 8px #00f5d4'
+              }} />
+              <span>
+                {sessionHealth.has_lost_session 
+                  ? `BROKER SESSION LOST (${sessionHealth.lost_sessions_count})` 
+                  : `SESSIONS: ${sessionHealth.active_sessions}/${sessionHealth.total_accounts} CONNECTED`}
+              </span>
+            </div>
+          )}
+
           {/* Quick Theme Experience Switcher */}
+
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <Palette size={14} color="var(--accent-cyan)" />
             <select
