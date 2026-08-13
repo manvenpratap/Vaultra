@@ -61,3 +61,8 @@ logs/
 *.db
 *.sqlite3
 *.sqlite
+
+# Microsoft Office Temp / Lock Files
+~$*.docx
+~$*.xlsx
+~$*.pptx
