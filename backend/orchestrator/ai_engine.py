@@ -23,6 +23,23 @@ from market_data.historical import HistoricalDataService
 
 logger = logging.getLogger(__name__)
 
+import json, os
+PROFILE_PATH = os.path.expanduser("~/.vaultra_profile.json")
+
+def _load_profile() -> dict:
+    defaults = {
+        "goal": "WEALTH_CREATION", "horizon": "5-10 YEARS",
+        "risk_reaction": "HOLD_STEADY", "sector_preference": "DIVERSIFIED",
+        "sip_budget": "25K-1L", "risk_tolerance": "MODERATE", "completed": False
+    }
+    try:
+        if os.path.exists(PROFILE_PATH):
+            with open(PROFILE_PATH) as f:
+                return {**defaults, **json.load(f)}
+    except Exception:
+        pass
+    return defaults
+
 import asyncio
 
 SCAN_SYMBOLS = [
@@ -63,6 +80,7 @@ class AIEngine:
         self.data_service = HistoricalDataService()
         self.active_signals: Dict[str, Dict[str, Any]] = {}
         self.signal_history: List[Dict[str, Any]] = []
+        self.profile = _load_profile()
 
     def get_active_signals(self) -> List[Dict[str, Any]]:
         return list(self.active_signals.values())
@@ -127,7 +145,7 @@ class AIEngine:
                     "reasoning": [
                         f"Overweight Holding Alert: {symbol} comprises {weight_pct:.1f}% of total portfolio value (Threshold: 15%).",
                         f"Rebalance by trimming {trim_qty} shares (approx ₹{(trim_qty*ltp):,.2f}) to reduce single-stock volatility risk.",
-                        "Reallocate realized capital into under-allocated asset classes."
+                        "Strategic sector rotation — consider systematic SIP top-up in under-allocated quality assets."
                     ],
                     "technical_indicators": {
                         "portfolio_weight": round(weight_pct, 1),
@@ -147,7 +165,7 @@ class AIEngine:
                     "ticket_id": ticket_id,
                     "symbol": symbol,
                     "exchange": "NFO",
-                    "category": "DERIVATIVES_HEDGE",
+                    "category": "PORTFOLIO_INSURANCE",
                     "action": "HEDGE_COVERED_CALL",
                     "confidence": 89.0,
                     "cmp": round(ltp, 2),
@@ -168,7 +186,7 @@ class AIEngine:
                     "reasoning": [
                         f"Derivatives Coverage: Large equity holding of {symbol} (₹{val:,.2f}).",
                         f"Sell 1 Lot {otm_strike} CE Option to collect ₹{income:,.2f} in option premium income.",
-                        "Hedges downside risk while providing regular monthly yield boost."
+                        "Portfolio Insurance: Consider protective put strategy or partial profit booking for long-term wealth preservation."
                     ],
                     "technical_indicators": {
                         "holding_value": round(val, 2),
@@ -185,7 +203,11 @@ class AIEngine:
         """Perform on-demand deep AI technical analysis using real historical market data."""
         sym_clean = symbol.strip().upper()
         today = datetime.date.today()
-        from_dt = today - datetime.timedelta(days=180)
+        
+        self.profile = _load_profile()
+        horizon = self.profile.get("horizon", "5-10 YEARS")
+        days_window = 365 if "1-3" in horizon else (540 if "3-5" in horizon else 730)
+        from_dt = today - datetime.timedelta(days=days_window)
 
         df = await self.data_service.get_stock_history(sym_clean, from_dt, today)
         if df.empty or len(df) < 20:
@@ -199,6 +221,7 @@ class AIEngine:
         sma20 = close.rolling(20).mean().iloc[-1]
         sma50 = close.rolling(50).mean().iloc[-1] if len(df) >= 50 else sma20
         cmp = float(close.iloc[-1])
+        sma200 = float(close.rolling(200).mean().iloc[-1]) if len(df) >= 200 else sma50
 
         delta = close.diff()
         gain = (delta.where(delta > 0, 0)).rolling(14).mean()
@@ -241,28 +264,47 @@ class AIEngine:
             score += 10
             reasons.append("MACD histogram is positive with bullish momentum bias.")
 
+        if "5-10" in horizon or "10+" in horizon:
+            if cmp > sma200:
+                score += 10
+                reasons.append(f"Price is above the 200-day SMA (₹{sma200:.2f}) — long-term structural uptrend intact.")
+            else:
+                score -= 10
+                reasons.append(f"Price is below 200-day SMA (₹{sma200:.2f}) — long-term trend under pressure.")
+
+        risk_tol = self.profile.get("risk_tolerance", "MODERATE")
         if score >= 75:
             action = "STRONG_BUY"
-            target = cmp * 1.08
-            sl = cmp * 0.96
         elif score >= 60:
             action = "BUY"
-            target = cmp * 1.06
-            sl = cmp * 0.965
         elif score <= 35:
             action = "STRONG_SELL"
-            target = cmp * 0.92
-            sl = cmp * 1.04
         elif score <= 45:
             action = "SELL"
-            target = cmp * 0.94
-            sl = cmp * 1.035
         else:
             action = "NEUTRAL"
-            target = cmp * 1.03
-            sl = cmp * 0.97
+            
+        if "STRONG_BUY" == action:
+            if "10+" in horizon: target = cmp * 1.40
+            elif "5-10" in horizon: target = cmp * 1.25
+            elif "3-5" in horizon: target = cmp * 1.15
+            else: target = cmp * 1.10
+        elif "BUY" == action:
+            if "10+" in horizon: target = cmp * 1.30
+            elif "5-10" in horizon: target = cmp * 1.20
+            elif "3-5" in horizon: target = cmp * 1.12
+            else: target = cmp * 1.08
+        elif "STRONG_SELL" == action:
+            target = cmp * 0.85
+        elif "SELL" == action:
+            target = cmp * 0.92
+        else:
+            target = cmp * 1.05
+        sl = cmp * (0.92 if risk_tol == "CONSERVATIVE" else (0.95 if risk_tol == "MODERATE" else 0.97))
 
         confidence = round(min(max(abs(score - 50) * 2 + 50, 60.0), 96.5), 1)
+        if risk_tol == "CONSERVATIVE" and confidence < 80:
+            action = "NEUTRAL"  # suppress low-confidence signals for conservative profiles
         roi = round(((target - cmp) / cmp) * 100.0, 2)
         risk = abs(cmp - sl)
         reward = abs(target - cmp)
@@ -275,7 +317,7 @@ class AIEngine:
             "ticket_id": ticket_id,
             "symbol": sym_clean,
             "exchange": "NSE",
-            "category": "TECHNICAL_TRADE",
+            "category": "LONG_TERM_OPPORTUNITY",
             "action": action,
             "confidence": confidence,
             "cmp": round(cmp, 2),
@@ -287,11 +329,15 @@ class AIEngine:
             "timestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             "status": "PENDING",
             "reasoning": reasons,
+            "investment_horizon": horizon,
+            "profile_goal": self.profile.get("goal", "WEALTH_CREATION"),
+            "long_term_target": round(target, 2),
             "technical_indicators": {
                 "rsi": round(rsi, 1),
                 "macd": "BULLISH" if macd_val > sig_val else "BEARISH",
                 "sma20": round(sma20, 2),
-                "sma50": round(sma50, 2)
+                "sma50": round(sma50, 2),
+                "sma200": round(sma200, 2)
             }
         }
 

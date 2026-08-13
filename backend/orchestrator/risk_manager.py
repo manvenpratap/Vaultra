@@ -6,6 +6,7 @@ import math
 import logging
 from datetime import date, timedelta
 from typing import Dict, Any, List, Optional, Tuple
+from orchestrator.portfolio_manager import get_sector
 
 logger = logging.getLogger(__name__)
 
@@ -281,7 +282,7 @@ class RiskManager:
         sector_totals: Dict[str, float] = {}
         for h in stock_holdings:
             val = (h.get("qty") or h.get("total_qty") or 0) * (h.get("currentPrice") or h.get("current_price") or 0.0)
-            sec = h.get("sector") or "Other Equities"
+            sec = get_sector(h.get("tradingsymbol") or h.get("symbol") or "")
             sector_totals[sec] = sector_totals.get(sec, 0.0) + val
 
         sector_values = list(sector_totals.values())
@@ -410,7 +411,7 @@ class RiskManager:
             val = qty * price
             pct = round((val / total_value) * 100, 2) if total_value > 0 else 0.0
             symbol = h.get("tradingsymbol") or h.get("symbol") or ""
-            sec = h.get("sector") or "Other"
+            sec = get_sector(symbol)
             pnl = (price - avg) * qty
             pnl_pct = h.get("pnlPct") or h.get("pnl_pct") or (((price - avg) / avg * 100) if avg > 0 else 0.0)
             holdings_breakdown.append({
@@ -624,7 +625,7 @@ class RiskManager:
         sector_totals: Dict[str, float] = {}
         for h in stock_holdings:
             val = (h.get("qty") or h.get("total_qty") or 0) * (h.get("currentPrice") or h.get("current_price") or 0.0)
-            sec = h.get("sector") or "Other Equities"
+            sec = get_sector(h.get("tradingsymbol") or h.get("symbol") or "")
             sector_totals[sec] = sector_totals.get(sec, 0.0) + val
 
         top_sector_pct = max((v / total_value * 100 for v in sector_totals.values()), default=0.0)

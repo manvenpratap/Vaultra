@@ -34,7 +34,7 @@ function ClickableCard({
         cursor: 'pointer',
         transition: 'all 0.22s cubic-bezier(0.16,1,0.3,1)',
         transform: hovered ? 'translateY(-2px) scale(1.012)' : 'translateY(0) scale(1)',
-        boxShadow: hovered ? `0 12px 40px ${accentColor}22, 0 0 0 1px ${accentColor}40` : undefined,
+        boxShadow: hovered ? `0 12px 40px color-mix(in srgb, ${accentColor} 15%, transparent), 0 0 0 1px color-mix(in srgb, ${accentColor} 25%, transparent)` : undefined,
         position: 'relative',
       }}
       title={hint}
@@ -125,6 +125,16 @@ export function Dashboard() {
 
   return (
     <div className="page-container">
+      {/* Page Title & Breadcrumb */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginBottom: '8px' }}>
+        <div className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+          {new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · IST
+        </div>
+        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '28px', fontWeight: 800, margin: 0, color: 'var(--text-primary)', letterSpacing: '-0.5px' }}>
+          Command Center
+        </h1>
+      </div>
+
       <MarketTicker quotes={quotes} />
 
       {/* Section 1 Header */}
@@ -157,12 +167,12 @@ export function Dashboard() {
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
               <span style={{ fontSize: '12px', fontWeight: '600', color: 'var(--text-secondary)' }}>TOTAL ASSET VALUE</span>
-              <div style={{ background: 'rgba(255, 159, 28, 0.15)', padding: '8px', borderRadius: '8px', color: 'var(--accent-amber)' }}>
+              <div style={{ background: 'color-mix(in srgb, var(--accent-amber) 15%, transparent)', padding: '8px', borderRadius: '8px', color: 'var(--accent-amber)' }}>
                 <Wallet size={18} />
               </div>
             </div>
             <div className="mono" style={{ fontSize: '24px', fontWeight: '800', color: 'var(--text-primary)' }}>
-              {formatCurrency(summary?.totalValue)}
+              {!summary ? <span style={{ opacity: 0.3 }}>$---,---</span> : formatCurrency(summary.totalValue)}
             </div>
             <div className="mono" style={{ fontSize: '11px', color: 'var(--accent-amber)', marginTop: '8px', fontWeight: 700 }}>
               CONSOLIDATED NET ASSETS →
@@ -178,12 +188,12 @@ export function Dashboard() {
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
               <span style={{ fontSize: '12px', fontWeight: '600', color: 'var(--text-secondary)' }}>NET REALIZED & UNREALIZED P&L</span>
-              <div style={{ background: isPnlPositive ? 'rgba(0, 245, 212, 0.15)' : 'rgba(255, 42, 109, 0.15)', padding: '8px', borderRadius: '8px', color: isPnlPositive ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+              <div style={{ background: isPnlPositive ? 'color-mix(in srgb, var(--profit-green) 15%, transparent)' : 'color-mix(in srgb, var(--loss-red) 15%, transparent)', padding: '8px', borderRadius: '8px', color: isPnlPositive ? 'var(--profit-green)' : 'var(--loss-red)' }}>
                 {isPnlPositive ? <ArrowUpRight size={18} /> : <ArrowDownRight size={18} />}
               </div>
             </div>
             <div className={`mono ${getPnlClass(summary?.totalPnl)}`} style={{ fontSize: '24px', fontWeight: '800' }}>
-              {totalPnl >= 0 ? '+' : ''}{formatCurrency(summary?.totalPnl)}
+              {!summary ? <span style={{ opacity: 0.3, color: 'var(--text-muted)' }}>$---</span> : `${totalPnl >= 0 ? '+' : ''}${formatCurrency(summary.totalPnl)}`}
             </div>
             <div className="mono" style={{ fontSize: '11px', color: isPnlPositive ? 'var(--profit-green)' : 'var(--loss-red)', marginTop: '8px', fontWeight: 700 }}>
               PROFIT / LOSS BREAKDOWN →
@@ -199,12 +209,12 @@ export function Dashboard() {
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
               <span style={{ fontSize: '12px', fontWeight: '600', color: 'var(--text-secondary)' }}>AGGREGATED RETURN %</span>
-              <div style={{ background: 'rgba(157, 78, 221, 0.15)', padding: '8px', borderRadius: '8px', color: 'var(--accent-violet)' }}>
+              <div style={{ background: 'color-mix(in srgb, var(--accent-violet) 15%, transparent)', padding: '8px', borderRadius: '8px', color: 'var(--accent-violet)' }}>
                 <Percent size={18} />
               </div>
             </div>
             <div className={`mono ${getPnlClass(aggregatedReturnPct)}`} style={{ fontSize: '24px', fontWeight: '800' }}>
-              {formatPercent(aggregatedReturnPct)}
+              {!summary ? <span style={{ opacity: 0.3, color: 'var(--text-muted)' }}>-.--%</span> : formatPercent(aggregatedReturnPct)}
             </div>
             <div className="mono" style={{ fontSize: '11px', color: 'var(--accent-violet)', marginTop: '8px', fontWeight: 700 }}>
               CAPITAL BREAKDOWN →
@@ -220,12 +230,12 @@ export function Dashboard() {
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
               <span style={{ fontSize: '12px', fontWeight: '600', color: 'var(--text-secondary)' }}>ACTIVE FAMILY VAULTS</span>
-              <div style={{ background: 'rgba(1, 244, 255, 0.15)', padding: '8px', borderRadius: '8px', color: 'var(--accent-cyan)' }}>
+              <div style={{ background: 'color-mix(in srgb, var(--accent-cyan) 15%, transparent)', padding: '8px', borderRadius: '8px', color: 'var(--accent-cyan)' }}>
                 <ShieldCheck size={18} />
               </div>
             </div>
             <div className="mono" style={{ fontSize: '24px', fontWeight: '800', color: 'var(--accent-cyan)' }}>
-              {accounts.filter(a => a.status === 'connected').length} <span style={{ fontSize: '14px', color: 'var(--text-muted)' }}>/ {accounts.length}</span>
+              {!summary ? <span style={{ opacity: 0.3, color: 'var(--text-muted)' }}>- / -</span> : <>{accounts.filter(a => a.status === 'connected').length} <span style={{ fontSize: '14px', color: 'var(--text-muted)' }}>/ {accounts.length}</span></>}
             </div>
             <div className="mono" style={{ fontSize: '11px', color: 'var(--accent-cyan)', marginTop: '8px', fontWeight: 700 }}>
               ACCOUNT STATUS & MARGINS →
@@ -264,7 +274,7 @@ export function Dashboard() {
             }}
             className="pnl-chart-clickable"
             title="Click to see top gainers, losers, and open positions"
-            onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 12px 40px rgba(0,245,212,0.12), 0 0 0 1px rgba(0,245,212,0.2)')}
+            onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 12px 40px color-mix(in srgb, var(--profit-green) 12%, transparent), 0 0 0 1px color-mix(in srgb, var(--profit-green) 20%, transparent)')}
             onMouseLeave={e => (e.currentTarget.style.boxShadow = 'none')}
           >
             <PnLChart data={chartData} labels={chartLabels} />
@@ -280,7 +290,7 @@ export function Dashboard() {
               position: 'relative',
             }}
             title="Click to see risk factors, SIPs, and open orders"
-            onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 12px 40px rgba(255,42,109,0.12), 0 0 0 1px rgba(255,42,109,0.2)')}
+            onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 12px 40px color-mix(in srgb, var(--loss-red) 12%, transparent), 0 0 0 1px color-mix(in srgb, var(--loss-red) 20%, transparent)')}
             onMouseLeave={e => (e.currentTarget.style.boxShadow = 'none')}
           >
             <RiskGauge />
@@ -326,7 +336,7 @@ export function Dashboard() {
                 key={acc.id}
                 onClick={() => openDrawer('account_detail', acc)}
                 style={{ cursor: 'pointer', borderRadius: 16, transition: 'all 0.22s ease' }}
-                onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 12px 40px rgba(1,244,255,0.12), 0 0 0 1px rgba(1,244,255,0.2)')}
+                onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 12px 40px color-mix(in srgb, var(--accent-cyan) 12%, transparent), 0 0 0 1px color-mix(in srgb, var(--accent-cyan) 20%, transparent)')}
                 onMouseLeave={e => (e.currentTarget.style.boxShadow = 'none')}
                 title={`Click to see ${acc.label}'s holdings, SIPs, and orders`}
               >

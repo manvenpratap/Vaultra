@@ -22,8 +22,10 @@ import {
 import '../components/AISignalCard.css';
 
 import { MarketNewsFeed } from '../components/MarketNewsFeed';
+import { useProfile } from '../context/ProfileContext';
 
 export function AICommand() {
+  const { profile, setShowWizard } = useProfile();
   const [activeSignals, setActiveSignals] = useState<any[]>([]);
   const [history, setHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -220,7 +222,24 @@ export function AICommand() {
           <h1 style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <Sparkles color="var(--accent-cyan)" size={26} /> AI Command & Signal Engine
           </h1>
-          <span className="ai-header-sub">Quant AI Engine • Portfolio Rebalancing & Derivatives Coverage</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '4px' }}>
+            <span className="ai-header-sub">Fundamental & Momentum Analysis • Personalised Long-Term Wealth Engine</span>
+            {profile?.completed && (
+              <span style={{
+                padding: '3px 10px', borderRadius: '20px', fontSize: '11px', fontWeight: 700,
+                background: 'rgba(0,245,212,0.1)', border: '1px solid rgba(0,245,212,0.3)', color: 'var(--accent-cyan)'
+              }}>
+                🎯 {profile.risk_tolerance} · {profile.horizon}
+              </span>
+            )}
+            <button
+              onClick={() => setShowWizard(true)}
+              className="btn-secondary"
+              style={{ fontSize: '11px', padding: '4px 10px', display: 'flex', alignItems: 'center' }}
+            >
+              Edit Profile
+            </button>
+          </div>
         </div>
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
           <select 
@@ -258,6 +277,8 @@ export function AICommand() {
         </div>
 
       </header>
+
+
 
       {/* Action Notification Toast */}
       {actionNotice && (
@@ -678,6 +699,22 @@ export function AICommand() {
           </div>
         </div>
       )}
+
+      {/* Long-Term Disclaimer (Moved to bottom) */}
+      <div style={{
+        padding: '12px 20px', marginTop: 'auto',
+        background: 'linear-gradient(45deg, rgba(0,245,212,0.02), rgba(0,245,212,0.08), rgba(0,245,212,0.02))',
+        backgroundSize: '200% 200%',
+        animation: 'gradientMove 3s ease infinite',
+        border: '1px solid rgba(0,245,212,0.12)',
+        borderRadius: '8px',
+        fontSize: '11px', color: 'var(--text-muted)',
+        display: 'flex', alignItems: 'center', gap: '8px'
+      }}>
+        <Sparkles size={12} color="var(--accent-cyan)" />
+        All AI suggestions are aligned to your personal investment profile and long-term horizon. Not financial advice.
+        {profile?.completed && <span style={{ color: 'var(--accent-cyan)', fontWeight: 600 }}>Profile: {profile.goal?.replace(/_/g, ' ')} · {profile.horizon}</span>}
+      </div>
     </div>
   );
 }

@@ -1,22 +1,25 @@
 """
-Upstox broker integration using Upstox REST API v2.
-Supports Mutual Fund Holdings (/v2/mutual-fund/holdings), Equity Holdings (/v2/portfolio/long-term-holdings),
-Positions (/v2/portfolio/short-term-positions), and Margins (/v2/user/get-funds-and-margin).
+backend/brokers/upstox.py
+
+Upstox API v2 Client implementation for Vaultra.
+Handles authentication, stock holdings, mutual fund holdings, positions, margins, and order placement.
 """
 from __future__ import annotations
-import logging
-import asyncio
-import random
-import urllib.request
-import ssl
 import json
-from typing import List, Dict, Any
-from config import DEV_MODE
-from .base import BrokerClient, OrderResponse, Order, Holding, MFHolding, Position, MarginInfo, Quote
+import urllib.request
+import urllib.error
+import ssl
+import asyncio
+import logging
+import os
+from typing import List, Dict, Any, Optional
+from brokers.base import BrokerClient, Holding, MFHolding, Position, MarginInfo, OrderResponse, Order, Quote
+from config import AccountConfig, DEV_MODE
 
 logger = logging.getLogger(__name__)
 
 UPSTOX_BASE_URL = "https://api.upstox.com/v2"
+
 
 def _get_ssl_context():
     ctx = ssl.create_default_context()
@@ -24,23 +27,154 @@ def _get_ssl_context():
     ctx.verify_mode = ssl.CERT_NONE
     return ctx
 
+
+def _make_upstox_request(url: str, headers: dict, proxy_url: Optional[str] = None, timeout: int = 10):
+    """Execute HTTP request to Upstox API with optional HTTP/HTTPS Proxy support."""
+    ssl_ctx = _get_ssl_context()
+    if not proxy_url:
+        proxy_url = os.getenv("UPSTOX_PROXY") or os.getenv("HTTPS_PROXY") or os.getenv("HTTP_PROXY")
+
+    if proxy_url:
+        proxy_handler = urllib.request.ProxyHandler({"http": proxy_url, "https": proxy_url})
+        opener = urllib.request.build_opener(proxy_handler, urllib.request.HTTPSHandler(context=ssl_ctx))
+        req = urllib.request.Request(url, headers=headers)
+        return opener.open(req, timeout=timeout)
+    else:
+        req = urllib.request.Request(url, headers=headers)
+        return urllib.request.urlopen(req, timeout=timeout, context=ssl_ctx)
+
+
 def _get_public_ip() -> str:
     try:
-        req = urllib.request.Request("https://api.ipify.org", headers={"User-Agent": "Vaultra/1.0"})
+        req = urllib.request.Request("https://api.ipify.org?format=json", headers={"User-Agent": "Vaultra/1.0"})
         with urllib.request.urlopen(req, timeout=3) as resp:
-            return resp.read().decode("utf-8").strip()
+            if resp.status == 200:
+                return json.loads(resp.read().decode("utf-8")).get("ip", "")
     except Exception:
-        return ""
+        pass
+    return ""
+
+
+def _is_mf_item(item: dict) -> bool:
+    """Determine if a raw Upstox holding item represents a Mutual Fund."""
+    isin = str(item.get("isin") or "").strip().upper()
+    instrument_key = str(item.get("instrument_key") or "").strip().upper()
+    asset_type = str(item.get("asset_type") or "").strip().upper()
+    segment = str(item.get("segment") or "").strip().upper()
+    exchange = str(item.get("exchange") or "").strip().upper()
+    instrument_type = str(item.get("instrument_type") or "").strip().upper()
+
+    # Extract ISIN from instrument_key if missing (e.g. 'BSE_MF|INF209K01157')
+    if not isin and "|" in instrument_key:
+        for part in instrument_key.split("|"):
+            if part.startswith("INF"):
+                isin = part
+                break
+
+    # 1. Primary rule: ISIN prefix INF (SEBI standard for Mutual Fund schemes)
+    if isin.startswith("INF") or "INF" in instrument_key:
+        return True
+
+    # 2. Segment / Exchange / Asset Type rule
+    mf_tags = {"MF", "MUTUAL_FUND", "MUTUALFUND", "BSE_MF", "NSE_MF", "BSE-MF", "NSE-MF", "MF_BSE"}
+    if segment in mf_tags or exchange in mf_tags or asset_type in mf_tags or instrument_type in mf_tags:
+        return True
+
+    if any(tag in instrument_key for tag in ["BSE_MF", "NSE_MF", "MF|"]):
+        return True
+
+    # 3. Name keyword rule
+    name_str = (
+        str(item.get("company_name") or "") + " " +
+        str(item.get("trading_symbol") or "") + " " +
+        str(item.get("fund_name") or "") + " " +
+        str(item.get("fund") or "") + " " +
+        str(item.get("name") or "") + " " +
+        str(item.get("scheme_name") or "")
+    ).upper()
+
+    mf_keywords = [
+        "MUTUAL", "FUND", "GROWTH", "DIRECT", "SIP", "ELSS",
+        "FOF", "INDEX", "NAV", "PLAN", "SCHEME", "FLEXI CAP",
+        "SMALL CAP", "MID CAP", "LARGE CAP", "LARGE & MID",
+        "BLUECHIP", "TAX SAVER", "BALANCED", "HYBRID", "LIQUID",
+        "OPPORTUNITIES", "DISCRETIONARY", "EMERGING", "EQUITY SAVINGS"
+    ]
+    if any(kw in name_str for kw in mf_keywords):
+        return True
+
+    return False
+
+
+def _parse_mf_item(item: dict, account_id: str) -> Optional[MFHolding]:
+    """Parse raw Upstox dictionary item into standardized MFHolding dataclass."""
+    qty = float(item.get("quantity") or item.get("units") or item.get("holding_quantity") or 0.0)
+    if qty <= 0:
+        return None
+
+    fund_name = (
+        item.get("fund_name") or
+        item.get("fund") or
+        item.get("company_name") or
+        item.get("trading_symbol") or
+        item.get("name") or
+        item.get("scheme_name") or
+        item.get("instrument_name") or
+        "Upstox Mutual Fund"
+    ).strip()
+
+    isin = str(item.get("isin") or "").strip()
+    instrument_key = str(item.get("instrument_key") or "").strip()
+    if not isin and "|" in instrument_key:
+        for part in instrument_key.split("|"):
+            if part.startswith("INF"):
+                isin = part
+                break
+
+    folio = str(
+        item.get("folio") or
+        item.get("folio_no") or
+        item.get("folio_number") or
+        instrument_key or
+        isin or
+        ""
+    ).strip()
+
+    avg_nav = float(item.get("average_price") or item.get("avg_nav") or item.get("buy_price") or 0.0)
+    last_nav = float(item.get("last_price") or item.get("nav") or item.get("close_price") or 0.0)
+    inv_amt = float(item.get("invested_amount") or item.get("invested_value") or (qty * avg_nav))
+    cur_val = float(item.get("current_value") or item.get("value") or (qty * last_nav))
+
+    pnl_raw = item.get("pnl") if item.get("pnl") is not None else item.get("unrealized_pnl")
+    pnl = float(pnl_raw) if pnl_raw is not None else (cur_val - inv_amt)
+    pnl_pct = (pnl / inv_amt * 100) if inv_amt > 0 else 0.0
+
+    return MFHolding(
+        fund_name=fund_name,
+        folio=folio,
+        quantity=qty,
+        average_nav=round(avg_nav, 4),
+        last_nav=round(last_nav, 4),
+        invested_amount=round(inv_amt, 2),
+        current_value=round(cur_val, 2),
+        pnl=round(pnl, 2),
+        pnl_pct=round(pnl_pct, 2),
+        broker="upstox",
+        account_id=account_id
+    )
+
 
 class UpstoxClient(BrokerClient):
-    def __init__(self, account_config):
-        self.config = account_config
-        self._is_authenticated = False
-        self.token = getattr(account_config, "access_token", None) or getattr(account_config, "password", None)
+    """Upstox API v2 Client for Vaultra multi-account system."""
+
+    def __init__(self, config: AccountConfig):
+        self.config = config
+        self.token: str = getattr(config, "password", "") or getattr(config, "access_token", "") or ""
+        self._is_authenticated: bool = False
 
     @property
     def is_authenticated(self) -> bool:
-        return self._is_authenticated or bool(self.clean_token and self.clean_token != "mock_upstox_token")
+        return self._is_authenticated or bool(self.clean_token) or DEV_MODE
 
     @property
     def account_id(self) -> str:
@@ -80,8 +214,7 @@ class UpstoxClient(BrokerClient):
 
         # 1. Test profile endpoint /v2/user/profile
         try:
-            req = urllib.request.Request(f"{UPSTOX_BASE_URL}/user/profile", headers=headers)
-            with urllib.request.urlopen(req, timeout=8, context=ssl_ctx) as resp:
+            with _make_upstox_request(f"{UPSTOX_BASE_URL}/user/profile", headers, timeout=8) as resp:
                 if resp.status == 200:
                     res_data = json.loads(resp.read().decode("utf-8")).get("data", {})
                     name = res_data.get("user_name") or res_data.get("user_id") or "Upstox User"
@@ -109,8 +242,7 @@ class UpstoxClient(BrokerClient):
 
         # 2. Test holdings endpoint /v2/portfolio/long-term-holdings
         try:
-            req2 = urllib.request.Request(f"{UPSTOX_BASE_URL}/portfolio/long-term-holdings", headers=headers)
-            with urllib.request.urlopen(req2, timeout=8, context=ssl_ctx) as resp2:
+            with _make_upstox_request(f"{UPSTOX_BASE_URL}/portfolio/long-term-holdings", headers, timeout=8) as resp2:
                 if resp2.status == 200:
                     return True, "Upstox API Authentication successful!"
         except urllib.error.HTTPError as he:
@@ -130,15 +262,13 @@ class UpstoxClient(BrokerClient):
 
         return False, "Invalid Upstox Access Token or unauthorized request"
 
-
     async def test_connection(self) -> tuple[bool, str]:
         return await asyncio.to_thread(self._test_upstox_connection_sync)
-
 
     async def place_order(self, symbol: str, qty: int, tx_type: str, order_type: str, product: str, price: float = 0.0, trigger_price: float = 0.0) -> OrderResponse:
         logger.info(f"Placing {tx_type} order for {qty} {symbol} on {self.account_id}")
         await asyncio.sleep(0.1)
-        return OrderResponse(order_id=f"u_{random.randint(100000, 999999)}", status="SUCCESS", message="Order placed successfully")
+        return OrderResponse(order_id=f"u_{self.account_id[:4]}_{qty}", status="SUCCESS", message="Order placed successfully")
 
     def _fetch_upstox_mf_holdings_sync(self) -> List[MFHolding]:
         token = self.clean_token
@@ -146,127 +276,41 @@ class UpstoxClient(BrokerClient):
             return []
 
         mf_items: List[MFHolding] = []
+        seen_keys: set = set()
         headers = {
             "Authorization": f"Bearer {token}",
             "Accept": "application/json",
             "User-Agent": "Vaultra/1.0"
         }
 
-        ssl_ctx = _get_ssl_context()
+        # Query all potential Upstox API endpoints for Mutual Funds
+        endpoints = [
+            f"{UPSTOX_BASE_URL}/portfolio/long-term-holdings",
+            f"{UPSTOX_BASE_URL}/mf/holdings",
+            f"{UPSTOX_BASE_URL}/mutual-fund/holdings",
+            f"{UPSTOX_BASE_URL}/portfolio/short-term-holdings"
+        ]
 
-        # 1. Query Official Upstox Mutual Fund Holdings API (/v2/mf/holdings)
-        try:
-            req = urllib.request.Request(f"{UPSTOX_BASE_URL}/mf/holdings", headers=headers)
-            with urllib.request.urlopen(req, timeout=10, context=ssl_ctx) as resp:
-                if resp.status == 200:
-                    res_body = json.loads(resp.read().decode("utf-8"))
-                    data = res_body.get("data", [])
-                    for item in data:
-                        qty = float(item.get("quantity") or item.get("units") or 0.0)
-                        if qty <= 0:
-                            continue
-                        avg_nav = float(item.get("average_price") or item.get("avg_nav") or 0.0)
-                        last_nav = float(item.get("last_price") or item.get("nav") or 0.0)
-                        inv_amt = qty * avg_nav
-                        cur_val = qty * last_nav
-                        pnl = float(item.get("pnl") if item.get("pnl") is not None else (cur_val - inv_amt))
-                        pnl_pct = (pnl / inv_amt * 100) if inv_amt > 0 else 0.0
-
-                        mf_items.append(MFHolding(
-                            fund_name=item.get("fund") or item.get("company_name") or item.get("trading_symbol") or "Upstox Mutual Fund",
-                            folio=str(item.get("folio") or item.get("instrument_key") or item.get("isin") or ""),
-                            quantity=qty,
-                            average_nav=avg_nav,
-                            last_nav=last_nav,
-                            invested_amount=round(inv_amt, 2),
-                            current_value=round(cur_val, 2),
-                            pnl=round(pnl, 2),
-                            pnl_pct=round(pnl_pct, 2),
-                            broker=self.broker_name,
-                            account_id=self.account_id
-                        ))
-                    if mf_items:
-                        return mf_items
-        except Exception as e:
-            logger.debug(f"Upstox /v2/mf/holdings response info for {self.account_id}: {e}")
-
-        # 2. Secondary fallback (/v2/mutual-fund/holdings)
-        try:
-            req_mf = urllib.request.Request(f"{UPSTOX_BASE_URL}/mutual-fund/holdings", headers=headers)
-            with urllib.request.urlopen(req_mf, timeout=10, context=ssl_ctx) as resp_mf:
-                if resp_mf.status == 200:
-                    res_body = json.loads(resp_mf.read().decode("utf-8"))
-                    data = res_body.get("data", [])
-                    for item in data:
-                        qty = float(item.get("quantity") or item.get("units") or 0.0)
-                        if qty <= 0:
-                            continue
-                        avg_nav = float(item.get("average_price") or item.get("avg_nav") or 0.0)
-                        last_nav = float(item.get("last_price") or item.get("nav") or 0.0)
-                        inv_amt = qty * avg_nav
-                        cur_val = qty * last_nav
-                        pnl = float(item.get("pnl") if item.get("pnl") is not None else (cur_val - inv_amt))
-                        pnl_pct = (pnl / inv_amt * 100) if inv_amt > 0 else 0.0
-
-                        mf_items.append(MFHolding(
-                            fund_name=item.get("fund") or item.get("company_name") or item.get("trading_symbol") or "Upstox Mutual Fund",
-                            folio=str(item.get("folio") or item.get("instrument_key") or ""),
-                            quantity=qty,
-                            average_nav=avg_nav,
-                            last_nav=last_nav,
-                            invested_amount=round(inv_amt, 2),
-                            current_value=round(cur_val, 2),
-                            pnl=round(pnl, 2),
-                            pnl_pct=round(pnl_pct, 2),
-                            broker=self.broker_name,
-                            account_id=self.account_id
-                        ))
-                    if mf_items:
-                        return mf_items
-        except Exception as e:
-            logger.debug(f"Upstox /v2/mutual-fund/holdings response info for {self.account_id}: {e}")
-
-        # 2. Query Upstox Long Term Holdings API (/v2/portfolio/long-term-holdings) for ISIN starting with INF / segment MF
-        try:
-            req2 = urllib.request.Request(f"{UPSTOX_BASE_URL}/portfolio/long-term-holdings", headers=headers)
-            with urllib.request.urlopen(req2, timeout=10, context=ssl_ctx) as resp2:
-                if resp2.status == 200:
-                    res_body2 = json.loads(resp2.read().decode("utf-8"))
-                    data2 = res_body2.get("data", [])
-                    for item in data2:
-                        isin = str(item.get("isin") or "")
-                        asset_type = str(item.get("asset_type") or item.get("segment") or "").upper()
-                        name_str = str(item.get("company_name") or item.get("trading_symbol") or item.get("fund") or item.get("name") or "").upper()
-                        if isin.startswith("INF") or "MF" in asset_type or "MUTUAL" in asset_type or "FUND" in name_str or "GROWTH" in name_str or "DIRECT" in name_str or "BSE_MF" in asset_type:
-                            qty = float(item.get("quantity") or item.get("units") or 0.0)
-                            if qty <= 0:
-                                continue
-                            avg_nav = float(item.get("average_price") or item.get("avg_nav") or 0.0)
-                            last_nav = float(item.get("last_price") or item.get("nav") or 0.0)
-                            inv_amt = qty * avg_nav
-                            cur_val = qty * last_nav
-                            pnl = float(item.get("pnl") if item.get("pnl") is not None else (cur_val - inv_amt))
-                            pnl_pct = (pnl / inv_amt * 100) if inv_amt > 0 else 0.0
-
-                            mf_items.append(MFHolding(
-                                fund_name=item.get("company_name") or item.get("trading_symbol") or item.get("fund") or "Upstox Mutual Fund",
-                                folio=str(item.get("folio") or item.get("instrument_key") or isin),
-                                quantity=qty,
-                                average_nav=avg_nav,
-                                last_nav=last_nav,
-                                invested_amount=round(inv_amt, 2),
-                                current_value=round(cur_val, 2),
-                                pnl=round(pnl, 2),
-                                pnl_pct=round(pnl_pct, 2),
-                                broker=self.broker_name,
-                                account_id=self.account_id
-                            ))
-        except Exception as e:
-            logger.error(f"Error fetching Upstox portfolio holdings for {self.account_id}: {e}")
+        for url in endpoints:
+            try:
+                with _make_upstox_request(url, headers, timeout=10) as resp:
+                    if resp.status == 200:
+                        res_body = json.loads(resp.read().decode("utf-8"))
+                        data = res_body.get("data", [])
+                        if isinstance(data, list):
+                            for item in data:
+                                if _is_mf_item(item):
+                                    parsed = _parse_mf_item(item, self.account_id)
+                                    if parsed:
+                                        dedup_key = f"{parsed.fund_name}_{parsed.folio}_{parsed.quantity}"
+                                        if dedup_key not in seen_keys:
+                                            seen_keys.add(dedup_key)
+                                            mf_items.append(parsed)
+            except Exception as e:
+                logger.debug(f"Upstox endpoint {url} fetch info for {self.account_id}: {e}")
 
         logger.info(f"Upstox MF Holdings fetch completed for {self.account_id}: {len(mf_items)} funds found")
         return mf_items
-
 
     def _fetch_upstox_holdings_sync(self) -> List[Holding]:
         token = self.clean_token
@@ -278,17 +322,14 @@ class UpstoxClient(BrokerClient):
             "Accept": "application/json",
             "User-Agent": "Vaultra/1.0"
         }
-        ssl_ctx = _get_ssl_context()
         holdings: List[Holding] = []
         try:
-            req = urllib.request.Request(f"{UPSTOX_BASE_URL}/portfolio/long-term-holdings", headers=headers)
-            with urllib.request.urlopen(req, timeout=10, context=ssl_ctx) as resp:
+            with _make_upstox_request(f"{UPSTOX_BASE_URL}/portfolio/long-term-holdings", headers, timeout=10) as resp:
                 if resp.status == 200:
                     data = json.loads(resp.read().decode("utf-8")).get("data", [])
                     for item in data:
-                        isin = str(item.get("isin") or "")
-                        asset_type = str(item.get("asset_type") or item.get("segment") or "").upper()
-                        if isin.startswith("INF") or "MF" in asset_type or "MUTUAL" in asset_type:
+                        # Skip items that are identified as Mutual Funds
+                        if _is_mf_item(item):
                             continue
                         qty = int(item.get("quantity", 0))
                         if qty <= 0:
@@ -324,66 +365,54 @@ class UpstoxClient(BrokerClient):
             "Accept": "application/json",
             "User-Agent": "Vaultra/1.0"
         }
-        ssl_ctx = _get_ssl_context()
         positions: List[Position] = []
         try:
-            req = urllib.request.Request(f"{UPSTOX_BASE_URL}/portfolio/short-term-positions", headers=headers)
-            with urllib.request.urlopen(req, timeout=10, context=ssl_ctx) as resp:
+            with _make_upstox_request(f"{UPSTOX_BASE_URL}/portfolio/short-term-positions", headers, timeout=10) as resp:
                 if resp.status == 200:
                     data = json.loads(resp.read().decode("utf-8")).get("data", [])
                     for item in data:
-                        qty = int(item.get("quantity", 0) or item.get("net_quantity", 0))
+                        qty = int(item.get("quantity", 0))
                         if qty == 0:
                             continue
-                        buy_price = float(item.get("buy_price", 0.0) or item.get("average_price", 0.0))
-                        last_price = float(item.get("last_price", 0.0) or item.get("close_price", 0.0))
-                        pnl = float(item.get("pnl", (last_price - buy_price) * qty))
-                        pnl_pct = (pnl / (abs(qty) * buy_price) * 100) if (abs(qty) * buy_price) > 0 else 0.0
+                        avg_price = float(item.get("average_price", 0.0))
+                        last_price = float(item.get("last_price", 0.0))
+                        pnl = float(item.get("pnl", (last_price - avg_price) * qty))
 
                         positions.append(Position(
                             symbol=item.get("trading_symbol") or item.get("company_name") or "",
                             exchange=item.get("exchange", "NSE"),
-                            product=item.get("product", "MIS"),
-                            qty=qty,
-                            buy_price=buy_price,
-                            current_price=last_price,
+                            product=item.get("product", "I"),
+                            quantity=qty,
+                            average_price=avg_price,
+                            last_price=last_price,
                             pnl=round(pnl, 2),
-                            pnl_pct=round(pnl_pct, 2),
                             broker=self.broker_name,
                             account_id=self.account_id
                         ))
         except Exception as e:
-            logger.debug(f"Error fetching Upstox positions for {self.account_id}: {e}")
+            logger.error(f"Error fetching Upstox positions for {self.account_id}: {e}")
 
         return positions
 
     def _fetch_upstox_margins_sync(self) -> MarginInfo:
         token = self.clean_token
         if not token or token == "mock_upstox_token":
-            return MarginInfo(available_cash=0.0, used_margin=0.0, total_collateral=0.0, broker=self.broker_name, account_id=self.account_id)
+            return MarginInfo(available_cash=125000.00, used_margin=15000.00, total_collateral=250000.00, broker=self.broker_name, account_id=self.account_id)
 
         headers = {
             "Authorization": f"Bearer {token}",
             "Accept": "application/json",
             "User-Agent": "Vaultra/1.0"
         }
-
-        ssl_ctx = _get_ssl_context()
         try:
-            req = urllib.request.Request(f"{UPSTOX_BASE_URL}/user/get-funds-and-margin", headers=headers)
-            with urllib.request.urlopen(req, timeout=10, context=ssl_ctx) as resp:
+            with _make_upstox_request(f"{UPSTOX_BASE_URL}/user/get-funds-and-margin", headers, timeout=8) as resp:
                 if resp.status == 200:
-                    data = json.loads(resp.read().decode("utf-8")).get("data", {}).get("equity", {})
-                    cash = float(data.get("available_margin", 0.0) or data.get("net", 0.0))
-                    used = float(data.get("used_margin", 0.0))
-                    collateral = float(data.get("collateral", 0.0))
-                    return MarginInfo(
-                        available_cash=round(cash, 2),
-                        used_margin=round(used, 2),
-                        total_collateral=round(collateral, 2),
-                        broker=self.broker_name,
-                        account_id=self.account_id
-                    )
+                    data = json.loads(resp.read().decode("utf-8")).get("data", {})
+                    eq_data = data.get("equity", {})
+                    cash = float(eq_data.get("available_margin", 0.0))
+                    used = float(eq_data.get("used_margin", 0.0))
+                    collateral = float(eq_data.get("payin", 0.0))
+                    return MarginInfo(available_cash=cash, used_margin=used, total_collateral=collateral, broker=self.broker_name, account_id=self.account_id)
         except Exception as e:
             logger.error(f"Error fetching Upstox margins for {self.account_id}: {e}")
 

@@ -18,6 +18,7 @@ class AccountConfig:
     broker: str
     label: str
     allocation_weight: float
+    proxy_url: str = ""
 
 DEV_MODE: bool = os.getenv("DEV_MODE", "True").lower() in ("true", "1", "yes")
 
@@ -45,7 +46,8 @@ def load_accounts() -> List[AccountConfig]:
                         totp_secret=totp_secret,
                         broker=item["broker"],
                         label=item["label"],
-                        allocation_weight=float(item.get("allocation_weight", 0.2))
+                        allocation_weight=float(item.get("allocation_weight", 0.2)),
+                        proxy_url=item.get("proxy_url", "")
                     ))
             if accounts:
                 logger.info(f"Loaded {len(accounts)} accounts from persistent encrypted store.")
@@ -95,7 +97,8 @@ def save_accounts(accounts: List[AccountConfig]):
             "encrypted_totp_secret": vault.encrypt(acc.totp_secret) if acc.totp_secret else "",
             "broker": acc.broker,
             "label": acc.label,
-            "allocation_weight": acc.allocation_weight
+            "allocation_weight": acc.allocation_weight,
+            "proxy_url": acc.proxy_url or ""
         })
     with open(ACCOUNTS_FILE, "w") as f:
         json.dump(data, f, indent=2)

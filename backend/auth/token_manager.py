@@ -54,23 +54,43 @@ class TokenManager:
         ]
 
     async def check_session_health(self) -> dict:
-        """Verifies session health for all broker accounts and returns lost session alerts."""
+        """Verifies session health for all broker accounts and returns lost session / IP mismatch alerts."""
         account_statuses = []
         lost_sessions = []
+        ip_error_sessions = []
         active_count = 0
 
         for client in self.clients.values():
             is_auth = client.is_authenticated
-            # If authenticated, double check via lightweight test if needed
+            ip_error_msg = ""
+            pub_ip = ""
+
+            # For Upstox clients, run connection check to verify static IP status
+            if client.broker_name == "upstox":
+                ok, msg = client._test_upstox_connection_sync()
+                if not ok:
+                    is_auth = False
+                    if "static ip" in msg.lower() or "udapi1221" in msg.lower():
+                        ip_error_msg = msg
+                        from brokers.upstox import _get_public_ip
+                        pub_ip = _get_public_ip()
+
             status_entry = {
                 "account_id": client.account_id,
                 "user_id": client.config.user_id,
                 "broker": client.broker_name,
                 "label": client.config.label,
                 "is_authenticated": is_auth,
-                "allocation_weight": client.config.allocation_weight
+                "allocation_weight": client.config.allocation_weight,
+                "ip_error": bool(ip_error_msg),
+                "ip_error_msg": ip_error_msg,
+                "public_ip": pub_ip,
+                "developer_url": "https://upstox.com/developer/apps"
             }
             account_statuses.append(status_entry)
+
+            if ip_error_msg:
+                ip_error_sessions.append(status_entry)
 
             if is_auth:
                 active_count += 1
@@ -82,6 +102,8 @@ class TokenManager:
             "active_sessions": active_count,
             "lost_sessions_count": len(lost_sessions),
             "has_lost_session": len(lost_sessions) > 0,
+            "has_ip_error": len(ip_error_sessions) > 0,
+            "ip_error_sessions": ip_error_sessions,
             "lost_sessions": lost_sessions,
             "accounts": account_statuses
         }

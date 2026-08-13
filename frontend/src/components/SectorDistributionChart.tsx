@@ -30,7 +30,11 @@ export function SectorDistributionChart({ sectors }: SectorDistributionProps) {
         return (
           <div key={sec.sector} style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px' }}>
-              <span style={{ fontWeight: '700', color: 'var(--text-primary)' }}>
+              <span style={{ 
+                fontWeight: sec.sector === 'Other Equities' ? '400' : '700', 
+                fontStyle: sec.sector === 'Other Equities' ? 'italic' : 'normal',
+                color: sec.sector === 'Other Equities' ? 'var(--text-muted)' : 'var(--text-primary)' 
+              }}>
                 {sec.sector}
               </span>
               <div className="mono" style={{ display: 'flex', gap: '12px' }}>

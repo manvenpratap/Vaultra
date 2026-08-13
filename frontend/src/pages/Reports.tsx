@@ -136,7 +136,7 @@ export function Reports() {
       </header>
       
       {/* Filter Bar */}
-      <div className="glass-card" style={{ padding: '16px 20px', marginBottom: '24px', display: 'flex', gap: '20px', flexWrap: 'wrap', alignItems: 'center', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '12px' }}>
+      <div className="glass-card" style={{ padding: '16px 20px', marginBottom: '24px', display: 'flex', gap: '20px', flexWrap: 'wrap', alignItems: 'center' }}>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           <label style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px', fontWeight: 600 }}>FROM DATE</label>
           <input 
@@ -193,7 +193,7 @@ export function Reports() {
       </div>
 
       {/* Tabs Header */}
-      <div style={{ display: 'flex', borderBottom: '1px solid rgba(255,255,255,0.08)', marginBottom: '24px', gap: '8px' }}>
+      <div style={{ display: 'flex', borderBottom: '1px solid var(--glass-border-bright)', marginBottom: '24px', position: 'relative' }}>
         {[
           { id: 'pnl', label: 'Realized P&L Report' },
           { id: 'tradebook', label: 'Tradebook History' },
@@ -205,20 +205,30 @@ export function Reports() {
             key={tab.id}
             onClick={() => setActiveTab(tab.id as any)}
             style={{
+              flex: 1,
               padding: '12px 20px',
               background: 'transparent',
               border: 'none',
-              borderBottom: activeTab === tab.id ? '2px solid var(--accent-amber)' : '2px solid transparent',
               color: activeTab === tab.id ? 'var(--accent-amber)' : 'var(--text-secondary)',
               cursor: 'pointer',
-              fontWeight: activeTab === tab.id ? 700 : 400,
+              fontWeight: activeTab === tab.id ? 700 : 500,
               fontSize: '14px',
-              transition: 'all 0.2s ease'
+              transition: 'color 0.2s ease',
             }}
           >
             {tab.label}
           </button>
         ))}
+        <div style={{
+          position: 'absolute',
+          bottom: -1,
+          height: 2,
+          background: 'var(--accent-amber)',
+          transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+          width: '20%',
+          left: `${['pnl', 'tradebook', 'ledger', 'today', 'funds'].indexOf(activeTab) * 20}%`,
+          borderRadius: '2px 2px 0 0'
+        }} />
       </div>
 
       {/* Tab Body */}
@@ -247,7 +257,7 @@ export function Reports() {
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                   <thead>
-                    <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                    <tr style={{ borderBottom: '1px solid var(--glass-border-bright)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: 0.5 }}>
                       <th style={{ padding: '14px 16px', cursor: 'pointer' }} onClick={() => handleSort('tradingsymbol')}>Symbol {renderSortIcon('tradingsymbol')}</th>
                       <th style={{ padding: '14px 16px', cursor: 'pointer' }} onClick={() => handleSort('exchange')}>Exchange {renderSortIcon('exchange')}</th>
                       <th style={{ padding: '14px 16px', cursor: 'pointer' }} onClick={() => handleSort('segment')}>Segment {renderSortIcon('segment')}</th>
@@ -260,7 +270,7 @@ export function Reports() {
                   </thead>
                   <tbody>
                     {pnlData?.data && pnlData.data.length > 0 ? sortData(pnlData.data).map((row: any, i: number) => (
-                      <tr key={i} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                      <tr key={i} style={{ borderBottom: '1px solid var(--glass-border)' }}>
                         <td style={{ padding: '14px 16px' }}><strong>{row.tradingsymbol}</strong></td>
                         <td style={{ padding: '14px 16px' }}>{row.exchange}</td>
                         <td style={{ padding: '14px 16px' }}>{row.segment}</td>
@@ -268,7 +278,7 @@ export function Reports() {
                         <td style={{ padding: '14px 16px' }} className="mono">₹{row.buy_value?.toFixed(2)}</td>
                         <td style={{ padding: '14px 16px' }} className="mono">{row.sell_qty}</td>
                         <td style={{ padding: '14px 16px' }} className="mono">₹{row.sell_value?.toFixed(2)}</td>
-                        <td style={{ padding: '14px 16px', textAlign: 'right' }} className={`mono ${row.realized_pnl >= 0 ? 'text-success' : 'text-danger'}`}>
+                        <td style={{ padding: '14px 16px', textAlign: 'right' }} className={`mono ${row.realized_pnl >= 0 ? 'profit' : 'loss'}`}>
                            {row.realized_pnl >= 0 ? '+' : ''}₹{row.realized_pnl?.toFixed(2)}
                         </td>
                       </tr>
@@ -323,7 +333,7 @@ export function Reports() {
                     sortData(tradebookData.data)
                       .filter((r: any) => !searchQuery || r.tradingsymbol?.toLowerCase().includes(searchQuery.toLowerCase()))
                       .map((row: any, i: number) => (
-                      <tr key={i} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                      <tr key={i} style={{ borderBottom: '1px solid var(--glass-border)' }}>
                         <td style={{ padding: '14px 16px', fontSize: '11px', color: 'var(--text-muted)' }} className="mono">{row.trade_id}</td>
                         <td style={{ padding: '14px 16px' }}><strong>{row.tradingsymbol}</strong></td>
                         <td style={{ padding: '14px 16px' }}>{row.exchange}</td>
@@ -361,13 +371,13 @@ export function Reports() {
                 </thead>
                 <tbody>
                   {ledgerData?.data && ledgerData.data.length > 0 ? ledgerData.data.map((row: any, i: number) => (
-                    <tr key={i} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                    <tr key={i} style={{ borderBottom: '1px solid var(--glass-border)' }}>
                       <td style={{ padding: '14px 16px' }}>{row.date || row.transaction_date}</td>
                       <td style={{ padding: '14px 16px' }}>{row.particulars || row.narration}</td>
-                      <td style={{ padding: '14px 16px', textAlign: 'right' }} className="mono text-danger">
+                      <td style={{ padding: '14px 16px', textAlign: 'right' }} className="mono loss">
                         {row.debit > 0 ? `₹${row.debit?.toFixed(2)}` : '-'}
                       </td>
-                      <td style={{ padding: '14px 16px', textAlign: 'right' }} className="mono text-success">
+                      <td style={{ padding: '14px 16px', textAlign: 'right' }} className="mono profit">
                         {row.credit > 0 ? `₹${row.credit?.toFixed(2)}` : '-'}
                       </td>
                       <td style={{ padding: '14px 16px', textAlign: 'right' }} className="mono">₹{row.balance?.toFixed(2)}</td>
@@ -386,7 +396,7 @@ export function Reports() {
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                 <thead>
-                  <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                  <tr style={{ borderBottom: '1px solid var(--glass-border-bright)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: 0.5 }}>
                     <th style={{ padding: '14px 16px', cursor: 'pointer' }} onClick={() => handleSort('tradingsymbol')}>Symbol {renderSortIcon('tradingsymbol')}</th>
                     <th style={{ padding: '14px 16px', cursor: 'pointer' }} onClick={() => handleSort('transaction_type')}>Side {renderSortIcon('transaction_type')}</th>
                     <th style={{ padding: '14px 16px', cursor: 'pointer' }} onClick={() => handleSort('quantity')}>Qty {renderSortIcon('quantity')}</th>
@@ -398,7 +408,7 @@ export function Reports() {
                 </thead>
                 <tbody>
                   {todayTrades.length > 0 ? sortData(todayTrades).map((row: any, i: number) => (
-                    <tr key={i} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                    <tr key={i} style={{ borderBottom: '1px solid var(--glass-border)' }}>
                       <td style={{ padding: '14px 16px' }}><strong>{row.tradingsymbol}</strong></td>
                       <td style={{ padding: '14px 16px' }}>
                         <span className={row.transaction_type === 'BUY' ? 'badge-success' : 'badge-danger'} style={{ padding: '2px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: 700 }}>

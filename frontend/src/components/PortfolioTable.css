@@ -95,3 +95,41 @@
   padding: 48px;
   color: var(--text-muted);
 }
+
+/* Table Density Modes */
+table[data-density="compact"] th,
+table[data-density="compact"] td {
+  padding: 4px 16px;
+  font-size: 12px;
+}
+table[data-density="compact"] .group-row td {
+  height: 32px;
+}
+table[data-density="comfortable"] th,
+table[data-density="comfortable"] td {
+  padding: 14px 24px;
+  font-size: 14px;
+}
+table[data-density="comfortable"] .group-row td {
+  height: 56px;
+}
+.density-btn {
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 6px;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 5px 8px;
+  display: inline-flex;
+  align-items: center;
+  transition: all 0.15s;
+}
+.density-btn.active {
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+  background: rgba(0, 245, 212, 0.08);
+}
+.density-btn:hover {
+  border-color: rgba(255,255,255,0.3);
+  color: var(--text-primary);
+}

@@ -113,6 +113,9 @@ REALTIME_VERIFIED_NEWS = [
 
 BULLISH_KEYWORDS = ["profit", "beat", "growth", "rally", "outperform", "surge", "gain", "contract", "buy", "deal", "expansion", "dividend", "rate cut", "inflow", "upgrade"]
 BEARISH_KEYWORDS = ["loss", "miss", "drop", "plunge", "down", "warning", "cut", "sell", "default", "npa", "tariff", "investigation", "downgrade", "outflow", "rate hike"]
+LONG_TERM_KEYWORDS = ["capex", "expansion", "guidance", "order book", "dividend", "buyback",
+    "promoter holding", "fdi", "pli scheme", "infrastructure", "policy", "capacity",
+    "long-term", "multi-year", "strategic", "partnership", "acquisition"]
 
 class NewsAggregator:
   """Aggregates market news and correlates with user holdings for AI rebalancing."""
@@ -179,6 +182,20 @@ class NewsAggregator:
     Correlates market news against user's specific stock & mutual fund holdings.
     Generates sentiment scores, impact ratings, and AI rebalancing suggestions.
     """
+    import json, os
+    def _load_profile():
+        path = os.path.expanduser('~/.vaultra_profile.json')
+        defaults = {"horizon": "5-10 YEARS", "sector_preference": "DIVERSIFIED", "risk_tolerance": "MODERATE"}
+        try:
+            if os.path.exists(path):
+                import json
+                with open(path) as f: return {**defaults, **json.load(f)}
+        except: pass
+        return defaults
+
+    profile = _load_profile()
+    horizon = profile.get("horizon", "5-10 YEARS")
+
     news_items = self.fetch_live_news() if not self._cached_news else self._cached_news
 
     # Extract user holding symbols & sectors
@@ -220,6 +237,8 @@ class NewsAggregator:
       # Sentiment Calculation
       bullish_hits = sum(1 for kw in BULLISH_KEYWORDS if kw in text)
       bearish_hits = sum(1 for kw in BEARISH_KEYWORDS if kw in text)
+      lt_hits = sum(1 for kw in LONG_TERM_KEYWORDS if kw in text)
+      long_term_relevance_score = min(100, lt_hits * 15 + (bullish_hits + bearish_hits) * 5)
 
       if bullish_hits > bearish_hits:
         sentiment = "BULLISH"
@@ -246,17 +265,17 @@ class NewsAggregator:
         curr_val = symbol_to_value.get(target_sym, 50000.0)
 
         if sentiment == "BULLISH":
-          action = "ACCUMULATE"
+          action = "LONG_TERM_ADD"
           rebalance_pct = 2.5
           suggested_amt = round(curr_val * 0.05, 0)
           reasoning = f"Positive news catalyst detected for {target_sym}. Earnings/growth trajectory supports +{rebalance_pct}% capital rebalance."
         elif sentiment == "BEARISH":
-          action = "HEDGE_OR_TRIM"
+          action = "PROTECT_OR_BOOK_PROFIT"
           rebalance_pct = -2.0
           suggested_amt = round(curr_val * 0.04, 0)
           reasoning = f"Bearish headwind detected for {target_sym}. AI suggests trimming position by {-rebalance_pct}% or hedging risk."
         else:
-          action = "REBALANCE_HOLD"
+          action = "HOLD_CONVICTION"
           rebalance_pct = 0.0
           suggested_amt = 0.0
           reasoning = f"Neutral market news for {target_sym}. Maintain current target allocation."
@@ -274,6 +293,8 @@ class NewsAggregator:
           "reasoning": reasoning,
           "news_title": item["title"],
           "source": item["source"],
+          "investment_horizon": horizon,
+          "long_term_relevance_score": long_term_relevance_score,
         }
         rebalance_suggestions.append(suggestion)
 
@@ -284,6 +305,7 @@ class NewsAggregator:
         "impact_level": impact,
         "affected_holdings": affected,
         "ai_suggestion": suggestion,
+        "long_term_relevance_score": long_term_relevance_score,
       }
 
       analyzed_news.append(item_analysis)

@@ -60,6 +60,8 @@ export const fetchSessionHealth = () =>
     active_sessions: number;
     lost_sessions_count: number;
     has_lost_session: boolean;
+    has_ip_error?: boolean;
+    ip_error_sessions?: any[];
     lost_sessions: any[];
     accounts: any[];
   }>('/accounts/health', {}, {
@@ -67,6 +69,8 @@ export const fetchSessionHealth = () =>
     active_sessions: 0,
     lost_sessions_count: 0,
     has_lost_session: false,
+    has_ip_error: false,
+    ip_error_sessions: [],
     lost_sessions: [],
     accounts: []
   });
@@ -466,3 +470,28 @@ export const rejectAISignal = (ticketId: string) =>
 
 export const clearAIHistory = () =>
   apiFetch<any>('/ai/history', { method: 'DELETE' });
+
+// ─── Investment Profile API ───────────────────────────────────────────────────
+export interface InvestmentProfile {
+  goal: string;
+  horizon: string;
+  risk_reaction: string;
+  sector_preference: string;
+  sip_budget: string;
+  risk_tolerance: string;
+  completed: boolean;
+  version: number;
+}
+
+export const fetchInvestmentProfile = () =>
+  apiFetch<InvestmentProfile>('/profile', {}, {
+    goal: 'WEALTH_CREATION', horizon: '5-10 YEARS', risk_reaction: 'HOLD_STEADY',
+    sector_preference: 'DIVERSIFIED', sip_budget: '25K-1L',
+    risk_tolerance: 'MODERATE', completed: false, version: 1
+  });
+
+export const saveInvestmentProfile = (profile: Omit<InvestmentProfile, 'completed' | 'version'>) =>
+  apiFetch<any>('/profile', { method: 'POST', body: JSON.stringify(profile) });
+
+export const resetInvestmentProfile = () =>
+  apiFetch<any>('/profile', { method: 'DELETE' });

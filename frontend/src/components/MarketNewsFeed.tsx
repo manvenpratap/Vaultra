@@ -245,11 +245,16 @@ export function MarketNewsFeed() {
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px', flexWrap: 'wrap', gap: '8px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                  <span className="badge badge-secondary" style={{ fontSize: '10px', background: 'rgba(255,255,255,0.06)' }}>
+                  <span className="badge badge-secondary" style={{ fontSize: '10px', background: 'rgba(255,255,255,0.06)', maxWidth: '120px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={item.source}>
                     {item.source}
                   </span>
-                  <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>• {item.category}</span>
-                  <span className="mono" style={{ fontSize: '10px', color: 'var(--accent-lime)' }}>{item.trust_score}% TRUST SCORE</span>
+                  <span className="category-badge-tech">{item.category}</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginLeft: '4px' }}>
+                    <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>RELEVANCE:</span>
+                    <div style={{ width: '40px', height: '4px', background: 'rgba(255,255,255,0.1)', borderRadius: '2px', overflow: 'hidden' }}>
+                      <div style={{ width: `${item.trust_score}%`, height: '100%', background: 'var(--accent-cyan)' }} />
+                    </div>
+                  </div>
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>

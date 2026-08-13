@@ -6,29 +6,498 @@ from brokers.base import BrokerClient, Holding, Position, MFHolding, SIPItem
 from .multi_broker import MultiBrokerOrchestrator
 
 SECTOR_MAPPING = {
+    # ── IT / Technology ──────────────────────────────────────────
     "TCS": "IT / Tech",
     "INFY": "IT / Tech",
     "WIPRO": "IT / Tech",
     "HCLTECH": "IT / Tech",
     "TECHM": "IT / Tech",
-    "RELIANCE": "Energy & Oil",
+    "LTIM": "IT / Tech",
+    "LTTS": "IT / Tech",
+    "MPHASIS": "IT / Tech",
+    "PERSISTENT": "IT / Tech",
+    "COFORGE": "IT / Tech",
+    "CYIENT": "IT / Tech",
+    "HEXAWARE": "IT / Tech",
+    "KPITTECH": "IT / Tech",
+    "TATAELXSI": "IT / Tech",
+    "MASTEK": "IT / Tech",
+    "NIIT": "IT / Tech",
+    "RAMSARUP": "IT / Tech",
+    "ZENSARTECH": "IT / Tech",
+    "SONATSOFTW": "IT / Tech",
+    "TANLA": "IT / Tech",
+    "ROUTE": "IT / Tech",
+    "INTELLECT": "IT / Tech",
+    "FSL": "IT / Tech",
+
+    # ── Banking & Financials ─────────────────────────────────────
     "HDFCBANK": "Banking & Financials",
     "ICICIBANK": "Banking & Financials",
     "SBIN": "Banking & Financials",
+    "KOTAKBANK": "Banking & Financials",
+    "AXISBANK": "Banking & Financials",
+    "INDUSINDBK": "Banking & Financials",
+    "BANDHANBNK": "Banking & Financials",
+    "FEDERALBNK": "Banking & Financials",
+    "IDFCFIRSTB": "Banking & Financials",
+    "YESBANK": "Banking & Financials",
+    "PNB": "Banking & Financials",
+    "BANKBARODA": "Banking & Financials",
+    "CANARABANK": "Banking & Financials",
+    "UNIONBANK": "Banking & Financials",
+    "INDIANB": "Banking & Financials",
+    "AUBANK": "Banking & Financials",
+    "RBLBANK": "Banking & Financials",
+    "KTKBANK": "Banking & Financials",
+    "DCBBANK": "Banking & Financials",
+    "CUB": "Banking & Financials",
+    "UJJIVANSFB": "Banking & Financials",
+    "EQUITASBNK": "Banking & Financials",
+    "SURYODAY": "Banking & Financials",
     "JIOFIN": "Banking & Financials",
     "POONAWALLA": "Banking & Financials",
-    "GLENMARK": "Pharma & Healthcare",
-    "GUFICBIO": "Pharma & Healthcare",
+    "BAJFINANCE": "Banking & Financials",
+    "BAJAJFINSV": "Banking & Financials",
+    "CHOLAFIN": "Banking & Financials",
+    "M&MFIN": "Banking & Financials",
+    "MUTHOOTFIN": "Banking & Financials",
+    "MANAPPURAM": "Banking & Financials",
+    "LICHSGFIN": "Banking & Financials",
+    "RECLTD": "Banking & Financials",
+    "PFC": "Banking & Financials",
+    "IRFC": "Banking & Financials",
+    "SBICARD": "Banking & Financials",
+    "HDFCAMC": "Banking & Financials",
+    "NIPPONLIFE": "Banking & Financials",
+    "ICICIGI": "Banking & Financials",
+    "ICICIPRULI": "Banking & Financials",
+    "SBILIFE": "Banking & Financials",
+    "HDFCLIFE": "Banking & Financials",
+    "LICI": "Banking & Financials",
+    "ABCAPITAL": "Banking & Financials",
+    "SHRIRAMFIN": "Banking & Financials",
+    "IIFL": "Banking & Financials",
+    "MOTILALOFS": "Banking & Financials",
+    "ANGELONE": "Banking & Financials",
+    "5PAISA": "Banking & Financials",
+    "NUVOCO": "Banking & Financials",
+
+    # ── Pharma & Healthcare ──────────────────────────────────────
+    "SUNPHARMA": "Pharma & Healthcare",
+    "DRREDDY": "Pharma & Healthcare",
+    "CIPLA": "Pharma & Healthcare",
+    "DIVISLAB": "Pharma & Healthcare",
     "LUPIN": "Pharma & Healthcare",
-    "ELGIEQUIP": "Capital Goods & Eng",
-    "WABAG": "Infrastructure & Eng",
+    "AUROPHARMA": "Pharma & Healthcare",
+    "ALKEM": "Pharma & Healthcare",
+    "TORNTPHARM": "Pharma & Healthcare",
+    "GLENMARK": "Pharma & Healthcare",
+    "BIOCON": "Pharma & Healthcare",
+    "ABBOTINDIA": "Pharma & Healthcare",
+    "PFIZER": "Pharma & Healthcare",
+    "GLAXO": "Pharma & Healthcare",
+    "SANOFI": "Pharma & Healthcare",
+    "IPCALAB": "Pharma & Healthcare",
+    "NATCOPHARM": "Pharma & Healthcare",
+    "LAURUSLABS": "Pharma & Healthcare",
+    "GRANULES": "Pharma & Healthcare",
+    "AJANTPHARM": "Pharma & Healthcare",
+    "GUFICBIO": "Pharma & Healthcare",
+    "EMCURE": "Pharma & Healthcare",
+    "ERIS": "Pharma & Healthcare",
+    "JBCHEPHARM": "Pharma & Healthcare",
+    "METROPOLIS": "Pharma & Healthcare",
+    "LALPATHLAB": "Pharma & Healthcare",
+    "MAXHEALTH": "Pharma & Healthcare",
+    "APOLLOHOSP": "Pharma & Healthcare",
+    "FORTIS": "Pharma & Healthcare",
+    "ASTER": "Pharma & Healthcare",
+    "NH": "Pharma & Healthcare",
+    "MEDANTA": "Pharma & Healthcare",
+    "HEALTHCARE": "Pharma & Healthcare",
+    "INDOCO": "Pharma & Healthcare",
+
+    # ── FMCG & Consumption ────────────────────────────────────────
+    "HINDUNILVR": "FMCG & Consumption",
+    "ITC": "FMCG & Consumption",
+    "NESTLEIND": "FMCG & Consumption",
+    "BRITANNIA": "FMCG & Consumption",
+    "DABUR": "FMCG & Consumption",
+    "MARICO": "FMCG & Consumption",
+    "COLPAL": "FMCG & Consumption",
+    "GODREJCP": "FMCG & Consumption",
+    "EMAMILTD": "FMCG & Consumption",
+    "GILLETTE": "FMCG & Consumption",
+    "TATACONSUM": "FMCG & Consumption",
+    "VBL": "FMCG & Consumption",
+    "RADICO": "FMCG & Consumption",
+    "UBL": "FMCG & Consumption",
+    "MCDOWELL-N": "FMCG & Consumption",
+    "VARUN": "FMCG & Consumption",
+    "PATANJALI": "FMCG & Consumption",
+    "BAJAJCON": "FMCG & Consumption",
+
+    # ── Automobiles & EV ─────────────────────────────────────────
+    "MARUTI": "Automobiles & EV",
+    "TATAMOTORS": "Automobiles & EV",
+    "M&M": "Automobiles & EV",
+    "BAJAJ-AUTO": "Automobiles & EV",
+    "EICHERMOT": "Automobiles & EV",
+    "HEROMOTOCO": "Automobiles & EV",
+    "TVSMOTORS": "Automobiles & EV",
+    "ASHOKLEY": "Automobiles & EV",
+    "TIINDIA": "Automobiles & EV",
+    "ESCORTS": "Automobiles & EV",
+    "BOSCHLTD": "Automobiles & EV",
+    "MOTHERSON": "Automobiles & EV",
+    "BALKRISIND": "Automobiles & EV",
+    "MRF": "Automobiles & EV",
+    "APOLLOTYRE": "Automobiles & EV",
+    "EXIDEIND": "Automobiles & EV",
+    "AMARA": "Automobiles & EV",
+    "SUBROS": "Automobiles & EV",
+    "ENDURANCE": "Automobiles & EV",
+    "SUNDRMFAST": "Automobiles & EV",
+    "OLECTRA": "Automobiles & EV",
+    "TATAELXSI": "Automobiles & EV",
+    "ZFCVINDIA": "Automobiles & EV",
+
+    # ── Energy & Oil ─────────────────────────────────────────────
+    "RELIANCE": "Energy & Oil",
+    "ONGC": "Energy & Oil",
+    "BPCL": "Energy & Oil",
+    "IOC": "Energy & Oil",
+    "HINDPETRO": "Energy & Oil",
+    "CASTROLIND": "Energy & Oil",
+    "GAIL": "Energy & Oil",
+    "IGL": "Energy & Oil",
+    "MGL": "Energy & Oil",
+    "GSPL": "Energy & Oil",
+    "PETRONET": "Energy & Oil",
+    "OIL": "Energy & Oil",
+    "MRPL": "Energy & Oil",
+    "CPCL": "Energy & Oil",
+    "HPCL": "Energy & Oil",
+
+    # ── Power & Utilities ────────────────────────────────────────
+    "NTPC": "Power & Utilities",
+    "POWERGRID": "Power & Utilities",
+    "TATAPOWER": "Power & Utilities",
+    "ADANIGREEN": "Power & Utilities",
+    "ADANIPOWER": "Power & Utilities",
+    "ADANITRANS": "Power & Utilities",
+    "TORNTPOWER": "Power & Utilities",
+    "CESC": "Power & Utilities",
+    "NHPC": "Power & Utilities",
+    "SJVN": "Power & Utilities",
+    "RITES": "Power & Utilities",
+    "IRCON": "Power & Utilities",
+    "PGCIL": "Power & Utilities",
+    "RPOWER": "Power & Utilities",
+    "JSW Energy": "Power & Utilities",
+    "JSWENERGY": "Power & Utilities",
+    "GREENKO": "Power & Utilities",
+
+    # ── Metals & Mining ──────────────────────────────────────────
+    "TATASTEEL": "Metals & Mining",
+    "JSWSTEEL": "Metals & Mining",
+    "HINDALCO": "Metals & Mining",
+    "VEDL": "Metals & Mining",
     "NATIONALUM": "Metals & Mining",
     "COALINDIA": "Metals & Mining",
     "NMDC": "Metals & Mining",
+    "SAIL": "Metals & Mining",
     "SAILIFE": "Metals & Mining",
+    "HINDZINC": "Metals & Mining",
+    "MOIL": "Metals & Mining",
+    "APLAPOLLO": "Metals & Mining",
+    "APL": "Metals & Mining",
+    "RATNAMANI": "Metals & Mining",
+    "WELSPUNLIV": "Metals & Mining",
+    "GODREJIND": "Metals & Mining",
+    "JINDALSTEL": "Metals & Mining",
+    "JSL": "Metals & Mining",
+    "KALYANKJIL": "Metals & Mining",
+    "MSTCINDIA": "Metals & Mining",
+    "GMRINFRA": "Infrastructure & Eng",
+
+    # ── Infrastructure & Capital Goods ───────────────────────────
+    "LT": "Infrastructure & Eng",
+    "LARSEN": "Infrastructure & Eng",
+    "SIEMENS": "Infrastructure & Eng",
+    "ABB": "Infrastructure & Eng",
+    "BHEL": "Infrastructure & Eng",
+    "HAL": "Infrastructure & Eng",
+    "BEL": "Infrastructure & Eng",
+    "BHARAT": "Infrastructure & Eng",
+    "THERMAX": "Infrastructure & Eng",
+    "CUMMINSIND": "Infrastructure & Eng",
+    "KEC": "Infrastructure & Eng",
+    "KALPATPOWR": "Infrastructure & Eng",
+    "PFC": "Infrastructure & Eng",
+    "RECLTD": "Infrastructure & Eng",
+    "ELGIEQUIP": "Infrastructure & Eng",
+    "WABAG": "Infrastructure & Eng",
+    "VOLTAMP": "Infrastructure & Eng",
+    "SUZLON": "Infrastructure & Eng",
+    "INOXWIND": "Infrastructure & Eng",
+    "GPIL": "Infrastructure & Eng",
+    "NLCINDIA": "Infrastructure & Eng",
+    "RAILTEL": "Infrastructure & Eng",
+    "RVNL": "Infrastructure & Eng",
+    "IRCTC": "Infrastructure & Eng",
+    "IRFC": "Infrastructure & Eng",
+    "TITAGARH": "Infrastructure & Eng",
+    "TEXRAIL": "Infrastructure & Eng",
+    "HGINFRA": "Infrastructure & Eng",
+    "KNR": "Infrastructure & Eng",
+    "AHLUCONT": "Infrastructure & Eng",
+    "ITI": "Infrastructure & Eng",
+    "COCHINSHIP": "Infrastructure & Eng",
+
+    # ── Real Estate ──────────────────────────────────────────────
+    "DLF": "Real Estate",
     "PRESTIGE": "Real Estate",
-    "EMCURE": "Pharma & Healthcare"
+    "GODREJPROP": "Real Estate",
+    "OBEROIRLTY": "Real Estate",
+    "BRIGADE": "Real Estate",
+    "PHOENIXLTD": "Real Estate",
+    "SOBHA": "Real Estate",
+    "MAHLIFE": "Real Estate",
+    "SUNTECK": "Real Estate",
+    "KOLTEPATIL": "Real Estate",
+    "ANANTRAJ": "Real Estate",
+    "SIGNATURE": "Real Estate",
+    "KEYSTONE": "Real Estate",
+    "MACROTECH": "Real Estate",
+
+    # ── Cement & Building Materials ──────────────────────────────
+    "ULTRACEMCO": "Cement & Materials",
+    "SHREECEM": "Cement & Materials",
+    "AMBUJACEM": "Cement & Materials",
+    "ACC": "Cement & Materials",
+    "DALMIACEM": "Cement & Materials",
+    "RAMCOCEM": "Cement & Materials",
+    "JKCEMENT": "Cement & Materials",
+    "HEIDELBERG": "Cement & Materials",
+    "BIRLACORPN": "Cement & Materials",
+    "INDIACEM": "Cement & Materials",
+    "ORIENTCEM": "Cement & Materials",
+    "STARCEMENT": "Cement & Materials",
+    "ASTRAL": "Cement & Materials",
+    "SUPREMEIND": "Cement & Materials",
+    "PRINCE": "Cement & Materials",
+    "ASIANPAINT": "Cement & Materials",
+    "BERGER": "Cement & Materials",
+    "KANSAINER": "Cement & Materials",
+    "AKZOINDIA": "Cement & Materials",
+    "INDIGO": "Cement & Materials",
+
+    # ── Telecom & Media ──────────────────────────────────────────
+    "BHARTIARTL": "Telecom & Media",
+    "IDEA": "Telecom & Media",
+    "TATACOMM": "Telecom & Media",
+    "MTNL": "Telecom & Media",
+    "HFCL": "Telecom & Media",
+    "STLTECH": "Telecom & Media",
+    "INDIAMART": "Telecom & Media",
+    "JUSTDIAL": "Telecom & Media",
+    "ZOMATO": "Telecom & Media",
+    "NYKAA": "Telecom & Media",
+    "POLICYBZR": "Telecom & Media",
+    "PAYTM": "Telecom & Media",
+    "DELHIVERY": "Telecom & Media",
+    "CARTRADE": "Telecom & Media",
+    "AFFLE": "Telecom & Media",
+    "NETFLIXINDIA": "Telecom & Media",
+    "NAZARA": "Telecom & Media",
+    "INFOEDGE": "Telecom & Media",
+
+    # ── Defence & Aerospace ──────────────────────────────────────
+    "HAL": "Defence & Aerospace",
+    "BEL": "Defence & Aerospace",
+    "BEML": "Defence & Aerospace",
+    "DATAPATTNS": "Defence & Aerospace",
+    "PARAS": "Defence & Aerospace",
+    "MTAR": "Defence & Aerospace",
+    "ZEN": "Defence & Aerospace",
+    "BHARAT": "Defence & Aerospace",
+    "MIDHANI": "Defence & Aerospace",
+    "DYNAMATIC": "Defence & Aerospace",
+    "GRSE": "Defence & Aerospace",
+    "MAZDOCK": "Defence & Aerospace",
+    "COCHINSHIP": "Defence & Aerospace",
+
+    # ── Chemicals & Specialty ────────────────────────────────────
+    "PIDILITIND": "Chemicals & Specialty",
+    "SRF": "Chemicals & Specialty",
+    "NAVINFLUOR": "Chemicals & Specialty",
+    "DEEPAKNITR": "Chemicals & Specialty",
+    "AAVAS": "Chemicals & Specialty",
+    "FINPIPE": "Chemicals & Specialty",
+    "TATACHEM": "Chemicals & Specialty",
+    "ATUL": "Chemicals & Specialty",
+    "CLEAN": "Chemicals & Specialty",
+    "FINOLEX": "Chemicals & Specialty",
+    "GALAXY": "Chemicals & Specialty",
+    "SUDARSCHEM": "Chemicals & Specialty",
+    "BASF": "Chemicals & Specialty",
+    "NOCIL": "Chemicals & Specialty",
+    "PCBL": "Chemicals & Specialty",
+    "CHOLAHLDNG": "Chemicals & Specialty",
+    "NEOGEN": "Chemicals & Specialty",
+    "VINATI": "Chemicals & Specialty",
+    "AARTI": "Chemicals & Specialty",
+    "ANURAS": "Chemicals & Specialty",
+
+    # ── Consumer Durables & Electronics ─────────────────────────
+    "HAVELLS": "Consumer Durables",
+    "VOLTAS": "Consumer Durables",
+    "BLUESTAR": "Consumer Durables",
+    "WHIRLPOOL": "Consumer Durables",
+    "CROMPTON": "Consumer Durables",
+    "DIXON": "Consumer Durables",
+    "AMBER": "Consumer Durables",
+    "VGUARD": "Consumer Durables",
+    "ORIENTELEC": "Consumer Durables",
+    "BAJAJELE": "Consumer Durables",
+    "TITAN": "Consumer Durables",
+    "KALYAN": "Consumer Durables",
+    "JUBILEE": "Consumer Durables",
+    "PC JEWELLER": "Consumer Durables",
+    "PRAJIND": "Consumer Durables",
+    "SENCO": "Consumer Durables",
+
+    # ── Retail & E-Commerce ──────────────────────────────────────
+    "DMART": "Retail & E-Commerce",
+    "TRENT": "Retail & E-Commerce",
+    "VMART": "Retail & E-Commerce",
+    "SHOPERSTOP": "Retail & E-Commerce",
+    "PVRINOX": "Retail & E-Commerce",
+    "INDIGOPNTS": "Retail & E-Commerce",
+    "RELAXO": "Retail & E-Commerce",
+    "BATA": "Retail & E-Commerce",
+    "CAMPUS": "Retail & E-Commerce",
+    "METROBRAND": "Retail & E-Commerce",
+
+    # ── Logistics & Aviation ─────────────────────────────────────
+    "INDIGO": "Logistics & Aviation",
+    "SPICEJET": "Logistics & Aviation",
+    "MAHINDRA": "Logistics & Aviation",
+    "BLUEDART": "Logistics & Aviation",
+    "GATI": "Logistics & Aviation",
+    "VRL": "Logistics & Aviation",
+    "TVSSCS": "Logistics & Aviation",
+    "CONCOR": "Logistics & Aviation",
+    "ALLCARGO": "Logistics & Aviation",
+    "TCI": "Logistics & Aviation",
+    "MAHLOG": "Logistics & Aviation",
+
+    # ── Agriculture & Fertilisers ────────────────────────────────
+    "UPL": "Agriculture & Agrochem",
+    "COROMANDEL": "Agriculture & Agrochem",
+    "RALLIS": "Agriculture & Agrochem",
+    "BAYER": "Agriculture & Agrochem",
+    "GNFC": "Agriculture & Agrochem",
+    "CHAMBAL": "Agriculture & Agrochem",
+    "NFL": "Agriculture & Agrochem",
+    "IFFCO": "Agriculture & Agrochem",
+    "KSCL": "Agriculture & Agrochem",
+
+    # ── Textile & Apparel ────────────────────────────────────────
+    "PAGEIND": "Textiles & Apparel",
+    "KPRMILL": "Textiles & Apparel",
+    "RAYMOND": "Textiles & Apparel",
+    "MANYAVAR": "Textiles & Apparel",
+    "ARVIND": "Textiles & Apparel",
+    "TRIDENT": "Textiles & Apparel",
+    "WELSPUN": "Textiles & Apparel",
+    "VARDHMAN": "Textiles & Apparel",
+    "GRASIM": "Textiles & Apparel",
 }
+
+# ── Smart sector fallback using yfinance (cached, best-effort) ──────────────
+import logging as _logging
+_sector_cache: dict = {}
+_sector_logger = _logging.getLogger(__name__)
+
+def get_sector(symbol: str) -> str:
+    """
+    Return sector for a symbol. Checks static map first (O(1)),
+    then tries yfinance for unknown symbols and caches the result.
+    Falls back to 'Other Equities' only if truly unknown.
+    """
+    # 1. Static map (instant)
+    if symbol in SECTOR_MAPPING:
+        return SECTOR_MAPPING[symbol]
+
+    # 2. In-memory cache from previous yfinance lookups
+    if symbol in _sector_cache:
+        return _sector_cache[symbol]
+
+    # 3. Try yfinance (best-effort, no crash)
+    try:
+        import yfinance as yf
+        ticker = yf.Ticker(f"{symbol}.NS")
+        info = ticker.fast_info
+        # fast_info doesn't have sector; use full info
+        full = ticker.info
+        raw_sector = full.get("sector") or full.get("industry") or ""
+        if raw_sector:
+            # Normalise yfinance sector strings to our taxonomy
+            sector = _normalise_yf_sector(raw_sector)
+            _sector_cache[symbol] = sector
+            SECTOR_MAPPING[symbol] = sector   # persist for this session
+            return sector
+    except Exception as e:
+        _sector_logger.debug(f"yfinance sector lookup failed for {symbol}: {e}")
+
+    # 4. Absolute fallback
+    _sector_cache[symbol] = "Other Equities"
+    return "Other Equities"
+
+
+def _normalise_yf_sector(raw: str) -> str:
+    """Map yfinance sector/industry strings to our internal taxonomy."""
+    r = raw.lower()
+    if any(x in r for x in ["software", "information technology", "tech", "internet", "semiconductor"]):
+        return "IT / Tech"
+    if any(x in r for x in ["bank", "financial service", "insurance", "capital market", "nbfc", "asset management"]):
+        return "Banking & Financials"
+    if any(x in r for x in ["pharma", "drug", "biotech", "healthcare", "hospital", "diagnostic", "medical"]):
+        return "Pharma & Healthcare"
+    if any(x in r for x in ["fmcg", "consumer staple", "food", "beverage", "tobacco", "household"]):
+        return "FMCG & Consumption"
+    if any(x in r for x in ["auto", "vehicle", "tyre", "ancillar"]):
+        return "Automobiles & EV"
+    if any(x in r for x in ["oil", "gas", "petroleum", "energy", "refin"]):
+        return "Energy & Oil"
+    if any(x in r for x in ["power", "electric utility", "renewable"]):
+        return "Power & Utilities"
+    if any(x in r for x in ["metal", "steel", "aluminium", "zinc", "copper", "mining", "coal"]):
+        return "Metals & Mining"
+    if any(x in r for x in ["infrastructure", "engineering", "construction", "capital good", "rail", "defence"]):
+        return "Infrastructure & Eng"
+    if any(x in r for x in ["real estate", "property", "reit"]):
+        return "Real Estate"
+    if any(x in r for x in ["cement", "building material", "paint", "ceramic"]):
+        return "Cement & Materials"
+    if any(x in r for x in ["telecom", "communication", "media", "broadcast"]):
+        return "Telecom & Media"
+    if any(x in r for x in ["chemical", "specialty", "fertiliser", "agrochemical", "pesticide"]):
+        return "Chemicals & Specialty"
+    if any(x in r for x in ["consumer durable", "electronic", "appliance"]):
+        return "Consumer Durables"
+    if any(x in r for x in ["retail", "e-commerce", "trade"]):
+        return "Retail & E-Commerce"
+    if any(x in r for x in ["logistic", "transport", "aviation", "shipping"]):
+        return "Logistics & Aviation"
+    if any(x in r for x in ["agriculture", "farm", "agro"]):
+        return "Agriculture & Agrochem"
+    if any(x in r for x in ["textile", "apparel", "garment", "fashion"]):
+        return "Textiles & Apparel"
+    return raw.title()  # Return the yfinance value formatted nicely if no match
 
 class PortfolioManager:
     def __init__(self, orchestrator: MultiBrokerOrchestrator):
@@ -82,10 +551,13 @@ class PortfolioManager:
             clients = [c for c in clients if c.account_id == account_id]
 
         tasks = [client.get_mf_holdings() for client in clients]
-        results = await asyncio.gather(*tasks)
+        results = await asyncio.gather(*tasks, return_exceptions=True)
         
         mf_list = []
         for account_mf in results:
+            if isinstance(account_mf, Exception):
+                logger.error(f"Error fetching MF holdings from broker client: {account_mf}")
+                continue
             for mf in account_mf:
                 mf_list.append({
                     "fund_name": mf.fund_name,
@@ -299,7 +771,7 @@ class PortfolioManager:
         # Compute sector weights
         for h in all_holdings:
             val = (h.get("qty") or h.get("total_qty") or 0) * (h.get("currentPrice") or h.get("current_price") or 0.0)
-            sec = SECTOR_MAPPING.get(h["symbol"], "Other Equities")
+            sec = get_sector(h["symbol"])
             sector_totals[sec] = sector_totals.get(sec, 0.0) + val
             pct = (val / total_family_value) * 100
             if pct >= 8.0:

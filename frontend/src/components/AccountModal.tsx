@@ -25,6 +25,7 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
   const [publicIp, setPublicIp] = useState<string>('');
   const [copiedIp, setCopiedIp] = useState(false);
+  const [proxyUrl, setProxyUrl] = useState<string>('');
 
   useEffect(() => {
     fetch('https://api.ipify.org?format=json')
@@ -41,6 +42,7 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
       setUserId(accountToEdit.userId || '');
       setPassword(''); // Blank by default when editing for security
       setTotpSecret('');
+      setProxyUrl((accountToEdit as any).proxyUrl || (accountToEdit as any).proxy_url || '');
       setAllocationWeight(accountToEdit.allocationWeight || 0.20);
     } else {
       setBroker('zerodha');
@@ -48,6 +50,7 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
       setUserId('');
       setPassword('');
       setTotpSecret('');
+      setProxyUrl('');
       setAllocationWeight(0.20);
     }
   }, [accountToEdit, isOpen]);
@@ -74,16 +77,17 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
         totp_secret: totpSecret.trim().toUpperCase().replace(/\s+/g, ''),
         broker: broker,
         label: label.trim() || 'Test Account',
-        allocation_weight: Number(allocationWeight)
+        allocation_weight: Number(allocationWeight),
+        proxy_url: proxyUrl.trim()
       });
       setTestResult({
         success: res.is_authenticated || res.status === 'success',
-        message: res.message || (res.is_authenticated ? 'Credentials authenticated successfully!' : 'Authentication failed')
+        message: res.message || (res.is_authenticated ? 'Authentication successful!' : 'Authentication failed')
       });
     } catch (err: any) {
       setTestResult({
         success: false,
-        message: err?.message || 'Connection test failed. Check server connection.'
+        message: err.message || 'Credential test failed. Please verify inputs.'
       });
     } finally {
       setIsTesting(false);

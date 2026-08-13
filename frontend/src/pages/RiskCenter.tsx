@@ -115,7 +115,7 @@ export function RiskCenter() {
             max: 100,
             rawMax: v.max || 20,
             description: v.description || '',
-            color: v.score / v.max > 0.7 ? '#ef4444' : (v.score / v.max > 0.4 ? '#eab308' : '#22c55e')
+            color: v.score / v.max > 0.7 ? 'var(--loss-red)' : (v.score / v.max > 0.4 ? 'var(--accent-amber)' : 'var(--profit-green)')
           })) : [];
 
           const alertsArray = profileRes.alerts ? profileRes.alerts.map((a: any, idx: number) => ({
@@ -129,7 +129,7 @@ export function RiskCenter() {
             name: s.sector,
             weight: s.pct,
             value: s.value,
-            color: s.risk_level === 'HIGH' ? '#ef4444' : (s.risk_level === 'MEDIUM' ? '#eab308' : '#22c55e')
+            color: s.risk_level === 'HIGH' ? 'var(--loss-red)' : (s.risk_level === 'MEDIUM' ? 'var(--accent-amber)' : 'var(--profit-green)')
           })) : [];
 
           const sipProjArray = trajRes?.sip_projections ? trajRes.sip_projections.map((sp: any) => ({
@@ -215,7 +215,7 @@ export function RiskCenter() {
   datasets.push({
     label: 'Historical Asset Growth',
     data: trajectory.historical,
-    borderColor: '#3b82f6',
+    borderColor: 'var(--accent-blue)',
     backgroundColor: 'rgba(59, 130, 246, 0.12)',
     fill: true,
     tension: 0.3,
@@ -228,7 +228,7 @@ export function RiskCenter() {
     datasets.push({
       label: 'Base Case (+12% CAGR)',
       data: [...nullPadding, histLastVal, ...baseFutureData],
-      borderColor: '#8b5cf6',
+      borderColor: 'var(--accent-violet)',
       borderDash: [6, 4],
       backgroundColor: 'transparent',
       fill: false,
@@ -243,7 +243,7 @@ export function RiskCenter() {
     datasets.push({
       label: 'Bull Case (+15% CAGR)',
       data: [...nullPadding, histLastVal, ...bullFutureData],
-      borderColor: '#00f5d4',
+      borderColor: 'var(--accent-cyan)',
       borderDash: [4, 4],
       backgroundColor: 'transparent',
       fill: false,
@@ -258,7 +258,7 @@ export function RiskCenter() {
     datasets.push({
       label: 'Defensive Case (+8% CAGR)',
       data: [...nullPadding, histLastVal, ...bearFutureData],
-      borderColor: '#ff9f1c',
+      borderColor: 'var(--accent-amber)',
       borderDash: [3, 3],
       backgroundColor: 'transparent',
       fill: false,
@@ -290,7 +290,7 @@ export function RiskCenter() {
       tooltip: {
         backgroundColor: 'rgba(15, 23, 42, 0.92)',
         titleColor: '#f1f5f9',
-        bodyColor: '#00f5d4',
+        bodyColor: 'var(--accent-cyan)',
         borderColor: 'rgba(255,255,255,0.15)',
         borderWidth: 1,
         padding: 12,
@@ -343,12 +343,15 @@ export function RiskCenter() {
       {/* Hero Section */}
       <div className="risk-hero">
         <div 
-          className="risk-score-card clickable-risk-card"
+          className="risk-score-card clickable-risk-card glass-card"
           onClick={() => setActiveDrawer({ type: 'score_detail', title: 'Institutional Risk Score Breakdown', data: rawProfileData })}
         >
           <span className="click-hint-badge">↗ DETAILS</span>
-          <div className="gauge-container" style={{ borderColor: riskProfile.level === 'HIGH_RISK' ? '#ef4444' : riskProfile.level === 'MODERATE' ? '#eab308' : '#22c55e' }}>
+          <div className="gauge-container" style={{ borderColor: riskProfile.level === 'HIGH_RISK' ? 'var(--loss-red)' : riskProfile.level === 'MODERATE' ? 'var(--accent-amber)' : 'var(--profit-green)' }}>
             <span className="gauge-score">{riskProfile.score}</span>
+            <div style={{ position: 'absolute', bottom: '24px', fontSize: '11px', fontWeight: 700, letterSpacing: '1px', color: 'var(--text-muted)' }}>
+              {riskProfile.score < 30 ? 'LOW' : riskProfile.score < 60 ? 'MEDIUM' : riskProfile.score < 80 ? 'HIGH' : 'EXTREME'}
+            </div>
           </div>
           <span className={`risk-badge ${getBadgeClass(riskProfile.level)}`}>
             {riskProfile.level} RISK
@@ -372,7 +375,7 @@ export function RiskCenter() {
           >
             <span className="click-hint-badge">↗ DETAILS</span>
             <span className="metric-label">Portfolio CAGR</span>
-            <span className="metric-value" style={{ color: '#22c55e' }}>{riskProfile.cagr}%</span>
+            <span className="metric-value" style={{ color: 'var(--profit-green)' }}>{riskProfile.cagr}%</span>
             <span style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>Equity: {riskProfile.eqCagr}% · MF: {riskProfile.mfCagr}%</span>
           </div>
 
@@ -382,7 +385,7 @@ export function RiskCenter() {
           >
             <span className="click-hint-badge">↗ DETAILS</span>
             <span className="metric-label">Max Drawdown / Return</span>
-            <span className="metric-value" style={{ color: riskProfile.maxDrawdown >= 0 ? '#22c55e' : '#ef4444' }}>
+            <span className="metric-value" style={{ color: riskProfile.maxDrawdown >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
               {riskProfile.maxDrawdown >= 0 ? '+' : ''}{riskProfile.maxDrawdown}%
             </span>
             <span style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>Worst Single: {riskProfile.worstSymbol || 'None'}</span>
@@ -432,7 +435,12 @@ export function RiskCenter() {
 
       {/* Trajectory & Alerts Row */}
       <div className="charts-row">
-        <div className="chart-card clickable-risk-card" style={{ display: 'flex', flexDirection: 'column' }}>
+        <div 
+          className="chart-card clickable-risk-card glass-card" 
+          style={{ display: 'flex', flexDirection: 'column' }}
+          onClick={() => setActiveDrawer({ type: 'trajectory_detail', title: 'Historical & Projected Trajectory Table', data: rawTrajectoryData })}
+        >
+          <span className="click-hint-badge">↗ PROJECTIONS</span>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
             <div>
               <h3 style={{ margin: 0, fontSize: 16 }}>Growth Trajectory & Projection</h3>
@@ -466,14 +474,6 @@ export function RiskCenter() {
                   </button>
                 ))}
               </div>
-
-              <button 
-                className="btn-secondary" 
-                onClick={() => setActiveDrawer({ type: 'trajectory_detail', title: 'Historical & Projected Trajectory Table', data: rawTrajectoryData })}
-                style={{ fontSize: 11, padding: '4px 10px' }}
-              >
-                ↗ Table
-              </button>
             </div>
           </div>
 
@@ -495,14 +495,14 @@ export function RiskCenter() {
               </div>
             </div>
             <div>
-              <div style={{ fontSize: 10, color: '#8b5cf6', textTransform: 'uppercase' }}>12M Base (+12%)</div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: '#8b5cf6', fontFamily: 'JetBrains Mono, monospace' }}>
+              <div style={{ fontSize: 10, color: 'var(--accent-violet)', textTransform: 'uppercase' }}>12M Base (+12%)</div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent-violet)', fontFamily: 'JetBrains Mono, monospace' }}>
                 ₹{Number(rawTrajectoryData?.summary?.projected_corpus_12m || 0).toLocaleString('en-IN')}
               </div>
             </div>
             <div>
-              <div style={{ fontSize: 10, color: '#00f5d4', textTransform: 'uppercase' }}>36M (3Y Milestone)</div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: '#00f5d4', fontFamily: 'JetBrains Mono, monospace' }}>
+              <div style={{ fontSize: 10, color: 'var(--accent-cyan)', textTransform: 'uppercase' }}>36M (3Y Milestone)</div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent-cyan)', fontFamily: 'JetBrains Mono, monospace' }}>
                 ₹{Number(rawTrajectoryData?.summary?.projected_corpus_36m || 0).toLocaleString('en-IN')}
               </div>
             </div>
@@ -543,7 +543,7 @@ export function RiskCenter() {
         </div>
       </div>
 
-      {/* Sectors & SIP Row */}
+      {/* Sectors and SIP Row */}
       <div className="charts-row">
         <div 
           className="sectors-card clickable-risk-card"
@@ -583,7 +583,7 @@ export function RiskCenter() {
                     <td>{sip.name}</td>
                     <td>₹{sip.monthlySip.toLocaleString('en-IN')}</td>
                     <td>₹{sip.projectedCorpus.toLocaleString('en-IN')}</td>
-                    <td style={{ color: '#22c55e' }}>{sip.cagr}%</td>
+                    <td style={{ color: 'var(--profit-green)' }}>{sip.cagr}%</td>
                   </tr>
                 ))}
               </tbody>
@@ -729,7 +729,7 @@ function HHIDetailPanel({ data }: { data: any }) {
   return (
     <div>
       <div style={{ background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.2)', padding: 16, borderRadius: 12, marginBottom: 20 }}>
-        <div style={{ fontSize: 12, color: '#3b82f6', fontWeight: 700, marginBottom: 4 }}>HERFINDAHL-HIRSCHMAN INDEX (HHI): {hhi}</div>
+        <div style={{ fontSize: 12, color: 'var(--accent-blue)', fontWeight: 700, marginBottom: 4 }}>HERFINDAHL-HIRSCHMAN INDEX (HHI): {hhi}</div>
         <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
           HHI measures market concentration by summing the squared percentage weights ($w_i^2$) of all stock holdings. Higher HHI indicates capital is concentrated in fewer individual stocks.
         </p>
@@ -740,15 +740,15 @@ function HHIDetailPanel({ data }: { data: any }) {
         <div style={{ fontSize: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
             <span>&lt; 1,500</span>
-            <span style={{ color: '#22c55e', fontWeight: 700 }}>Unconcentrated / Well-Diversified</span>
+            <span style={{ color: 'var(--profit-green)', fontWeight: 700 }}>Unconcentrated / Well-Diversified</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
             <span>1,500 - 2,500</span>
-            <span style={{ color: '#eab308', fontWeight: 700 }}>Moderately Concentrated</span>
+            <span style={{ color: 'var(--accent-amber)', fontWeight: 700 }}>Moderately Concentrated</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0' }}>
             <span>&gt; 2,500</span>
-            <span style={{ color: '#ef4444', fontWeight: 700 }}>Highly Concentrated Risk</span>
+            <span style={{ color: 'var(--loss-red)', fontWeight: 700 }}>Highly Concentrated Risk</span>
           </div>
         </div>
       </div>
@@ -777,7 +777,7 @@ function HHIDetailPanel({ data }: { data: any }) {
                       <td>{h.sector}</td>
                       <td className="mono">₹{h.current_value.toLocaleString('en-IN')}</td>
                       <td className="mono" style={{ fontWeight: 700 }}>{h.weight_pct}%</td>
-                      <td className="mono" style={{ fontWeight: 700, color: hhiContrib > 400 ? '#ef4444' : '#22c55e' }}>
+                      <td className="mono" style={{ fontWeight: 700, color: hhiContrib > 400 ? 'var(--loss-red)' : 'var(--profit-green)' }}>
                         {hhiContrib} pts
                       </td>
                     </tr>
@@ -799,7 +799,7 @@ function CAGRDetailPanel({ data }: { data: any }) {
   return (
     <div>
       <div style={{ background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.2)', padding: 16, borderRadius: 12, marginBottom: 20 }}>
-        <div style={{ fontSize: 12, color: '#22c55e', fontWeight: 700, marginBottom: 4 }}>ANNUALISED COMPOUND GROWTH (CAGR)</div>
+        <div style={{ fontSize: 12, color: 'var(--profit-green)', fontWeight: 700, marginBottom: 4 }}>ANNUALISED COMPOUND GROWTH (CAGR)</div>
         <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
           Blended CAGR derived from holding cost basis vs live NAV valuations across asset classes.
         </p>
@@ -808,15 +808,15 @@ function CAGRDetailPanel({ data }: { data: any }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 24 }}>
         <div style={{ background: 'rgba(255,255,255,0.03)', padding: 16, borderRadius: 12, display: 'flex', justifyContent: 'space-between' }}>
           <span>Equities Estimated CAGR</span>
-          <span className="mono" style={{ color: '#22c55e', fontWeight: 700 }}>+{cagr.equity_cagr_pct || 0}%</span>
+          <span className="mono" style={{ color: 'var(--profit-green)', fontWeight: 700 }}>+{cagr.equity_cagr_pct || 0}%</span>
         </div>
         <div style={{ background: 'rgba(255,255,255,0.03)', padding: 16, borderRadius: 12, display: 'flex', justifyContent: 'space-between' }}>
           <span>Mutual Funds CAGR</span>
-          <span className="mono" style={{ color: '#22c55e', fontWeight: 700 }}>+{cagr.mf_cagr_pct || 0}%</span>
+          <span className="mono" style={{ color: 'var(--profit-green)', fontWeight: 700 }}>+{cagr.mf_cagr_pct || 0}%</span>
         </div>
         <div style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', padding: 16, borderRadius: 12, display: 'flex', justifyContent: 'space-between' }}>
           <span style={{ fontWeight: 700 }}>Blended Portfolio CAGR</span>
-          <span className="mono" style={{ color: '#22c55e', fontWeight: 800, fontSize: 16 }}>+{cagr.blended_cagr_pct || 0}%</span>
+          <span className="mono" style={{ color: 'var(--profit-green)', fontWeight: 800, fontSize: 16 }}>+{cagr.blended_cagr_pct || 0}%</span>
         </div>
       </div>
 
@@ -864,7 +864,7 @@ function DrawdownDetailPanel({ data }: { data: any }) {
   return (
     <div>
       <div style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', padding: 16, borderRadius: 12, marginBottom: 20 }}>
-        <div style={{ fontSize: 12, color: '#ef4444', fontWeight: 700, marginBottom: 4 }}>MAX DRAWDOWN & UNREALISED P&L</div>
+        <div style={{ fontSize: 12, color: 'var(--loss-red)', fontWeight: 700, marginBottom: 4 }}>MAX DRAWDOWN & UNREALISED P&L</div>
         <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
           Measures current portfolio return relative to total invested capital cost basis across all connected vaults.
         </p>
@@ -881,14 +881,14 @@ function DrawdownDetailPanel({ data }: { data: any }) {
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px', background: 'rgba(255,255,255,0.03)', borderRadius: 8 }}>
           <span>Unrealised P&L</span>
-          <span className="mono" style={{ color: (dd.total_unrealised_pnl || 0) >= 0 ? '#22c55e' : '#ef4444', fontWeight: 700 }}>
+          <span className="mono" style={{ color: (dd.total_unrealised_pnl || 0) >= 0 ? 'var(--profit-green)' : 'var(--loss-red)', fontWeight: 700 }}>
             {(dd.total_unrealised_pnl || 0) >= 0 ? '+' : ''}₹{(dd.total_unrealised_pnl || 0).toLocaleString('en-IN')} ({dd.portfolio_return_pct || 0}%)
           </span>
         </div>
         {dd.worst_symbol && (
           <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px', background: 'rgba(239,68,68,0.1)', borderRadius: 8, border: '1px solid rgba(239,68,68,0.3)' }}>
             <span>Worst Holding Loss ({dd.worst_symbol})</span>
-            <span className="mono" style={{ color: '#ef4444', fontWeight: 700 }}>₹{(dd.worst_single_loss || 0).toLocaleString('en-IN')}</span>
+            <span className="mono" style={{ color: 'var(--loss-red)', fontWeight: 700 }}>₹{(dd.worst_single_loss || 0).toLocaleString('en-IN')}</span>
           </div>
         )}
       </div>

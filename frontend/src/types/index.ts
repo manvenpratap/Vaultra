@@ -10,6 +10,8 @@ export interface Account {
   hasPassword?: boolean;
   hasTotp?: boolean;
   totpMasked?: string;
+  proxy_url?: string;
+  proxyUrl?: string;
 }
 
 export interface AccountSaveRequest {
@@ -20,6 +22,7 @@ export interface AccountSaveRequest {
   broker: 'zerodha' | 'upstox';
   label: string;
   allocation_weight: number;
+  proxy_url?: string;
 }
 
 export interface Holding {

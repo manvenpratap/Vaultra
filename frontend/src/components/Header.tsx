@@ -71,7 +71,10 @@ export function Header() {
     <>
       <header className="header">
         <div className="header-left">
-          <h2 style={{ margin: 0 }}>{getPageTitle()}</h2>
+          <h2>{getPageTitle()}</h2>
+          <span className="header-breadcrumb">
+            {time.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · IST
+          </span>
         </div>
         <div className="header-right">
           {/* Live Broker Session Health Indicator */}

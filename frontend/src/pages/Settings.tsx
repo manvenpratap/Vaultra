@@ -1,9 +1,14 @@
 import { useNavigate } from 'react-router-dom';
-import { ShieldCheck, Key, Lock, Users } from 'lucide-react';
+import { useState } from 'react';
+import { ShieldCheck, Key, Lock, Users, User, Sliders } from 'lucide-react';
 import { ThemeSwitcher } from '../components/ThemeSwitcher';
+import { useProfile } from '../context/ProfileContext';
+import { InvestmentProfileWizard } from '../components/InvestmentProfileWizard';
 
 export function Settings() {
   const navigate = useNavigate();
+  const { profile, setProfile } = useProfile();
+  const [editingProfile, setEditingProfile] = useState(false);
 
   return (
     <div className="page-container" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -12,13 +17,79 @@ export function Settings() {
         <ThemeSwitcher />
       </div>
 
+      {/* Investment Profile Card */}
+      <div className="glass-card" style={{ borderLeft: '4px solid var(--accent-cyan)', boxShadow: '-4px 0 15px -5px color-mix(in srgb, var(--accent-cyan) 30%, transparent)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px' }}>
+          <div>
+            <span className="section-tag">Personalization</span>
+            <h3 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '4px 0 0 0' }}>
+              <User size={20} style={{ color: 'var(--accent-cyan)' }} /> My Investment Profile
+            </h3>
+            <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '6px' }}>
+              AI signals, targets, and news are personalised to your answers.
+            </p>
+          </div>
+          <button className="btn-primary" onClick={() => setEditingProfile(true)} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <Sliders size={14} /> Edit Profile
+          </button>
+        </div>
+
+        {profile && (
+          <div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px', marginBottom: '16px' }}>
+              {[
+                { label: 'Goal', value: profile.goal?.replace(/_/g, ' ') },
+                { label: 'Horizon', value: profile.horizon },
+                { label: 'Risk Tolerance', value: profile.risk_tolerance },
+                { label: 'Sector Focus', value: profile.sector_preference?.replace(/_/g, ' ') },
+                { label: 'Monthly SIP Budget', value: profile.sip_budget },
+                { label: 'On Market Drop', value: profile.risk_reaction?.replace(/_/g, ' ') },
+              ].map(item => (
+                <div key={item.label} style={{ background: 'rgba(0,0,0,0.2)', padding: '12px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.05)' }}>
+                  <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '4px' }}>{item.label}</div>
+                  <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--accent-cyan)' }}>{item.value || 'Not set'}</div>
+                </div>
+              ))}
+            </div>
+            
+            {/* Completeness Bar */}
+            <div style={{ background: 'rgba(255,255,255,0.03)', padding: '12px 16px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '12px' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Profile Completeness</span>
+                <span className="mono" style={{ color: 'var(--accent-cyan)', fontWeight: 700 }}>
+                  {Math.round([profile.goal, profile.horizon, profile.risk_tolerance, profile.sector_preference, profile.sip_budget, profile.risk_reaction].filter(Boolean).length / 6 * 100)}%
+                </span>
+              </div>
+              <div style={{ height: '6px', background: 'rgba(255,255,255,0.1)', borderRadius: '3px', overflow: 'hidden' }}>
+                <div style={{ 
+                  height: '100%', 
+                  background: 'var(--accent-cyan)', 
+                  width: `${Math.round([profile.goal, profile.horizon, profile.risk_tolerance, profile.sector_preference, profile.sip_budget, profile.risk_reaction].filter(Boolean).length / 6 * 100)}%`,
+                  transition: 'width 0.5s ease-out'
+                }} />
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {editingProfile && (
+        <InvestmentProfileWizard
+          onComplete={(p) => { setProfile(p); setEditingProfile(false); }}
+          onSkip={() => setEditingProfile(false)}
+          initialProfile={profile ?? undefined}
+          isEditMode={true}
+        />
+      )}
+
       <div className="grid grid-cols-2">
         {/* Credential Vault & Security Status */}
         <div className="glass-card" style={{ gridColumn: '1 / -1' }}>
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px' }}>
             <div>
-              <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)' }}>
+              <span className="section-tag">Security & Encryption</span>
+              <h3 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '4px 0 0 0' }}>
                 <ShieldCheck size={20} style={{ color: 'var(--profit-green)' }} /> Encrypted Credential Vault
               </h3>
               <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>
@@ -56,7 +127,7 @@ export function Settings() {
 
         {/* General Settings */}
         <div className="glass-card">
-          <h3 style={{ marginBottom: '24px' }}>General Settings</h3>
+          <h3 className="section-title" style={{ marginBottom: '24px', margin: 0 }}>General Settings</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span>Market Feed Rate</span>
@@ -74,7 +145,7 @@ export function Settings() {
         
         {/* Risk Parameters */}
         <div className="glass-card">
-          <h3 style={{ marginBottom: '24px' }}>Risk Parameters</h3>
+          <h3 className="section-title" style={{ marginBottom: '24px', margin: 0 }}>Risk Parameters</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span>Max Daily Drawdown (%)</span>

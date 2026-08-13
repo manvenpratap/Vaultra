@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { PortfolioTable } from '../components/PortfolioTable';
 import { AssetAllocationDonutChart } from '../components/AssetAllocationDonutChart';
 import { SectorDistributionChart } from '../components/SectorDistributionChart';
@@ -7,7 +7,7 @@ import { SmallcaseManager } from '../components/SmallcaseManager';
 import { fetchHoldings, fetchMFHoldings, fetchPositions, fetchPortfolioSummary, fetchPortfolioAnalyzer, fetchAccounts, fetchSips, fetchOpenOrders } from '../utils/api';
 import { Holding, MFHolding, Position, PortfolioSummary, Account, SIPItem, OpenOrder } from '../types';
 import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
-import { Layers, Activity, PieChart, BarChart3, UserCheck, Layers3, Calendar, Clock, Plus, RefreshCw, X, Play, Pause } from 'lucide-react';
+import { Layers, Activity, PieChart, BarChart3, UserCheck, Layers3, Calendar, Clock, Plus, RefreshCw, X, Play, Pause, AlignJustify, LayoutList, GanttChart } from 'lucide-react';
 import { placeMFOrder, placeMFSIP, cancelMFSIP, modifyMFSIP } from '../utils/api';
 
 export function Portfolio() {
@@ -66,6 +66,7 @@ export function Portfolio() {
   const [selectedAccountId, setSelectedAccountId] = useState<string>('ALL');
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [activeTab, setActiveTab] = useState<'holdings' | 'mf' | 'sips' | 'positions' | 'open_orders' | 'smallcase' | 'analyzer'>('holdings');
+  const [density, setDensity] = useState<'compact' | 'default' | 'comfortable'>('default');
   const [holdings, setHoldings] = useState<Holding[]>([]);
   const [mfHoldings, setMfHoldings] = useState<MFHolding[]>([]);
   const [sips, setSips] = useState<SIPItem[]>([]);
@@ -101,6 +102,18 @@ export function Portfolio() {
   const selectedAccountLabel = selectedAccountId === 'ALL' 
     ? 'CONSOLIDATED (ALL FAMILY ACCOUNTS)' 
     : currentAccount ? `${currentAccount.label} (${currentAccount.broker.toUpperCase()} - ${currentAccount.userId})` : selectedAccountId;
+
+  const mfByAccount = mfHoldings.reduce((acc: Record<string, any[]>, mf) => {
+    const key = mf.account_id || mf.accountId || 'default';
+    if (!acc[key]) acc[key] = [];
+    acc[key].push(mf);
+    return acc;
+  }, {});
+
+  const accountLabel = (accId: string) => {
+    const found = accounts.find(a => a.id === accId || (a as any).account_id === accId || a.userId === accId);
+    return found ? `${found.label} · ${found.broker.toUpperCase()} · ${found.userId}` : accId;
+  };
 
   return (
     <div className="page-container">
@@ -236,7 +249,6 @@ export function Portfolio() {
             <div>
               <span className="section-tag">Mutual Funds Portfolio</span>
               <h3 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-
                 Consolidated Mutual Fund Folios
                 <button className="btn-primary" style={{ padding: '4px 10px', fontSize: '12px' }} onClick={() => { setMfModalState({ isOpen: true, mode: 'buy' }); setMfForm(prev => ({...prev, accountId: selectedAccountId !== 'ALL' ? selectedAccountId : accounts[0]?.id || ''})); }}>
                   <Plus size={14} /> Invest
@@ -246,80 +258,121 @@ export function Portfolio() {
                 </button>
               </h3>
             </div>
-            <div className="mono" style={{ fontSize: '13px', display: 'flex', gap: '16px' }}>
-              <span>Invested: <strong style={{ color: 'var(--text-primary)' }}>{formatCurrency(totalMfInvested)}</strong></span>
-              <span>Value: <strong style={{ color: 'var(--accent-lime)' }}>{formatCurrency(totalMfValue)}</strong></span>
-              <span>P&L: <strong className={getPnlClass(totalMfPnl)}>{formatCurrency(totalMfPnl)} ({formatPercent(mfPnlPct)})</strong></span>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
+              <div className="mono" style={{ fontSize: '13px', display: 'flex', gap: '16px' }}>
+                <span>Invested: <strong style={{ color: 'var(--text-primary)' }}>{formatCurrency(totalMfInvested)}</strong></span>
+                <span>Value: <strong style={{ color: 'var(--accent-lime)' }}>{formatCurrency(totalMfValue)}</strong></span>
+                <span>P&L: <strong className={getPnlClass(totalMfPnl)}>{formatCurrency(totalMfPnl)} ({formatPercent(mfPnlPct)})</strong></span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', background: 'rgba(255,255,255,0.05)', borderRadius: '20px', padding: '2px' }}>
+                <button className={`density-btn ${density === 'compact' ? 'active' : ''}`} onClick={() => setDensity('compact')} title="Compact" style={{ borderRadius: '18px 0 0 18px', padding: '4px 10px', border: 'none', background: density === 'compact' ? 'rgba(255,255,255,0.1)' : 'transparent', color: density === 'compact' ? 'var(--accent-amber)' : 'var(--text-muted)' }}>
+                  <AlignJustify size={14} />
+                </button>
+                <button className={`density-btn ${density === 'default' ? 'active' : ''}`} onClick={() => setDensity('default')} title="Default" style={{ padding: '4px 10px', border: 'none', background: density === 'default' ? 'rgba(255,255,255,0.1)' : 'transparent', color: density === 'default' ? 'var(--accent-amber)' : 'var(--text-muted)' }}>
+                  <LayoutList size={14} />
+                </button>
+                <button className={`density-btn ${density === 'comfortable' ? 'active' : ''}`} onClick={() => setDensity('comfortable')} title="Comfortable" style={{ borderRadius: '0 18px 18px 0', padding: '4px 10px', border: 'none', background: density === 'comfortable' ? 'rgba(255,255,255,0.1)' : 'transparent', color: density === 'comfortable' ? 'var(--accent-amber)' : 'var(--text-muted)' }}>
+                  <GanttChart size={14} />
+                </button>
+              </div>
             </div>
           </div>
 
-          <table>
-            <thead>
-              <tr>
-                <th>Mutual Fund Scheme</th>
-                <th>Folio No.</th>
-                <th>Units</th>
-                <th>Avg NAV</th>
-                <th>Current NAV</th>
-                <th>Invested</th>
-                <th>Current Value</th>
-                <th>P&L</th>
-                <th>Account</th>
-              </tr>
-            </thead>
-            <tbody>
-              {mfHoldings.length === 0 ? (
+          <div className="table-wrapper" data-density={density}>
+            <table data-density={density}>
+              <thead>
                 <tr>
-                  <td colSpan={9} style={{ textAlign: 'center', padding: '32px', color: 'var(--text-muted)' }}>
-                    No Mutual Fund positions found for {selectedAccountLabel}.
-                  </td>
+                  <th>Mutual Fund Scheme</th>
+                  <th>Folio No.</th>
+                  <th>Units</th>
+                  <th>Avg NAV</th>
+                  <th>Current NAV</th>
+                  <th>Invested</th>
+                  <th>Current Value</th>
+                  <th>P&L</th>
                 </tr>
-              ) : (
-                mfHoldings.map((mf, i) => {
-                  const inv = mf.invested_amount || mf.investedAmount || (mf.quantity * mf.average_nav);
-                  const curVal = mf.current_value || mf.currentValue || (mf.quantity * mf.last_nav);
-                  const pnl = mf.pnl;
-                  const pnlPct = mf.pnl_pct || mf.pnlPct || (inv > 0 ? (pnl / inv) * 100 : 0);
+              </thead>
+              <tbody>
+                {mfHoldings.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} style={{ textAlign: 'center', padding: '32px', color: 'var(--text-muted)' }}>
+                      No Mutual Fund positions found for {selectedAccountLabel}.
+                    </td>
+                  </tr>
+                ) : (
+                  Object.entries(mfByAccount).map(([accId, items]) => {
+                    const acctInvested = items.reduce((sum, mf) => sum + (mf.invested_amount || mf.investedAmount || (mf.quantity * mf.average_nav)), 0);
+                    const acctValue = items.reduce((sum, mf) => sum + (mf.current_value || mf.currentValue || (mf.quantity * mf.last_nav)), 0);
+                    const acctPnl = items.reduce((sum, mf) => sum + (mf.pnl), 0);
+                    const acctPnlPct = acctInvested > 0 ? (acctPnl / acctInvested) * 100 : 0;
 
-                  return (
-                    <tr key={i}>
-                      <td>
-                        <strong style={{ color: 'var(--text-primary)' }}>{mf.fund_name || mf.fundName}</strong>
-                      </td>
-                      <td className="mono" style={{ fontSize: '12px', color: 'var(--accent-cyan)' }}>
-                        {mf.folio}
-                      </td>
-                      <td className="mono">{mf.quantity.toFixed(3)}</td>
-                      <td className="mono">{formatCurrency(mf.average_nav || mf.averageNav)}</td>
-                      <td className="mono">{formatCurrency(mf.last_nav || mf.lastNav)}</td>
-                      <td className="mono">{formatCurrency(inv)}</td>
-                      <td className="mono" style={{ fontWeight: '700', color: 'var(--text-primary)' }}>{formatCurrency(curVal)}</td>
-                      <td className={`mono ${getPnlClass(pnl)}`} style={{ fontWeight: '700' }}>
-                        {formatCurrency(pnl)} ({formatPercent(pnlPct)})
-                      </td>
-                      <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <span className="badge badge-success" style={{ fontSize: '10px' }}>
-                            {(mf.broker || 'ZERODHA').toUpperCase()}
-                          </span>
-                          <button 
-                            className="btn-secondary" 
-                            style={{ padding: '2px 6px', fontSize: '10px', color: 'var(--accent-rose)', borderColor: 'var(--accent-rose)' }}
-                            onClick={() => {
-                              setMfForm(prev => ({ ...prev, symbol: mf.fund_name || mf.fundName || '', accountId: mf.account_id || selectedAccountId }));
-                              setMfModalState({ isOpen: true, mode: 'redeem', symbol: mf.fund_name || mf.fundName, accountId: mf.account_id || selectedAccountId });
-                            }}
-                          >
-                            Redeem
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
+                    return (
+                      <React.Fragment key={accId}>
+                        <tr>
+                          <td colSpan={8} style={{
+                            background: 'rgba(255,159,28,0.06)',
+                            borderTop: '1px solid rgba(255,159,28,0.2)',
+                            borderBottom: '1px solid rgba(255,159,28,0.1)',
+                            padding: '8px 20px',
+                            fontSize: '11px',
+                            fontWeight: 700,
+                            color: 'var(--accent-amber)',
+                            letterSpacing: '0.08em',
+                            textTransform: 'uppercase',
+                          }}>
+                            👤 {accountLabel(accId)} &nbsp;·&nbsp; {items.length} schemes
+                          </td>
+                        </tr>
+                        {items.map((mf, i) => {
+                          const inv = mf.invested_amount || mf.investedAmount || (mf.quantity * mf.average_nav);
+                          const curVal = mf.current_value || mf.currentValue || (mf.quantity * mf.last_nav);
+                          const pnl = mf.pnl;
+                          const pnlPct = mf.pnl_pct || mf.pnlPct || (inv > 0 ? (pnl / inv) * 100 : 0);
+
+                          return (
+                            <tr key={`${accId}-${i}`}>
+                              <td>
+                                <strong style={{ color: 'var(--text-primary)' }}>{mf.fund_name || mf.fundName}</strong>
+                              </td>
+                              <td className="mono" style={{ fontSize: '12px', color: 'var(--accent-cyan)' }}>
+                                {mf.folio}
+                              </td>
+                              <td className="mono">{mf.quantity.toFixed(3)}</td>
+                              <td className="mono">{formatCurrency(mf.average_nav || mf.averageNav)}</td>
+                              <td className="mono">{formatCurrency(mf.last_nav || mf.lastNav)}</td>
+                              <td className="mono">{formatCurrency(inv)}</td>
+                              <td className="mono" style={{ fontWeight: '700', color: 'var(--text-primary)' }}>{formatCurrency(curVal)}</td>
+                              <td className={`mono ${getPnlClass(pnl)}`} style={{ fontWeight: '700' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px' }}>
+                                  <span>{formatCurrency(pnl)} ({formatPercent(pnlPct)})</span>
+                                  <button 
+                                    className="btn-secondary" 
+                                    style={{ padding: '2px 6px', fontSize: '10px', color: 'var(--accent-rose)', borderColor: 'var(--accent-rose)' }}
+                                    onClick={() => {
+                                      setMfForm(prev => ({ ...prev, symbol: mf.fund_name || mf.fundName || '', accountId: mf.account_id || selectedAccountId }));
+                                      setMfModalState({ isOpen: true, mode: 'redeem', symbol: mf.fund_name || mf.fundName, accountId: mf.account_id || selectedAccountId });
+                                    }}
+                                  >
+                                    Redeem
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                        <tr style={{ background: 'rgba(255,255,255,0.02)', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                          <td colSpan={5} style={{ padding: '6px 20px', fontSize: '11px', color: 'var(--text-muted)', textAlign: 'right' }}>Account Subtotal</td>
+                          <td className="mono" style={{ fontWeight: 700, fontSize: '12px' }}>{formatCurrency(acctInvested)}</td>
+                          <td className="mono" style={{ fontWeight: 700, fontSize: '12px', color: 'var(--text-primary)' }}>{formatCurrency(acctValue)}</td>
+                          <td className={`mono ${getPnlClass(acctPnl)}`} style={{ fontWeight: 700, fontSize: '12px' }}>{formatCurrency(acctPnl)} ({formatPercent(acctPnlPct)})</td>
+                        </tr>
+                      </React.Fragment>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
@@ -332,13 +385,27 @@ export function Portfolio() {
               <h3 className="section-title">Active Systematic Investment Plans (SIPs)</h3>
             </div>
 
-            <div className="mono" style={{ fontSize: '13px', display: 'flex', gap: '16px' }}>
-              <span>Active SIPs: <strong style={{ color: 'var(--accent-cyan)' }}>{sips.filter(s => s.status === 'ACTIVE').length}</strong></span>
-              <span>Monthly Commitment: <strong style={{ color: 'var(--accent-amber)' }}>{formatCurrency(totalSipCommitment)}</strong></span>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
+              <div className="mono" style={{ fontSize: '13px', display: 'flex', gap: '16px' }}>
+                <span>Active SIPs: <strong style={{ color: 'var(--accent-cyan)' }}>{sips.filter(s => s.status === 'ACTIVE').length}</strong></span>
+                <span>Monthly Commitment: <strong style={{ color: 'var(--accent-amber)' }}>{formatCurrency(totalSipCommitment)}</strong></span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', background: 'rgba(255,255,255,0.05)', borderRadius: '20px', padding: '2px' }}>
+                <button className={`density-btn ${density === 'compact' ? 'active' : ''}`} onClick={() => setDensity('compact')} title="Compact" style={{ borderRadius: '18px 0 0 18px', padding: '4px 10px', border: 'none', background: density === 'compact' ? 'rgba(255,255,255,0.1)' : 'transparent', color: density === 'compact' ? 'var(--accent-amber)' : 'var(--text-muted)' }}>
+                  <AlignJustify size={14} />
+                </button>
+                <button className={`density-btn ${density === 'default' ? 'active' : ''}`} onClick={() => setDensity('default')} title="Default" style={{ padding: '4px 10px', border: 'none', background: density === 'default' ? 'rgba(255,255,255,0.1)' : 'transparent', color: density === 'default' ? 'var(--accent-amber)' : 'var(--text-muted)' }}>
+                  <LayoutList size={14} />
+                </button>
+                <button className={`density-btn ${density === 'comfortable' ? 'active' : ''}`} onClick={() => setDensity('comfortable')} title="Comfortable" style={{ borderRadius: '0 18px 18px 0', padding: '4px 10px', border: 'none', background: density === 'comfortable' ? 'rgba(255,255,255,0.1)' : 'transparent', color: density === 'comfortable' ? 'var(--accent-amber)' : 'var(--text-muted)' }}>
+                  <GanttChart size={14} />
+                </button>
+              </div>
             </div>
           </div>
 
-          <table>
+          <div className="table-wrapper" data-density={density}>
+            <table data-density={density}>
             <thead>
               <tr>
                 <th>Mutual Fund Scheme</th>
@@ -409,7 +476,8 @@ export function Portfolio() {
                 })
               )}
             </tbody>
-          </table>
+            </table>
+          </div>
         </div>
       )}
 
@@ -427,12 +495,26 @@ export function Portfolio() {
 
               <h3 className="section-title">Open & Pending Limit / Stop-Loss Orders</h3>
             </div>
-            <div className="mono" style={{ fontSize: '13px' }}>
-              Open Orders Count: <strong style={{ color: 'var(--accent-amber)' }}>{openOrders.length}</strong>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
+              <div className="mono" style={{ fontSize: '13px' }}>
+                Open Orders Count: <strong style={{ color: 'var(--accent-amber)' }}>{openOrders.length}</strong>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', background: 'rgba(255,255,255,0.05)', borderRadius: '20px', padding: '2px' }}>
+                <button className={`density-btn ${density === 'compact' ? 'active' : ''}`} onClick={() => setDensity('compact')} title="Compact" style={{ borderRadius: '18px 0 0 18px', padding: '4px 10px', border: 'none', background: density === 'compact' ? 'rgba(255,255,255,0.1)' : 'transparent', color: density === 'compact' ? 'var(--accent-amber)' : 'var(--text-muted)' }}>
+                  <AlignJustify size={14} />
+                </button>
+                <button className={`density-btn ${density === 'default' ? 'active' : ''}`} onClick={() => setDensity('default')} title="Default" style={{ padding: '4px 10px', border: 'none', background: density === 'default' ? 'rgba(255,255,255,0.1)' : 'transparent', color: density === 'default' ? 'var(--accent-amber)' : 'var(--text-muted)' }}>
+                  <LayoutList size={14} />
+                </button>
+                <button className={`density-btn ${density === 'comfortable' ? 'active' : ''}`} onClick={() => setDensity('comfortable')} title="Comfortable" style={{ borderRadius: '0 18px 18px 0', padding: '4px 10px', border: 'none', background: density === 'comfortable' ? 'rgba(255,255,255,0.1)' : 'transparent', color: density === 'comfortable' ? 'var(--accent-amber)' : 'var(--text-muted)' }}>
+                  <GanttChart size={14} />
+                </button>
+              </div>
             </div>
           </div>
 
-          <table>
+          <div className="table-wrapper" data-density={density}>
+            <table data-density={density}>
             <thead>
               <tr>
                 <th>Order ID</th>
@@ -494,7 +576,8 @@ export function Portfolio() {
                 })
               )}
             </tbody>
-          </table>
+            </table>
+          </div>
         </div>
       )}
 

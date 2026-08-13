@@ -15,6 +15,7 @@ class AccountCreateUpdateRequest(BaseModel):
     broker: str = Field(..., description="zerodha or upstox")
     label: str = Field(..., description="Account label (e.g., Father, Mother, Self)")
     allocation_weight: float = Field(0.20, description="Capital allocation weight (0.0 to 1.0)")
+    proxy_url: Optional[str] = Field("", description="Optional Static Proxy URL (e.g. http://user:pass@static-ip:port)")
 
 class WeightsUpdateRequest(BaseModel):
     weights: Dict[str, float]
@@ -43,11 +44,14 @@ async def save_account(payload: AccountCreateUpdateRequest, request: Request):
 
     pwd = payload.password.strip()
     totp = payload.totp_secret.strip()
+    proxy = (payload.proxy_url or "").strip()
     if existing_client:
         if not pwd:
             pwd = getattr(existing_client.config, "password", "")
         if not totp:
             totp = getattr(existing_client.config, "totp_secret", "")
+        if not proxy and hasattr(existing_client.config, "proxy_url"):
+            proxy = getattr(existing_client.config, "proxy_url", "")
 
     config = AccountConfig(
         account_id=acc_id,
@@ -56,7 +60,8 @@ async def save_account(payload: AccountCreateUpdateRequest, request: Request):
         totp_secret=totp,
         broker=payload.broker.lower(),
         label=payload.label.strip(),
-        allocation_weight=float(payload.allocation_weight)
+        allocation_weight=float(payload.allocation_weight),
+        proxy_url=proxy
     )
     
     success = await token_manager.add_or_update_account(config)
