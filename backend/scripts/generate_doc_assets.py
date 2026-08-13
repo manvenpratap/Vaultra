@@ -2,7 +2,8 @@ import asyncio
 import os
 from playwright.async_api import async_playwright
 
-ASSETS_DIR = '/Users/manvenpratapsingh/.gemini/antigravity/brain/9f050c51-2aeb-4fdd-8c25-067b73375cdd/scratch/assets'
+BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+ASSETS_DIR = os.path.join(BASE_DIR, 'docs', 'assets')
 os.makedirs(ASSETS_DIR, exist_ok=True)
 
 MERMAID_DIAGRAMS = {

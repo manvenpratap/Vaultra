@@ -7,9 +7,11 @@ from docx.enum.table import WD_TABLE_ALIGNMENT, WD_ALIGN_VERTICAL
 from docx.oxml import OxmlElement, parse_xml
 from docx.oxml.ns import nsdecls, qn
 
-MANUAL_PATH = '/Users/manvenpratapsingh/.gemini/antigravity/brain/9f050c51-2aeb-4fdd-8c25-067b73375cdd/vaultra_product_capability_manual.md'
-ASSETS_DIR = '/Users/manvenpratapsingh/.gemini/antigravity/brain/9f050c51-2aeb-4fdd-8c25-067b73375cdd/scratch/assets'
-OUTPUT_DOCX = '/Users/manvenpratapsingh/.gemini/antigravity/brain/9f050c51-2aeb-4fdd-8c25-067b73375cdd/vaultra_product_capability_manual.docx'
+BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+DOCS_DIR = os.path.join(BASE_DIR, 'docs')
+MANUAL_PATH = os.path.join(DOCS_DIR, 'vaultra_product_capability_manual.md')
+ASSETS_DIR = os.path.join(DOCS_DIR, 'assets')
+OUTPUT_DOCX = os.path.join(DOCS_DIR, 'vaultra_product_capability_manual.docx')
 
 # Color Palette
 COLOR_NAVY = RGBColor(15, 23, 42)       # #0F172A (Primary Headings)
