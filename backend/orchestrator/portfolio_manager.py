@@ -499,380 +499,590 @@ def _normalise_yf_sector(raw: str) -> str:
         return "Textiles & Apparel"
     return raw.title()  # Return the yfinance value formatted nicely if no match
 
+# ─── Mutual Fund ISIN to Clean Scheme Name Map ───────────────────────────────
+MF_ISIN_MAP = {
+    "INF579M01AN2": "Parag Parikh Flexi Cap Fund - Direct Growth",
+    "INF579M01AO0": "Parag Parikh Tax Saver Fund - Direct Growth",
+    "INF579M01018": "Parag Parikh Flexi Cap Fund - Regular Growth",
+    "INF767K01011": "Mirae Asset Large Cap Fund - Direct Growth",
+    "INF767K01037": "Mirae Asset ELSS Tax Saver Fund - Direct Growth",
+    "INF767K01581": "Mirae Asset Midcap Fund - Direct Growth",
+    "INF767K01EM6": "Mirae Asset Great Consumer Fund - Direct Growth",
+    "INF179K01BE2": "HDFC Top 100 Fund - Direct Growth",
+    "INF179K01CY1": "HDFC Mid-Cap Opportunities Fund - Direct Growth",
+    "INF179K01CN4": "HDFC Small Cap Fund - Direct Growth",
+    "INF179K01234": "HDFC Flexi Cap Fund - Direct Growth",
+    "INF179K01986": "HDFC Balanced Advantage Fund - Direct Growth",
+    "INF200K01UK8": "SBI Bluechip Fund - Direct Growth",
+    "INF200K01VR0": "SBI Small Cap Fund - Direct Growth",
+    "INF200K01TO4": "SBI Magnum Midcap Fund - Direct Growth",
+    "INF200K01TJ4": "SBI Contra Fund - Direct Growth",
+    "INF200K01460": "SBI Long Term Equity Fund (ELSS) - Direct Growth",
+    "INF846K01133": "Axis Small Cap Fund - Direct Growth",
+    "INF846K01018": "Axis Bluechip Fund - Direct Growth",
+    "INF846K01208": "Axis Midcap Fund - Direct Growth",
+    "INF846K01CX4": "Axis Flexi Cap Fund - Direct Growth",
+    "INF846K01729": "Axis Long Term Equity Fund (ELSS) - Direct Growth",
+    "INF209K01UN8": "Quant Small Cap Fund - Direct Growth",
+    "INF209K01UM0": "Quant Mid Cap Fund - Direct Growth",
+    "INF209K01UL2": "Quant Flexi Cap Fund - Direct Growth",
+    "INF209K01UO6": "Quant Active Fund - Direct Growth",
+    "INF209K01157": "Aditya Birla Sun Life Frontline Equity Fund - Direct Growth",
+    "INF209K01165": "Aditya Birla Sun Life Tax Relief 96 - Direct Growth",
+    "INF204K01844": "Nippon India Growth Fund - Direct Growth",
+    "INF204K01851": "Nippon India Small Cap Fund - Direct Growth",
+    "INF204K01919": "Nippon India Large Cap Fund - Direct Growth",
+    "INF204K01703": "Nippon India Multi Cap Fund - Direct Growth",
+    "INF109K01BN2": "ICICI Prudential Bluechip Fund - Direct Growth",
+    "INF109K01BO0": "ICICI Prudential Value Discovery Fund - Direct Growth",
+    "INF109K01CA7": "ICICI Prudential Commodities Fund - Direct Growth",
+    "INF174K01LS2": "Kotak Emerging Equity Fund - Direct Growth",
+    "INF174K01LK9": "Kotak Small Cap Fund - Direct Growth",
+    "INF174K01LG7": "Kotak Flexicap Fund - Direct Growth",
+    "INF789F01AU9": "UTI Nifty 50 Index Fund - Direct Growth",
+    "INF789F01AV7": "UTI Nifty Next 50 Index Fund - Direct Growth",
+    "INF789F01AW5": "UTI Flexi Cap Fund - Direct Growth",
+    "INF277K01584": "Tata Digital India Fund - Direct Growth",
+    "INF277K01626": "Tata Small Cap Fund - Direct Growth",
+    "INF277K01600": "Tata Balanced Advantage Fund - Direct Growth",
+    "INF740K01021": "DSP Midcap Fund - Direct Growth",
+    "INF740K01047": "DSP Small Cap Fund - Direct Growth",
+    "INF740K01013": "DSP Flexi Cap Fund - Direct Growth",
+    "INF247L01644": "Motilal Oswal Midcap Fund - Direct Growth",
+    "INF247L01651": "Motilal Oswal Large and Midcap Fund - Direct Growth",
+    "INF247L01669": "Motilal Oswal Nasdaq 100 FoF - Direct Growth",
+}
+
+def resolve_mf_name_and_symbol(raw_name: str, raw_symbol: str = "") -> Tuple[str, str]:
+    """Resolve clean human-readable Mutual Fund name and symbol/ISIN code."""
+    name = (raw_name or "").strip()
+    sym = (raw_symbol or "").strip()
+
+    if name.startswith("INF") and name in MF_ISIN_MAP:
+        sym = name
+        name = MF_ISIN_MAP[name]
+    elif sym.startswith("INF") and sym in MF_ISIN_MAP:
+        if not name or name.startswith("INF"):
+            name = MF_ISIN_MAP[sym]
+    elif not name:
+        name = sym or "Mutual Fund Scheme"
+
+    if not sym:
+        sym = name.split(" - ")[0] if " - " in name else name
+
+    return name, sym
+
+
 class PortfolioManager:
+    CACHE_TTL = 4.0  # 4 seconds in-memory cache TTL for rapid multi-tab navigation
+
     def __init__(self, orchestrator: MultiBrokerOrchestrator):
         self.orchestrator = orchestrator
+        self._cache: Dict[str, Any] = {}
+        self._cache_time: Dict[str, float] = {}
+        self._in_flight: Dict[str, asyncio.Future] = {}
 
-    async def get_consolidated_holdings(self, account_id: Optional[str] = None) -> List[Dict[str, Any]]:
-        clients = [c for c in self.orchestrator.clients if c.is_authenticated]
-        if account_id and account_id != 'ALL':
-            clients = [c for c in clients if c.account_id == account_id]
+    def invalidate_cache(self):
+        """Clears all in-memory portfolio cache."""
+        self._cache.clear()
+        self._cache_time.clear()
 
-        tasks = [client.get_holdings() for client in clients]
-        results = await asyncio.gather(*tasks)
-        
-        aggregated: Dict[str, Dict[str, Any]] = {}
-        for account_holdings in results:
-            for holding in account_holdings:
-                if holding.symbol not in aggregated:
-                    aggregated[holding.symbol] = {
-                        "symbol": holding.symbol,
-                        "qty": 0,
-                        "total_qty": 0,
-                        "avgPrice": 0.0,
-                        "avg_price": 0.0,
-                        "currentPrice": holding.current_price,
-                        "current_price": holding.current_price,
-                        "pnl": 0.0,
-                        "total_pnl": 0.0,
-                        "pnlPct": 0.0,
-                        "pnl_pct": 0.0,
-                        "broker": holding.broker,
-                        "accountId": holding.account_id,
-                        "account_id": holding.account_id
-                    }
-                agg = aggregated[holding.symbol]
-                total_cost = agg["qty"] * agg["avgPrice"] + holding.qty * holding.avg_price
-                agg["qty"] += holding.qty
-                agg["total_qty"] += holding.qty
-                agg["pnl"] += holding.pnl
-                agg["total_pnl"] += holding.pnl
-                if agg["qty"] > 0:
-                    agg["avgPrice"] = total_cost / agg["qty"]
-                    agg["avg_price"] = agg["avgPrice"]
-                    invested = agg["qty"] * agg["avgPrice"]
-                    agg["pnlPct"] = round((agg["pnl"] / invested * 100), 2) if invested > 0 else 0.0
-                    agg["pnl_pct"] = agg["pnlPct"]
-        return list(aggregated.values())
+    async def _cached_call(self, key: str, coro_fn, ttl: float = CACHE_TTL, force_refresh: bool = False):
+        import time
+        now = time.time()
+        if not force_refresh and key in self._cache and (now - self._cache_time.get(key, 0)) < ttl:
+            return self._cache[key]
 
-    async def get_consolidated_mf_holdings(self, account_id: Optional[str] = None) -> List[Dict[str, Any]]:
-        clients = [c for c in self.orchestrator.clients if c.is_authenticated]
-        if account_id and account_id != 'ALL':
-            clients = [c for c in clients if c.account_id == account_id]
+        if key in self._in_flight:
+            return await self._in_flight[key]
 
-        tasks = [client.get_mf_holdings() for client in clients]
-        results = await asyncio.gather(*tasks, return_exceptions=True)
-        
-        mf_list = []
-        for account_mf in results:
-            if isinstance(account_mf, Exception):
-                logger.error(f"Error fetching MF holdings from broker client: {account_mf}")
-                continue
-            for mf in account_mf:
-                mf_list.append({
-                    "fund_name": mf.fund_name,
-                    "fundName": mf.fund_name,
-                    "folio": mf.folio,
-                    "quantity": mf.quantity,
-                    "qty": mf.quantity,
-                    "average_nav": mf.average_nav,
-                    "averageNav": mf.average_nav,
-                    "last_nav": mf.last_nav,
-                    "lastNav": mf.last_nav,
-                    "invested_amount": mf.invested_amount,
-                    "investedAmount": mf.invested_amount,
-                    "current_value": mf.current_value,
-                    "currentValue": mf.current_value,
-                    "pnl": mf.pnl,
-                    "pnl_pct": mf.pnl_pct,
-                    "pnlPct": mf.pnl_pct,
-                    "broker": mf.broker,
-                    "accountId": mf.account_id,
-                    "account_id": mf.account_id
-                })
-        return mf_list
+        fut = asyncio.get_running_loop().create_future()
+        self._in_flight[key] = fut
+        try:
+            res = await coro_fn()
+            self._cache[key] = res
+            self._cache_time[key] = time.time()
+            if not fut.done():
+                fut.set_result(res)
+            return res
+        except Exception as e:
+            if not fut.done():
+                fut.set_exception(e)
+            raise e
+        finally:
+            self._in_flight.pop(key, None)
 
-    async def get_consolidated_sips(self, account_id: Optional[str] = None) -> List[Dict[str, Any]]:
-        """Fetch active Systematic Investment Plans across connected accounts."""
-        clients = [c for c in self.orchestrator.clients if c.is_authenticated]
-        if account_id and account_id != 'ALL':
-            clients = [c for c in clients if c.account_id == account_id]
+    def _get_clients(self) -> List[Any]:
+        if not self.orchestrator:
+            return []
+        cls = getattr(self.orchestrator, 'clients', [])
+        if isinstance(cls, dict):
+            return list(cls.values())
+        return list(cls)
 
-        tasks = [client.get_sips() for client in clients]
-        results = await asyncio.gather(*tasks)
-        
-        sip_list = []
-        for account_sips in results:
-            for s in account_sips:
-                sip_list.append({
-                    "sip_id": s.sip_id,
-                    "fund_name": s.fund_name,
-                    "fundName": s.fund_name,
-                    "installment_amount": s.installment_amount,
-                    "installmentAmount": s.installment_amount,
-                    "frequency": s.frequency,
-                    "next_trigger_date": s.next_trigger_date,
-                    "nextTriggerDate": s.next_trigger_date,
-                    "status": s.status,
-                    "completed_installments": s.completed_installments,
-                    "completedInstallments": s.completed_installments,
-                    "broker": s.broker,
-                    "account_id": s.account_id,
-                    "accountId": s.account_id
-                })
-        return sip_list
+    async def get_consolidated_holdings(self, account_id: Optional[str] = None, force_refresh: bool = False) -> List[Dict[str, Any]]:
+        key = f"holdings_{account_id or 'ALL'}"
+        async def _fetch():
+            clients = [c for c in self._get_clients() if getattr(c, 'is_authenticated', False)]
+            if account_id and account_id != 'ALL':
+                clients = [c for c in clients if getattr(c, 'account_id', '') == account_id]
 
-    async def get_consolidated_positions(self, account_id: Optional[str] = None) -> List[Dict[str, Any]]:
-        clients = [c for c in self.orchestrator.clients if c.is_authenticated]
-        if account_id and account_id != 'ALL':
-            clients = [c for c in clients if c.account_id == account_id]
+            tasks = [client.get_holdings() for client in clients]
+            results = await asyncio.gather(*tasks, return_exceptions=True)
+            
+            aggregated: Dict[str, Dict[str, Any]] = {}
+            for account_holdings in results:
+                if isinstance(account_holdings, Exception):
+                    logger.error(f"Error fetching holdings from broker: {account_holdings}")
+                    continue
+                for holding in (account_holdings or []):
+                    if holding.symbol not in aggregated:
+                        aggregated[holding.symbol] = {
+                            "symbol": holding.symbol,
+                            "qty": 0,
+                            "total_qty": 0,
+                            "avgPrice": 0.0,
+                            "avg_price": 0.0,
+                            "currentPrice": holding.current_price,
+                            "current_price": holding.current_price,
+                            "pnl": 0.0,
+                            "total_pnl": 0.0,
+                            "pnlPct": 0.0,
+                            "pnl_pct": 0.0,
+                            "broker": holding.broker,
+                            "accountId": holding.account_id,
+                            "account_id": holding.account_id
+                        }
+                    agg = aggregated[holding.symbol]
+                    total_cost = agg["qty"] * agg["avgPrice"] + holding.qty * holding.avg_price
+                    agg["qty"] += holding.qty
+                    agg["total_qty"] += holding.qty
+                    agg["pnl"] += holding.pnl
+                    agg["total_pnl"] += holding.pnl
+                    if agg["qty"] > 0:
+                        agg["avgPrice"] = total_cost / agg["qty"]
+                        agg["avg_price"] = agg["avgPrice"]
+                        invested = agg["qty"] * agg["avgPrice"]
+                        agg["pnlPct"] = round((agg["pnl"] / invested * 100), 2) if invested > 0 else 0.0
+                        agg["pnl_pct"] = agg["pnlPct"]
+            return list(aggregated.values())
 
-        tasks = [client.get_positions() for client in clients]
-        results = await asyncio.gather(*tasks)
-        
-        aggregated: Dict[str, Dict[str, Any]] = {}
-        for account_positions in results:
-            for pos in account_positions:
-                if pos.symbol not in aggregated:
-                    aggregated[pos.symbol] = {
-                        "symbol": pos.symbol,
-                        "qty": 0,
-                        "total_qty": 0,
-                        "avgPrice": pos.avg_price,
-                        "avg_price": pos.avg_price,
-                        "currentPrice": pos.current_price,
-                        "current_price": pos.current_price,
-                        "pnl": 0.0,
-                        "total_pnl": 0.0,
-                        "product": pos.product,
-                        "broker": pos.broker,
-                        "accountId": pos.account_id,
-                        "account_id": pos.account_id
-                    }
-                agg = aggregated[pos.symbol]
-                agg["qty"] += pos.qty
-                agg["total_qty"] += pos.qty
-                agg["pnl"] += pos.pnl
-                agg["total_pnl"] += pos.pnl
-        return list(aggregated.values())
+        return await self._cached_call(key, _fetch, force_refresh=force_refresh)
 
-    async def get_consolidated_open_orders(self, account_id: Optional[str] = None) -> List[Dict[str, Any]]:
-        """Fetch pending/open limit & stop-loss orders across connected accounts."""
-        clients = [c for c in self.orchestrator.clients if c.is_authenticated]
-        if account_id and account_id != 'ALL':
-            clients = [c for c in clients if c.account_id == account_id]
+    async def get_consolidated_mf_holdings(self, account_id: Optional[str] = None, force_refresh: bool = False) -> List[Dict[str, Any]]:
+        key = f"mf_{account_id or 'ALL'}"
+        async def _fetch():
+            clients = [c for c in self._get_clients() if getattr(c, 'is_authenticated', False)]
+            if account_id and account_id != 'ALL':
+                clients = [c for c in clients if getattr(c, 'account_id', '') == account_id]
 
-        tasks = [client.get_order_book() for client in clients]
-        results = await asyncio.gather(*tasks)
-        
-        open_orders = []
-        for account_orders in results:
-            for o in account_orders:
-                st = str(o.status).upper()
-                if st in ("OPEN", "TRIGGER PENDING", "PENDING", "SUBMITTED"):
-                    open_orders.append({
-                        "order_id": o.order_id,
-                        "orderId": o.order_id,
-                        "symbol": o.symbol,
-                        "transaction_type": o.tx_type,
-                        "transactionType": o.tx_type,
-                        "quantity": o.qty,
-                        "qty": o.qty,
-                        "price": o.price,
-                        "trigger_price": getattr(o, "trigger_price", 0.0),
-                        "triggerPrice": getattr(o, "trigger_price", 0.0),
-                        "order_type": getattr(o, "order_type", "LIMIT"),
-                        "orderType": getattr(o, "order_type", "LIMIT"),
-                        "product": getattr(o, "product", "CNC"),
-                        "status": o.status,
-                        "timestamp": o.timestamp.isoformat() if hasattr(o, "timestamp") and o.timestamp else "",
-                        "broker": o.broker,
-                        "account_id": o.account_id,
-                        "accountId": o.account_id
+            tasks = [client.get_mf_holdings() for client in clients]
+            results = await asyncio.gather(*tasks, return_exceptions=True)
+            
+            mf_list = []
+            for account_mf in results:
+                if isinstance(account_mf, Exception):
+                    logger.error(f"Error fetching MF holdings from broker client: {account_mf}")
+                    continue
+                for mf in (account_mf or []):
+                    clean_name, clean_sym = resolve_mf_name_and_symbol(
+                        mf.fund_name, 
+                        getattr(mf, "tradingsymbol", "")
+                    )
+                    mf_list.append({
+                        "fund_name": clean_name,
+                        "fundName": clean_name,
+                        "tradingsymbol": clean_sym,
+                        "symbol": clean_sym,
+                        "isin": clean_sym if clean_sym.startswith("INF") else "",
+                        "folio": mf.folio,
+                        "quantity": mf.quantity,
+                        "qty": mf.quantity,
+                        "average_nav": mf.average_nav,
+                        "averageNav": mf.average_nav,
+                        "last_nav": mf.last_nav,
+                        "lastNav": mf.last_nav,
+                        "invested_amount": mf.invested_amount,
+                        "investedAmount": mf.invested_amount,
+                        "current_value": mf.current_value,
+                        "currentValue": mf.current_value,
+                        "pnl": mf.pnl,
+                        "pnl_pct": mf.pnl_pct,
+                        "pnlPct": mf.pnl_pct,
+                        "broker": mf.broker,
+                        "accountId": mf.account_id,
+                        "account_id": mf.account_id
                     })
-        return open_orders
+            return mf_list
 
-    async def get_portfolio_summary(self, account_id: Optional[str] = None) -> Dict[str, Any]:
-        clients = [c for c in self.orchestrator.clients if c.is_authenticated]
-        if account_id and account_id != 'ALL':
-            clients = [c for c in clients if c.account_id == account_id]
+        return await self._cached_call(key, _fetch, force_refresh=force_refresh)
 
-        tasks = [client.get_margins() for client in clients]
-        margins = await asyncio.gather(*tasks)
-        
-        total_cash = sum(m.available_cash for m in margins)
-        total_used = sum(m.used_margin for m in margins)
-        
-        stock_holdings = await self.get_consolidated_holdings(account_id)
-        stock_pnl = sum((h.get("pnl") or h.get("total_pnl") or 0.0) for h in stock_holdings)
-        stock_holdings_value = sum((h.get("qty") or h.get("total_qty") or 0) * (h.get("currentPrice") or h.get("current_price") or 0.0) for h in stock_holdings)
-        stock_invested = sum((h.get("qty") or h.get("total_qty") or 0) * (h.get("avgPrice") or h.get("avg_price") or 0.0) for h in stock_holdings)
+    async def get_consolidated_sips(self, account_id: Optional[str] = None, force_refresh: bool = False) -> List[Dict[str, Any]]:
+        """Fetch active Systematic Investment Plans across connected accounts."""
+        key = f"sips_{account_id or 'ALL'}"
+        async def _fetch():
+            clients = [c for c in self._get_clients() if getattr(c, 'is_authenticated', False)]
+            if account_id and account_id != 'ALL':
+                clients = [c for c in clients if getattr(c, 'account_id', '') == account_id]
 
-        mf_holdings = await self.get_consolidated_mf_holdings(account_id)
-        mf_pnl = sum((m.get("pnl") or 0.0) for m in mf_holdings)
-        mf_value = sum((m.get("current_value") or m.get("currentValue") or 0.0) for m in mf_holdings)
-        mf_invested = sum((m.get("invested_amount") or m.get("investedAmount") or 0.0) for m in mf_holdings)
+            tasks = [client.get_sips() for client in clients]
+            results = await asyncio.gather(*tasks, return_exceptions=True)
+            
+            sip_list = []
+            for account_sips in results:
+                if isinstance(account_sips, Exception):
+                    logger.error(f"Error fetching SIPs from broker client: {account_sips}")
+                    continue
+                for s in (account_sips or []):
+                    clean_name, clean_sym = resolve_mf_name_and_symbol(s.fund_name, "")
+                    sip_list.append({
+                        "sip_id": s.sip_id,
+                        "fund_name": clean_name,
+                        "fundName": clean_name,
+                        "tradingsymbol": clean_sym,
+                        "symbol": clean_sym,
+                        "installment_amount": s.installment_amount,
+                        "installmentAmount": s.installment_amount,
+                        "frequency": s.frequency,
+                        "next_trigger_date": s.next_trigger_date,
+                        "nextTriggerDate": s.next_trigger_date,
+                        "status": s.status,
+                        "completed_installments": s.completed_installments,
+                        "completedInstallments": s.completed_installments,
+                        "broker": s.broker,
+                        "account_id": s.account_id,
+                        "accountId": s.account_id
+                    })
+            return sip_list
 
-        sips = await self.get_consolidated_sips(account_id)
-        active_sips_count = len([s for s in sips if s.get("status") == "ACTIVE"])
-        monthly_sip_commitment = sum(s.get("installment_amount", 0.0) for s in sips if s.get("status") == "ACTIVE")
+        return await self._cached_call(key, _fetch, force_refresh=force_refresh)
 
-        open_orders = await self.get_consolidated_open_orders(account_id)
-        open_orders_count = len(open_orders)
+    async def get_consolidated_positions(self, account_id: Optional[str] = None, force_refresh: bool = False) -> List[Dict[str, Any]]:
+        key = f"positions_{account_id or 'ALL'}"
+        async def _fetch():
+            clients = [c for c in self._get_clients() if getattr(c, 'is_authenticated', False)]
+            if account_id and account_id != 'ALL':
+                clients = [c for c in clients if getattr(c, 'account_id', '') == account_id]
 
-        total_invested = stock_invested + mf_invested
-        total_value = total_cash + stock_holdings_value + mf_value
-        total_pnl = stock_pnl + mf_pnl
-        total_pnl_pct = round((total_pnl / total_invested * 100), 2) if total_invested > 0 else 0.0
+            tasks = [client.get_positions() for client in clients]
+            results = await asyncio.gather(*tasks, return_exceptions=True)
+            
+            aggregated: Dict[str, Dict[str, Any]] = {}
+            for account_positions in results:
+                if isinstance(account_positions, Exception):
+                    logger.error(f"Error fetching positions from broker: {account_positions}")
+                    continue
+                for pos in (account_positions or []):
+                    if pos.symbol not in aggregated:
+                        aggregated[pos.symbol] = {
+                            "symbol": pos.symbol,
+                            "qty": 0,
+                            "total_qty": 0,
+                            "avgPrice": pos.avg_price,
+                            "avg_price": pos.avg_price,
+                            "currentPrice": pos.current_price,
+                            "current_price": pos.current_price,
+                            "pnl": 0.0,
+                            "total_pnl": 0.0,
+                            "product": pos.product,
+                            "broker": pos.broker,
+                            "accountId": pos.account_id,
+                            "account_id": pos.account_id
+                        }
+                    agg = aggregated[pos.symbol]
+                    agg["qty"] += pos.qty
+                    agg["total_qty"] += pos.qty
+                    agg["pnl"] += pos.pnl
+                    agg["total_pnl"] += pos.pnl
+            return list(aggregated.values())
 
-        return {
-            "total_value": round(total_value, 2),
-            "totalValue": round(total_value, 2),
-            "total_invested": round(total_invested, 2),
-            "totalInvested": round(total_invested, 2),
-            "total_pnl": round(total_pnl, 2),
-            "totalPnl": round(total_pnl, 2),
-            "total_pnl_pct": total_pnl_pct,
-            "totalPnlPct": total_pnl_pct,
-            "total_cash": round(total_cash, 2),
-            "totalCash": round(total_cash, 2),
+        return await self._cached_call(key, _fetch, force_refresh=force_refresh)
 
-            "total_stock_value": round(stock_holdings_value, 2),
-            "totalStockValue": round(stock_holdings_value, 2),
-            "total_stock_invested": round(stock_invested, 2),
-            "totalStockInvested": round(stock_invested, 2),
-            "total_stock_pnl": round(stock_pnl, 2),
-            "totalStockPnl": round(stock_pnl, 2),
-            "total_stock_pnl_pct": round((stock_pnl / stock_invested * 100), 2) if stock_invested > 0 else 0.0,
-            "totalStockPnlPct": round((stock_pnl / stock_invested * 100), 2) if stock_invested > 0 else 0.0,
+    async def get_consolidated_open_orders(self, account_id: Optional[str] = None, force_refresh: bool = False) -> List[Dict[str, Any]]:
+        """Fetch pending/open limit & stop-loss orders across connected accounts."""
+        key = f"orders_{account_id or 'ALL'}"
+        async def _fetch():
+            clients = [c for c in self._get_clients() if getattr(c, 'is_authenticated', False)]
+            if account_id and account_id != 'ALL':
+                clients = [c for c in clients if getattr(c, 'account_id', '') == account_id]
 
-            "total_mf_value": round(mf_value, 2),
-            "totalMfValue": round(mf_value, 2),
-            "total_mf_invested": round(mf_invested, 2),
-            "totalMfInvested": round(mf_invested, 2),
-            "total_mf_pnl": round(mf_pnl, 2),
-            "totalMfPnl": round(mf_pnl, 2),
-            "total_mf_pnl_pct": round((mf_pnl / mf_invested * 100), 2) if mf_invested > 0 else 0.0,
-            "totalMfPnlPct": round((mf_pnl / mf_invested * 100), 2) if mf_invested > 0 else 0.0,
+            tasks = [client.get_order_book() for client in clients]
+            results = await asyncio.gather(*tasks, return_exceptions=True)
+            
+            open_orders = []
+            for account_orders in results:
+                if isinstance(account_orders, Exception):
+                    logger.error(f"Error fetching order book from broker: {account_orders}")
+                    continue
+                for o in (account_orders or []):
+                    st = str(o.status).upper()
+                    if st in ("OPEN", "TRIGGER PENDING", "PENDING", "SUBMITTED"):
+                        open_orders.append({
+                            "order_id": o.order_id,
+                            "orderId": o.order_id,
+                            "symbol": o.symbol,
+                            "transaction_type": o.tx_type,
+                            "transactionType": o.tx_type,
+                            "quantity": o.qty,
+                            "qty": o.qty,
+                            "price": o.price,
+                            "trigger_price": getattr(o, "trigger_price", 0.0),
+                            "triggerPrice": getattr(o, "trigger_price", 0.0),
+                            "order_type": getattr(o, "order_type", "LIMIT"),
+                            "orderType": getattr(o, "order_type", "LIMIT"),
+                            "product": getattr(o, "product", "CNC"),
+                            "status": o.status,
+                            "timestamp": o.timestamp.isoformat() if hasattr(o, "timestamp") and o.timestamp else "",
+                            "broker": o.broker,
+                            "account_id": o.account_id,
+                            "accountId": o.account_id
+                        })
+            return open_orders
 
-            "active_sips_count": active_sips_count,
-            "activeSipsCount": active_sips_count,
-            "monthly_sip_commitment": round(monthly_sip_commitment, 2),
-            "monthlySipCommitment": round(monthly_sip_commitment, 2),
-            "open_orders_count": open_orders_count,
-            "openOrdersCount": open_orders_count,
+        return await self._cached_call(key, _fetch, force_refresh=force_refresh)
 
-            "total_used_margin": round(total_used, 2),
-            "totalUsedMargin": round(total_used, 2)
-        }
+    async def get_portfolio_summary(self, account_id: Optional[str] = None, force_refresh: bool = False) -> Dict[str, Any]:
+        key = f"summary_{account_id or 'ALL'}"
+        async def _fetch():
+            clients = [c for c in self._get_clients() if getattr(c, 'is_authenticated', False)]
+            if account_id and account_id != 'ALL':
+                clients = [c for c in clients if getattr(c, 'account_id', '') == account_id]
 
-    async def get_family_portfolio_analysis(self) -> Dict[str, Any]:
-        authenticated_clients = [c for c in self.orchestrator.clients if c.is_authenticated]
-        
-        summary = await self.get_portfolio_summary()
-        total_family_value = summary["total_value"] or 1.0
+            # Fetch margins, stock holdings, mf holdings, sips, open orders concurrently in parallel!
+            margin_tasks = [client.get_margins() for client in clients]
+            margins_res, stock_holdings, mf_holdings, sips, open_orders = await asyncio.gather(
+                asyncio.gather(*margin_tasks, return_exceptions=True),
+                self.get_consolidated_holdings(account_id, force_refresh=force_refresh),
+                self.get_consolidated_mf_holdings(account_id, force_refresh=force_refresh),
+                self.get_consolidated_sips(account_id, force_refresh=force_refresh),
+                self.get_consolidated_open_orders(account_id, force_refresh=force_refresh),
+                return_exceptions=True
+            )
 
-        account_analyses = []
-        sector_totals: Dict[str, float] = {}
-        concentration_risks = []
+            margins = [m for m in (margins_res if isinstance(margins_res, list) else []) if not isinstance(m, Exception)]
+            stock_holdings = stock_holdings if isinstance(stock_holdings, list) else []
+            mf_holdings = mf_holdings if isinstance(mf_holdings, list) else []
+            sips = sips if isinstance(sips, list) else []
+            open_orders = open_orders if isinstance(open_orders, list) else []
 
-        all_holdings = await self.get_consolidated_holdings()
+            total_cash = sum(getattr(m, "available_cash", 0.0) for m in margins)
+            total_used = sum(getattr(m, "used_margin", 0.0) for m in margins)
+            
+            stock_pnl = sum((h.get("pnl") or h.get("total_pnl") or 0.0) for h in stock_holdings)
+            stock_holdings_value = sum((h.get("qty") or h.get("total_qty") or 0) * (h.get("currentPrice") or h.get("current_price") or 0.0) for h in stock_holdings)
+            stock_invested = sum((h.get("qty") or h.get("total_qty") or 0) * (h.get("avgPrice") or h.get("avg_price") or 0.0) for h in stock_holdings)
 
-        # Compute sector weights
-        for h in all_holdings:
-            val = (h.get("qty") or h.get("total_qty") or 0) * (h.get("currentPrice") or h.get("current_price") or 0.0)
-            sec = get_sector(h["symbol"])
-            sector_totals[sec] = sector_totals.get(sec, 0.0) + val
-            pct = (val / total_family_value) * 100
-            if pct >= 8.0:
-                concentration_risks.append({
-                    "symbol": h["symbol"],
-                    "value": round(val, 2),
-                    "percentage": round(pct, 2),
-                    "risk_level": "HIGH" if pct >= 15.0 else "MEDIUM"
+            mf_pnl = sum((m.get("pnl") or 0.0) for m in mf_holdings)
+            mf_value = sum((m.get("current_value") or m.get("currentValue") or 0.0) for m in mf_holdings)
+            mf_invested = sum((m.get("invested_amount") or m.get("investedAmount") or 0.0) for m in mf_holdings)
+
+            active_sips_count = len([s for s in sips if s.get("status") == "ACTIVE"])
+            monthly_sip_commitment = sum(s.get("installment_amount", 0.0) for s in sips if s.get("status") == "ACTIVE")
+
+            open_orders_count = len(open_orders)
+
+            total_invested = stock_invested + mf_invested
+            total_value = total_cash + stock_holdings_value + mf_value
+            total_pnl = stock_pnl + mf_pnl
+            total_pnl_pct = round((total_pnl / total_invested * 100), 2) if total_invested > 0 else 0.0
+
+            return {
+                "total_value": round(total_value, 2),
+                "totalValue": round(total_value, 2),
+                "total_invested": round(total_invested, 2),
+                "totalInvested": round(total_invested, 2),
+                "total_pnl": round(total_pnl, 2),
+                "totalPnl": round(total_pnl, 2),
+                "total_pnl_pct": total_pnl_pct,
+                "totalPnlPct": total_pnl_pct,
+                "total_cash": round(total_cash, 2),
+                "totalCash": round(total_cash, 2),
+
+                "total_stock_value": round(stock_holdings_value, 2),
+                "totalStockValue": round(stock_holdings_value, 2),
+                "total_stock_invested": round(stock_invested, 2),
+                "totalStockInvested": round(stock_invested, 2),
+                "total_stock_pnl": round(stock_pnl, 2),
+                "totalStockPnl": round(stock_pnl, 2),
+                "total_stock_pnl_pct": round((stock_pnl / stock_invested * 100), 2) if stock_invested > 0 else 0.0,
+                "totalStockPnlPct": round((stock_pnl / stock_invested * 100), 2) if stock_invested > 0 else 0.0,
+
+                "total_mf_value": round(mf_value, 2),
+                "totalMfValue": round(mf_value, 2),
+                "total_mf_invested": round(mf_invested, 2),
+                "totalMfInvested": round(mf_invested, 2),
+                "total_mf_pnl": round(mf_pnl, 2),
+                "totalMfPnl": round(mf_pnl, 2),
+                "total_mf_pnl_pct": round((mf_pnl / mf_invested * 100), 2) if mf_invested > 0 else 0.0,
+                "totalMfPnlPct": round((mf_pnl / mf_invested * 100), 2) if mf_invested > 0 else 0.0,
+
+                "active_sips_count": active_sips_count,
+                "activeSipsCount": active_sips_count,
+                "monthly_sip_commitment": round(monthly_sip_commitment, 2),
+                "monthlySipCommitment": round(monthly_sip_commitment, 2),
+                "open_orders_count": open_orders_count,
+                "openOrdersCount": open_orders_count,
+
+                "total_used_margin": round(total_used, 2),
+                "totalUsedMargin": round(total_used, 2)
+            }
+
+        return await self._cached_call(key, _fetch, force_refresh=force_refresh)
+
+    async def get_family_portfolio_analysis(self, force_refresh: bool = False) -> Dict[str, Any]:
+        key = "family_analyzer"
+        async def _fetch():
+            authenticated_clients = [c for c in self._get_clients() if getattr(c, 'is_authenticated', False)]
+            
+            # Fetch summary and all client raw records concurrently in a single parallel pass!
+            client_fetch_tasks = [
+                asyncio.gather(
+                    client.get_holdings(),
+                    client.get_mf_holdings(),
+                    client.get_margins(),
+                    client.get_sips(),
+                    return_exceptions=True
+                )
+                for client in authenticated_clients
+            ]
+
+            summary_task = self.get_portfolio_summary(force_refresh=force_refresh)
+            
+            gathered = await asyncio.gather(
+                summary_task,
+                asyncio.gather(*client_fetch_tasks, return_exceptions=True),
+                return_exceptions=True
+            )
+
+            summary = gathered[0] if not isinstance(gathered[0], Exception) else {}
+            client_data_list = gathered[1] if not isinstance(gathered[1], Exception) else []
+
+            total_family_value = summary.get("total_value", 0.0) or 1.0
+
+            account_analyses = []
+            sector_totals: Dict[str, float] = {}
+            concentration_risks = []
+            all_holdings_combined = []
+
+            for idx, client in enumerate(authenticated_clients):
+                c_data = client_data_list[idx] if idx < len(client_data_list) and not isinstance(client_data_list[idx], Exception) else ([], [], None, [])
+                c_holdings = c_data[0] if not isinstance(c_data[0], Exception) else []
+                c_mf = c_data[1] if not isinstance(c_data[1], Exception) else []
+                c_margins = c_data[2] if not isinstance(c_data[2], Exception) else None
+                c_sips = c_data[3] if not isinstance(c_data[3], Exception) else []
+
+                c_stock_val = sum(getattr(h, "qty", 0) * getattr(h, "current_price", 0.0) for h in c_holdings)
+                c_stock_inv = sum(getattr(h, "qty", 0) * getattr(h, "avg_price", 0.0) for h in c_holdings)
+                c_stock_pnl = sum(getattr(h, "pnl", 0.0) for h in c_holdings)
+                
+                c_mf_val = sum(getattr(m, "current_value", 0.0) for m in c_mf)
+                c_mf_inv = sum(getattr(m, "invested_amount", 0.0) for m in c_mf)
+                c_mf_pnl = sum(getattr(m, "pnl", 0.0) for m in c_mf)
+                
+                c_cash = getattr(c_margins, "available_cash", 0.0) if c_margins else 0.0
+                c_total_val = c_stock_val + c_mf_val + c_cash
+                c_total_inv = c_stock_inv + c_mf_inv
+                c_total_pnl = c_stock_pnl + c_mf_pnl
+                c_total_pnl_pct = round((c_total_pnl / c_total_inv * 100), 2) if c_total_inv > 0 else 0.0
+
+                for h in c_holdings:
+                    all_holdings_combined.append(h)
+
+                account_analyses.append({
+                    "account_id": client.account_id,
+                    "label": client.config.label,
+                    "broker": client.broker_name.upper(),
+                    "user_id": client.config.user_id,
+                    "allocation_weight": client.config.allocation_weight,
+                    "stock_holdings_count": len(c_holdings),
+                    "stock_value": round(c_stock_val, 2),
+                    "stock_invested": round(c_stock_inv, 2),
+                    "stock_pnl": round(c_stock_pnl, 2),
+                    "mf_holdings_count": len(c_mf),
+                    "mf_value": round(c_mf_val, 2),
+                    "mf_invested": round(c_mf_inv, 2),
+                    "mf_pnl": round(c_mf_pnl, 2),
+                    "sips_count": len(c_sips),
+                    "sip_commitment": sum(getattr(s, "installment_amount", 0.0) for s in c_sips if getattr(s, "status", "") == "ACTIVE"),
+                    "cash_balance": round(c_cash, 2),
+                    "total_account_value": round(c_total_val, 2),
+                    "total_account_invested": round(c_total_inv, 2),
+                    "total_account_pnl": round(c_total_pnl, 2),
+                    "total_account_pnl_pct": c_total_pnl_pct,
+                    "share_of_family_wealth_pct": round((c_total_val / total_family_value) * 100, 2)
                 })
 
-        sector_breakdown = [
-            {"sector": sec, "value": round(val, 2), "percentage": round((val / total_family_value) * 100, 2)}
-            for sec, val in sector_totals.items()
-        ]
-        sector_breakdown.sort(key=lambda x: x["value"], reverse=True)
+            # Compute sector weights & concentration risks
+            for h in all_holdings_combined:
+                sym = getattr(h, "symbol", "")
+                val = getattr(h, "qty", 0) * getattr(h, "current_price", 0.0)
+                sec = get_sector(sym)
+                sector_totals[sec] = sector_totals.get(sec, 0.0) + val
+                pct = (val / total_family_value) * 100
+                if pct >= 8.0:
+                    concentration_risks.append({
+                        "symbol": sym,
+                        "value": round(val, 2),
+                        "percentage": round(pct, 2),
+                        "risk_level": "HIGH" if pct >= 15.0 else "MEDIUM"
+                    })
 
-        # Top equity holdings by market value (for dashboard/drawer widgets)
-        top_holdings_list = []
-        for h in all_holdings:
-            qty = h.get("qty") or h.get("total_qty") or 0
-            price = h.get("currentPrice") or h.get("current_price") or 0.0
-            avg = h.get("avgPrice") or h.get("avg_price") or 0.0
-            val = qty * price
-            inv = qty * avg
-            pnl = val - inv
-            pnl_pct = round((pnl / inv) * 100, 2) if inv > 0 else 0.0
-            top_holdings_list.append({
-                "symbol": h.get("symbol", ""),
-                "value": round(val, 2),
-                "pnl": round(pnl, 2),
-                "return_pct": pnl_pct,
-            })
-        top_holdings_list.sort(key=lambda x: x["value"], reverse=True)
-        top_holdings_list = top_holdings_list[:10]
+            sector_breakdown = [
+                {"sector": sec, "value": round(val, 2), "percentage": round((val / total_family_value) * 100, 2)}
+                for sec, val in sector_totals.items()
+            ]
+            sector_breakdown.sort(key=lambda x: x["value"], reverse=True)
 
-        for client in authenticated_clients:
-            c_holdings = await client.get_holdings()
-            c_mf = await client.get_mf_holdings()
-            c_margins = await client.get_margins()
-            c_sips = await client.get_sips()
+            # Top equity holdings by market value
+            top_holdings_map: Dict[str, Dict[str, Any]] = {}
+            for h in all_holdings_combined:
+                sym = getattr(h, "symbol", "")
+                qty = getattr(h, "qty", 0)
+                price = getattr(h, "current_price", 0.0)
+                avg = getattr(h, "avg_price", 0.0)
+                val = qty * price
+                inv = qty * avg
+                pnl = val - inv
+                if sym not in top_holdings_map:
+                    top_holdings_map[sym] = {"symbol": sym, "value": 0.0, "pnl": 0.0, "invested": 0.0}
+                top_holdings_map[sym]["value"] += val
+                top_holdings_map[sym]["pnl"] += pnl
+                top_holdings_map[sym]["invested"] += inv
 
-            c_stock_val = sum(h.qty * h.current_price for h in c_holdings)
-            c_stock_inv = sum(h.qty * h.avg_price for h in c_holdings)
-            c_stock_pnl = sum(h.pnl for h in c_holdings)
-            
-            c_mf_val = sum(m.current_value for m in c_mf)
-            c_mf_inv = sum(m.invested_amount for m in c_mf)
-            c_mf_pnl = sum(m.pnl for m in c_mf)
-            
-            c_cash = c_margins.available_cash
-            c_total_val = c_stock_val + c_mf_val + c_cash
-            c_total_inv = c_stock_inv + c_mf_inv
-            c_total_pnl = c_stock_pnl + c_mf_pnl
-            c_total_pnl_pct = round((c_total_pnl / c_total_inv * 100), 2) if c_total_inv > 0 else 0.0
+            top_holdings_list = []
+            for item in top_holdings_map.values():
+                ret_pct = round((item["pnl"] / item["invested"] * 100), 2) if item["invested"] > 0 else 0.0
+                top_holdings_list.append({
+                    "symbol": item["symbol"],
+                    "value": round(item["value"], 2),
+                    "pnl": round(item["pnl"], 2),
+                    "return_pct": ret_pct,
+                })
+            top_holdings_list.sort(key=lambda x: x["value"], reverse=True)
+            top_holdings_list = top_holdings_list[:10]
 
-            account_analyses.append({
-                "account_id": client.account_id,
-                "label": client.config.label,
-                "broker": client.broker_name.upper(),
-                "user_id": client.config.user_id,
-                "allocation_weight": client.config.allocation_weight,
-                "stock_holdings_count": len(c_holdings),
-                "stock_value": round(c_stock_val, 2),
-                "stock_invested": round(c_stock_inv, 2),
-                "stock_pnl": round(c_stock_pnl, 2),
-                "mf_holdings_count": len(c_mf),
-                "mf_value": round(c_mf_val, 2),
-                "mf_invested": round(c_mf_inv, 2),
-                "mf_pnl": round(c_mf_pnl, 2),
-                "sips_count": len(c_sips),
-                "sip_commitment": sum(s.installment_amount for s in c_sips if s.status == "ACTIVE"),
-                "cash_balance": round(c_cash, 2),
-                "total_account_value": round(c_total_val, 2),
-                "total_account_invested": round(c_total_inv, 2),
-                "total_account_pnl": round(c_total_pnl, 2),
-                "total_account_pnl_pct": c_total_pnl_pct,
-                "share_of_family_wealth_pct": round((c_total_val / total_family_value) * 100, 2)
-            })
+            return {
+                "family_total_value": round(total_family_value, 2),
+                "family_total_invested": summary.get("total_invested", 0.0),
+                "family_total_pnl": summary.get("total_pnl", 0.0),
+                "family_total_pnl_pct": summary.get("total_pnl_pct", 0.0),
+                "asset_allocation": {
+                    "stocks": round(summary.get("total_stock_value", 0.0), 2),
+                    "stocks_pct": round((summary.get("total_stock_value", 0.0) / total_family_value) * 100, 2),
+                    "mutual_funds": round(summary.get("total_mf_value", 0.0), 2),
+                    "mutual_funds_pct": round((summary.get("total_mf_value", 0.0) / total_family_value) * 100, 2),
+                    "cash": round(summary.get("total_cash", 0.0), 2),
+                    "cash_pct": round((summary.get("total_cash", 0.0) / total_family_value) * 100, 2)
+                },
+                "yield_by_asset_class": {
+                    "Equities": round(summary.get("total_stock_pnl_pct", 0.0), 2),
+                    "Mutual Funds": round(summary.get("total_mf_pnl_pct", 0.0), 2),
+                    "Portfolio": round(summary.get("total_pnl_pct", 0.0), 2),
+                },
+                "top_holdings": top_holdings_list,
+                "accounts_breakdown": account_analyses,
+                "sector_breakdown": sector_breakdown,
+                "concentration_risks": concentration_risks
+            }
 
-        return {
-            "family_total_value": round(total_family_value, 2),
-            "family_total_invested": summary["total_invested"],
-            "family_total_pnl": summary["total_pnl"],
-            "family_total_pnl_pct": summary["total_pnl_pct"],
-            "asset_allocation": {
-                "stocks": round(summary["total_stock_value"], 2),
-                "stocks_pct": round((summary["total_stock_value"] / total_family_value) * 100, 2),
-                "mutual_funds": round(summary["total_mf_value"], 2),
-                "mutual_funds_pct": round((summary["total_mf_value"] / total_family_value) * 100, 2),
-                "cash": round(summary["total_cash"], 2),
-                "cash_pct": round((summary["total_cash"] / total_family_value) * 100, 2)
-            },
-            # Yield breakdown by asset class — powers the Yield Breakdown widget
-            "yield_by_asset_class": {
-                "Equities": round(summary["total_stock_pnl_pct"], 2),
-                "Mutual Funds": round(summary["total_mf_pnl_pct"], 2),
-                "Portfolio": round(summary["total_pnl_pct"], 2),
-            },
-            # Top holdings by absolute value — powers dashboard drawer top contributors
-            "top_holdings": top_holdings_list,
-            "accounts_breakdown": account_analyses,
-            "sector_breakdown": sector_breakdown,
-            "concentration_risks": concentration_risks
-        }
+        return await self._cached_call(key, _fetch, force_refresh=force_refresh)

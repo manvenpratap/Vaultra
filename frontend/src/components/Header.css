@@ -1,127 +1,229 @@
+/* Header.css — Balanced, Non-Overlapping Top Navigation Bar */
 .header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 28px;
-  height: 60px;
+  padding: 0 20px;
+  height: 56px;
   position: sticky;
   top: 0;
   z-index: 90;
-  background: rgba(12, 16, 29, 0.92);
-  backdrop-filter: blur(24px) saturate(1.3);
-  -webkit-backdrop-filter: blur(24px) saturate(1.3);
+  background: rgba(12, 16, 29, 0.94);
+  backdrop-filter: blur(20px) saturate(1.3);
+  -webkit-backdrop-filter: blur(20px) saturate(1.3);
   border-bottom: 1px solid var(--glass-border);
   transition: background 0.3s ease;
   flex-shrink: 0;
+  gap: 16px;
+  box-sizing: border-box;
+  width: 100%;
 }
 
-/* ── Page Title ──────────────────────────────────────────────────────────── */
+/* ── Left Cluster (Title + Scope Switcher) ── */
 .header-left {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+  min-width: max-content;
 }
 
-.header-left h2 {
+.header-page-title {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 18px;
-  letter-spacing: -0.5px;
+  font-size: 16px;
+  letter-spacing: -0.3px;
   color: var(--text-primary);
   margin: 0;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-.header-breadcrumb {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 500;
-  color: var(--text-muted);
-  letter-spacing: 0.5px;
-  white-space: nowrap;
-}
-
-/* ── Right Controls ──────────────────────────────────────────────────────── */
-.header-right {
+.header-scope-wrapper {
   display: flex;
   align-items: center;
-  gap: 10px;
   flex-shrink: 0;
 }
 
-/* ── System Badge ────────────────────────────────────────────────────────── */
-.system-badge {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.8px;
-  text-transform: uppercase;
-  color: var(--accent-lime);
-  background: rgba(0, 245, 212, 0.07);
-  padding: 5px 10px;
-  border-radius: 100px;
-  border: 1px solid rgba(0, 245, 212, 0.2);
-  white-space: nowrap;
-}
-
-/* ── Live Clock ──────────────────────────────────────────────────────────── */
-.clock {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--accent-amber);
-  background: rgba(255, 159, 28, 0.07);
-  padding: 5px 12px;
-  border-radius: 100px;
-  border: 1px solid rgba(255, 159, 28, 0.2);
-  white-space: nowrap;
-  letter-spacing: 0.3px;
-}
-
-/* ── Notification Bell ───────────────────────────────────────────────────── */
-.badge-dot {
-  position: absolute;
-  top: 7px;
-  right: 7px;
-  width: 6px;
-  height: 6px;
-  background: var(--accent-amber);
-  border-radius: 50%;
-  box-shadow: 0 0 6px var(--accent-amber);
-  pointer-events: none;
-}
-
-/* ── Quick Trade CTA ─────────────────────────────────────────────────────── */
-.flex-btn {
+/* ── Right Status & Controls Cluster ── */
+.header-right {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
+  margin-left: auto;
 }
 
-/* ── Light Theme ─────────────────────────────────────────────────────────── */
-[data-theme="light"] .header {
-  background: rgba(255, 255, 255, 0.94);
-  border-bottom-color: rgba(0, 0, 0, 0.07);
+/* Session Health Pill */
+.session-health-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  user-select: none;
 }
 
-[data-theme="light"] .clock {
-  color: #d97706;
-  background: rgba(217, 119, 6, 0.07);
-  border-color: rgba(217, 119, 6, 0.2);
+.session-health-pill.connected {
+  background: rgba(0, 245, 212, 0.1);
+  border: 1px solid rgba(0, 245, 212, 0.3);
+  color: var(--accent-cyan);
 }
 
-[data-theme="light"] .system-badge {
-  color: #059669;
-  background: rgba(5, 150, 105, 0.07);
-  border-color: rgba(5, 150, 105, 0.2);
+.session-health-pill.lost {
+  background: rgba(255, 23, 68, 0.15);
+  border: 1px solid rgba(255, 23, 68, 0.4);
+  color: #ff1744;
 }
 
-[data-theme="light"] .header-left h2 {
-  color: #0f172a;
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.status-dot.connected {
+  background: #00f5d4;
+  box-shadow: 0 0 6px #00f5d4;
+}
+
+.status-dot.lost {
+  background: #ff1744;
+  box-shadow: 0 0 6px #ff1744;
+}
+
+/* Theme Selector */
+.header-theme-selector {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 6px;
+  padding: 3px 6px 3px 8px;
+}
+
+.theme-select-dropdown {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 10.5px;
+  font-weight: 700;
+  outline: none;
+  cursor: pointer;
+}
+
+.theme-select-dropdown option {
+  background: #0c101d;
+  color: #fff;
+}
+
+/* Polling Control Pill */
+.polling-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--accent-amber);
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.polling-pill:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.polling-pill.force_on {
+  border-color: rgba(0, 245, 212, 0.4);
+  color: var(--accent-cyan);
+  background: rgba(0, 245, 212, 0.08);
+}
+
+.polling-pill.paused {
+  border-color: rgba(255, 42, 109, 0.4);
+  color: var(--loss-red);
+  background: rgba(255, 42, 109, 0.08);
+}
+
+/* Encryption Shield Icon Badge */
+.encryption-icon-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: rgba(0, 245, 212, 0.06);
+  border: 1px solid rgba(0, 245, 212, 0.2);
+  cursor: default;
+}
+
+/* Live Clock */
+.clock {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-amber);
+  background: rgba(255, 159, 28, 0.07);
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 159, 28, 0.2);
+  white-space: nowrap;
+}
+
+/* Notification Bell */
+.header-notif-btn {
+  position: relative;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--text-secondary);
+  padding: 5px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.header-notif-btn:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.badge-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 5px;
+  height: 5px;
+  background: var(--accent-amber);
+  border-radius: 50%;
+  box-shadow: 0 0 5px var(--accent-amber);
+  pointer-events: none;
+}
+
+/* Quick Trade CTA */
+.header-quicktrade-btn {
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+@media (max-width: 1200px) {
+  .encryption-icon-badge,
+  .header-theme-selector {
+    display: none;
+  }
 }

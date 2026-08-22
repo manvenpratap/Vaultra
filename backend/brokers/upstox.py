@@ -44,15 +44,27 @@ def _make_upstox_request(url: str, headers: dict, proxy_url: Optional[str] = Non
         return urllib.request.urlopen(req, timeout=timeout, context=ssl_ctx)
 
 
+_CACHED_PUBLIC_IP: str = ""
+_LAST_IP_FETCH: float = 0.0
+
 def _get_public_ip() -> str:
+    global _CACHED_PUBLIC_IP, _LAST_IP_FETCH
+    import time
+    now = time.time()
+    if _CACHED_PUBLIC_IP and (now - _LAST_IP_FETCH) < 600.0:
+        return _CACHED_PUBLIC_IP
+
     try:
         req = urllib.request.Request("https://api.ipify.org?format=json", headers={"User-Agent": "Vaultra/1.0"})
-        with urllib.request.urlopen(req, timeout=3) as resp:
+        with urllib.request.urlopen(req, timeout=1.5) as resp:
             if resp.status == 200:
-                return json.loads(resp.read().decode("utf-8")).get("ip", "")
+                _CACHED_PUBLIC_IP = json.loads(resp.read().decode("utf-8")).get("ip", "")
+                _LAST_IP_FETCH = now
+                return _CACHED_PUBLIC_IP
     except Exception:
         pass
-    return ""
+    return _CACHED_PUBLIC_IP or ""
+
 
 
 def _is_mf_item(item: dict) -> bool:

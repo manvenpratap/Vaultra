@@ -44,19 +44,22 @@ def _get_broker(request: Request, account_id: str):
     if not orchestrator:
         raise HTTPException(status_code=503, detail="Orchestrator service unavailable")
     broker = orchestrator.get_client(account_id)
+    c = getattr(orchestrator, "clients", None)
+    client_list = list(c.values()) if isinstance(c, dict) else (c if isinstance(c, list) else [])
     if broker is None:
         # Fallback search by broker name or user id
-        for b in orchestrator.clients:
+        for b in client_list:
             if getattr(b, 'account_id', '') == account_id or getattr(b, 'user_id', '') == account_id:
                 return b
-        if orchestrator.clients:
-            return orchestrator.clients[0]
+        if client_list:
+            return client_list[0]
         raise HTTPException(status_code=404, detail=f"Account {account_id} not found")
     return broker
 
 
 # ── Routes ────────────────────────────────────────────────────────────────────
 
+@router.get("")
 @router.get("/")
 async def list_gtt_orders(request: Request):
     """
@@ -64,8 +67,9 @@ async def list_gtt_orders(request: Request):
     Returns aggregated list of all GTT triggers (active, triggered, etc.).
     """
     try:
-        orchestrator = request.app.state.orchestrator
-        clients = orchestrator.clients if orchestrator else []
+        orchestrator = getattr(request.app.state, 'orchestrator', None)
+        c = getattr(orchestrator, "clients", None) if orchestrator else None
+        clients = list(c.values()) if isinstance(c, dict) else (c if isinstance(c, list) else [])
         all_gtts = []
 
         for broker in clients:

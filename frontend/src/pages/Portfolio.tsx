@@ -4,13 +4,24 @@ import { AssetAllocationDonutChart } from '../components/AssetAllocationDonutCha
 import { SectorDistributionChart } from '../components/SectorDistributionChart';
 import { AccountComparisonChart } from '../components/AccountComparisonChart';
 import { SmallcaseManager } from '../components/SmallcaseManager';
-import { fetchHoldings, fetchMFHoldings, fetchPositions, fetchPortfolioSummary, fetchPortfolioAnalyzer, fetchAccounts, fetchSips, fetchOpenOrders } from '../utils/api';
+import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
+import { usePortfolioScope } from '../context/PortfolioScopeContext';
+import { fetchHoldings, fetchMFHoldings, fetchPositions, fetchPortfolioSummary, fetchPortfolioAnalyzer, fetchSips, fetchOpenOrders } from '../utils/api';
 import { Holding, MFHolding, Position, PortfolioSummary, Account, SIPItem, OpenOrder } from '../types';
 import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
 import { Layers, Activity, PieChart, BarChart3, UserCheck, Layers3, Calendar, Clock, Plus, RefreshCw, X, Play, Pause, AlignJustify, LayoutList, GanttChart } from 'lucide-react';
 import { placeMFOrder, placeMFSIP, cancelMFSIP, modifyMFSIP } from '../utils/api';
 
 export function Portfolio() {
+  const {
+    scope,
+    selectedAccountId,
+    activeAccount,
+    accounts,
+    setConsolidatedScope,
+    setIndividualScope,
+  } = usePortfolioScope();
+
   const [mfModalState, setMfModalState] = useState<{ isOpen: boolean; mode: 'buy' | 'redeem' | 'sip'; symbol?: string; accountId?: string } | null>(null);
   const [mfForm, setMfForm] = useState({ symbol: '', amount: 1000, qty: 0, type: 'amount', freq: 'monthly', date: 1, accountId: '' });
   const [mfLoading, setMfLoading] = useState(false);
@@ -63,8 +74,6 @@ export function Portfolio() {
       alert(err.message);
     }
   };
-  const [selectedAccountId, setSelectedAccountId] = useState<string>('ALL');
-  const [accounts, setAccounts] = useState<Account[]>([]);
   const [activeTab, setActiveTab] = useState<'holdings' | 'mf' | 'sips' | 'positions' | 'open_orders' | 'smallcase' | 'analyzer'>('holdings');
   const [density, setDensity] = useState<'compact' | 'default' | 'comfortable'>('default');
   const [holdings, setHoldings] = useState<Holding[]>([]);
@@ -76,19 +85,18 @@ export function Portfolio() {
   const [analyzerData, setAnalyzerData] = useState<any>(null);
 
   useEffect(() => {
-    fetchAccounts().then(accs => {
-      setAccounts(accs);
-    }).catch(console.error);
     fetchPortfolioAnalyzer().then(setAnalyzerData).catch(console.error);
   }, []);
 
   useEffect(() => {
-    fetchHoldings(selectedAccountId).then(setHoldings).catch(console.error);
-    fetchMFHoldings(selectedAccountId).then(setMfHoldings).catch(console.error);
-    fetchSips(selectedAccountId).then(setSips).catch(console.error);
-    fetchPositions(selectedAccountId).then(setPositions).catch(console.error);
-    fetchOpenOrders(selectedAccountId).then(setOpenOrders).catch(console.error);
-    fetchPortfolioSummary(selectedAccountId).then(setSummary).catch(console.error);
+    Promise.all([
+      fetchHoldings(selectedAccountId).then(setHoldings),
+      fetchMFHoldings(selectedAccountId).then(setMfHoldings),
+      fetchSips(selectedAccountId).then(setSips),
+      fetchPositions(selectedAccountId).then(setPositions),
+      fetchOpenOrders(selectedAccountId).then(setOpenOrders),
+      fetchPortfolioSummary(selectedAccountId).then(setSummary),
+    ]).catch(console.error);
   }, [selectedAccountId]);
 
   const totalMfInvested = mfHoldings.reduce((sum, m) => sum + (m.invested_amount || m.investedAmount || 0), 0);
@@ -98,10 +106,9 @@ export function Portfolio() {
 
   const totalSipCommitment = sips.reduce((sum, s) => sum + (s.status === 'ACTIVE' ? (s.installment_amount || s.installmentAmount || 0) : 0), 0);
 
-  const currentAccount = accounts.find(a => a.id === selectedAccountId || a.userId === selectedAccountId || (a as any).account_id === selectedAccountId);
-  const selectedAccountLabel = selectedAccountId === 'ALL' 
+  const selectedAccountLabel = scope === 'consolidated' 
     ? 'CONSOLIDATED (ALL FAMILY ACCOUNTS)' 
-    : currentAccount ? `${currentAccount.label} (${currentAccount.broker.toUpperCase()} - ${currentAccount.userId})` : selectedAccountId;
+    : activeAccount ? `${activeAccount.label} (${activeAccount.broker.toUpperCase()} - ${activeAccount.userId})` : selectedAccountId;
 
   const mfByAccount = mfHoldings.reduce((acc: Record<string, any[]>, mf) => {
     const key = mf.account_id || mf.accountId || 'default';
@@ -110,33 +117,54 @@ export function Portfolio() {
     return acc;
   }, {});
 
+  const sipsByAccount = sips.reduce((acc: Record<string, SIPItem[]>, s) => {
+    const key = s.account_id || (s as any).accountId || 'default';
+    if (!acc[key]) acc[key] = [];
+    acc[key].push(s);
+    return acc;
+  }, {});
+
+  const openOrdersByAccount = openOrders.reduce((acc: Record<string, OpenOrder[]>, o: OpenOrder) => {
+    const key = o.account_id || (o as any).accountId || (o as any).broker || 'default';
+    if (!acc[key]) acc[key] = [];
+    acc[key].push(o);
+    return acc;
+  }, {});
+
   const accountLabel = (accId: string) => {
-    const found = accounts.find(a => a.id === accId || (a as any).account_id === accId || a.userId === accId);
+    const found = accounts.find((a: Account) => a.id === accId || (a as any).account_id === accId || a.userId === accId);
     return found ? `${found.label} · ${found.broker.toUpperCase()} · ${found.userId}` : accId;
   };
 
   return (
     <div className="page-container">
-      <div className="glass-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 24px' }}>
+      {/* Scope Indicator Banner */}
+      <ScopeIndicatorBanner />
 
+      <div className="glass-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 24px', marginBottom: '16px' }}>
         <div>
-          <span className="section-tag">Portfolio Scope</span>
+          <span className="section-tag">{scope === 'consolidated' ? '🌐 Family Asset Base' : '👤 Single Account Vault'}</span>
           <h2 className="section-title">
             {selectedAccountLabel}
           </h2>
         </div>
 
-
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <label className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>FILTER ACCOUNT:</label>
+          <label className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>SCOPE SELECTOR:</label>
           <select
             value={selectedAccountId}
-            onChange={e => setSelectedAccountId(e.target.value)}
+            onChange={e => {
+              if (e.target.value === 'ALL') {
+                setConsolidatedScope();
+              } else {
+                setIndividualScope(e.target.value);
+              }
+            }}
             className="mono"
             style={{
               background: 'var(--bg-secondary)',
-              border: '1px solid var(--accent-amber)',
-              color: 'var(--accent-amber)',
+              border: scope === 'consolidated' ? '1px solid var(--accent-cyan)' : '1px solid #6366f1',
+              color: scope === 'consolidated' ? 'var(--accent-cyan)' : '#a5b4fc',
               padding: '8px 14px',
               borderRadius: '8px',
               fontWeight: '700',
@@ -239,7 +267,12 @@ export function Portfolio() {
 
       {/* Tab 1: Equity Holdings */}
       {activeTab === 'holdings' && (
-        <PortfolioTable data={holdings} type="holdings" />
+        <PortfolioTable 
+          data={holdings} 
+          type="holdings" 
+          accounts={accounts} 
+          selectedAccountId={selectedAccountId} 
+        />
       )}
 
       {/* Tab 2: Mutual Funds */}
@@ -332,7 +365,18 @@ export function Portfolio() {
                           return (
                             <tr key={`${accId}-${i}`}>
                               <td>
-                                <strong style={{ color: 'var(--text-primary)' }}>{mf.fund_name || mf.fundName}</strong>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                                  <strong style={{ color: 'var(--text-primary)', fontSize: '13px' }}>
+                                    {mf.fund_name || mf.fundName}
+                                  </strong>
+                                  {(mf.tradingsymbol || mf.symbol || mf.isin) && (
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                      <span className="mono" style={{ fontSize: '10.5px', color: 'var(--accent-amber)', background: 'rgba(255, 159, 28, 0.08)', padding: '1px 6px', borderRadius: '4px', border: '1px solid rgba(255, 159, 28, 0.2)' }}>
+                                        {mf.tradingsymbol || mf.symbol || mf.isin}
+                                      </span>
+                                    </div>
+                                  )}
+                                </div>
                               </td>
                               <td className="mono" style={{ fontSize: '12px', color: 'var(--accent-cyan)' }}>
                                 {mf.folio}
@@ -425,53 +469,94 @@ export function Portfolio() {
                   </td>
                 </tr>
               ) : (
-                sips.map((sip, i) => {
-                  const amt = sip.installment_amount || sip.installmentAmount || 0;
-                  const fund = sip.fund_name || sip.fundName;
-                  const date = sip.next_trigger_date || sip.nextTriggerDate;
-                  const inst = sip.completed_installments || sip.completedInstallments || 0;
+                Object.entries(sipsByAccount).map(([accId, items]) => {
+                  const acctMonthlyTotal = items.reduce((sum, s) => sum + (s.status === 'ACTIVE' ? (s.installment_amount || s.installmentAmount || 0) : 0), 0);
 
                   return (
-                    <tr key={sip.sip_id || i}>
-                      <td>
-                        <strong style={{ color: 'var(--text-primary)' }}>{fund}</strong>
-                        <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>ID: {sip.sip_id}</div>
-                      </td>
-                      <td className="mono" style={{ fontWeight: '800', color: 'var(--accent-amber)' }}>
-                        {formatCurrency(amt)}
-                      </td>
-                      <td className="mono">{sip.frequency}</td>
-                      <td className="mono" style={{ color: 'var(--accent-cyan)' }}>{date}</td>
-                      <td className="mono">{inst} Months</td>
-                      <td>
-                        <span className={`badge ${sip.status === 'ACTIVE' ? 'badge-success' : 'badge-danger'}`}>
-                          {sip.status}
-                        </span>
-                      </td>
-                      <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <span className="badge badge-success" style={{ fontSize: '10px' }}>
-                            {(sip.broker || 'ZERODHA').toUpperCase()}
-                          </span>
-                          <button 
-                            className="btn-secondary" 
-                            style={{ padding: '2px 4px' }}
-                            title={sip.status === 'ACTIVE' ? "Pause SIP" : "Resume SIP"}
-                            onClick={() => handlePauseSip(sip.sip_id || sip.sipId || '', sip.account_id || sip.accountId || '', sip.status)}
-                          >
-                            {sip.status === 'ACTIVE' ? <Pause size={12} color="var(--accent-amber)" /> : <Play size={12} color="var(--accent-cyan)" />}
-                          </button>
-                          <button 
-                            className="btn-secondary" 
-                            style={{ padding: '2px 4px' }}
-                            title="Cancel SIP"
-                            onClick={() => handleCancelSip(sip.sip_id || sip.sipId || '', sip.account_id || sip.accountId || '')}
-                          >
-                            <X size={12} color="var(--accent-rose)" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
+                    <React.Fragment key={accId}>
+                      {/* Account Section Header */}
+                      <tr>
+                        <td colSpan={7} style={{
+                          background: 'rgba(255,159,28,0.06)',
+                          borderTop: '1px solid rgba(255,159,28,0.2)',
+                          borderBottom: '1px solid rgba(255,159,28,0.1)',
+                          padding: '8px 20px',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          color: 'var(--accent-amber)',
+                          letterSpacing: '0.08em',
+                          textTransform: 'uppercase',
+                        }}>
+                          👤 {accountLabel(accId)} &nbsp;·&nbsp; {items.length} SIP commitments
+                        </td>
+                      </tr>
+
+                      {items.map((sip, i) => {
+                        const amt = sip.installment_amount || sip.installmentAmount || 0;
+                        const fund = sip.fund_name || sip.fundName;
+                        const date = sip.next_trigger_date || sip.nextTriggerDate;
+                        const inst = sip.completed_installments || sip.completedInstallments || 0;
+
+                        return (
+                          <tr key={sip.sip_id || i}>
+                            <td>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                                <strong style={{ color: 'var(--text-primary)', fontSize: '13px' }}>{fund}</strong>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                  {(sip.tradingsymbol || sip.symbol) && (
+                                    <span className="mono" style={{ fontSize: '10px', color: 'var(--accent-amber)', background: 'rgba(255, 159, 28, 0.08)', padding: '1px 5px', borderRadius: '4px', border: '1px solid rgba(255, 159, 28, 0.2)' }}>
+                                      {sip.tradingsymbol || sip.symbol}
+                                    </span>
+                                  )}
+                                  <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>ID: {sip.sip_id}</span>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="mono" style={{ fontWeight: '800', color: 'var(--accent-amber)' }}>
+                              {formatCurrency(amt)}
+                            </td>
+                            <td className="mono">{sip.frequency}</td>
+                            <td className="mono" style={{ color: 'var(--accent-cyan)' }}>{date}</td>
+                            <td className="mono">{inst} Months</td>
+                            <td>
+                              <span className={`badge ${sip.status === 'ACTIVE' ? 'badge-success' : 'badge-danger'}`}>
+                                {sip.status}
+                              </span>
+                            </td>
+                            <td>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <span className="badge badge-success" style={{ fontSize: '10px' }}>
+                                  {(sip.broker || 'ZERODHA').toUpperCase()}
+                                </span>
+                                <button 
+                                  className="btn-secondary" 
+                                  style={{ padding: '2px 4px' }}
+                                  title={sip.status === 'ACTIVE' ? "Pause SIP" : "Resume SIP"}
+                                  onClick={() => handlePauseSip(sip.sip_id || sip.sipId || '', sip.account_id || sip.accountId || '', sip.status)}
+                                >
+                                  {sip.status === 'ACTIVE' ? <Pause size={12} color="var(--accent-amber)" /> : <Play size={12} color="var(--accent-cyan)" />}
+                                </button>
+                                <button 
+                                  className="btn-secondary" 
+                                  style={{ padding: '2px 4px' }}
+                                  title="Cancel SIP"
+                                  onClick={() => handleCancelSip(sip.sip_id || sip.sipId || '', sip.account_id || sip.accountId || '')}
+                                >
+                                  <X size={12} color="var(--accent-rose)" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+
+                      {/* Account Subtotal */}
+                      <tr style={{ background: 'rgba(255,255,255,0.02)', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                        <td style={{ padding: '6px 20px', fontSize: '11px', color: 'var(--text-muted)' }}>Account Active Commitment</td>
+                        <td className="mono" style={{ fontWeight: 700, fontSize: '12px', color: 'var(--accent-amber)' }}>{formatCurrency(acctMonthlyTotal)} / mo</td>
+                        <td colSpan={5}></td>
+                      </tr>
+                    </React.Fragment>
                   );
                 })
               )}
@@ -483,7 +568,12 @@ export function Portfolio() {
 
       {/* Tab 4: Open Positions */}
       {activeTab === 'positions' && (
-        <PortfolioTable data={positions} type="positions" />
+        <PortfolioTable 
+          data={positions} 
+          type="positions" 
+          accounts={accounts} 
+          selectedAccountId={selectedAccountId} 
+        />
       )}
 
       {/* Tab 5: Open Pending Orders */}
@@ -492,7 +582,6 @@ export function Portfolio() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
             <div>
               <span className="section-tag">Pending Orders Monitor</span>
-
               <h3 className="section-title">Open & Pending Limit / Stop-Loss Orders</h3>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
@@ -536,42 +625,75 @@ export function Portfolio() {
                   </td>
                 </tr>
               ) : (
-                openOrders.map((ord, i) => {
-                  const side = ord.transaction_type || ord.transactionType;
-                  const price = ord.price;
-                  const trigger = ord.trigger_price || ord.triggerPrice || 0;
-                  const isBuy = side === 'BUY';
+                Object.entries(openOrdersByAccount).map(([accId, items]) => {
+                  const acctPendingValue = items.reduce((sum, ord) => sum + ((ord.price || 0) * (ord.quantity || ord.qty || 0)), 0);
 
                   return (
-                    <tr key={ord.order_id || i}>
-                      <td className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                        {ord.order_id || ord.orderId}
-                      </td>
-                      <td>
-                        <strong style={{ color: 'var(--text-primary)' }}>{ord.symbol}</strong>
-                      </td>
-                      <td>
-                        <span className={`badge ${isBuy ? 'badge-success' : 'badge-danger'}`}>
-                          {side}
-                        </span>
-                      </td>
-                      <td className="mono">{ord.quantity || ord.qty}</td>
-                      <td className="mono" style={{ fontWeight: '700' }}>{formatCurrency(price)}</td>
-                      <td className="mono" style={{ color: 'var(--accent-amber)' }}>
-                        {trigger > 0 ? formatCurrency(trigger) : '—'}
-                      </td>
-                      <td className="mono">{ord.order_type || ord.orderType}</td>
-                      <td>
-                        <span className="badge badge-success" style={{ background: 'rgba(255, 159, 28, 0.15)', color: 'var(--accent-amber)', borderColor: 'var(--accent-amber)' }}>
-                          {ord.status}
-                        </span>
-                      </td>
-                      <td>
-                        <span className="badge badge-success" style={{ fontSize: '10px' }}>
-                          {(ord.broker || 'ZERODHA').toUpperCase()} ({ord.account_id || ord.accountId})
-                        </span>
-                      </td>
-                    </tr>
+                    <React.Fragment key={accId}>
+                      {/* Account Section Header */}
+                      <tr>
+                        <td colSpan={9} style={{
+                          background: 'rgba(255,159,28,0.06)',
+                          borderTop: '1px solid rgba(255,159,28,0.2)',
+                          borderBottom: '1px solid rgba(255,159,28,0.1)',
+                          padding: '8px 20px',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          color: 'var(--accent-amber)',
+                          letterSpacing: '0.08em',
+                          textTransform: 'uppercase',
+                        }}>
+                          👤 {accountLabel(accId)} &nbsp;·&nbsp; {items.length} pending orders
+                        </td>
+                      </tr>
+
+                      {items.map((ord, i) => {
+                        const side = ord.transaction_type || ord.transactionType;
+                        const price = ord.price;
+                        const trigger = ord.trigger_price || ord.triggerPrice || 0;
+                        const isBuy = side === 'BUY';
+
+                        return (
+                          <tr key={ord.order_id || i}>
+                            <td className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                              {ord.order_id || ord.orderId}
+                            </td>
+                            <td>
+                              <strong style={{ color: 'var(--text-primary)' }}>{ord.symbol}</strong>
+                            </td>
+                            <td>
+                              <span className={`badge ${isBuy ? 'badge-success' : 'badge-danger'}`}>
+                                {side}
+                              </span>
+                            </td>
+                            <td className="mono">{ord.quantity || ord.qty}</td>
+                            <td className="mono" style={{ fontWeight: '700' }}>{formatCurrency(price)}</td>
+                            <td className="mono" style={{ color: 'var(--accent-amber)' }}>
+                              {trigger > 0 ? formatCurrency(trigger) : '—'}
+                            </td>
+                            <td className="mono">{ord.order_type || ord.orderType}</td>
+                            <td>
+                              <span className="badge badge-success" style={{ background: 'rgba(255, 159, 28, 0.15)', color: 'var(--accent-amber)', borderColor: 'var(--accent-amber)' }}>
+                                {ord.status}
+                              </span>
+                            </td>
+                            <td>
+                              <span className="badge badge-success" style={{ fontSize: '10px' }}>
+                                {(ord.broker || 'ZERODHA').toUpperCase()}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+
+                      {/* Account Subtotal */}
+                      <tr style={{ background: 'rgba(255,255,255,0.02)', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                        <td colSpan={3} style={{ padding: '6px 20px', fontSize: '11px', color: 'var(--text-muted)' }}>Vault Pending Capital Commitment</td>
+                        <td className="mono" style={{ fontWeight: 700, fontSize: '12px' }}>{items.reduce((s, it) => s + (it.quantity || it.qty || 0), 0)} Qty</td>
+                        <td className="mono" style={{ fontWeight: 700, fontSize: '12px', color: 'var(--accent-cyan)' }}>{formatCurrency(acctPendingValue)}</td>
+                        <td colSpan={4}></td>
+                      </tr>
+                    </React.Fragment>
                   );
                 })
               )}
@@ -675,7 +797,8 @@ export function Portfolio() {
                     className="btn-secondary"
                     style={{ width: '100%', padding: '8px', fontSize: '12px', marginTop: '6px' }}
                     onClick={() => {
-                      setSelectedAccountId(acc.account_id);
+                      const targetId = acc.account_id || acc.id || acc.userId;
+                      setIndividualScope(targetId);
                       setActiveTab('holdings');
                     }}
                   >
@@ -706,7 +829,7 @@ export function Portfolio() {
                   required
                 >
                   <option value="">Select Account</option>
-                  {accounts.filter(a => a.status === 'connected').map(a => (
+                  {accounts.filter((a: Account) => a.status === 'connected').map((a: Account) => (
                     <option key={a.id} value={a.id}>{a.label} ({a.broker})</option>
                   ))}
                 </select>

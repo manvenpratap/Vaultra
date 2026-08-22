@@ -1,77 +1,174 @@
 .ticker-container {
+  position: relative;
   overflow: hidden;
-  padding: 14px 20px;
-  border-radius: 16px;
-  margin-bottom: 24px;
+  height: 36px;
+  padding: 0 12px 0 0;
+  border-radius: 8px;
+  margin-bottom: 20px;
   white-space: nowrap;
   display: flex;
   align-items: center;
-  background: rgba(14, 20, 56, 0.7);
-  border: 1px solid rgba(0, 242, 254, 0.2);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+/* ── Live Badge ── */
+.ticker-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  height: 100%;
+  background: rgba(16, 185, 129, 0.08);
+  border-right: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+  z-index: 3;
+}
+
+.ticker-pulse-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--profit-green);
+  box-shadow: 0 0 8px var(--profit-green);
+  animation: ticker-pulse 2s ease-in-out infinite;
+}
+
+.ticker-badge-text {
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--profit-green);
+}
+
+@keyframes ticker-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.85); }
+}
+
+/* ── Fade Gradients on edges ── */
+.ticker-fade-left,
+.ticker-fade-right {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 24px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.ticker-fade-left {
+  left: 68px;
+  background: linear-gradient(to right, var(--bg-card), transparent);
+}
+
+.ticker-fade-right {
+  right: 0;
+  background: linear-gradient(to left, var(--bg-card), transparent);
+}
+
+/* ── Scroll Track ── */
+.ticker-track {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  height: 100%;
 }
 
 .ticker-scroll {
   display: inline-flex;
-  gap: 48px;
-  animation: scroll 35s linear infinite;
+  align-items: center;
+  gap: 28px;
+  animation: scroll 40s linear infinite;
 }
 
 .ticker-scroll:hover {
   animation-play-state: paused;
 }
 
+/* ── Individual Items ── */
 .ticker-item {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 14px;
-  background: rgba(255, 255, 255, 0.03);
-  padding: 6px 14px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  transition: all 0.2s ease;
+  gap: 7px;
+  font-size: 11.5px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transition: background 0.15s ease, transform 0.15s ease;
+  cursor: default;
 }
 
 .ticker-item:hover {
-  background: rgba(0, 242, 254, 0.08);
-  border-color: var(--accent-cyan);
+  background: rgba(255, 255, 255, 0.04);
 }
 
 .ticker-symbol {
   font-weight: 700;
-  font-size: 13px;
-  color: #f8fafc;
-  letter-spacing: 0.5px;
+  font-size: 11px;
+  color: var(--text-primary);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .ticker-price {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 
 .ticker-change {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 700;
-  padding: 4px 8px;
-  border-radius: 8px;
+  gap: 3px;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 5px;
+  border-radius: 3px;
 }
 
 .ticker-change.profit {
-  background: rgba(16, 185, 129, 0.15);
-  color: #34d399 !important;
-  border: 1px solid rgba(16, 185, 129, 0.3);
+  background: rgba(16, 185, 129, 0.12);
+  color: var(--profit-green) !important;
 }
 
 .ticker-change.loss {
-  background: rgba(244, 63, 94, 0.15);
-  color: #fb7185 !important;
-  border: 1px solid rgba(244, 63, 94, 0.3);
+  background: rgba(239, 68, 68, 0.12);
+  color: var(--loss-red) !important;
+}
+
+.ticker-icon {
+  flex-shrink: 0;
 }
 
 @keyframes scroll {
   0% { transform: translateX(0); }
-  100% { transform: translateX(-33.33%); }
+  100% { transform: translateX(-50%); }
+}
+
+/* ── Light Theme Overrides ── */
+[data-theme="light"] .ticker-container {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="light"] .ticker-item:hover {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+[data-theme="light"] .ticker-badge {
+  background: rgba(5, 150, 105, 0.06);
+}
+
+[data-theme="light"] .ticker-change.profit {
+  background: rgba(5, 150, 105, 0.08);
+  color: var(--profit-green) !important;
+}
+
+[data-theme="light"] .ticker-change.loss {
+  background: rgba(220, 38, 38, 0.08);
+  color: var(--loss-red) !important;
 }

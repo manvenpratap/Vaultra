@@ -137,10 +137,10 @@
   --glass-border:  rgba(0, 0, 0, 0.08);
   --glass-border-bright: rgba(37, 99, 235, 0.28);
 
-  --accent-amber:  #d97706;
+  --accent-amber:  #b45309;
   --accent-lime:   #059669;
   --accent-cyan:   #2563eb;
-  --accent-violet: #7c3aed;
+  --accent-violet: #6d28d9;
   --accent-blue:   #2563eb;
   --accent-rose:   #dc2626;
 
@@ -481,10 +481,22 @@ a:hover { opacity: 0.8; }
   border: 1px solid rgba(0, 102, 255, 0.35);
 }
 
+[data-theme="light"] .badge-zerodha {
+  background: rgba(37, 99, 235, 0.08);
+  color: #2563eb;
+  border-color: rgba(37, 99, 235, 0.3);
+}
+
 .badge-upstox {
   background: rgba(157, 78, 221, 0.12);
   color: #c084fc;
   border: 1px solid rgba(157, 78, 221, 0.35);
+}
+
+[data-theme="light"] .badge-upstox {
+  background: rgba(109, 40, 217, 0.08);
+  color: #6d28d9;
+  border-color: rgba(109, 40, 217, 0.3);
 }
 
 /* Recommendation Pills */

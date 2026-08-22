@@ -1,0 +1,126 @@
+/* Multi-Chart Grid Container */
+.multi-chart-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.multi-chart-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.mct-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mct-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Layout Mode Buttons */
+.layout-mode-picker {
+  display: flex;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 6px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.layout-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.15s ease;
+}
+
+.layout-btn:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.layout-btn.active {
+  background: rgba(0, 245, 212, 0.15);
+  color: var(--accent-cyan);
+}
+
+/* Multi-Chart Grid Layouts */
+.multi-chart-grid-container {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* 1x1 Single */
+.multi-chart-grid-container.layout-1x1 {
+  grid-template-columns: 1fr;
+}
+
+/* 1x2 Dual Horizontal */
+.multi-chart-grid-container.layout-1x2 {
+  grid-template-columns: 1fr 1fr;
+}
+
+/* 2x1 Dual Vertical */
+.multi-chart-grid-container.layout-2x1 {
+  grid-template-columns: 1fr;
+}
+
+/* 1+2 Triple (Top 1 full, bottom 2 split) */
+.multi-chart-grid-container.layout-1\+2 {
+  grid-template-columns: 1fr 1fr;
+}
+.multi-chart-grid-container.layout-1\+2 > .chart-grid-tile:first-child {
+  grid-column: span 2;
+}
+
+/* 2x2 Quad Matrix */
+.multi-chart-grid-container.layout-2x2 {
+  grid-template-columns: 1fr 1fr;
+}
+
+.chart-grid-tile {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  border-radius: 12px;
+  transition: all 0.18s ease;
+}
+
+.chart-grid-tile.selected {
+  outline: 2px solid var(--accent-cyan);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1024px) {
+  .multi-chart-grid-container.layout-1x2,
+  .multi-chart-grid-container.layout-1\+2,
+  .multi-chart-grid-container.layout-2x2 {
+    grid-template-columns: 1fr !important;
+  }
+  .multi-chart-grid-container.layout-1\+2 > .chart-grid-tile:first-child {
+    grid-column: span 1 !important;
+  }
+}

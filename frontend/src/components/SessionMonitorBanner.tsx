@@ -24,7 +24,7 @@ export function SessionMonitorBanner() {
 
   useEffect(() => {
     checkHealth();
-    const interval = setInterval(checkHealth, 10000); // Poll every 10s
+    const interval = setInterval(checkHealth, 20000); // Poll every 20s
     return () => clearInterval(interval);
   }, []);
 

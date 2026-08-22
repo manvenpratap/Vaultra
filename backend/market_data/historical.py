@@ -1,8 +1,11 @@
-"""HistoricalDataService fetching real NSE historical market data."""
+"""HistoricalDataService fetching real NSE historical market data with high-performance caching & async threads."""
 from __future__ import annotations
+import asyncio
+import time
 import pandas as pd
 import datetime
 import logging
+from typing import Dict, Tuple, Any
 import yfinance as yf
 
 logger = logging.getLogger(__name__)
@@ -22,11 +25,16 @@ def clean_symbol(sym: str) -> str:
     return sym_upper
 
 class HistoricalDataService:
-    async def get_stock_history(self, symbol: str, from_date: datetime.date, to_date: datetime.date) -> pd.DataFrame:
-        yf_sym = clean_symbol(symbol)
+    CACHE_TTL = 300.0  # 5 minutes cache for historical OHLCV data
+
+    def __init__(self):
+        self._history_cache: Dict[str, Tuple[float, pd.DataFrame]] = {}
+        self._in_flight: Dict[str, asyncio.Future] = {}
+
+    def _sync_fetch_history(self, yf_sym: str, start_str: str, end_str: str) -> pd.DataFrame:
         try:
             ticker = yf.Ticker(yf_sym)
-            df = ticker.history(start=from_date.strftime("%Y-%m-%d"), end=to_date.strftime("%Y-%m-%d"))
+            df = ticker.history(start=start_str, end=end_str)
             if df.empty:
                 return pd.DataFrame()
 
@@ -40,10 +48,45 @@ class HistoricalDataService:
                 "Volume": "VOLUME"
             })
             df["DATE"] = df["DATE"].dt.strftime("%Y-%m-%d")
-            return df[["DATE", "OPEN", "HIGH", "LOW", "CLOSE", "VOLUME"]]
+            return df[["DATE", "OPEN", "HIGH", "LOW", "CLOSE", "VOLUME"]].copy()
         except Exception as e:
+            logger.error(f"Error in _sync_fetch_history for {yf_sym}: {e}")
+            return pd.DataFrame()
+
+    async def get_stock_history(self, symbol: str, from_date: datetime.date, to_date: datetime.date) -> pd.DataFrame:
+        yf_sym = clean_symbol(symbol)
+        start_str = from_date.strftime("%Y-%m-%d")
+        end_str = to_date.strftime("%Y-%m-%d")
+        cache_key = f"{yf_sym}_{start_str}_{end_str}"
+
+        now = time.time()
+        if cache_key in self._history_cache:
+            ts, df = self._history_cache[cache_key]
+            if (now - ts) < self.CACHE_TTL:
+                return df.copy()
+
+        if cache_key in self._in_flight:
+            res_df = await self._in_flight[cache_key]
+            return res_df.copy()
+
+        fut = asyncio.get_running_loop().create_future()
+        self._in_flight[cache_key] = fut
+
+        try:
+            df = await asyncio.to_thread(self._sync_fetch_history, yf_sym, start_str, end_str)
+            if not df.empty:
+                self._history_cache[cache_key] = (time.time(), df)
+            if not fut.done():
+                fut.set_result(df)
+            return df.copy()
+        except Exception as e:
+            if not fut.done():
+                fut.set_exception(e)
             logger.error(f"Error fetching historical NSE data for {symbol} ({yf_sym}): {e}")
             return pd.DataFrame()
+        finally:
+            self._in_flight.pop(cache_key, None)
 
     async def get_index_history(self, index_name: str, from_date: datetime.date, to_date: datetime.date) -> pd.DataFrame:
         return await self.get_stock_history(index_name, from_date, to_date)
+

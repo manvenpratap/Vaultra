@@ -13,22 +13,38 @@ import {
   ShieldAlert,
   FileText
 } from 'lucide-react';
+import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { VaultraLogo } from './VaultraLogo';
 import './Sidebar.css';
 
-const navItems = [
-  { path: '/', icon: LayoutDashboard, label: 'Dashboard' },
-  { path: '/accounts', icon: Users, label: 'Accounts & Vault' },
-  { path: '/trading', icon: LineChart, label: 'Multi-Terminal' },
-  { path: '/portfolio', icon: Briefcase, label: 'Consolidated Assets' },
-  { path: '/risk', icon: ShieldAlert, label: 'Risk & Trajectory' },
-  { path: '/ai', icon: Bot, label: 'AI Signal Control' },
-  { path: '/backtest', icon: Activity, label: 'Strategy Backtest' },
-  { path: '/reports', icon: FileText, label: 'Reports & Tax' },
-  { path: '/settings', icon: Settings, label: 'System Settings' }
+interface NavSectionItem {
+  path: string;
+  icon: any;
+  label: string;
+  scopeTag?: string;
+  scopeType?: 'family' | 'vault';
+}
+
+const consolidatedNav: NavSectionItem[] = [
+  { path: '/', icon: LayoutDashboard, label: 'Dashboard', scopeTag: 'FAMILY', scopeType: 'family' },
+  { path: '/portfolio', icon: Briefcase, label: 'Assets & Holdings', scopeTag: 'HYBRID', scopeType: 'family' },
+  { path: '/risk', icon: ShieldAlert, label: 'Risk & Overlap', scopeTag: 'FAMILY', scopeType: 'family' },
+  { path: '/ai', icon: Bot, label: 'Wealth Engine', scopeTag: 'REBALANCE', scopeType: 'family' },
+  { path: '/trading', icon: LineChart, label: 'Multi-Terminal', scopeTag: 'BASKET', scopeType: 'family' },
+];
+
+const individualNav: NavSectionItem[] = [
+  { path: '/accounts', icon: Users, label: 'Account Vaults', scopeTag: 'AUTH', scopeType: 'vault' },
+  { path: '/reports', icon: FileText, label: 'Reports & Tax', scopeTag: 'LEDGER', scopeType: 'vault' },
+  { path: '/backtest', icon: Activity, label: 'Strategy Backtest', scopeTag: 'QUANT', scopeType: 'vault' },
+];
+
+const systemNav: NavSectionItem[] = [
+  { path: '/settings', icon: Settings, label: 'System Settings' },
 ];
 
 export function Sidebar() {
+  const { scope } = usePortfolioScope();
   const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
     return localStorage.getItem('vaultra_sidebar_collapsed') === 'true';
   });
@@ -58,17 +74,63 @@ export function Sidebar() {
       </div>
       
       <nav className="sidebar-nav">
-        {navItems.map(({ path, icon: Icon, label }) => (
-          <NavLink
-            key={path}
-            to={path}
-            className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
-            data-tooltip={label}
-          >
-            <Icon size={18} className="nav-icon" />
-            <span className="nav-label">{label}</span>
-          </NavLink>
-        ))}
+        {/* Section 1: Consolidated Family Wealth */}
+        <div className="sidebar-section">
+          <div className={`sidebar-section-header ${scope === 'consolidated' ? 'consolidated' : ''}`}>
+            <span>🌐 Consolidated Wealth</span>
+            {scope === 'consolidated' && <span className="nav-scope-tag family">ACTIVE</span>}
+          </div>
+          {consolidatedNav.map(({ path, icon: Icon, label, scopeTag, scopeType }) => (
+            <NavLink
+              key={path}
+              to={path}
+              className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+              data-tooltip={label}
+            >
+              <Icon size={18} className="nav-icon" />
+              <span className="nav-label">{label}</span>
+              {scopeTag && <span className={`nav-scope-tag ${scopeType}`}>{scopeTag}</span>}
+            </NavLink>
+          ))}
+        </div>
+
+        {/* Section 2: Individual Account Vaults */}
+        <div className="sidebar-section">
+          <div className={`sidebar-section-header ${scope === 'individual' ? 'individual' : ''}`}>
+            <span>👤 Individual Vaults</span>
+            {scope === 'individual' && <span className="nav-scope-tag vault">ACTIVE</span>}
+          </div>
+          {individualNav.map(({ path, icon: Icon, label, scopeTag, scopeType }) => (
+            <NavLink
+              key={path}
+              to={path}
+              className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+              data-tooltip={label}
+            >
+              <Icon size={18} className="nav-icon" />
+              <span className="nav-label">{label}</span>
+              {scopeTag && <span className={`nav-scope-tag ${scopeType}`}>{scopeTag}</span>}
+            </NavLink>
+          ))}
+        </div>
+
+        {/* Section 3: System Control */}
+        <div className="sidebar-section">
+          <div className="sidebar-section-header">
+            <span>⚙️ System</span>
+          </div>
+          {systemNav.map(({ path, icon: Icon, label }) => (
+            <NavLink
+              key={path}
+              to={path}
+              className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+              data-tooltip={label}
+            >
+              <Icon size={18} className="nav-icon" />
+              <span className="nav-label">{label}</span>
+            </NavLink>
+          ))}
+        </div>
       </nav>
 
 

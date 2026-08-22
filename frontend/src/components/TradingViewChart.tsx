@@ -10,58 +10,171 @@ import {
   HistogramData, 
   LineData,
   CandlestickSeriesOptions,
-  HistogramSeriesOptions,
-  LineSeriesOptions
+  HistogramSeriesOptions
 } from 'lightweight-charts';
-import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
-import { Sparkles, Eye, EyeOff } from 'lucide-react';
+import { formatCurrency, formatPercent } from '../utils/formatters';
+import { 
+  Sparkles, 
+  Sliders, 
+  Maximize2, 
+  Minimize2, 
+  X, 
+  Search, 
+  ChevronDown,
+  TrendingUp,
+  TrendingDown
+} from 'lucide-react';
+import { 
+  OHLCPoint, 
+  calculateSMA, 
+  calculateEMA, 
+  calculateBollingerBands, 
+  calculateVWAP, 
+  calculateSupertrend, 
+  calculateDonchian, 
+  calculatePivotPoints, 
+  calculateRSI, 
+  calculateMACD, 
+  calculateStochastic, 
+  calculateATR 
+} from '../utils/indicators';
+import { 
+  IndicatorSelectorModal, 
+  ActiveIndicatorsConfig, 
+  DEFAULT_INDICATORS_CONFIG 
+} from './IndicatorSelectorModal';
+import { fetchInstrumentAnalytics } from '../utils/api';
 import './TradingViewChart.css';
 
-export interface OHLCPoint {
-  date: string;
-  open: number;
-  high: number;
-  low: number;
-  close: number;
-  volume: number;
-}
-
-interface TradingViewChartProps {
+export interface TradingViewChartProps {
   symbol: string;
-  ohlcData: OHLCPoint[];
+  ohlcData?: OHLCPoint[];
   currentPrice?: number;
+  height?: number;
+  isSelected?: boolean;
+  onSelect?: () => void;
+  allowSymbolChange?: boolean;
+  onSymbolChange?: (newSymbol: string) => void;
+  onRemove?: () => void;
+  onMaximize?: () => void;
+  isMaximized?: boolean;
+  availableSymbols?: string[];
+  initialConfig?: ActiveIndicatorsConfig;
+  onQuickTrade?: (symbol: string, side: 'BUY' | 'SELL') => void;
 }
 
-export function TradingViewChart({ symbol, ohlcData, currentPrice }: TradingViewChartProps) {
+export function TradingViewChart({
+  symbol,
+  ohlcData: externalOhlc,
+  currentPrice,
+  height = 340,
+  isSelected = false,
+  onSelect,
+  allowSymbolChange = true,
+  onSymbolChange,
+  onRemove,
+  onMaximize,
+  isMaximized = false,
+  availableSymbols = ['NIFTY 50', 'BANKNIFTY', 'RELIANCE', 'HDFCBANK', 'ICICIBANK', 'INFY', 'TCS', 'ITC', 'LT', 'SBIN'],
+  initialConfig = DEFAULT_INDICATORS_CONFIG,
+  onQuickTrade
+}: TradingViewChartProps) {
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const chartInstanceRef = useRef<IChartApi | null>(null);
+
+  // Series References
   const candlestickSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
   const volumeSeriesRef = useRef<ISeriesApi<'Histogram'> | null>(null);
-  const sma20SeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
-  const sma50SeriesRef = useRef<ISeriesApi<'Line'> | null>(null);
 
-  const [timeframe, setTimeframe] = useState<'1W' | '1M' | '3M' | '1Y' | 'ALL'>('1M');
-  const [showIndicators, setShowIndicators] = useState(true);
+  // Moving Average Series
+  const sma20Ref = useRef<ISeriesApi<'Line'> | null>(null);
+  const sma50Ref = useRef<ISeriesApi<'Line'> | null>(null);
+  const sma100Ref = useRef<ISeriesApi<'Line'> | null>(null);
+  const sma200Ref = useRef<ISeriesApi<'Line'> | null>(null);
+  const ema9Ref = useRef<ISeriesApi<'Line'> | null>(null);
+  const ema21Ref = useRef<ISeriesApi<'Line'> | null>(null);
+  const ema50Ref = useRef<ISeriesApi<'Line'> | null>(null);
+  const ema200Ref = useRef<ISeriesApi<'Line'> | null>(null);
+  const vwapRef = useRef<ISeriesApi<'Line'> | null>(null);
+
+  // Channels & Levels
+  const bbUpperRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const bbMiddleRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const bbLowerRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const supertrendRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const donchianUpperRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const donchianMiddleRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const donchianLowerRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const pivotRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const pivotR1Ref = useRef<ISeriesApi<'Line'> | null>(null);
+  const pivotS1Ref = useRef<ISeriesApi<'Line'> | null>(null);
+
+  // Sub-scale Oscillators
+  const rsiRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const macdRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const macdSignalRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const macdHistRef = useRef<ISeriesApi<'Histogram'> | null>(null);
+  const stochKRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const stochDRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const atrRef = useRef<ISeriesApi<'Line'> | null>(null);
+
+  // State
+  const [internalOhlc, setInternalOhlc] = useState<OHLCPoint[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+  const [timeframe, setTimeframe] = useState<'1W' | '1M' | '3M' | '1Y' | 'ALL'>('3M');
+  const [indicatorsConfig, setIndicatorsConfig] = useState<ActiveIndicatorsConfig>(() => {
+    const saved = localStorage.getItem(`vaultra_chart_ind_${symbol}`);
+    if (saved) {
+      try { return { ...initialConfig, ...JSON.parse(saved) }; } catch (e) {}
+    }
+    return initialConfig;
+  });
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const [hoveredPoint, setHoveredPoint] = useState<OHLCPoint | null>(null);
+  const [hoveredIndicators, setHoveredIndicators] = useState<Record<string, number | string>>({});
 
-  // Sanitize & Filter OHLC data for lightweight-charts format
+  // Symbol Picker Search
+  const [isSymbolDropdownOpen, setIsSymbolDropdownOpen] = useState(false);
+  const [symbolSearchQuery, setSymbolSearchQuery] = useState('');
+
+  // Fetch OHLC data if external data is missing or symbol changes
+  useEffect(() => {
+    if (externalOhlc && externalOhlc.length > 0) {
+      setInternalOhlc(externalOhlc);
+      return;
+    }
+
+    setLoadingHistory(true);
+    fetchInstrumentAnalytics(symbol)
+      .then(res => {
+        if (res && Array.isArray(res.ohlc_history) && res.ohlc_history.length > 0) {
+          setInternalOhlc(res.ohlc_history);
+        }
+      })
+      .catch(console.error)
+      .finally(() => setLoadingHistory(false));
+  }, [symbol, externalOhlc]);
+
+  // Persist indicators config
+  useEffect(() => {
+    localStorage.setItem(`vaultra_chart_ind_${symbol}`, JSON.stringify(indicatorsConfig));
+  }, [indicatorsConfig, symbol]);
+
+  // Sanitize & Deduplicate Data
   const sanitizedData = useMemo(() => {
-    if (!ohlcData || ohlcData.length === 0) return [];
+    const raw = (externalOhlc && externalOhlc.length > 0) ? externalOhlc : internalOhlc;
+    if (!raw || raw.length === 0) return [];
     
-    // Sort chronologically by date
-    const sorted = [...ohlcData].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-    
-    // Deduplicate by date string
+    const sorted = [...raw].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
     const map = new Map<string, OHLCPoint>();
     sorted.forEach(d => {
-      // Ensure date is formatted as YYYY-MM-DD
       const dateStr = d.date.split('T')[0];
       map.set(dateStr, { ...d, date: dateStr });
     });
-    
     return Array.from(map.values());
-  }, [ohlcData]);
+  }, [externalOhlc, internalOhlc]);
 
+  // Filter Data by Timeframe
   const filteredData = useMemo(() => {
     if (sanitizedData.length === 0) return [];
     if (timeframe === '1W') return sanitizedData.slice(-7);
@@ -71,34 +184,35 @@ export function TradingViewChart({ symbol, ohlcData, currentPrice }: TradingView
     return sanitizedData;
   }, [sanitizedData, timeframe]);
 
-  // Calculate Simple Moving Averages (SMA 20 & SMA 50)
-  const sma20Data = useMemo(() => {
-    const result: LineData[] = [];
-    for (let i = 0; i < filteredData.length; i++) {
-      if (i < 19) continue;
-      const slice = filteredData.slice(i - 19, i + 1);
-      const avg = slice.reduce((sum, p) => sum + p.close, 0) / 20;
-      result.push({ time: filteredData[i].date as any, value: avg });
-    }
-    return result;
-  }, [filteredData]);
+  // ─── Mathematical Indicator Calculations ────────────────────────────────────
+  const sma20Data = useMemo(() => indicatorsConfig.sma20 ? calculateSMA(filteredData, 20) : [], [filteredData, indicatorsConfig.sma20]);
+  const sma50Data = useMemo(() => indicatorsConfig.sma50 ? calculateSMA(filteredData, 50) : [], [filteredData, indicatorsConfig.sma50]);
+  const sma100Data = useMemo(() => indicatorsConfig.sma100 ? calculateSMA(filteredData, 100) : [], [filteredData, indicatorsConfig.sma100]);
+  const sma200Data = useMemo(() => indicatorsConfig.sma200 ? calculateSMA(filteredData, 200) : [], [filteredData, indicatorsConfig.sma200]);
 
-  const sma50Data = useMemo(() => {
-    const result: LineData[] = [];
-    for (let i = 0; i < filteredData.length; i++) {
-      if (i < 49) continue;
-      const slice = filteredData.slice(i - 49, i + 1);
-      const avg = slice.reduce((sum, p) => sum + p.close, 0) / 50;
-      result.push({ time: filteredData[i].date as any, value: avg });
-    }
-    return result;
-  }, [filteredData]);
+  const ema9Data = useMemo(() => indicatorsConfig.ema9 ? calculateEMA(filteredData, 9) : [], [filteredData, indicatorsConfig.ema9]);
+  const ema21Data = useMemo(() => indicatorsConfig.ema21 ? calculateEMA(filteredData, 21) : [], [filteredData, indicatorsConfig.ema21]);
+  const ema50Data = useMemo(() => indicatorsConfig.ema50 ? calculateEMA(filteredData, 50) : [], [filteredData, indicatorsConfig.ema50]);
+  const ema200Data = useMemo(() => indicatorsConfig.ema200 ? calculateEMA(filteredData, 200) : [], [filteredData, indicatorsConfig.ema200]);
+  const vwapData = useMemo(() => indicatorsConfig.vwap ? calculateVWAP(filteredData) : [], [filteredData, indicatorsConfig.vwap]);
 
-  // Initialize TradingView Lightweight Chart Engine
+  const bbData = useMemo(() => indicatorsConfig.bollingerBands ? calculateBollingerBands(filteredData, 20, 2) : { upper: [], middle: [], lower: [] }, [filteredData, indicatorsConfig.bollingerBands]);
+  const supertrendData = useMemo(() => indicatorsConfig.supertrend ? calculateSupertrend(filteredData, 10, 3) : { supertrend: [], direction: [] }, [filteredData, indicatorsConfig.supertrend]);
+  const donchianData = useMemo(() => indicatorsConfig.donchian ? calculateDonchian(filteredData, 20) : { upper: [], middle: [], lower: [] }, [filteredData, indicatorsConfig.donchian]);
+  const pivotData = useMemo(() => indicatorsConfig.pivotPoints ? calculatePivotPoints(filteredData) : { pivot: [], r1: [], r2: [], s1: [], s2: [] }, [filteredData, indicatorsConfig.pivotPoints]);
+
+  const rsiData = useMemo(() => indicatorsConfig.rsi ? calculateRSI(filteredData, 14) : [], [filteredData, indicatorsConfig.rsi]);
+  const macdData = useMemo(() => indicatorsConfig.macd ? calculateMACD(filteredData, 12, 26, 9) : { macd: [], signal: [], histogram: [] }, [filteredData, indicatorsConfig.macd]);
+  const stochData = useMemo(() => indicatorsConfig.stochastic ? calculateStochastic(filteredData, 14, 3, 3) : { k: [], d: [] }, [filteredData, indicatorsConfig.stochastic]);
+  const atrData = useMemo(() => indicatorsConfig.atr ? calculateATR(filteredData, 14) : [], [filteredData, indicatorsConfig.atr]);
+
+  // Determine whether any oscillator is active to reserve bottom sub-pane margin
+  const hasOscillator = indicatorsConfig.rsi || indicatorsConfig.macd || indicatorsConfig.stochastic || indicatorsConfig.atr;
+
+  // Initialize Lightweight Chart Instance
   useEffect(() => {
     if (!chartContainerRef.current) return;
 
-    // Clean up previous instance if re-rendering
     if (chartInstanceRef.current) {
       chartInstanceRef.current.remove();
       chartInstanceRef.current = null;
@@ -106,8 +220,8 @@ export function TradingViewChart({ symbol, ohlcData, currentPrice }: TradingView
 
     const container = chartContainerRef.current;
     const chart = createChart(container, {
-      width: container.clientWidth || 740,
-      height: 320,
+      width: container.clientWidth || 600,
+      height: height,
       layout: {
         background: { color: 'transparent' },
         textColor: '#94a3b8',
@@ -119,23 +233,17 @@ export function TradingViewChart({ symbol, ohlcData, currentPrice }: TradingView
         horzLines: { color: 'rgba(255, 255, 255, 0.04)' },
       },
       crosshair: {
-        mode: 1, // CrosshairMode.Normal
-        vertLine: {
-          color: '#00f5d4',
-          width: 1,
-          style: 3, // LineStyle.Dashed
-          labelBackgroundColor: '#0c101d',
-        },
-        horzLine: {
-          color: '#00f5d4',
-          width: 1,
-          style: 3,
-          labelBackgroundColor: '#0c101d',
-        },
+        mode: 1,
+        vertLine: { color: '#00f5d4', width: 1, style: 3, labelBackgroundColor: '#0c101d' },
+        horzLine: { color: '#00f5d4', width: 1, style: 3, labelBackgroundColor: '#0c101d' },
       },
       rightPriceScale: {
         borderColor: 'rgba(255, 255, 255, 0.08)',
         alignLabels: true,
+        scaleMargins: {
+          top: 0.08,
+          bottom: hasOscillator ? 0.38 : (indicatorsConfig.volume ? 0.22 : 0.08),
+        },
       },
       timeScale: {
         borderColor: 'rgba(255, 255, 255, 0.08)',
@@ -149,7 +257,7 @@ export function TradingViewChart({ symbol, ohlcData, currentPrice }: TradingView
     chartInstanceRef.current = chart;
 
     // 1. Candlestick Series
-    const candlestickSeries = chart.addSeries(CandlestickSeries, {
+    candlestickSeriesRef.current = chart.addSeries(CandlestickSeries, {
       upColor: '#00f5d4',
       downColor: '#ff2a6d',
       borderUpColor: '#00f5d4',
@@ -157,48 +265,85 @@ export function TradingViewChart({ symbol, ohlcData, currentPrice }: TradingView
       wickUpColor: '#00f5d4',
       wickDownColor: '#ff2a6d',
     } as Partial<CandlestickSeriesOptions>);
-    candlestickSeriesRef.current = candlestickSeries;
 
-    // 2. Volume Histogram Series (Separate scale at bottom)
-    const volumeSeries = chart.addSeries(HistogramSeries, {
+    // 2. Volume Series
+    volumeSeriesRef.current = chart.addSeries(HistogramSeries, {
       color: 'rgba(0, 245, 212, 0.3)',
       priceFormat: { type: 'volume' },
       priceScaleId: 'volume',
     } as Partial<HistogramSeriesOptions>);
 
-    chart.priceScale('volume').applyOptions({
-      scaleMargins: {
-        top: 0.75, // Volume occupies bottom 25% of chart height
-        bottom: 0,
-      },
-    });
-    volumeSeriesRef.current = volumeSeries;
+    try {
+      chart.priceScale('volume').applyOptions({
+        scaleMargins: {
+          top: hasOscillator ? 0.58 : 0.76,
+          bottom: hasOscillator ? 0.28 : 0.0,
+        },
+      });
+    } catch (e) {
+      // Ignored if scale auto-configures
+    }
 
-    // 3. Technical Indicators (SMA 20 & SMA 50 lines)
-    const sma20Series = chart.addSeries(LineSeries, {
-      color: '#ffab00',
-      lineWidth: 2,
-      priceLineVisible: false,
-      title: 'SMA 20',
-    } as Partial<LineSeriesOptions>);
-    sma20SeriesRef.current = sma20Series;
+    // 3. Moving Averages Overlays
+    sma20Ref.current = chart.addSeries(LineSeries, { color: '#ffab00', lineWidth: 1, priceLineVisible: false, title: 'SMA 20' });
+    sma50Ref.current = chart.addSeries(LineSeries, { color: '#0066ff', lineWidth: 1, priceLineVisible: false, title: 'SMA 50' });
+    sma100Ref.current = chart.addSeries(LineSeries, { color: '#a855f7', lineWidth: 1, priceLineVisible: false, title: 'SMA 100' });
+    sma200Ref.current = chart.addSeries(LineSeries, { color: '#ff2a6d', lineWidth: 2, priceLineVisible: false, title: 'SMA 200' });
 
-    const sma50Series = chart.addSeries(LineSeries, {
-      color: '#0066ff',
-      lineWidth: 2,
-      priceLineVisible: false,
-      title: 'SMA 50',
-    } as Partial<LineSeriesOptions>);
-    sma50SeriesRef.current = sma50Series;
+    ema9Ref.current = chart.addSeries(LineSeries, { color: '#00f5d4', lineWidth: 1, priceLineVisible: false, title: 'EMA 9' });
+    ema21Ref.current = chart.addSeries(LineSeries, { color: '#facc15', lineWidth: 1, priceLineVisible: false, title: 'EMA 21' });
+    ema50Ref.current = chart.addSeries(LineSeries, { color: '#6366f1', lineWidth: 1, priceLineVisible: false, title: 'EMA 50' });
+    ema200Ref.current = chart.addSeries(LineSeries, { color: '#f43f5e', lineWidth: 2, priceLineVisible: false, title: 'EMA 200' });
+    vwapRef.current = chart.addSeries(LineSeries, { color: '#38bdf8', lineWidth: 2, lineStyle: 2, priceLineVisible: false, title: 'VWAP' });
 
-    // Hover Crosshair Event Listener
+    // 4. Bollinger Bands Overlays
+    bbUpperRef.current = chart.addSeries(LineSeries, { color: '#00f5d4', lineWidth: 1, lineStyle: 2, priceLineVisible: false, title: 'BB Upper' });
+    bbMiddleRef.current = chart.addSeries(LineSeries, { color: '#ffab00', lineWidth: 1, lineStyle: 3, priceLineVisible: false, title: 'BB Mid' });
+    bbLowerRef.current = chart.addSeries(LineSeries, { color: '#ff2a6d', lineWidth: 1, lineStyle: 2, priceLineVisible: false, title: 'BB Lower' });
+
+    // 5. Supertrend Overlay
+    supertrendRef.current = chart.addSeries(LineSeries, { color: '#10b981', lineWidth: 2, priceLineVisible: false, title: 'Supertrend' });
+
+    // 6. Donchian Channel Overlays
+    donchianUpperRef.current = chart.addSeries(LineSeries, { color: '#fb923c', lineWidth: 1, priceLineVisible: false, title: 'Donchian Up' });
+    donchianMiddleRef.current = chart.addSeries(LineSeries, { color: '#fdba74', lineWidth: 1, lineStyle: 2, priceLineVisible: false, title: 'Donchian Mid' });
+    donchianLowerRef.current = chart.addSeries(LineSeries, { color: '#fb923c', lineWidth: 1, priceLineVisible: false, title: 'Donchian Low' });
+
+    // 7. Pivot Points
+    pivotRef.current = chart.addSeries(LineSeries, { color: '#eab308', lineWidth: 1, lineStyle: 2, priceLineVisible: false, title: 'Pivot (P)' });
+    pivotR1Ref.current = chart.addSeries(LineSeries, { color: '#ff2a6d', lineWidth: 1, lineStyle: 3, priceLineVisible: false, title: 'R1' });
+    pivotS1Ref.current = chart.addSeries(LineSeries, { color: '#10b981', lineWidth: 1, lineStyle: 3, priceLineVisible: false, title: 'S1' });
+
+    // 8. Oscillator Sub-Panes (Bound to dedicated bottom priceScaleId: 'oscillator')
+    rsiRef.current = chart.addSeries(LineSeries, { color: '#c084fc', lineWidth: 1, priceScaleId: 'oscillator', title: 'RSI 14' });
+    macdRef.current = chart.addSeries(LineSeries, { color: '#38bdf8', lineWidth: 1, priceScaleId: 'oscillator', title: 'MACD' });
+    macdSignalRef.current = chart.addSeries(LineSeries, { color: '#f59e0b', lineWidth: 1, lineStyle: 2, priceScaleId: 'oscillator', title: 'Signal' });
+    macdHistRef.current = chart.addSeries(HistogramSeries, { priceScaleId: 'oscillator', title: 'Hist' });
+
+    stochKRef.current = chart.addSeries(LineSeries, { color: '#38bdf8', lineWidth: 1, priceScaleId: 'oscillator', title: '%K' });
+    stochDRef.current = chart.addSeries(LineSeries, { color: '#f472b6', lineWidth: 1, lineStyle: 2, priceScaleId: 'oscillator', title: '%D' });
+    atrRef.current = chart.addSeries(LineSeries, { color: '#fbbf24', lineWidth: 1, priceScaleId: 'oscillator', title: 'ATR' });
+
+    try {
+      chart.priceScale('oscillator').applyOptions({
+        scaleMargins: {
+          top: 0.72,
+          bottom: 0.02,
+        },
+      });
+    } catch (e) {
+      // Ignored if scale auto-configures
+    }
+
+    // Crosshair Tooltip Subscription
     chart.subscribeCrosshairMove((param) => {
       if (!param.time || !param.seriesData) {
         setHoveredPoint(null);
+        setHoveredIndicators({});
         return;
       }
-      const candle = param.seriesData.get(candlestickSeries) as CandlestickData;
-      const volData = param.seriesData.get(volumeSeries) as HistogramData;
+      const candle = param.seriesData.get(candlestickSeriesRef.current!) as CandlestickData;
+      const vol = param.seriesData.get(volumeSeriesRef.current!) as HistogramData;
 
       if (candle) {
         setHoveredPoint({
@@ -207,17 +352,52 @@ export function TradingViewChart({ symbol, ohlcData, currentPrice }: TradingView
           high: candle.high,
           low: candle.low,
           close: candle.close,
-          volume: volData ? volData.value : 0,
+          volume: vol ? vol.value : 0,
         });
+
+        // Extract Indicator Values at Hover Point
+        const curInd: Record<string, number | string> = {};
+        if (sma20Ref.current) {
+          const val = param.seriesData.get(sma20Ref.current) as LineData;
+          if (val) curInd['SMA20'] = val.value;
+        }
+        if (sma50Ref.current) {
+          const val = param.seriesData.get(sma50Ref.current) as LineData;
+          if (val) curInd['SMA50'] = val.value;
+        }
+        if (sma200Ref.current) {
+          const val = param.seriesData.get(sma200Ref.current) as LineData;
+          if (val) curInd['SMA200'] = val.value;
+        }
+        if (ema9Ref.current) {
+          const val = param.seriesData.get(ema9Ref.current) as LineData;
+          if (val) curInd['EMA9'] = val.value;
+        }
+        if (vwapRef.current) {
+          const val = param.seriesData.get(vwapRef.current) as LineData;
+          if (val) curInd['VWAP'] = val.value;
+        }
+        if (rsiRef.current) {
+          const val = param.seriesData.get(rsiRef.current) as LineData;
+          if (val) curInd['RSI'] = val.value;
+        }
+        if (macdRef.current) {
+          const val = param.seriesData.get(macdRef.current) as LineData;
+          if (val) curInd['MACD'] = val.value;
+        }
+        if (supertrendRef.current) {
+          const val = param.seriesData.get(supertrendRef.current) as LineData;
+          if (val) curInd['ST'] = val.value;
+        }
+        setHoveredIndicators(curInd);
       }
     });
 
-    // Auto-Resize observer
     const resizeObserver = new ResizeObserver((entries) => {
       if (entries.length === 0 || !entries[0].contentRect) return;
-      const { width: newWidth } = entries[0].contentRect;
+      const { width: newWidth, height: newHeight } = entries[0].contentRect;
       if (chartInstanceRef.current && newWidth > 0) {
-        chartInstanceRef.current.applyOptions({ width: newWidth });
+        chartInstanceRef.current.applyOptions({ width: newWidth, height: newHeight || height });
       }
     });
 
@@ -230,13 +410,13 @@ export function TradingViewChart({ symbol, ohlcData, currentPrice }: TradingView
         chartInstanceRef.current = null;
       }
     };
-  }, []);
+  }, [height, hasOscillator, indicatorsConfig.volume]);
 
-  // Update Data on Chart when filteredData or showIndicators changes
+  // Push Data into Series whenever filteredData or indicator computations change
   useEffect(() => {
     if (!candlestickSeriesRef.current || !volumeSeriesRef.current) return;
 
-    // Format Candlestick Data
+    // 1. Candlestick
     const cData: CandlestickData[] = filteredData.map(d => ({
       time: d.date as any,
       open: d.open,
@@ -244,65 +424,186 @@ export function TradingViewChart({ symbol, ohlcData, currentPrice }: TradingView
       low: d.low,
       close: d.close,
     }));
-
-    // Format Volume Data
-    const vData: HistogramData[] = filteredData.map(d => ({
-      time: d.date as any,
-      value: d.volume,
-      color: d.close >= d.open ? 'rgba(0, 245, 212, 0.35)' : 'rgba(255, 42, 109, 0.35)',
-    }));
-
     candlestickSeriesRef.current.setData(cData);
-    volumeSeriesRef.current.setData(vData);
 
-    if (sma20SeriesRef.current) {
-      sma20SeriesRef.current.setData(showIndicators ? sma20Data : []);
+    // 2. Volume
+    if (indicatorsConfig.volume) {
+      const vData: HistogramData[] = filteredData.map(d => ({
+        time: d.date as any,
+        value: d.volume,
+        color: d.close >= d.open ? 'rgba(0, 245, 212, 0.35)' : 'rgba(255, 42, 109, 0.35)',
+      }));
+      volumeSeriesRef.current.setData(vData);
+    } else {
+      volumeSeriesRef.current.setData([]);
     }
-    if (sma50SeriesRef.current) {
-      sma50SeriesRef.current.setData(showIndicators ? sma50Data : []);
+
+    // 3. Moving Averages
+    if (sma20Ref.current) sma20Ref.current.setData(indicatorsConfig.sma20 ? sma20Data as any : []);
+    if (sma50Ref.current) sma50Ref.current.setData(indicatorsConfig.sma50 ? sma50Data as any : []);
+    if (sma100Ref.current) sma100Ref.current.setData(indicatorsConfig.sma100 ? sma100Data as any : []);
+    if (sma200Ref.current) sma200Ref.current.setData(indicatorsConfig.sma200 ? sma200Data as any : []);
+
+    if (ema9Ref.current) ema9Ref.current.setData(indicatorsConfig.ema9 ? ema9Data as any : []);
+    if (ema21Ref.current) ema21Ref.current.setData(indicatorsConfig.ema21 ? ema21Data as any : []);
+    if (ema50Ref.current) ema50Ref.current.setData(indicatorsConfig.ema50 ? ema50Data as any : []);
+    if (ema200Ref.current) ema200Ref.current.setData(indicatorsConfig.ema200 ? ema200Data as any : []);
+    if (vwapRef.current) vwapRef.current.setData(indicatorsConfig.vwap ? vwapData as any : []);
+
+    // 4. Bollinger Bands
+    if (bbUpperRef.current) bbUpperRef.current.setData(indicatorsConfig.bollingerBands ? bbData.upper as any : []);
+    if (bbMiddleRef.current) bbMiddleRef.current.setData(indicatorsConfig.bollingerBands ? bbData.middle as any : []);
+    if (bbLowerRef.current) bbLowerRef.current.setData(indicatorsConfig.bollingerBands ? bbData.lower as any : []);
+
+    // 5. Supertrend
+    if (supertrendRef.current) {
+      if (indicatorsConfig.supertrend && supertrendData.supertrend.length > 0) {
+        supertrendRef.current.setData(supertrendData.supertrend as any);
+      } else {
+        supertrendRef.current.setData([]);
+      }
     }
+
+    // 6. Donchian Channels
+    if (donchianUpperRef.current) donchianUpperRef.current.setData(indicatorsConfig.donchian ? donchianData.upper as any : []);
+    if (donchianMiddleRef.current) donchianMiddleRef.current.setData(indicatorsConfig.donchian ? donchianData.middle as any : []);
+    if (donchianLowerRef.current) donchianLowerRef.current.setData(indicatorsConfig.donchian ? donchianData.lower as any : []);
+
+    // 7. Pivot Points
+    if (pivotRef.current) pivotRef.current.setData(indicatorsConfig.pivotPoints ? pivotData.pivot as any : []);
+    if (pivotR1Ref.current) pivotR1Ref.current.setData(indicatorsConfig.pivotPoints ? pivotData.r1 as any : []);
+    if (pivotS1Ref.current) pivotS1Ref.current.setData(indicatorsConfig.pivotPoints ? pivotData.s1 as any : []);
+
+    // 8. Oscillators
+    if (rsiRef.current) rsiRef.current.setData(indicatorsConfig.rsi ? rsiData as any : []);
+    if (macdRef.current) macdRef.current.setData(indicatorsConfig.macd ? macdData.macd as any : []);
+    if (macdSignalRef.current) macdSignalRef.current.setData(indicatorsConfig.macd ? macdData.signal as any : []);
+    if (macdHistRef.current) macdHistRef.current.setData(indicatorsConfig.macd ? macdData.histogram as any : []);
+    if (stochKRef.current) stochKRef.current.setData(indicatorsConfig.stochastic ? stochData.k as any : []);
+    if (stochDRef.current) stochDRef.current.setData(indicatorsConfig.stochastic ? stochData.d as any : []);
+    if (atrRef.current) atrRef.current.setData(indicatorsConfig.atr ? atrData as any : []);
 
     if (chartInstanceRef.current && cData.length > 0) {
       chartInstanceRef.current.timeScale().fitContent();
     }
-  }, [filteredData, sma20Data, sma50Data, showIndicators]);
+  }, [
+    filteredData, indicatorsConfig,
+    sma20Data, sma50Data, sma100Data, sma200Data,
+    ema9Data, ema21Data, ema50Data, ema200Data, vwapData,
+    bbData, supertrendData, donchianData, pivotData,
+    rsiData, macdData, stochData, atrData
+  ]);
 
   // Derived price stats
   const activeHover = hoveredPoint || (filteredData.length ? filteredData[filteredData.length - 1] : null);
   const firstClose = filteredData.length ? filteredData[0].close : 1;
   const lastClose = currentPrice || (activeHover ? activeHover.close : firstClose);
   const changePct = firstClose > 0 ? ((lastClose - firstClose) / firstClose) * 100 : 0;
+  const isUp = changePct >= 0;
+
+  const activeIndicatorCount = Object.values(indicatorsConfig).filter(Boolean).length;
+
+  const filteredSymbolOptions = availableSymbols.filter(s => 
+    s.toLowerCase().includes(symbolSearchQuery.toLowerCase())
+  );
 
   return (
-    <div className="chart-container-card">
+    <div 
+      className={`chart-container-card ${isSelected ? 'chart-tile-active' : ''}`}
+      onClick={onSelect}
+    >
+      {/* ── Tile Header ── */}
       <div className="chart-header">
-        <div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          {/* Symbol Title & Interactive Dropdown */}
+          <div className="symbol-dropdown-wrapper">
+            {allowSymbolChange ? (
+              <div 
+                className="symbol-badge-btn"
+                onClick={e => {
+                  e.stopPropagation();
+                  setIsSymbolDropdownOpen(!isSymbolDropdownOpen);
+                }}
+              >
+                <span className="symbol-title mono">{symbol}</span>
+                <ChevronDown size={14} color="var(--accent-cyan)" />
+              </div>
+            ) : (
+              <div className="symbol-title mono">{symbol}</div>
+            )}
+
+            {/* Dropdown Menu */}
+            {isSymbolDropdownOpen && (
+              <div className="symbol-dropdown-popover glass-card" onClick={e => e.stopPropagation()}>
+                <div className="dropdown-search-box">
+                  <Search size={13} color="var(--text-muted)" />
+                  <input
+                    type="text"
+                    placeholder="Search ticker..."
+                    value={symbolSearchQuery}
+                    onChange={e => setSymbolSearchQuery(e.target.value)}
+                    autoFocus
+                  />
+                </div>
+                <div className="dropdown-options-list">
+                  {filteredSymbolOptions.map(sym => (
+                    <div
+                      key={sym}
+                      className={`dropdown-opt ${sym === symbol ? 'active' : ''}`}
+                      onClick={() => {
+                        onSymbolChange?.(sym);
+                        setIsSymbolDropdownOpen(false);
+                      }}
+                    >
+                      <span className="mono" style={{ fontWeight: 700 }}>{sym}</span>
+                      {sym === symbol && <span className="current-dot">●</span>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Price & Change Badge */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span className="section-tag">TradingView Financial Engine</span>
-            <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-cyan)', fontWeight: '700' }}>
-              {symbol}.NS
+            <span className="chart-ltp mono">{formatCurrency(lastClose)}</span>
+            <span className={`chart-chg-badge mono ${isUp ? 'profit' : 'loss'}`}>
+              {isUp ? <TrendingUp size={11} /> : <TrendingDown size={11} />}
+              {formatPercent(changePct)}
             </span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginTop: '2px' }}>
-            <h3 className="mono" style={{ fontSize: '22px', fontWeight: '800', margin: 0, color: '#ffffff' }}>
-              {formatCurrency(lastClose)}
-            </h3>
-            <span className={`mono ${getPnlClass(changePct)}`} style={{ fontSize: '13px', fontWeight: '800' }}>
-              {changePct >= 0 ? '+' : ''}{formatPercent(changePct)} ({timeframe})
-            </span>
-          </div>
+
+          {/* Quick Buy / Sell Direct Execution Pills */}
+          {onQuickTrade && (
+            <div className="quick-trade-pills" onClick={e => e.stopPropagation()}>
+              <button 
+                className="qtrade-btn buy" 
+                onClick={() => onQuickTrade(symbol, 'BUY')}
+                title={`Quick Buy 1 share of ${symbol}`}
+              >
+                BUY
+              </button>
+              <button 
+                className="qtrade-btn sell" 
+                onClick={() => onQuickTrade(symbol, 'SELL')}
+                title={`Quick Sell 1 share of ${symbol}`}
+              >
+                SELL
+              </button>
+            </div>
+          )}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          {/* Indicators Toggle */}
+        {/* Action Controls & Indicators Modal Button */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }} onClick={e => e.stopPropagation()}>
+          {/* Indicators Trigger */}
           <button
-            className="tf-btn"
-            onClick={() => setShowIndicators(!showIndicators)}
-            style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '11px', padding: '4px 10px' }}
-            title="Toggle Moving Average Overlays (SMA 20 & SMA 50)"
+            className={`tf-btn indicator-trigger ${activeIndicatorCount > 0 ? 'active' : ''}`}
+            onClick={() => setIsModalOpen(true)}
+            title="Configure Technical Indicators (SMA, EMA, BB, Supertrend, RSI, MACD)"
           >
-            {showIndicators ? <Eye size={12} color="var(--accent-cyan)" /> : <EyeOff size={12} />}
-            <span>SMA 20/50</span>
+            <Sliders size={12} color={activeIndicatorCount > 0 ? 'var(--accent-cyan)' : 'currentColor'} />
+            <span>Indicators ({activeIndicatorCount})</span>
           </button>
 
           {/* Timeframe Selector */}
@@ -317,52 +618,88 @@ export function TradingViewChart({ symbol, ohlcData, currentPrice }: TradingView
               </button>
             ))}
           </div>
+
+          {/* Maximize / Restore Toggle */}
+          {onMaximize && (
+            <button className="icon-action-btn" onClick={onMaximize} title={isMaximized ? 'Restore View' : 'Maximize Chart'}>
+              {isMaximized ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
+            </button>
+          )}
+
+          {/* Close Tile Button in Multi-Chart Mode */}
+          {onRemove && (
+            <button className="icon-action-btn close" onClick={onRemove} title="Remove this chart tile">
+              <X size={13} />
+            </button>
+          )}
         </div>
       </div>
 
-      {/* OHLC Interactive Info Bar & Indicator Legend */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
+      {/* ── Interactive Crosshair Legend Bar ── */}
+      <div className="chart-interactive-legend">
         {activeHover ? (
-          <div className="mono" style={{ display: 'flex', gap: '14px', fontSize: '11px', background: 'rgba(255,255,255,0.02)', padding: '6px 12px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.05)', flexWrap: 'wrap' }}>
-            <span>DATE: <strong style={{ color: 'var(--accent-cyan)' }}>{activeHover.date}</strong></span>
-            <span>O: <strong style={{ color: '#fff' }}>{formatCurrency(activeHover.open)}</strong></span>
+          <div className="mono legend-data-row">
+            <span>D: <strong style={{ color: 'var(--accent-cyan)' }}>{activeHover.date}</strong></span>
+            <span>O: <strong>{formatCurrency(activeHover.open)}</strong></span>
             <span>H: <strong style={{ color: 'var(--profit-green)' }}>{formatCurrency(activeHover.high)}</strong></span>
             <span>L: <strong style={{ color: 'var(--loss-red)' }}>{formatCurrency(activeHover.low)}</strong></span>
-            <span>C: <strong style={{ color: '#fff' }}>{formatCurrency(activeHover.close)}</strong></span>
-            <span>VOL: <strong style={{ color: 'var(--accent-amber)' }}>{activeHover.volume.toLocaleString('en-IN')}</strong></span>
+            <span>C: <strong>{formatCurrency(activeHover.close)}</strong></span>
+            {indicatorsConfig.volume && <span>VOL: <strong style={{ color: 'var(--accent-amber)' }}>{activeHover.volume.toLocaleString('en-IN')}</strong></span>}
+            
+            {/* Live Indicator Values on Crosshair */}
+            {Object.entries(hoveredIndicators).map(([name, val]) => (
+              <span key={name} className="live-ind-pill">
+                {name}: <strong style={{ color: 'var(--accent-cyan)' }}>{typeof val === 'number' ? val.toFixed(2) : val}</strong>
+              </span>
+            ))}
           </div>
         ) : (
-          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Hover over candlesticks to inspect exact OHLCV ticks.</div>
+          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Hover over candles to inspect precise OHLCV & technical signals.</div>
         )}
 
-        {showIndicators && (
-          <div className="mono" style={{ display: 'flex', gap: '12px', fontSize: '10px', fontWeight: 700 }}>
-            <span style={{ color: '#ffab00' }}>● SMA 20</span>
-            <span style={{ color: '#0066ff' }}>● SMA 50</span>
-            <span style={{ color: 'rgba(0, 245, 212, 0.7)' }}>📊 VOL</span>
-          </div>
-        )}
+        {/* Active Indicators Pills Legend */}
+        <div className="active-indicators-pills">
+          {indicatorsConfig.sma20 && <span className="ind-pill" style={{ color: '#ffab00' }}>● SMA 20</span>}
+          {indicatorsConfig.sma50 && <span className="ind-pill" style={{ color: '#0066ff' }}>● SMA 50</span>}
+          {indicatorsConfig.sma200 && <span className="ind-pill" style={{ color: '#ff2a6d' }}>● SMA 200</span>}
+          {indicatorsConfig.ema9 && <span className="ind-pill" style={{ color: '#00f5d4' }}>● EMA 9</span>}
+          {indicatorsConfig.ema21 && <span className="ind-pill" style={{ color: '#facc15' }}>● EMA 21</span>}
+          {indicatorsConfig.vwap && <span className="ind-pill" style={{ color: '#38bdf8' }}>● VWAP</span>}
+          {indicatorsConfig.bollingerBands && <span className="ind-pill" style={{ color: '#00f5d4' }}>● BB (20,2)</span>}
+          {indicatorsConfig.supertrend && <span className="ind-pill" style={{ color: '#10b981' }}>● Supertrend</span>}
+          {indicatorsConfig.rsi && <span className="ind-pill" style={{ color: '#c084fc' }}>● RSI (14)</span>}
+          {indicatorsConfig.macd && <span className="ind-pill" style={{ color: '#38bdf8' }}>● MACD (12,26,9)</span>}
+        </div>
       </div>
 
-      {/* TradingView Lightweight Chart Container */}
+      {/* ── TradingView Lightweight Canvas Container ── */}
       <div 
         ref={chartContainerRef} 
         style={{ 
           width: '100%', 
-          height: '320px', 
+          height: `${height}px`, 
           position: 'relative',
           borderRadius: '8px',
           overflow: 'hidden',
-          background: 'rgba(12, 16, 29, 0.6)',
+          background: 'rgba(10, 14, 26, 0.7)',
           border: '1px solid rgba(255, 255, 255, 0.05)'
         }}
       >
-        {filteredData.length === 0 && (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--text-muted)' }} className="mono">
-            <Sparkles size={16} style={{ marginRight: 8 }} /> Loading TradingView Canvas Chart...
+        {loadingHistory && (
+          <div className="chart-loading-overlay mono">
+            <Sparkles size={16} className="spin" style={{ color: 'var(--accent-cyan)', marginRight: 8 }} />
+            Loading {symbol} high-frequency candlestick data...
           </div>
         )}
       </div>
+
+      {/* Indicators Configuration Modal */}
+      <IndicatorSelectorModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        config={indicatorsConfig}
+        onChange={setIndicatorsConfig}
+      />
     </div>
   );
 }

@@ -30,6 +30,8 @@ async def lifespan(app: FastAPI):
     orchestrator = MultiBrokerOrchestrator(token_manager)
     portfolio_manager = PortfolioManager(orchestrator)
     risk_manager = RiskManager()
+    from orchestrator.wealth_engine import WealthEngine
+    wealth_engine = WealthEngine()
     smallcase_manager = SmallcaseManager(orchestrator)
     market_broadcaster = MarketDataBroadcaster()
     
@@ -38,6 +40,7 @@ async def lifespan(app: FastAPI):
     app.state.orchestrator = orchestrator
     app.state.portfolio_manager = portfolio_manager
     app.state.risk_manager = risk_manager
+    app.state.wealth_engine = wealth_engine
     app.state.smallcase_manager = smallcase_manager
     app.state.market_broadcaster = market_broadcaster
     

@@ -17,12 +17,16 @@ import {
   ShieldAlert,
   ShieldCheck,
   Scale,
-  Trash2
+  Trash2,
+  Target
 } from 'lucide-react';
 import '../components/AISignalCard.css';
 
 import { MarketNewsFeed } from '../components/MarketNewsFeed';
 import { useProfile } from '../context/ProfileContext';
+import { WealthDashboard } from '../components/WealthDashboard';
+import { RebalancePlanner } from '../components/RebalancePlanner';
+import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 
 export function AICommand() {
   const { profile, setShowWizard } = useProfile();
@@ -37,7 +41,7 @@ export function AICommand() {
   const [actionNotice, setActionNotice] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
   const [selectedUniverse, setSelectedUniverse] = useState('ALL');
-  const [filterTab, setFilterTab] = useState<'active' | 'news' | 'history'>('active');
+  const [filterTab, setFilterTab] = useState<'wealth' | 'rebalance' | 'active' | 'news' | 'history'>('wealth');
 
 
 
@@ -215,15 +219,20 @@ export function AICommand() {
 
   return (
     <div className="ai-container">
+      {/* Scope Indicator Banner */}
+      <ScopeIndicatorBanner 
+        customConsolidatedMessage="Consolidated Wealth Management & Strategy Engine — Drift monitoring, portfolio-wide rebalancing, and AI trade signals across all linked accounts."
+        customIndividualMessage="Individual Account Wealth View — Targeted rebalancing recommendations and technical analysis for the selected vault."
+      />
 
       {/* Header */}
       <header className="ai-header">
         <div>
           <h1 style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <Sparkles color="var(--accent-cyan)" size={26} /> AI Command & Signal Engine
+            <Sparkles color="var(--accent-cyan)" size={26} /> Wealth Intelligence Engine
           </h1>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '4px' }}>
-            <span className="ai-header-sub">Fundamental & Momentum Analysis • Personalised Long-Term Wealth Engine</span>
+            <span className="ai-header-sub">Goal-Based Allocation • Intelligent Rebalancing • AI Signal Analysis</span>
             {profile?.completed && (
               <span style={{
                 padding: '3px 10px', borderRadius: '20px', fontSize: '11px', fontWeight: 700,
@@ -241,40 +250,42 @@ export function AICommand() {
             </button>
           </div>
         </div>
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-          <select 
-            value={selectedUniverse} 
-            onChange={(e) => {
-              setSelectedUniverse(e.target.value);
-              handleScan(e.target.value);
-            }} 
-            style={{
-              background: 'var(--bg-card)',
-              color: 'var(--text-primary)',
-              border: '1px solid var(--accent-cyan)',
-              borderRadius: '8px',
-              padding: '8px 12px',
-              fontSize: '12px',
-              fontWeight: 700,
-              cursor: 'pointer'
-            }}
-          >
-            <option value="ALL">🌐 Full Market (110+ Top NSE Shares)</option>
-            <option value="NIFTY50">🇮🇳 Nifty 50 Index</option>
-            <option value="BANKING">🏦 Banking & Financials</option>
-            <option value="IT">💻 IT & Technology</option>
-            <option value="AUTO">🚗 Automobiles</option>
-            <option value="PHARMA">💊 Pharma & Healthcare</option>
-          </select>
+        {filterTab === 'active' && (
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+            <select 
+              value={selectedUniverse} 
+              onChange={(e) => {
+                setSelectedUniverse(e.target.value);
+                handleScan(e.target.value);
+              }} 
+              style={{
+                background: 'var(--bg-card)',
+                color: 'var(--text-primary)',
+                border: '1px solid var(--accent-cyan)',
+                borderRadius: '8px',
+                padding: '8px 12px',
+                fontSize: '12px',
+                fontWeight: 700,
+                cursor: 'pointer'
+              }}
+            >
+              <option value="ALL">🌐 Full Market (110+ Top NSE Shares)</option>
+              <option value="NIFTY50">🇮🇳 Nifty 50 Index</option>
+              <option value="BANKING">🏦 Banking & Financials</option>
+              <option value="IT">💻 IT & Technology</option>
+              <option value="AUTO">🚗 Automobiles</option>
+              <option value="PHARMA">💊 Pharma & Healthcare</option>
+            </select>
 
-          <button className="btn-primary" onClick={handlePortfolioScan} disabled={portfolioScanLoading} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 16px', fontWeight: 700 }}>
-            <ShieldCheck size={16} /> {portfolioScanLoading ? 'Scanning Portfolio...' : 'Scan Portfolio & Hedging'}
-          </button>
+            <button className="btn-primary" onClick={handlePortfolioScan} disabled={portfolioScanLoading} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 16px', fontWeight: 700 }}>
+              <ShieldCheck size={16} /> {portfolioScanLoading ? 'Scanning Portfolio...' : 'Scan Portfolio & Hedging'}
+            </button>
 
-          <button className="btn-secondary" onClick={() => handleScan()} disabled={scanLoading} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700 }}>
-            <RefreshCw size={14} className={scanLoading ? 'spin' : ''} /> {scanLoading ? 'Scanning...' : 'Scan Market'}
-          </button>
-        </div>
+            <button className="btn-secondary" onClick={() => handleScan()} disabled={scanLoading} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700 }}>
+              <RefreshCw size={14} className={scanLoading ? 'spin' : ''} /> {scanLoading ? 'Scanning...' : 'Scan Market'}
+            </button>
+          </div>
+        )}
 
       </header>
 
@@ -366,6 +377,42 @@ export function AICommand() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.08)', marginBottom: '24px' }}>
         <div style={{ display: 'flex', gap: '8px' }}>
           <button
+            onClick={() => setFilterTab('wealth')}
+            style={{
+              padding: '12px 20px',
+              background: 'transparent',
+              border: 'none',
+              borderBottom: filterTab === 'wealth' ? '2px solid var(--accent-cyan)' : '2px solid transparent',
+              color: filterTab === 'wealth' ? 'var(--accent-cyan)' : 'var(--text-secondary)',
+              cursor: 'pointer',
+              fontWeight: filterTab === 'wealth' ? 700 : 400,
+              fontSize: '14px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px'
+            }}
+          >
+            <Target size={16} /> Wealth Dashboard
+          </button>
+          <button
+            onClick={() => setFilterTab('rebalance')}
+            style={{
+              padding: '12px 20px',
+              background: 'transparent',
+              border: 'none',
+              borderBottom: filterTab === 'rebalance' ? '2px solid var(--accent-cyan)' : '2px solid transparent',
+              color: filterTab === 'rebalance' ? 'var(--accent-cyan)' : 'var(--text-secondary)',
+              cursor: 'pointer',
+              fontWeight: filterTab === 'rebalance' ? 700 : 400,
+              fontSize: '14px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px'
+            }}
+          >
+            <Scale size={16} /> Rebalance Planner
+          </button>
+          <button
             onClick={() => setFilterTab('active')}
             style={{
               padding: '12px 20px',
@@ -425,6 +472,17 @@ export function AICommand() {
           </button>
         )}
       </div>
+
+      {/* Wealth Dashboard */}
+      {filterTab === 'wealth' && (
+        <WealthDashboard 
+          onSwitchToRebalance={() => setFilterTab('rebalance')} 
+          onSwitchToAllocationEditor={() => setFilterTab('rebalance')}
+        />
+      )}
+
+      {/* Rebalance Planner */}
+      {filterTab === 'rebalance' && <RebalancePlanner />}
 
       {/* Verified Market News & Rebalancing Tab */}
       {filterTab === 'news' && (

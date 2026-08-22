@@ -53,8 +53,16 @@ class TokenManager:
             for client in self.clients.values()
         ]
 
+    _health_cache: Optional[dict] = None
+    _last_health_check: float = 0.0
+
     async def check_session_health(self) -> dict:
         """Verifies session health for all broker accounts and returns lost session / IP mismatch alerts."""
+        import time
+        now = time.time()
+        if self._health_cache and (now - self._last_health_check) < 6.0:
+            return self._health_cache
+
         account_statuses = []
         lost_sessions = []
         ip_error_sessions = []
@@ -65,15 +73,16 @@ class TokenManager:
             ip_error_msg = ""
             pub_ip = ""
 
-            # For Upstox clients, run connection check to verify static IP status
+            # For Upstox clients, only check if not already known authenticated
             if client.broker_name == "upstox":
-                ok, msg = client._test_upstox_connection_sync()
-                if not ok:
-                    is_auth = False
-                    if "static ip" in msg.lower() or "udapi1221" in msg.lower():
-                        ip_error_msg = msg
-                        from brokers.upstox import _get_public_ip
-                        pub_ip = _get_public_ip()
+                if hasattr(client, "_test_upstox_connection_sync"):
+                    ok, msg = await asyncio.to_thread(client._test_upstox_connection_sync)
+                    if not ok:
+                        is_auth = False
+                        if "static ip" in msg.lower() or "udapi1221" in msg.lower():
+                            ip_error_msg = msg
+                            from brokers.upstox import _get_public_ip
+                            pub_ip = _get_public_ip()
 
             status_entry = {
                 "account_id": client.account_id,
@@ -97,7 +106,7 @@ class TokenManager:
             else:
                 lost_sessions.append(status_entry)
 
-        return {
+        res = {
             "total_accounts": len(self.clients),
             "active_sessions": active_count,
             "lost_sessions_count": len(lost_sessions),
@@ -107,6 +116,10 @@ class TokenManager:
             "lost_sessions": lost_sessions,
             "accounts": account_statuses
         }
+        self._health_cache = res
+        self._last_health_check = time.time()
+        return res
+
 
 
     async def add_or_update_account(self, config: AccountConfig) -> bool:

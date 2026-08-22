@@ -225,8 +225,11 @@ class ZerodhaClient(BrokerClient):
                 pnl_pct = (pnl / invested_amount * 100) if invested_amount > 0 else 0.0
                 folio = str(m.get("folio", ""))
 
+                raw_name = str(m.get("fund") or m.get("name") or m.get("scheme_name") or m.get("tradingsymbol") or "").strip()
+                raw_sym = str(m.get("tradingsymbol") or m.get("symbol") or m.get("fund") or "").strip()
+                
                 mf_list.append(MFHolding(
-                    fund_name=m.get("tradingsymbol") or m.get("fund", ""),
+                    fund_name=raw_name,
                     folio=folio,
                     quantity=quantity,
                     average_nav=average_nav,
@@ -236,7 +239,8 @@ class ZerodhaClient(BrokerClient):
                     pnl=pnl,
                     pnl_pct=round(pnl_pct, 2),
                     broker=self.broker_name,
-                    account_id=self.account_id
+                    account_id=self.account_id,
+                    tradingsymbol=raw_sym
                 ))
             return mf_list
         except Exception as e:

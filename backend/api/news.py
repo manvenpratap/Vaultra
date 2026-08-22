@@ -18,6 +18,7 @@ class RebalanceActionRequest(BaseModel):
   amount: float
   order_type: str = "LIMIT"
 
+@router.get("", response_model=Dict[str, Any])
 @router.get("/", response_model=Dict[str, Any])
 async def get_market_news_and_suggestions(
   request: Request,
@@ -27,10 +28,16 @@ async def get_market_news_and_suggestions(
   Returns verified real-time financial market news, tagged with sentiment,
   impact level, and AI rebalancing suggestions tailored to user holdings.
   """
-  pm = request.app.state.portfolio_manager
-  holdings_res = await pm.get_consolidated_holdings(account_id)
-  stock_holdings = holdings_res.get("stock_holdings", [])
-  mf_holdings = holdings_res.get("mf_holdings", [])
+  stock_holdings = []
+  mf_holdings = []
+  pm = getattr(request.app.state, "portfolio_manager", None)
+  if pm:
+    try:
+      holdings_res = await pm.get_consolidated_holdings(account_id)
+      stock_holdings = holdings_res.get("stock_holdings", [])
+      mf_holdings = holdings_res.get("mf_holdings", [])
+    except Exception as e:
+      pass
 
   analysis = news_aggregator.analyze_holding_impact(stock_holdings, mf_holdings)
   return analysis
@@ -43,20 +50,25 @@ async def get_holding_news_impact(
   """
   Returns verified news items affecting specific portfolio holdings.
   """
-  pm = request.app.state.portfolio_manager
-  holdings_res = await pm.get_consolidated_holdings("ALL")
-  stock_holdings = holdings_res.get("stock_holdings", [])
+  stock_holdings = []
+  pm = getattr(request.app.state, "portfolio_manager", None)
+  if pm:
+    try:
+      holdings_res = await pm.get_consolidated_holdings("ALL")
+      stock_holdings = holdings_res.get("stock_holdings", [])
+    except Exception as e:
+      pass
 
   analysis = news_aggregator.analyze_holding_impact(stock_holdings)
   if symbol:
     sym_upper = symbol.upper()
-    impact_list = analysis["holding_impact_map"].get(sym_upper, [])
+    impact_list = analysis.get("holding_impact_map", {}).get(sym_upper, [])
     return {
       "symbol": sym_upper,
       "impact_count": len(impact_list),
       "news": impact_list
     }
-  return analysis["holding_impact_map"]
+  return analysis.get("holding_impact_map", {})
 
 @router.post("/rebalance-action", response_model=Dict[str, Any])
 async def execute_ai_news_rebalance(

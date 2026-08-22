@@ -21,18 +21,22 @@ router = APIRouter(prefix="/api/reports", tags=["Backoffice Reports"])
 
 def _get_zerodha_broker(request: Request, account_id: Optional[str] = None):
     """Get ZerodhaClient instance from app state."""
-    orchestrator = request.app.state.orchestrator
+    orchestrator = getattr(request.app.state, 'orchestrator', None)
+    if not orchestrator:
+        raise HTTPException(status_code=404, detail="No active orchestrator found")
     if account_id and account_id != 'ALL':
         broker = orchestrator.get_client(account_id)
         if broker is None:
             raise HTTPException(status_code=404, detail=f"Account {account_id} not found")
         return broker
-    for broker in orchestrator.clients:
+    c = getattr(orchestrator, "clients", None)
+    client_list = list(c.values()) if isinstance(c, dict) else (c if isinstance(c, list) else [])
+    for broker in client_list:
         if getattr(broker, 'broker_name', '').lower() == "zerodha" and getattr(broker, 'is_authenticated', False):
             return broker
     # Fallback to any active client
-    if orchestrator.clients:
-        return orchestrator.clients[0]
+    if client_list:
+        return client_list[0]
     raise HTTPException(status_code=404, detail="No active broker accounts found")
 
 
@@ -273,9 +277,11 @@ async def get_fund_balance(request: Request, account_id: Optional[str] = Query(N
     orchestrator = getattr(request.app.state, 'orchestrator', None)
     margins = []
     if orchestrator:
-        clients = [c for c in orchestrator.clients if getattr(c, 'is_authenticated', False)]
+        c = getattr(orchestrator, "clients", None)
+        client_list = list(c.values()) if isinstance(c, dict) else (c if isinstance(c, list) else [])
+        clients = [b for b in client_list if getattr(b, 'is_authenticated', False)]
         if account_id and account_id != 'ALL':
-            clients = [c for c in clients if getattr(c, 'account_id', '') == account_id]
+            clients = [b for b in clients if getattr(b, 'account_id', '') == account_id]
         
         for c in clients:
             try:

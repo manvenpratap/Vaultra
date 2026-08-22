@@ -1,5 +1,6 @@
 """Portfolio & Risk API supporting consolidated, individual, and family portfolio analysis."""
 from __future__ import annotations
+import asyncio
 from typing import Optional
 from fastapi import APIRouter, Request
 from pydantic import BaseModel
@@ -12,79 +13,104 @@ class OrderVerifyRequest(BaseModel):
     price: float
 
 @router.get("/holdings")
-async def get_holdings(request: Request, account_id: Optional[str] = None):
+async def get_holdings(request: Request, account_id: Optional[str] = None, refresh: bool = False):
     pm = request.app.state.portfolio_manager
-    return await pm.get_consolidated_holdings(account_id)
+    return await pm.get_consolidated_holdings(account_id, force_refresh=refresh)
 
 @router.get("/mf-holdings")
-async def get_mf_holdings(request: Request, account_id: Optional[str] = None):
+async def get_mf_holdings(request: Request, account_id: Optional[str] = None, refresh: bool = False):
     pm = request.app.state.portfolio_manager
-    return await pm.get_consolidated_mf_holdings(account_id)
+    return await pm.get_consolidated_mf_holdings(account_id, force_refresh=refresh)
 
 @router.get("/sips")
-async def get_sips(request: Request, account_id: Optional[str] = None):
+async def get_sips(request: Request, account_id: Optional[str] = None, refresh: bool = False):
     pm = request.app.state.portfolio_manager
-    return await pm.get_consolidated_sips(account_id)
+    return await pm.get_consolidated_sips(account_id, force_refresh=refresh)
 
 @router.get("/positions")
-async def get_positions(request: Request, account_id: Optional[str] = None):
+async def get_positions(request: Request, account_id: Optional[str] = None, refresh: bool = False):
     pm = request.app.state.portfolio_manager
-    return await pm.get_consolidated_positions(account_id)
+    return await pm.get_consolidated_positions(account_id, force_refresh=refresh)
 
 @router.get("/summary")
-async def get_summary(request: Request, account_id: Optional[str] = None):
+async def get_summary(request: Request, account_id: Optional[str] = None, refresh: bool = False):
     pm = request.app.state.portfolio_manager
-    return await pm.get_portfolio_summary(account_id)
+    return await pm.get_portfolio_summary(account_id, force_refresh=refresh)
 
 @router.get("/risk-score")
-async def get_risk_score(request: Request, account_id: Optional[str] = None):
+async def get_risk_score(request: Request, account_id: Optional[str] = None, refresh: bool = False):
     pm = request.app.state.portfolio_manager
     rm = request.app.state.risk_manager
 
-    holdings = await pm.get_consolidated_holdings(account_id)
-    mf_holdings = await pm.get_consolidated_mf_holdings(account_id)
-    positions = await pm.get_consolidated_positions(account_id)
-    summary = await pm.get_portfolio_summary(account_id)
+    holdings, mf_holdings, positions, summary = await asyncio.gather(
+        pm.get_consolidated_holdings(account_id, force_refresh=refresh),
+        pm.get_consolidated_mf_holdings(account_id, force_refresh=refresh),
+        pm.get_consolidated_positions(account_id, force_refresh=refresh),
+        pm.get_portfolio_summary(account_id, force_refresh=refresh),
+    )
 
     return rm.calculate_portfolio_risk_metrics(holdings, mf_holdings, positions, summary)
 
 @router.get("/risk/deep")
-async def get_deep_risk_profile(request: Request, account_id: Optional[str] = None):
+async def get_deep_risk_profile(request: Request, account_id: Optional[str] = None, refresh: bool = False):
     pm = request.app.state.portfolio_manager
     rm = request.app.state.risk_manager
 
-    holdings = await pm.get_consolidated_holdings(account_id)
-    mf_holdings = await pm.get_consolidated_mf_holdings(account_id)
-    positions = await pm.get_consolidated_positions(account_id)
-    sips = await pm.get_consolidated_sips(account_id)
-    summary = await pm.get_portfolio_summary(account_id)
+    holdings, mf_holdings, positions, sips, summary = await asyncio.gather(
+        pm.get_consolidated_holdings(account_id, force_refresh=refresh),
+        pm.get_consolidated_mf_holdings(account_id, force_refresh=refresh),
+        pm.get_consolidated_positions(account_id, force_refresh=refresh),
+        pm.get_consolidated_sips(account_id, force_refresh=refresh),
+        pm.get_portfolio_summary(account_id, force_refresh=refresh),
+    )
 
     return rm.get_deep_risk_profile(holdings, mf_holdings, positions, sips, summary)
 
 @router.get("/risk/trajectory")
-async def get_risk_trajectory(request: Request, account_id: Optional[str] = None):
+async def get_risk_trajectory(request: Request, account_id: Optional[str] = None, refresh: bool = False):
     pm = request.app.state.portfolio_manager
     rm = request.app.state.risk_manager
 
-    holdings = await pm.get_consolidated_holdings(account_id)
-    mf_holdings = await pm.get_consolidated_mf_holdings(account_id)
-    sips = await pm.get_consolidated_sips(account_id)
+    holdings, mf_holdings, sips = await asyncio.gather(
+        pm.get_consolidated_holdings(account_id, force_refresh=refresh),
+        pm.get_consolidated_mf_holdings(account_id, force_refresh=refresh),
+        pm.get_consolidated_sips(account_id, force_refresh=refresh),
+    )
 
     return rm.build_trajectory_data(holdings, mf_holdings, sips)
 
-@router.get("/analyzer")
-async def get_analyzer(request: Request):
+@router.get("/risk/mf-overlap")
+async def get_mf_overlap(request: Request, account_id: Optional[str] = None, refresh: bool = False):
+    from orchestrator.mf_overlap_engine import MFOverlapEngine
     pm = request.app.state.portfolio_manager
-    return await pm.get_family_portfolio_analysis()
+    mf_holdings, holdings = await asyncio.gather(
+        pm.get_consolidated_mf_holdings(account_id, force_refresh=refresh),
+        pm.get_consolidated_holdings(account_id, force_refresh=refresh),
+    )
+    
+    engine = MFOverlapEngine()
+    return engine.analyze_overlap(mf_holdings, holdings)
+
+@router.get("/analyzer")
+async def get_analyzer(request: Request, refresh: bool = False):
+    pm = request.app.state.portfolio_manager
+    return await pm.get_family_portfolio_analysis(force_refresh=refresh)
 
 @router.get("/margins")
 async def get_margins(request: Request):
-    orchestrator = request.app.state.orchestrator
+    orchestrator = getattr(request.app.state, "orchestrator", None)
     margins = []
-    for client in orchestrator.clients:
-        if client.is_authenticated:
-            m = await client.get_margins()
-            margins.append(m.__dict__)
+    clients = []
+    if orchestrator:
+        c = getattr(orchestrator, "clients", None)
+        clients = list(c.values()) if isinstance(c, dict) else (c if isinstance(c, list) else [])
+    for client in clients:
+        if getattr(client, "is_authenticated", False):
+            try:
+                m = await client.get_margins()
+                margins.append(m.__dict__ if hasattr(m, "__dict__") else m)
+            except Exception as ex:
+                pass
     return {"margins": margins}
 
 @router.get("/risk-status")

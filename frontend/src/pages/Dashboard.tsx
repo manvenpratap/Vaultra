@@ -7,23 +7,26 @@ import { AccountCard } from '../components/AccountCard';
 import { ReturnBreakdownModal } from '../components/ReturnBreakdownModal';
 import { DashboardDetailDrawer, DrawerType } from '../components/DashboardDetailDrawer';
 import { MarketNewsFeed } from '../components/MarketNewsFeed';
+import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 
 import { useAccounts } from '../hooks/useAccounts';
 import { useMarketData } from '../hooks/useMarketData';
+import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { fetchPortfolioSummary, fetchPortfolioAnalyzer, fetchRiskTrajectory } from '../utils/api';
 import { PortfolioSummary, Account } from '../types';
 import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
-// Clickable card wrapper with hover glow effect
-function ClickableCard({
-  children, onClick, accentColor = 'var(--accent-amber)', className = '', hint = 'Click for details'
-}: {
+
+interface ClickableCardProps {
   children: React.ReactNode;
   onClick: () => void;
-  accentColor?: string;
   className?: string;
+  accentColor?: string;
   hint?: string;
-}) {
+}
+
+function ClickableCard({ children, onClick, className = '', accentColor = 'var(--accent-amber)', hint }: ClickableCardProps) {
   const [hovered, setHovered] = useState(false);
+
   return (
     <div
       className={`glass-card ${className}`}
@@ -32,21 +35,26 @@ function ClickableCard({
       onMouseLeave={() => setHovered(false)}
       style={{
         cursor: 'pointer',
-        transition: 'all 0.22s cubic-bezier(0.16,1,0.3,1)',
-        transform: hovered ? 'translateY(-2px) scale(1.012)' : 'translateY(0) scale(1)',
-        boxShadow: hovered ? `0 12px 40px color-mix(in srgb, ${accentColor} 15%, transparent), 0 0 0 1px color-mix(in srgb, ${accentColor} 25%, transparent)` : undefined,
         position: 'relative',
+        transition: 'transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease',
+        transform: hovered ? 'translateY(-2px)' : 'none',
+        boxShadow: hovered ? `0 8px 24px color-mix(in srgb, ${accentColor} 18%, transparent)` : undefined,
+        borderColor: hovered ? accentColor : undefined,
       }}
-      title={hint}
+      title={hint || 'Click to view details'}
     >
       {children}
-      {/* Hover caret badge */}
       <div style={{
-        position: 'absolute', bottom: 14, right: 14,
-        display: 'flex', alignItems: 'center', gap: 4,
-        fontSize: 10, fontWeight: 700, color: accentColor,
-        opacity: hovered ? 1 : 0,
-        transform: hovered ? 'translateY(0)' : 'translateY(4px)',
+        position: 'absolute',
+        top: '10px',
+        right: '10px',
+        fontSize: '10px',
+        fontWeight: 700,
+        color: hovered ? accentColor : 'var(--text-muted)',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '3px',
+        opacity: hovered ? 1 : 0.4,
         transition: 'all 0.18s ease',
         pointerEvents: 'none',
       }}>
@@ -58,12 +66,12 @@ function ClickableCard({
 
 export function Dashboard() {
   const { accounts, margins } = useAccounts();
+  const { scope, selectedAccountId, activeAccount } = usePortfolioScope();
   const [summary, setSummary] = useState<PortfolioSummary | null>(null);
   const [analyzerData, setAnalyzerData] = useState<any | null>(null);
   const [trajectoryData, setTrajectoryData] = useState<number[]>([]);
   const [trajectoryLabels, setTrajectoryLabels] = useState<string[]>([]);
 
-  // Dynamic Ticker Symbols derived from real user holdings
   const dynamicSymbols = (summary as any)?.holdings?.map((h: any) => h.symbol || h.tradingsymbol).filter(Boolean) || [];
   const tickerSymbols = dynamicSymbols.length > 0 
     ? Array.from(new Set(['NIFTY 50', 'BANKNIFTY', ...dynamicSymbols.slice(0, 6)]))
@@ -71,37 +79,35 @@ export function Dashboard() {
 
   const { quotes } = useMarketData(tickerSymbols);
 
-  // Minimizable Section States
   const [section1Open, setSection1Open] = useState(true);
   const [section2Open, setSection2Open] = useState(true);
   const [section3Open, setSection3Open] = useState(true);
-
-  // Return Breakdown Modal (legacy — kept for backward compatibility)
   const [showReturnModal, setShowReturnModal] = useState(false);
 
-  // Detail Drawer State
   const [drawerType, setDrawerType] = useState<DrawerType | null>(null);
   const [drawerAccount, setDrawerAccount] = useState<Account | null>(null);
 
   useEffect(() => {
-    fetchPortfolioSummary().then(setSummary).catch(console.error);
-    fetchPortfolioAnalyzer().then(setAnalyzerData).catch(console.error);
-    fetchRiskTrajectory().then((trajRes: any) => {
-      if (trajRes && trajRes.history && trajRes.history.length > 0) {
-        const labels = trajRes.history.map((h: any) => {
-          if (!h.date) return `M${h.month}`;
-          try {
-            return new Date(h.date).toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
-          } catch {
-            return `M${h.month}`;
-          }
-        });
-        const vals = trajRes.history.map((h: any) => h.total);
-        setTrajectoryLabels(labels);
-        setTrajectoryData(vals);
-      }
-    }).catch(console.error);
-  }, []);
+    Promise.all([
+      fetchPortfolioSummary(selectedAccountId).then(setSummary),
+      fetchPortfolioAnalyzer().then(setAnalyzerData),
+      fetchRiskTrajectory(selectedAccountId).then((trajRes: any) => {
+        if (trajRes && trajRes.history && trajRes.history.length > 0) {
+          const labels = trajRes.history.map((h: any) => {
+            if (!h.date) return `M${h.month}`;
+            try {
+              return new Date(h.date).toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
+            } catch {
+              return `M${h.month}`;
+            }
+          });
+          const vals = trajRes.history.map((h: any) => h.total);
+          setTrajectoryLabels(labels);
+          setTrajectoryData(vals);
+        }
+      })
+    ]).catch(console.error);
+  }, [selectedAccountId]);
 
   const openDrawer = (type: DrawerType, account?: Account) => {
     setDrawerType(type);
@@ -125,6 +131,12 @@ export function Dashboard() {
 
   return (
     <div className="page-container">
+      {/* Scope Indicator Banner */}
+      <ScopeIndicatorBanner 
+        customConsolidatedMessage="Consolidated Family Wealth Cockpit — Aggregating total net worth, blended CAGR, combined P&L and multi-broker asset allocation."
+        customIndividualMessage={`Individual Vault Dashboard: ${activeAccount?.label || selectedAccountId} — Showing isolated balance, cash collateral, and holdings for this account.`}
+      />
+
       {/* Page Title & Breadcrumb */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginBottom: '8px' }}>
         <div className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
@@ -140,9 +152,13 @@ export function Dashboard() {
       {/* Section 1 Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <span className="section-tag">Executive Portfolio Summary</span>
+          <span className="section-tag" style={{ color: scope === 'consolidated' ? 'var(--accent-cyan)' : '#a5b4fc' }}>
+            {scope === 'consolidated' ? '🌐 Family Asset Base' : '👤 Single Account Vault'}
+          </span>
 
-          <h2 className="section-title">Consolidated Capital Overview</h2>
+          <h2 className="section-title">
+            {scope === 'consolidated' ? 'Consolidated Capital Overview' : `Individual Vault Overview: ${activeAccount?.label || selectedAccountId}`}
+          </h2>
         </div>
         <button
           className="btn-secondary"

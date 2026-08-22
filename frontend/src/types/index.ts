@@ -43,6 +43,9 @@ export interface Holding {
 export interface MFHolding {
   fund_name: string;
   fundName?: string;
+  tradingsymbol?: string;
+  symbol?: string;
+  isin?: string;
   folio: string;
   quantity: number;
   average_nav: number;
@@ -66,6 +69,8 @@ export interface SIPItem {
   sipId?: string;
   fund_name: string;
   fundName?: string;
+  tradingsymbol?: string;
+  symbol?: string;
   installment_amount: number;
   installmentAmount?: number;
   frequency: string;

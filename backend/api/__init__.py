@@ -15,6 +15,7 @@ from .mf import router as mf_router
 from .backtest import router as backtest_router
 from .news import router as news_router
 from .profile import router as profile_router
+from .wealth import router as wealth_router
 
 api_router = APIRouter()
 api_router.include_router(accounts_router)
@@ -30,4 +31,4 @@ api_router.include_router(mf_router)
 api_router.include_router(backtest_router)
 api_router.include_router(news_router)
 api_router.include_router(profile_router)
-
+api_router.include_router(wealth_router)

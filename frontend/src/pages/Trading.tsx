@@ -3,14 +3,21 @@ import { OrderForm } from '../components/OrderForm';
 import { TrailingStopPanel } from '../components/TrailingStopPanel';
 import { WatchlistManager } from '../components/WatchlistManager';
 import { QuickTradeDrawer } from '../components/QuickTradeDrawer';
-import { TradingViewChart } from '../components/TradingViewChart';
+import { MultiChartGrid } from '../components/MultiChartGrid';
 import { MarketDepthMatrix } from '../components/MarketDepthMatrix';
 import { MarketTicker } from '../components/MarketTicker';
 import { GTTManager } from '../components/GTTManager';
 import { useMarketData } from '../hooks/useMarketData';
+import { usePortfolioScope } from '../context/PortfolioScopeContext';
+import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 import { fetchInstrumentAnalytics } from '../utils/api';
-import { formatCurrency } from '../utils/formatters';
-import { CheckCircle2, ShieldCheck, Target, Zap, Activity } from 'lucide-react';
+import { formatCurrency, formatPercent } from '../utils/formatters';
+import { 
+  CheckCircle2, ShieldCheck, Target, Zap, Activity, BarChart2, 
+  FileText, LayoutGrid, Eye, EyeOff, Maximize2, SplitSquareVertical,
+  TrendingUp, TrendingDown
+} from 'lucide-react';
+import './TradingTerminal.css';
 
 interface ExecutionRecord {
   id: string;
@@ -26,6 +33,9 @@ interface ExecutionRecord {
   message: string;
 }
 
+type WorkspaceMode = 'standard' | 'chart_pro' | 'split_exec' | 'surveillance';
+type DockTab = 'order_form' | 'trailing_stop' | 'gtt' | 'market_depth' | 'audit_log';
+
 export function Trading() {
   const [tradeSymbol, setTradeSymbol] = useState<string>('NIFTY 50');
   const [tickerSymbols, setTickerSymbols] = useState<string[]>(['NIFTY 50', 'BANKNIFTY']);
@@ -33,11 +43,27 @@ export function Trading() {
   const [isQuickTradeOpen, setIsQuickTradeOpen] = useState(false);
   const [ohlcHistory, setOhlcHistory] = useState<any[]>([]);
   
-  // Execution Hub Active Tab: 'order_form' | 'trailing_stop' | 'gtt' | 'all'
-  const [activeTab, setActiveTab] = useState<'order_form' | 'trailing_stop' | 'gtt' | 'split'>('order_form');
-  const [rightPanelTab, setRightPanelTab] = useState<'trailing_stop' | 'market_depth'>('trailing_stop');
+  // Workspace Modes: 'standard' | 'chart_pro' | 'split_exec' | 'surveillance'
+  const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>(() => {
+    return (localStorage.getItem('vaultra_workspace_mode') as WorkspaceMode) || 'standard';
+  });
 
+  // Collapsible Surveillance Sidebar
+  const [isRightPanelOpen, setIsRightPanelOpen] = useState<boolean>(() => {
+    return localStorage.getItem('vaultra_show_sidebar') !== 'false';
+  });
+
+  // Dock Active Tab
+  const [activeDockTab, setActiveDockTab] = useState<DockTab>('order_form');
   const [executionLogs, setExecutionLogs] = useState<ExecutionRecord[]>([]);
+
+  useEffect(() => {
+    localStorage.setItem('vaultra_workspace_mode', workspaceMode);
+  }, [workspaceMode]);
+
+  useEffect(() => {
+    localStorage.setItem('vaultra_show_sidebar', String(isRightPanelOpen));
+  }, [isRightPanelOpen]);
 
   useEffect(() => {
     // Fetch holdings to set initial trade symbol and tickers dynamically
@@ -95,236 +121,443 @@ export function Trading() {
     setExecutionLogs(prev => [newRecord, ...prev]);
   };
 
-  const currentLtp = quotes[tradeSymbol]?.ltp || (ohlcHistory.length ? ohlcHistory[ohlcHistory.length - 1].close : 1335.0);
+  // Active Symbol Metrics
+  const activeQuote = quotes[tradeSymbol.toUpperCase()];
+  const currentLtp = activeQuote?.ltp || (ohlcHistory.length ? ohlcHistory[ohlcHistory.length - 1].close : 1335.0);
+  const changePct = activeQuote?.changePct || 0;
+  const isUp = changePct >= 0;
+  const highPrice = activeQuote?.high || (currentLtp * 1.018);
+  const lowPrice = activeQuote?.low || (currentLtp * 0.982);
+  const volume = activeQuote?.volume || 1450200;
+
+  // Render unified execution dock body
+  const renderDockBody = () => {
+    switch (activeDockTab) {
+      case 'order_form':
+        return (
+          <OrderForm 
+            initialSymbol={tradeSymbol} 
+            onOrderExecuted={handleNewOrderExecuted}
+          />
+        );
+      case 'trailing_stop':
+        return (
+          <TrailingStopPanel symbol={tradeSymbol} currentPrice={currentLtp} />
+        );
+      case 'gtt':
+        return (
+          <GTTManager />
+        );
+      case 'market_depth':
+        return (
+          <MarketDepthMatrix symbol={tradeSymbol} currentPrice={currentLtp} />
+        );
+      case 'audit_log':
+        return renderAuditLogTable();
+      default:
+        return null;
+    }
+  };
+
+  const renderAuditLogTable = () => (
+    <div style={{ overflowX: 'auto', width: '100%' }}>
+      <table>
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Order ID</th>
+            <th>Symbol</th>
+            <th>Side</th>
+            <th>Qty</th>
+            <th>Total Capital</th>
+            <th>Vaults</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {executionLogs.length === 0 ? (
+            <tr>
+              <td colSpan={8} style={{ textAlign: 'center', padding: '28px', color: 'var(--text-muted)' }}>
+                No execution orders recorded yet today. Use Order Router to deploy orders across vaults.
+              </td>
+            </tr>
+          ) : (
+            executionLogs.map(log => (
+              <tr key={log.id}>
+                <td className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{log.time}</td>
+                <td className="mono" style={{ fontSize: '11px', color: 'var(--accent-cyan)' }}>{log.id}</td>
+                <td>
+                  <strong className="mono" style={{ color: 'var(--text-primary)' }}>{log.symbol}</strong>
+                </td>
+                <td>
+                  <span className={`badge ${log.txType === 'BUY' ? 'badge-success' : 'badge-danger'}`} style={{ fontSize: '10px' }}>
+                    {log.txType}
+                  </span>
+                </td>
+                <td className="mono" style={{ fontWeight: '700' }}>{log.qty}</td>
+                <td className="mono">{formatCurrency(log.estValue)}</td>
+                <td className="mono">{log.accountsCount} Vault</td>
+                <td>
+                  <span className="badge badge-success" style={{ fontSize: '10px' }}>
+                    {log.status}
+                  </span>
+                </td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+
+  const { scope, activeAccount, selectedAccountId } = usePortfolioScope();
 
   return (
-    <div className="page-container" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      {/* Reusable Market Ticker Bar with Risk Status Tag */}
+    <div className="page-container terminal-container">
+      {/* Scope Indicator Banner */}
+      <ScopeIndicatorBanner 
+        customConsolidatedMessage="Multi-Broker Proportional Basket Mode — Trades execute across all linked accounts according to target portfolio weights."
+        customIndividualMessage={`Single Account Router: ${activeAccount?.label || selectedAccountId} — Direct order routing with account-specific margin calculations.`}
+      />
+
+      {/* ── Top Market Ticker Strip ── */}
       <div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-          <span className="section-tag" style={{ margin: 0 }}>Multi-Terminal Feed</span>
-
+          <span className="section-tag" style={{ margin: 0, color: scope === 'consolidated' ? 'var(--accent-cyan)' : '#a5b4fc' }}>
+            {scope === 'consolidated' ? '🌐 Multi-Broker Execution Network' : `👤 Direct Vault Router: ${activeAccount?.label || selectedAccountId}`}
+          </span>
           <span className="badge badge-success" style={{ fontSize: '10px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <ShieldCheck size={12} /> CAPITAL GUARD ACTIVE (2.5% DRAWDOWN LIMIT)
+            <ShieldCheck size={12} /> {scope === 'consolidated' ? 'CAPITAL GUARD ACTIVE · AUTO-ALLOCATION ENABLED' : 'DIRECT SINGLE-VAULT EXECUTION'}
           </span>
         </div>
         <MarketTicker quotes={quotes} />
       </div>
 
-      {/* Main Terminal Workspace Layout */}
-      <div style={{ display: 'flex', gap: '24px', flexDirection: 'row' }}>
-        {/* Left Column (Flex 6): TradingView Chart + Order Execution Hub + Audit Log */}
-        <div style={{ flex: '6', display: 'flex', flexDirection: 'column', gap: '24px' }}>
-          {/* Pro Interactive TradingView Candlestick Chart */}
-          <TradingViewChart
-            symbol={tradeSymbol}
-            ohlcData={ohlcHistory}
-            currentPrice={currentLtp}
-          />
+      {/* ── Asset Command & Workspace Controls Header ── */}
+      <div className="asset-command-bar">
+        <div className="acb-left">
+          <div className="acb-symbol-block">
+            <span className="acb-symbol-name">{tradeSymbol}</span>
+            <span className="acb-exchange-tag mono">NSE · EQ</span>
+          </div>
 
-          {/* Unified Execution & Risk Control Hub */}
-          <div className="glass-card" style={{ padding: '20px' }}>
-            {/* Execution Hub Navigation Tabs */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '12px' }}>
-              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                <button
-                  className={`btn-secondary ${activeTab === 'order_form' ? 'active' : ''}`}
-                  onClick={() => setActiveTab('order_form')}
-                  style={{
-                    borderRadius: '8px',
-                    border: activeTab === 'order_form' ? '1px solid var(--accent-cyan)' : '1px solid transparent',
-                    background: activeTab === 'order_form' ? 'rgba(0, 245, 212, 0.12)' : 'rgba(255, 255, 255, 0.04)',
-                    color: activeTab === 'order_form' ? 'var(--accent-cyan)' : 'var(--text-secondary)',
-                    fontWeight: 700,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px'
-                  }}
-                >
-                  <Zap size={15} /> Order Router
-                </button>
-                <button
-                  className={`btn-secondary ${activeTab === 'trailing_stop' ? 'active' : ''}`}
-                  onClick={() => setActiveTab('trailing_stop')}
-                  style={{
-                    borderRadius: '8px',
-                    border: activeTab === 'trailing_stop' ? '1px solid var(--accent-amber)' : '1px solid transparent',
-                    background: activeTab === 'trailing_stop' ? 'rgba(255, 171, 0, 0.12)' : 'rgba(255, 255, 255, 0.04)',
-                    color: activeTab === 'trailing_stop' ? 'var(--accent-amber)' : 'var(--text-secondary)',
-                    fontWeight: 700,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px'
-                  }}
-                >
-                  <Target size={15} /> Smart Trailing Stop
-                </button>
-                <button
-                  className={`btn-secondary ${activeTab === 'gtt' ? 'active' : ''}`}
-                  onClick={() => setActiveTab('gtt')}
-                  style={{
-                    borderRadius: '8px',
-                    border: activeTab === 'gtt' ? '1px solid var(--accent-purple)' : '1px solid transparent',
-                    background: activeTab === 'gtt' ? 'rgba(186, 104, 200, 0.12)' : 'rgba(255, 255, 255, 0.04)',
-                    color: activeTab === 'gtt' ? 'var(--accent-purple)' : 'var(--text-secondary)',
-                    fontWeight: 700,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px'
-                  }}
-                >
-                  <Activity size={15} /> GTT Order Manager
-                </button>
-                <button
-                  className={`btn-secondary ${activeTab === 'split' ? 'active' : ''}`}
-                  onClick={() => setActiveTab('split')}
-                  style={{
-                    borderRadius: '8px',
-                    border: activeTab === 'split' ? '1px solid var(--profit-green)' : '1px solid transparent',
-                    background: activeTab === 'split' ? 'rgba(0, 230, 118, 0.12)' : 'rgba(255, 255, 255, 0.04)',
-                    color: activeTab === 'split' ? 'var(--profit-green)' : 'var(--text-secondary)',
-                    fontWeight: 700,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px'
-                  }}
-                >
-                  Side-by-Side View
-                </button>
+          <div className="acb-price-block">
+            <span className="acb-ltp mono">{formatCurrency(currentLtp)}</span>
+            <span className={`acb-change mono ${isUp ? 'profit' : 'loss'}`}>
+              {isUp ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
+              {formatPercent(changePct)}
+            </span>
+          </div>
+
+          <div className="acb-stats-divider" />
+
+          <div className="acb-metric">
+            <span className="acb-metric-label">24h High</span>
+            <span className="acb-metric-val mono">{formatCurrency(highPrice)}</span>
+          </div>
+
+          <div className="acb-metric">
+            <span className="acb-metric-label">24h Low</span>
+            <span className="acb-metric-val mono">{formatCurrency(lowPrice)}</span>
+          </div>
+
+          <div className="acb-metric">
+            <span className="acb-metric-label">Volume</span>
+            <span className="acb-metric-val mono">{volume.toLocaleString()}</span>
+          </div>
+        </div>
+
+        <div className="acb-right">
+          {/* Workspace Layout Switcher */}
+          <div className="workspace-mode-selector" title="Switch Terminal Workspace Layout">
+            <button
+              className={`mode-btn ${workspaceMode === 'standard' ? 'active' : ''}`}
+              onClick={() => setWorkspaceMode('standard')}
+              title="Standard Dual-Pane Layout"
+            >
+              <LayoutGrid size={13} /> Standard
+            </button>
+            <button
+              className={`mode-btn ${workspaceMode === 'chart_pro' ? 'active' : ''}`}
+              onClick={() => setWorkspaceMode('chart_pro')}
+              title="Chart Pro Expanded Mode"
+            >
+              <Maximize2 size={13} /> Chart Pro
+            </button>
+            <button
+              className={`mode-btn ${workspaceMode === 'split_exec' ? 'active' : ''}`}
+              onClick={() => setWorkspaceMode('split_exec')}
+              title="Dual Execution Split Mode"
+            >
+              <SplitSquareVertical size={13} /> Split Exec
+            </button>
+            <button
+              className={`mode-btn ${workspaceMode === 'surveillance' ? 'active' : ''}`}
+              onClick={() => setWorkspaceMode('surveillance')}
+              title="Surveillance & Depth Mode"
+            >
+              <BarChart2 size={13} /> Surveillance
+            </button>
+          </div>
+
+          {/* Quick Toggle for Watchlist Sidebar */}
+          {workspaceMode !== 'surveillance' && (
+            <button
+              className="btn-secondary toggle-sidebar-btn"
+              onClick={() => setIsRightPanelOpen(!isRightPanelOpen)}
+              title={isRightPanelOpen ? 'Collapse Watchlist' : 'Expand Watchlist'}
+            >
+              {isRightPanelOpen ? <EyeOff size={13} /> : <Eye size={13} />}
+              {isRightPanelOpen ? 'Hide List' : 'Show List'}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* ── Terminal Workspace Layouts ── */}
+
+      {/* 1. Standard Dual-Pane Layout */}
+      {workspaceMode === 'standard' && (
+        <div className={`terminal-layout-standard ${!isRightPanelOpen ? 'sidebar-closed' : ''}`}>
+          {/* Main Column */}
+          <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '20px', width: '100%' }}>
+            <MultiChartGrid
+              initialSymbol={tradeSymbol}
+              availableSymbols={tickerSymbols}
+              activeTradeSymbol={tradeSymbol}
+              onSelectTradeSymbol={sym => setTradeSymbol(sym)}
+              onQuickTrade={(sym) => handleQuickTrade(sym)}
+            />
+
+            {/* Unified Execution Dock */}
+            <div className="dock-card">
+              <div className="dock-header">
+                <div className="dock-tabs">
+                  <button
+                    className={`dock-tab-btn ${activeDockTab === 'order_form' ? 'active' : ''}`}
+                    onClick={() => setActiveDockTab('order_form')}
+                  >
+                    <Zap size={14} /> Order Router
+                  </button>
+                  <button
+                    className={`dock-tab-btn trailing ${activeDockTab === 'trailing_stop' ? 'active' : ''}`}
+                    onClick={() => setActiveDockTab('trailing_stop')}
+                  >
+                    <Target size={14} /> Smart Trailing Stop
+                  </button>
+                  <button
+                    className={`dock-tab-btn gtt ${activeDockTab === 'gtt' ? 'active' : ''}`}
+                    onClick={() => setActiveDockTab('gtt')}
+                  >
+                    <Activity size={14} /> GTT Manager
+                  </button>
+                  <button
+                    className={`dock-tab-btn depth ${activeDockTab === 'market_depth' ? 'active' : ''}`}
+                    onClick={() => setActiveDockTab('market_depth')}
+                  >
+                    <BarChart2 size={14} /> L2 Market Depth
+                  </button>
+                  <button
+                    className={`dock-tab-btn audit ${activeDockTab === 'audit_log' ? 'active' : ''}`}
+                    onClick={() => setActiveDockTab('audit_log')}
+                  >
+                    <FileText size={14} /> Fill Audit Log
+                    <span className="dock-badge-count mono">{executionLogs.length}</span>
+                  </button>
+                </div>
+
+                <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                  TARGET: <strong style={{ color: 'var(--accent-cyan)' }}>{tradeSymbol}</strong>
+                </div>
               </div>
 
-              <div style={{ fontSize: '11px', color: 'var(--text-muted)' }} className="mono">
-                ACTIVE ASSET: <strong style={{ color: 'var(--accent-cyan)' }}>{tradeSymbol}</strong>
+              <div className="dock-body">
+                {renderDockBody()}
+              </div>
+            </div>
+          </div>
+
+          {/* Right Surveillance Sidebar */}
+          {isRightPanelOpen && (
+            <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '20px', width: '100%' }}>
+              <WatchlistManager 
+                onSelectSymbol={sym => setTradeSymbol(sym)}
+                onQuickTrade={handleQuickTrade}
+              />
+              <MarketDepthMatrix symbol={tradeSymbol} currentPrice={currentLtp} />
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 2. Chart Pro Mode */}
+      {workspaceMode === 'chart_pro' && (
+        <div className="terminal-layout-chart_pro">
+          <MultiChartGrid
+            initialSymbol={tradeSymbol}
+            availableSymbols={tickerSymbols}
+            activeTradeSymbol={tradeSymbol}
+            onSelectTradeSymbol={sym => setTradeSymbol(sym)}
+            onQuickTrade={(sym) => handleQuickTrade(sym)}
+          />
+
+          <div className={`chart-pro-lower-grid ${!isRightPanelOpen ? 'sidebar-closed' : ''}`}>
+            {/* Unified Execution Dock */}
+            <div className="dock-card">
+              <div className="dock-header">
+                <div className="dock-tabs">
+                  <button
+                    className={`dock-tab-btn ${activeDockTab === 'order_form' ? 'active' : ''}`}
+                    onClick={() => setActiveDockTab('order_form')}
+                  >
+                    <Zap size={14} /> Order Router
+                  </button>
+                  <button
+                    className={`dock-tab-btn trailing ${activeDockTab === 'trailing_stop' ? 'active' : ''}`}
+                    onClick={() => setActiveDockTab('trailing_stop')}
+                  >
+                    <Target size={14} /> Smart Trailing Stop
+                  </button>
+                  <button
+                    className={`dock-tab-btn gtt ${activeDockTab === 'gtt' ? 'active' : ''}`}
+                    onClick={() => setActiveDockTab('gtt')}
+                  >
+                    <Activity size={14} /> GTT Manager
+                  </button>
+                  <button
+                    className={`dock-tab-btn audit ${activeDockTab === 'audit_log' ? 'active' : ''}`}
+                    onClick={() => setActiveDockTab('audit_log')}
+                  >
+                    <FileText size={14} /> Audit Trail ({executionLogs.length})
+                  </button>
+                </div>
+              </div>
+              <div className="dock-body">
+                {renderDockBody()}
               </div>
             </div>
 
-            {/* Tab Body Rendering */}
-            {activeTab === 'order_form' && (
-              <OrderForm 
-                initialSymbol={tradeSymbol} 
-                onOrderExecuted={handleNewOrderExecuted}
-              />
+            {/* Right Panel */}
+            {isRightPanelOpen && (
+              <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '20px', width: '100%' }}>
+                <WatchlistManager 
+                  onSelectSymbol={sym => setTradeSymbol(sym)}
+                  onQuickTrade={handleQuickTrade}
+                />
+                <MarketDepthMatrix symbol={tradeSymbol} currentPrice={currentLtp} />
+              </div>
             )}
+          </div>
+        </div>
+      )}
 
-            {activeTab === 'trailing_stop' && (
-              <TrailingStopPanel symbol={tradeSymbol} currentPrice={currentLtp} />
-            )}
-
-            {activeTab === 'gtt' && (
-              <GTTManager />
-            )}
-
-            {activeTab === 'split' && (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+      {/* 3. Split Execution Mode */}
+      {workspaceMode === 'split_exec' && (
+        <div className="terminal-layout-split_exec">
+          {/* Left Split: Order Router & Fill Audit */}
+          <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '20px', width: '100%' }}>
+            <div className="dock-card">
+              <div className="dock-header">
+                <span style={{ fontWeight: 800, fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <Zap size={15} color="var(--accent-cyan)" /> Fast Multi-Vault Order Router
+                </span>
+                <span className="acb-exchange-tag mono">{tradeSymbol}</span>
+              </div>
+              <div className="dock-body">
                 <OrderForm 
                   initialSymbol={tradeSymbol} 
                   onOrderExecuted={handleNewOrderExecuted}
                 />
+              </div>
+            </div>
+
+            <div className="dock-card">
+              <div className="dock-header">
+                <span style={{ fontWeight: 800, fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <FileText size={15} color="var(--profit-green)" /> Real-Time Vault Execution Log
+                </span>
+                <span className="badge badge-success" style={{ fontSize: '10px' }}>
+                  <CheckCircle2 size={11} /> {executionLogs.length} Records
+                </span>
+              </div>
+              <div className="dock-body" style={{ padding: '10px' }}>
+                {renderAuditLogTable()}
+              </div>
+            </div>
+          </div>
+
+          {/* Right Split: Smart Trailing Stop & GTT / Watchlist */}
+          <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '20px', width: '100%' }}>
+            <div className="dock-card">
+              <div className="dock-header">
+                <span style={{ fontWeight: 800, fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <Target size={15} color="var(--accent-amber)" /> Smart Trailing Stop Shield
+                </span>
+                <span className="mono" style={{ fontSize: '11.5px', color: 'var(--accent-amber)' }}>
+                  LTP: {formatCurrency(currentLtp)}
+                </span>
+              </div>
+              <div className="dock-body">
                 <TrailingStopPanel symbol={tradeSymbol} currentPrice={currentLtp} />
               </div>
-            )}
+            </div>
+
+            <WatchlistManager 
+              onSelectSymbol={sym => setTradeSymbol(sym)}
+              onQuickTrade={handleQuickTrade}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* 4. Surveillance & Depth Mode */}
+      {workspaceMode === 'surveillance' && (
+        <div className="terminal-layout-surveillance">
+          {/* Col 1: Watchlist Manager */}
+          <div style={{ minWidth: 0, width: '100%' }}>
+            <WatchlistManager 
+              onSelectSymbol={sym => setTradeSymbol(sym)}
+              onQuickTrade={handleQuickTrade}
+            />
           </div>
 
-          {/* Execution Logs Audit Panel */}
-          <div className="glass-card stat-card-amber">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <div>
-                <span className="section-tag">Realtime Execution Audit Log</span>
-                <h3 style={{ fontSize: '16px', fontWeight: '800', margin: '2px 0 0 0' }}>Multi-Broker Order Fill Audit</h3>
+          {/* Col 2: L2 Market Depth & Technicals */}
+          <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
+            <MarketDepthMatrix symbol={tradeSymbol} currentPrice={currentLtp} />
+            <div className="dock-card">
+              <div className="dock-header">
+                <span style={{ fontWeight: 800, fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <Target size={14} color="var(--accent-amber)" /> Active Trailing Stops
+                </span>
               </div>
-              <span className="badge badge-success" style={{ fontSize: '10px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                <CheckCircle2 size={12} /> AUDIT TRAIL LOGGED
-              </span>
+              <div className="dock-body">
+                <TrailingStopPanel symbol={tradeSymbol} currentPrice={currentLtp} />
+              </div>
             </div>
+          </div>
 
-            <table>
-              <thead>
-                <tr>
-                  <th>Time</th>
-                  <th>Order ID</th>
-                  <th>Symbol</th>
-                  <th>Side</th>
-                  <th>Qty</th>
-                  <th>Total Capital</th>
-                  <th>Vaults</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {executionLogs.length === 0 ? (
-                  <tr>
-                    <td colSpan={8} style={{ textAlign: 'center', padding: '28px', color: 'var(--text-muted)' }}>
-                      No execution orders recorded yet today. Use Order Form above or Quick Trade drawer.
-                    </td>
-                  </tr>
-                ) : (
-                  executionLogs.map(log => (
-                    <tr key={log.id}>
-                      <td className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{log.time}</td>
-                      <td className="mono" style={{ fontSize: '11px', color: 'var(--accent-cyan)' }}>{log.id}</td>
-                      <td>
-                        <strong className="mono" style={{ color: '#ffffff' }}>{log.symbol}</strong>
-                      </td>
-                      <td>
-                        <span className={`badge ${log.txType === 'BUY' ? 'badge-success' : 'badge-danger'}`} style={{ fontSize: '10px' }}>
-                          {log.txType}
-                        </span>
-                      </td>
-                      <td className="mono" style={{ fontWeight: '700' }}>{log.qty}</td>
-                      <td className="mono">{formatCurrency(log.estValue)}</td>
-                      <td className="mono">{log.accountsCount} Vault</td>
-                      <td>
-                        <span className="badge badge-success" style={{ fontSize: '10px' }}>
-                          {log.status}
-                        </span>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+          {/* Col 3: Fast Order Form */}
+          <div style={{ minWidth: 0, width: '100%' }}>
+            <div className="dock-card">
+              <div className="dock-header">
+                <span style={{ fontWeight: 800, fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <Zap size={14} color="var(--accent-cyan)" /> Direct Order Execution
+                </span>
+                <span className="acb-exchange-tag mono">{tradeSymbol}</span>
+              </div>
+              <div className="dock-body">
+                <OrderForm 
+                  initialSymbol={tradeSymbol} 
+                  onOrderExecuted={handleNewOrderExecuted}
+                />
+              </div>
+            </div>
           </div>
         </div>
-        
-        {/* Right Column (Flex 4): Watchlist Engine + Prominent Smart Trailing Stop / Market Depth */}
-        <div style={{ flex: '4', display: 'flex', flexDirection: 'column', gap: '24px' }}>
-          {/* Watchlist Manager Panel */}
-          <WatchlistManager 
-            onSelectSymbol={sym => setTradeSymbol(sym)}
-            onQuickTrade={handleQuickTrade}
-          />
+      )}
 
-          {/* Right Panel Sub-Tab Controls */}
-          <div className="glass-card" style={{ padding: '16px' }}>
-            <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '10px' }}>
-              <button
-                className={`tf-btn ${rightPanelTab === 'trailing_stop' ? 'active' : ''}`}
-                style={{ flex: 1, padding: '6px 0', fontSize: '12px', fontWeight: 700 }}
-                onClick={() => setRightPanelTab('trailing_stop')}
-              >
-                🎯 Trailing Stop Shield
-              </button>
-              <button
-                className={`tf-btn ${rightPanelTab === 'market_depth' ? 'active' : ''}`}
-                style={{ flex: 1, padding: '6px 0', fontSize: '12px', fontWeight: 700 }}
-                onClick={() => setRightPanelTab('market_depth')}
-              >
-                📊 L2 Market Depth
-              </button>
-            </div>
-
-            {rightPanelTab === 'trailing_stop' && (
-              <TrailingStopPanel symbol={tradeSymbol} currentPrice={currentLtp} />
-            )}
-
-            {rightPanelTab === 'market_depth' && (
-              <MarketDepthMatrix symbol={tradeSymbol} currentPrice={currentLtp} />
-            )}
-          </div>
-        </div>
-
-        <QuickTradeDrawer isOpen={isQuickTradeOpen} onClose={() => setIsQuickTradeOpen(false)} />
-      </div>
+      {/* Quick Trade Floating Drawer */}
+      <QuickTradeDrawer isOpen={isQuickTradeOpen} onClose={() => setIsQuickTradeOpen(false)} />
     </div>
   );
 }

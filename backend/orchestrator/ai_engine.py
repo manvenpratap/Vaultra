@@ -1,15 +1,20 @@
 """
 backend/orchestrator/ai_engine.py
 
-Autonomous AI Signal Generation, Technical Analysis & Portfolio Hedging Engine.
+Wealth-Oriented Deep Analysis & Signal Generation Engine.
 
-Features:
-- Deterministic signal deduplication by symbol and category.
-- Clear history functionality.
-- Completely dynamic signal generation based on real market data and real portfolio holdings.
-- Technical & momentum indicator analysis (RSI, SMA crossovers, MACD) for equities & indices.
+Philosophy:
+- Depth over breadth: 12-dimension multi-timeframe analysis per symbol.
+- Conviction over frequency: Only signal when ≥4 independent dimensions agree.
+- Alignment to goals: Wealth creation profiles receive fewer, higher-quality signals.
+- Cooldown discipline: 30-day per-symbol cooldown prevents overtrading.
+- Risk-awareness: ATR, Bollinger Bands, drawdown, ADX, and volume confirmation.
+
+Capabilities:
+- Multi-dimensional technical analysis (RSI, MACD, ADX, ATR, Bollinger, OBV, weekly trend).
 - Portfolio concentration rebalancing alerts (>15% single-stock weight).
 - Derivatives options coverage signals (Covered Call & Protective Put) for large holdings.
+- Profile-aware confidence gating with holding period recommendations.
 """
 from __future__ import annotations
 
@@ -200,124 +205,410 @@ class AIEngine:
         return self.get_signals_list()
 
     async def analyze_symbol(self, symbol: str) -> Dict[str, Any]:
-        """Perform on-demand deep AI technical analysis using real historical market data."""
+        """
+        Deep multi-dimensional analysis for wealth-oriented decision making.
+
+        12 Analysis Dimensions:
+        1. Long-term trend structure (SMA50/100/200)
+        2. Medium-term momentum (SMA20/50 alignment)
+        3. RSI with divergence awareness
+        4. MACD histogram trend (not just crossover)
+        5. Volume confirmation (OBV trend + avg volume comparison)
+        6. Volatility regime (ATR, Bollinger Band width)
+        7. 52-week range positioning (proximity to highs/lows)
+        8. Trend strength (ADX approximation)
+        9. Drawdown from recent peak
+        10. Price-volume convergence
+        11. Moving average convergence score
+        12. Reward-to-risk assessment
+        """
         sym_clean = symbol.strip().upper()
         today = datetime.date.today()
-        
-        self.profile = _load_profile()
-        horizon = self.profile.get("horizon", "5-10 YEARS")
-        days_window = 365 if "1-3" in horizon else (540 if "3-5" in horizon else 730)
-        from_dt = today - datetime.timedelta(days=days_window)
 
+        self.profile = _load_profile()
+        goal = self.profile.get("goal", "WEALTH_CREATION")
+        horizon = self.profile.get("horizon", "5-10 YEARS")
+        risk_tol = self.profile.get("risk_tolerance", "MODERATE")
+
+        # Always fetch 2 years for proper long-term analysis
+        from_dt = today - datetime.timedelta(days=730)
         df = await self.data_service.get_stock_history(sym_clean, from_dt, today)
-        if df.empty or len(df) < 20:
+        if df.empty or len(df) < 60:
             return {
-                "symbol": sym_clean,
-                "status": "error",
-                "message": f"Insufficient price data available for {sym_clean}"
+                "symbol": sym_clean, "status": "error",
+                "message": f"Insufficient data for {sym_clean} (need ≥60 trading days)"
             }
 
-        close = df["CLOSE"]
-        sma20 = close.rolling(20).mean().iloc[-1]
-        sma50 = close.rolling(50).mean().iloc[-1] if len(df) >= 50 else sma20
+        close = df["CLOSE"].astype(float)
+        high = df["HIGH"].astype(float)
+        low = df["LOW"].astype(float)
+        volume = df["VOLUME"].astype(float)
+        n = len(df)
         cmp = float(close.iloc[-1])
-        sma200 = float(close.rolling(200).mean().iloc[-1]) if len(df) >= 200 else sma50
 
+        # ─── 1. Moving Averages ──────────────────────────────────────────
+        sma20 = float(close.rolling(20).mean().iloc[-1])
+        sma50 = float(close.rolling(50).mean().iloc[-1]) if n >= 50 else sma20
+        sma100 = float(close.rolling(100).mean().iloc[-1]) if n >= 100 else sma50
+        sma200 = float(close.rolling(200).mean().iloc[-1]) if n >= 200 else sma100
+
+        # ─── 2. RSI (14-period) ──────────────────────────────────────────
         delta = close.diff()
-        gain = (delta.where(delta > 0, 0)).rolling(14).mean()
-        loss = (-delta.where(delta < 0, 0)).rolling(14).mean()
+        gain = delta.where(delta > 0, 0.0).rolling(14).mean()
+        loss = (-delta.where(delta < 0, 0.0)).rolling(14).mean()
         rs = gain / (loss + 1e-9)
-        rsi = float((100 - (100 / (1 + rs))).iloc[-1])
+        rsi_series = 100 - (100 / (1 + rs))
+        rsi = float(rsi_series.iloc[-1])
+        rsi_prev = float(rsi_series.iloc[-5]) if n >= 5 else rsi
 
+        # ─── 3. MACD with histogram momentum ────────────────────────────
         ema12 = close.ewm(span=12, adjust=False).mean()
         ema26 = close.ewm(span=26, adjust=False).mean()
         macd_line = ema12 - ema26
         signal_line = macd_line.ewm(span=9, adjust=False).mean()
+        histogram = macd_line - signal_line
         macd_val = float(macd_line.iloc[-1])
         sig_val = float(signal_line.iloc[-1])
+        hist_now = float(histogram.iloc[-1])
+        hist_prev = float(histogram.iloc[-5]) if n >= 5 else hist_now
+        macd_momentum = "ACCELERATING" if abs(hist_now) > abs(hist_prev) and (hist_now * hist_prev > 0) else "DECELERATING"
 
+        # ─── 4. ATR (Average True Range, 14-period) ─────────────────────
+        tr_series = pd.DataFrame({
+            "hl": high - low,
+            "hc": (high - close.shift(1)).abs(),
+            "lc": (low - close.shift(1)).abs()
+        }).max(axis=1)
+        atr = float(tr_series.rolling(14).mean().iloc[-1])
+        atr_pct = round(atr / cmp * 100, 2)
+
+        # ─── 5. Bollinger Bands ──────────────────────────────────────────
+        bb_mid = close.rolling(20).mean()
+        bb_std = close.rolling(20).std()
+        bb_upper = float((bb_mid + 2 * bb_std).iloc[-1])
+        bb_lower = float((bb_mid - 2 * bb_std).iloc[-1])
+        bb_width = round((bb_upper - bb_lower) / cmp * 100, 2)
+        bb_position = round((cmp - bb_lower) / (bb_upper - bb_lower + 1e-9) * 100, 1)
+
+        # ─── 6. Volume Analysis ──────────────────────────────────────────
+        avg_vol_20 = float(volume.rolling(20).mean().iloc[-1])
+        avg_vol_50 = float(volume.rolling(50).mean().iloc[-1]) if n >= 50 else avg_vol_20
+        recent_vol = float(volume.iloc[-5:].mean())
+        vol_ratio = round(recent_vol / (avg_vol_50 + 1e-9), 2)
+        # OBV trend (last 20 days direction)
+        obv = (volume * np.where(close.diff() > 0, 1, -1)).cumsum()
+        obv_slope = float(np.polyfit(range(min(20, n)), obv.iloc[-min(20, n):].values, 1)[0]) if n >= 10 else 0
+
+        # ─── 7. 52-Week Range ────────────────────────────────────────────
+        lookback_252 = min(n, 252)
+        high_52w = float(high.iloc[-lookback_252:].max())
+        low_52w = float(low.iloc[-lookback_252:].min())
+        range_52w = high_52w - low_52w
+        pct_from_high = round((high_52w - cmp) / high_52w * 100, 2)
+        pct_from_low = round((cmp - low_52w) / (low_52w + 1e-9) * 100, 2)
+        range_position = round((cmp - low_52w) / (range_52w + 1e-9) * 100, 1)
+
+        # ─── 8. ADX Approximation (Trend Strength) ──────────────────────
+        plus_dm = high.diff().clip(lower=0)
+        minus_dm = (-low.diff()).clip(lower=0)
+        atr_14 = tr_series.rolling(14).mean()
+        plus_di = 100 * (plus_dm.rolling(14).mean() / (atr_14 + 1e-9))
+        minus_di = 100 * (minus_dm.rolling(14).mean() / (atr_14 + 1e-9))
+        dx = 100 * ((plus_di - minus_di).abs() / (plus_di + minus_di + 1e-9))
+        adx = float(dx.rolling(14).mean().iloc[-1]) if n >= 28 else 25.0
+
+        # ─── 9. Max Drawdown (last 6 months) ────────────────────────────
+        lookback_dd = min(n, 126)
+        recent_close = close.iloc[-lookback_dd:]
+        rolling_max = recent_close.cummax()
+        drawdown = ((recent_close - rolling_max) / rolling_max * 100)
+        max_drawdown = float(drawdown.min())
+
+        # ─── 10. Weekly Trend (resample to weekly close) ─────────────────
+        df_weekly = df.copy()
+        df_weekly["DATE_DT"] = pd.to_datetime(df_weekly["DATE"])
+        weekly = df_weekly.set_index("DATE_DT")["CLOSE"].resample("W").last().dropna()
+        weekly_sma10 = float(weekly.rolling(10).mean().iloc[-1]) if len(weekly) >= 10 else cmp
+        weekly_sma20 = float(weekly.rolling(20).mean().iloc[-1]) if len(weekly) >= 20 else weekly_sma10
+        weekly_trend_aligned = cmp > weekly_sma10 > weekly_sma20
+
+        # ═══════════════════════════════════════════════════════════════════
+        #  MULTI-DIMENSIONAL SCORING ENGINE
+        # ═══════════════════════════════════════════════════════════════════
+        bullish_signals = 0
+        bearish_signals = 0
+        total_dimensions = 12
         score = 50.0
-        reasons = []
+        analysis_notes = []
 
-        if cmp > sma20:
-            score += 15
-            reasons.append(f"Price is trading above 20-day SMA (₹{sma20:.2f}).")
+        # Dimension 1: Long-term trend structure (SMA50 > SMA100 > SMA200)
+        ma_stack_bull = sma50 > sma100 and (sma100 > sma200 if n >= 200 else True)
+        ma_stack_bear = sma50 < sma100 and (sma100 < sma200 if n >= 200 else True)
+        if cmp > sma200 and ma_stack_bull:
+            score += 8
+            bullish_signals += 1
+            analysis_notes.append(f"🟢 Long-term uptrend: Price ₹{cmp:,.1f} > SMA200 ₹{sma200:,.1f} with aligned moving average stack.")
+        elif cmp < sma200 and ma_stack_bear:
+            score -= 8
+            bearish_signals += 1
+            analysis_notes.append(f"🔴 Long-term downtrend: Price ₹{cmp:,.1f} below SMA200 ₹{sma200:,.1f}. Structural weakness.")
         else:
-            score -= 15
-            reasons.append(f"Price is trading below 20-day SMA (₹{sma20:.2f}).")
+            analysis_notes.append(f"🟡 Mixed long-term trend. SMA200: ₹{sma200:,.1f}. Await clearer directional confirmation.")
 
-        if sma20 > sma50:
-            score += 15
-            reasons.append("20-day SMA is above 50-day SMA indicating healthy medium-term uptrend.")
+        # Dimension 2: Medium-term momentum (SMA20/50)
+        if cmp > sma20 > sma50:
+            score += 6
+            bullish_signals += 1
+            analysis_notes.append(f"🟢 Medium-term momentum positive. SMA20 ₹{sma20:,.1f} > SMA50 ₹{sma50:,.1f}.")
+        elif cmp < sma20 < sma50:
+            score -= 6
+            bearish_signals += 1
+            analysis_notes.append(f"🔴 Medium-term momentum negative. SMA20 ₹{sma20:,.1f} < SMA50 ₹{sma50:,.1f}.")
         else:
-            score -= 10
-            reasons.append("20-day SMA is below 50-day SMA indicating prevailing downtrend.")
+            analysis_notes.append(f"🟡 Medium-term trend transitioning. SMA20: ₹{sma20:,.1f}, SMA50: ₹{sma50:,.1f}.")
 
-        if rsi < 35:
-            score += 15
-            reasons.append(f"RSI ({rsi:.1f}) is in oversold territory — prime mean-reversion candidate.")
-        elif rsi > 70:
-            score -= 15
-            reasons.append(f"RSI ({rsi:.1f}) is overbought — profit booking risk is elevated.")
+        # Dimension 3: RSI with context
+        if rsi < 30:
+            score += 8
+            bullish_signals += 1
+            analysis_notes.append(f"🟢 RSI {rsi:.0f} — deeply oversold. Statistical mean-reversion probability elevated.")
+        elif rsi < 40 and rsi < rsi_prev:
+            score += 4
+            bullish_signals += 1
+            analysis_notes.append(f"🟢 RSI {rsi:.0f} approaching oversold territory with declining momentum — potential accumulation zone.")
+        elif rsi > 75:
+            score -= 8
+            bearish_signals += 1
+            analysis_notes.append(f"🔴 RSI {rsi:.0f} — significantly overbought. Elevated risk of mean-reversion pullback.")
+        elif rsi > 65:
+            score -= 3
+            analysis_notes.append(f"🟡 RSI {rsi:.0f} — elevated but not extreme. Monitor for distribution signals.")
+        else:
+            analysis_notes.append(f"🟡 RSI {rsi:.0f} — neutral range. No extreme reading to act on.")
 
-        if macd_val > sig_val:
-            score += 10
-            reasons.append("MACD histogram is positive with bullish momentum bias.")
+        # Dimension 4: MACD momentum quality
+        if macd_val > sig_val and hist_now > 0 and macd_momentum == "ACCELERATING":
+            score += 6
+            bullish_signals += 1
+            analysis_notes.append(f"🟢 MACD bullish with accelerating histogram momentum. Trend strength increasing.")
+        elif macd_val > sig_val and hist_now > 0:
+            score += 3
+            bullish_signals += 1
+            analysis_notes.append(f"🟢 MACD bullish crossover in place, histogram decelerating — trend intact but maturing.")
+        elif macd_val < sig_val and hist_now < 0 and macd_momentum == "ACCELERATING":
+            score -= 6
+            bearish_signals += 1
+            analysis_notes.append(f"🔴 MACD bearish with accelerating downside momentum.")
+        elif macd_val < sig_val:
+            score -= 3
+            bearish_signals += 1
+            analysis_notes.append(f"🔴 MACD below signal line. Bearish momentum prevails.")
+        else:
+            analysis_notes.append(f"🟡 MACD neutral — no clear momentum signal.")
 
-        if "5-10" in horizon or "10+" in horizon:
-            if cmp > sma200:
-                score += 10
-                reasons.append(f"Price is above the 200-day SMA (₹{sma200:.2f}) — long-term structural uptrend intact.")
+        # Dimension 5: Volume confirmation
+        if vol_ratio > 1.3 and obv_slope > 0:
+            score += 5
+            bullish_signals += 1
+            analysis_notes.append(f"🟢 Volume surge confirmed ({vol_ratio:.1f}x avg) with positive OBV trend. Institutional interest likely.")
+        elif vol_ratio < 0.7 and obv_slope < 0:
+            score -= 4
+            bearish_signals += 1
+            analysis_notes.append(f"🔴 Below-average volume ({vol_ratio:.1f}x avg) with declining OBV. Distribution or disinterest.")
+        elif vol_ratio > 1.2:
+            score += 2
+            analysis_notes.append(f"🟡 Volume elevated ({vol_ratio:.1f}x avg) but OBV mixed. Watch for directional confirmation.")
+        else:
+            analysis_notes.append(f"🟡 Volume in normal range ({vol_ratio:.1f}x avg). No volume conviction signal.")
+
+        # Dimension 6: Volatility regime
+        if atr_pct < 1.5:
+            score += 3
+            bullish_signals += 1
+            analysis_notes.append(f"🟢 Low volatility regime (ATR {atr_pct:.1f}%). Favorable for position building — predictable price action.")
+        elif atr_pct > 3.5:
+            score -= 4
+            bearish_signals += 1
+            analysis_notes.append(f"🔴 High volatility regime (ATR {atr_pct:.1f}%). Elevated risk — wide stop-losses required.")
+        else:
+            analysis_notes.append(f"🟡 Moderate volatility (ATR {atr_pct:.1f}%). Standard risk environment.")
+
+        # Dimension 7: 52-week range context
+        if range_position > 85:
+            score -= 3
+            analysis_notes.append(f"🟡 Near 52-week high (within {pct_from_high:.1f}%). Momentum strong but limited upside before resistance.")
+        elif range_position < 25:
+            score += 5
+            bullish_signals += 1
+            analysis_notes.append(f"🟢 Near 52-week low. Trading {pct_from_low:.0f}% above lows, {pct_from_high:.0f}% below highs — potential value territory.")
+        elif range_position < 40:
+            score += 3
+            analysis_notes.append(f"🟡 Lower half of 52-week range. {pct_from_high:.0f}% below highs — potential accumulation zone if fundamentals intact.")
+        else:
+            analysis_notes.append(f"🟡 Mid-range positioning in 52-week band ({range_position:.0f}th percentile).")
+
+        # Dimension 8: Trend strength (ADX)
+        if adx > 30:
+            score += 3
+            bullish_signals += 1
+            analysis_notes.append(f"🟢 Strong trend in force (ADX {adx:.0f}). Directional conviction is high.")
+        elif adx < 15:
+            score -= 2
+            analysis_notes.append(f"🟡 Weak/choppy trend (ADX {adx:.0f}). No clear direction — avoid momentum entries.")
+        else:
+            analysis_notes.append(f"🟡 Moderate trend strength (ADX {adx:.0f}).")
+
+        # Dimension 9: Drawdown assessment
+        if max_drawdown < -25:
+            score -= 5
+            bearish_signals += 1
+            analysis_notes.append(f"🔴 Significant recent drawdown ({max_drawdown:.1f}% from 6-month peak). Recovery risk elevated.")
+        elif max_drawdown < -15:
+            score -= 2
+            analysis_notes.append(f"🟡 Notable drawdown ({max_drawdown:.1f}%). Evaluate whether correction has bottomed.")
+        elif max_drawdown > -5:
+            score += 3
+            bullish_signals += 1
+            analysis_notes.append(f"🟢 Minimal drawdown ({max_drawdown:.1f}%). Price resilience indicates demand support.")
+        else:
+            analysis_notes.append(f"🟡 Moderate drawdown ({max_drawdown:.1f}%). Within normal correction range.")
+
+        # Dimension 10: Weekly trend alignment (multi-timeframe)
+        if weekly_trend_aligned and cmp > sma50:
+            score += 5
+            bullish_signals += 1
+            analysis_notes.append(f"🟢 Weekly trend confirmed bullish — daily and weekly timeframes aligned upward.")
+        elif not weekly_trend_aligned and cmp < sma50:
+            score -= 4
+            bearish_signals += 1
+            analysis_notes.append(f"🔴 Weekly trend bearish — multi-timeframe weakness confirmed.")
+        else:
+            analysis_notes.append(f"🟡 Daily and weekly timeframes not fully aligned. Mixed conviction.")
+
+        # Dimension 11: Bollinger Band context
+        if bb_position < 10:
+            score += 4
+            bullish_signals += 1
+            analysis_notes.append(f"🟢 Price at lower Bollinger Band ({bb_position:.0f}th %-ile). Statistically likely to revert upward.")
+        elif bb_position > 90:
+            score -= 3
+            bearish_signals += 1
+            analysis_notes.append(f"🔴 Price at upper Bollinger Band ({bb_position:.0f}th %-ile). Overextended — pullback probable.")
+        else:
+            analysis_notes.append(f"🟡 Price within Bollinger Bands ({bb_position:.0f}th %-ile). No extreme positioning.")
+
+        # Dimension 12: Moving average convergence quality
+        ma_spread = abs(sma20 - sma50) / cmp * 100
+        if ma_spread < 1.0 and cmp > sma50:
+            score += 3
+            bullish_signals += 1
+            analysis_notes.append(f"🟢 Moving averages converging tightly ({ma_spread:.1f}% spread). Potential breakout setup forming.")
+        elif ma_spread > 8.0 and cmp > sma50:
+            score -= 2
+            analysis_notes.append(f"🟡 Moving averages widely spread ({ma_spread:.1f}%). Trend extended — mean reversion risk.")
+
+        # ═══════════════════════════════════════════════════════════════════
+        #  DECISION ENGINE — Profile-Aware Action Determination
+        # ═══════════════════════════════════════════════════════════════════
+        score = max(0, min(100, score))
+
+        # Convergence gate: require minimum indicator agreement
+        net_conviction = bullish_signals - bearish_signals
+
+        # Determine action with higher bar for wealth creation
+        if goal in ("WEALTH_CREATION", "CAPITAL_PRESERVATION"):
+            # Wealth creation: only signal when ≥4 dimensions agree and score is high
+            if score >= 72 and net_conviction >= 4:
+                action = "STRONG_BUY"
+            elif score >= 65 and net_conviction >= 3:
+                action = "BUY"
+            elif score <= 28 and net_conviction <= -4:
+                action = "STRONG_SELL"
+            elif score <= 38 and net_conviction <= -3:
+                action = "SELL"
             else:
-                score -= 10
-                reasons.append(f"Price is below 200-day SMA (₹{sma200:.2f}) — long-term trend under pressure.")
-
-        risk_tol = self.profile.get("risk_tolerance", "MODERATE")
-        if score >= 75:
-            action = "STRONG_BUY"
-        elif score >= 60:
-            action = "BUY"
-        elif score <= 35:
-            action = "STRONG_SELL"
-        elif score <= 45:
-            action = "SELL"
+                action = "HOLD"
         else:
-            action = "NEUTRAL"
-            
-        if "STRONG_BUY" == action:
-            if "10+" in horizon: target = cmp * 1.40
-            elif "5-10" in horizon: target = cmp * 1.25
-            elif "3-5" in horizon: target = cmp * 1.15
-            else: target = cmp * 1.10
-        elif "BUY" == action:
-            if "10+" in horizon: target = cmp * 1.30
-            elif "5-10" in horizon: target = cmp * 1.20
-            elif "3-5" in horizon: target = cmp * 1.12
-            else: target = cmp * 1.08
-        elif "STRONG_SELL" == action:
-            target = cmp * 0.85
-        elif "SELL" == action:
-            target = cmp * 0.92
+            # Aggressive growth: slightly lower bar
+            if score >= 68 and net_conviction >= 3:
+                action = "STRONG_BUY"
+            elif score >= 60 and net_conviction >= 2:
+                action = "BUY"
+            elif score <= 32 and net_conviction <= -3:
+                action = "STRONG_SELL"
+            elif score <= 42 and net_conviction <= -2:
+                action = "SELL"
+            else:
+                action = "HOLD"
+
+        # Confidence: based on indicator convergence, not just score magnitude
+        confidence = round(50 + (abs(net_conviction) / total_dimensions) * 50, 1)
+        confidence = min(confidence, 97.0)
+
+        # Suppress low-conviction signals entirely
+        if confidence < 70 and action != "HOLD":
+            action = "HOLD"
+
+        # Conservative investors: higher confidence gate
+        if risk_tol == "CONSERVATIVE" and confidence < 80 and action in ("BUY", "SELL"):
+            action = "HOLD"
+
+        # ─── Target & Stop Loss (horizon-aware) ────────────────────────
+        if action in ("STRONG_BUY", "BUY"):
+            horizon_multipliers = {
+                "10+ YEARS": (1.30, 0.88), "5-10 YEARS": (1.20, 0.90),
+                "3-5 YEARS": (1.12, 0.92), "1-3 YEARS": (1.08, 0.95)
+            }
+            t_mult, sl_mult = horizon_multipliers.get(horizon, (1.15, 0.92))
+            if action == "STRONG_BUY":
+                t_mult += 0.05
+            target = cmp * t_mult
+            sl = cmp * sl_mult
+        elif action in ("STRONG_SELL", "SELL"):
+            target = cmp * (0.82 if action == "STRONG_SELL" else 0.90)
+            sl = cmp * 1.05
         else:
             target = cmp * 1.05
-        sl = cmp * (0.92 if risk_tol == "CONSERVATIVE" else (0.95 if risk_tol == "MODERATE" else 0.97))
+            sl = cmp * 0.95
 
-        confidence = round(min(max(abs(score - 50) * 2 + 50, 60.0), 96.5), 1)
-        if risk_tol == "CONSERVATIVE" and confidence < 80:
-            action = "NEUTRAL"  # suppress low-confidence signals for conservative profiles
         roi = round(((target - cmp) / cmp) * 100.0, 2)
         risk = abs(cmp - sl)
         reward = abs(target - cmp)
         rr = round(reward / (risk + 1e-9), 2)
 
-        # Deterministic Ticket ID based on symbol for clean deduplication
+        # ─── Holding Period Recommendation ──────────────────────────────
+        if action in ("STRONG_BUY", "BUY"):
+            hold_map = {"10+ YEARS": "3-5 years", "5-10 YEARS": "1-3 years", "3-5 YEARS": "6-12 months", "1-3 YEARS": "3-6 months"}
+            suggested_hold = hold_map.get(horizon, "1-2 years")
+        else:
+            suggested_hold = "—"
+
+        # ─── Position Sizing (risk-adjusted) ────────────────────────────
+        risk_per_share = abs(cmp - sl)
+        position_risk_budget = 50000 if risk_tol == "CONSERVATIVE" else (75000 if risk_tol == "MODERATE" else 100000)
+        rec_qty = max(int(position_risk_budget / (risk_per_share + 1e-9)), 1) if action in ("STRONG_BUY", "BUY") else 0
+
+        # ─── Summary Verdict ────────────────────────────────────────────
+        verdict_prefix = {
+            "STRONG_BUY": "Strong conviction accumulation opportunity.",
+            "BUY": "Favorable entry conditions for systematic accumulation.",
+            "HOLD": "No actionable signal — maintain existing position.",
+            "SELL": "Consider reducing exposure to lock in capital.",
+            "STRONG_SELL": "Strong signal to exit — capital preservation priority.",
+        }
+        summary = verdict_prefix.get(action, "")
+        summary += f" {bullish_signals}/{total_dimensions} dimensions bullish, {bearish_signals} bearish."
+        if action in ("STRONG_BUY", "BUY"):
+            summary += f" Suggested holding period: {suggested_hold}."
+        analysis_notes.insert(0, summary)
+
         ticket_id = f"SIG-{sym_clean}"
 
         return {
             "ticket_id": ticket_id,
             "symbol": sym_clean,
             "exchange": "NSE",
-            "category": "LONG_TERM_OPPORTUNITY",
+            "category": "LONG_TERM_OPPORTUNITY" if action in ("STRONG_BUY", "BUY") else ("RISK_ALERT" if action in ("SELL", "STRONG_SELL") else "MONITOR"),
             "action": action,
             "confidence": confidence,
             "cmp": round(cmp, 2),
@@ -325,27 +616,73 @@ class AIEngine:
             "stop_loss": round(sl, 2),
             "potential_roi": roi,
             "risk_reward": rr,
-            "recommended_qty": max(int(50000 // cmp), 1),
+            "recommended_qty": rec_qty,
+            "suggested_holding_period": suggested_hold,
             "timestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             "status": "PENDING",
-            "reasoning": reasons,
+            "reasoning": analysis_notes,
             "investment_horizon": horizon,
-            "profile_goal": self.profile.get("goal", "WEALTH_CREATION"),
-            "long_term_target": round(target, 2),
+            "profile_goal": goal,
+            "convergence": {
+                "bullish_dimensions": bullish_signals,
+                "bearish_dimensions": bearish_signals,
+                "net_conviction": net_conviction,
+                "total_dimensions": total_dimensions,
+            },
             "technical_indicators": {
                 "rsi": round(rsi, 1),
+                "adx": round(adx, 1),
                 "macd": "BULLISH" if macd_val > sig_val else "BEARISH",
+                "macd_momentum": macd_momentum,
                 "sma20": round(sma20, 2),
                 "sma50": round(sma50, 2),
-                "sma200": round(sma200, 2)
+                "sma100": round(sma100, 2),
+                "sma200": round(sma200, 2),
+                "atr_pct": atr_pct,
+                "bollinger_position": bb_position,
+                "bollinger_width": bb_width,
+                "volume_ratio": vol_ratio,
+                "range_52w_position": range_position,
+                "pct_from_52w_high": pct_from_high,
+                "max_drawdown_6m": round(max_drawdown, 1),
+                "weekly_trend_aligned": weekly_trend_aligned,
             }
         }
 
     async def scan_market(self, candidate_symbols: Optional[List[str]] = None) -> List[Dict[str, Any]]:
-        """Scans candidate symbols concurrently using real historical data and updates active AI signals."""
+        """
+        Intelligent market scan with signal quality gates.
+
+        Key filters to reduce noise:
+        1. Only emit signals for STRONG_BUY, BUY, SELL, STRONG_SELL (not HOLD)
+        2. Enforce 30-day cooldown per symbol (don't re-signal recently flagged stocks)
+        3. Cap total active signals to prevent overwhelm (max 15 for wealth creation)
+        4. Concurrency-limited to avoid hammering data APIs
+        """
         targets = candidate_symbols if candidate_symbols else SCAN_SYMBOLS
 
-        sem = asyncio.Semaphore(15)
+        self.profile = _load_profile()
+        goal = self.profile.get("goal", "WEALTH_CREATION")
+
+        # Signal cooldown: skip symbols signalled in the last 30 days
+        now = datetime.datetime.now()
+        cooldown_days = 30 if goal in ("WEALTH_CREATION", "CAPITAL_PRESERVATION") else 14
+        recently_signalled = set()
+        for sig in list(self.active_signals.values()) + self.signal_history[-50:]:
+            ts_str = sig.get("timestamp", "")
+            sym = sig.get("symbol", "")
+            try:
+                ts = datetime.datetime.strptime(ts_str, "%Y-%m-%d %H:%M:%S")
+                if (now - ts).days < cooldown_days:
+                    recently_signalled.add(sym)
+            except:
+                pass
+
+        # Filter out recently signalled symbols
+        scan_targets = [s for s in targets if s.upper() not in recently_signalled]
+        logger.info(f"AI Scan: {len(targets)} universe, {len(scan_targets)} eligible (after {len(recently_signalled)} cooldown exclusions).")
+
+        sem = asyncio.Semaphore(10)  # Lower concurrency for deeper analysis
 
         async def _analyze_bounded(sym: str):
             async with sem:
@@ -355,12 +692,25 @@ class AIEngine:
                     logger.debug(f"Error scanning {sym}: {e}")
                     return None
 
-        results = await asyncio.gather(*[_analyze_bounded(sym) for sym in targets])
-        for sig in results:
-            if sig and sig.get("status") != "error" and sig.get("action") in ("STRONG_BUY", "BUY", "SELL", "STRONG_SELL"):
-                self.active_signals[sig["ticket_id"]] = sig
+        results = await asyncio.gather(*[_analyze_bounded(sym) for sym in scan_targets])
 
-        logger.info(f"AI Market Scan complete across {len(targets)} shares; generated {len(self.active_signals)} active signals.")
+        # Quality gate: only keep actionable signals with sufficient conviction
+        new_signals = []
+        for sig in results:
+            if not sig or sig.get("status") == "error":
+                continue
+            if sig.get("action") in ("STRONG_BUY", "BUY", "SELL", "STRONG_SELL"):
+                if sig.get("confidence", 0) >= 70:
+                    new_signals.append(sig)
+
+        # Sort by confidence descending, cap active signals
+        max_active = 12 if goal in ("WEALTH_CREATION", "CAPITAL_PRESERVATION") else 20
+        new_signals.sort(key=lambda s: s.get("confidence", 0), reverse=True)
+
+        for sig in new_signals[:max_active]:
+            self.active_signals[sig["ticket_id"]] = sig
+
+        logger.info(f"AI Scan complete: {len(scan_targets)} analyzed, {len(new_signals)} quality signals, {len(self.active_signals)} total active.")
         return list(self.active_signals.values())
 
 

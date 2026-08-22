@@ -1,0 +1,338 @@
+/* ── TradingTerminal.css ── */
+
+.terminal-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* ── Asset Command Bar ── */
+.asset-command-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.acb-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.acb-symbol-block {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.acb-symbol-name {
+  font-family: var(--font-display, inherit);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.3px;
+}
+
+.acb-exchange-tag {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  background: rgba(0, 245, 212, 0.1);
+  color: var(--accent-cyan);
+  border-radius: 4px;
+  border: 1px solid rgba(0, 245, 212, 0.25);
+}
+
+.acb-price-block {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.acb-ltp {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.acb-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.acb-change.profit {
+  background: rgba(16, 185, 129, 0.12);
+  color: var(--profit-green) !important;
+}
+
+.acb-change.loss {
+  background: rgba(239, 68, 68, 0.12);
+  color: var(--loss-red) !important;
+}
+
+.acb-stats-divider {
+  width: 1px;
+  height: 24px;
+  background: var(--border-subtle);
+}
+
+.acb-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.acb-metric-label {
+  font-size: 9.5px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.acb-metric-val {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.acb-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── Workspace Mode Switcher ── */
+.workspace-mode-selector {
+  display: inline-flex;
+  gap: 3px;
+  padding: 2px;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+}
+
+[data-theme="light"] .workspace-mode-selector {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.mode-btn:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.mode-btn.active {
+  background: var(--bg-surface);
+  color: var(--accent-cyan);
+  border-color: rgba(0, 245, 212, 0.3);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+[data-theme="light"] .mode-btn.active {
+  background: #ffffff;
+  border-color: rgba(0, 245, 212, 0.5);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.toggle-sidebar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+/* ── Layout Modes ── */
+
+/* Standard Dual Pane */
+.terminal-layout-standard {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.terminal-layout-standard.sidebar-closed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Chart Pro Mode: Full-width chart on top, split execution dock below */
+.terminal-layout-chart_pro {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+}
+
+.chart-pro-lower-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 20px;
+  width: 100%;
+}
+
+.chart-pro-lower-grid.sidebar-closed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Split Exec Mode: Multi-dock dual execution side-by-side */
+.terminal-layout-split_exec {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  width: 100%;
+}
+
+/* Surveillance Mode: Watchlist & Market Depth expanded alongside Order Router */
+.terminal-layout-surveillance {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  width: 100%;
+}
+
+/* ── Unified Dock Card ── */
+.dock-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.dock-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: rgba(0, 0, 0, 0.1);
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+[data-theme="light"] .dock-header {
+  background: rgba(0, 0, 0, 0.02);
+}
+
+.dock-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.dock-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.dock-tab-btn:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.dock-tab-btn.active {
+  background: rgba(0, 245, 212, 0.1);
+  color: var(--accent-cyan);
+  border-color: rgba(0, 245, 212, 0.3);
+}
+
+.dock-tab-btn.trailing.active {
+  background: rgba(245, 158, 11, 0.1);
+  color: var(--accent-amber);
+  border-color: rgba(245, 158, 11, 0.3);
+}
+
+.dock-tab-btn.gtt.active {
+  background: rgba(186, 104, 200, 0.1);
+  color: var(--accent-purple);
+  border-color: rgba(186, 104, 200, 0.3);
+}
+
+.dock-tab-btn.depth.active {
+  background: rgba(59, 130, 246, 0.1);
+  color: #60a5fa;
+  border-color: rgba(59, 130, 246, 0.3);
+}
+
+.dock-tab-btn.audit.active {
+  background: rgba(16, 185, 129, 0.1);
+  color: var(--profit-green);
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+.dock-badge-count {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.dock-tab-btn.active .dock-badge-count {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.dock-body {
+  padding: 18px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 1200px) {
+  .terminal-layout-standard,
+  .chart-pro-lower-grid,
+  .terminal-layout-split_exec,
+  .terminal-layout-surveillance {
+    grid-template-columns: 1fr;
+  }
+}

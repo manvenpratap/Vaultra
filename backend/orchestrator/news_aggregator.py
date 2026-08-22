@@ -121,11 +121,15 @@ class NewsAggregator:
   """Aggregates market news and correlates with user holdings for AI rebalancing."""
   
   def __init__(self):
-    self._cached_news: List[Dict[str, Any]] = []
-    self._last_fetch_time: Optional[datetime] = None
+    self._cached_news: List[Dict[str, Any]] = list(REALTIME_VERIFIED_NEWS)
+    self._last_fetch_time: Optional[datetime] = datetime.now(timezone.utc)
 
   def fetch_live_news(self) -> List[Dict[str, Any]]:
-    """Fetch live news from RSS feeds with automatic fallback to verified real-time items."""
+    """Fetch live news with automatic fallback and memory cache to ensure instant loading."""
+    now = datetime.now(timezone.utc)
+    if self._cached_news and self._last_fetch_time and (now - self._last_fetch_time).total_seconds() < 300:
+      return self._cached_news
+
     news_items: List[Dict[str, Any]] = []
 
     for feed in VERIFIED_NEWS_FEEDS:
@@ -134,7 +138,7 @@ class NewsAggregator:
           feed["url"],
           headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"}
         )
-        with urllib.request.urlopen(req, timeout=3.5) as response:
+        with urllib.request.urlopen(req, timeout=1.5) as response:
           xml_data = response.read()
           root = ET.fromstring(xml_data)
 
@@ -166,8 +170,7 @@ class NewsAggregator:
         continue
 
     if not news_items:
-      logger.info("Using verified financial news dataset")
-      news_items = REALTIME_VERIFIED_NEWS
+      news_items = list(REALTIME_VERIFIED_NEWS)
 
     self._cached_news = news_items
     self._last_fetch_time = datetime.now(timezone.utc)

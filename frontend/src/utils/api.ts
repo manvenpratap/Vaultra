@@ -2,35 +2,101 @@ import { Account, AccountSaveRequest, Holding, MFHolding, Position, PortfolioSum
 
 const API_BASE = '/api';
 
-async function apiFetch<T>(endpoint: string, options: RequestInit = {}, fallback: T | null = null): Promise<T> {
-  try {
-    const res = await fetch(`${API_BASE}${endpoint}`, {
-      headers: {
-        'Content-Type': 'application/json',
-        ...options.headers,
-      },
-      ...options,
-    });
-    
-    if (!res.ok) {
-      const errorText = await res.text();
-      let errorMsg = `HTTP Error ${res.status}`;
-      try {
-        const errorJson = JSON.parse(errorText);
-        errorMsg = errorJson.detail || errorMsg;
-      } catch (e) {
-        errorMsg = errorText || errorMsg;
-      }
-      throw new Error(errorMsg);
-    }
-    
-    return await res.json();
-  } catch (error) {
-    if (fallback !== null) {
-      return fallback;
-    }
-    throw error;
+interface CacheEntry<T> {
+  data: T;
+  timestamp: number;
+  ttl: number;
+}
+
+const API_CACHE = new Map<string, CacheEntry<any>>();
+const IN_FLIGHT_REQUESTS = new Map<string, Promise<any>>();
+
+export function invalidateCache(pattern?: string) {
+  if (!pattern) {
+    API_CACHE.clear();
+    return;
   }
+  for (const key of API_CACHE.keys()) {
+    if (key.includes(pattern)) {
+      API_CACHE.delete(key);
+    }
+  }
+}
+
+async function apiFetch<T>(
+  endpoint: string, 
+  options: RequestInit = {}, 
+  fallback: T | null = null,
+  cacheTtlMs: number = 3500
+): Promise<T> {
+  const method = (options.method || 'GET').toUpperCase();
+  const isGet = method === 'GET';
+  const cacheKey = `${method}:${endpoint}`;
+
+  // Check cache for GET requests
+  if (isGet && cacheTtlMs > 0) {
+    const cached = API_CACHE.get(cacheKey);
+    if (cached && (Date.now() - cached.timestamp) < cached.ttl) {
+      return cached.data as T;
+    }
+  }
+
+  // Mutating requests invalidate cache
+  if (!isGet) {
+    invalidateCache();
+  }
+
+  // In-flight deduplication for identical concurrent GET requests
+  if (isGet && IN_FLIGHT_REQUESTS.has(cacheKey)) {
+    return IN_FLIGHT_REQUESTS.get(cacheKey)!;
+  }
+
+  const fetchPromise = (async () => {
+    try {
+      const res = await fetch(`${API_BASE}${endpoint}`, {
+        headers: {
+          'Content-Type': 'application/json',
+          ...options.headers,
+        },
+        ...options,
+      });
+      
+      if (!res.ok) {
+        const errorText = await res.text();
+        let errorMsg = `HTTP Error ${res.status}`;
+        try {
+          const errorJson = JSON.parse(errorText);
+          errorMsg = errorJson.detail || errorMsg;
+        } catch (e) {
+          errorMsg = errorText || errorMsg;
+        }
+        throw new Error(errorMsg);
+      }
+      
+      const data = await res.json();
+      if (isGet && cacheTtlMs > 0) {
+        API_CACHE.set(cacheKey, {
+          data,
+          timestamp: Date.now(),
+          ttl: cacheTtlMs
+        });
+      }
+      return data;
+    } catch (error) {
+      if (fallback !== null) {
+        return fallback;
+      }
+      throw error;
+    } finally {
+      IN_FLIGHT_REQUESTS.delete(cacheKey);
+    }
+  })();
+
+  if (isGet) {
+    IN_FLIGHT_REQUESTS.set(cacheKey, fetchPromise);
+  }
+
+  return fetchPromise;
 }
 
 export const fetchAccounts = async (): Promise<Account[]> => {
@@ -202,7 +268,7 @@ export const rejectSignal = (ticketId: string) => apiFetch<{status: string}>(`/a
 // Market News & AI Rebalancing API
 export const fetchMarketNews = (accountId?: string) => {
   const params = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
-  return apiFetch<any>(`/news/${params}`, {}, null);
+  return apiFetch<any>(`/news${params}`, {}, null);
 };
 
 export const fetchHoldingNewsImpact = (symbol?: string) => {
@@ -367,6 +433,11 @@ export const fetchRiskTrajectory = (accountId?: string) => {
   return apiFetch<any>(`/portfolio/risk/trajectory${query}`, {}, null);
 };
 
+export const fetchMFOverlapAnalysis = (accountId?: string) => {
+  const query = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
+  return apiFetch<any>(`/portfolio/risk/mf-overlap${query}`, {}, null);
+};
+
 // MF Order & SIP Management APIs
 export const fetchMFInstruments = () => apiFetch<any>('/mf/instruments', {}, null);
 export const fetchMFOrders = (accountId?: string) => {
@@ -495,3 +566,48 @@ export const saveInvestmentProfile = (profile: Omit<InvestmentProfile, 'complete
 
 export const resetInvestmentProfile = () =>
   apiFetch<any>('/profile', { method: 'DELETE' });
+
+// ── Wealth Management APIs ──────────────────────────────────────────────────
+export const fetchWealthDashboard = (accountId?: string) => {
+  const params = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
+  return apiFetch<any>(`/wealth/dashboard${params}`, {}, null);
+};
+
+export const fetchTargetAllocation = () =>
+  apiFetch<any>('/wealth/target-allocation', {}, null);
+
+export const updateTargetAllocation = (allocation: { equity: number; mutual_fund: number; cash: number }) =>
+  apiFetch<any>('/wealth/target-allocation', {
+    method: 'PUT',
+    body: JSON.stringify(allocation),
+  });
+
+export const fetchDriftAnalysis = (accountId?: string) => {
+  const params = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
+  return apiFetch<any>(`/wealth/drift${params}`, {}, null);
+};
+
+export const generateRebalancePlan = (accountId?: string) =>
+  apiFetch<any>('/wealth/rebalance-plan', {
+    method: 'POST',
+    body: JSON.stringify(accountId && accountId !== 'ALL' ? { account_id: accountId } : {}),
+  });
+
+export const executeRebalancePlan = (planId: string, actions: any[]) =>
+  apiFetch<any>('/wealth/rebalance-plan/execute', {
+    method: 'POST',
+    body: JSON.stringify({ plan_id: planId, actions }),
+  });
+
+export const fetchRebalanceSchedule = () =>
+  apiFetch<any>('/wealth/schedule', {}, null);
+
+export const updateRebalanceSchedule = (schedule: { frequency?: string; drift_threshold_pct?: number; auto_execute?: boolean }) =>
+  apiFetch<any>('/wealth/schedule', {
+    method: 'PUT',
+    body: JSON.stringify(schedule),
+  });
+
+export const fetchRebalanceHistory = () =>
+  apiFetch<any[]>('/wealth/history', {}, []);
+

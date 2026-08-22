@@ -1,5 +1,6 @@
 """Market Data API providing live quotes, historical data, fundamental & technical analytics, and master polling toggle controls."""
 from __future__ import annotations
+import asyncio
 from fastapi import APIRouter, Request
 from pydantic import BaseModel
 import datetime
@@ -18,11 +19,11 @@ router = APIRouter(prefix="/api/market", tags=["Market Data"])
 hist_service = HistoricalDataService()
 feature_engine = FeatureEngine()
 
-# In-memory quote cache with timestamp
+# In-memory quote cache with per-symbol timestamp
 QUOTE_CACHE: dict[str, dict] = {}
-LAST_CACHE_TIME: float = 0.0
+QUOTE_TIMESTAMPS: dict[str, float] = {}
 OFF_MARKET_CACHE_TTL = 600.0  # 10 minutes cache TTL during off-market hours
-MARKET_OPEN_CACHE_TTL = 2.0    # 2 seconds cache TTL during market hours
+MARKET_OPEN_CACHE_TTL = 3.0    # 3 seconds cache TTL during market hours
 
 class PollingToggleRequest(BaseModel):
     mode: str  # 'AUTO', 'FORCE_ON', 'PAUSED'
@@ -40,6 +41,40 @@ def clean_symbol(sym: str) -> str:
     if not sym_upper.endswith(".NS") and not sym_upper.startswith("^"):
         return f"{sym_upper}.NS"
     return sym_upper
+
+def _sync_fetch_yf_quotes(missing: list[str]) -> dict[str, dict]:
+    result = {}
+    try:
+        yf_symbols = [clean_symbol(s) for s in missing]
+        tickers = yf.Tickers(" ".join(yf_symbols))
+        for orig, yf_sym in zip(missing, yf_symbols):
+            try:
+                t = tickers.tickers[yf_sym]
+                info = t.fast_info
+                ltp = float(info.last_price or 0.0)
+                prev_close = float(info.previous_close or ltp or 1.0)
+                open_p = float(info.open or ltp)
+                high_p = float(info.day_high or ltp)
+                low_p = float(info.day_low or ltp)
+                vol = int(info.last_volume or 0)
+                chg_pct = ((ltp - prev_close) / prev_close * 100) if prev_close > 0 else 0.0
+
+                result[orig.upper()] = {
+                    "symbol": orig.upper(),
+                    "ltp": round(ltp, 2),
+                    "open": round(open_p, 2),
+                    "high": round(high_p, 2),
+                    "low": round(low_p, 2),
+                    "close": round(prev_close, 2),
+                    "volume": vol,
+                    "changePct": round(chg_pct, 2),
+                    "change_pct": round(chg_pct, 2)
+                }
+            except Exception as ex:
+                logger.debug(f"Could not parse yfinance quote for {orig}: {ex}")
+    except Exception as e:
+        logger.error(f"Error fetching yfinance live quotes: {e}")
+    return result
 
 @router.get("/polling-status")
 async def get_polling_status():
@@ -59,7 +94,7 @@ async def toggle_polling(payload: PollingToggleRequest):
 
 @router.get("/quotes/{symbols}")
 async def get_quotes(symbols: str, request: Request):
-    global QUOTE_CACHE, LAST_CACHE_TIME
+    global QUOTE_CACHE, QUOTE_TIMESTAMPS
 
     sym_list = [s.strip() for s in symbols.split(",") if s.strip()]
     if not sym_list:
@@ -69,64 +104,57 @@ async def get_quotes(symbols: str, request: Request):
     market_active = is_market_open()
     cache_ttl = MARKET_OPEN_CACHE_TTL if market_active else OFF_MARKET_CACHE_TTL
 
-    # Check if all requested symbols exist in cache and cache is fresh
-    all_cached = all(s.upper() in QUOTE_CACHE for s in sym_list)
-    if all_cached and (now - LAST_CACHE_TIME) < cache_ttl:
-        return {s.upper(): QUOTE_CACHE[s.upper()] for s in sym_list}
-
-    orchestrator = request.app.state.orchestrator
     result = {}
+    needed_symbols = []
+    for s in sym_list:
+        sym_u = s.upper()
+        if sym_u in QUOTE_CACHE and (now - QUOTE_TIMESTAMPS.get(sym_u, 0)) < cache_ttl:
+            result[sym_u] = QUOTE_CACHE[sym_u]
+        else:
+            needed_symbols.append(sym_u)
+
+    if not needed_symbols:
+        return result
+
+    orchestrator = getattr(request.app.state, "orchestrator", None)
 
     # 1. Try fetching from connected live broker clients
-    for client in orchestrator.clients:
-        if client.is_authenticated:
+    def _get_client_objs(orch):
+        if orch is None:
+            return []
+        c = getattr(orch, "clients", None)
+        if isinstance(c, dict):
+            return list(c.values())
+        elif isinstance(c, list):
+            return c
+        return []
+
+    for client in _get_client_objs(orchestrator):
+        if getattr(client, "is_authenticated", False) and needed_symbols:
             try:
-                broker_quotes = await client.get_quotes(sym_list)
+                broker_quotes = await client.get_quotes(needed_symbols)
                 if broker_quotes:
                     for k, v in broker_quotes.items():
-                        result[k.upper()] = v.__dict__
+                        q_dict = v.__dict__ if hasattr(v, '__dict__') else v
+                        result[k.upper()] = q_dict
+                        QUOTE_CACHE[k.upper()] = q_dict
+                        QUOTE_TIMESTAMPS[k.upper()] = now
             except Exception as e:
                 logger.warning(f"Broker quote fetch error: {e}")
 
-    # 2. For any remaining symbols, fetch live NSE quotes via yfinance
-    missing = [s for s in sym_list if s.upper() not in result]
-    if missing:
+    # 2. For any remaining symbols, fetch live NSE quotes via yfinance in thread
+    still_missing = [s for s in needed_symbols if s not in result]
+    if still_missing:
         try:
-            yf_symbols = [clean_symbol(s) for s in missing]
-            tickers = yf.Tickers(" ".join(yf_symbols))
-            for orig, yf_sym in zip(missing, yf_symbols):
-                try:
-                    t = tickers.tickers[yf_sym]
-                    info = t.fast_info
-                    ltp = float(info.last_price or 0.0)
-                    prev_close = float(info.previous_close or ltp or 1.0)
-                    open_p = float(info.open or ltp)
-                    high_p = float(info.day_high or ltp)
-                    low_p = float(info.day_low or ltp)
-                    vol = int(info.last_volume or 0)
-                    chg_pct = ((ltp - prev_close) / prev_close * 100) if prev_close > 0 else 0.0
+            yf_quotes = await asyncio.to_thread(_sync_fetch_yf_quotes, still_missing)
+            for k, v in yf_quotes.items():
+                result[k] = v
+                QUOTE_CACHE[k] = v
+                QUOTE_TIMESTAMPS[k] = now
+        except Exception as ex:
+            logger.error(f"Error fetching YF quotes: {ex}")
 
-                    result[orig.upper()] = {
-                        "symbol": orig.upper(),
-                        "ltp": round(ltp, 2),
-                        "open": round(open_p, 2),
-                        "high": round(high_p, 2),
-                        "low": round(low_p, 2),
-                        "close": round(prev_close, 2),
-                        "volume": vol,
-                        "changePct": round(chg_pct, 2),
-                        "change_pct": round(chg_pct, 2)
-                    }
-                except Exception as ex:
-                    logger.warning(f"yfinance quote error for {orig}: {ex}")
-        except Exception as e:
-            logger.error(f"yfinance batch quotes error: {e}")
-
-    # Update in-memory cache
-    QUOTE_CACHE.update(result)
-    LAST_CACHE_TIME = now
-
-    return result
+    return {s.upper(): result.get(s.upper(), QUOTE_CACHE.get(s.upper(), {})) for s in sym_list}
 
 @router.get("/instrument/{symbol}/analytics")
 async def get_instrument_analytics(symbol: str):
@@ -158,16 +186,21 @@ async def get_instrument_analytics(symbol: str):
     fifty_two_high = round(info.get("fiftyTwoWeekHigh"), 2) if info.get("fiftyTwoWeekHigh") else None
     fifty_two_low = round(info.get("fiftyTwoWeekLow"), 2) if info.get("fiftyTwoWeekLow") else None
 
-    # 2. Historical & Technical Computation (3 Months OHLC)
+    # 2. Historical & Technical Computation (1 Year OHLC for Advanced Indicators)
     ohlc_history = []
     technicals = {}
 
     try:
-        df = ticker.history(period="3mo")
+        df = ticker.history(period="1y")
         if not df.empty:
             df["SMA20"] = df["Close"].rolling(window=20).mean()
             df["SMA50"] = df["Close"].rolling(window=50).mean()
+            df["SMA100"] = df["Close"].rolling(window=100).mean()
+            df["SMA200"] = df["Close"].rolling(window=200).mean() if len(df) >= 200 else df["SMA50"]
+            df["EMA9"] = df["Close"].ewm(span=9, adjust=False).mean()
             df["EMA20"] = df["Close"].ewm(span=20, adjust=False).mean()
+            df["EMA50"] = df["Close"].ewm(span=50, adjust=False).mean()
+            df["EMA200"] = df["Close"].ewm(span=200, adjust=False).mean() if len(df) >= 200 else df["EMA50"]
             
             delta = df["Close"].diff()
             gain = (delta.where(delta > 0, 0)).rolling(window=14).mean()
@@ -183,7 +216,12 @@ async def get_instrument_analytics(symbol: str):
             rsi_val = round(float(last_row["RSI"]), 2) if not pd.isna(last_row["RSI"]) else 50.0
             sma20_val = round(float(last_row["SMA20"]), 2) if not pd.isna(last_row["SMA20"]) else ltp
             sma50_val = round(float(last_row["SMA50"]), 2) if not pd.isna(last_row["SMA50"]) else ltp
+            sma100_val = round(float(last_row["SMA100"]), 2) if not pd.isna(last_row["SMA100"]) else ltp
+            sma200_val = round(float(last_row["SMA200"]), 2) if not pd.isna(last_row["SMA200"]) else ltp
+            ema9_val = round(float(last_row["EMA9"]), 2) if not pd.isna(last_row["EMA9"]) else ltp
             ema20_val = round(float(last_row["EMA20"]), 2) if not pd.isna(last_row["EMA20"]) else ltp
+            ema50_val = round(float(last_row["EMA50"]), 2) if not pd.isna(last_row["EMA50"]) else ltp
+            ema200_val = round(float(last_row["EMA200"]), 2) if not pd.isna(last_row["EMA200"]) else ltp
 
             day_high = round(float(last_row["High"]), 2)
             day_low = round(float(last_row["Low"]), 2)
@@ -220,7 +258,12 @@ async def get_instrument_analytics(symbol: str):
                 "rsi_14": rsi_val,
                 "sma_20": sma20_val,
                 "sma_50": sma50_val,
+                "sma_100": sma100_val,
+                "sma_200": sma200_val,
+                "ema_9": ema9_val,
                 "ema_20": ema20_val,
+                "ema_50": ema50_val,
+                "ema_200": ema200_val,
                 "day_high": day_high,
                 "day_low": day_low,
                 "volume": volume,
@@ -233,8 +276,8 @@ async def get_instrument_analytics(symbol: str):
                 "sentiment_class": sentiment_class
             }
 
-            # Format OHLC history for charts
-            for idx, row in df.tail(30).iterrows():
+            # Format full OHLC history for charts (up to 252 daily candles)
+            for idx, row in df.iterrows():
                 dt_str = idx.strftime("%Y-%m-%d") if hasattr(idx, 'strftime') else str(idx)[:10]
                 ohlc_history.append({
                     "date": dt_str,

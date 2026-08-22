@@ -1,6 +1,12 @@
-import { useState, useEffect } from 'react';
-import { Plus, Trash2, TrendingUp, TrendingDown, Search, Zap, X, Info } from 'lucide-react';
-import { fetchWatchlists, createWatchlist, addSymbolToWatchlist, removeSymbolFromWatchlist, deleteWatchlist, fetchQuotes } from '../utils/api';
+import { useState, useEffect, useMemo } from 'react';
+import { 
+  Plus, Trash2, TrendingUp, TrendingDown, Search, Zap, X, Info, 
+  Sparkles, RefreshCw
+} from 'lucide-react';
+import { 
+  fetchWatchlists, createWatchlist, addSymbolToWatchlist, 
+  removeSymbolFromWatchlist, deleteWatchlist, fetchQuotes 
+} from '../utils/api';
 import { Quote } from '../types';
 import { formatCurrency, formatPercent } from '../utils/formatters';
 import { InstrumentDetailsModal } from './InstrumentDetailsModal';
@@ -19,14 +25,19 @@ interface WatchlistManagerProps {
   onQuickTrade?: (symbol: string) => void;
 }
 
+type SortMode = 'default' | 'gainers' | 'losers' | 'az' | 'price';
+
 export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistManagerProps) {
   const [watchlists, setWatchlists] = useState<Watchlist[]>([]);
   const [activeWatchlistId, setActiveWatchlistId] = useState<string>('auto_holdings');
   const [quotes, setQuotes] = useState<Record<string, Quote>>({});
-  const [searchSymbol, setSearchSymbol] = useState('');
+  const [filterQuery, setFilterQuery] = useState('');
+  const [addSymbolInput, setAddSymbolInput] = useState('');
   const [newWatchlistName, setNewWatchlistName] = useState('');
   const [isCreatingNew, setIsCreatingNew] = useState(false);
   const [selectedSymbolAnalytics, setSelectedSymbolAnalytics] = useState<string | null>(null);
+  const [sortMode, setSortMode] = useState<SortMode>('default');
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   useEffect(() => {
     loadWatchlists();
@@ -34,9 +45,11 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
 
   const activeWatchlist = watchlists.find(w => w.id === activeWatchlistId) || watchlists[0];
 
-  useEffect(() => {
+  const refreshQuotes = async () => {
     if (activeWatchlist && activeWatchlist.symbols.length > 0) {
-      fetchQuotes(activeWatchlist.symbols).then(quoteList => {
+      setIsRefreshing(true);
+      try {
+        const quoteList = await fetchQuotes(activeWatchlist.symbols);
         const map: Record<string, Quote> = {};
         quoteList.forEach(q => {
           if (q && q.symbol) {
@@ -44,10 +57,18 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
           }
         });
         setQuotes(map);
-      }).catch(console.error);
+      } catch (err) {
+        console.error('Watchlist quote fetch error:', err);
+      } finally {
+        setIsRefreshing(false);
+      }
     } else {
       setQuotes({});
     }
+  };
+
+  useEffect(() => {
+    refreshQuotes();
   }, [activeWatchlistId, watchlists]);
 
   const loadWatchlists = async () => {
@@ -76,19 +97,20 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
         setIsCreatingNew(false);
       }
     } catch (err) {
-      console.error(err);
+      console.error('Failed creating watchlist:', err);
     }
   };
 
   const handleAddSymbol = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!searchSymbol.trim() || !activeWatchlist || activeWatchlist.is_auto) return;
+    const sym = addSymbolInput.trim().toUpperCase();
+    if (!sym || !activeWatchlist || activeWatchlist.is_auto) return;
     try {
-      await addSymbolToWatchlist(activeWatchlist.id, searchSymbol.trim());
-      setSearchSymbol('');
+      await addSymbolToWatchlist(activeWatchlist.id, sym);
+      setAddSymbolInput('');
       await loadWatchlists();
     } catch (err) {
-      console.error(err);
+      console.error('Failed adding symbol:', err);
     }
   };
 
@@ -98,100 +120,256 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
       await removeSymbolFromWatchlist(activeWatchlist.id, sym);
       await loadWatchlists();
     } catch (err) {
-      console.error(err);
+      console.error('Failed removing symbol:', err);
     }
   };
 
   const handleDeleteWatchlist = async (id: string) => {
-    try {
-      await deleteWatchlist(id);
-      await loadWatchlists();
-      setActiveWatchlistId('auto_holdings');
-    } catch (err) {
-      console.error(err);
+    if (confirm('Are you sure you want to delete this watchlist?')) {
+      try {
+        await deleteWatchlist(id);
+        await loadWatchlists();
+        setActiveWatchlistId('auto_holdings');
+      } catch (err) {
+        console.error('Failed deleting watchlist:', err);
+      }
     }
   };
 
+  // Filter and Sort Symbols
+  const processedSymbols = useMemo(() => {
+    if (!activeWatchlist || !activeWatchlist.symbols) return [];
+    
+    let list = [...activeWatchlist.symbols];
+
+    // Filter
+    if (filterQuery.trim()) {
+      const q = filterQuery.trim().toUpperCase();
+      list = list.filter(s => s.toUpperCase().includes(q));
+    }
+
+    // Sort
+    if (sortMode === 'gainers') {
+      list.sort((a, b) => ((quotes[b]?.changePct || 0) - (quotes[a]?.changePct || 0)));
+    } else if (sortMode === 'losers') {
+      list.sort((a, b) => ((quotes[a]?.changePct || 0) - (quotes[b]?.changePct || 0)));
+    } else if (sortMode === 'az') {
+      list.sort((a, b) => a.localeCompare(b));
+    } else if (sortMode === 'price') {
+      list.sort((a, b) => ((quotes[b]?.ltp || 0) - (quotes[a]?.ltp || 0)));
+    }
+
+    return list;
+  }, [activeWatchlist, filterQuery, sortMode, quotes]);
+
+  // Summary Metrics
+  const stats = useMemo(() => {
+    if (!activeWatchlist || activeWatchlist.symbols.length === 0) {
+      return { total: 0, gainers: 0, losers: 0, avgChange: 0 };
+    }
+    const syms = activeWatchlist.symbols;
+    let gainers = 0;
+    let losers = 0;
+    let sumChange = 0;
+
+    syms.forEach(s => {
+      const q = quotes[s.toUpperCase()];
+      if (q) {
+        const chg = q.changePct || 0;
+        sumChange += chg;
+        if (chg > 0) gainers++;
+        else if (chg < 0) losers++;
+      }
+    });
+
+    return {
+      total: syms.length,
+      gainers,
+      losers,
+      avgChange: syms.length > 0 ? sumChange / syms.length : 0
+    };
+  }, [activeWatchlist, quotes]);
+
   return (
     <div className="glass-card watchlist-manager-card">
-      {/* Header with Selector Dropdown */}
-      <div className="watchlist-header">
-        <div style={{ flex: 1 }}>
-          <span className="section-tag">Watchlist Engine</span>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
-            <select
-              value={activeWatchlistId}
-              onChange={e => setActiveWatchlistId(e.target.value)}
-              className="watchlist-select mono"
-            >
-              {watchlists.map(w => (
-                <option key={w.id} value={w.id}>
-                  {w.name} ({w.symbols.length})
-                </option>
-              ))}
-            </select>
+      {/* ── Top Header Section ── */}
+      <div className="wl-header">
+        <div className="wl-title-row">
+          <div className="wl-title-left">
+            <span className="section-tag" style={{ margin: 0 }}>Market Surveillance</span>
+            <h3 className="wl-main-title">Watchlist Engine</h3>
+          </div>
+          <div className="wl-title-right">
             <button
-              className="btn-secondary"
-              style={{ padding: '6px 10px', fontSize: '11px' }}
-              onClick={() => setIsCreatingNew(!isCreatingNew)}
-              title="Create Custom Watchlist"
+              className="wl-action-icon-btn"
+              onClick={refreshQuotes}
+              disabled={isRefreshing}
+              title="Refresh Watchlist Quotes"
             >
-              <Plus size={14} /> New
+              <RefreshCw size={13} className={isRefreshing ? 'spin' : ''} />
             </button>
+            <button
+              className="btn-primary wl-new-btn"
+              onClick={() => setIsCreatingNew(!isCreatingNew)}
+              title="Create New Custom Watchlist"
+            >
+              <Plus size={13} /> New List
+            </button>
+          </div>
+        </div>
+
+        {/* ── Watchlist Tabs / Switcher ── */}
+        <div className="wl-tabs-container">
+          <div className="wl-tabs-scroll">
+            {watchlists.map(w => {
+              const isActive = w.id === activeWatchlistId;
+              return (
+                <button
+                  key={w.id}
+                  className={`wl-tab-btn ${isActive ? 'active' : ''}`}
+                  onClick={() => {
+                    setActiveWatchlistId(w.id);
+                    setFilterQuery('');
+                  }}
+                >
+                  <span className="wl-tab-name">{w.name}</span>
+                  <span className="wl-tab-count mono">{w.symbols.length}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
 
-      {/* New Watchlist Form Input */}
+      {/* ── Create New Watchlist Modal/Input Panel ── */}
       {isCreatingNew && (
-        <form onSubmit={handleCreateWatchlist} className="create-wl-form">
-          <input
-            type="text"
-            placeholder="Watchlist Name (e.g. Banking Stocks)"
-            value={newWatchlistName}
-            onChange={e => setNewWatchlistName(e.target.value)}
-            className="mono"
-            autoFocus
-          />
-          <button type="submit" className="btn-primary" style={{ padding: '6px 12px', fontSize: '12px' }}>
-            Save
-          </button>
+        <form onSubmit={handleCreateWatchlist} className="wl-create-panel">
+          <div className="wl-create-input-wrapper">
+            <Sparkles size={14} color="var(--accent-amber)" />
+            <input
+              type="text"
+              placeholder="Watchlist Name (e.g. Momentum Breakouts)"
+              value={newWatchlistName}
+              onChange={e => setNewWatchlistName(e.target.value)}
+              className="mono"
+              autoFocus
+            />
+          </div>
+          <div className="wl-create-actions">
+            <button type="submit" className="btn-primary" style={{ padding: '6px 12px', fontSize: '11px' }}>
+              Create
+            </button>
+            <button 
+              type="button" 
+              className="btn-secondary" 
+              style={{ padding: '6px 10px', fontSize: '11px' }}
+              onClick={() => setIsCreatingNew(false)}
+            >
+              Cancel
+            </button>
+          </div>
         </form>
       )}
 
-      {/* Add Symbol Bar (only for custom watchlists) */}
-      {activeWatchlist && !activeWatchlist.is_auto && (
-        <form onSubmit={handleAddSymbol} className="add-symbol-form">
-          <Search size={14} color="var(--text-muted)" />
+      {/* ── Control Bar: Search Filter & Sort & Add ── */}
+      <div className="wl-toolbar">
+        <div className="wl-search-box">
+          <Search size={13} className="wl-search-icon" />
           <input
             type="text"
-            placeholder="Add NSE Symbol (e.g. INFY, TCS)"
-            value={searchSymbol}
-            onChange={e => setSearchSymbol(e.target.value)}
+            placeholder="Filter symbols..."
+            value={filterQuery}
+            onChange={e => setFilterQuery(e.target.value)}
             className="mono"
           />
-          <button type="submit" className="btn-secondary" style={{ padding: '4px 10px', fontSize: '11px' }}>
-            + Add
-          </button>
-        </form>
-      )}
-
-      {/* Active Watchlist Meta Tag */}
-      {activeWatchlist && activeWatchlist.description && (
-        <div style={{ fontSize: '11px', color: 'var(--text-muted)', margin: '8px 0 12px 0' }}>
-          {activeWatchlist.description}
+          {filterQuery && (
+            <button className="wl-clear-btn" onClick={() => setFilterQuery('')}>
+              <X size={11} />
+            </button>
+          )}
         </div>
+
+        {/* Sort Dropdown / Toggle */}
+        <div className="wl-sort-wrapper">
+          <select 
+            value={sortMode} 
+            onChange={e => setSortMode(e.target.value as SortMode)}
+            className="wl-sort-select mono"
+            title="Sort Watchlist"
+          >
+            <option value="default">Sort: Default</option>
+            <option value="gainers">Top Gainers %</option>
+            <option value="losers">Top Losers %</option>
+            <option value="price">Highest Price</option>
+            <option value="az">Symbol (A-Z)</option>
+          </select>
+        </div>
+      </div>
+
+      {/* ── Quick Add Bar (For Custom Watchlists) ── */}
+      {activeWatchlist && !activeWatchlist.is_auto && (
+        <form onSubmit={handleAddSymbol} className="wl-add-bar">
+          <input
+            type="text"
+            placeholder="+ Add NSE Symbol (e.g. TATASTEEL, INFY)"
+            value={addSymbolInput}
+            onChange={e => setAddSymbolInput(e.target.value)}
+            className="mono"
+          />
+          <button type="submit" className="btn-secondary wl-add-btn" disabled={!addSymbolInput.trim()}>
+            <Plus size={12} /> Add
+          </button>
+        </form>
       )}
 
-      {/* Symbol List Grid */}
-      <div className="watchlist-symbols-list">
-        {(!activeWatchlist || activeWatchlist.symbols.length === 0) ? (
-          <div style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)', fontSize: '13px' }}>
-            No symbols in this watchlist. Search and add symbols above.
+      {/* ── Stats Summary Bar ── */}
+      <div className="wl-stats-bar">
+        <div className="wl-stat-item">
+          <span className="wl-stat-label">Total</span>
+          <span className="wl-stat-val mono">{stats.total}</span>
+        </div>
+        <div className="wl-stat-divider" />
+        <div className="wl-stat-item">
+          <span className="wl-stat-label">Adv / Dec</span>
+          <span className="wl-stat-val mono">
+            <span className="text-profit">🟢 {stats.gainers}</span>
+            <span style={{ margin: '0 4px', opacity: 0.4 }}>/</span>
+            <span className="text-loss">🔴 {stats.losers}</span>
+          </span>
+        </div>
+        <div className="wl-stat-divider" />
+        <div className="wl-stat-item">
+          <span className="wl-stat-label">Avg Chg</span>
+          <span className={`wl-stat-val mono ${stats.avgChange >= 0 ? 'text-profit' : 'text-loss'}`}>
+            {formatPercent(stats.avgChange)}
+          </span>
+        </div>
+      </div>
+
+      {/* ── Column Headers for Pixel-Perfect Alignment ── */}
+      <div className="wl-grid-header">
+        <div className="wl-col-symbol">Symbol</div>
+        <div className="wl-col-price">Last Price</div>
+        <div className="wl-col-change">24h Chg</div>
+        <div className="wl-col-actions">Actions</div>
+      </div>
+
+      {/* ── Symbol List Grid ── */}
+      <div className="wl-symbols-list">
+        {processedSymbols.length === 0 ? (
+          <div className="wl-empty-state">
+            <Search size={24} style={{ opacity: 0.3, marginBottom: '8px' }} />
+            <div>
+              {filterQuery 
+                ? `No symbols matching "${filterQuery}"`
+                : 'No symbols in this watchlist yet.'}
+            </div>
+            {activeWatchlist && !activeWatchlist.is_auto && !filterQuery && (
+              <div className="wl-empty-hint">Use the quick add bar above to add your favorite stocks.</div>
+            )}
           </div>
         ) : (
-          activeWatchlist.symbols.map(sym => {
+          processedSymbols.map(sym => {
             const q = quotes[sym.toUpperCase()];
             const ltp = q ? q.ltp : 0;
             const changePct = q ? q.changePct || 0 : 0;
@@ -200,57 +378,67 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
             return (
               <div
                 key={sym}
-                className="watchlist-item-row"
+                className="wl-grid-row"
                 onClick={() => onSelectSymbol && onSelectSymbol(sym)}
+                title={`Click to load ${sym} in Trading Terminal`}
               >
-                <div className="wl-sym-info">
-                  <span className="wl-sym-name mono">{sym}</span>
-                  <span className="wl-sym-exchange mono">NSE</span>
+                {/* Col 1: Symbol & Exchange */}
+                <div className="wl-col-symbol">
+                  <div className="wl-sym-primary">
+                    <span className="wl-sym-name mono">{sym}</span>
+                  </div>
+                  <span className="wl-sym-exchange mono">NSE · EQ</span>
                 </div>
 
-                <div className="wl-sym-price">
-                  <span className="mono ltp-val">{formatCurrency(ltp)}</span>
-                  <span className={`mono chg-val ${isUp ? 'profit' : 'loss'}`}>
-                    {isUp ? <TrendingUp size={11} /> : <TrendingDown size={11} />}
+                {/* Col 2: Price */}
+                <div className="wl-col-price">
+                  <span className="mono wl-price-val">
+                    {ltp > 0 ? formatCurrency(ltp) : '—'}
+                  </span>
+                </div>
+
+                {/* Col 3: Change Badge */}
+                <div className="wl-col-change">
+                  <span className={`wl-change-badge mono ${isUp ? 'profit' : 'loss'}`}>
+                    {isUp ? <TrendingUp size={10} /> : <TrendingDown size={10} />}
                     {formatPercent(changePct)}
                   </span>
                 </div>
 
-                <div className="wl-sym-actions">
+                {/* Col 4: Quick Action Buttons */}
+                <div className="wl-col-actions">
                   <button
-                    className="btn-secondary flex-btn"
-                    style={{ padding: '4px 8px', fontSize: '11px' }}
+                    className="wl-action-btn analytics"
                     onClick={(e) => {
                       e.stopPropagation();
                       setSelectedSymbolAnalytics(sym);
                     }}
-                    title="Open Fundamental & Technical Details"
+                    title="View Technical & Fundamental Analytics"
                   >
-                    <Info size={12} color="var(--accent-cyan)" />
+                    <Info size={12} />
                   </button>
 
                   {onQuickTrade && (
                     <button
-                      className="btn-secondary flex-btn"
-                      style={{ padding: '4px 8px', fontSize: '11px' }}
+                      className="wl-action-btn trade"
                       onClick={(e) => {
                         e.stopPropagation();
                         onQuickTrade(sym);
                       }}
-                      title="Quick Trade Symbol"
+                      title="Quick Trade"
                     >
-                      <Zap size={11} color="var(--accent-amber)" />
+                      <Zap size={11} />
                     </button>
                   )}
-                  {!activeWatchlist.is_auto && (
+
+                  {activeWatchlist && !activeWatchlist.is_auto && (
                     <button
-                      className="icon-action-btn delete"
-                      style={{ padding: '4px' }}
+                      className="wl-action-btn remove"
                       onClick={(e) => {
                         e.stopPropagation();
                         handleRemoveSymbol(sym);
                       }}
-                      title="Remove Symbol"
+                      title="Remove from Watchlist"
                     >
                       <X size={12} />
                     </button>
@@ -262,20 +450,19 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
         )}
       </div>
 
-      {/* Delete Custom Watchlist Option */}
+      {/* ── Footer Section: Delete Custom List ── */}
       {activeWatchlist && !activeWatchlist.is_auto && (
-        <div style={{ marginTop: '14px', paddingTop: '12px', borderTop: '1px solid rgba(255,255,255,0.05)', display: 'flex', justifyContent: 'flex-end' }}>
+        <div className="wl-footer">
           <button
-            className="btn-danger"
-            style={{ padding: '4px 10px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '4px' }}
+            className="wl-delete-list-btn"
             onClick={() => handleDeleteWatchlist(activeWatchlist.id)}
           >
-            <Trash2 size={12} /> Delete Watchlist
+            <Trash2 size={12} /> Delete "{activeWatchlist.name}"
           </button>
         </div>
       )}
 
-      {/* Instrument Details Modal */}
+      {/* ── Instrument Details Analytics Modal ── */}
       {selectedSymbolAnalytics && (
         <InstrumentDetailsModal
           symbol={selectedSymbolAnalytics}

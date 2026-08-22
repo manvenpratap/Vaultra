@@ -5,19 +5,27 @@ import {
   fetchLedger, 
   fetchFundBalance, 
   fetchTodayTrades,
-  fetchAccounts,
   fetchMargins
 } from '../utils/api';
-import { Account } from '../types';
+import { usePortfolioScope } from '../context/PortfolioScopeContext';
+import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 import { Info, RefreshCw } from 'lucide-react';
 
 export function Reports() {
+  const {
+    scope,
+    selectedAccountId,
+    activeAccount,
+    accounts,
+    setConsolidatedScope,
+    setIndividualScope,
+  } = usePortfolioScope();
+
   const [activeTab, setActiveTab] = useState<'pnl' | 'tradebook' | 'ledger' | 'today' | 'funds'>('pnl');
   
   // Filters
   const [fromDate, setFromDate] = useState<string>('');
   const [toDate, setToDate] = useState<string>('');
-  const [accountId, setAccountId] = useState<string>('ALL');
   const [segment, setSegment] = useState<string>('ALL');
   
   // Data states
@@ -27,7 +35,6 @@ export function Reports() {
   const [todayTrades, setTodayTrades] = useState<any[]>([]);
   const [fundData, setFundData] = useState<any>(null);
   const [marginsData, setMarginsData] = useState<any[]>([]);
-  const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(false);
 
   // Sorting and Search
@@ -44,18 +51,7 @@ export function Reports() {
     
     setFromDate(startDate.toISOString().split('T')[0]);
     setToDate(today.toISOString().split('T')[0]);
-
-    loadAccounts();
   }, []);
-
-  const loadAccounts = async () => {
-    try {
-      const accs = await fetchAccounts();
-      setAccounts(accs);
-    } catch (err) {
-      console.error('Failed to load accounts', err);
-    }
-  };
 
   const loadData = async () => {
     if (!fromDate || !toDate) return;
@@ -63,20 +59,20 @@ export function Reports() {
     setSortConfig(null);
     try {
       if (activeTab === 'pnl') {
-        const data = await fetchPnlReport(fromDate, toDate, segment === 'ALL' ? undefined : segment, accountId);
+        const data = await fetchPnlReport(fromDate, toDate, segment === 'ALL' ? undefined : segment, selectedAccountId);
         setPnlData(data);
       } else if (activeTab === 'tradebook') {
-        const data = await fetchTradebook(fromDate, toDate, segment === 'ALL' ? undefined : segment, accountId);
+        const data = await fetchTradebook(fromDate, toDate, segment === 'ALL' ? undefined : segment, selectedAccountId);
         setTradebookData(data);
       } else if (activeTab === 'ledger') {
-        const data = await fetchLedger(fromDate, toDate, accountId);
+        const data = await fetchLedger(fromDate, toDate, selectedAccountId);
         setLedgerData(data);
       } else if (activeTab === 'today') {
-        const data = await fetchTodayTrades(accountId);
+        const data = await fetchTodayTrades(selectedAccountId);
         setTodayTrades(data);
       } else if (activeTab === 'funds') {
         const [data, marginsRes] = await Promise.all([
-          fetchFundBalance(accountId),
+          fetchFundBalance(selectedAccountId),
           fetchMargins()
         ]);
         setFundData(data);
@@ -93,7 +89,7 @@ export function Reports() {
     if (fromDate && toDate) {
       loadData();
     }
-  }, [activeTab, fromDate, toDate, accountId, segment]);
+  }, [activeTab, fromDate, toDate, selectedAccountId, segment]);
 
   const handleSort = (key: string) => {
     let direction: 'asc' | 'desc' = 'asc';
@@ -118,13 +114,19 @@ export function Reports() {
 
   const renderSortIcon = (key: string) => {
     if (sortConfig?.key === key) {
-      return sortConfig.direction === 'asc' ? ' ↑' : ' ↓';
+      return sortConfig.direction === 'asc' ? ' ▲' : ' ▼';
     }
     return '';
   };
 
   return (
     <div className="page-container" style={{ padding: '24px 32px', width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}>
+      {/* Scope Indicator Banner */}
+      <ScopeIndicatorBanner 
+        customConsolidatedMessage="Consolidated Backoffice Summary — Showing combined tradebook, realized P&L and fund ledger across all vaults."
+        customIndividualMessage={`Individual Backoffice Vault: ${activeAccount?.label || selectedAccountId} — Showing dedicated P&L statements, ledger debits/credits, and tradebook.`}
+      />
+
       <header className="page-header" style={{ marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <h1 style={{ margin: 0, fontSize: '24px', color: 'var(--text-primary)' }}>Reports & Tax Center</h1>
@@ -158,14 +160,31 @@ export function Reports() {
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           <label style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px', fontWeight: 600 }}>ACCOUNT VAULT</label>
           <select 
-            value={accountId} 
-            onChange={(e) => setAccountId(e.target.value)}
-            style={{ padding: '8px 12px', borderRadius: '6px', background: 'var(--bg-card)', color: 'var(--text-primary)', border: '1px solid var(--border-color)', outline: 'none' }}
+            value={selectedAccountId} 
+            onChange={(e) => {
+              if (e.target.value === 'ALL') {
+                setConsolidatedScope();
+              } else {
+                setIndividualScope(e.target.value);
+              }
+            }}
+            style={{ 
+              padding: '8px 12px', 
+              borderRadius: '6px', 
+              background: 'var(--bg-card)', 
+              color: scope === 'consolidated' ? 'var(--accent-cyan)' : '#a5b4fc', 
+              border: scope === 'consolidated' ? '1px solid var(--accent-cyan)' : '1px solid #6366f1', 
+              outline: 'none',
+              fontWeight: 700
+            }}
           >
             <option value="ALL">🌐 All Accounts (Consolidated)</option>
-            {accounts.map(acc => (
-              <option key={acc.id} value={acc.id}>{acc.label} ({acc.broker.toUpperCase()})</option>
-            ))}
+            {accounts.map(acc => {
+              const aId = acc.id || (acc as any).account_id || acc.userId;
+              return (
+                <option key={aId} value={aId}>{acc.label} ({acc.broker.toUpperCase()} - {acc.userId})</option>
+              );
+            })}
           </select>
         </div>
         {(activeTab === 'pnl' || activeTab === 'tradebook') && (

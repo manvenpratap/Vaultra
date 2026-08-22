@@ -92,11 +92,40 @@ export function MarketNewsFeed() {
     }
   };
 
+  const [loadingStep, setLoadingStep] = useState(0);
+
+  const loadingMessages = [
+    "Connecting to trusted financial news sources...",
+    "Fetching Verified Financial Market News...",
+    "Filtering relevant news for your portfolio...",
+    "Analyzing holdings correlation and impact...",
+    "Running AI sentiment models on impact...",
+    "Building rebalancing recommendations...",
+    "Finalizing intelligence report..."
+  ];
+
+  useEffect(() => {
+    let interval: ReturnType<typeof setInterval>;
+    if (loading || !newsData) {
+      interval = setInterval(() => {
+        setLoadingStep((prev) => (prev < loadingMessages.length - 1 ? prev + 1 : prev));
+      }, 1500);
+    }
+    return () => clearInterval(interval);
+  }, [loading, newsData]);
+
   if (loading || !newsData) {
     return (
-      <div className="glass-card" style={{ padding: '32px', textAlign: 'center', color: 'var(--text-muted)' }}>
-        <RotateCw size={24} className="spin" style={{ marginBottom: '8px' }} />
-        <div>Fetching Verified Financial Market News & Analyzing Holdings Correlation...</div>
+      <div className="glass-card" style={{ padding: '48px 32px', textAlign: 'center', color: 'var(--text-muted)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
+        <RotateCw size={32} className="spin text-accent-amber" />
+        <div>
+          <div style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '8px' }}>
+            {loadingMessages[loadingStep]}
+          </div>
+          <div style={{ fontSize: '12px', opacity: 0.7 }}>
+            Step {loadingStep + 1} of {loadingMessages.length} — Processing Intelligence...
+          </div>
+        </div>
       </div>
     );
   }
