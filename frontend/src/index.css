@@ -13,6 +13,8 @@
   --bg-card-hover:   rgba(18, 24, 43, 0.98);
   --glass-border:    rgba(255, 255, 255, 0.07);
   --glass-border-bright: rgba(255, 255, 255, 0.16);
+  --border-color:    rgba(255, 255, 255, 0.08);
+  --border-subtle:   rgba(255, 255, 255, 0.05);
 
   --accent-amber:    #ff9f1c;
   --accent-lime:     #00f5d4;
@@ -50,18 +52,20 @@
 
 /* ── 2. BLOOMBERG PRO TERMINAL THEME ────────────────────────────────────── */
 [data-theme="bloomberg"] {
-  --bg-primary:    #0a0c10;
-  --bg-secondary:  #12151c;
-  --bg-card:       #141722;
-  --bg-card-hover: #1b1f2e;
+  --bg-primary:    #080a0e;
+  --bg-secondary:  #0f1218;
+  --bg-card:       #12151e;
+  --bg-card-hover: #181d28;
   --glass-border:  rgba(255, 183, 3, 0.22);
   --glass-border-bright: rgba(255, 183, 3, 0.48);
+  --border-color:  rgba(255, 183, 3, 0.25);
+  --border-subtle: rgba(255, 183, 3, 0.12);
 
   --accent-amber:  #ffb703;
   --accent-lime:   #fb8500;
   --accent-cyan:   #ffb703;
   --accent-violet: #d4a373;
-  --accent-blue:   #2196f3;
+  --accent-blue:   #38bdf8;
   --accent-rose:   #ff3333;
 
   --profit-green:  #ffb703;
@@ -90,14 +94,16 @@
 
 /* ── 3. NEUMORPHIC ZEN WEALTH SANCTUARY ─────────────────────────────────── */
 [data-theme="zen"] {
-  --bg-primary:    #0b1329;
-  --bg-secondary:  #111c38;
-  --bg-card:       #142242;
-  --bg-card-hover: #18284e;
-  --glass-border:  rgba(255, 255, 255, 0.05);
-  --glass-border-bright: rgba(99, 102, 241, 0.28);
+  --bg-primary:    #070c1a;
+  --bg-secondary:  #0d152a;
+  --bg-card:       #101c36;
+  --bg-card-hover: #152445;
+  --glass-border:  rgba(99, 102, 241, 0.12);
+  --glass-border-bright: rgba(99, 102, 241, 0.32);
+  --border-color:  rgba(99, 102, 241, 0.15);
+  --border-subtle: rgba(99, 102, 241, 0.08);
 
-  --accent-amber:  #f43f5e;
+  --accent-amber:  #f59e0b;
   --accent-lime:   #10b981;
   --accent-cyan:   #6366f1;
   --accent-violet: #8b5cf6;
@@ -105,23 +111,23 @@
   --accent-rose:   #f43f5e;
 
   --profit-green:  #10b981;
-  --profit-glow:   rgba(16, 185, 129, 0.28);
+  --profit-glow:   rgba(16, 185, 129, 0.3);
   --loss-red:      #f43f5e;
-  --loss-glow:     rgba(244, 63, 94, 0.28);
+  --loss-glow:     rgba(244, 63, 94, 0.3);
 
   --text-primary:  #f8fafc;
   --text-secondary:#cbd5e1;
   --text-muted:    #64748b;
 
   --font-display: 'Outfit', sans-serif;
-  --font-body:    'Inter', sans-serif;
+  --font-body:    'Plus Jakarta Sans', sans-serif;
   --font-mono:    'Fira Code', monospace;
 
-  --card-radius:  20px;
-  --button-radius: 12px;
-  --card-shadow:  8px 8px 24px #070c1b, -8px -8px 24px #15244b;
-  --card-shadow-hover: 10px 10px 30px #070c1b, -10px -10px 30px #15244b;
-  --bg-pattern: radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.1) 0%, transparent 60%);
+  --card-radius:  16px;
+  --button-radius: 10px;
+  --card-shadow:  0 10px 30px rgba(4, 7, 16, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --card-shadow-hover: 0 16px 40px rgba(4, 7, 16, 0.8), inset 0 1px 0 rgba(99, 102, 241, 0.25);
+  --bg-pattern: radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.12) 0%, transparent 60%);
   --bg-pattern-size: 100% 100%;
   --transition-fast:   0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
   --transition-normal: 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -134,20 +140,22 @@
   --bg-secondary:  #ffffff;
   --bg-card:       #ffffff;
   --bg-card-hover: #f1f5f9;
-  --glass-border:  rgba(0, 0, 0, 0.08);
+  --glass-border:  rgba(15, 23, 42, 0.08);
   --glass-border-bright: rgba(37, 99, 235, 0.28);
+  --border-color:  rgba(15, 23, 42, 0.09);
+  --border-subtle: rgba(15, 23, 42, 0.05);
 
-  --accent-amber:  #b45309;
+  --accent-amber:  #d97706;
   --accent-lime:   #059669;
   --accent-cyan:   #2563eb;
-  --accent-violet: #6d28d9;
+  --accent-violet: #7c3aed;
   --accent-blue:   #2563eb;
   --accent-rose:   #dc2626;
 
   --profit-green:  #059669;
-  --profit-glow:   rgba(5, 150, 105, 0.22);
+  --profit-glow:   rgba(5, 150, 105, 0.15);
   --loss-red:      #dc2626;
-  --loss-glow:     rgba(220, 38, 38, 0.22);
+  --loss-glow:     rgba(220, 38, 38, 0.15);
 
   --text-primary:  #0f172a;
   --text-secondary:#334155;
@@ -155,15 +163,14 @@
 
   --font-display: 'Plus Jakarta Sans', sans-serif;
   --font-body:    'Plus Jakarta Sans', sans-serif;
-  --font-mono:    'DM Mono', monospace;
+  --font-mono:    'JetBrains Mono', monospace;
 
   --card-radius:  12px;
   --button-radius: 8px;
-  --card-shadow:  0 10px 25px -5px rgba(0,0,0,0.06), 0 8px 10px -6px rgba(0,0,0,0.04);
-  --card-shadow-hover: 0 16px 35px -5px rgba(0,0,0,0.1), 0 10px 15px -6px rgba(0,0,0,0.06);
-  --bg-pattern: linear-gradient(rgba(0,0,0,0.028) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(0,0,0,0.028) 1px, transparent 1px);
-  --bg-pattern-size: 32px 32px;
+  --card-shadow:  0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 1px 3px 0 rgba(15, 23, 42, 0.04);
+  --card-shadow-hover: 0 12px 28px -4px rgba(15, 23, 42, 0.08), 0 4px 8px -2px rgba(15, 23, 42, 0.03);
+  --bg-pattern: radial-gradient(#cbd5e1 1.2px, transparent 1.2px);
+  --bg-pattern-size: 24px 24px;
   --transition-fast:   0.15s ease;
   --transition-normal: 0.25s ease;
   --transition-slow:   0.4s ease;
@@ -1241,34 +1248,39 @@ table[data-density="comfortable"] td {
    LIGHT THEME OVERRIDES
    ========================================================================== */
 
+/* ==========================================================================
+   LIGHT THEME OVERRIDES (SOLAR AURORA LUXE)
+   ========================================================================== */
+
 [data-theme="light"] {
-  --border-color: rgba(0, 0, 0, 0.1);
+  --border-color: rgba(15, 23, 42, 0.09);
+  --border-subtle: rgba(15, 23, 42, 0.05);
 }
 
 [data-theme="light"] .header {
-  background: rgba(255,255,255,0.96) !important;
-  border-bottom: 1px solid rgba(0,0,0,0.07) !important;
+  background: rgba(255, 255, 255, 0.96) !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
   backdrop-filter: blur(20px);
 }
 
 [data-theme="light"] .sidebar {
-  background: #fff !important;
-  border-right: 1px solid rgba(0,0,0,0.07) !important;
+  background: #ffffff !important;
+  border-right: 1px solid rgba(15, 23, 42, 0.08) !important;
 }
 
 [data-theme="light"] .sidebar-header,
 [data-theme="light"] .sidebar-footer {
-  border-color: rgba(0,0,0,0.07) !important;
-  background: rgba(0,0,0,0.02) !important;
+  border-color: rgba(15, 23, 42, 0.06) !important;
+  background: rgba(15, 23, 42, 0.02) !important;
 }
 
 [data-theme="light"] .nav-item:hover {
-  background: rgba(37, 99, 235, 0.05) !important;
+  background: rgba(37, 99, 235, 0.06) !important;
   color: #2563eb !important;
 }
 
 [data-theme="light"] .nav-item.active {
-  background: rgba(37, 99, 235, 0.09) !important;
+  background: rgba(37, 99, 235, 0.1) !important;
   color: #2563eb !important;
   border-left-color: #2563eb !important;
 }
@@ -1286,11 +1298,24 @@ table[data-density="comfortable"] td {
 [data-theme="light"] .subscore-card,
 [data-theme="light"] .account-card,
 [data-theme="light"] .modal-content,
-[data-theme="light"] .drawer-content {
-  background: #fff !important;
-  border: 1px solid rgba(0,0,0,0.08) !important;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.05) !important;
+[data-theme="light"] .drawer-content,
+[data-theme="light"] .drift-card,
+[data-theme="light"] .schedule-card,
+[data-theme="light"] .risk-score-card {
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 1px 3px 0 rgba(15, 23, 42, 0.04) !important;
   color: #0f172a !important;
+}
+
+[data-theme="light"] .glass-card::before {
+  background: linear-gradient(90deg,
+    transparent 0%,
+    rgba(37, 99, 235, 0.15) 30%,
+    rgba(37, 99, 235, 0.4) 50%,
+    rgba(37, 99, 235, 0.15) 70%,
+    transparent 100%
+  );
 }
 
 [data-theme="light"] .signal-prices,
@@ -1298,32 +1323,149 @@ table[data-density="comfortable"] td {
 [data-theme="light"] .reasoning-box,
 [data-theme="light"] .execution-log-card,
 [data-theme="light"] .trailing-stop-card,
-[data-theme="light"] .filter-bar {
-  background: rgba(37, 99, 235, 0.03) !important;
-  border-color: rgba(37, 99, 235, 0.12) !important;
+[data-theme="light"] .filter-bar,
+[data-theme="light"] .search-box,
+[data-theme="light"] .quick-symbols-bar {
+  background: #f8fafc !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
   color: #0f172a !important;
 }
 
 [data-theme="light"] .symbol-chip {
-  background: rgba(0,0,0,0.04) !important;
+  background: rgba(15, 23, 42, 0.04) !important;
   color: #334155 !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
 }
 
 [data-theme="light"] .symbol-chip:hover,
 [data-theme="light"] .symbol-chip.active {
   background: rgba(37, 99, 235, 0.1) !important;
   color: #2563eb !important;
-  border-color: rgba(37, 99, 235, 0.28) !important;
+  border-color: rgba(37, 99, 235, 0.3) !important;
 }
 
+/* Light Theme Badges */
+[data-theme="light"] .badge-success {
+  background: rgba(5, 150, 105, 0.08) !important;
+  color: #059669 !important;
+  border-color: rgba(5, 150, 105, 0.25) !important;
+}
+
+[data-theme="light"] .badge-danger {
+  background: rgba(220, 38, 38, 0.08) !important;
+  color: #dc2626 !important;
+  border-color: rgba(220, 38, 38, 0.25) !important;
+}
+
+[data-theme="light"] .badge-warning {
+  background: rgba(217, 119, 6, 0.08) !important;
+  color: #b45309 !important;
+  border-color: rgba(217, 119, 6, 0.25) !important;
+}
+
+[data-theme="light"] .badge-info {
+  background: rgba(37, 99, 235, 0.08) !important;
+  color: #2563eb !important;
+  border-color: rgba(37, 99, 235, 0.25) !important;
+}
+
+[data-theme="light"] .badge-violet {
+  background: rgba(124, 58, 237, 0.08) !important;
+  color: #7c3aed !important;
+  border-color: rgba(124, 58, 237, 0.25) !important;
+}
+
+[data-theme="light"] .badge-neutral {
+  background: rgba(100, 116, 139, 0.08) !important;
+  color: #475569 !important;
+  border-color: rgba(100, 116, 139, 0.2) !important;
+}
+
+/* Light Theme Recommendation Pills */
+[data-theme="light"] .pill-strong-buy {
+  background: rgba(5, 150, 105, 0.08) !important;
+  color: #059669 !important;
+  border-color: rgba(5, 150, 105, 0.3) !important;
+}
+
+[data-theme="light"] .pill-buy {
+  background: rgba(37, 99, 235, 0.08) !important;
+  color: #2563eb !important;
+  border-color: rgba(37, 99, 235, 0.3) !important;
+}
+
+[data-theme="light"] .pill-hold {
+  background: rgba(217, 119, 6, 0.08) !important;
+  color: #b45309 !important;
+  border-color: rgba(217, 119, 6, 0.3) !important;
+}
+
+[data-theme="light"] .pill-sell {
+  background: rgba(220, 38, 38, 0.08) !important;
+  color: #dc2626 !important;
+  border-color: rgba(220, 38, 38, 0.3) !important;
+}
+
+/* Light Theme Tables */
+[data-theme="light"] th {
+  background: #f8fafc !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
+  color: #475569 !important;
+}
+
+[data-theme="light"] td {
+  border-bottom: 1px solid rgba(15, 23, 42, 0.05) !important;
+  color: #0f172a !important;
+}
+
+[data-theme="light"] tr:hover td {
+  background: rgba(37, 99, 235, 0.035) !important;
+}
+
+[data-theme="light"] .group-row td {
+  background: #ffffff;
+}
+
+[data-theme="light"] .group-row:hover td {
+  background: rgba(37, 99, 235, 0.04) !important;
+}
+
+[data-theme="light"] .sub-row td {
+  background: #f8fafc !important;
+  color: #475569 !important;
+}
+
+[data-theme="light"] .account-badge {
+  background: rgba(15, 23, 42, 0.06) !important;
+  color: #334155 !important;
+}
+
+[data-theme="light"] .action-plan-table th,
+[data-theme="light"] .action-plan-table td {
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+}
+
+/* Light Theme Controls & Forms */
 [data-theme="light"] select option {
-  background-color: #fff;
+  background-color: #ffffff;
   color: #0f172a;
 }
 
-[data-theme="light"] .pill-toggle-group {
-  background: rgba(0,0,0,0.04);
-  border-color: rgba(0,0,0,0.1);
+[data-theme="light"] .density-btn {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #64748b;
+}
+
+[data-theme="light"] .density-btn:hover {
+  border-color: rgba(15, 23, 42, 0.25);
+  color: #0f172a;
+}
+
+[data-theme="light"] .density-btn.active {
+  border-color: #2563eb;
+  color: #2563eb;
+  background: rgba(37, 99, 235, 0.08);
 }
 
 [data-theme="light"] .click-hint-badge {
@@ -1332,14 +1474,83 @@ table[data-density="comfortable"] td {
   border: 1px solid rgba(37, 99, 235, 0.2) !important;
 }
 
+[data-theme="light"] .progress-track,
+[data-theme="light"] .lt-relevance-track,
+[data-theme="light"] .drift-bar-container {
+  background: rgba(15, 23, 42, 0.06) !important;
+}
+
 [data-theme="light"] .skeleton {
   background: linear-gradient(
     90deg,
-    rgba(0,0,0,0.04) 0%,
-    rgba(0,0,0,0.08) 40%,
-    rgba(0,0,0,0.04) 80%
-  );
-  background-size: 400px 100%;
+    rgba(15, 23, 42, 0.04) 0%,
+    rgba(15, 23, 42, 0.08) 40%,
+    rgba(15, 23, 42, 0.04) 80%
+  ) !important;
+  background-size: 400px 100% !important;
+}
+
+/* ==========================================================================
+   BLOOMBERG PRO TERMINAL OVERRIDES
+   ========================================================================== */
+
+[data-theme="bloomberg"] .glass-card,
+[data-theme="bloomberg"] .backtest-config-card,
+[data-theme="bloomberg"] .signal-card,
+[data-theme="bloomberg"] .symbol-analyzer-bar,
+[data-theme="bloomberg"] .kpi-card,
+[data-theme="bloomberg"] .chart-card,
+[data-theme="bloomberg"] .account-card,
+[data-theme="bloomberg"] .drift-card,
+[data-theme="bloomberg"] .schedule-card,
+[data-theme="bloomberg"] .risk-score-card {
+  border-radius: 0px !important;
+  border-color: rgba(255, 183, 3, 0.28) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 183, 3, 0.18) !important;
+}
+
+[data-theme="bloomberg"] .btn-primary,
+[data-theme="bloomberg"] .btn-secondary,
+[data-theme="bloomberg"] .badge,
+[data-theme="bloomberg"] .symbol-chip,
+[data-theme="bloomberg"] .density-btn {
+  border-radius: 0px !important;
+}
+
+[data-theme="bloomberg"] th {
+  background: #080a0e !important;
+  border-bottom: 1px solid rgba(255, 183, 3, 0.3) !important;
+  color: #ffb703 !important;
+}
+
+[data-theme="bloomberg"] td {
+  border-bottom: 1px solid rgba(255, 183, 3, 0.1) !important;
+  color: #ffc107 !important;
+}
+
+/* ==========================================================================
+   ZEN SANCTUARY OVERRIDES
+   ========================================================================== */
+
+[data-theme="zen"] .glass-card,
+[data-theme="zen"] .backtest-config-card,
+[data-theme="zen"] .signal-card,
+[data-theme="zen"] .drift-card,
+[data-theme="zen"] .schedule-card,
+[data-theme="zen"] .risk-score-card {
+  border-radius: 16px !important;
+  border-color: rgba(99, 102, 241, 0.15) !important;
+  box-shadow: 0 10px 30px rgba(4, 7, 16, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+
+[data-theme="zen"] .btn-primary {
+  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.35);
+}
+
+[data-theme="zen"] .btn-primary:hover {
+  box-shadow: 0 6px 24px rgba(99, 102, 241, 0.5);
 }
 
 /* ==========================================================================

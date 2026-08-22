@@ -19,6 +19,7 @@ import {
   ScriptableContext
 } from 'chart.js';
 import { Line } from 'react-chartjs-2';
+import { useTheme } from '../context/ThemeContext';
 import './GrowthTrajectoryChart.css';
 
 ChartJS.register(
@@ -78,6 +79,10 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
   onOpenDrawer
 }) => {
   const chartRef = useRef<ChartJS<'line'>>(null);
+  const { theme } = useTheme();
+  const isLight = theme === 'light';
+  const isBloomberg = theme === 'bloomberg';
+  const isZen = theme === 'zen';
 
   // User Interactive States
   const [viewMode, setViewMode] = useState<ViewMode>('consolidated');
@@ -444,6 +449,50 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
 
   // Chart Options & Animations
   const chartOptions: any = useMemo(() => {
+    const gridColor = isLight
+      ? 'rgba(15, 23, 42, 0.07)'
+      : isBloomberg
+      ? 'rgba(255, 183, 3, 0.12)'
+      : isZen
+      ? 'rgba(99, 102, 241, 0.1)'
+      : 'rgba(255, 255, 255, 0.04)';
+
+    const tickColor = isLight
+      ? '#475569'
+      : isBloomberg
+      ? '#ffb703'
+      : isZen
+      ? '#94a3b8'
+      : '#94a3b8';
+
+    const tooltipBg = isLight
+      ? 'rgba(255, 255, 255, 0.98)'
+      : isBloomberg
+      ? 'rgba(10, 12, 16, 0.98)'
+      : isZen
+      ? 'rgba(16, 28, 54, 0.96)'
+      : 'rgba(10, 15, 30, 0.95)';
+
+    const tooltipTitle = isLight
+      ? '#0f172a'
+      : isBloomberg
+      ? '#ffc107'
+      : '#f8fafc';
+
+    const tooltipBody = isLight
+      ? '#334155'
+      : isBloomberg
+      ? '#ffb703'
+      : '#e2e8f0';
+
+    const tooltipBorder = isLight
+      ? 'rgba(37, 99, 235, 0.25)'
+      : isBloomberg
+      ? '#ffb703'
+      : isZen
+      ? 'rgba(99, 102, 241, 0.4)'
+      : 'rgba(0, 245, 212, 0.3)';
+
     return {
       responsive: true,
       maintainAspectRatio: false,
@@ -460,15 +509,15 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
           display: false // We use a custom, high-fidelity interactive HTML legend
         },
         tooltip: {
-          backgroundColor: 'rgba(10, 15, 30, 0.95)',
-          titleColor: '#f8fafc',
-          titleFont: { family: 'Space Grotesk', size: 12, weight: 'bold' },
-          bodyColor: '#e2e8f0',
-          bodyFont: { family: 'JetBrains Mono', size: 12 },
-          borderColor: 'rgba(0, 245, 212, 0.3)',
+          backgroundColor: tooltipBg,
+          titleColor: tooltipTitle,
+          titleFont: { family: isBloomberg ? 'IBM Plex Mono' : 'Plus Jakarta Sans', size: 12, weight: 'bold' },
+          bodyColor: tooltipBody,
+          bodyFont: { family: isBloomberg ? 'IBM Plex Mono' : 'JetBrains Mono', size: 12 },
+          borderColor: tooltipBorder,
           borderWidth: 1,
           padding: 14,
-          cornerRadius: 10,
+          cornerRadius: isBloomberg ? 0 : (isZen ? 12 : 10),
           boxPadding: 6,
           usePointStyle: true,
           callbacks: {
@@ -511,12 +560,12 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
       scales: {
         x: {
           grid: {
-            color: 'rgba(255, 255, 255, 0.04)',
+            color: gridColor,
             drawTicks: false
           },
           ticks: {
-            color: '#94a3b8',
-            font: { family: 'Space Grotesk', size: 10 },
+            color: tickColor,
+            font: { family: isBloomberg ? 'IBM Plex Mono' : 'Plus Jakarta Sans', size: 10 },
             maxRotation: 0,
             autoSkip: true,
             maxTicksLimit: 11
@@ -524,18 +573,18 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
         },
         y: {
           grid: {
-            color: 'rgba(255, 255, 255, 0.05)',
+            color: gridColor,
             drawTicks: false
           },
           ticks: {
-            color: '#94a3b8',
-            font: { family: 'JetBrains Mono', size: 10 },
+            color: tickColor,
+            font: { family: isBloomberg ? 'IBM Plex Mono' : 'JetBrains Mono', size: 10 },
             callback: (val: any) => formatShortINR(Number(val))
           }
         }
       }
     };
-  }, [historyPoints.length, currentAssets]);
+  }, [historyPoints.length, currentAssets, isLight, isBloomberg, isZen]);
 
   return (
     <div

@@ -27,7 +27,7 @@ export function AccountComparisonChart({ accounts }: AccountComparisonProps) {
         const isZerodha = acc.broker.toLowerCase() === 'zerodha';
 
         return (
-          <div key={acc.account_id} style={{ display: 'flex', flexDirection: 'column', gap: '8px', background: 'rgba(255, 255, 255, 0.02)', padding: '14px 18px', borderRadius: '10px', border: '1px solid var(--glass-border)' }}>
+          <div key={acc.account_id} style={{ display: 'flex', flexDirection: 'column', gap: '8px', background: 'var(--bg-card-hover, rgba(128, 128, 128, 0.05))', padding: '14px 18px', borderRadius: '10px', border: '1px solid var(--glass-border)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <span className={`badge ${isZerodha ? 'badge-zerodha' : 'badge-upstox'}`}>
@@ -49,7 +49,7 @@ export function AccountComparisonChart({ accounts }: AccountComparisonProps) {
 
             {/* Account Weight Comparison Bar */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '4px' }}>
-              <div style={{ flex: 1, height: '12px', background: 'rgba(255, 255, 255, 0.05)', borderRadius: '6px', overflow: 'hidden', display: 'flex' }}>
+              <div style={{ flex: 1, height: '12px', background: 'var(--glass-border-bright, rgba(128, 128, 128, 0.15))', borderRadius: '6px', overflow: 'hidden', display: 'flex' }}>
                 <div 
                   title="Stocks" 
                   style={{ 

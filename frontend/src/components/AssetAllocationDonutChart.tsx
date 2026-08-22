@@ -36,7 +36,7 @@ export function AssetAllocationDonutChart({ stocks, mutualFunds, cash, totalValu
             cy="90"
             r={radius}
             fill="none"
-            stroke="rgba(255, 255, 255, 0.05)"
+            stroke="var(--glass-border-bright, rgba(128, 128, 128, 0.15))"
             strokeWidth="18"
           />
 

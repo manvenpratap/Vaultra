@@ -57,20 +57,21 @@
   display: flex;
   gap: 12px;
   padding: 16px 20px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--card-radius);
   margin-bottom: 24px;
   align-items: center;
+  box-shadow: var(--card-shadow);
 }
 
 .analyzer-input {
   flex: 1;
   padding: 10px 14px;
-  border-radius: 6px;
-  background: var(--bg-card);
+  border-radius: var(--button-radius);
+  background: var(--bg-secondary);
   color: var(--text-primary);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--glass-border-bright);
   font-size: 13px;
   outline: none;
 }
@@ -83,19 +84,21 @@
 }
 
 .signal-card {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
-  padding: 20px;
+  background: var(--bg-card);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--card-radius);
+  padding: 22px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  transition: transform 0.2s, border-color 0.2s;
+  box-shadow: var(--card-shadow);
+  transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
 }
 
 .signal-card:hover {
   transform: translateY(-2px);
-  border-color: rgba(255, 171, 0, 0.4);
+  border-color: var(--accent-amber);
+  box-shadow: var(--card-shadow-hover);
 }
 
 .signal-header {

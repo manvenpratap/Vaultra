@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { runBacktest, BacktestRunRequest } from '../utils/api';
-import { Play } from 'lucide-react';
+import { Play, Search } from 'lucide-react';
 import './Backtest.css';
 
 export function Backtest() {
@@ -130,30 +130,23 @@ export function Backtest() {
 
       {/* Configuration Panel */}
       <div className="backtest-config-card">
-        <div className="config-row">
-          <div className="config-group" style={{ flex: 1.2 }}>
+        {/* Primary Settings Grid */}
+        <div className="config-grid-primary">
+          <div className="config-group">
             <label>TRADINGSYMBOL / INDEX</label>
-            <input 
-              type="text" 
-              value={symbol} 
-              onChange={(e) => setSymbol(e.target.value.toUpperCase())}
-              className="config-input" 
-              placeholder="e.g. RELIANCE, TCS, NIFTY 50"
-            />
-            <div className="quick-symbols">
-              {quickSymbols.map(sym => (
-                <span 
-                  key={sym} 
-                  className={`symbol-chip ${symbol === sym ? 'active' : ''}`}
-                  onClick={() => setSymbol(sym)}
-                >
-                  {sym}
-                </span>
-              ))}
+            <div className="symbol-input-wrapper">
+              <Search size={14} className="symbol-input-icon" />
+              <input 
+                type="text" 
+                value={symbol} 
+                onChange={(e) => setSymbol(e.target.value.toUpperCase())}
+                className="config-input symbol-input" 
+                placeholder="e.g. RELIANCE, NIFTY 50"
+              />
             </div>
           </div>
 
-          <div className="config-group" style={{ flex: 1.5 }}>
+          <div className="config-group">
             <label>QUANTITATIVE STRATEGY</label>
             <select 
               value={strategyType} 
@@ -200,8 +193,27 @@ export function Backtest() {
           </div>
         </div>
 
-        {/* Dynamic Parameter Sliders / Advanced Controls */}
-        <div className="config-row" style={{ paddingTop: '12px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+        {/* Quick Symbol Pills Ribbon */}
+        {quickSymbols.length > 0 && (
+          <div className="quick-symbols-bar">
+            <span className="quick-symbols-label">Quick Select:</span>
+            <div className="quick-symbols-list">
+              {quickSymbols.map(sym => (
+                <button 
+                  key={sym} 
+                  type="button"
+                  className={`symbol-chip ${symbol === sym ? 'active' : ''}`}
+                  onClick={() => setSymbol(sym)}
+                >
+                  {sym}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Dynamic Parameter Sliders / Advanced Controls Grid */}
+        <div className="config-grid-secondary">
           {(strategyType === 'sma_cross' || strategyType === 'ema_cross' || strategyType === 'macd') && (
             <>
               <div className="config-group">
