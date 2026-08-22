@@ -43,6 +43,7 @@ export function AICommand() {
 
   const [selectedUniverse, setSelectedUniverse] = useState('ALL');
   const [filterTab, setFilterTab] = useState<'wealth' | 'rebalance' | 'active' | 'news' | 'history'>('wealth');
+  const [activeVault, setActiveVault] = useState<string>('ALL');
 
 
 
@@ -482,13 +483,20 @@ export function AICommand() {
       {/* Wealth Dashboard */}
       {filterTab === 'wealth' && (
         <WealthDashboard 
-          onSwitchToRebalance={() => setFilterTab('rebalance')} 
-          onSwitchToAllocationEditor={() => setFilterTab('rebalance')}
+          initialAccountId={activeVault}
+          onSwitchToRebalance={(accId) => {
+            if (accId) setActiveVault(accId);
+            setFilterTab('rebalance');
+          }} 
+          onSwitchToAllocationEditor={(accId) => {
+            if (accId) setActiveVault(accId);
+            setFilterTab('rebalance');
+          }}
         />
       )}
 
       {/* Rebalance Planner */}
-      {filterTab === 'rebalance' && <RebalancePlanner />}
+      {filterTab === 'rebalance' && <RebalancePlanner initialAccountId={activeVault} />}
 
       {/* Verified Market News & Rebalancing Tab */}
       {filterTab === 'news' && (

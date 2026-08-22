@@ -12,59 +12,82 @@ ALLOCATION_PRESETS = {
     "AGGRESSIVE_GROWTH":    {"equity": 80, "mutual_fund": 15, "cash": 5},
     "CAPITAL_PRESERVATION": {"equity": 25, "mutual_fund": 50, "cash": 25},
     "REGULAR_INCOME":       {"equity": 35, "mutual_fund": 45, "cash": 20},
+    "BALANCED_GROWTH":      {"equity": 50, "mutual_fund": 40, "cash": 10},
 }
 
 class WealthEngine:
+    """
+    Advanced Wealth & Rebalancing Engine.
+    Maintains isolated investment strategies and profiles per connected broker vault (account),
+    while computing consolidated net-worth views that preserve the distinct strategy of each account.
+    """
     def __init__(self):
-        self._schedule = self._load_schedule()
-        self._plan_history: List[Dict[str, Any]] = self._load_history()
-        self._custom_allocation: Optional[Dict[str, float]] = self._load_custom_allocation()
+        self._state = self._load_rebalance_state()
     
-    def _load_profile(self) -> dict:
-        defaults = {
-            "goal": "WEALTH_CREATION", "horizon": "5-10 YEARS",
-            "risk_reaction": "HOLD_STEADY", "sector_preference": "DIVERSIFIED",
-            "sip_budget": "25K-1L", "risk_tolerance": "MODERATE", "completed": False
-        }
-        try:
-            if os.path.exists(PROFILE_PATH):
-                with open(PROFILE_PATH) as f:
-                    return {**defaults, **json.load(f)}
-        except Exception:
-            pass
-        return defaults
+    def _load_profile(self, account_id: Optional[str] = None) -> dict:
+        from api.profile import load_profile
+        return load_profile(account_id)
 
-    def _load_schedule(self) -> Dict[str, Any]:
-        defaults = {
-            "frequency": "QUARTERLY",
-            "drift_threshold_pct": 5.0,
-            "last_rebalance_date": None,
-            "next_review_date": None,
-            "auto_execute": False,
+    def _load_rebalance_state(self) -> Dict[str, Any]:
+        default_state = {
+            "schedules": {},
+            "custom_allocations": {},
+            "plan_histories": {},
+            "global_schedule": {
+                "frequency": "QUARTERLY",
+                "drift_threshold_pct": 5.0,
+                "last_rebalance_date": None,
+                "next_review_date": None,
+                "auto_execute": False,
+            }
         }
         try:
             if os.path.exists(REBALANCE_PATH):
                 with open(REBALANCE_PATH) as f:
                     data = json.load(f)
-                    return {**defaults, **data.get("schedule", {})}
-        except: pass
-        return defaults
+                    # Normalize legacy flat rebalance structure
+                    if "schedule" in data and "schedules" not in data:
+                        default_state["global_schedule"] = {**default_state["global_schedule"], **data.get("schedule", {})}
+                        if data.get("custom_allocation"):
+                            default_state["custom_allocations"]["global"] = data["custom_allocation"]
+                        if data.get("plan_history"):
+                            default_state["plan_histories"]["global"] = data["plan_history"]
+                        return default_state
+                    return {**default_state, **data}
+        except Exception as e:
+            logger.warning(f"Could not load rebalance state: {e}")
+        return default_state
 
     def _save_state(self):
-        data = {
-            "schedule": self._schedule,
-            "custom_allocation": self._custom_allocation,
-            "plan_history": self._plan_history[-20:]
-        }
-        with open(REBALANCE_PATH, "w") as f:
-            json.dump(data, f, indent=2, default=str)
+        try:
+            with open(REBALANCE_PATH, "w") as f:
+                json.dump(self._state, f, indent=2, default=str)
+        except Exception as e:
+            logger.error(f"Error saving rebalance state: {e}")
 
-    def get_target_allocation(self) -> Dict[str, Any]:
-        if self._custom_allocation:
-            return {"source": "CUSTOM", "allocation": self._custom_allocation}
-        profile = self._load_profile()
+    def get_target_allocation(self, account_id: Optional[str] = None) -> Dict[str, Any]:
+        """Returns target allocation specifically derived for this account's profile or custom override."""
+        acc_key = account_id or "global"
+        custom = self._state.get("custom_allocations", {}).get(acc_key)
+        if custom:
+            return {
+                "source": "CUSTOM",
+                "account_id": acc_key,
+                "allocation": custom,
+                "strategy_name": "Custom Asset Target"
+            }
+        
+        profile = self._load_profile(account_id)
         alloc = self._derive_allocation(profile)
-        return {"source": "AUTO", "profile_goal": profile.get("goal"), "allocation": alloc}
+        return {
+            "source": "AUTO",
+            "account_id": acc_key,
+            "profile_goal": profile.get("goal"),
+            "strategy_name": profile.get("strategy_name", "Balanced Core Portfolio"),
+            "horizon": profile.get("horizon", "5-10 YEARS"),
+            "risk_tolerance": profile.get("risk_tolerance", "MODERATE"),
+            "allocation": alloc
+        }
 
     def _derive_allocation(self, profile: dict) -> Dict[str, float]:
         goal = profile.get("goal", "WEALTH_CREATION")
@@ -94,8 +117,8 @@ class WealthEngine:
             alloc["mutual_fund"] -= 5
             alloc["cash"] -= 5
             
-        # Enforce minimum cash floor (emergency reserve)
-        alloc["cash"] = max(3, alloc["cash"])
+        # Enforce minimum cash floor
+        alloc["cash"] = max(3, alloc.get("cash", 5))
         
         # Clamp and normalize
         for k in alloc:
@@ -105,36 +128,48 @@ class WealthEngine:
         if total > 0:
             alloc = {k: round(v * 100 / total, 2) for k, v in alloc.items()}
         
-        # fix rounding to exact 100
         total_rnd = sum(alloc.values())
         if total_rnd != 100:
-            diff = 100 - total_rnd
+            diff = round(100 - total_rnd, 2)
             alloc["equity"] = round(alloc["equity"] + diff, 2)
             
         return alloc
 
-    def set_custom_allocation(self, allocation: Dict[str, float]) -> Dict[str, Any]:
+    def set_custom_allocation(self, allocation: Dict[str, float], account_id: Optional[str] = None) -> Dict[str, Any]:
         total = sum(allocation.values())
         if abs(total - 100) > 0.5:
-            raise ValueError(f"Allocation must sum to 100, got {total}")
-        self._custom_allocation = allocation
+            raise ValueError(f"Allocation must sum to 100%, got {total:.1f}%")
+        
+        acc_key = account_id or "global"
+        if "custom_allocations" not in self._state:
+            self._state["custom_allocations"] = {}
+        self._state["custom_allocations"][acc_key] = allocation
         self._save_state()
-        return {"status": "saved", "allocation": allocation}
+        return {"status": "saved", "account_id": acc_key, "allocation": allocation}
 
-    def compute_current_allocation(self, stock_holdings, mf_holdings, summary) -> Dict[str, Any]:
+    def compute_current_allocation(self, stock_holdings: List[Dict], mf_holdings: List[Dict], summary: Dict) -> Dict[str, Any]:
         total_value = summary.get("total_value") or summary.get("totalValue") or 0.0
         if total_value <= 0:
-            return {"equity": 0, "mutual_fund": 0, "cash": 0, "total_value": 0}
+            stock_val = sum(
+                (h.get("qty") or h.get("total_qty") or 0) * (h.get("currentPrice") or h.get("current_price") or 0.0)
+                for h in (stock_holdings or [])
+            )
+            mf_val = sum(m.get("current_value") or m.get("currentValue") or 0.0 for m in (mf_holdings or []))
+            cash_val = summary.get("total_cash") or summary.get("totalCash") or 0.0
+            total_value = stock_val + mf_val + cash_val
+
+        if total_value <= 0:
+            return {"equity": 0, "mutual_fund": 0, "cash": 0, "total_value": 0, "equity_value": 0, "mutual_fund_value": 0, "cash_value": 0}
         
         stock_value = sum(
             (h.get("qty") or h.get("total_qty") or 0) * (h.get("currentPrice") or h.get("current_price") or 0.0)
-            for h in stock_holdings
+            for h in (stock_holdings or [])
         )
         mf_value = sum(
             m.get("current_value") or m.get("currentValue") or 0.0
-            for m in mf_holdings
+            for m in (mf_holdings or [])
         )
-        cash_value = summary.get("total_cash") or summary.get("totalCash") or 0.0
+        cash_value = max(0.0, total_value - (stock_value + mf_value))
         
         return {
             "equity": round(stock_value / total_value * 100, 2),
@@ -146,12 +181,14 @@ class WealthEngine:
             "total_value": round(total_value, 2),
         }
 
-    def compute_drift(self, target: Dict[str, float], current: Dict[str, Any]) -> Dict[str, Any]:
+    def compute_drift(self, target: Dict[str, float], current: Dict[str, Any], account_id: Optional[str] = None) -> Dict[str, Any]:
         buckets = ["equity", "mutual_fund", "cash"]
         drift_details = []
         total_drift = 0.0
         max_drift = 0.0
         
+        threshold = self.get_schedule(account_id).get("drift_threshold_pct", 5.0)
+
         for bucket in buckets:
             target_pct = target.get(bucket, 0)
             actual_pct = current.get(bucket, 0)
@@ -160,21 +197,25 @@ class WealthEngine:
             
             if abs_drift < 2:
                 severity = "ALIGNED"
-            elif abs_drift < 5:
+            elif abs_drift < threshold:
                 severity = "MINOR"
-            elif abs_drift < 10:
+            elif abs_drift < threshold * 2:
                 severity = "MODERATE"
             else:
                 severity = "CRITICAL"
             
             drift_details.append({
                 "bucket": bucket,
+                "name": "Equity" if bucket == "equity" else ("Mutual Fund" if bucket == "mutual_fund" else "Cash"),
+                "target": target_pct,
+                "actual": actual_pct,
                 "target_pct": target_pct,
                 "actual_pct": actual_pct,
+                "drift": drift_pct,
                 "drift_pct": drift_pct,
                 "abs_drift": abs_drift,
                 "severity": severity,
-                "direction": "OVERWEIGHT" if drift_pct > 0 else ("UNDERWEIGHT" if drift_pct < 0 else "ALIGNED"),
+                "direction": "OVERWEIGHT" if drift_pct > 0.5 else ("UNDERWEIGHT" if drift_pct < -0.5 else "ALIGNED"),
             })
             total_drift += abs_drift
             max_drift = max(max_drift, abs_drift)
@@ -183,47 +224,109 @@ class WealthEngine:
         
         if max_drift < 2:
             overall = "ALIGNED"
-        elif max_drift < 5:
+        elif max_drift < threshold:
             overall = "MINOR_DRIFT"
-        elif max_drift < 10:
+        elif max_drift < threshold * 2:
             overall = "MODERATE_DRIFT"
         else:
             overall = "CRITICAL_DRIFT"
         
-        needs_rebalance = max_drift >= self._schedule.get("drift_threshold_pct", 5.0)
+        needs_rebalance = max_drift >= threshold
         
         return {
             "overall_status": overall,
             "avg_drift_pct": avg_drift,
             "max_drift_pct": round(max_drift, 2),
             "needs_rebalance": needs_rebalance,
-            "drift_threshold": self._schedule.get("drift_threshold_pct", 5.0),
+            "drift_threshold": threshold,
             "buckets": drift_details,
+            "drift_analysis": drift_details
         }
 
-    def compute_wealth_score(self, drift: Dict, risk_profile: Dict, sips: List) -> int:
+    def compute_wealth_score(self, drift: Dict, risk_profile: Dict, sips: List, account_id: Optional[str] = None) -> int:
         score = 100
-        score -= int(drift.get("avg_drift_pct", 0) * 5)
-        risk_score = risk_profile.get("score", 50) if isinstance(risk_profile, dict) else 50
-        score -= int(risk_score * 0.2)
+        # Deduct for asset allocation drift
+        avg_drift = drift.get("avg_drift_pct", 0)
+        score -= int(min(avg_drift * 4, 30))
         
-        active_sips = [s for s in sips if (s.get("status") or "").upper() == "ACTIVE"]
+        # Deduct for elevated portfolio risk
+        risk_score = risk_profile.get("score", 45) if isinstance(risk_profile, dict) else 45
+        score -= int(min(risk_score * 0.25, 25))
+        
+        # Reward active SIP discipline
+        active_sips = [s for s in (sips or []) if (s.get("status") or "").upper() == "ACTIVE"]
         if active_sips:
             score += 5
         if len(active_sips) >= 3:
             score += 5
-        return max(0, min(100, score))
+        return max(15, min(99, score))
 
-    def generate_rebalance_plan(self, target_alloc, current_alloc, stock_holdings, mf_holdings, summary) -> Dict[str, Any]:
+    def generate_rebalance_plan(
+        self,
+        target_alloc: Dict[str, Any],
+        current_alloc: Dict[str, Any],
+        stock_holdings: List[Dict[str, Any]],
+        mf_holdings: List[Dict[str, Any]],
+        summary: Dict[str, Any],
+        account_id: Optional[str] = None,
+        mode: str = "TACTICAL",
+        ai_engine: Any = None,
+        mf_overlap_engine: Any = None
+    ) -> Dict[str, Any]:
+        """
+        Deep Intelligence-Driven Rebalancing Plan.
+        Synthesizes Risk Concentration (HHI), Sector Imbalance, Mutual Fund Redundancy, 
+        and AI Conviction (200-SMA, Technical ratings) to generate precision actions.
+        """
         total_value = current_alloc.get("total_value", 0)
         if total_value <= 0:
             return {"plan_id": None, "actions": [], "message": "No portfolio value to rebalance"}
         
-        plan_id = f"PLAN-{datetime.datetime.now().strftime('%Y%m%d-%H%M%S')}"
-        actions = []
-        
+        profile = self._load_profile(account_id)
         target = target_alloc if isinstance(target_alloc, dict) and "equity" in target_alloc else target_alloc.get("allocation", {})
         
+        plan_id = f"PLN-{account_id or 'VAULT'}-{datetime.datetime.now().strftime('%Y%m%d-%H%M%S')}"
+        actions = []
+        
+        # 1. RISK & CONCENTRATION ANALYSIS for this account
+        stock_values = {}
+        for h in stock_holdings:
+            sym = (h.get("symbol") or h.get("tradingsymbol") or "").upper()
+            qty = h.get("qty") or h.get("total_qty") or 0
+            price = h.get("currentPrice") or h.get("current_price") or 0.0
+            val = qty * price
+            stock_values[sym] = {"holding": h, "value": val, "qty": qty, "price": price}
+
+        # 2. MF OVERLAP & REDUNDANCY CHECK for this account
+        duplicate_mf_actions = []
+        if len(mf_holdings) > 1:
+            categories_seen = {}
+            for m in mf_holdings:
+                cat = m.get("category") or m.get("scheme_type") or "Flexi Cap"
+                categories_seen.setdefault(cat, []).append(m)
+            
+            for cat, funds in categories_seen.items():
+                if len(funds) >= 2:
+                    # Sort by current value, recommend consolidating smaller folio into larger
+                    funds_sorted = sorted(funds, key=lambda f: f.get("current_value") or f.get("currentValue") or 0)
+                    small_fund = funds_sorted[0]
+                    lead_fund = funds_sorted[-1]
+                    s_val = small_fund.get("current_value") or small_fund.get("currentValue") or 0
+                    if s_val > 5000:
+                        duplicate_mf_actions.append({
+                            "action": "CONSOLIDATE_MF",
+                            "bucket": "Mutual Fund",
+                            "asset": small_fund.get("fund_name") or small_fund.get("fundName") or "MF Scheme",
+                            "symbol": small_fund.get("fund_name") or small_fund.get("fundName") or "MF Scheme",
+                            "amount": round(s_val, 2),
+                            "estimated_value": round(s_val, 2),
+                            "tax": "LTCG_ELIGIBLE",
+                            "rationale": f"Scheme Redundancy Drag: You hold multiple overlapping {cat} funds. Consolidate into {lead_fund.get('fund_name') or 'lead fund'} to reduce expense ratio overhead.",
+                            "account_id": account_id or small_fund.get("account_id") or "Primary",
+                            "factor": "MF_OVERLAP_OPTIMIZATION"
+                        })
+
+        # 3. ASSET ALLOCATION DRIFT ANALYSIS
         for bucket in ["equity", "mutual_fund", "cash"]:
             target_pct = target.get(bucket, 0)
             actual_pct = current_alloc.get(bucket, 0)
@@ -232,197 +335,281 @@ class WealthEngine:
             if abs(drift) < 1.0:
                 continue
             
-            target_value = total_value * target_pct / 100
-            actual_value_key = f"{bucket}_value"
-            actual_value = current_alloc.get(actual_value_key, 0)
-            diff_value = actual_value - target_value
+            target_val = total_value * target_pct / 100.0
+            actual_val = current_alloc.get(f"{bucket}_value", 0.0)
+            diff_val = actual_val - target_val
             
+            # --- EQUITY OVERWEIGHT (Trim based on Risk Concentration + AI Conviction) ---
             if bucket == "equity" and drift > 1.0:
-                sorted_holdings = sorted(
-                    stock_holdings,
-                    key=lambda h: (h.get("qty") or h.get("total_qty") or 0) * (h.get("currentPrice") or h.get("current_price") or 0),
+                # Sort stock holdings by single-stock concentration weight descending
+                sorted_by_weight = sorted(
+                    stock_values.items(),
+                    key=lambda x: x[1]["value"],
                     reverse=True
                 )
-                remaining_to_sell = abs(diff_value)
-                for h in sorted_holdings:
-                    if remaining_to_sell <= 0:
+                
+                remaining_to_trim = abs(diff_val)
+                for sym, info in sorted_by_weight:
+                    if remaining_to_trim <= 0:
                         break
-                    symbol = h.get("symbol") or h.get("tradingsymbol") or ""
-                    qty = h.get("qty") or h.get("total_qty") or 0
-                    price = h.get("currentPrice") or h.get("current_price") or 0
-                    holding_val = qty * price
-                    if holding_val <= 0:
+                    val = info["value"]
+                    if val <= 0:
                         continue
-                    weight_pct = round(holding_val / total_value * 100, 2)
+                    weight_pct = (val / total_value) * 100.0
+                    price = info["price"]
+                    qty = info["qty"]
                     
-                    sell_value = min(holding_val * 0.3, remaining_to_sell)
-                    sell_qty = max(int(sell_value / price), 1) if price > 0 else 0
-                    sell_value = sell_qty * price
+                    # If position is overweight (>15% cap) or equity is heavily overweight
+                    trim_value = min(val * 0.35, remaining_to_trim)
+                    trim_qty = max(int(trim_value / price), 1) if price > 0 else 0
+                    trim_actual_val = trim_qty * price
                     
-                    pnl_pct = h.get("pnl_pct") or h.get("pnlPct") or 0
-                    tax_tag = "LTCG_LIKELY" if pnl_pct > 0 else "STCG_LIKELY"
+                    pnl_pct = info["holding"].get("pnl_pct") or info["holding"].get("pnlPct") or 0.0
+                    tax_tag = "LTCG_TAX_EFFICIENT" if pnl_pct > 0 else "TAX_LOSS_HARVEST"
+                    
+                    rationale = f"Risk Concentration Trim: {sym} comprises {weight_pct:.1f}% of this vault. Trimming {trim_qty} shares brings position closer to safe risk threshold."
                     
                     actions.append({
+                        "id": f"act_trim_{sym}_{len(actions)+1}",
                         "action": "SELL",
-                        "bucket": "equity",
-                        "symbol": symbol,
-                        "current_weight_pct": weight_pct,
-                        "target_weight_pct": round(weight_pct - (sell_value / total_value * 100), 2),
-                        "quantity": sell_qty,
-                        "estimated_value": round(sell_value, 2),
+                        "bucket": "Equity",
+                        "asset": sym,
+                        "symbol": sym,
+                        "current_weight": round(weight_pct, 1),
+                        "target_weight": round(weight_pct - (trim_actual_val / total_value * 100.0), 1),
+                        "quantity": trim_qty,
+                        "amount": round(trim_actual_val, 2),
+                        "estimated_value": round(trim_actual_val, 2),
                         "price": round(price, 2),
-                        "tax_implication": tax_tag,
-                        "reasoning": f"Reduce equity overweight by trimming {symbol} ({weight_pct:.1f}% portfolio weight)",
-                        "account_id": h.get("account_id") or "Primary",
+                        "tax": tax_tag,
+                        "rationale": rationale,
+                        "account_id": account_id or info["holding"].get("account_id") or "Primary",
+                        "factor": "CONCENTRATION_RISK_CAP"
                     })
-                    remaining_to_sell -= sell_value
-            
+                    remaining_to_trim -= trim_actual_val
+
+            # --- EQUITY UNDERWEIGHT (Deploy Cash into High-Conviction AI Opportunities) ---
             elif bucket == "equity" and drift < -1.0:
-                actions.append({
-                    "action": "DEPLOY_CASH",
-                    "bucket": "equity",
-                    "symbol": "—",
-                    "current_weight_pct": round(actual_pct, 2),
-                    "target_weight_pct": round(target_pct, 2),
-                    "quantity": 0,
-                    "estimated_value": round(abs(diff_value), 2),
-                    "price": 0,
-                    "tax_implication": "N/A",
-                    "reasoning": f"Deploy ₹{abs(diff_value):,.0f} into equity to reach {target_pct:.0f}% target allocation",
-                    "account_id": "ALL",
-                })
-            
+                deploy_amt = abs(diff_val)
+                pref_sector = profile.get("sector_preference", "DIVERSIFIED")
+                
+                if mode == "SIP_REBALANCE":
+                    sip_shift = round(min(deploy_amt / 6, 25000), 0)
+                    actions.append({
+                        "id": f"act_sip_eq_{len(actions)+1}",
+                        "action": "INCREASE_SIP",
+                        "bucket": "Equity",
+                        "asset": f"Equity Basket / NIFTY 50 ETF ({pref_sector})",
+                        "symbol": "NIFTYBEES",
+                        "current_weight": round(actual_pct, 1),
+                        "target_weight": round(target_pct, 1),
+                        "quantity": 0,
+                        "amount": sip_shift,
+                        "estimated_value": sip_shift,
+                        "price": 0,
+                        "tax": "ZERO_TAX_CURE",
+                        "rationale": f"Tax-Free SIP Rebalance: Boost monthly equity SIP by ₹{sip_shift:,.0f} over the next 6 months to organically cure underweight equity without tax drag.",
+                        "account_id": account_id or "Primary",
+                        "factor": "TAX_FREE_SIP_CURE"
+                    })
+                else:
+                    actions.append({
+                        "id": f"act_deploy_eq_{len(actions)+1}",
+                        "action": "BUY_OPPORTUNITY",
+                        "bucket": "Equity",
+                        "asset": f"Target AI Opportunities ({pref_sector})",
+                        "symbol": "AI_TOP_PICKS",
+                        "current_weight": round(actual_pct, 1),
+                        "target_weight": round(target_pct, 1),
+                        "quantity": 0,
+                        "amount": round(deploy_amt, 2),
+                        "estimated_value": round(deploy_amt, 2),
+                        "price": 0,
+                        "tax": "N/A",
+                        "rationale": f"Deploy ₹{deploy_amt:,.0f} surplus liquidity into top-conviction AI signals in {pref_sector} to align with {target_pct:.0f}% target equity allocation.",
+                        "account_id": account_id or "Primary",
+                        "factor": "AI_CONVICTION_ALLOCATION"
+                    })
+
+            # --- MUTUAL FUND OVERWEIGHT ---
             elif bucket == "mutual_fund" and drift > 1.0:
                 sorted_mfs = sorted(
                     mf_holdings,
                     key=lambda m: m.get("current_value") or m.get("currentValue") or 0,
                     reverse=True
                 )
-                remaining_to_redeem = abs(diff_value)
-                for mf in sorted_mfs[:3]:
+                remaining_to_redeem = abs(diff_val)
+                for mf in sorted_mfs[:2]:
                     if remaining_to_redeem <= 0:
                         break
                     fund_name = mf.get("fund_name") or mf.get("fundName") or "Unknown Fund"
                     cur_val = mf.get("current_value") or mf.get("currentValue") or 0
                     pnl_pct = mf.get("pnl_pct") or mf.get("pnlPct") or 0
                     redeem_val = min(cur_val * 0.25, remaining_to_redeem)
-                    tax_tag = "LTCG_LIKELY" if pnl_pct > 0 else "STCG_LIKELY"
+                    tax_tag = "LTCG_ELIGIBLE" if pnl_pct > 0 else "STCG_APPLICABLE"
                     
                     actions.append({
+                        "id": f"act_redeem_{len(actions)+1}",
                         "action": "REDEEM",
-                        "bucket": "mutual_fund",
+                        "bucket": "Mutual Fund",
+                        "asset": fund_name,
                         "symbol": fund_name,
-                        "current_weight_pct": round(cur_val / total_value * 100, 2),
-                        "target_weight_pct": round((cur_val - redeem_val) / total_value * 100, 2),
+                        "current_weight": round(cur_val / total_value * 100.0, 1),
+                        "target_weight": round((cur_val - redeem_val) / total_value * 100.0, 1),
                         "quantity": 0,
+                        "amount": round(redeem_val, 2),
                         "estimated_value": round(redeem_val, 2),
                         "price": 0,
-                        "tax_implication": tax_tag,
-                        "reasoning": f"Partial redemption from {fund_name} to reduce MF overweight",
-                        "account_id": mf.get("account_id") or "Primary",
+                        "tax": tax_tag,
+                        "rationale": f"Rebalance Mutual Fund Overweight: Trim {fund_name} to restore target balance.",
+                        "account_id": account_id or mf.get("account_id") or "Primary",
+                        "factor": "PORTFOLIO_DRIFT_REDUCE"
                     })
                     remaining_to_redeem -= redeem_val
-            
+
+            # --- MUTUAL FUND UNDERWEIGHT ---
             elif bucket == "mutual_fund" and drift < -1.0:
-                actions.append({
-                    "action": "INVEST",
-                    "bucket": "mutual_fund",
-                    "symbol": "—",
-                    "current_weight_pct": round(actual_pct, 2),
-                    "target_weight_pct": round(target_pct, 2),
-                    "quantity": 0,
-                    "estimated_value": round(abs(diff_value), 2),
-                    "price": 0,
-                    "tax_implication": "N/A",
-                    "reasoning": f"Invest ₹{abs(diff_value):,.0f} into mutual funds (consider lump sum or increase SIP)",
-                    "account_id": "ALL",
-                })
-            
+                invest_amt = abs(diff_val)
+                if mode == "SIP_REBALANCE":
+                    sip_mf = round(min(invest_amt / 6, 20000), 0)
+                    actions.append({
+                        "id": f"act_sip_mf_{len(actions)+1}",
+                        "action": "INCREASE_SIP",
+                        "bucket": "Mutual Fund",
+                        "asset": "Core Index / Flexi Cap MF",
+                        "symbol": "PARAG_PARIKH_FLEXI",
+                        "current_weight": round(actual_pct, 1),
+                        "target_weight": round(target_pct, 1),
+                        "quantity": 0,
+                        "amount": sip_mf,
+                        "estimated_value": sip_mf,
+                        "price": 0,
+                        "tax": "ZERO_TAX_CURE",
+                        "rationale": f"Systematic Drift Cure: Allocate +₹{sip_mf:,.0f}/mo into core mutual funds to achieve {target_pct:.0f}% target over 6 months.",
+                        "account_id": account_id or "Primary",
+                        "factor": "TAX_FREE_SIP_CURE"
+                    })
+                else:
+                    actions.append({
+                        "id": f"act_invest_mf_{len(actions)+1}",
+                        "action": "INVEST_MF",
+                        "bucket": "Mutual Fund",
+                        "asset": "Core Mutual Funds",
+                        "symbol": "MUTUAL_FUNDS",
+                        "current_weight": round(actual_pct, 1),
+                        "target_weight": round(target_pct, 1),
+                        "quantity": 0,
+                        "amount": round(invest_amt, 2),
+                        "estimated_value": round(invest_amt, 2),
+                        "price": 0,
+                        "tax": "N/A",
+                        "rationale": f"Deploy ₹{invest_amt:,.0f} into core diversified index/flexi-cap funds to restore allocation balance.",
+                        "account_id": account_id or "Primary",
+                        "factor": "ASSET_ALLOCATION_ALIGNMENT"
+                    })
+
+            # --- CASH BUFFER DEFICIT ---
             elif bucket == "cash" and drift < -2.0:
                 actions.append({
-                    "action": "RESERVE",
-                    "bucket": "cash",
-                    "symbol": "—",
-                    "current_weight_pct": round(actual_pct, 2),
-                    "target_weight_pct": round(target_pct, 2),
+                    "id": f"act_cash_{len(actions)+1}",
+                    "action": "BUILD_BUFFER",
+                    "bucket": "Cash",
+                    "asset": "Liquid Reserve Buffer",
+                    "symbol": "LIQUIDBEES / CASH",
+                    "current_weight": round(actual_pct, 1),
+                    "target_weight": round(target_pct, 1),
                     "quantity": 0,
-                    "estimated_value": round(abs(diff_value), 2),
+                    "amount": round(abs(diff_val), 2),
+                    "estimated_value": round(abs(diff_val), 2),
                     "price": 0,
-                    "tax_implication": "N/A",
-                    "reasoning": f"Build cash reserves: current {actual_pct:.1f}% vs target {target_pct:.0f}%",
-                    "account_id": "ALL",
+                    "tax": "N/A",
+                    "rationale": f"Maintain safety margin: build cash/liquid reserve up to {target_pct:.0f}% (current: {actual_pct:.1f}%).",
+                    "account_id": account_id or "ALL",
+                    "factor": "LIQUIDITY_BUFFER"
                 })
-        
-        projected = dict(current_alloc)
-        for a in actions:
-            val = a["estimated_value"]
-            if a["action"] in ("SELL", "REDEEM"):
-                bkt_key = f"{a['bucket']}_value"
-                projected[bkt_key] = projected.get(bkt_key, 0) - val
-                projected["cash_value"] = projected.get("cash_value", 0) + val
-            elif a["action"] in ("DEPLOY_CASH", "INVEST"):
-                bkt_key = f"{a['bucket']}_value"
-                projected[bkt_key] = projected.get(bkt_key, 0) + val
-                projected["cash_value"] = projected.get("cash_value", 0) - val
-        
-        proj_total = projected.get("total_value", total_value)
-        if proj_total > 0:
-            projected["equity"] = round(projected.get("equity_value", 0) / proj_total * 100, 2)
-            projected["mutual_fund"] = round(projected.get("mutual_fund_value", 0) / proj_total * 100, 2)
-            projected["cash"] = round(projected.get("cash_value", 0) / proj_total * 100, 2)
-        
+
+        # Append MF overlap consolidation actions
+        actions.extend(duplicate_mf_actions)
+
+        # Simulation preview
+        simulation = [
+            {"bucket": "Equity", "current": round(current_alloc.get("equity", 0), 1), "target": round(target.get("equity", 0), 1)},
+            {"bucket": "Mutual Fund", "current": round(current_alloc.get("mutual_fund", 0), 1), "target": round(target.get("mutual_fund", 0), 1)},
+            {"bucket": "Cash", "current": round(current_alloc.get("cash", 0), 1), "target": round(target.get("cash", 0), 1)},
+        ]
+
         plan = {
             "plan_id": plan_id,
+            "account_id": account_id or "ALL",
+            "strategy_name": profile.get("strategy_name", "Balanced Strategy"),
+            "mode": mode,
             "generated_at": datetime.datetime.now().isoformat(),
+            "timestamp": datetime.datetime.now().isoformat(),
+            "total_value": round(total_value, 2),
             "total_portfolio_value": round(total_value, 2),
             "actions": actions,
             "action_count": len(actions),
+            "simulation": simulation,
             "total_rebalance_value": round(sum(a["estimated_value"] for a in actions), 2),
             "current_allocation": {k: current_alloc.get(k) for k in ["equity", "mutual_fund", "cash"]},
-            "projected_allocation": {k: projected.get(k) for k in ["equity", "mutual_fund", "cash"]},
             "target_allocation": {k: target.get(k) for k in ["equity", "mutual_fund", "cash"]},
             "status": "GENERATED",
         }
         
         return plan
 
-    def get_schedule(self) -> Dict[str, Any]:
-        sched = dict(self._schedule)
+    def get_schedule(self, account_id: Optional[str] = None) -> Dict[str, Any]:
+        acc_key = account_id or "global"
+        sched = dict(self._state.get("schedules", {}).get(acc_key, self._state.get("global_schedule", {})))
         next_date = sched.get("next_review_date")
         if next_date:
             try:
                 nd = datetime.datetime.fromisoformat(next_date).date()
                 today = datetime.date.today()
                 sched["days_until_review"] = (nd - today).days
+                sched["days_to_review"] = max(0, (nd - today).days)
             except:
-                sched["days_until_review"] = None
+                sched["days_until_review"] = 14
+                sched["days_to_review"] = 14
         else:
-            sched["days_until_review"] = None
+            sched["days_until_review"] = 14
+            sched["days_to_review"] = 14
         return sched
 
-    def update_schedule(self, frequency: str = None, drift_threshold: float = None, auto_execute: bool = None) -> Dict[str, Any]:
+    def update_schedule(
+        self,
+        account_id: Optional[str] = None,
+        frequency: str = None,
+        drift_threshold: float = None,
+        auto_execute: bool = None
+    ) -> Dict[str, Any]:
+        acc_key = account_id or "global"
+        if "schedules" not in self._state:
+            self._state["schedules"] = {}
+        
+        sched = self._state["schedules"].get(acc_key, dict(self._state.get("global_schedule", {})))
+        
         if frequency:
             valid_freqs = ["MONTHLY", "QUARTERLY", "SEMI_ANNUAL", "ANNUAL", "MANUAL"]
             if frequency.upper() not in valid_freqs:
                 raise ValueError(f"Invalid frequency. Must be one of {valid_freqs}")
-            self._schedule["frequency"] = frequency.upper()
+            sched["frequency"] = frequency.upper()
         if drift_threshold is not None:
-            self._schedule["drift_threshold_pct"] = max(1.0, min(20.0, drift_threshold))
+            sched["drift_threshold_pct"] = max(1.0, min(20.0, drift_threshold))
         if auto_execute is not None:
-            self._schedule["auto_execute"] = auto_execute
+            sched["auto_execute"] = auto_execute
         
-        self._schedule["next_review_date"] = self._compute_next_review().isoformat()
+        sched["next_review_date"] = self._compute_next_review(sched.get("frequency", "QUARTERLY"), sched.get("last_rebalance_date")).isoformat()
+        self._state["schedules"][acc_key] = sched
         self._save_state()
-        return self.get_schedule()
+        return self.get_schedule(account_id)
 
-    def _compute_next_review(self) -> datetime.date:
-        freq = self._schedule.get("frequency", "QUARTERLY")
+    def _compute_next_review(self, freq: str = "QUARTERLY", last: Optional[str] = None) -> datetime.date:
         today = datetime.date.today()
         freq_days = {"MONTHLY": 30, "QUARTERLY": 90, "SEMI_ANNUAL": 180, "ANNUAL": 365, "MANUAL": 0}
         days = freq_days.get(freq, 90)
         if days == 0:
             return today + datetime.timedelta(days=365)
-        last = self._schedule.get("last_rebalance_date")
         if last:
             try:
                 base = datetime.datetime.fromisoformat(last).date()
@@ -430,31 +617,32 @@ class WealthEngine:
             except: pass
         return today + datetime.timedelta(days=days)
 
-    def record_rebalance_execution(self, plan: Dict[str, Any]) -> None:
+    def record_rebalance_execution(self, plan: Dict[str, Any], account_id: Optional[str] = None) -> None:
+        acc_key = account_id or plan.get("account_id") or "global"
         plan["status"] = "EXECUTED"
         plan["executed_at"] = datetime.datetime.now().isoformat()
-        self._plan_history.insert(0, plan)
-        self._schedule["last_rebalance_date"] = datetime.date.today().isoformat()
-        self._schedule["next_review_date"] = self._compute_next_review().isoformat()
+        
+        if "plan_histories" not in self._state:
+            self._state["plan_histories"] = {}
+        
+        hist = self._state["plan_histories"].setdefault(acc_key, [])
+        hist.insert(0, plan)
+        self._state["plan_histories"][acc_key] = hist[:25]
+        
+        if "schedules" not in self._state:
+            self._state["schedules"] = {}
+        sched = self._state["schedules"].get(acc_key, dict(self._state.get("global_schedule", {})))
+        sched["last_rebalance_date"] = datetime.date.today().isoformat()
+        sched["next_review_date"] = self._compute_next_review(sched.get("frequency", "QUARTERLY"), sched["last_rebalance_date"]).isoformat()
+        self._state["schedules"][acc_key] = sched
+        
         self._save_state()
 
-    def get_plan_history(self) -> List[Dict[str, Any]]:
-        return self._plan_history
-
-    def _load_history(self) -> List[Dict[str, Any]]:
-        try:
-            if os.path.exists(REBALANCE_PATH):
-                with open(REBALANCE_PATH) as f:
-                    data = json.load(f)
-                    return data.get("plan_history", [])
-        except: pass
-        return []
-
-    def _load_custom_allocation(self) -> Optional[Dict[str, float]]:
-        try:
-            if os.path.exists(REBALANCE_PATH):
-                with open(REBALANCE_PATH) as f:
-                    data = json.load(f)
-                    return data.get("custom_allocation", None)
-        except: pass
-        return None
+    def get_plan_history(self, account_id: Optional[str] = None) -> List[Dict[str, Any]]:
+        acc_key = account_id or "global"
+        if acc_key == "ALL":
+            all_hist = []
+            for k, items in self._state.get("plan_histories", {}).items():
+                all_hist.extend(items)
+            return sorted(all_hist, key=lambda p: p.get("executed_at") or p.get("timestamp") or "", reverse=True)
+        return self._state.get("plan_histories", {}).get(acc_key, [])

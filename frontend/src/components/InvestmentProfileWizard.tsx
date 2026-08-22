@@ -7,6 +7,8 @@ interface WizardProps {
   onSkip?: () => void;
   initialProfile?: Partial<InvestmentProfile>;
   isEditMode?: boolean;
+  accountId?: string;
+  accountLabel?: string;
 }
 
 interface Question {
@@ -93,7 +95,7 @@ const QUESTIONS: Question[] = [
   },
 ];
 
-export function InvestmentProfileWizard({ onComplete, onSkip, initialProfile, isEditMode = false }: WizardProps) {
+export function InvestmentProfileWizard({ onComplete, onSkip, initialProfile, isEditMode = false, accountId, accountLabel }: WizardProps) {
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
   const [answers, setAnswers] = useState<Record<string, string>>({
@@ -128,6 +130,7 @@ export function InvestmentProfileWizard({ onComplete, onSkip, initialProfile, is
     setSaving(true);
     try {
       const profileData = {
+        account_id: accountId,
         goal: answers.goal || 'WEALTH_CREATION',
         horizon: answers.horizon || '5-10 YEARS',
         risk_reaction: answers.risk_reaction || 'HOLD_STEADY',
@@ -135,7 +138,7 @@ export function InvestmentProfileWizard({ onComplete, onSkip, initialProfile, is
         sip_budget: answers.sip_budget || '25K-1L',
         risk_tolerance: answers.risk_tolerance || 'MODERATE',
       };
-      const res = await saveInvestmentProfile(profileData);
+      const res = await saveInvestmentProfile(profileData, accountId);
       onComplete({ ...profileData, completed: true, version: 1, ...res?.profile });
     } catch (err) {
       console.error('Failed to save profile:', err);
@@ -176,7 +179,7 @@ export function InvestmentProfileWizard({ onComplete, onSkip, initialProfile, is
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Sparkles size={18} color="var(--accent-cyan)" />
             <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--accent-cyan)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
-              {isEditMode ? 'Edit Investment Profile' : 'Investment Profile Setup'}
+              {accountLabel ? `${accountLabel} · Strategy Setup` : (isEditMode ? 'Edit Investment Profile' : 'Investment Profile Setup')}
             </span>
           </div>
           <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono, monospace)' }}>

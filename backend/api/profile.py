@@ -1,16 +1,16 @@
 """
 backend/api/profile.py
 
-Investment Profile API — stores user's investment personality locally.
-Profile is saved to ~/.vaultra_profile.json (outside git).
+Per-Account Investment Profile API — stores independent investment personalities & strategies per broker vault.
+Profiles are saved to ~/.vaultra_profile.json (outside git).
 """
 from __future__ import annotations
 import json
 import os
 import logging
-from typing import Optional
-from pydantic import BaseModel
-from fastapi import APIRouter
+from typing import Optional, Dict, Any
+from pydantic import BaseModel, Field
+from fastapi import APIRouter, Query
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/profile", tags=["Investment Profile"])
@@ -24,57 +24,153 @@ DEFAULT_PROFILE = {
     "sector_preference": "DIVERSIFIED",
     "sip_budget": "25K-1L",
     "risk_tolerance": "MODERATE",
+    "strategy_name": None,
     "completed": False,
     "version": 1
 }
 
 
 class InvestmentProfile(BaseModel):
+    account_id: Optional[str] = Field(None, description="Specific account ID (e.g. zerodha_AB1234) or None for default")
     goal: str = "WEALTH_CREATION"
     horizon: str = "5-10 YEARS"
     risk_reaction: str = "HOLD_STEADY"
     sector_preference: str = "DIVERSIFIED"
     sip_budget: str = "25K-1L"
     risk_tolerance: str = "MODERATE"
+    strategy_name: Optional[str] = None
     completed: bool = False
     version: int = 1
 
 
-def load_profile() -> dict:
-    """Load profile from disk, falling back to defaults."""
+def _get_strategy_name(goal: str, risk: str, horizon: str) -> str:
+    """Generates an intuitive strategy label from profile dimensions."""
+    if risk == "AGGRESSIVE":
+        if "10+" in horizon or "5-10" in horizon:
+            return "Aggressive Wealth Compounding"
+        return "High-Beta Momentum Growth"
+    elif risk == "CONSERVATIVE":
+        if goal in ("RETIREMENT", "CAPITAL_PRESERVATION", "INCOME_DIVIDENDS"):
+            return "Defensive Capital Preservation & Yield"
+        return "Conservative Quality Growth"
+    else:
+        if goal == "WEALTH_CREATION":
+            return "Balanced Alpha Creation"
+        elif goal == "RETIREMENT":
+            return "Core Retirement Accumulator"
+        elif goal == "CHILD_EDUCATION":
+            return "Target Milestone Builder"
+        elif goal == "INCOME_DIVIDENDS":
+            return "Dividend & Dividend-Growth Strategy"
+        return "Diversified Core Portfolio"
+
+
+def load_raw_profiles_store() -> dict:
+    """Loads the underlying profiles store, migrating legacy flat schema if found."""
+    defaults_store = {
+        "global": DEFAULT_PROFILE.copy(),
+        "accounts": {}
+    }
     try:
         if os.path.exists(PROFILE_PATH):
             with open(PROFILE_PATH, "r") as f:
                 data = json.load(f)
-                return {**DEFAULT_PROFILE, **data}
+                # Check if legacy flat profile schema
+                if "goal" in data and "accounts" not in data:
+                    defaults_store["global"] = {**DEFAULT_PROFILE, **data}
+                    return defaults_store
+                elif "accounts" in data:
+                    return {
+                        "global": {**DEFAULT_PROFILE, **data.get("global", {})},
+                        "accounts": data.get("accounts", {})
+                    }
     except Exception as e:
-        logger.warning(f"Could not load investment profile: {e}")
-    return DEFAULT_PROFILE.copy()
+        logger.warning(f"Could not load investment profiles store: {e}")
+    return defaults_store
 
 
-def save_profile(profile: dict) -> None:
-    """Persist profile to disk."""
-    with open(PROFILE_PATH, "w") as f:
-        json.dump(profile, f, indent=2)
+def save_raw_profiles_store(store: dict) -> None:
+    """Persists the full profiles store to disk."""
+    try:
+        with open(PROFILE_PATH, "w") as f:
+            json.dump(store, f, indent=2)
+    except Exception as e:
+        logger.error(f"Error saving profiles store to disk: {e}")
+
+
+def load_profile(account_id: Optional[str] = None) -> dict:
+    """Load profile for a specific account, falling back to global/defaults."""
+    store = load_raw_profiles_store()
+    if account_id and account_id != "ALL" and account_id in store["accounts"]:
+        prof = {**DEFAULT_PROFILE, **store["accounts"][account_id], "account_id": account_id}
+    else:
+        prof = {**DEFAULT_PROFILE, **store["global"], "account_id": account_id or "ALL"}
+    
+    if not prof.get("strategy_name"):
+        prof["strategy_name"] = _get_strategy_name(
+            prof.get("goal", "WEALTH_CREATION"),
+            prof.get("risk_tolerance", "MODERATE"),
+            prof.get("horizon", "5-10 YEARS")
+        )
+    return prof
+
+
+def save_profile(profile: dict, account_id: Optional[str] = None) -> dict:
+    """Save profile for a specific account or global."""
+    store = load_raw_profiles_store()
+    target_id = account_id or profile.get("account_id")
+    
+    clean_prof = {**DEFAULT_PROFILE, **profile}
+    if not clean_prof.get("strategy_name"):
+        clean_prof["strategy_name"] = _get_strategy_name(
+            clean_prof.get("goal", "WEALTH_CREATION"),
+            clean_prof.get("risk_tolerance", "MODERATE"),
+            clean_prof.get("horizon", "5-10 YEARS")
+        )
+
+    if target_id and target_id != "ALL":
+        clean_prof["account_id"] = target_id
+        store["accounts"][target_id] = clean_prof
+    else:
+        clean_prof["account_id"] = "global"
+        store["global"] = clean_prof
+
+    save_raw_profiles_store(store)
+    return clean_prof
 
 
 @router.get("")
-async def get_profile():
-    """Return the current investment profile."""
-    return load_profile()
+async def get_profile(account_id: Optional[str] = Query(None, description="Optional account ID filter")):
+    """Return the investment profile for a specific account or the default profile."""
+    return load_profile(account_id)
+
+
+@router.get("/all")
+async def get_all_profiles():
+    """Return all configured account profiles and the global profile."""
+    store = load_raw_profiles_store()
+    return store
 
 
 @router.post("")
-async def update_profile(profile: InvestmentProfile):
-    """Save updated investment profile to disk."""
+async def update_profile(profile: InvestmentProfile, account_id: Optional[str] = Query(None)):
+    """Save updated investment profile for a specific account or global."""
     data = profile.model_dump()
     data["completed"] = True
-    save_profile(data)
-    return {"status": "saved", "profile": data}
+    target_acc = account_id or profile.account_id
+    saved = save_profile(data, target_acc)
+    return {"status": "saved", "account_id": target_acc or "global", "profile": saved}
 
 
 @router.delete("")
-async def reset_profile():
-    """Reset profile to defaults."""
-    save_profile(DEFAULT_PROFILE.copy())
-    return {"status": "reset", "profile": DEFAULT_PROFILE}
+async def reset_profile(account_id: Optional[str] = Query(None)):
+    """Reset profile for a specific account or global."""
+    store = load_raw_profiles_store()
+    if account_id and account_id != "ALL" and account_id in store["accounts"]:
+        del store["accounts"][account_id]
+        save_raw_profiles_store(store)
+        return {"status": "reset", "account_id": account_id, "profile": DEFAULT_PROFILE}
+    
+    store["global"] = DEFAULT_PROFILE.copy()
+    save_raw_profiles_store(store)
+    return {"status": "reset", "account_id": "global", "profile": DEFAULT_PROFILE}

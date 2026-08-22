@@ -1,5 +1,5 @@
 import asyncio
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Query
 from pydantic import BaseModel
 from typing import Optional, Dict, List, Any
 import logging
@@ -11,97 +11,195 @@ class AllocationRequest(BaseModel):
     equity: float
     mutual_fund: float
     cash: float
+    account_id: Optional[str] = None
 
 class ScheduleRequest(BaseModel):
     frequency: Optional[str] = None
     drift_threshold_pct: Optional[float] = None
     auto_execute: Optional[bool] = None
+    account_id: Optional[str] = None
+
+class RebalancePlanRequest(BaseModel):
+    account_id: Optional[str] = None
+    mode: Optional[str] = "TACTICAL"  # TACTICAL or SIP_REBALANCE
 
 class ExecutePlanRequest(BaseModel):
     plan_id: str
+    account_id: Optional[str] = None
     actions: List[Dict[str, Any]]
 
 @router.get("/dashboard")
-async def get_dashboard(request: Request, account_id: Optional[str] = None):
+async def get_dashboard(request: Request, account_id: Optional[str] = Query(None, description="Optional account ID filter")):
     pm = request.app.state.portfolio_manager
     we = request.app.state.wealth_engine
     rm = request.app.state.risk_manager
+    tm = request.app.state.token_manager
+
+    is_all = not account_id or account_id == "ALL"
 
     holdings, mf_holdings, summary, sips, positions = await asyncio.gather(
-        pm.get_consolidated_holdings(account_id),
-        pm.get_consolidated_mf_holdings(account_id),
-        pm.get_portfolio_summary(account_id),
-        pm.get_consolidated_sips(account_id),
-        pm.get_consolidated_positions(account_id),
+        pm.get_consolidated_holdings(None if is_all else account_id),
+        pm.get_consolidated_mf_holdings(None if is_all else account_id),
+        pm.get_portfolio_summary(None if is_all else account_id),
+        pm.get_consolidated_sips(None if is_all else account_id),
+        pm.get_consolidated_positions(None if is_all else account_id),
     )
 
-    target_alloc = we.get_target_allocation()
+    target_alloc = we.get_target_allocation(account_id)
     current_alloc = we.compute_current_allocation(holdings, mf_holdings, summary)
     
     target_dict = target_alloc if isinstance(target_alloc, dict) and "equity" in target_alloc else target_alloc.get("allocation", {})
-    drift = we.compute_drift(target_dict, current_alloc)
+    drift = we.compute_drift(target_dict, current_alloc, account_id)
     
     risk_profile = rm.calculate_portfolio_risk_metrics(holdings, mf_holdings, positions, summary)
-    wealth_score = we.compute_wealth_score(drift, risk_profile, sips)
+    wealth_score = we.compute_wealth_score(drift, risk_profile, sips, account_id)
+
+    # If consolidated view, compute per-account independent strategy status
+    account_strategies = []
+    if is_all:
+        accounts_list = tm.get_account_status()
+        for acc in accounts_list:
+            acc_id = acc.get("id") or acc.get("account_id")
+            if not acc_id:
+                continue
+            try:
+                acc_holdings, acc_mf, acc_sum = await asyncio.gather(
+                    pm.get_consolidated_holdings(acc_id),
+                    pm.get_consolidated_mf_holdings(acc_id),
+                    pm.get_portfolio_summary(acc_id),
+                )
+                acc_target = we.get_target_allocation(acc_id)
+                acc_curr = we.compute_current_allocation(acc_holdings, acc_mf, acc_sum)
+                acc_target_dict = acc_target.get("allocation", {})
+                acc_drift = we.compute_drift(acc_target_dict, acc_curr, acc_id)
+                acc_prof = we._load_profile(acc_id)
+                acc_score = we.compute_wealth_score(acc_drift, {"score": 45}, [], acc_id)
+
+                account_strategies.append({
+                    "account_id": acc_id,
+                    "label": acc.get("label", acc_id),
+                    "broker": acc.get("broker", "zerodha"),
+                    "user_id": acc.get("user_id", ""),
+                    "strategy_name": acc_prof.get("strategy_name", "Balanced Core Portfolio"),
+                    "goal": acc_prof.get("goal", "WEALTH_CREATION"),
+                    "horizon": acc_prof.get("horizon", "5-10 YEARS"),
+                    "risk_tolerance": acc_prof.get("risk_tolerance", "MODERATE"),
+                    "total_value": acc_curr.get("total_value", 0.0),
+                    "wealth_score": acc_score,
+                    "target_allocation": acc_target_dict,
+                    "current_allocation": {k: acc_curr.get(k) for k in ["equity", "mutual_fund", "cash"]},
+                    "drift_status": acc_drift.get("overall_status", "ALIGNED"),
+                    "max_drift_pct": acc_drift.get("max_drift_pct", 0.0),
+                    "needs_rebalance": acc_drift.get("needs_rebalance", False)
+                })
+            except Exception as e:
+                logger.warning(f"Error computing wealth stats for account {acc_id}: {e}")
 
     return {
+        "account_id": account_id or "ALL",
         "target_allocation": target_alloc,
         "current_allocation": current_alloc,
         "drift": drift,
+        "drift_analysis": drift.get("drift_analysis", []),
+        "buckets": [
+            {
+                "name": "Equity",
+                "actual": current_alloc.get("equity", 0),
+                "target": target_dict.get("equity", 60),
+                "value": current_alloc.get("equity_value", 0)
+            },
+            {
+                "name": "Mutual Fund",
+                "actual": current_alloc.get("mutual_fund", 0),
+                "target": target_dict.get("mutual_fund", 30),
+                "value": current_alloc.get("mutual_fund_value", 0)
+            },
+            {
+                "name": "Cash",
+                "actual": current_alloc.get("cash", 0),
+                "target": target_dict.get("cash", 10),
+                "value": current_alloc.get("cash_value", 0)
+            }
+        ],
         "wealth_score": wealth_score,
-        "schedule": we.get_schedule(),
-        "profile": we._load_profile()
+        "schedule": we.get_schedule(account_id),
+        "profile": we._load_profile(account_id),
+        "account_strategies": account_strategies,
+        "is_consolidated": is_all
     }
 
 @router.get("/target-allocation")
-async def get_target_allocation(request: Request):
+async def get_target_allocation(request: Request, account_id: Optional[str] = Query(None)):
     we = request.app.state.wealth_engine
-    return we.get_target_allocation()
+    return we.get_target_allocation(account_id)
 
 @router.put("/target-allocation")
-async def set_target_allocation(request: Request, alloc: AllocationRequest):
+async def set_target_allocation(request: Request, alloc: AllocationRequest, account_id: Optional[str] = Query(None)):
     we = request.app.state.wealth_engine
+    target_acc = account_id or alloc.account_id
     try:
         return we.set_custom_allocation({
             "equity": alloc.equity,
             "mutual_fund": alloc.mutual_fund,
             "cash": alloc.cash
-        })
+        }, target_acc)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 @router.get("/drift")
-async def get_drift(request: Request, account_id: Optional[str] = None):
+async def get_drift(request: Request, account_id: Optional[str] = Query(None)):
     pm = request.app.state.portfolio_manager
     we = request.app.state.wealth_engine
 
+    is_all = not account_id or account_id == "ALL"
+
     holdings, mf_holdings, summary = await asyncio.gather(
-        pm.get_consolidated_holdings(account_id),
-        pm.get_consolidated_mf_holdings(account_id),
-        pm.get_portfolio_summary(account_id),
+        pm.get_consolidated_holdings(None if is_all else account_id),
+        pm.get_consolidated_mf_holdings(None if is_all else account_id),
+        pm.get_portfolio_summary(None if is_all else account_id),
     )
 
-    target_alloc = we.get_target_allocation()
+    target_alloc = we.get_target_allocation(account_id)
     current_alloc = we.compute_current_allocation(holdings, mf_holdings, summary)
     
     target_dict = target_alloc if isinstance(target_alloc, dict) and "equity" in target_alloc else target_alloc.get("allocation", {})
-    return we.compute_drift(target_dict, current_alloc)
+    return we.compute_drift(target_dict, current_alloc, account_id)
 
 @router.post("/rebalance-plan")
-async def generate_rebalance_plan(request: Request, account_id: Optional[str] = None):
+async def generate_rebalance_plan(
+    request: Request, 
+    account_id: Optional[str] = Query(None),
+    payload: Optional[RebalancePlanRequest] = None
+):
     pm = request.app.state.portfolio_manager
     we = request.app.state.wealth_engine
+    ai_engine = getattr(request.app.state, "ai_engine", None)
+    mf_engine = getattr(request.app.state, "mf_overlap_engine", None)
+
+    target_acc = (payload.account_id if payload else None) or account_id
+    mode = (payload.mode if payload else None) or "TACTICAL"
+    is_all = not target_acc or target_acc == "ALL"
 
     holdings, mf_holdings, summary = await asyncio.gather(
-        pm.get_consolidated_holdings(account_id),
-        pm.get_consolidated_mf_holdings(account_id),
-        pm.get_portfolio_summary(account_id),
+        pm.get_consolidated_holdings(None if is_all else target_acc),
+        pm.get_consolidated_mf_holdings(None if is_all else target_acc),
+        pm.get_portfolio_summary(None if is_all else target_acc),
     )
 
-    target_alloc = we.get_target_allocation()
+    target_alloc = we.get_target_allocation(target_acc)
     current_alloc = we.compute_current_allocation(holdings, mf_holdings, summary)
     
-    plan = we.generate_rebalance_plan(target_alloc, current_alloc, holdings, mf_holdings, summary)
+    plan = we.generate_rebalance_plan(
+        target_alloc=target_alloc,
+        current_alloc=current_alloc,
+        stock_holdings=holdings,
+        mf_holdings=mf_holdings,
+        summary=summary,
+        account_id=target_acc,
+        mode=mode,
+        ai_engine=ai_engine,
+        mf_overlap_engine=mf_engine
+    )
     return plan
 
 @router.post("/rebalance-plan/execute")
@@ -109,23 +207,20 @@ async def execute_rebalance_plan(request: Request, payload: ExecutePlanRequest):
     we = request.app.state.wealth_engine
     orchestrator = request.app.state.orchestrator
     
-    # Process sells/redeems
-    sell_actions = [a for a in payload.actions if a.get("action") == "SELL"]
+    sell_actions = [a for a in payload.actions if a.get("action") in ("SELL", "TRIM")]
     results = []
     
     if sell_actions:
-        # Dispatch sell basket
         basket = [
             {
-                "symbol": a.get("symbol"),
-                "quantity": a.get("quantity"),
+                "symbol": a.get("symbol") or a.get("asset"),
+                "quantity": a.get("quantity") or 1,
                 "price": a.get("price") or 0.0,
                 "action": "SELL",
-                "account_id": a.get("account_id")
+                "account_id": a.get("account_id") or payload.account_id
             } for a in sell_actions
         ]
         
-        # Fake execute for now, orchestrator.execute_order_basket might be real
         if hasattr(orchestrator, "execute_order_basket"):
             res = await orchestrator.execute_order_basket(basket)
             results.append(res)
@@ -134,23 +229,26 @@ async def execute_rebalance_plan(request: Request, payload: ExecutePlanRequest):
 
     plan_record = {
         "plan_id": payload.plan_id,
+        "account_id": payload.account_id or "global",
         "actions": payload.actions,
         "execution_results": results
     }
-    we.record_rebalance_execution(plan_record)
+    we.record_rebalance_execution(plan_record, payload.account_id)
     
     return {"status": "executed", "plan_id": payload.plan_id, "results": results}
 
 @router.get("/schedule")
-async def get_schedule(request: Request):
+async def get_schedule(request: Request, account_id: Optional[str] = Query(None)):
     we = request.app.state.wealth_engine
-    return we.get_schedule()
+    return we.get_schedule(account_id)
 
 @router.put("/schedule")
-async def update_schedule(request: Request, req: ScheduleRequest):
+async def update_schedule(request: Request, req: ScheduleRequest, account_id: Optional[str] = Query(None)):
     we = request.app.state.wealth_engine
+    target_acc = account_id or req.account_id
     try:
         return we.update_schedule(
+            account_id=target_acc,
             frequency=req.frequency,
             drift_threshold=req.drift_threshold_pct,
             auto_execute=req.auto_execute
@@ -159,6 +257,7 @@ async def update_schedule(request: Request, req: ScheduleRequest):
         raise HTTPException(status_code=400, detail=str(e))
 
 @router.get("/history")
-async def get_history(request: Request):
+async def get_history(request: Request, account_id: Optional[str] = Query(None)):
     we = request.app.state.wealth_engine
-    return we.get_plan_history()
+    return we.get_plan_history(account_id)
+

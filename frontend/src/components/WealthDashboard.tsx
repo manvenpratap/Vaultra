@@ -1,32 +1,91 @@
 import { useState, useEffect } from 'react';
-import { fetchWealthDashboard } from '../utils/api';
-import { Calendar, CheckCircle2, ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import { fetchWealthDashboard, fetchAccounts, Account, InvestmentProfile } from '../utils/api';
+import { InvestmentProfileWizard } from './InvestmentProfileWizard';
+import { formatCurrency } from '../utils/formatters';
+import { 
+  Calendar, 
+  CheckCircle2, 
+  ArrowUpRight, 
+  ArrowDownRight, 
+  SlidersHorizontal, 
+  Sparkles, 
+  Layers, 
+  ShieldCheck, 
+  RefreshCw,
+  Edit3
+} from 'lucide-react';
 import './WealthDashboard.css';
 
 interface WealthDashboardProps {
-  onSwitchToRebalance: () => void;
-  onSwitchToAllocationEditor: () => void;
+  onSwitchToRebalance: (accountId?: string) => void;
+  onSwitchToAllocationEditor: (accountId?: string) => void;
+  initialAccountId?: string;
 }
 
-export function WealthDashboard({ onSwitchToRebalance, onSwitchToAllocationEditor }: WealthDashboardProps) {
+export function WealthDashboard({ onSwitchToRebalance, onSwitchToAllocationEditor, initialAccountId = 'ALL' }: WealthDashboardProps) {
+  const [selectedAccount, setSelectedAccount] = useState<string>(initialAccountId);
+  const [accounts, setAccounts] = useState<Account[]>([]);
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [showWizard, setShowWizard] = useState(false);
+
+  const loadAccounts = async () => {
+    try {
+      const accs = await fetchAccounts();
+      setAccounts(Array.isArray(accs) ? accs : []);
+    } catch (e) {
+      console.error('Failed to load accounts in WealthDashboard:', e);
+    }
+  };
+
+  const loadDashboardData = async (accId: string) => {
+    setLoading(true);
+    try {
+      const res = await fetchWealthDashboard(accId);
+      setData(res);
+    } catch (e) {
+      console.error('Failed to load wealth dashboard data:', e);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    fetchWealthDashboard()
-      .then(setData)
-      .catch(console.error)
-      .finally(() => setLoading(false));
+    loadAccounts();
   }, []);
 
-  if (loading) return <div className="wealth-dashboard" style={{ padding: '60px', textAlign: 'center' }}>Loading Wealth Dashboard...</div>;
-  if (!data) return <div className="wealth-dashboard">Failed to load data</div>;
+  useEffect(() => {
+    loadDashboardData(selectedAccount);
+  }, [selectedAccount]);
 
-  const score = data.wealth_score || 85;
+  const handleAccountChange = (accId: string) => {
+    setSelectedAccount(accId);
+  };
+
+  const handleProfileComplete = (_updatedProfile: InvestmentProfile) => {
+    setShowWizard(false);
+    loadDashboardData(selectedAccount);
+  };
+
+  const currentAccObj = accounts.find(a => a.id === selectedAccount || (a as any).account_id === selectedAccount);
+  const isConsolidated = selectedAccount === 'ALL';
+
+  if (loading && !data) {
+    return (
+      <div className="wealth-dashboard" style={{ padding: '60px', textAlign: 'center', color: 'var(--text-muted)' }}>
+        <RefreshCw size={24} className="spin text-accent-cyan" style={{ marginBottom: 12 }} />
+        <div>Analyzing Multi-Vault Wealth & Strategies...</div>
+      </div>
+    );
+  }
+
+  if (!data) return <div className="wealth-dashboard">Failed to load wealth data. Please retry.</div>;
+
+  const score = data.wealth_score || 82;
   let scoreColor = '#00e676';
   let riskLevel = 'EXCELLENT';
-  if (score < 40) { scoreColor = '#ff1744'; riskLevel = 'POOR'; }
-  else if (score < 70) { scoreColor = 'var(--accent-amber)'; riskLevel = 'FAIR'; }
+  if (score < 45) { scoreColor = '#ff1744'; riskLevel = 'ELEVATED RISK'; }
+  else if (score < 70) { scoreColor = 'var(--accent-amber)'; riskLevel = 'MODERATE'; }
 
   const circumference = 2 * Math.PI * 68;
   const strokeDashoffset = circumference - (score / 100) * circumference;
@@ -45,45 +104,232 @@ export function WealthDashboard({ onSwitchToRebalance, onSwitchToAllocationEdito
 
   const getColorForBucket = (name: string) => {
     if (name === 'Equity') return 'var(--accent-cyan)';
-    if (name === 'Mutual Fund') return 'var(--accent-amber)';
+    if (name === 'Mutual Fund') return 'var(--accent-violet, #c084fc)';
     return '#00e676';
   };
 
+  const profile = data.profile || {};
+  const targetAlloc = data.target_allocation || {};
+
   return (
     <div className="wealth-dashboard">
-      <div className="wealth-score-card">
-        <div className="wealth-score-ring">
-          <svg width="160" height="160">
-            <circle className="track" cx="80" cy="80" r="68" />
-            <circle 
-              className="progress" 
-              cx="80" cy="80" r="68" 
-              stroke={scoreColor}
-              strokeDasharray={circumference}
-              strokeDashoffset={strokeDashoffset}
-            />
-          </svg>
-          <div className="wealth-score-value mono" style={{ color: scoreColor }}>{score}</div>
-        </div>
-        <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-secondary)' }}>Wealth Score: {riskLevel}</div>
-      </div>
-
-      <div className="allocation-chart">
-        <h3 style={{ margin: '0 0 16px 0' }}>Asset Allocation <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>(AUTO)</span></h3>
-        {buckets.map((b: any) => (
-          <div key={b.name} className="allocation-row">
-            <div className="allocation-labels">
-              <span>{b.name} (₹{b.value.toLocaleString()})</span>
-              <span>Actual: {b.actual}% | Target: {b.target}%</span>
+      {/* Account Vault Selector Bar */}
+      <div className="glass-card" style={{ padding: '16px 20px', marginBottom: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ padding: '8px', borderRadius: '10px', background: 'rgba(0, 245, 212, 0.1)', color: 'var(--accent-cyan)' }}>
+            <Layers size={20} />
+          </div>
+          <div>
+            <div style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 700 }}>
+              Strategy Scope
             </div>
-            <div className="allocation-bar-container">
-              <div className="allocation-bar-target" style={{ width: `${b.target}%`, backgroundColor: getColorForBucket(b.name) }}></div>
-              <div className="allocation-bar-actual" style={{ width: `${b.actual}%`, backgroundColor: getColorForBucket(b.name) }}></div>
+            <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)' }}>
+              {isConsolidated ? 'Consolidated Family Net Worth' : `${currentAccObj?.label || selectedAccount} (${currentAccObj?.broker.toUpperCase() || 'VAULT'})`}
             </div>
           </div>
-        ))}
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <label style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600 }}>SELECT VAULT:</label>
+          <select
+            value={selectedAccount}
+            onChange={(e) => handleAccountChange(e.target.value)}
+            style={{
+              padding: '8px 14px',
+              borderRadius: '8px',
+              background: 'var(--bg-dark)',
+              color: 'var(--text-primary)',
+              border: '1px solid var(--accent-cyan)',
+              fontSize: '13px',
+              fontWeight: 700,
+              cursor: 'pointer'
+            }}
+          >
+            <option value="ALL">🌐 Consolidated (All Vaults Overview)</option>
+            {accounts.map(acc => (
+              <option key={acc.id} value={acc.id}>
+                👤 {acc.label} · {acc.broker.toUpperCase()} ({acc.userId})
+              </option>
+            ))}
+          </select>
+
+          {!isConsolidated && (
+            <button
+              className="btn-secondary"
+              onClick={() => setShowWizard(true)}
+              style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', fontSize: '12px', fontWeight: 700 }}
+            >
+              <Edit3 size={14} /> Edit Strategy Profile
+            </button>
+          )}
+        </div>
       </div>
 
+      {/* Account Specific Strategy Header Banner */}
+      {!isConsolidated && (
+        <div className="glass-card" style={{ padding: '18px 24px', marginBottom: '24px', borderLeft: '4px solid var(--accent-cyan)', background: 'linear-gradient(90deg, rgba(0, 245, 212, 0.05), transparent)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                <span className="badge badge-success" style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+                  Independent Strategy
+                </span>
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                  Horizon: <strong style={{ color: 'var(--accent-amber)' }}>{profile.horizon || '5-10 YEARS'}</strong>
+                </span>
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                  Risk Appetite: <strong style={{ color: 'var(--accent-cyan)' }}>{profile.risk_tolerance || 'MODERATE'}</strong>
+                </span>
+              </div>
+              <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Sparkles size={18} color="var(--accent-cyan)" /> {profile.strategy_name || 'Balanced Alpha Creation'}
+              </h3>
+            </div>
+
+            <div style={{ display: 'flex', gap: '10px' }}>
+              <button className="btn-primary" onClick={() => onSwitchToRebalance(selectedAccount)} style={{ padding: '8px 18px', fontSize: '13px', fontWeight: 700 }}>
+                ⚡ Rebalance This Vault
+              </button>
+              <button className="btn-secondary" onClick={() => onSwitchToAllocationEditor(selectedAccount)} style={{ padding: '8px 14px', fontSize: '13px' }}>
+                <SlidersHorizontal size={14} /> Target Asset Split
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Consolidated Strategy Matrix: Displays every account with its own independent strategy */}
+      {isConsolidated && data.account_strategies && data.account_strategies.length > 0 && (
+        <div className="glass-card" style={{ padding: '24px', marginBottom: '24px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+            <div>
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <ShieldCheck size={18} color="var(--accent-cyan)" /> Multi-Vault Strategy & Health Matrix
+              </h3>
+              <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>
+                Each account operates under its own isolated profile, risk parameters, and rebalancing plan without strategy dilution.
+              </p>
+            </div>
+            <span className="mono" style={{ fontSize: '12px', color: 'var(--accent-cyan)', fontWeight: 700 }}>
+              {data.account_strategies.length} Connected Vaults
+            </span>
+          </div>
+
+          <div style={{ overflowX: 'auto' }}>
+            <table className="vault-matrix-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  <th style={{ padding: '10px 14px', textAlign: 'left' }}>Vault / Account</th>
+                  <th style={{ padding: '10px 14px', textAlign: 'left' }}>Assigned Strategy</th>
+                  <th style={{ padding: '10px 14px', textAlign: 'left' }}>Horizon & Risk</th>
+                  <th style={{ padding: '10px 14px', textAlign: 'right' }}>Portfolio Value</th>
+                  <th style={{ padding: '10px 14px', textAlign: 'center' }}>Health Score</th>
+                  <th style={{ padding: '10px 14px', textAlign: 'center' }}>Drift Status</th>
+                  <th style={{ padding: '10px 14px', textAlign: 'right' }}>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.account_strategies.map((ast: any) => (
+                  <tr key={ast.account_id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                    <td style={{ padding: '12px 14px' }}>
+                      <strong>{ast.label}</strong>
+                      <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                        {ast.broker.toUpperCase()} · {ast.user_id}
+                      </div>
+                    </td>
+                    <td style={{ padding: '12px 14px' }}>
+                      <span style={{ color: 'var(--accent-cyan)', fontWeight: 700 }}>{ast.strategy_name}</span>
+                      <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Goal: {ast.goal.replace(/_/g, ' ')}</div>
+                    </td>
+                    <td style={{ padding: '12px 14px' }}>
+                      <span style={{ fontSize: '12px', color: 'var(--accent-amber)' }}>{ast.horizon}</span>
+                      <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{ast.risk_tolerance}</div>
+                    </td>
+                    <td style={{ padding: '12px 14px', textAlign: 'right' }} className="mono">
+                      <strong>{formatCurrency(ast.total_value)}</strong>
+                    </td>
+                    <td style={{ padding: '12px 14px', textAlign: 'center' }}>
+                      <span className="mono" style={{ 
+                        padding: '2px 8px', 
+                        borderRadius: '6px', 
+                        fontWeight: 800,
+                        background: ast.wealth_score >= 70 ? 'rgba(0,230,118,0.15)' : 'rgba(255,171,0,0.15)',
+                        color: ast.wealth_score >= 70 ? '#00e676' : 'var(--accent-amber)'
+                      }}>
+                        {ast.wealth_score}/100
+                      </span>
+                    </td>
+                    <td style={{ padding: '12px 14px', textAlign: 'center' }}>
+                      <span className={`badge badge-${ast.drift_status === 'ALIGNED' ? 'success' : ast.drift_status === 'CRITICAL_DRIFT' ? 'danger' : 'warning'}`}>
+                        {ast.drift_status.replace(/_/g, ' ')} ({ast.max_drift_pct > 0 ? `±${ast.max_drift_pct}%` : '0%'})
+                      </span>
+                    </td>
+                    <td style={{ padding: '12px 14px', textAlign: 'right' }}>
+                      <button 
+                        className="btn-secondary" 
+                        onClick={() => handleAccountChange(ast.account_id)}
+                        style={{ padding: '4px 10px', fontSize: '11px', fontWeight: 700 }}
+                      >
+                        Inspect Vault
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Main KPI Row: Health Score Ring & Asset Allocation */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 320px) 1fr', gap: '24px', marginBottom: '24px' }}>
+        <div className="wealth-score-card" style={{ marginBottom: 0 }}>
+          <div className="wealth-score-ring">
+            <svg width="160" height="160">
+              <circle className="track" cx="80" cy="80" r="68" />
+              <circle 
+                className="progress" 
+                cx="80" cy="80" r="68" 
+                stroke={scoreColor}
+                strokeDasharray={circumference}
+                strokeDashoffset={strokeDashoffset}
+              />
+            </svg>
+            <div className="wealth-score-value mono" style={{ color: scoreColor }}>{score}</div>
+          </div>
+          <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)' }}>
+            Wealth Health: <span style={{ color: scoreColor }}>{riskLevel}</span>
+          </div>
+          <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
+            {isConsolidated ? 'Consolidated Multi-Vault Health Index' : `Strategy Alignment for ${currentAccObj?.label || 'Selected Vault'}`}
+          </div>
+        </div>
+
+        <div className="allocation-chart" style={{ marginBottom: 0 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800 }}>
+              Asset Allocation Split <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>({targetAlloc.source || 'AUTO'})</span>
+            </h3>
+            <span style={{ fontSize: '12px', color: 'var(--accent-cyan)', fontWeight: 700 }} className="mono">
+              Total: {formatCurrency(data.current_allocation?.total_value || 0)}
+            </span>
+          </div>
+          {buckets.map((b: any) => (
+            <div key={b.name} className="allocation-row">
+              <div className="allocation-labels">
+                <span style={{ fontWeight: 600 }}>{b.name} ({formatCurrency(b.value)})</span>
+                <span className="mono">Actual: <strong>{b.actual}%</strong> &nbsp;|&nbsp; Target: <strong>{b.target}%</strong></span>
+              </div>
+              <div className="allocation-bar-container">
+                <div className="allocation-bar-target" style={{ width: `${b.target}%`, backgroundColor: getColorForBucket(b.name) }}></div>
+                <div className="allocation-bar-actual" style={{ width: `${b.actual}%`, backgroundColor: getColorForBucket(b.name) }}></div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Drift Analysis Grid */}
       <div className="drift-grid">
         {driftAnalysis.map((d: any) => (
           <div key={d.name} className={`drift-card severity-${d.severity}`}>
@@ -109,19 +355,47 @@ export function WealthDashboard({ onSwitchToRebalance, onSwitchToAllocationEdito
         ))}
       </div>
 
-      <div className="schedule-card">
-        <div>
-          <h4 style={{ margin: '0 0 4px 0' }}><Calendar size={16} style={{verticalAlign:'middle', marginRight: '6px'}}/> Rebalance Schedule</h4>
-          <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Next review in {data.schedule?.days_to_review || 14} days (QUARTERLY)</div>
-          <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Drift Threshold: ±{data.schedule?.drift_threshold_pct || 5}%</div>
+      {/* Schedule & Quick Actions */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', marginBottom: '24px' }}>
+        <div className="schedule-card" style={{ margin: 0 }}>
+          <div>
+            <h4 style={{ margin: '0 0 4px 0', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <Calendar size={16} /> Rebalance Review Schedule
+            </h4>
+            <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+              Frequency: <strong style={{ color: 'var(--accent-amber)' }}>{data.schedule?.frequency || 'QUARTERLY'}</strong> · Next review in {data.schedule?.days_to_review || 14} days
+            </div>
+            <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+              Drift Tolerance Threshold: ±{data.schedule?.drift_threshold_pct || 5}%
+            </div>
+          </div>
+          <button className="btn-secondary" onClick={() => onSwitchToAllocationEditor(selectedAccount)}>
+            Configure
+          </button>
         </div>
-        <button className="btn-secondary" onClick={onSwitchToAllocationEditor}>Edit Schedule</button>
+
+        <div className="glass-card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '10px' }}>
+          <button 
+            className="btn-primary" 
+            onClick={() => onSwitchToRebalance(selectedAccount)} 
+            style={{ width: '100%', padding: '12px', fontWeight: 700, fontSize: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+          >
+            <Sparkles size={16} /> Launch Intelligence Rebalancing Planner
+          </button>
+        </div>
       </div>
 
-      <div className="wealth-quick-actions">
-        <button className="btn-primary" onClick={onSwitchToRebalance} style={{ flex: 1, padding: '12px', fontWeight: 700 }}>Generate Rebalance Plan</button>
-        <button className="btn-secondary" onClick={onSwitchToAllocationEditor} style={{ flex: 1, padding: '12px', fontWeight: 700 }}>Edit Target Allocation</button>
-      </div>
+      {/* Wizard Modal */}
+      {showWizard && (
+        <InvestmentProfileWizard
+          accountId={selectedAccount}
+          accountLabel={currentAccObj?.label}
+          isEditMode={true}
+          initialProfile={profile}
+          onComplete={handleProfileComplete}
+          onSkip={() => setShowWizard(false)}
+        />
+      )}
     </div>
   );
 }

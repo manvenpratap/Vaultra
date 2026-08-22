@@ -1,4 +1,5 @@
 import { Account, AccountSaveRequest, Holding, MFHolding, Position, PortfolioSummary, OrderRequest, MarginInfo, Quote, SIPItem, OpenOrder } from '../types';
+export type { Account };
 
 const API_BASE = '/api';
 
@@ -544,28 +545,42 @@ export const clearAIHistory = () =>
 
 // ─── Investment Profile API ───────────────────────────────────────────────────
 export interface InvestmentProfile {
+  account_id?: string;
   goal: string;
   horizon: string;
   risk_reaction: string;
   sector_preference: string;
   sip_budget: string;
   risk_tolerance: string;
+  strategy_name?: string;
   completed: boolean;
   version: number;
 }
 
-export const fetchInvestmentProfile = () =>
-  apiFetch<InvestmentProfile>('/profile', {}, {
+export const fetchInvestmentProfile = (accountId?: string) => {
+  const params = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
+  return apiFetch<InvestmentProfile>(`/profile${params}`, {}, {
     goal: 'WEALTH_CREATION', horizon: '5-10 YEARS', risk_reaction: 'HOLD_STEADY',
     sector_preference: 'DIVERSIFIED', sip_budget: '25K-1L',
-    risk_tolerance: 'MODERATE', completed: false, version: 1
+    risk_tolerance: 'MODERATE', strategy_name: 'Balanced Alpha Creation', completed: false, version: 1
   });
+};
 
-export const saveInvestmentProfile = (profile: Omit<InvestmentProfile, 'completed' | 'version'>) =>
-  apiFetch<any>('/profile', { method: 'POST', body: JSON.stringify(profile) });
+export const fetchAllProfiles = () =>
+  apiFetch<any>('/profile/all', {}, { global: {}, accounts: {} });
 
-export const resetInvestmentProfile = () =>
-  apiFetch<any>('/profile', { method: 'DELETE' });
+export const saveInvestmentProfile = (profile: Partial<InvestmentProfile>, accountId?: string) => {
+  const params = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
+  return apiFetch<any>(`/profile${params}`, { 
+    method: 'POST', 
+    body: JSON.stringify({ ...profile, account_id: accountId || profile.account_id }) 
+  });
+};
+
+export const resetInvestmentProfile = (accountId?: string) => {
+  const params = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
+  return apiFetch<any>(`/profile${params}`, { method: 'DELETE' });
+};
 
 // ── Wealth Management APIs ──────────────────────────────────────────────────
 export const fetchWealthDashboard = (accountId?: string) => {
@@ -573,41 +588,53 @@ export const fetchWealthDashboard = (accountId?: string) => {
   return apiFetch<any>(`/wealth/dashboard${params}`, {}, null);
 };
 
-export const fetchTargetAllocation = () =>
-  apiFetch<any>('/wealth/target-allocation', {}, null);
+export const fetchTargetAllocation = (accountId?: string) => {
+  const params = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
+  return apiFetch<any>(`/wealth/target-allocation${params}`, {}, null);
+};
 
-export const updateTargetAllocation = (allocation: { equity: number; mutual_fund: number; cash: number }) =>
-  apiFetch<any>('/wealth/target-allocation', {
+export const updateTargetAllocation = (allocation: { equity: number; mutual_fund: number; cash: number }, accountId?: string) => {
+  const params = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
+  return apiFetch<any>(`/wealth/target-allocation${params}`, {
     method: 'PUT',
-    body: JSON.stringify(allocation),
+    body: JSON.stringify({ ...allocation, account_id: accountId }),
   });
+};
 
 export const fetchDriftAnalysis = (accountId?: string) => {
   const params = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
   return apiFetch<any>(`/wealth/drift${params}`, {}, null);
 };
 
-export const generateRebalancePlan = (accountId?: string) =>
-  apiFetch<any>('/wealth/rebalance-plan', {
+export const generateRebalancePlan = (accountId?: string, mode: 'TACTICAL' | 'SIP_REBALANCE' = 'TACTICAL') => {
+  const params = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
+  return apiFetch<any>(`/wealth/rebalance-plan${params}`, {
     method: 'POST',
-    body: JSON.stringify(accountId && accountId !== 'ALL' ? { account_id: accountId } : {}),
+    body: JSON.stringify({ account_id: accountId && accountId !== 'ALL' ? accountId : undefined, mode }),
   });
+};
 
-export const executeRebalancePlan = (planId: string, actions: any[]) =>
+export const executeRebalancePlan = (planId: string, actions: any[], accountId?: string) =>
   apiFetch<any>('/wealth/rebalance-plan/execute', {
     method: 'POST',
-    body: JSON.stringify({ plan_id: planId, actions }),
+    body: JSON.stringify({ plan_id: planId, actions, account_id: accountId }),
   });
 
-export const fetchRebalanceSchedule = () =>
-  apiFetch<any>('/wealth/schedule', {}, null);
+export const fetchRebalanceSchedule = (accountId?: string) => {
+  const params = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
+  return apiFetch<any>(`/wealth/schedule${params}`, {}, null);
+};
 
-export const updateRebalanceSchedule = (schedule: { frequency?: string; drift_threshold_pct?: number; auto_execute?: boolean }) =>
-  apiFetch<any>('/wealth/schedule', {
+export const updateRebalanceSchedule = (schedule: { frequency?: string; drift_threshold_pct?: number; auto_execute?: boolean }, accountId?: string) => {
+  const params = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
+  return apiFetch<any>(`/wealth/schedule${params}`, {
     method: 'PUT',
-    body: JSON.stringify(schedule),
+    body: JSON.stringify({ ...schedule, account_id: accountId }),
   });
+};
 
-export const fetchRebalanceHistory = () =>
-  apiFetch<any[]>('/wealth/history', {}, []);
+export const fetchRebalanceHistory = (accountId?: string) => {
+  const params = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
+  return apiFetch<any[]>(`/wealth/history${params}`, {}, []);
+};
 
