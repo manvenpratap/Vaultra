@@ -268,7 +268,7 @@ export const rejectSignal = (ticketId: string) => apiFetch<{status: string}>(`/a
 // Market News & AI Rebalancing API
 export const fetchMarketNews = (accountId?: string) => {
   const params = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
-  return apiFetch<any>(`/news${params}`, {}, null);
+  return apiFetch<any>(`/news${params}`, {}, { all_news: [], holding_specific_news: [], rebalance_suggestions: [] });
 };
 
 export const fetchHoldingNewsImpact = (symbol?: string) => {

@@ -123,58 +123,61 @@ class NewsAggregator:
   def __init__(self):
     self._cached_news: List[Dict[str, Any]] = list(REALTIME_VERIFIED_NEWS)
     self._last_fetch_time: Optional[datetime] = datetime.now(timezone.utc)
+    self._is_fetching: bool = False
 
   def fetch_live_news(self) -> List[Dict[str, Any]]:
     """Fetch live news with automatic fallback and memory cache to ensure instant loading."""
-    now = datetime.now(timezone.utc)
-    if self._cached_news and self._last_fetch_time and (now - self._last_fetch_time).total_seconds() < 300:
+    # Always return cached news immediately for instant response
+    if self._cached_news:
       return self._cached_news
 
-    news_items: List[Dict[str, Any]] = []
+    return list(REALTIME_VERIFIED_NEWS)
 
-    for feed in VERIFIED_NEWS_FEEDS:
-      try:
-        req = urllib.request.Request(
-          feed["url"],
-          headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"}
-        )
-        with urllib.request.urlopen(req, timeout=1.5) as response:
-          xml_data = response.read()
-          root = ET.fromstring(xml_data)
+  def refresh_news_cache_sync(self):
+    """Background helper to update RSS feed items without blocking web requests."""
+    if self._is_fetching:
+      return
+    self._is_fetching = True
+    try:
+      news_items: List[Dict[str, Any]] = []
+      for feed in VERIFIED_NEWS_FEEDS:
+        try:
+          req = urllib.request.Request(
+            feed["url"],
+            headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"}
+          )
+          with urllib.request.urlopen(req, timeout=2.0) as response:
+            xml_data = response.read()
+            root = ET.fromstring(xml_data)
+            items = root.findall(".//item")
+            for idx, item in enumerate(items[:5]):
+              title = item.findtext("title") or ""
+              summary = item.findtext("description") or ""
+              pub_date = item.findtext("pubDate") or ""
+              link = item.findtext("link") or feed["url"]
+              clean_summary = re.sub(r'<[^>]+>', '', summary).strip()
 
-          # Parse RSS items
-          items = root.findall(".//item")
-          for idx, item in enumerate(items[:5]):
-            title = item.findtext("title") or ""
-            summary = item.findtext("description") or ""
-            pub_date = item.findtext("pubDate") or ""
-            link = item.findtext("link") or feed["url"]
+              if title:
+                news_items.append({
+                  "id": f"rss_{feed['source'].lower().replace(' ', '_')}_{idx}",
+                  "title": title.strip(),
+                  "summary": clean_summary[:280] if clean_summary else title.strip(),
+                  "source": feed["source"],
+                  "category": feed["category"],
+                  "published_at": pub_date or datetime.now(timezone.utc).isoformat(),
+                  "url": link,
+                  "trust_score": feed["trust_score"],
+                  "keywords": title.lower().split() + clean_summary.lower().split(),
+                })
+        except Exception:
+          continue
 
-            # Clean HTML tags from summary
-            clean_summary = re.sub(r'<[^>]+>', '', summary).strip()
-
-            if title:
-              news_items.append({
-                "id": f"rss_{feed['source'].lower().replace(' ', '_')}_{idx}",
-                "title": title.strip(),
-                "summary": clean_summary[:280] if clean_summary else title.strip(),
-                "source": feed["source"],
-                "category": feed["category"],
-                "published_at": pub_date or datetime.now(timezone.utc).isoformat(),
-                "url": link,
-                "trust_score": feed["trust_score"],
-                "keywords": title.lower().split() + clean_summary.lower().split(),
-              })
-      except Exception as e:
-        logger.debug(f"Failed to fetch news feed from {feed['source']}: {e}")
-        continue
-
-    if not news_items:
-      news_items = list(REALTIME_VERIFIED_NEWS)
-
-    self._cached_news = news_items
-    self._last_fetch_time = datetime.now(timezone.utc)
-    return news_items
+      if news_items:
+        # Merge live RSS items with verified base items
+        self._cached_news = news_items + list(REALTIME_VERIFIED_NEWS)
+        self._last_fetch_time = datetime.now(timezone.utc)
+    finally:
+      self._is_fetching = False
 
   def analyze_holding_impact(
     self,

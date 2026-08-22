@@ -18,7 +18,8 @@ import {
   ShieldCheck,
   Scale,
   Trash2,
-  Target
+  Target,
+  AlertTriangle
 } from 'lucide-react';
 import '../components/AISignalCard.css';
 
@@ -163,8 +164,13 @@ export function AICommand() {
     switch (category) {
       case 'PORTFOLIO_REBALANCE':
         return <span className="category-badge-rebalance"><Scale size={10} style={{ display: 'inline', marginRight: 4 }} /> PORTFOLIO REBALANCE</span>;
+      case 'PORTFOLIO_INSURANCE':
       case 'DERIVATIVES_HEDGE':
         return <span className="category-badge-hedge"><ShieldCheck size={10} style={{ display: 'inline', marginRight: 4 }} /> DERIVATIVES COVERAGE</span>;
+      case 'LONG_TERM_OPPORTUNITY':
+        return <span className="category-badge-tech" style={{ borderColor: 'rgba(0, 245, 212, 0.3)', color: 'var(--accent-cyan)', background: 'rgba(0, 245, 212, 0.08)' }}><Sparkles size={10} style={{ display: 'inline', marginRight: 4 }} /> LONG-TERM OPPORTUNITY</span>;
+      case 'RISK_ALERT':
+        return <span className="category-badge-rebalance" style={{ borderColor: 'rgba(255, 23, 68, 0.3)', color: 'var(--loss-red)', background: 'rgba(255, 23, 68, 0.08)' }}><AlertTriangle size={10} style={{ display: 'inline', marginRight: 4 }} /> RISK ALERT</span>;
       default:
         return <span className="category-badge-tech"><Sparkles size={10} style={{ display: 'inline', marginRight: 4 }} /> TECHNICAL TRADE</span>;
     }
@@ -604,8 +610,12 @@ export function AICommand() {
                     <div className="signal-header">
                       <div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                          <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontFamily: 'monospace' }}>{sig.ticket_id}</span>
                           {getCategoryBadge(sig.category)}
+                          {sig.exchange && (
+                            <span style={{ fontSize: '10px', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.06)', padding: '1px 6px', borderRadius: '4px', fontWeight: 600 }}>
+                              {sig.exchange}
+                            </span>
+                          )}
                         </div>
                         <h3 style={{ margin: '2px 0 0 0', fontSize: '20px' }}>{sig.symbol}</h3>
                       </div>

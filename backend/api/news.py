@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 from orchestrator.news_aggregator import NewsAggregator
 
-router = APIRouter(prefix="/news", tags=["Verified Market News & Rebalancing"])
+router = APIRouter(prefix="/api/news", tags=["Verified Market News & Rebalancing"])
 news_aggregator = NewsAggregator()
 
 class RebalanceActionRequest(BaseModel):

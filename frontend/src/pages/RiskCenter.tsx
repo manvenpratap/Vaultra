@@ -16,9 +16,9 @@ import {
   Legend,
   Filler
 } from 'chart.js';
-import { Line } from 'react-chartjs-2';
 import { fetchDeepRiskProfile, fetchRiskTrajectory } from '../utils/api';
 import { MFOverlapAnalyzer } from '../components/MFOverlapAnalyzer';
+import { GrowthTrajectoryChart } from '../components/GrowthTrajectoryChart';
 import './RiskCenter.css';
 
 ChartJS.register(
@@ -93,8 +93,7 @@ export function RiskCenter() {
   const [trajectory, setTrajectory] = useState<any>(null);
   const [rawTrajectoryData, setRawTrajectoryData] = useState<any>(null);
 
-  // Drawer & scenario state
-  const [scenarioMode, setScenarioMode] = useState<'all' | 'base' | 'bull' | 'bear'>('all');
+  // Drawer state
   const [activeDrawer, setActiveDrawer] = useState<{ type: RiskDrawerType; title: string; data?: any } | null>(null);
 
   useEffect(() => {
@@ -240,129 +239,6 @@ export function RiskCenter() {
     }
   };
 
-  const rawFuturePoints = trajectory.rawFuture || [];
-  const baseFutureData = rawFuturePoints.map((pt: any) => pt.base_case || pt.projected_corpus || 0);
-  const bullFutureData = rawFuturePoints.map((pt: any) => pt.bull_case || (pt.projected_corpus * 1.03) || 0);
-  const bearFutureData = rawFuturePoints.map((pt: any) => pt.bear_case || (pt.projected_corpus * 0.96) || 0);
-
-  const histLastVal = trajectory.historical[trajectory.historical.length - 1] || 0;
-  const nullPadding = new Array(trajectory.historical.length - 1).fill(null);
-
-  const datasets = [];
-
-  // 1. Historical dataset (plotted from index 0 to N-1)
-  datasets.push({
-    label: 'Historical Asset Growth',
-    data: trajectory.historical,
-    borderColor: 'var(--accent-blue)',
-    backgroundColor: 'rgba(59, 130, 246, 0.12)',
-    fill: true,
-    tension: 0.3,
-    pointRadius: 3,
-    pointHoverRadius: 6,
-  });
-
-  // 2. Base Case (+12% CAGR) (plotted starting from index N-1 at histLastVal)
-  if (scenarioMode === 'all' || scenarioMode === 'base') {
-    datasets.push({
-      label: 'Base Case (+12% CAGR)',
-      data: [...nullPadding, histLastVal, ...baseFutureData],
-      borderColor: 'var(--accent-violet)',
-      borderDash: [6, 4],
-      backgroundColor: 'transparent',
-      fill: false,
-      tension: 0.3,
-      pointRadius: 2,
-      pointHoverRadius: 5,
-    });
-  }
-
-  // 3. Bull Case (+15% CAGR) (plotted starting from index N-1 at histLastVal)
-  if (scenarioMode === 'all' || scenarioMode === 'bull') {
-    datasets.push({
-      label: 'Bull Case (+15% CAGR)',
-      data: [...nullPadding, histLastVal, ...bullFutureData],
-      borderColor: 'var(--accent-cyan)',
-      borderDash: [4, 4],
-      backgroundColor: 'transparent',
-      fill: false,
-      tension: 0.3,
-      pointRadius: 2,
-      pointHoverRadius: 5,
-    });
-  }
-
-  // 4. Bear Case (+8% CAGR) (plotted starting from index N-1 at histLastVal)
-  if (scenarioMode === 'all' || scenarioMode === 'bear') {
-    datasets.push({
-      label: 'Defensive Case (+8% CAGR)',
-      data: [...nullPadding, histLastVal, ...bearFutureData],
-      borderColor: 'var(--accent-amber)',
-      borderDash: [3, 3],
-      backgroundColor: 'transparent',
-      fill: false,
-      tension: 0.3,
-      pointRadius: 2,
-      pointHoverRadius: 5,
-    });
-  }
-
-  const chartData = {
-    labels: trajectory.labels,
-    datasets
-  };
-
-
-  const chartOptions = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: {
-        position: 'top' as const,
-        labels: { 
-          color: '#cbd5e1',
-          font: { family: 'Space Grotesk', size: 11, weight: 'bold' as const },
-          usePointStyle: true,
-          padding: 14
-        }
-      },
-      tooltip: {
-        backgroundColor: 'rgba(15, 23, 42, 0.92)',
-        titleColor: '#f1f5f9',
-        bodyColor: 'var(--accent-cyan)',
-        borderColor: 'rgba(255,255,255,0.15)',
-        borderWidth: 1,
-        padding: 12,
-        callbacks: {
-          label: (context: any) => {
-            const val = context.raw || 0;
-            return `${context.dataset.label}: ₹${Number(val).toLocaleString('en-IN')}`;
-          }
-        }
-      }
-    },
-    scales: {
-      y: {
-        grid: { color: 'rgba(255,255,255,0.06)' },
-        ticks: { 
-          color: '#94a3b8',
-          font: { family: 'JetBrains Mono', size: 10 },
-          callback: (val: any) => `₹${(Number(val) / 100000).toFixed(1)}L`
-        }
-      },
-      x: {
-        grid: { color: 'rgba(255,255,255,0.04)' },
-        ticks: { 
-          color: '#94a3b8', 
-          font: { family: 'Space Grotesk', size: 10 },
-          maxRotation: 0,
-          autoSkip: true,
-          maxTicksLimit: 10
-        }
-      }
-    }
-  };
-
   return (
     <div className="risk-center">
       {/* Scope Indicator Banner */}
@@ -416,7 +292,6 @@ export function RiskCenter() {
           className="risk-score-card clickable-risk-card glass-card"
           onClick={() => setActiveDrawer({ type: 'score_detail', title: 'Institutional Risk Score Breakdown', data: rawProfileData })}
         >
-          <span className="click-hint-badge">↗ DETAILS</span>
           <div className="gauge-container" style={{ borderColor: riskProfile.level === 'HIGH_RISK' ? 'var(--loss-red)' : riskProfile.level === 'MODERATE' ? 'var(--accent-amber)' : 'var(--profit-green)' }}>
             <span className="gauge-score">{riskProfile.score}</span>
             <div style={{ position: 'absolute', bottom: '24px', fontSize: '11px', fontWeight: 700, letterSpacing: '1px', color: 'var(--text-muted)' }}>
@@ -433,7 +308,6 @@ export function RiskCenter() {
             className="hero-metric-card clickable-risk-card"
             onClick={() => setActiveDrawer({ type: 'hhi_detail', title: 'HHI Concentration Analysis', data: rawProfileData })}
           >
-            <span className="click-hint-badge">↗ DETAILS</span>
             <span className="metric-label">HHI Index (Concentration)</span>
             <span className="metric-value">{riskProfile.hhi}</span>
             <span style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>Lower is better (&lt;1500 = Diversified)</span>
@@ -443,7 +317,6 @@ export function RiskCenter() {
             className="hero-metric-card clickable-risk-card"
             onClick={() => setActiveDrawer({ type: 'cagr_detail', title: 'Portfolio CAGR & Yield Analysis', data: rawProfileData })}
           >
-            <span className="click-hint-badge">↗ DETAILS</span>
             <span className="metric-label">Portfolio CAGR</span>
             <span className="metric-value" style={{ color: 'var(--profit-green)' }}>{riskProfile.cagr}%</span>
             <span style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>Equity: {riskProfile.eqCagr}% · MF: {riskProfile.mfCagr}%</span>
@@ -453,7 +326,6 @@ export function RiskCenter() {
             className="hero-metric-card clickable-risk-card"
             onClick={() => setActiveDrawer({ type: 'drawdown_detail', title: 'Drawdown & Loss Analysis', data: rawProfileData })}
           >
-            <span className="click-hint-badge">↗ DETAILS</span>
             <span className="metric-label">Max Drawdown / Return</span>
             <span className="metric-value" style={{ color: riskProfile.maxDrawdown >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
               {riskProfile.maxDrawdown >= 0 ? '+' : ''}{riskProfile.maxDrawdown}%
@@ -465,7 +337,6 @@ export function RiskCenter() {
             className="hero-metric-card clickable-risk-card"
             onClick={() => setActiveDrawer({ type: 'cash_detail', title: 'Cash Buffer & Liquidity Breakdown', data: rawProfileData })}
           >
-            <span className="click-hint-badge">↗ DETAILS</span>
             <span className="metric-label">Cash Component</span>
             <span className="metric-value">{riskProfile.cashPercent}%</span>
             <span style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>Liquid margin across linked vaults</span>
@@ -486,7 +357,6 @@ export function RiskCenter() {
               className="subscore-card clickable-risk-card"
               onClick={() => setActiveDrawer({ type: 'subscore_detail', title: score.name, data: { score, profile: rawProfileData } })}
             >
-              <span className="click-hint-badge">↗</span>
               <div className="subscore-header">
                 <span>{score.name}</span>
                 <span style={{ color: score.color, fontWeight: 'bold' }}>{score.score}/{score.max}</span>
@@ -505,95 +375,19 @@ export function RiskCenter() {
 
       {/* Trajectory & Alerts Row */}
       <div className="charts-row">
-        <div 
-          className="chart-card clickable-risk-card glass-card" 
-          style={{ display: 'flex', flexDirection: 'column' }}
-          onClick={() => setActiveDrawer({ type: 'trajectory_detail', title: 'Historical & Projected Trajectory Table', data: rawTrajectoryData })}
-        >
-          <span className="click-hint-badge">↗ PROJECTIONS</span>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
-            <div>
-              <h3 style={{ margin: 0, fontSize: 16 }}>Growth Trajectory & Projection</h3>
-              <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Historical performance blended with multi-scenario compound forecasting</div>
-            </div>
-
-            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-              <div style={{ display: 'flex', background: 'rgba(255,255,255,0.05)', borderRadius: 6, padding: 3, gap: 2 }}>
-                {[
-                  { id: 'all', label: 'All Cases' },
-                  { id: 'base', label: 'Base (+12%)' },
-                  { id: 'bull', label: 'Bull (+15%)' },
-                  { id: 'bear', label: 'Bear (+8%)' }
-                ].map(sc => (
-                  <button
-                    key={sc.id}
-                    onClick={(e) => { e.stopPropagation(); setScenarioMode(sc.id as any); }}
-                    style={{
-                      padding: '4px 8px',
-                      fontSize: 10,
-                      fontWeight: 700,
-                      borderRadius: 4,
-                      border: 'none',
-                      cursor: 'pointer',
-                      background: scenarioMode === sc.id ? 'var(--accent-amber)' : 'transparent',
-                      color: scenarioMode === sc.id ? '#000' : 'var(--text-secondary)',
-                      transition: 'all 0.15s ease'
-                    }}
-                  >
-                    {sc.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Top KPI Overlay Bar */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
-            gap: 12,
-            marginBottom: 16,
-            background: 'rgba(255,255,255,0.03)',
-            borderRadius: 8,
-            padding: 10,
-            border: '1px solid rgba(255,255,255,0.05)'
-          }}>
-            <div>
-              <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Current Assets</div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'JetBrains Mono, monospace' }}>
-                ₹{Number(rawTrajectoryData?.summary?.total_current || 0).toLocaleString('en-IN')}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: 10, color: 'var(--accent-violet)', textTransform: 'uppercase' }}>12M Base (+12%)</div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent-violet)', fontFamily: 'JetBrains Mono, monospace' }}>
-                ₹{Number(rawTrajectoryData?.summary?.projected_corpus_12m || 0).toLocaleString('en-IN')}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: 10, color: 'var(--accent-cyan)', textTransform: 'uppercase' }}>36M (3Y Milestone)</div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent-cyan)', fontFamily: 'JetBrains Mono, monospace' }}>
-                ₹{Number(rawTrajectoryData?.summary?.projected_corpus_36m || 0).toLocaleString('en-IN')}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: 10, color: 'var(--accent-amber)', textTransform: 'uppercase' }}>60M (5Y Target)</div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent-amber)', fontFamily: 'JetBrains Mono, monospace' }}>
-                ₹{Number(rawTrajectoryData?.summary?.projected_corpus_60m || 0).toLocaleString('en-IN')}
-              </div>
-            </div>
-          </div>
-
-          <div style={{ height: 260, position: 'relative' }}>
-            <Line data={chartData} options={chartOptions} />
-          </div>
-        </div>
+        <GrowthTrajectoryChart
+          data={rawTrajectoryData}
+          onOpenDrawer={() => setActiveDrawer({
+            type: 'trajectory_detail',
+            title: 'Historical & Projected Trajectory Table',
+            data: rawTrajectoryData
+          })}
+        />
 
         <div 
           className="alerts-card clickable-risk-card"
           onClick={() => setActiveDrawer({ type: 'alerts_detail', title: 'Live Priority Risk Warnings & Action Log', data: rawProfileData })}
         >
-          <span className="click-hint-badge">↗ ALL ALERTS</span>
           <h3>Live Risk Alerts</h3>
           <div className="alerts-list">
             {riskProfile.alerts.map((alert: Alert) => (
@@ -619,7 +413,6 @@ export function RiskCenter() {
           className="sectors-card clickable-risk-card"
           onClick={() => setActiveDrawer({ type: 'sectors_detail', title: 'Sector Exposure & Concentration Matrix', data: rawProfileData })}
         >
-          <span className="click-hint-badge">↗ SECTOR MATRIX</span>
           <h3>Sector Risk Breakdown</h3>
           <div className="sectors-grid">
             {riskProfile.sectors.map((sector: SectorRisk) => (
@@ -635,7 +428,6 @@ export function RiskCenter() {
           className="sip-table-card clickable-risk-card"
           onClick={() => setActiveDrawer({ type: 'sip_detail', title: 'SIP Future Value & Trajectory Projection', data: rawTrajectoryData })}
         >
-          <span className="click-hint-badge">↗ PROJECTION DETAILS</span>
           <h3>12-Month SIP Projection</h3>
           <div className="table-responsive">
             <table className="sip-table">

@@ -147,6 +147,12 @@
   gap: 24px;
 }
 
+@media (max-width: 1100px) {
+  .charts-row {
+    grid-template-columns: 1fr;
+  }
+}
+
 .chart-card, .alerts-card, .sectors-card, .sip-table-card {
   background: var(--bg-card);
   border: 1px solid var(--border-color);

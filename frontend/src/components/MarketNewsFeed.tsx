@@ -49,14 +49,22 @@ export function MarketNewsFeed() {
   // Execution status toasts
   const [executingId, setExecutingId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [fetchError, setFetchError] = useState<string | null>(null);
 
   const loadNews = async () => {
     setLoading(true);
+    setFetchError(null);
     try {
       const res = await fetchMarketNews('ALL');
-      setNewsData(res);
-    } catch (err) {
+      if (res && res.all_news) {
+        setNewsData(res);
+      } else {
+        setNewsData({ all_news: [], holding_specific_news: [], rebalance_suggestions: [] });
+      }
+    } catch (err: any) {
       console.error('Failed to load market news:', err);
+      setFetchError(err.message || 'Failed to connect to intelligence engine');
+      setNewsData({ all_news: [], holding_specific_news: [], rebalance_suggestions: [] });
     } finally {
       setLoading(false);
     }
@@ -106,15 +114,17 @@ export function MarketNewsFeed() {
 
   useEffect(() => {
     let interval: ReturnType<typeof setInterval>;
-    if (loading || !newsData) {
+    if (loading) {
       interval = setInterval(() => {
         setLoadingStep((prev) => (prev < loadingMessages.length - 1 ? prev + 1 : prev));
-      }, 1500);
+      }, 700);
+    } else {
+      setLoadingStep(0);
     }
     return () => clearInterval(interval);
-  }, [loading, newsData]);
+  }, [loading]);
 
-  if (loading || !newsData) {
+  if (loading) {
     return (
       <div className="glass-card" style={{ padding: '48px 32px', textAlign: 'center', color: 'var(--text-muted)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
         <RotateCw size={32} className="spin text-accent-amber" />
@@ -126,6 +136,15 @@ export function MarketNewsFeed() {
             Step {loadingStep + 1} of {loadingMessages.length} — Processing Intelligence...
           </div>
         </div>
+      </div>
+    );
+  }
+
+  if (fetchError && (!newsData || !newsData.all_news || newsData.all_news.length === 0)) {
+    return (
+      <div className="glass-card" style={{ padding: '32px', textAlign: 'center', color: 'var(--text-muted)' }}>
+        <p style={{ color: 'var(--loss-red)', marginBottom: 16 }}>⚠️ {fetchError}</p>
+        <button className="btn-secondary" onClick={loadNews}>Retry Intelligence Scan</button>
       </div>
     );
   }
