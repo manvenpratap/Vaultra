@@ -4,7 +4,7 @@ import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters'
 import { 
   ChevronDown, ChevronRight, Search, Info, RefreshCw, Sparkles, 
   TrendingUp, TrendingDown, Minus, Loader2, AlignJustify, LayoutList, 
-  GanttChart, Users, Tag
+  GanttChart, Users, User, Tag
 } from 'lucide-react';
 import { InstrumentDetailsModal } from './InstrumentDetailsModal';
 import { convertPosition, analyzeSymbolAI } from '../utils/api';
@@ -406,7 +406,10 @@ export function PortfolioTable({ data, type: _type, onQuickTrade, onRefresh, acc
                         letterSpacing: '0.08em',
                         textTransform: 'uppercase',
                       }}>
-                        👤 {getAccountLabel(accId)} &nbsp;·&nbsp; {items.length} {isHoldings ? 'equities' : 'positions'}
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                          <User size={12} />
+                          <span>{getAccountLabel(accId)} &nbsp;·&nbsp; {items.length} {isHoldings ? 'equities' : 'positions'}</span>
+                        </div>
                       </td>
                     </tr>
 

@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "MultiTrader - Market Data & Order Flow Pipeline",
+    "output": "dataflow.html",
+    "viewBox": [1080, 520],
+    "animation": "trace",
+    "quality_profile": "showcase"
+  },
+  "stages": [
+    { "label": "Market Feeds" },
+    { "label": "FastAPI Core" },
+    { "label": "Risk Sentinel" },
+    { "label": "Broker Execution" },
+    { "label": "Portfolio & UI" }
+  ],
+  "nodes": [
+    { "id": "ticker", "type": "external", "label": "Broker Tickers", "sublabel": "Kite & Upstox WS", "stage": 0, "row": 1, "tag": "quotes" },
+    { "id": "fastapi", "type": "backend", "label": "Trading Core", "sublabel": "FastAPI ASGI", "stage": 1, "row": 1, "tag": "core" },
+    { "id": "risk_check", "type": "security", "label": "Risk Guard", "sublabel": "drawdown & margin", "stage": 2, "row": 1, "tag": "guard" },
+    { "id": "brokers", "type": "external", "label": "5 Family Accts", "sublabel": "Zerodha + Upstox", "stage": 3, "row": 1, "tag": "execution" },
+    { "id": "sqlite", "type": "database", "label": "SQLite Ledger", "sublabel": "orders, fills, P&L", "stage": 4, "row": 0, "tag": "storage" },
+    { "id": "dashboard", "type": "frontend", "label": "Trader Console", "sublabel": "React Vite UI", "stage": 4, "row": 2, "tag": "telemetry" }
+  ],
+  "flows": [
+    { "id": "f1", "from": "ticker", "to": "fastapi", "label": "live ticks", "classification": "LTP / depth", "variant": "emphasis" },
+    { "id": "f2", "from": "fastapi", "to": "risk_check", "label": "intent", "classification": "baskets", "variant": "emphasis" },
+    { "id": "f3", "from": "risk_check", "to": "brokers", "label": "orders", "classification": "REST posts", "variant": "security" },
+    { "id": "f4", "from": "brokers", "to": "sqlite", "label": "fill receipts", "classification": "transactions", "variant": "emphasis" },
+    { "id": "f5", "from": "sqlite", "to": "dashboard", "label": "P&L telemetry", "classification": "state update", "variant": "emphasis", "labelAt": [960, 201] }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "Zero Cloud Dataflow", "items": ["All quotes process locally in memory", "Fills commit to private SQLite database with live UI refresh"] }
+  ]
+}

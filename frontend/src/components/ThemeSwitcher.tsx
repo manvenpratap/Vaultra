@@ -1,6 +1,13 @@
 import { useTheme, THEME_DETAILS, ThemeMode } from '../context/ThemeContext';
-import { Palette, Check } from 'lucide-react';
+import { Palette, Check, Zap, Terminal, Sparkles, Sun } from 'lucide-react';
 import './ThemeSwitcher.css';
+
+const THEME_ICONS: Record<ThemeMode, React.ReactNode> = {
+  cyberpunk: <Zap size={18} color="var(--accent-cyan)" />,
+  bloomberg: <Terminal size={18} color="var(--accent-amber)" />,
+  zen: <Sparkles size={18} color="var(--accent-violet)" />,
+  light: <Sun size={18} color="var(--accent-blue)" />
+};
 
 export function ThemeSwitcher() {
   const { theme, setTheme } = useTheme();
@@ -26,7 +33,7 @@ export function ThemeSwitcher() {
               onClick={() => setTheme(themeKey)}
             >
               <div className="theme-card-header">
-                <span className="theme-icon">{detail.icon}</span>
+                <span className="theme-icon">{THEME_ICONS[themeKey]}</span>
                 <span className="theme-name">{detail.name}</span>
                 {isActive && <Check size={16} color="var(--profit-green)" className="active-check" />}
               </div>

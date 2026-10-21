@@ -123,8 +123,8 @@ export function Reports() {
     <div className="page-container" style={{ padding: '24px 32px', width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}>
       {/* Scope Indicator Banner */}
       <ScopeIndicatorBanner 
-        customConsolidatedMessage="Consolidated Backoffice Summary — Showing combined tradebook, realized P&L and fund ledger across all vaults."
-        customIndividualMessage={`Individual Backoffice Vault: ${activeAccount?.label || selectedAccountId} — Showing dedicated P&L statements, ledger debits/credits, and tradebook.`}
+        customConsolidatedMessage="Consolidated Backoffice Summary - Showing combined tradebook, realized P&L and fund ledger across all vaults."
+        customIndividualMessage={`Individual Backoffice Vault: ${activeAccount?.label || selectedAccountId} - Showing dedicated P&L statements, ledger debits/credits, and tradebook.`}
       />
 
       <header className="page-header" style={{ marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -178,7 +178,7 @@ export function Reports() {
               fontWeight: 700
             }}
           >
-            <option value="ALL">🌐 All Accounts (Consolidated)</option>
+            <option value="ALL">All Accounts (Consolidated)</option>
             {accounts.map(acc => {
               const aId = acc.id || (acc as any).account_id || acc.userId;
               return (

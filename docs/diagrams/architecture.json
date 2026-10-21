@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "MultiTrader - System Architecture",
+    "output": "architecture.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    { "id": "trader_ui", "type": "frontend", "label": "Trader Console", "sublabel": "React Vite SPA", "pos": [40, 260], "size": [140, 60] },
+    { "id": "fastapi", "type": "backend", "label": "FastAPI Gateway", "sublabel": "Python ASGI :8000", "pos": [280, 260], "size": [140, 60], "tag": "Core Desk" },
+    { "id": "totp_mgr", "type": "security", "label": "TOTP Auth Engine", "sublabel": "Multi-Account Session", "pos": [280, 110], "size": [140, 60] },
+    { "id": "risk_gate", "type": "security", "label": "Risk Sentinel", "sublabel": "Margin & Max Loss Guard", "pos": [520, 260], "size": [140, 60] },
+    { "id": "broker_router", "type": "backend", "label": "Broker Router", "sublabel": "Concurrent Dispatcher", "pos": [760, 260], "size": [140, 60] },
+    { "id": "zerodha_api", "type": "external", "label": "Zerodha API", "sublabel": "Kite Connect Accounts", "pos": [1000, 180], "size": [140, 60] },
+    { "id": "upstox_api", "type": "external", "label": "Upstox API", "sublabel": "Upstox V2 Accounts", "pos": [1000, 340], "size": [140, 60] },
+    { "id": "sqlite_db", "type": "database", "label": "Local SQLite DB", "sublabel": "Orders & P&L Ledger", "pos": [520, 410], "size": [140, 60] }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "Local MultiTrader Workstation (Zero Cloud Subscription)", "wraps": ["trader_ui", "fastapi", "totp_mgr", "risk_gate", "broker_router", "sqlite_db"] },
+    { "kind": "security-group", "label": "Risk & Execution Engine", "wraps": ["risk_gate", "broker_router"] }
+  ],
+  "connections": [
+    { "id": "c1", "from": "trader_ui", "to": "fastapi", "label": "REST / WS", "variant": "emphasis" },
+    { "id": "c2", "from": "totp_mgr", "to": "fastapi", "label": "sessions", "fromSide": "bottom", "toSide": "top" },
+    { "id": "c3", "from": "fastapi", "to": "risk_gate", "label": "basket orders", "variant": "emphasis" },
+    { "id": "c4", "from": "risk_gate", "to": "broker_router", "label": "approved", "variant": "security" },
+    { "id": "c5", "from": "broker_router", "to": "zerodha_api", "label": "orders", "variant": "emphasis" },
+    { "id": "c6", "from": "broker_router", "to": "upstox_api", "label": "orders", "variant": "emphasis" },
+    { "id": "c7", "from": "risk_gate", "to": "sqlite_db", "fromSide": "bottom", "toSide": "top" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "Zero-Cost Broker Routing", "items": ["Manages 4 Zerodha + 1 Upstox family account simultaneously", "Direct REST/WebSocket broker API connections with zero third-party fees", "Local SQLite audit trail for all order legs"] },
+    { "dot": "rose", "title": "Risk Sentinel", "items": ["Enforces kill switch, maximum loss limits, and margin checks before routing", "Prevents single-account overexposure during basket orders"] }
+  ]
+}

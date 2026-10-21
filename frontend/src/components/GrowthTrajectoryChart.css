@@ -194,14 +194,20 @@
 /* KPI Milestone Cards Deck */
 .trajectory-kpi-deck {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-  margin-bottom: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
   position: relative;
   z-index: 2;
 }
 
 @media (max-width: 900px) {
+  .trajectory-kpi-deck {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
   .trajectory-kpi-deck {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -211,7 +217,7 @@
   background: rgba(255, 255, 255, 0.025);
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 12px;
-  padding: 12px 14px;
+  padding: 10px 12px;
   position: relative;
   overflow: hidden;
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
@@ -237,7 +243,13 @@
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
 }
 
-.kpi-milestone-card:hover::before {
+.kpi-milestone-card.active-milestone-card {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--card-accent, rgba(0, 245, 212, 0.6));
+  box-shadow: 0 0 16px color-mix(in srgb, var(--card-accent, #00f5d4) 20%, transparent);
+}
+
+.kpi-milestone-card.active-milestone-card::before {
   height: 3px;
   opacity: 1;
 }
@@ -246,12 +258,14 @@
 .kpi-card-12m { --card-accent: #8b5cf6; }
 .kpi-card-36m { --card-accent: #10b981; }
 .kpi-card-60m { --card-accent: #f59e0b; }
+.kpi-card-120m { --card-accent: #38bdf8; }
+.kpi-card-240m { --card-accent: #f43f5e; }
 
 .kpi-card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .kpi-card-title {
@@ -395,10 +409,48 @@
   border-radius: 3px;
 }
 
+.legend-dash {
+  width: 16px;
+  height: 0px;
+  border-top: 2px dashed;
+}
+
+.legend-cone-band {
+  width: 16px;
+  height: 8px;
+  background: rgba(0, 245, 212, 0.25);
+  border: 1px solid rgba(0, 245, 212, 0.5);
+  border-radius: 2px;
+}
+
 .legend-line-dashed {
   width: 16px;
   height: 2px;
   border-top: 2px dashed;
+}
+
+.trajectory-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  position: relative;
+  z-index: 2;
+}
+
+.trajectory-legend-list {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.trajectory-hint {
+  font-size: 11px;
 }
 
 /* ── Light Theme Overrides ─────────────────────────────────────────────────── */

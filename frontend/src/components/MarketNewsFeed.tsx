@@ -7,7 +7,8 @@ import {
   TrendingDown, 
   Zap, 
   RotateCw,
-  BookmarkCheck
+  BookmarkCheck,
+  AlertTriangle
 } from 'lucide-react';
 
 import { fetchMarketNews, executeNewsRebalanceAction } from '../utils/api';
@@ -133,7 +134,7 @@ export function MarketNewsFeed() {
             {loadingMessages[loadingStep]}
           </div>
           <div style={{ fontSize: '12px', opacity: 0.7 }}>
-            Step {loadingStep + 1} of {loadingMessages.length} — Processing Intelligence...
+            Step {loadingStep + 1} of {loadingMessages.length} · Processing Intelligence...
           </div>
         </div>
       </div>
@@ -143,7 +144,9 @@ export function MarketNewsFeed() {
   if (fetchError && (!newsData || !newsData.all_news || newsData.all_news.length === 0)) {
     return (
       <div className="glass-card" style={{ padding: '32px', textAlign: 'center', color: 'var(--text-muted)' }}>
-        <p style={{ color: 'var(--loss-red)', marginBottom: 16 }}>⚠️ {fetchError}</p>
+        <p style={{ color: 'var(--loss-red)', marginBottom: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          <AlertTriangle size={16} /> {fetchError}
+        </p>
         <button className="btn-secondary" onClick={loadNews}>Retry Intelligence Scan</button>
       </div>
     );

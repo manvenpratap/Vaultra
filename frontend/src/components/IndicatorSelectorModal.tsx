@@ -185,16 +185,16 @@ export function IndicatorSelectorModal({ isOpen, onClose, config, onChange }: In
             Presets:
           </span>
           <button className="preset-btn" onClick={() => applyPreset('default')}>
-            🌟 Default (SMA 20/50)
+            Default (SMA 20/50)
           </button>
           <button className="preset-btn" onClick={() => applyPreset('scalper')}>
-            ⚡ Scalper Pro (EMA + Supertrend + RSI)
+            Scalper Pro (EMA + Supertrend + RSI)
           </button>
           <button className="preset-btn" onClick={() => applyPreset('trend')}>
-            📈 Swing Trend (SMA 50/200 + MACD)
+            Swing Trend (SMA 50/200 + MACD)
           </button>
           <button className="preset-btn" onClick={() => applyPreset('all_in_one')}>
-            🔬 Full Suite (BB + ST + RSI + MACD)
+            Full Suite (BB + ST + RSI + MACD)
           </button>
         </div>
 

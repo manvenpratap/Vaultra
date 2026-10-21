@@ -1,0 +1,44 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "MultiTrader - Basket Trade Execution Workflow",
+    "animation": "trace",
+    "visual_preset": "signal-flow",
+    "quality_profile": "showcase",
+    "output": "workflow.html"
+  },
+  "lanes": [
+    { "id": "trader", "label": "Trader Console" },
+    { "id": "risk", "label": "Risk & Auth Gate" },
+    { "id": "fanout", "label": "Multi-Account Router" },
+    { "id": "brokers", "label": "Broker APIs" }
+  ],
+  "phases": [
+    { "id": "p1", "label": "1. Signal", "fromCol": 0, "toCol": 1 },
+    { "id": "p2", "label": "2. Risk Check", "fromCol": 2, "toCol": 3, "variant": "emphasis" },
+    { "id": "p3", "label": "3. Execution", "fromCol": 4, "toCol": 5 }
+  ],
+  "groups": [
+    { "id": "risk_group", "label": "Capital Guard", "lane": "risk", "fromCol": 2, "toCol": 3, "variant": "security" }
+  ],
+  "mainPath": ["enter_order", "totp_verify", "margin_check", "order_fanout", "broker_dispatch", "ledger_commit"],
+  "nodes": [
+    { "id": "enter_order", "lane": "trader", "col": 0, "type": "frontend", "label": "Basket Order", "sublabel": "symbol, qty, strategy", "width": 140 },
+    { "id": "totp_verify", "lane": "risk", "col": 1, "type": "security", "label": "Session Check", "sublabel": "active broker tokens", "width": 140 },
+    { "id": "margin_check", "lane": "risk", "col": 2, "type": "security", "label": "Margin Sentinel", "sublabel": "verify buying power", "tag": "risk gate", "width": 140 },
+    { "id": "order_fanout", "lane": "fanout", "col": 3, "type": "backend", "label": "Account Splitter", "sublabel": "split across 5 accounts", "width": 140 },
+    { "id": "broker_dispatch", "lane": "brokers", "col": 4, "type": "external", "label": "Parallel API Post", "sublabel": "Zerodha + Upstox", "width": 140 },
+    { "id": "ledger_commit", "lane": "trader", "col": 5, "type": "database", "label": "Commit Fills", "sublabel": "SQLite ledger + P&L", "tag": "live update", "width": 140 }
+  ],
+  "edges": [
+    { "id": "e1", "from": "enter_order", "to": "totp_verify", "variant": "emphasis" },
+    { "id": "e2", "from": "totp_verify", "to": "margin_check", "variant": "security" },
+    { "id": "e3", "from": "margin_check", "to": "order_fanout", "label": "passed", "variant": "emphasis" },
+    { "id": "e4", "from": "order_fanout", "to": "broker_dispatch", "label": "async dispatch", "variant": "emphasis" },
+    { "id": "e5", "from": "broker_dispatch", "to": "ledger_commit", "label": "order receipts", "variant": "emphasis" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "Atomic Multi-Leg Fill", "items": ["Orders execute in parallel via async HTTP clients", "Fill receipts update central portfolio in real time"] }
+  ]
+}

@@ -54,6 +54,18 @@ A multi-broker, multi-login trader workstation for managing multiple Zerodha and
 └──────────────────────────────────────────────┴─────────────────────────────────────────────────────────┘
 ```
 
+#### 🧭 Compiled Archify Interactive Diagrams & Architecture Specs
+
+MultiTrader architecture, workflows, execution sequences, and lifecycles are formally modeled and compiled via [Archify](https://github.com/tt-a1i/archify):
+
+* 📐 **System Architecture**: [Interactive HTML View](./docs/diagrams/architecture.html) | [Spec](./docs/diagrams/architecture.json)
+* 🔄 **Basket Trade Workflow**: [Interactive HTML View](./docs/diagrams/workflow.html) | [Spec](./docs/diagrams/workflow.json)
+* ⚡ **Execution Sequence**: [Interactive HTML View](./docs/diagrams/sequence.html) | [Spec](./docs/diagrams/sequence.json)
+* 🌊 **Market Data Flow**: [Interactive HTML View](./docs/diagrams/dataflow.html) | [Spec](./docs/diagrams/dataflow.json)
+* ⏱️ **Workstation Lifecycle**: [Interactive HTML View](./docs/diagrams/lifecycle.html) | [Spec](./docs/diagrams/lifecycle.json)
+
+See [**`PROJECT_CONTEXT.md`**](./PROJECT_CONTEXT.md) for full architectural blueprints, sequence traces, and state machines.
+
 ---
 
 ## Project Structure

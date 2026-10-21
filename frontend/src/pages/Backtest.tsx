@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { runBacktest, BacktestRunRequest } from '../utils/api';
-import { Play, Search } from 'lucide-react';
+import { Play, Search, Sparkles, TrendingUp, BarChart2, ShieldCheck, ArrowRight } from 'lucide-react';
 import './Backtest.css';
 
 export function Backtest() {
@@ -153,12 +153,12 @@ export function Backtest() {
               onChange={(e) => handleStrategyChange(e.target.value)}
               className="config-select"
             >
-              <option value="sma_cross">📈 SMA Golden/Death Crossover (20/50)</option>
-              <option value="ema_cross">⚡ EMA Fast Momentum Crossover (9/21)</option>
-              <option value="rsi">🔄 RSI Oversold / Overbought Reversion (14)</option>
-              <option value="macd">📊 MACD Signal Line Crossover (12/26/9)</option>
-              <option value="bollinger">🎯 Bollinger Bands Reversion (20, 2.0)</option>
-              <option value="supertrend">🛡️ Supertrend ATR Breakout (10, 3.0)</option>
+              <option value="sma_cross">SMA Golden/Death Crossover (20/50)</option>
+              <option value="ema_cross">EMA Fast Momentum Crossover (9/21)</option>
+              <option value="rsi">RSI Oversold / Overbought Reversion (14)</option>
+              <option value="macd">MACD Signal Line Crossover (12/26/9)</option>
+              <option value="bollinger">Bollinger Bands Reversion (20, 2.0)</option>
+              <option value="supertrend">Supertrend ATR Breakout (10, 3.0)</option>
             </select>
           </div>
 
@@ -563,6 +563,187 @@ export function Backtest() {
             </div>
           )}
         </>
+      )}
+
+      {/* Composed 1-Click Quantitative Strategy Presets Launchpad */}
+      {!result && !loading && (
+        <div style={{ marginTop: '28px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <Sparkles size={18} color="var(--accent-cyan)" />
+            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: 'var(--text-primary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+              Curated Quantitative Strategy Presets
+            </h3>
+            <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>- Click any card to configure & launch simulation</span>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
+            {/* Preset 1: Nifty 50 Golden Cross */}
+            <div 
+              className="glass-card"
+              onClick={() => {
+                setSymbol("NIFTY 50");
+                setStrategyType("sma_cross");
+                setParamFast(20);
+                setParamSlow(50);
+                setStopLossPct(5);
+                setTargetPct(15);
+              }}
+              style={{ padding: '20px', cursor: 'pointer', border: '1px solid rgba(0, 245, 212, 0.25)', transition: 'all 0.2s ease', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
+            >
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                  <span className="badge badge-success" style={{ fontSize: '10px' }}>TREND FOLLOWING</span>
+                  <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-cyan)', fontWeight: 700 }}>NIFTY 50</span>
+                </div>
+                <h4 style={{ margin: '0 0 6px 0', fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                  SMA Golden Cross (20/50)
+                </h4>
+                <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                  Long-term structural trend-riding strategy. Buys when the 20-day SMA crosses above the 50-day SMA, capturing major index bull runs with a 5% trailing safety rail.
+                </p>
+              </div>
+              <div style={{ marginTop: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--border-subtle)', paddingTop: '12px' }}>
+                <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Target: +15% · SL: -5%</span>
+                <span style={{ fontSize: '12px', color: 'var(--accent-cyan)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                  Load Strategy <ArrowRight size={13} />
+                </span>
+              </div>
+            </div>
+
+            {/* Preset 2: BankNifty Fast Momentum */}
+            <div 
+              className="glass-card"
+              onClick={() => {
+                setSymbol("BANKNIFTY");
+                setStrategyType("ema_cross");
+                setParamFast(9);
+                setParamSlow(21);
+                setStopLossPct(4);
+                setTargetPct(10);
+              }}
+              style={{ padding: '20px', cursor: 'pointer', border: '1px solid rgba(255, 159, 28, 0.25)', transition: 'all 0.2s ease', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
+            >
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                  <span className="badge badge-warning" style={{ fontSize: '10px' }}>HIGH BETA MOMENTUM</span>
+                  <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-amber)', fontWeight: 700 }}>BANKNIFTY</span>
+                </div>
+                <h4 style={{ margin: '0 0 6px 0', fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                  Fast EMA Crossover (9/21)
+                </h4>
+                <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                  High-responsiveness exponential moving average system tailored for high-volatility financial sector swings. Rapid entries on momentum expansion.
+                </p>
+              </div>
+              <div style={{ marginTop: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--border-subtle)', paddingTop: '12px' }}>
+                <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Target: +10% · SL: -4%</span>
+                <span style={{ fontSize: '12px', color: 'var(--accent-amber)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                  Load Strategy <ArrowRight size={13} />
+                </span>
+              </div>
+            </div>
+
+            {/* Preset 3: Bluechip RSI Mean Reversion */}
+            <div 
+              className="glass-card"
+              onClick={() => {
+                setSymbol("RELIANCE");
+                setStrategyType("rsi");
+                setParamFast(14);
+                setParamRsiOversold(30);
+                setParamRsiOverbought(70);
+                setStopLossPct(5);
+                setTargetPct(12);
+              }}
+              style={{ padding: '20px', cursor: 'pointer', border: '1px solid rgba(139, 92, 246, 0.25)', transition: 'all 0.2s ease', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
+            >
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                  <span className="badge badge-info" style={{ fontSize: '10px' }}>MEAN REVERSION</span>
+                  <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-violet)', fontWeight: 700 }}>RELIANCE</span>
+                </div>
+                <h4 style={{ margin: '0 0 6px 0', fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                  RSI Dip Accumulator (14, 30/70)
+                </h4>
+                <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                  Accumulates premier bluechips when 14-period RSI drops below 30 (extreme fear) and books systematic profits as RSI rebounds above 70 into overbought expansion.
+                </p>
+              </div>
+              <div style={{ marginTop: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--border-subtle)', paddingTop: '12px' }}>
+                <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Target: +12% · SL: -5%</span>
+                <span style={{ fontSize: '12px', color: 'var(--accent-violet)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                  Load Strategy <ArrowRight size={13} />
+                </span>
+              </div>
+            </div>
+
+            {/* Preset 4: Supertrend Volatility Breakout */}
+            <div 
+              className="glass-card"
+              onClick={() => {
+                setSymbol("TCS");
+                setStrategyType("supertrend");
+                setParamFast(10);
+                setParamSlow(3);
+                setStopLossPct(4);
+                setTargetPct(10);
+              }}
+              style={{ padding: '20px', cursor: 'pointer', border: '1px solid rgba(56, 189, 248, 0.25)', transition: 'all 0.2s ease', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
+            >
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                  <span className="badge badge-success" style={{ fontSize: '10px' }}>VOLATILITY BREAKOUT</span>
+                  <span className="mono" style={{ fontSize: '11px', color: '#38bdf8', fontWeight: 700 }}>TCS</span>
+                </div>
+                <h4 style={{ margin: '0 0 6px 0', fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                  Supertrend ATR Filter (10, 3.0)
+                </h4>
+                <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                  Adaptive Average True Range breakout engine. Flips to long position as soon as closing price pierces the upper ATR resistance band.
+                </p>
+              </div>
+              <div style={{ marginTop: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--border-subtle)', paddingTop: '12px' }}>
+                <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Target: +10% · SL: -4%</span>
+                <span style={{ fontSize: '12px', color: '#38bdf8', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                  Load Strategy <ArrowRight size={13} />
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Quantitative Metrics Guide Banner */}
+          <div className="glass-card" style={{ padding: '22px 28px', background: 'rgba(255, 255, 255, 0.02)', border: '1px solid var(--border-color)', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '20px' }}>
+            <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+              <TrendingUp size={20} color="var(--profit-green)" style={{ flexShrink: 0, marginTop: '2px' }} />
+              <div>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>Alpha vs Buy & Hold</div>
+                <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)', marginTop: '2px', lineHeight: 1.5 }}>
+                  Measures strategy excess return above passive benchmark holding after factoring in slippage and transaction brokerage costs.
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+              <BarChart2 size={20} color="var(--accent-amber)" style={{ flexShrink: 0, marginTop: '2px' }} />
+              <div>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>Sharpe & Profit Factor</div>
+                <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)', marginTop: '2px', lineHeight: 1.5 }}>
+                  Risk-adjusted efficiency ratios quantifying average gain per unit of portfolio volatility and gross wins over gross losses.
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+              <ShieldCheck size={20} color="var(--accent-cyan)" style={{ flexShrink: 0, marginTop: '2px' }} />
+              <div>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>Maximum Drawdown Peak</div>
+                <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)', marginTop: '2px', lineHeight: 1.5 }}>
+                  Largest peak-to-trough capital decline during the backtest window, defining maximum capital at risk during stress events.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

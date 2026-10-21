@@ -121,10 +121,10 @@ export function Header() {
               className="theme-select-dropdown mono"
               title="Select Visual Experience Theme"
             >
-              <option value="cyberpunk">⚡ CYBERPUNK</option>
-              <option value="bloomberg">📊 BLOOMBERG</option>
-              <option value="zen">✨ ZEN</option>
-              <option value="light">☀️ LIGHT</option>
+              <option value="cyberpunk">CYBERPUNK</option>
+              <option value="bloomberg">BLOOMBERG</option>
+              <option value="zen">ZEN SLATE</option>
+              <option value="light">SOLAR LIGHT</option>
             </select>
           </div>
 

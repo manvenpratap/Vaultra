@@ -174,7 +174,7 @@ export function TrailingStopPanel({ symbol, currentPrice }: TrailingStopPanelPro
         
         {enabled ? (
           <div className="tsl-active-alert text-success" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', background: 'rgba(0, 230, 118, 0.08)', border: '1px solid rgba(0, 230, 118, 0.2)', padding: '8px 12px', borderRadius: '6px', marginTop: '12px' }}>
-            <ShieldCheck size={16} /> Real-time Trailing Shield Active — Auto-lock profits as price rises.
+            <ShieldCheck size={16} /> Real-time Trailing Shield Active - Auto-lock profits as price rises.
           </div>
         ) : (
           <div style={{ fontSize: '11px', color: 'var(--text-muted)', textAlign: 'center', marginTop: '12px' }}>

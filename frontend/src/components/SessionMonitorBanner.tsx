@@ -242,7 +242,7 @@ export function SessionMonitorBanner() {
         </div>
         <div>
           <div style={{ fontSize: '13px', fontWeight: 800, letterSpacing: '0.3px', textTransform: 'uppercase' }}>
-            ⚠️ BROKER SESSION LOSS DETECTED ({health.lost_sessions_count} Account{health.lost_sessions_count > 1 ? 's' : ''} Disconnected)
+            BROKER SESSION LOSS DETECTED ({health.lost_sessions_count} Account{health.lost_sessions_count > 1 ? 's' : ''} Disconnected)
           </div>
           <div style={{ fontSize: '12px', color: 'var(--text-primary)', marginTop: '2px' }}>
             Token expired or session unauthenticated for: <strong>{lostLabels}</strong>. Live market orders & telemetry disabled for lost accounts.

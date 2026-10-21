@@ -8,34 +8,34 @@ interface ThemeContextType {
   themeConfig: {
     name: string;
     description: string;
-    icon: string;
+    tag: string;
     primaryAccent: string;
   };
 }
 
-export const THEME_DETAILS: Record<ThemeMode, { name: string; description: string; icon: string; primaryAccent: string }> = {
+export const THEME_DETAILS: Record<ThemeMode, { name: string; description: string; tag: string; primaryAccent: string }> = {
   cyberpunk: {
     name: 'Cyberpunk HUD',
     description: 'Cyber-industrial workstation with neon glow, glassmorphism, and high-contrast grid visuals.',
-    icon: '⚡',
+    tag: 'CYBERPUNK',
     primaryAccent: '#01f4ff'
   },
   bloomberg: {
     name: 'Bloomberg Pro Terminal',
     description: 'Wall Street institutional terminal with high-density amber monospaced grid and sharp square borders.',
-    icon: '📊',
+    tag: 'BLOOMBERG',
     primaryAccent: '#ffb703'
   },
   zen: {
     name: 'Neumorphic Zen',
     description: 'Ultra-clean luxury slate wealth sanctuary with soft ambient shadows and pill typography.',
-    icon: '✨',
+    tag: 'ZEN SLATE',
     primaryAccent: '#6366f1'
   },
   light: {
     name: 'Solar Aurora (Light)',
     description: 'Pristine high-contrast executive light mode with clean ivory cards, deep slate text, and electric blue accents.',
-    icon: '☀️',
+    tag: 'SOLAR LIGHT',
     primaryAccent: '#2563eb'
   }
 };

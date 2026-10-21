@@ -1,0 +1,37 @@
+{
+  "schema_version": 2,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "MultiTrader - Workstation Session Lifecycle",
+    "output": "lifecycle.html",
+    "animation": "trace",
+    "visual_preset": "signal-flow",
+    "quality_profile": "showcase"
+  },
+  "lanes": [
+    { "id": "main", "label": "Trading Day Lifecycle" },
+    { "id": "risk", "label": "Circuit Breakers" },
+    { "id": "terminal", "label": "Terminal Exits" }
+  ],
+  "states": [
+    { "id": "boot", "type": "start", "label": "Workstation Boot", "sublabel": "start uvicorn & UI", "lane": "main", "col": 0, "step": "01", "tag": "init" },
+    { "id": "auth", "type": "active", "label": "TOTP Login", "sublabel": "auto-auth 5 accounts", "lane": "main", "col": 1, "step": "02", "tag": "auth" },
+    { "id": "ready", "type": "waiting", "label": "Pre-Market Ready", "sublabel": "sync balances & limits", "lane": "main", "col": 2, "step": "03", "tag": "synced" },
+    { "id": "active", "type": "success", "label": "Market Live", "sublabel": "live trading active", "lane": "main", "col": 3, "step": "04", "tag": "live" },
+    { "id": "closed", "type": "waiting", "label": "Market Closed", "sublabel": "eod reconciliations", "lane": "main", "col": 4, "step": "05", "tag": "eod" },
+    { "id": "killswitch", "type": "failure", "label": "Kill Switch Tripped", "sublabel": "drawdown exceeded", "lane": "risk", "col": 3, "tag": "halt" },
+    { "id": "shutdown", "type": "success", "label": "Workstation Stop", "sublabel": "session closed", "lane": "terminal", "col": 4, "tag": "terminal" }
+  ],
+  "transitions": [
+    { "from": "boot", "to": "auth", "label": "launch start.sh" },
+    { "from": "auth", "to": "ready", "label": "tokens valid" },
+    { "from": "ready", "to": "active", "label": "market opens (09:15)" },
+    { "from": "active", "to": "killswitch", "label": "max loss breach", "variant": "security" },
+    { "from": "killswitch", "to": "closed", "label": "emergency flatten" },
+    { "from": "active", "to": "closed", "label": "market closes (15:30)" },
+    { "from": "closed", "to": "shutdown", "label": "eod ledger saved", "variant": "emphasis" }
+  ],
+  "cards": [
+    { "dot": "rose", "title": "Automated Risk Protection", "items": ["Kill switch flattens open intraday positions if drawdown exceeds 2%", "Prevents cascading emotional revenge trades across family accounts"] }
+  ]
+}

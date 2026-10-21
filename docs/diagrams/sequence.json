@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "MultiTrader - Basket Order Execution Sequence",
+    "output": "sequence.html",
+    "column_fit": "spread",
+    "animation": "trace",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "ui", "type": "frontend", "label": "Trader UI", "sublabel": "React Vite" },
+    { "id": "api", "type": "backend", "label": "FastAPI Core", "sublabel": "Order Handler" },
+    { "id": "risk", "type": "security", "label": "Risk Sentinel", "sublabel": "Margin Validator" },
+    { "id": "router", "type": "backend", "label": "Order Router", "sublabel": "Async Dispatcher" },
+    { "id": "zerodha", "type": "external", "label": "Zerodha API", "sublabel": "Kite Connect" },
+    { "id": "upstox", "type": "external", "label": "Upstox API", "sublabel": "Upstox V2" },
+    { "id": "db", "type": "database", "label": "SQLite DB", "sublabel": "Fills & P&L" }
+  ],
+  "segments": [
+    { "from": 150, "to": 260, "label": "Order Initiation" },
+    { "from": 270, "to": 390, "label": "Broker Fanout" },
+    { "from": 400, "to": 510, "label": "Fills & Telemetry" }
+  ],
+  "messages": [
+    { "id": "m1", "from": "ui", "to": "api", "y": 160, "label": "POST /api/orders/basket", "variant": "emphasis" },
+    { "id": "m2", "from": "api", "to": "risk", "y": 190, "label": "Validate Margins & Limits", "variant": "security" },
+    { "id": "m3", "from": "risk", "to": "router", "y": 230, "label": "Risk Approved", "variant": "emphasis" },
+    { "id": "m4", "from": "router", "to": "zerodha", "y": 280, "label": "POST /orders (4 Accts)", "variant": "emphasis" },
+    { "id": "m5", "from": "router", "to": "upstox", "y": 310, "label": "POST /order (1 Acct)", "variant": "emphasis" },
+    { "id": "m6", "from": "zerodha", "to": "router", "y": 340, "label": "Zerodha Fills", "variant": "return" },
+    { "id": "m7", "from": "upstox", "to": "router", "y": 375, "label": "Upstox Fills", "variant": "return" },
+    { "id": "m8", "from": "router", "to": "db", "y": 415, "label": "Record Executed Legs", "variant": "emphasis" },
+    { "id": "m9", "from": "db", "to": "api", "y": 450, "label": "Commit Confirmed", "variant": "return" },
+    { "id": "m10", "from": "api", "to": "ui", "y": 485, "label": "Broadcast Live P&L", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "api", "from": 160, "to": 490, "type": "backend" },
+    { "participant": "risk", "from": 190, "to": 235, "type": "security" },
+    { "participant": "router", "from": 230, "to": 425, "type": "backend" },
+    { "participant": "db", "from": 420, "to": 455, "type": "database" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "Zero API Fee Concurrent Routing", "items": ["All 5 family accounts triggered simultaneously via async IO", "Single failure triggers automated alert without stalling other accounts"] }
+  ]
+}

@@ -11,7 +11,9 @@ import {
   PanelLeftClose, 
   PanelLeftOpen,
   ShieldAlert,
-  FileText
+  FileText,
+  Globe,
+  User
 } from 'lucide-react';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { VaultraLogo } from './VaultraLogo';
@@ -77,7 +79,9 @@ export function Sidebar() {
         {/* Section 1: Consolidated Family Wealth */}
         <div className="sidebar-section">
           <div className={`sidebar-section-header ${scope === 'consolidated' ? 'consolidated' : ''}`}>
-            <span>🌐 Consolidated Wealth</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <Globe size={11} /> Consolidated Wealth
+            </span>
             {scope === 'consolidated' && <span className="nav-scope-tag family">ACTIVE</span>}
           </div>
           {consolidatedNav.map(({ path, icon: Icon, label, scopeTag, scopeType }) => (
@@ -97,7 +101,9 @@ export function Sidebar() {
         {/* Section 2: Individual Account Vaults */}
         <div className="sidebar-section">
           <div className={`sidebar-section-header ${scope === 'individual' ? 'individual' : ''}`}>
-            <span>👤 Individual Vaults</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <User size={11} /> Individual Vaults
+            </span>
             {scope === 'individual' && <span className="nav-scope-tag vault">ACTIVE</span>}
           </div>
           {individualNav.map(({ path, icon: Icon, label, scopeTag, scopeType }) => (
@@ -117,7 +123,9 @@ export function Sidebar() {
         {/* Section 3: System Control */}
         <div className="sidebar-section">
           <div className="sidebar-section-header">
-            <span>⚙️ System</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <Settings size={11} /> System
+            </span>
           </div>
           {systemNav.map(({ path, icon: Icon, label }) => (
             <NavLink

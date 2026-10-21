@@ -63,7 +63,7 @@ export function ScopeIndicatorBanner({
                   color: 'var(--accent-cyan)',
                 }}
               >
-                🌐 Consolidated Family View
+                Consolidated Family View
               </span>
               <span
                 className="mono"
@@ -161,7 +161,7 @@ export function ScopeIndicatorBanner({
                 color: '#a5b4fc',
               }}
             >
-              👤 Individual Vault Mode: {activeAccount?.label || selectedAccountId}
+              Individual Vault Mode: {activeAccount?.label || selectedAccountId}
             </span>
             {activeAccount && (
               <>

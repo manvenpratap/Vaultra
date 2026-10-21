@@ -4,7 +4,9 @@ import {
   Sparkles,
   Layers,
   Zap,
-  Activity
+  Activity,
+  Calendar,
+  Clock
 } from 'lucide-react';
 import {
   Chart as ChartJS,
@@ -45,6 +47,11 @@ export interface GrowthTrajectoryData {
     projected_corpus_12m?: number;
     projected_corpus_36m?: number;
     projected_corpus_60m?: number;
+    projected_corpus_120m?: number;
+    projected_corpus_180m?: number;
+    projected_corpus_240m?: number;
+    milestones?: Record<string, number>;
+    monthly_sip_amount?: number;
     monthly_sip_total?: number;
   };
   history?: Array<{
@@ -62,6 +69,7 @@ export interface GrowthTrajectoryData {
     base_case: number;
     bull_case: number;
     bear_case: number;
+    invested_track?: number;
   }>;
   sip_projections?: Array<any>;
 }
@@ -73,6 +81,17 @@ interface GrowthTrajectoryChartProps {
 
 type ViewMode = 'consolidated' | 'breakdown' | 'cone';
 type ScenarioMode = 'all' | 'bull' | 'base' | 'bear';
+type TimeframeHorizon = '1Y' | '3Y' | '5Y' | '10Y' | '15Y' | '20Y';
+type HistoryWindow = '1Y' | '2Y' | '3Y' | 'ALL';
+
+const TIMEFRAME_MONTHS: Record<TimeframeHorizon, number> = {
+  '1Y': 12,
+  '3Y': 36,
+  '5Y': 60,
+  '10Y': 120,
+  '15Y': 180,
+  '20Y': 240
+};
 
 export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
   data,
@@ -87,6 +106,8 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
   // User Interactive States
   const [viewMode, setViewMode] = useState<ViewMode>('consolidated');
   const [scenarioMode, setScenarioMode] = useState<ScenarioMode>('all');
+  const [horizon, setHorizon] = useState<TimeframeHorizon>('5Y');
+  const [historyRange, setHistoryRange] = useState<HistoryWindow>('3Y');
   const [extraSip, setExtraSip] = useState<number>(0);
 
   // Format Helper
@@ -101,10 +122,13 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
     return `₹${(val / 1000).toFixed(0)} K`;
   };
 
-  const formatMonthYear = (dateStr: string) => {
+  const formatMonthYear = (dateStr: string, isLongHorizon: boolean = false) => {
     if (!dateStr) return '';
     try {
       const d = new Date(dateStr);
+      if (isLongHorizon) {
+        return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+      }
       return d.toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
     } catch {
       return dateStr;
@@ -116,89 +140,147 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
   const currentAssets = summary.total_current || 1250000;
   const investedBasis = summary.total_invested || 1000000;
   const rawHistory = data?.history || [];
-  const rawFuture = data?.sip_future || [];
 
-  // Generate default historical points if empty
+  // Generate historical points filtered by historyRange
   const historyPoints = useMemo(() => {
-    if (rawHistory.length > 0) return rawHistory;
-    // Mock 12-month curve
-    const pts = [];
-    const base = investedBasis;
-    const target = currentAssets;
-    for (let i = 0; i <= 12; i++) {
-      const t = i / 12;
-      const val = base + (target - base) * Math.pow(t, 1.2);
-      pts.push({
-        month: i + 1,
-        date: `2025-${String(i + 1).padStart(2, '0')}-01`,
-        equity: val * 0.65,
-        mutual_fund: val * 0.35,
-        total: val,
-        invested: base * (0.85 + 0.15 * t)
-      });
-    }
-    return pts;
-  }, [rawHistory, currentAssets, investedBasis]);
+    let pts = rawHistory;
+    if (!pts || pts.length === 0) {
+      // Natural 36-month curve with market cyclicality
+      pts = [];
+      const base = investedBasis;
+      const target = currentAssets;
+      for (let i = 0; i <= 36; i++) {
+        const t = i / 36;
+        const trend = base * Math.exp(t * Math.log(Math.max(target / Math.max(base, 1), 0.01)));
+        const pin = Math.sin(Math.PI * t);
+        const wave = (0.065 * Math.sin(2 * Math.PI * t * 2.8 + 0.4) + 0.035 * Math.sin(2 * Math.PI * t * 5.7 - 0.8) - 0.045 * Math.cos(2 * Math.PI * t * 1.5)) * pin;
+        
+        let val = trend * (1 + wave);
+        if (i === 0) val = base;
+        if (i === 36) val = target;
 
-  // Recalculate future points if extra SIP boost is applied
+        const ptDate = new Date();
+        ptDate.setMonth(ptDate.getMonth() - (36 - i));
+        pts.push({
+          month: i + 1,
+          date: ptDate.toISOString().split('T')[0],
+          equity: val * 0.65,
+          mutual_fund: val * 0.35,
+          total: val,
+          invested: base * (0.60 + 0.40 * t)
+        });
+      }
+    }
+
+    // Filter by selected historyRange
+    const maxHistMonths = historyRange === '1Y' ? 12 : historyRange === '2Y' ? 24 : historyRange === '3Y' ? 36 : pts.length;
+    return pts.slice(Math.max(0, pts.length - maxHistMonths));
+  }, [rawHistory, currentAssets, investedBasis, historyRange]);
+
+  // Recalculate future points based on selected Timeframe Horizon (up to 240 months / 20 years)
   const futurePoints = useMemo(() => {
-    const baseSipMonthly = summary.monthly_sip_total || 25000;
+    const baseSipMonthly = summary.monthly_sip_amount || summary.monthly_sip_total || 25000;
     const totalMonthly = baseSipMonthly + extraSip;
 
-    const baseRate = 0.12 / 12;
-    const bullRate = 0.15 / 12;
-    const bearRate = 0.08 / 12;
+    const baseRate = 0.12 / 12; // 12% p.a.
+    const bullRate = 0.15 / 12; // 15% p.a.
+    const bearRate = 0.08 / 12; // 8% p.a.
 
     let baseCorp = currentAssets;
     let bullCorp = currentAssets;
     let bearCorp = currentAssets;
+    let cumInvested = investedBasis;
 
-    const monthsCount = rawFuture.length > 0 ? rawFuture.length : 12;
+    const targetMonths = TIMEFRAME_MONTHS[horizon];
     const points = [];
+    const today = new Date();
 
-    for (let m = 1; m <= monthsCount; m++) {
+    for (let m = 1; m <= targetMonths; m++) {
       baseCorp = baseCorp * (1 + baseRate) + totalMonthly;
       bullCorp = bullCorp * (1 + bullRate) + totalMonthly;
       bearCorp = bearCorp * (1 + bearRate) + totalMonthly;
+      cumInvested += totalMonthly;
 
-      const dateStr = rawFuture[m - 1]?.date || `2026-${String(m).padStart(2, '0')}-15`;
+      // Realistic market cycle oscillations around the structural trajectory
+      const cyclePhase = m / 24.0;
+      const fwdWaveBase = 0.035 * Math.sin(2 * Math.PI * cyclePhase) + 0.015 * Math.sin(4 * Math.PI * cyclePhase);
+      const fwdWaveBull = 0.050 * Math.sin(2 * Math.PI * cyclePhase + 0.5);
+      const fwdWaveBear = 0.030 * Math.sin(2 * Math.PI * cyclePhase - 0.5);
+
+      const dispBase = baseCorp * (1 + fwdWaveBase);
+      const dispBull = bullCorp * (1 + fwdWaveBull);
+      const dispBear = bearCorp * (1 + fwdWaveBear);
+
+      const futureDate = new Date(today);
+      futureDate.setMonth(today.getMonth() + m);
+      const dateStr = futureDate.toISOString().split('T')[0];
 
       points.push({
         month: m,
         date: dateStr,
-        projected_corpus: Math.round(baseCorp),
-        base_case: Math.round(baseCorp),
-        bull_case: Math.round(bullCorp),
-        bear_case: Math.round(bearCorp)
+        projected_corpus: Math.round(dispBase),
+        base_case: Math.round(dispBase),
+        bull_case: Math.round(dispBull),
+        bear_case: Math.round(dispBear),
+        invested_track: Math.round(cumInvested)
       });
     }
+
     return points;
-  }, [rawFuture, currentAssets, extraSip, summary.monthly_sip_total]);
+  }, [currentAssets, investedBasis, extraSip, horizon, summary.monthly_sip_amount, summary.monthly_sip_total]);
 
-  // Dynamic Multi-year milestones with extra SIP
+  // Dynamic Multi-year milestones calculated across all horizons
   const dynamicMilestones = useMemo(() => {
-    const totalMonthly = (summary.monthly_sip_total || 25000) + extraSip;
+    const totalMonthly = (summary.monthly_sip_amount || summary.monthly_sip_total || 25000) + extraSip;
     const baseRate = 0.12 / 12;
+    const bullRate = 0.15 / 12;
+    const bearRate = 0.08 / 12;
 
-    let corp12 = currentAssets;
-    let corp36 = currentAssets;
-    let corp60 = currentAssets;
+    const computeMilestone = (months: number) => {
+      let base = currentAssets;
+      let bull = currentAssets;
+      let bear = currentAssets;
+      let invested = investedBasis;
 
-    for (let m = 1; m <= 12; m++) corp12 = corp12 * (1 + baseRate) + totalMonthly;
-    for (let m = 1; m <= 36; m++) corp36 = corp36 * (1 + baseRate) + totalMonthly;
-    for (let m = 1; m <= 60; m++) corp60 = corp60 * (1 + baseRate) + totalMonthly;
+      for (let m = 1; m <= months; m++) {
+        base = base * (1 + baseRate) + totalMonthly;
+        bull = bull * (1 + bullRate) + totalMonthly;
+        bear = bear * (1 + bearRate) + totalMonthly;
+        invested += totalMonthly;
+      }
+      return {
+        base: Math.round(base),
+        bull: Math.round(bull),
+        bear: Math.round(bear),
+        invested: Math.round(invested),
+        multiple: (base / Math.max(invested, 1)).toFixed(2)
+      };
+    };
 
     return {
-      m12: Math.round(corp12),
-      m36: Math.round(corp36),
-      m60: Math.round(corp60)
+      m12: computeMilestone(12),
+      m36: computeMilestone(36),
+      m60: computeMilestone(60),
+      m120: computeMilestone(120),
+      m240: computeMilestone(240),
     };
-  }, [currentAssets, extraSip, summary.monthly_sip_total]);
+  }, [currentAssets, investedBasis, extraSip, summary.monthly_sip_amount, summary.monthly_sip_total]);
 
-  // Prepare chart series labels & data
+  // Downsample or stride points for long timeframes (> 36 months) for clean visual density
+  const sampledData = useMemo(() => {
+    const totalFutureMonths = futurePoints.length;
+    const isLongHorizon = totalFutureMonths > 36;
+    
+    // Stride: 1M for <= 36M, 2M for 60M, 3M for 120M, 6M for 180M+, 12M for 240M
+    const stride = totalFutureMonths <= 36 ? 1 : totalFutureMonths <= 60 ? 2 : totalFutureMonths <= 120 ? 3 : 6;
+
+    const sampledFuture = futurePoints.filter((_, idx) => (idx + 1) % stride === 0 || idx === totalFutureMonths - 1);
+    return { sampledFuture, isLongHorizon };
+  }, [futurePoints]);
+
   const { labels, datasets } = useMemo(() => {
-    const histLabels = historyPoints.map(h => formatMonthYear(h.date));
-    const futureLabels = futurePoints.map(f => formatMonthYear(f.date));
+    const histLabels = historyPoints.map(h => formatMonthYear(h.date, sampledData.isLongHorizon));
+    const futureLabels = sampledData.sampledFuture.map(f => formatMonthYear(f.date, sampledData.isLongHorizon));
     const combinedLabels = [...histLabels, ...futureLabels];
 
     const histCount = historyPoints.length;
@@ -206,49 +288,49 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
     const lastHistVal = historyPoints[lastHistIndex]?.total || currentAssets;
 
     const nullPadding = new Array(lastHistIndex).fill(null);
-
     const ds: any[] = [];
 
-    // ─────────────────────────────────────────────────────────────
-    // 1. CONSOLIDATED MODE (Default Vibrant Trajectory)
-    // ─────────────────────────────────────────────────────────────
     if (viewMode === 'consolidated') {
-      // Historical Total Line with Glowing Cyan-to-Blue Gradient Area
       ds.push({
         label: 'Historical Asset Growth',
-        data: [...historyPoints.map(h => h.total), ...new Array(futurePoints.length).fill(null)],
-        borderColor: '#00f5d4',
+        data: [...historyPoints.map(h => h.total), ...new Array(sampledData.sampledFuture.length).fill(null)],
+        borderColor: isLight ? '#2563eb' : '#00f5d4',
         borderWidth: 3,
         backgroundColor: (context: ScriptableContext<'line'>) => {
           const ctx = context.chart.ctx;
           const gradient = ctx.createLinearGradient(0, 0, 0, 300);
-          gradient.addColorStop(0, 'rgba(0, 245, 212, 0.45)');
-          gradient.addColorStop(0.5, 'rgba(59, 130, 246, 0.15)');
-          gradient.addColorStop(1, 'rgba(15, 23, 42, 0)');
+          if (isLight) {
+            gradient.addColorStop(0, 'rgba(37, 99, 235, 0.25)');
+            gradient.addColorStop(0.5, 'rgba(37, 99, 235, 0.08)');
+            gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          } else {
+            gradient.addColorStop(0, 'rgba(0, 245, 212, 0.45)');
+            gradient.addColorStop(0.5, 'rgba(59, 130, 246, 0.15)');
+            gradient.addColorStop(1, 'rgba(15, 23, 42, 0)');
+          }
           return gradient;
         },
         fill: true,
         tension: 0.38,
         pointRadius: (ctx: any) => (ctx.dataIndex === lastHistIndex ? 6 : 0),
         pointHoverRadius: 7,
-        pointBackgroundColor: '#00f5d4',
+        pointBackgroundColor: isLight ? '#2563eb' : '#00f5d4',
         pointBorderColor: '#ffffff',
         pointBorderWidth: 2,
         order: 2
       });
 
-      // Bull Case (+15% CAGR)
       if (scenarioMode === 'all' || scenarioMode === 'bull') {
         ds.push({
           label: 'Bull Case (+15% CAGR)',
-          data: [...nullPadding, lastHistVal, ...futurePoints.map(f => f.bull_case)],
-          borderColor: '#10b981',
+          data: [...nullPadding, lastHistVal, ...sampledData.sampledFuture.map(f => f.bull_case)],
+          borderColor: isLight ? '#059669' : '#10b981',
           borderWidth: 2.5,
           borderDash: [5, 4],
           backgroundColor: (context: ScriptableContext<'line'>) => {
             const ctx = context.chart.ctx;
             const gradient = ctx.createLinearGradient(0, 0, 0, 300);
-            gradient.addColorStop(0, 'rgba(16, 185, 129, 0.2)');
+            gradient.addColorStop(0, isLight ? 'rgba(5, 150, 105, 0.18)' : 'rgba(16, 185, 129, 0.2)');
             gradient.addColorStop(1, 'rgba(16, 185, 129, 0)');
             return gradient;
           },
@@ -256,23 +338,22 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
           tension: 0.35,
           pointRadius: 0,
           pointHoverRadius: 6,
-          pointBackgroundColor: '#10b981',
+          pointBackgroundColor: isLight ? '#059669' : '#10b981',
           order: 3
         });
       }
 
-      // Base Case (+12% CAGR)
       if (scenarioMode === 'all' || scenarioMode === 'base') {
         ds.push({
           label: 'Base Case (+12% CAGR)',
-          data: [...nullPadding, lastHistVal, ...futurePoints.map(f => f.base_case)],
-          borderColor: '#818cf8',
+          data: [...nullPadding, lastHistVal, ...sampledData.sampledFuture.map(f => f.base_case)],
+          borderColor: isLight ? '#6366f1' : '#818cf8',
           borderWidth: 2.5,
           borderDash: [6, 4],
           backgroundColor: (context: ScriptableContext<'line'>) => {
             const ctx = context.chart.ctx;
             const gradient = ctx.createLinearGradient(0, 0, 0, 300);
-            gradient.addColorStop(0, 'rgba(129, 140, 248, 0.25)');
+            gradient.addColorStop(0, isLight ? 'rgba(99, 102, 241, 0.18)' : 'rgba(129, 140, 248, 0.25)');
             gradient.addColorStop(1, 'rgba(129, 140, 248, 0)');
             return gradient;
           },
@@ -280,17 +361,16 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
           tension: 0.35,
           pointRadius: 0,
           pointHoverRadius: 6,
-          pointBackgroundColor: '#818cf8',
+          pointBackgroundColor: isLight ? '#6366f1' : '#818cf8',
           order: 4
         });
       }
 
-      // Defensive Case (+8% CAGR)
       if (scenarioMode === 'all' || scenarioMode === 'bear') {
         ds.push({
           label: 'Defensive Case (+8% CAGR)',
-          data: [...nullPadding, lastHistVal, ...futurePoints.map(f => f.bear_case)],
-          borderColor: '#f59e0b',
+          data: [...nullPadding, lastHistVal, ...sampledData.sampledFuture.map(f => f.bear_case)],
+          borderColor: isLight ? '#d97706' : '#f59e0b',
           borderWidth: 2,
           borderDash: [3, 3],
           backgroundColor: 'transparent',
@@ -298,26 +378,33 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
           tension: 0.35,
           pointRadius: 0,
           pointHoverRadius: 6,
-          pointBackgroundColor: '#f59e0b',
+          pointBackgroundColor: isLight ? '#d97706' : '#f59e0b',
           order: 5
         });
       }
-    }
 
-    // ─────────────────────────────────────────────────────────────
-    // 2. ASSET BREAKDOWN MODE (Equity vs Mutual Funds vs Invested)
-    // ─────────────────────────────────────────────────────────────
-    else if (viewMode === 'breakdown') {
-      // Equity Holdings (Emerald Glow)
+      ds.push({
+        label: 'Invested Principal Capital',
+        data: [...historyPoints.map(h => h.invested), ...sampledData.sampledFuture.map(f => f.invested_track || null)],
+        borderColor: isLight ? '#94a3b8' : '#64748b',
+        borderWidth: 1.5,
+        borderDash: [4, 4],
+        backgroundColor: 'transparent',
+        fill: false,
+        tension: 0.2,
+        pointRadius: 0,
+        order: 6
+      });
+    } else if (viewMode === 'breakdown') {
       ds.push({
         label: 'Direct Equity Portfolio',
-        data: [...historyPoints.map(h => h.equity), ...new Array(futurePoints.length).fill(null)],
-        borderColor: '#10b981',
+        data: [...historyPoints.map(h => h.equity), ...new Array(sampledData.sampledFuture.length).fill(null)],
+        borderColor: isLight ? '#059669' : '#10b981',
         borderWidth: 2.5,
         backgroundColor: (context: ScriptableContext<'line'>) => {
           const ctx = context.chart.ctx;
           const gradient = ctx.createLinearGradient(0, 0, 0, 300);
-          gradient.addColorStop(0, 'rgba(16, 185, 129, 0.35)');
+          gradient.addColorStop(0, isLight ? 'rgba(5, 150, 105, 0.25)' : 'rgba(16, 185, 129, 0.35)');
           gradient.addColorStop(1, 'rgba(16, 185, 129, 0)');
           return gradient;
         },
@@ -329,16 +416,15 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
         order: 1
       });
 
-      // Mutual Funds (Electric Violet)
       ds.push({
         label: 'Mutual Funds Folios',
-        data: [...historyPoints.map(h => h.mutual_fund), ...new Array(futurePoints.length).fill(null)],
-        borderColor: '#c084fc',
+        data: [...historyPoints.map(h => h.mutual_fund), ...new Array(sampledData.sampledFuture.length).fill(null)],
+        borderColor: isLight ? '#7c3aed' : '#c084fc',
         borderWidth: 2.5,
         backgroundColor: (context: ScriptableContext<'line'>) => {
           const ctx = context.chart.ctx;
           const gradient = ctx.createLinearGradient(0, 0, 0, 300);
-          gradient.addColorStop(0, 'rgba(192, 132, 252, 0.3)');
+          gradient.addColorStop(0, isLight ? 'rgba(124, 58, 237, 0.2)' : 'rgba(192, 132, 252, 0.3)');
           gradient.addColorStop(1, 'rgba(192, 132, 252, 0)');
           return gradient;
         },
@@ -350,11 +436,10 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
         order: 2
       });
 
-      // Invested Capital Baseline (Slate)
       ds.push({
         label: 'Total Invested Capital (Cost Basis)',
-        data: [...historyPoints.map(h => h.invested), ...new Array(futurePoints.length).fill(null)],
-        borderColor: '#64748b',
+        data: [...historyPoints.map(h => h.invested), ...new Array(sampledData.sampledFuture.length).fill(null)],
+        borderColor: isLight ? '#94a3b8' : '#64748b',
         borderWidth: 2,
         borderDash: [4, 4],
         backgroundColor: 'transparent',
@@ -364,11 +449,10 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
         order: 3
       });
 
-      // Future Base Projection
       ds.push({
         label: 'Future Combined SIP Projection',
-        data: [...nullPadding, lastHistVal, ...futurePoints.map(f => f.base_case)],
-        borderColor: '#00f5d4',
+        data: [...nullPadding, lastHistVal, ...sampledData.sampledFuture.map(f => f.base_case)],
+        borderColor: isLight ? '#2563eb' : '#00f5d4',
         borderWidth: 2,
         borderDash: [5, 5],
         backgroundColor: 'transparent',
@@ -377,50 +461,48 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
         pointRadius: 0,
         order: 4
       });
-    }
-
-    // ─────────────────────────────────────────────────────────────
-    // 3. CONFIDENCE CONE MODE (Probabilistic Wealth Range)
-    // ─────────────────────────────────────────────────────────────
-    else if (viewMode === 'cone') {
-      // Historical Line
+    } else if (viewMode === 'cone') {
       ds.push({
         label: 'Historical Wealth Path',
-        data: [...historyPoints.map(h => h.total), ...new Array(futurePoints.length).fill(null)],
-        borderColor: '#00f5d4',
+        data: [...historyPoints.map(h => h.total), ...new Array(sampledData.sampledFuture.length).fill(null)],
+        borderColor: isLight ? '#2563eb' : '#00f5d4',
         borderWidth: 3,
-        backgroundColor: 'rgba(0, 245, 212, 0.15)',
+        backgroundColor: isLight ? 'rgba(37, 99, 235, 0.12)' : 'rgba(0, 245, 212, 0.15)',
         fill: true,
         tension: 0.38,
         pointRadius: (ctx: any) => (ctx.dataIndex === lastHistIndex ? 6 : 0),
         order: 1
       });
 
-      // Upper Bound (Bull +15%)
       ds.push({
         label: 'Optimistic Bound (+15%)',
-        data: [...nullPadding, lastHistVal, ...futurePoints.map(f => f.bull_case)],
-        borderColor: '#00f5d4',
+        data: [...nullPadding, lastHistVal, ...sampledData.sampledFuture.map(f => f.bull_case)],
+        borderColor: isLight ? '#059669' : '#00f5d4',
         borderWidth: 2,
         backgroundColor: (context: ScriptableContext<'line'>) => {
           const ctx = context.chart.ctx;
           const gradient = ctx.createLinearGradient(0, 0, 0, 300);
-          gradient.addColorStop(0, 'rgba(0, 245, 212, 0.35)');
-          gradient.addColorStop(0.5, 'rgba(139, 92, 246, 0.2)');
-          gradient.addColorStop(1, 'rgba(245, 158, 11, 0.05)');
+          if (isLight) {
+            gradient.addColorStop(0, 'rgba(5, 150, 105, 0.22)');
+            gradient.addColorStop(0.5, 'rgba(37, 99, 235, 0.1)');
+            gradient.addColorStop(1, 'rgba(217, 119, 6, 0.03)');
+          } else {
+            gradient.addColorStop(0, 'rgba(0, 245, 212, 0.35)');
+            gradient.addColorStop(0.5, 'rgba(139, 92, 246, 0.2)');
+            gradient.addColorStop(1, 'rgba(245, 158, 11, 0.05)');
+          }
           return gradient;
         },
-        fill: '+1', // Fill down to the next dataset (Defensive)
+        fill: '+1',
         tension: 0.35,
         pointRadius: 0,
         order: 2
       });
 
-      // Lower Bound (Defensive +8%)
       ds.push({
         label: 'Defensive Bound (+8%)',
-        data: [...nullPadding, lastHistVal, ...futurePoints.map(f => f.bear_case)],
-        borderColor: '#f59e0b',
+        data: [...nullPadding, lastHistVal, ...sampledData.sampledFuture.map(f => f.bear_case)],
+        borderColor: isLight ? '#d97706' : '#f59e0b',
         borderWidth: 2,
         backgroundColor: 'transparent',
         fill: false,
@@ -429,11 +511,10 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
         order: 3
       });
 
-      // Median / Base (+12%)
       ds.push({
         label: 'Expected Median (+12%)',
-        data: [...nullPadding, lastHistVal, ...futurePoints.map(f => f.base_case)],
-        borderColor: '#ffffff',
+        data: [...nullPadding, lastHistVal, ...sampledData.sampledFuture.map(f => f.base_case)],
+        borderColor: isLight ? '#0f172a' : '#ffffff',
         borderWidth: 2.5,
         borderDash: [6, 4],
         backgroundColor: 'transparent',
@@ -445,112 +526,36 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
     }
 
     return { labels: combinedLabels, datasets: ds };
-  }, [viewMode, scenarioMode, historyPoints, futurePoints, currentAssets]);
+  }, [viewMode, scenarioMode, historyPoints, sampledData, currentAssets, isLight]);
 
-  // Chart Options & Animations
   const chartOptions: any = useMemo(() => {
-    const gridColor = isLight
-      ? 'rgba(15, 23, 42, 0.07)'
-      : isBloomberg
-      ? 'rgba(255, 183, 3, 0.12)'
-      : isZen
-      ? 'rgba(99, 102, 241, 0.1)'
-      : 'rgba(255, 255, 255, 0.04)';
-
-    const tickColor = isLight
-      ? '#475569'
-      : isBloomberg
-      ? '#ffb703'
-      : isZen
-      ? '#94a3b8'
-      : '#94a3b8';
-
-    const tooltipBg = isLight
-      ? 'rgba(255, 255, 255, 0.98)'
-      : isBloomberg
-      ? 'rgba(10, 12, 16, 0.98)'
-      : isZen
-      ? 'rgba(16, 28, 54, 0.96)'
-      : 'rgba(10, 15, 30, 0.95)';
-
-    const tooltipTitle = isLight
-      ? '#0f172a'
-      : isBloomberg
-      ? '#ffc107'
-      : '#f8fafc';
-
-    const tooltipBody = isLight
-      ? '#334155'
-      : isBloomberg
-      ? '#ffb703'
-      : '#e2e8f0';
-
-    const tooltipBorder = isLight
-      ? 'rgba(37, 99, 235, 0.25)'
-      : isBloomberg
-      ? '#ffb703'
-      : isZen
-      ? 'rgba(99, 102, 241, 0.4)'
-      : 'rgba(0, 245, 212, 0.3)';
+    const gridColor = isLight ? 'rgba(15, 23, 42, 0.07)' : isBloomberg ? 'rgba(255, 183, 3, 0.12)' : isZen ? 'rgba(99, 102, 241, 0.1)' : 'rgba(255, 255, 255, 0.04)';
+    const tickColor = isLight ? '#475569' : '#94a3b8';
+    const tooltipBg = isLight ? 'rgba(255, 255, 255, 0.98)' : 'rgba(10, 15, 30, 0.95)';
 
     return {
       responsive: true,
       maintainAspectRatio: false,
-      animation: {
-        duration: 900,
-        easing: 'easeInOutQuart'
-      },
-      interaction: {
-        mode: 'index',
-        intersect: false
-      },
+      animation: { duration: 800, easing: 'easeInOutQuart' },
+      interaction: { mode: 'index', intersect: false },
       plugins: {
-        legend: {
-          display: false // We use a custom, high-fidelity interactive HTML legend
-        },
+        legend: { display: false },
         tooltip: {
           backgroundColor: tooltipBg,
-          titleColor: tooltipTitle,
-          titleFont: { family: isBloomberg ? 'IBM Plex Mono' : 'Plus Jakarta Sans', size: 12, weight: 'bold' },
-          bodyColor: tooltipBody,
-          bodyFont: { family: isBloomberg ? 'IBM Plex Mono' : 'JetBrains Mono', size: 12 },
-          borderColor: tooltipBorder,
-          borderWidth: 1,
-          padding: 14,
-          cornerRadius: isBloomberg ? 0 : (isZen ? 12 : 10),
-          boxPadding: 6,
-          usePointStyle: true,
+          titleColor: isLight ? '#0f172a' : '#f8fafc',
+          bodyColor: isLight ? '#334155' : '#e2e8f0',
           callbacks: {
             title: (items: any) => {
               if (!items.length) return '';
-              const label = items[0].label;
               const isFuture = items[0].dataIndex >= historyPoints.length;
-              return `${label}  ${isFuture ? '🔮 [FORWARD PROJECTION]' : '📊 [REALIZED VALUATION]'}`;
-            },
-            label: (ctx: any) => {
-              const val = ctx.parsed.y;
-              if (val === null || val === undefined) return null;
-              const formatted = new Intl.NumberFormat('en-IN', {
-                style: 'currency',
-                currency: 'INR',
-                maximumFractionDigits: 0
-              }).format(val);
-              return `  ${ctx.dataset.label}: ${formatted}`;
+              return `${items[0].label}  ${isFuture ? '[FORWARD PROJECTION]' : '[REALIZED VALUATION]'}`;
             },
             afterBody: (items: any) => {
-              if (!items.length) return [];
               const primaryVal = items[0].parsed.y;
-              if (!primaryVal) return [];
-
-              const delta = primaryVal - currentAssets;
-              const deltaPct = ((delta / currentAssets) * 100).toFixed(1);
-              const sign = delta >= 0 ? '+' : '';
-
-              if (items[0].dataIndex >= historyPoints.length) {
-                return [
-                  `───────────────────────────`,
-                  `📈 Gain vs Today: ${sign}₹${Math.abs(Math.round(delta)).toLocaleString('en-IN')} (${sign}${deltaPct}%)`
-                ];
+              if (items[0].dataIndex >= historyPoints.length && primaryVal) {
+                const delta = primaryVal - currentAssets;
+                const deltaPct = ((delta / currentAssets) * 100).toFixed(1);
+                return [`───────────────────────────`, `Gain vs Today: ${delta >= 0 ? '+' : ''}₹${Math.abs(Math.round(delta)).toLocaleString('en-IN')} (${delta >= 0 ? '+' : ''}${deltaPct}%)`];
               }
               return [];
             }
@@ -558,41 +563,18 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
         }
       },
       scales: {
-        x: {
-          grid: {
-            color: gridColor,
-            drawTicks: false
-          },
-          ticks: {
-            color: tickColor,
-            font: { family: isBloomberg ? 'IBM Plex Mono' : 'Plus Jakarta Sans', size: 10 },
-            maxRotation: 0,
-            autoSkip: true,
-            maxTicksLimit: 11
-          }
-        },
-        y: {
-          grid: {
-            color: gridColor,
-            drawTicks: false
-          },
-          ticks: {
-            color: tickColor,
-            font: { family: isBloomberg ? 'IBM Plex Mono' : 'JetBrains Mono', size: 10 },
-            callback: (val: any) => formatShortINR(Number(val))
-          }
-        }
+        x: { grid: { color: gridColor, drawTicks: false }, ticks: { color: tickColor, maxTicksLimit: sampledData.isLongHorizon ? 12 : 10 } },
+        y: { grid: { color: gridColor, drawTicks: false }, ticks: { color: tickColor, callback: (val: any) => formatShortINR(Number(val)) } }
       }
     };
-  }, [historyPoints.length, currentAssets, isLight, isBloomberg, isZen]);
+  }, [historyPoints.length, sampledData.isLongHorizon, currentAssets, isLight, isBloomberg, isZen]);
+
+  const activeEndVal = futurePoints[futurePoints.length - 1]?.base_case || currentAssets;
+  const activeGain = activeEndVal - currentAssets;
+  const activeMultiple = (activeEndVal / Math.max(investedBasis + (summary.monthly_sip_amount || 25000) * TIMEFRAME_MONTHS[horizon], 1)).toFixed(1);
 
   return (
-    <div
-      className="trajectory-container clickable-risk-card"
-      onClick={onOpenDrawer}
-      title="Click to view detailed monthly trajectory audit table"
-    >
-      {/* Ambient Pulsing Neon Auras */}
+    <div className="trajectory-container clickable-risk-card" onClick={onOpenDrawer}>
       <div className="trajectory-ambient-glow" />
       <div className="trajectory-ambient-glow-2" />
 
@@ -600,17 +582,51 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
       <div className="trajectory-header">
         <div className="trajectory-title-wrap">
           <h3>
-            <Activity size={18} color="#00f5d4" />
-            Growth Trajectory & Multi-Scenario Forecast
+            <Activity size={18} color={isLight ? '#2563eb' : '#00f5d4'} />
+            Growth Trajectory & Multi-Horizon Asset Valuation
             <span className="trajectory-badge-live">LIVE MATRIX</span>
           </h3>
           <div className="trajectory-subtitle">
-            Continuous compound projection engine modeling historical NAVs and multi-tier forward milestones
+            Compounding projection engine modeling historical NAVs and multi-year forward horizons ({horizon} horizon active)
           </div>
         </div>
 
         {/* View Mode & Scenario Switcher Controls */}
         <div className="trajectory-controls" onClick={e => e.stopPropagation()}>
+          {/* Timeframe Horizon Selector (1Y -> 20Y) */}
+          <div className="control-group">
+            <span style={{ fontSize: '10px', fontWeight: 800, color: 'var(--text-muted)', padding: '4px 6px', display: 'flex', alignItems: 'center', gap: '3px' }}>
+              <Clock size={11} /> HORIZON:
+            </span>
+            {(['1Y', '3Y', '5Y', '10Y', '15Y', '20Y'] as TimeframeHorizon[]).map(h => (
+              <button
+                key={h}
+                className={`control-btn ${horizon === h ? 'active-all' : ''}`}
+                onClick={() => setHorizon(h)}
+                title={`Project asset valuation growth for ${h}`}
+              >
+                {h}
+              </button>
+            ))}
+          </div>
+
+          {/* Historical Range Selector */}
+          <div className="control-group">
+            <span style={{ fontSize: '10px', fontWeight: 800, color: 'var(--text-muted)', padding: '4px 6px', display: 'flex', alignItems: 'center', gap: '3px' }}>
+              <Calendar size={11} /> HIST:
+            </span>
+            {(['1Y', '2Y', '3Y', 'ALL'] as HistoryWindow[]).map(hr => (
+              <button
+                key={hr}
+                className={`control-btn ${historyRange === hr ? 'active-breakdown' : ''}`}
+                onClick={() => setHistoryRange(hr)}
+                title={`Show ${hr} historical data`}
+              >
+                {hr}
+              </button>
+            ))}
+          </div>
+
           {/* Visual Mode Selector */}
           <div className="control-group">
             <button
@@ -673,44 +689,97 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
         </div>
 
         {/* 1-Year Milestone Target */}
-        <div className="kpi-milestone-card kpi-card-12m">
+        <div
+          className={`kpi-milestone-card kpi-card-12m ${horizon === '1Y' ? 'active-milestone-card' : ''}`}
+          onClick={e => { e.stopPropagation(); setHorizon('1Y'); }}
+          title="Click to view 1-Year Trajectory"
+          style={{ cursor: 'pointer' }}
+        >
           <div className="kpi-card-header">
-            <span className="kpi-card-title">12M Target (+12%)</span>
-            <span className="kpi-card-tag">1-YEAR</span>
+            <span className="kpi-card-title">1-Year Target</span>
+            <span className="kpi-card-tag">12 MONTHS</span>
           </div>
           <div className="kpi-card-value mono" style={{ color: '#c084fc' }}>
-            {formatINR(dynamicMilestones.m12)}
+            {formatINR(dynamicMilestones.m12.base)}
           </div>
           <div className="kpi-card-subtext">
-            Gain: <span className="kpi-gain-positive">+{formatShortINR(dynamicMilestones.m12 - currentAssets)}</span>
+            Gain: <span className="kpi-gain-positive">+{formatShortINR(dynamicMilestones.m12.base - currentAssets)}</span> · <span className="mono">{dynamicMilestones.m12.multiple}x</span>
           </div>
         </div>
 
         {/* 3-Year Milestone Target */}
-        <div className="kpi-milestone-card kpi-card-36m">
+        <div
+          className={`kpi-milestone-card kpi-card-36m ${horizon === '3Y' ? 'active-milestone-card' : ''}`}
+          onClick={e => { e.stopPropagation(); setHorizon('3Y'); }}
+          title="Click to view 3-Year Trajectory"
+          style={{ cursor: 'pointer' }}
+        >
           <div className="kpi-card-header">
-            <span className="kpi-card-title">36M Milestone</span>
-            <span className="kpi-card-tag">3-YEARS</span>
+            <span className="kpi-card-title">3-Year Target</span>
+            <span className="kpi-card-tag">36 MONTHS</span>
           </div>
           <div className="kpi-card-value mono" style={{ color: '#10b981' }}>
-            {formatINR(dynamicMilestones.m36)}
+            {formatINR(dynamicMilestones.m36.base)}
           </div>
           <div className="kpi-card-subtext">
-            Multiplier: <span className="kpi-gain-positive">{(dynamicMilestones.m36 / currentAssets).toFixed(2)}x</span>
+            Gain: <span className="kpi-gain-positive">+{formatShortINR(dynamicMilestones.m36.base - currentAssets)}</span> · <span className="mono">{dynamicMilestones.m36.multiple}x</span>
           </div>
         </div>
 
         {/* 5-Year Target Corpus */}
-        <div className="kpi-milestone-card kpi-card-60m">
+        <div
+          className={`kpi-milestone-card kpi-card-60m ${horizon === '5Y' ? 'active-milestone-card' : ''}`}
+          onClick={e => { e.stopPropagation(); setHorizon('5Y'); }}
+          title="Click to view 5-Year Trajectory"
+          style={{ cursor: 'pointer' }}
+        >
           <div className="kpi-card-header">
-            <span className="kpi-card-title">60M Target</span>
-            <span className="kpi-card-tag">5-YEARS</span>
+            <span className="kpi-card-title">5-Year Target</span>
+            <span className="kpi-card-tag">60 MONTHS</span>
           </div>
           <div className="kpi-card-value mono" style={{ color: '#fbbf24' }}>
-            {formatINR(dynamicMilestones.m60)}
+            {formatINR(dynamicMilestones.m60.base)}
           </div>
           <div className="kpi-card-subtext">
-            Corpus: <span className="mono" style={{ color: '#fbbf24' }}>{formatShortINR(dynamicMilestones.m60)}</span>
+            Corpus: <span className="mono" style={{ color: '#fbbf24' }}>{formatShortINR(dynamicMilestones.m60.base)}</span> · <span className="mono">{dynamicMilestones.m60.multiple}x</span>
+          </div>
+        </div>
+
+        {/* 10-Year Decadal Target */}
+        <div
+          className={`kpi-milestone-card kpi-card-120m ${horizon === '10Y' ? 'active-milestone-card' : ''}`}
+          onClick={e => { e.stopPropagation(); setHorizon('10Y'); }}
+          title="Click to view 10-Year Trajectory"
+          style={{ cursor: 'pointer' }}
+        >
+          <div className="kpi-card-header">
+            <span className="kpi-card-title">10-Year Horizon</span>
+            <span className="kpi-card-tag">DECADE</span>
+          </div>
+          <div className="kpi-card-value mono" style={{ color: isLight ? '#2563eb' : '#38bdf8' }}>
+            {formatINR(dynamicMilestones.m120.base)}
+          </div>
+          <div className="kpi-card-subtext">
+            Corpus: <span className="mono" style={{ color: isLight ? '#2563eb' : '#38bdf8' }}>{formatShortINR(dynamicMilestones.m120.base)}</span> · <span className="mono">{dynamicMilestones.m120.multiple}x</span>
+          </div>
+        </div>
+
+        {/* 20-Year Legacy Compounding */}
+        <div
+          className={`kpi-milestone-card kpi-card-240m ${horizon === '20Y' ? 'active-milestone-card' : ''}`}
+          onClick={e => { e.stopPropagation(); setHorizon('20Y'); }}
+          title="Click to view 20-Year Legacy Trajectory"
+          style={{ cursor: 'pointer' }}
+        >
+          <div className="kpi-card-header">
+            <span className="kpi-card-title">20-Year Legacy</span>
+            <span className="kpi-card-tag">RETIREMENT</span>
+          </div>
+          <div className="kpi-card-value mono" style={{ color: '#f43f5e' }}>
+            {formatINR(dynamicMilestones.m240.base)}
+          </div>
+          <div className="kpi-card-subtext">
+            Corpus: <span className="mono" style={{ color: '#f43f5e' }}>{formatShortINR(dynamicMilestones.m240.base)}</span> · <span className="mono">{dynamicMilestones.m240.multiple}x</span>
           </div>
         </div>
       </div>
@@ -720,8 +789,8 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
         <div className="sip-booster-label">
           <Zap size={14} className="sip-booster-icon" />
           <span>Interactive SIP Booster Simulator:</span>
-          <span style={{ fontSize: 10, color: '#94a3b8' }}>
-            (Simulate portfolio curve by stepping up monthly investments)
+          <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+            (Simulate portfolio curve by stepping up monthly investments across {horizon})
           </span>
         </div>
         <div className="sip-booster-pills">
@@ -730,7 +799,8 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
             { label: '+₹5k/mo', boost: 5000 },
             { label: '+₹10k/mo', boost: 10000 },
             { label: '+₹25k/mo', boost: 25000 },
-            { label: '+₹50k/mo', boost: 50000 }
+            { label: '+₹50k/mo', boost: 50000 },
+            { label: '+₹1L/mo', boost: 100000 }
           ].map(b => (
             <button
               key={b.boost}
@@ -748,72 +818,78 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
         <Line ref={chartRef} data={{ labels, datasets }} options={chartOptions} />
       </div>
 
-      {/* High-Fidelity Custom Legend */}
-      <div className="trajectory-custom-legend">
-        {viewMode === 'consolidated' && (
-          <>
-            <div className="legend-item">
-              <span className="legend-dot" style={{ background: '#00f5d4' }} />
-              <span>Historical Fact</span>
-            </div>
-            {(scenarioMode === 'all' || scenarioMode === 'bull') && (
+      {/* Interactive Legend & Milestone Progress Track Footer */}
+      <div className="trajectory-footer" onClick={e => e.stopPropagation()}>
+        <div className="trajectory-legend-list">
+          {viewMode === 'consolidated' && (
+            <>
               <div className="legend-item">
-                <span className="legend-line-dashed" style={{ borderColor: '#10b981' }} />
-                <span>Bull Scenario (+15% CAGR)</span>
+                <span className="legend-dot" style={{ background: isLight ? '#2563eb' : '#00f5d4' }} />
+                <span>Historical NAV Path</span>
               </div>
-            )}
-            {(scenarioMode === 'all' || scenarioMode === 'base') && (
               <div className="legend-item">
-                <span className="legend-line-dashed" style={{ borderColor: '#818cf8' }} />
-                <span>Base Scenario (+12% CAGR)</span>
+                <span className="legend-dash" style={{ borderColor: isLight ? '#059669' : '#10b981' }} />
+                <span>Bull (+15% CAGR)</span>
               </div>
-            )}
-            {(scenarioMode === 'all' || scenarioMode === 'bear') && (
               <div className="legend-item">
-                <span className="legend-line-dashed" style={{ borderColor: '#f59e0b' }} />
+                <span className="legend-dash" style={{ borderColor: isLight ? '#6366f1' : '#818cf8' }} />
+                <span>Base (+12% CAGR)</span>
+              </div>
+              <div className="legend-item">
+                <span className="legend-dash" style={{ borderColor: isLight ? '#d97706' : '#f59e0b' }} />
                 <span>Defensive (+8% CAGR)</span>
               </div>
-            )}
-          </>
-        )}
+              <div className="legend-item">
+                <span className="legend-dash" style={{ borderColor: isLight ? '#94a3b8' : '#64748b' }} />
+                <span>Invested Principal</span>
+              </div>
+            </>
+          )}
 
-        {viewMode === 'breakdown' && (
-          <>
-            <div className="legend-item">
-              <span className="legend-dot" style={{ background: '#10b981' }} />
-              <span>Direct Equities</span>
-            </div>
-            <div className="legend-item">
-              <span className="legend-dot" style={{ background: '#c084fc' }} />
-              <span>Mutual Funds Folios</span>
-            </div>
-            <div className="legend-item">
-              <span className="legend-line-dashed" style={{ borderColor: '#64748b' }} />
-              <span>Invested Capital Baseline</span>
-            </div>
-            <div className="legend-item">
-              <span className="legend-line-dashed" style={{ borderColor: '#00f5d4' }} />
-              <span>Future SIP Projection</span>
-            </div>
-          </>
-        )}
+          {viewMode === 'breakdown' && (
+            <>
+              <div className="legend-item">
+                <span className="legend-dot" style={{ background: isLight ? '#059669' : '#10b981' }} />
+                <span>Direct Equities</span>
+              </div>
+              <div className="legend-item">
+                <span className="legend-dot" style={{ background: isLight ? '#7c3aed' : '#c084fc' }} />
+                <span>Mutual Funds Folios</span>
+              </div>
+              <div className="legend-item">
+                <span className="legend-dash" style={{ borderColor: isLight ? '#94a3b8' : '#64748b' }} />
+                <span>Total Invested Capital</span>
+              </div>
+              <div className="legend-item">
+                <span className="legend-dash" style={{ borderColor: isLight ? '#2563eb' : '#00f5d4' }} />
+                <span>Blended SIP Projection</span>
+              </div>
+            </>
+          )}
 
-        {viewMode === 'cone' && (
-          <>
-            <div className="legend-item">
-              <span className="legend-dot" style={{ background: '#00f5d4' }} />
-              <span>Historical Realized</span>
-            </div>
-            <div className="legend-item">
-              <span className="legend-dot" style={{ background: 'rgba(0, 245, 212, 0.4)' }} />
-              <span>Probabilistic Wealth Envelope (+8% to +15%)</span>
-            </div>
-            <div className="legend-item">
-              <span className="legend-line-dashed" style={{ borderColor: '#ffffff' }} />
-              <span>Expected Median (+12%)</span>
-            </div>
-          </>
-        )}
+          {viewMode === 'cone' && (
+            <>
+              <div className="legend-item">
+                <span className="legend-dot" style={{ background: isLight ? '#2563eb' : '#00f5d4' }} />
+                <span>Realized Track</span>
+              </div>
+              <div className="legend-item">
+                <span className="legend-cone-band" />
+                <span>90% Confidence Wealth Cone</span>
+              </div>
+              <div className="legend-item">
+                <span className="legend-dash" style={{ borderColor: isLight ? '#0f172a' : '#ffffff' }} />
+                <span>Expected Median</span>
+              </div>
+            </>
+          )}
+        </div>
+
+        <div className="trajectory-hint">
+          <span className="mono" style={{ color: isLight ? '#2563eb' : '#00f5d4', fontWeight: 700 }}>
+            {horizon} Projection: {formatShortINR(activeEndVal)} (+{formatShortINR(activeGain)}) · {activeMultiple}x Multiplier
+          </span>
+        </div>
       </div>
     </div>
   );

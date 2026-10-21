@@ -241,3 +241,55 @@
 .reason-target { background: rgba(0, 230, 118, 0.15); color: #00e676; }
 .reason-sl { background: rgba(255, 23, 68, 0.15); color: #ff1744; }
 .reason-signal { background: rgba(0, 229, 255, 0.15); color: #00e5ff; }
+
+/* ── Light Theme Overrides ─────────────────────────────────────── */
+[data-theme="light"] .backtest-config-card {
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04);
+}
+
+[data-theme="light"] .config-grid-secondary {
+  border-top-color: rgba(15, 23, 42, 0.06);
+}
+
+[data-theme="light"] .quick-symbols-bar {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.06);
+}
+
+[data-theme="light"] .symbol-chip {
+  background: #ffffff;
+  color: #334155;
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="light"] .symbol-chip:hover {
+  background: rgba(37, 99, 235, 0.08);
+  color: #2563eb;
+  border-color: rgba(37, 99, 235, 0.3);
+}
+
+[data-theme="light"] .symbol-chip.active {
+  background: rgba(37, 99, 235, 0.12);
+  color: #2563eb;
+  border-color: #2563eb;
+}
+
+[data-theme="light"] .config-input,
+[data-theme="light"] .config-select {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+[data-theme="light"] .config-input:focus,
+[data-theme="light"] .config-select:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+}
+
+[data-theme="light"] .matrix-header {
+  background: rgba(15, 23, 42, 0.04);
+  color: #64748b;
+}

@@ -1,5 +1,39 @@
 import { useState } from 'react';
-import { Target, TrendingUp, Shield, Layers, Wallet, AlertTriangle, CheckCircle2, ChevronRight, ChevronLeft, Sparkles } from 'lucide-react';
+import {
+  Target,
+  TrendingUp,
+  Shield,
+  Layers,
+  Wallet,
+  AlertTriangle,
+  CheckCircle2,
+  ChevronRight,
+  ChevronLeft,
+  Sparkles,
+  Rocket,
+  Palmtree,
+  GraduationCap,
+  Coins,
+  ShieldCheck,
+  Hourglass,
+  Calendar,
+  Trees,
+  ShieldAlert,
+  Anchor,
+  PlusCircle,
+  Globe,
+  Building2,
+  Cpu,
+  Stethoscope,
+  HardHat,
+  ShoppingCart,
+  Sprout,
+  BarChart3,
+  Briefcase,
+  Trophy,
+  Gauge,
+  Flame
+} from 'lucide-react';
 import { saveInvestmentProfile, InvestmentProfile } from '../utils/api';
 
 interface WizardProps {
@@ -16,7 +50,7 @@ interface Question {
   title: string;
   subtitle: string;
   icon: React.ReactNode;
-  options: { value: string; label: string; description: string; emoji: string }[];
+  options: { value: string; label: string; description: string; icon: React.ReactNode }[];
 }
 
 const QUESTIONS: Question[] = [
@@ -26,11 +60,11 @@ const QUESTIONS: Question[] = [
     subtitle: 'This shapes how the AI prioritises your opportunities',
     icon: <Target size={28} color="var(--accent-cyan)" />,
     options: [
-      { value: 'WEALTH_CREATION', label: 'Wealth Creation', description: 'Maximise long-term capital growth', emoji: '🚀' },
-      { value: 'RETIREMENT', label: 'Retirement Planning', description: 'Build a secure retirement corpus', emoji: '🏖️' },
-      { value: 'CHILD_EDUCATION', label: "Child's Education", description: 'Fund future education milestones', emoji: '🎓' },
-      { value: 'INCOME_DIVIDENDS', label: 'Regular Income', description: 'Generate dividends and passive income', emoji: '💰' },
-      { value: 'CAPITAL_PRESERVATION', label: 'Capital Preservation', description: 'Protect wealth with minimal risk', emoji: '🛡️' },
+      { value: 'WEALTH_CREATION', label: 'Wealth Creation', description: 'Maximise long-term capital growth', icon: <Rocket size={20} color="var(--accent-cyan)" /> },
+      { value: 'RETIREMENT', label: 'Retirement Planning', description: 'Build a secure retirement corpus', icon: <Palmtree size={20} color="var(--accent-amber)" /> },
+      { value: 'CHILD_EDUCATION', label: "Child's Education", description: 'Fund future education milestones', icon: <GraduationCap size={20} color="var(--accent-violet)" /> },
+      { value: 'INCOME_DIVIDENDS', label: 'Regular Income', description: 'Generate dividends and passive income', icon: <Coins size={20} color="var(--profit-green)" /> },
+      { value: 'CAPITAL_PRESERVATION', label: 'Capital Preservation', description: 'Protect wealth with minimal risk', icon: <ShieldCheck size={20} color="var(--accent-blue)" /> },
     ]
   },
   {
@@ -39,10 +73,10 @@ const QUESTIONS: Question[] = [
     subtitle: 'Longer horizons unlock compounding power and wider target ranges',
     icon: <TrendingUp size={28} color="var(--accent-amber)" />,
     options: [
-      { value: '1-3 YEARS', label: '1–3 Years', description: 'Short-term, capital protection focus', emoji: '⏱️' },
-      { value: '3-5 YEARS', label: '3–5 Years', description: 'Medium-term balanced growth', emoji: '📅' },
-      { value: '5-10 YEARS', label: '5–10 Years', description: 'Long-term wealth compounding', emoji: '📈' },
-      { value: '10+ YEARS', label: '10+ Years', description: 'Multi-decade retirement or legacy', emoji: '🌳' },
+      { value: '1-3 YEARS', label: '1–3 Years', description: 'Short-term, capital protection focus', icon: <Hourglass size={20} color="var(--accent-cyan)" /> },
+      { value: '3-5 YEARS', label: '3–5 Years', description: 'Medium-term balanced growth', icon: <Calendar size={20} color="var(--accent-amber)" /> },
+      { value: '5-10 YEARS', label: '5–10 Years', description: 'Long-term wealth compounding', icon: <TrendingUp size={20} color="var(--profit-green)" /> },
+      { value: '10+ YEARS', label: '10+ Years', description: 'Multi-decade retirement or legacy', icon: <Trees size={20} color="var(--accent-violet)" /> },
     ]
   },
   {
@@ -51,9 +85,9 @@ const QUESTIONS: Question[] = [
     subtitle: 'Your emotional response to volatility defines your true risk tolerance',
     icon: <AlertTriangle size={28} color="var(--accent-rose)" />,
     options: [
-      { value: 'SELL_EXIT', label: 'Reduce Risk', description: 'I prefer to reduce exposure and protect capital', emoji: '😰' },
-      { value: 'HOLD_STEADY', label: 'Hold Steady', description: 'I stay the course with my original plan', emoji: '😤' },
-      { value: 'BUY_MORE', label: 'Buy More', description: 'I see dips as opportunities to accumulate', emoji: '💪' },
+      { value: 'SELL_EXIT', label: 'Reduce Risk', description: 'I prefer to reduce exposure and protect capital', icon: <ShieldAlert size={20} color="var(--loss-red)" /> },
+      { value: 'HOLD_STEADY', label: 'Hold Steady', description: 'I stay the course with my original plan', icon: <Anchor size={20} color="var(--accent-amber)" /> },
+      { value: 'BUY_MORE', label: 'Buy More', description: 'I see dips as opportunities to accumulate', icon: <PlusCircle size={20} color="var(--profit-green)" /> },
     ]
   },
   {
@@ -62,12 +96,12 @@ const QUESTIONS: Question[] = [
     subtitle: 'AI will prioritise signals and news from your chosen sectors',
     icon: <Layers size={28} color="var(--accent-violet)" />,
     options: [
-      { value: 'DIVERSIFIED', label: 'Fully Diversified', description: 'Spread across all sectors equally', emoji: '🌐' },
-      { value: 'BANKING', label: 'Banking & Finance', description: 'HDFC, ICICI, Bajaj Finance, etc.', emoji: '🏦' },
-      { value: 'IT', label: 'IT & Technology', description: 'TCS, Infosys, HCL Tech, Wipro', emoji: '💻' },
-      { value: 'PHARMA', label: 'Pharma & Healthcare', description: 'Sun Pharma, Dr Reddy\'s, Cipla', emoji: '💊' },
-      { value: 'INFRA', label: 'Infrastructure & Capital Goods', description: 'L&T, Siemens, HAL, NTPC', emoji: '🏗️' },
-      { value: 'CONSUMPTION', label: 'FMCG & Consumption', description: 'HUL, ITC, Nestle, Tata Consumer', emoji: '🛒' },
+      { value: 'DIVERSIFIED', label: 'Fully Diversified', description: 'Spread across all sectors equally', icon: <Globe size={20} color="var(--accent-cyan)" /> },
+      { value: 'BANKING', label: 'Banking & Finance', description: 'HDFC, ICICI, Bajaj Finance, etc.', icon: <Building2 size={20} color="var(--accent-amber)" /> },
+      { value: 'IT', label: 'IT & Technology', description: 'TCS, Infosys, HCL Tech, Wipro', icon: <Cpu size={20} color="var(--accent-blue)" /> },
+      { value: 'PHARMA', label: 'Pharma & Healthcare', description: 'Sun Pharma, Dr Reddy\'s, Cipla', icon: <Stethoscope size={20} color="var(--accent-rose)" /> },
+      { value: 'INFRA', label: 'Infrastructure & Capital Goods', description: 'L&T, Siemens, HAL, NTPC', icon: <HardHat size={20} color="var(--accent-violet)" /> },
+      { value: 'CONSUMPTION', label: 'FMCG & Consumption', description: 'HUL, ITC, Nestle, Tata Consumer', icon: <ShoppingCart size={20} color="var(--profit-green)" /> },
     ]
   },
   {
@@ -76,10 +110,10 @@ const QUESTIONS: Question[] = [
     subtitle: 'Used to size SIP accumulation suggestions appropriately',
     icon: <Wallet size={28} color="var(--accent-lime)" />,
     options: [
-      { value: '<5K', label: 'Under ₹5,000', description: 'Getting started with small amounts', emoji: '🌱' },
-      { value: '5K-25K', label: '₹5,000 – ₹25,000', description: 'Regular monthly investor', emoji: '📊' },
-      { value: '25K-1L', label: '₹25,000 – ₹1 Lakh', description: 'Serious long-term builder', emoji: '💼' },
-      { value: '>1L', label: 'Above ₹1 Lakh', description: 'High-conviction portfolio builder', emoji: '🏆' },
+      { value: '<5K', label: 'Under ₹5,000', description: 'Getting started with small amounts', icon: <Sprout size={20} color="var(--profit-green)" /> },
+      { value: '5K-25K', label: '₹5,000 – ₹25,000', description: 'Regular monthly investor', icon: <BarChart3 size={20} color="var(--accent-cyan)" /> },
+      { value: '25K-1L', label: '₹25,000 – ₹1 Lakh', description: 'Serious long-term builder', icon: <Briefcase size={20} color="var(--accent-amber)" /> },
+      { value: '>1L', label: 'Above ₹1 Lakh', description: 'High-conviction portfolio builder', icon: <Trophy size={20} color="var(--accent-violet)" /> },
     ]
   },
   {
@@ -88,9 +122,9 @@ const QUESTIONS: Question[] = [
     subtitle: 'This sets your AI signal confidence thresholds and filtering',
     icon: <Shield size={28} color="var(--accent-cyan)" />,
     options: [
-      { value: 'CONSERVATIVE', label: 'Conservative', description: 'Only high-conviction (80%+) signals. Wide stop-losses.', emoji: '🔵' },
-      { value: 'MODERATE', label: 'Moderate', description: 'Balanced approach to risk and reward', emoji: '🟡' },
-      { value: 'AGGRESSIVE', label: 'Aggressive', description: 'All signals shown. Derivatives coverage enabled.', emoji: '🔴' },
+      { value: 'CONSERVATIVE', label: 'Conservative', description: 'Only high-conviction (80%+) signals. Wide stop-losses.', icon: <Shield size={20} color="var(--accent-blue)" /> },
+      { value: 'MODERATE', label: 'Moderate', description: 'Balanced approach to risk and reward', icon: <Gauge size={20} color="var(--accent-amber)" /> },
+      { value: 'AGGRESSIVE', label: 'Aggressive', description: 'All signals shown. Derivatives coverage enabled.', icon: <Flame size={20} color="var(--loss-red)" /> },
     ]
   },
 ];
@@ -224,7 +258,20 @@ export function InvestmentProfileWizard({ onComplete, onSkip, initialProfile, is
                 onMouseEnter={e => { if (!isSelected) { (e.currentTarget as HTMLElement).style.borderColor = 'var(--accent-cyan)'; (e.currentTarget as HTMLElement).style.boxShadow = '0 0 12px color-mix(in srgb, var(--accent-cyan) 15%, transparent)'; } }}
                 onMouseLeave={e => { if (!isSelected) { (e.currentTarget as HTMLElement).style.borderColor = 'rgba(255,255,255,0.08)'; (e.currentTarget as HTMLElement).style.boxShadow = 'none'; } }}
               >
-                <span style={{ fontSize: '24px', flexShrink: 0 }}>{opt.emoji}</span>
+                <div style={{
+                  width: '40px',
+                  height: '40px',
+                  borderRadius: '10px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  background: isSelected ? 'rgba(0, 245, 212, 0.12)' : 'var(--bg-secondary, rgba(255,255,255,0.03))',
+                  border: isSelected ? '1px solid var(--accent-cyan)' : '1px solid var(--glass-border)',
+                  flexShrink: 0,
+                  transition: 'all 0.2s ease'
+                }}>
+                  {opt.icon}
+                </div>
                 <div style={{ flex: 1 }}>
                   <div style={{ fontSize: '14px', fontWeight: 700, color: isSelected ? 'var(--accent-cyan)' : 'var(--text-primary)' }}>
                     {opt.label}

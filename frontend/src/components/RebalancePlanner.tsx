@@ -183,10 +183,10 @@ export function RebalancePlanner({ initialAccountId = 'ALL' }: RebalancePlannerP
               cursor: 'pointer'
             }}
           >
-            <option value="ALL">🌐 Consolidated (All Vaults)</option>
+            <option value="ALL">Consolidated (All Vaults)</option>
             {accounts.map(acc => (
               <option key={acc.id} value={acc.id}>
-                👤 {acc.label} · {acc.broker.toUpperCase()} ({acc.userId})
+                {acc.label} · {acc.broker.toUpperCase()} ({acc.userId})
               </option>
             ))}
           </select>
@@ -226,7 +226,7 @@ export function RebalancePlanner({ initialAccountId = 'ALL' }: RebalancePlannerP
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
               <Leaf size={18} color="#00e676" />
-              <strong style={{ color: '#00e676', fontSize: '14px' }}>🌱 Tax-Free SIP Rebalancing (Zero Tax Drag)</strong>
+              <strong style={{ color: '#00e676', fontSize: '14px' }}>Tax-Free SIP Rebalancing (Zero Tax Drag)</strong>
             </div>
             <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
               Cures drift over 3–6 months by directing new monthly SIP inflows toward under-allocated assets. Avoids triggering LTCG/STCG taxes from unnecessary selling.
@@ -360,7 +360,7 @@ export function RebalancePlanner({ initialAccountId = 'ALL' }: RebalancePlannerP
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
                 <span className={`badge badge-${plan.mode === 'SIP_REBALANCE' ? 'success' : 'warning'}`}>
-                  {plan.mode === 'SIP_REBALANCE' ? '🌱 TAX-SMART SIP PLAN' : '⚡ TACTICAL REBALANCE PLAN'}
+                  {plan.mode === 'SIP_REBALANCE' ? 'TAX-SMART SIP PLAN' : 'TACTICAL REBALANCE PLAN'}
                 </span>
                 <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
                   ID: {plan.plan_id}

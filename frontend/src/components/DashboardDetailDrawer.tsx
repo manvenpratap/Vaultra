@@ -208,7 +208,7 @@ function PnLPanel({ summary }: { summary: PortfolioSummary | null }) {
           <span style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600 }}>WHAT THIS SHOWS</span>
         </div>
         <p style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.6, margin: 0 }}>
-          This reflects <strong style={{ color: 'var(--text-secondary)' }}>unrealized P&L</strong> — the paper gain/loss on your current open positions and holdings. Realized P&L from booked trades is available in Reports → Tradebook.
+          This reflects <strong style={{ color: 'var(--text-secondary)' }}>unrealized P&L</strong>: the paper gain/loss on your current open positions and holdings. Realized P&L from booked trades is available in Reports → Tradebook.
         </p>
       </div>
     </div>

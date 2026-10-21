@@ -61,7 +61,7 @@ export function PortfolioScopeBar() {
           type="button"
           className={`scope-btn ${scope === 'consolidated' ? 'active consolidated' : ''}`}
           onClick={() => handleScopeBtnClick('consolidated')}
-          title="Consolidated Family Mode — Aggregates all linked accounts"
+          title="Consolidated Family Mode - Aggregates all linked accounts"
         >
           <Globe size={14} />
           <span>Consolidated</span>
@@ -73,7 +73,7 @@ export function PortfolioScopeBar() {
           type="button"
           className={`scope-btn ${scope === 'individual' ? 'active individual' : ''}`}
           onClick={() => handleScopeBtnClick('individual')}
-          title="Individual Vault Mode — Shows isolated account data"
+          title="Individual Vault Mode - Shows isolated account data"
         >
           <User size={14} />
           <span>

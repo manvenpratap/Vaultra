@@ -9,7 +9,7 @@ import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { fetchHoldings, fetchMFHoldings, fetchPositions, fetchPortfolioSummary, fetchPortfolioAnalyzer, fetchSips, fetchOpenOrders } from '../utils/api';
 import { Holding, MFHolding, Position, PortfolioSummary, Account, SIPItem, OpenOrder } from '../types';
 import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
-import { Layers, Activity, PieChart, BarChart3, UserCheck, Layers3, Calendar, Clock, Plus, RefreshCw, X, Play, Pause, AlignJustify, LayoutList, GanttChart } from 'lucide-react';
+import { Layers, Activity, PieChart, BarChart3, UserCheck, Layers3, Calendar, Clock, Plus, RefreshCw, X, Play, Pause, AlignJustify, LayoutList, GanttChart, User, Globe } from 'lucide-react';
 import { placeMFOrder, placeMFSIP, cancelMFSIP, modifyMFSIP } from '../utils/api';
 
 export function Portfolio() {
@@ -143,7 +143,9 @@ export function Portfolio() {
 
       <div className="glass-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 24px', marginBottom: '16px' }}>
         <div>
-          <span className="section-tag">{scope === 'consolidated' ? '🌐 Family Asset Base' : '👤 Single Account Vault'}</span>
+          <span className="section-tag" style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+            {scope === 'consolidated' ? <><Globe size={12} /> Family Asset Base</> : <><User size={12} /> Single Account Vault</>}
+          </span>
           <h2 className="section-title">
             {selectedAccountLabel}
           </h2>
@@ -171,12 +173,12 @@ export function Portfolio() {
               cursor: 'pointer'
             }}
           >
-            <option value="ALL">🌐 CONSOLIDATED (ALL FAMILY VAULTS)</option>
+            <option value="ALL">CONSOLIDATED (ALL FAMILY VAULTS)</option>
             {accounts.map(acc => {
               const accId = acc.id || (acc as any).account_id || acc.userId;
               return (
                 <option key={accId} value={accId}>
-                  👤 {acc.label} ({acc.broker.toUpperCase()} - {acc.userId})
+                  {acc.label} ({acc.broker.toUpperCase()} - {acc.userId})
                 </option>
               );
             })}
@@ -353,7 +355,10 @@ export function Portfolio() {
                             letterSpacing: '0.08em',
                             textTransform: 'uppercase',
                           }}>
-                            👤 {accountLabel(accId)} &nbsp;·&nbsp; {items.length} schemes
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                              <User size={12} />
+                              <span>{accountLabel(accId)} &nbsp;·&nbsp; {items.length} schemes</span>
+                            </div>
                           </td>
                         </tr>
                         {items.map((mf, i) => {
@@ -487,7 +492,10 @@ export function Portfolio() {
                           letterSpacing: '0.08em',
                           textTransform: 'uppercase',
                         }}>
-                          👤 {accountLabel(accId)} &nbsp;·&nbsp; {items.length} SIP commitments
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                            <User size={12} />
+                            <span>{accountLabel(accId)} &nbsp;·&nbsp; {items.length} SIP commitments</span>
+                          </div>
                         </td>
                       </tr>
 
@@ -643,7 +651,10 @@ export function Portfolio() {
                           letterSpacing: '0.08em',
                           textTransform: 'uppercase',
                         }}>
-                          👤 {accountLabel(accId)} &nbsp;·&nbsp; {items.length} pending orders
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                            <User size={12} />
+                            <span>{accountLabel(accId)} &nbsp;·&nbsp; {items.length} pending orders</span>
+                          </div>
                         </td>
                       </tr>
 

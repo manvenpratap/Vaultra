@@ -228,8 +228,8 @@ export function AICommand() {
     <div className="ai-container">
       {/* Scope Indicator Banner */}
       <ScopeIndicatorBanner 
-        customConsolidatedMessage="Consolidated Wealth Management & Strategy Engine — Drift monitoring, portfolio-wide rebalancing, and AI trade signals across all linked accounts."
-        customIndividualMessage="Individual Account Wealth View — Targeted rebalancing recommendations and technical analysis for the selected vault."
+        customConsolidatedMessage="Consolidated Wealth Management & Strategy Engine - Drift monitoring, portfolio-wide rebalancing, and AI trade signals across all linked accounts."
+        customIndividualMessage="Individual Account Wealth View - Targeted rebalancing recommendations and technical analysis for the selected vault."
       />
 
       {/* Header */}
@@ -276,12 +276,12 @@ export function AICommand() {
                 cursor: 'pointer'
               }}
             >
-              <option value="ALL">🌐 Full Market (110+ Top NSE Shares)</option>
-              <option value="NIFTY50">🇮🇳 Nifty 50 Index</option>
-              <option value="BANKING">🏦 Banking & Financials</option>
-              <option value="IT">💻 IT & Technology</option>
-              <option value="AUTO">🚗 Automobiles</option>
-              <option value="PHARMA">💊 Pharma & Healthcare</option>
+              <option value="ALL">Full Market (110+ Top NSE Shares)</option>
+              <option value="NIFTY50">Nifty 50 Index</option>
+              <option value="BANKING">Banking & Financials</option>
+              <option value="IT">IT & Technology</option>
+              <option value="AUTO">Automobiles</option>
+              <option value="PHARMA">Pharma & Healthcare</option>
             </select>
 
             <button className="btn-primary" onClick={handlePortfolioScan} disabled={portfolioScanLoading} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 16px', fontWeight: 700 }}>
@@ -559,9 +559,9 @@ export function AICommand() {
                   style={{ padding: '8px 12px', borderRadius: '6px', background: 'var(--bg-dark)', color: 'var(--text-primary)', border: '1px solid var(--border-color)', fontSize: '12px', outline: 'none' }}
                 >
                   <option value="ALL">All Categories</option>
-                  <option value="TECHNICAL_TRADE">✦ Technical Trade</option>
-                  <option value="PORTFOLIO_REBALANCE">⚖️ Portfolio Rebalance</option>
-                  <option value="DERIVATIVES_HEDGE">🛡️ Derivatives Coverage</option>
+                  <option value="TECHNICAL_TRADE">Technical Trade</option>
+                  <option value="PORTFOLIO_REBALANCE">Portfolio Rebalance</option>
+                  <option value="DERIVATIVES_HEDGE">Derivatives Coverage</option>
                 </select>
               </div>
 
@@ -575,8 +575,8 @@ export function AICommand() {
                   style={{ padding: '8px 12px', borderRadius: '6px', background: 'var(--bg-dark)', color: 'var(--text-primary)', border: '1px solid var(--border-color)', fontSize: '12px', outline: 'none' }}
                 >
                   <option value="ALL">All Confidence</option>
-                  <option value="HIGH">🔥 High Conviction (80%+)</option>
-                  <option value="MEDIUM">⚖️ Medium Conviction (60-79%)</option>
+                  <option value="HIGH">High Conviction (80%+)</option>
+                  <option value="MEDIUM">Medium Conviction (60-79%)</option>
                 </select>
               </div>
             </div>

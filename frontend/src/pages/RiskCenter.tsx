@@ -3,7 +3,9 @@ import {
   AlertTriangle, 
   Info,
   AlertCircle,
-  X
+  X,
+  Globe,
+  User
 } from 'lucide-react';
 import { 
   Chart as ChartJS, 
@@ -246,8 +248,8 @@ export function RiskCenter() {
 
       <div className="risk-header glass-card" style={{ padding: '16px 24px', marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <span className="section-tag" style={{ color: scope === 'consolidated' ? 'var(--accent-cyan)' : '#a5b4fc' }}>
-            {scope === 'consolidated' ? '🌐 Family Risk & Trajectory Engine' : `👤 Single Vault Risk: ${activeAccount?.label || selectedAccountId}`}
+          <span className="section-tag" style={{ color: scope === 'consolidated' ? 'var(--accent-cyan)' : '#a5b4fc', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+            {scope === 'consolidated' ? <><Globe size={12} /> Family Risk & Trajectory Engine</> : <><User size={12} /> Single Vault Risk: {activeAccount?.label || selectedAccountId}</>}
           </span>
           <h2 style={{ margin: '4px 0 0 0' }}>Institutional Risk Engine & Scenario Matrix</h2>
           <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Click any metric card below for mathematical breakdown, underlying assets, and concentration analysis</span>
@@ -273,12 +275,12 @@ export function RiskCenter() {
               cursor: 'pointer'
             }}
           >
-            <option value="ALL">🌐 Consolidated (All Family Vaults)</option>
+            <option value="ALL">CONSOLIDATED (ALL FAMILY VAULTS)</option>
             {accounts.map((acc) => {
               const aId = acc.id || (acc as any).account_id || acc.userId;
               return (
                 <option key={aId} value={aId}>
-                  👤 {acc.label} ({acc.broker.toUpperCase()} - {acc.userId})
+                  {acc.label} ({acc.broker.toUpperCase()} - {acc.userId})
                 </option>
               );
             })}
@@ -1002,65 +1004,129 @@ function SubscoreDetailPanel({ data }: { data: any }) {
 }
 
 function TrajectoryDetailPanel({ data }: { data: any }) {
+  const [tab, setTab] = useState<'historical' | 'future'>('future');
   const history = data?.history || [];
+  const future = data?.sip_future || [];
   const summary = data?.summary || {};
+  const milestones = summary?.milestones || {};
+
   return (
     <div>
-      {/* Summary KPI Row */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 24 }}>
-        <div style={{ background: 'rgba(255,255,255,0.03)', padding: '16px 20px', borderRadius: 12, border: '1px solid rgba(255,255,255,0.06)', textAlign: 'center' }}>
-          <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 6 }}>Current Assets</div>
-          <div className="mono" style={{ fontSize: 18, fontWeight: 800, color: 'var(--text-primary)' }}>₹{Number(summary.total_current || 0).toLocaleString('en-IN')}</div>
+      {/* Summary KPI Milestone Deck */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10, marginBottom: 20 }}>
+        <div style={{ background: 'rgba(255,255,255,0.03)', padding: '12px 14px', borderRadius: 10, border: '1px solid rgba(255,255,255,0.06)', textAlign: 'center' }}>
+          <div style={{ fontSize: 9, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 4 }}>Current Assets</div>
+          <div className="mono" style={{ fontSize: 16, fontWeight: 800, color: 'var(--text-primary)' }}>₹{Number(summary.total_current || 0).toLocaleString('en-IN')}</div>
         </div>
-        <div style={{ background: 'rgba(139,92,246,0.08)', padding: '16px 20px', borderRadius: 12, border: '1px solid rgba(139,92,246,0.2)', textAlign: 'center' }}>
-          <div style={{ fontSize: 10, color: 'var(--accent-violet, #8b5cf6)', textTransform: 'uppercase', marginBottom: 6 }}>12M Projection</div>
-          <div className="mono" style={{ fontSize: 18, fontWeight: 800, color: 'var(--accent-violet, #8b5cf6)' }}>₹{Number(summary.projected_corpus_12m || 0).toLocaleString('en-IN')}</div>
+        <div style={{ background: 'rgba(139,92,246,0.08)', padding: '12px 14px', borderRadius: 10, border: '1px solid rgba(139,92,246,0.2)', textAlign: 'center' }}>
+          <div style={{ fontSize: 9, color: 'var(--accent-violet, #8b5cf6)', textTransform: 'uppercase', marginBottom: 4 }}>1-Year (12M)</div>
+          <div className="mono" style={{ fontSize: 16, fontWeight: 800, color: 'var(--accent-violet, #8b5cf6)' }}>₹{Number(summary.projected_corpus_12m || milestones.projected_corpus_12m || 0).toLocaleString('en-IN')}</div>
         </div>
-        <div style={{ background: 'rgba(0,245,212,0.06)', padding: '16px 20px', borderRadius: 12, border: '1px solid rgba(0,245,212,0.2)', textAlign: 'center' }}>
-          <div style={{ fontSize: 10, color: 'var(--accent-cyan)', textTransform: 'uppercase', marginBottom: 6 }}>36M (3Y)</div>
-          <div className="mono" style={{ fontSize: 18, fontWeight: 800, color: 'var(--accent-cyan)' }}>₹{Number(summary.projected_corpus_36m || 0).toLocaleString('en-IN')}</div>
+        <div style={{ background: 'rgba(0,245,212,0.06)', padding: '12px 14px', borderRadius: 10, border: '1px solid rgba(0,245,212,0.2)', textAlign: 'center' }}>
+          <div style={{ fontSize: 9, color: 'var(--accent-cyan)', textTransform: 'uppercase', marginBottom: 4 }}>3-Year (36M)</div>
+          <div className="mono" style={{ fontSize: 16, fontWeight: 800, color: 'var(--accent-cyan)' }}>₹{Number(summary.projected_corpus_36m || milestones.projected_corpus_36m || 0).toLocaleString('en-IN')}</div>
         </div>
-        <div style={{ background: 'rgba(255,159,28,0.06)', padding: '16px 20px', borderRadius: 12, border: '1px solid rgba(255,159,28,0.2)', textAlign: 'center' }}>
-          <div style={{ fontSize: 10, color: 'var(--accent-amber)', textTransform: 'uppercase', marginBottom: 6 }}>60M (5Y)</div>
-          <div className="mono" style={{ fontSize: 18, fontWeight: 800, color: 'var(--accent-amber)' }}>₹{Number(summary.projected_corpus_60m || 0).toLocaleString('en-IN')}</div>
+        <div style={{ background: 'rgba(255,159,28,0.06)', padding: '12px 14px', borderRadius: 10, border: '1px solid rgba(255,159,28,0.2)', textAlign: 'center' }}>
+          <div style={{ fontSize: 9, color: 'var(--accent-amber)', textTransform: 'uppercase', marginBottom: 4 }}>5-Year (60M)</div>
+          <div className="mono" style={{ fontSize: 16, fontWeight: 800, color: 'var(--accent-amber)' }}>₹{Number(summary.projected_corpus_60m || milestones.projected_corpus_60m || 0).toLocaleString('en-IN')}</div>
+        </div>
+        <div style={{ background: 'rgba(56,189,248,0.08)', padding: '12px 14px', borderRadius: 10, border: '1px solid rgba(56,189,248,0.2)', textAlign: 'center' }}>
+          <div style={{ fontSize: 9, color: '#38bdf8', textTransform: 'uppercase', marginBottom: 4 }}>10-Year (120M)</div>
+          <div className="mono" style={{ fontSize: 16, fontWeight: 800, color: '#38bdf8' }}>₹{Number(summary.projected_corpus_120m || milestones.projected_corpus_120m || 0).toLocaleString('en-IN')}</div>
+        </div>
+        <div style={{ background: 'rgba(244,63,94,0.08)', padding: '12px 14px', borderRadius: 10, border: '1px solid rgba(244,63,94,0.2)', textAlign: 'center' }}>
+          <div style={{ fontSize: 9, color: '#f43f5e', textTransform: 'uppercase', marginBottom: 4 }}>20-Year (240M)</div>
+          <div className="mono" style={{ fontSize: 16, fontWeight: 800, color: '#f43f5e' }}>₹{Number(summary.projected_corpus_240m || milestones.projected_corpus_240m || 0).toLocaleString('en-IN')}</div>
         </div>
       </div>
 
-      {/* Full-width Trajectory Table */}
-      <h4 style={{ color: 'var(--text-primary)', marginBottom: 14, fontSize: 15 }}>Monthly Trajectory Data Points</h4>
-      <div style={{ overflowX: 'auto', borderRadius: 10, border: '1px solid rgba(255,255,255,0.06)' }}>
-        <table className="sip-table" style={{ fontSize: 12, width: '100%' }}>
-          <thead>
-            <tr>
-              <th>Month</th>
-              <th>Date</th>
-              <th>Equity Valuation (₹)</th>
-              <th>MF Valuation (₹)</th>
-              <th>Total Portfolio (₹)</th>
-              <th>MoM Change</th>
-            </tr>
-          </thead>
-          <tbody>
-            {history.map((h: any, idx: number) => {
-              const prevTotal = idx > 0 ? history[idx - 1].total : h.total;
-              const change = h.total - prevTotal;
-              const changePct = prevTotal ? ((change / prevTotal) * 100).toFixed(1) : '0.0';
-              return (
-                <tr key={h.month}>
-                  <td style={{ fontWeight: 700 }}>Month {h.month}</td>
-                  <td>{h.date}</td>
-                  <td className="mono">₹{h.equity.toLocaleString('en-IN')}</td>
-                  <td className="mono">₹{h.mutual_fund.toLocaleString('en-IN')}</td>
-                  <td className="mono" style={{ fontWeight: 800, color: 'var(--accent-cyan)' }}>₹{h.total.toLocaleString('en-IN')}</td>
-                  <td className={`mono ${change >= 0 ? 'text-success' : 'text-danger'}`} style={{ fontWeight: 700 }}>
-                    {idx === 0 ? '—' : `${change >= 0 ? '+' : ''}${changePct}%`}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+      {/* Tabs */}
+      <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
+        <button
+          className={`btn-secondary ${tab === 'future' ? 'active' : ''}`}
+          style={{ padding: '6px 14px', fontSize: '12px', background: tab === 'future' ? 'rgba(0, 245, 212, 0.12)' : undefined, borderColor: tab === 'future' ? 'var(--accent-cyan)' : undefined, color: tab === 'future' ? 'var(--accent-cyan)' : undefined }}
+          onClick={() => setTab('future')}
+        >
+          Forward Multi-Horizon Compounding Matrix ({future.length} Months)
+        </button>
+        <button
+          className={`btn-secondary ${tab === 'historical' ? 'active' : ''}`}
+          style={{ padding: '6px 14px', fontSize: '12px', background: tab === 'historical' ? 'rgba(0, 245, 212, 0.12)' : undefined, borderColor: tab === 'historical' ? 'var(--accent-cyan)' : undefined, color: tab === 'historical' ? 'var(--accent-cyan)' : undefined }}
+          onClick={() => setTab('historical')}
+        >
+          Historical Asset Growth Series ({history.length} Months)
+        </button>
       </div>
+
+      {/* Tables */}
+      {tab === 'future' ? (
+        <div style={{ overflowX: 'auto', borderRadius: 10, border: '1px solid rgba(255,255,255,0.06)', maxHeight: '420px', overflowY: 'auto' }}>
+          <table className="sip-table" style={{ fontSize: 12, width: '100%' }}>
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th>Target Date</th>
+                <th>Invested Principal (₹)</th>
+                <th>Base Case (+12%)</th>
+                <th>Bull Case (+15%)</th>
+                <th>Defensive (+8%)</th>
+                <th>Multiple</th>
+              </tr>
+            </thead>
+            <tbody>
+              {future.filter((_: any, idx: number) => idx < 60 || idx % 6 === 0).map((f: any) => {
+                const inv = f.invested_track || (summary.total_invested || 1000000) + f.month * (summary.monthly_sip_amount || 25000);
+                const mult = inv > 0 ? (f.base_case / inv).toFixed(2) : '1.0';
+                return (
+                  <tr key={f.month}>
+                    <td style={{ fontWeight: 700 }}>Month {f.month}</td>
+                    <td>{f.date}</td>
+                    <td className="mono">₹{Number(inv).toLocaleString('en-IN')}</td>
+                    <td className="mono" style={{ fontWeight: 800, color: 'var(--accent-cyan)' }}>₹{Number(f.base_case).toLocaleString('en-IN')}</td>
+                    <td className="mono" style={{ color: 'var(--profit-green)' }}>₹{Number(f.bull_case).toLocaleString('en-IN')}</td>
+                    <td className="mono" style={{ color: 'var(--accent-amber)' }}>₹{Number(f.bear_case).toLocaleString('en-IN')}</td>
+                    <td className="mono" style={{ fontWeight: 700, color: 'var(--accent-cyan)' }}>{mult}x</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div style={{ overflowX: 'auto', borderRadius: 10, border: '1px solid rgba(255,255,255,0.06)', maxHeight: '420px', overflowY: 'auto' }}>
+          <table className="sip-table" style={{ fontSize: 12, width: '100%' }}>
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th>Date</th>
+                <th>Equity Valuation (₹)</th>
+                <th>MF Valuation (₹)</th>
+                <th>Total Portfolio (₹)</th>
+                <th>MoM Change</th>
+              </tr>
+            </thead>
+            <tbody>
+              {history.map((h: any, idx: number) => {
+                const prevTotal = idx > 0 ? history[idx - 1].total : h.total;
+                const change = h.total - prevTotal;
+                const changePct = prevTotal ? ((change / prevTotal) * 100).toFixed(1) : '0.0';
+                return (
+                  <tr key={h.month}>
+                    <td style={{ fontWeight: 700 }}>Month {h.month}</td>
+                    <td>{h.date}</td>
+                    <td className="mono">₹{h.equity.toLocaleString('en-IN')}</td>
+                    <td className="mono">₹{h.mutual_fund.toLocaleString('en-IN')}</td>
+                    <td className="mono" style={{ fontWeight: 800, color: 'var(--accent-cyan)' }}>₹{h.total.toLocaleString('en-IN')}</td>
+                    <td className={`mono ${change >= 0 ? 'text-success' : 'text-danger'}`} style={{ fontWeight: 700 }}>
+                      {idx === 0 ? '—' : `${change >= 0 ? '+' : ''}${changePct}%`}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

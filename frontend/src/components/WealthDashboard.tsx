@@ -145,10 +145,10 @@ export function WealthDashboard({ onSwitchToRebalance, onSwitchToAllocationEdito
               cursor: 'pointer'
             }}
           >
-            <option value="ALL">🌐 Consolidated (All Vaults Overview)</option>
+            <option value="ALL">Consolidated (All Vaults Overview)</option>
             {accounts.map(acc => (
               <option key={acc.id} value={acc.id}>
-                👤 {acc.label} · {acc.broker.toUpperCase()} ({acc.userId})
+                {acc.label} · {acc.broker.toUpperCase()} ({acc.userId})
               </option>
             ))}
           </select>

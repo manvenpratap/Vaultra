@@ -15,7 +15,7 @@ import { formatCurrency, formatPercent } from '../utils/formatters';
 import { 
   CheckCircle2, ShieldCheck, Target, Zap, Activity, BarChart2, 
   FileText, LayoutGrid, Eye, EyeOff, Maximize2, SplitSquareVertical,
-  TrendingUp, TrendingDown
+  TrendingUp, TrendingDown, Globe, User
 } from 'lucide-react';
 import './TradingTerminal.css';
 
@@ -216,15 +216,15 @@ export function Trading() {
     <div className="page-container terminal-container">
       {/* Scope Indicator Banner */}
       <ScopeIndicatorBanner 
-        customConsolidatedMessage="Multi-Broker Proportional Basket Mode — Trades execute across all linked accounts according to target portfolio weights."
-        customIndividualMessage={`Single Account Router: ${activeAccount?.label || selectedAccountId} — Direct order routing with account-specific margin calculations.`}
+        customConsolidatedMessage="Multi-Broker Proportional Basket Mode - Trades execute across all linked accounts according to target portfolio weights."
+        customIndividualMessage={`Single Account Router: ${activeAccount?.label || selectedAccountId} - Direct order routing with account-specific margin calculations.`}
       />
 
       {/* ── Top Market Ticker Strip ── */}
       <div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-          <span className="section-tag" style={{ margin: 0, color: scope === 'consolidated' ? 'var(--accent-cyan)' : '#a5b4fc' }}>
-            {scope === 'consolidated' ? '🌐 Multi-Broker Execution Network' : `👤 Direct Vault Router: ${activeAccount?.label || selectedAccountId}`}
+          <span className="section-tag" style={{ margin: 0, color: scope === 'consolidated' ? 'var(--accent-cyan)' : '#a5b4fc', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+            {scope === 'consolidated' ? <><Globe size={12} /> Multi-Broker Execution Network</> : <><User size={12} /> Direct Vault Router: {activeAccount?.label || selectedAccountId}</>}
           </span>
           <span className="badge badge-success" style={{ fontSize: '10px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
             <ShieldCheck size={12} /> {scope === 'consolidated' ? 'CAPITAL GUARD ACTIVE · AUTO-ALLOCATION ENABLED' : 'DIRECT SINGLE-VAULT EXECUTION'}

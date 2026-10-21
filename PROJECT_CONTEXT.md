@@ -1,0 +1,144 @@
+# MultiTrader — Project Context & System Architecture
+
+> **Zero-Cost Multi-Broker Family Trading Workstation**  
+> Unified multi-broker algorithmic execution console managing 4 Zerodha + 1 Upstox family account simultaneously with zero recurring API or platform fees.
+
+---
+
+## 🏛️ System Architecture
+
+Interactive Archify HTML: [`docs/diagrams/architecture.html`](./docs/diagrams/architecture.html)  
+Specification: [`docs/diagrams/architecture.json`](./docs/diagrams/architecture.json)
+
+```mermaid
+flowchart TD
+    User["👤 Trader Console\n(React Vite SPA)"]
+    
+    subgraph Workstation["💻 Local MultiTrader Workstation (Zero Cloud Subscription)"]
+        API["⚡ FastAPI Gateway\n(Python ASGI :8000)"]
+        Auth["🔑 TOTP Auth Engine\n(Auto-Session Refresh)"]
+        
+        subgraph ExecutionEngine["🛡️ Risk & Execution Engine"]
+            Risk["🛡️ Risk Sentinel\n(Margin & Max Loss Guard)"]
+            Router["⚡ Broker Router\n(Concurrent Dispatcher)"]
+        end
+        
+        Ledger[("💾 Local SQLite DB\n(Orders & P&L Ledger)")]
+    end
+
+    subgraph Brokers["🌐 External Broker APIs"]
+        Zerodha["📈 Zerodha Kite Connect\n(4 Family Accounts)"]
+        Upstox["📊 Upstox API v2\n(1 Family Account)"]
+    end
+
+    User -->|"REST / WS"| API
+    Auth -->|"sessions"| API
+    API -->|"basket orders"| Risk
+    Risk -->|"approved"| Router
+    Risk -->|"audit trail"| Ledger
+    Router -->|"async orders"| Zerodha
+    Router -->|"async orders"| Upstox
+```
+
+---
+
+## 🔄 Basket Trade Execution Workflow
+
+Interactive Archify HTML: [`docs/diagrams/workflow.html`](./docs/diagrams/workflow.html)  
+Specification: [`docs/diagrams/workflow.json`](./docs/diagrams/workflow.json)
+
+```mermaid
+flowchart LR
+    A["1. Basket Order\n(Symbol, qty, ratio)"] --> B["2. Session Check\n(Verify TOTP tokens)"]
+    B --> C["3. Margin Sentinel\n(Verify buying power)"]
+    C --> D["4. Account Splitter\n(Split across 5 accounts)"]
+    D --> E["5. Parallel API Post\n(Zerodha + Upstox)"]
+    E --> F["6. Commit Fills\n(SQLite ledger + live P&L)"]
+```
+
+---
+
+## ⚡ Basket Order Execution Sequence
+
+Interactive Archify HTML: [`docs/diagrams/sequence.html`](./docs/diagrams/sequence.html)  
+Specification: [`docs/diagrams/sequence.json`](./docs/diagrams/sequence.json)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Trader as Trader UI
+    participant API as FastAPI Core
+    participant Risk as Risk Sentinel
+    participant Router as Order Router
+    participant Z as Zerodha API
+    participant U as Upstox API
+    participant DB as SQLite DB
+
+    Trader->>API: POST /api/orders/basket
+    API->>Risk: Validate Margins & Limits
+    activate Risk
+    Risk-->>Router: Risk Approved
+    deactivate Risk
+    par Concurrent Broker Execution
+        Router->>Z: POST /orders (4 Accts)
+        Router->>U: POST /order (1 Acct)
+        Z-->>Router: Zerodha Fills
+        U-->>Router: Upstox Fills
+    end
+    Router->>DB: Record Executed Legs
+    DB-->>API: Commit Confirmed
+    API-->>Trader: Broadcast Live P&L (WebSocket)
+```
+
+---
+
+## 🌊 Market Data & Order Flow Pipeline
+
+Interactive Archify HTML: [`docs/diagrams/dataflow.html`](./docs/diagrams/dataflow.html)  
+Specification: [`docs/diagrams/dataflow.json`](./docs/diagrams/dataflow.json)
+
+```mermaid
+flowchart LR
+    subgraph S1["1. Feeds"]
+        Ticks["📡 Broker Tickers\n(Kite & Upstox WS)"]
+    end
+    subgraph S2["2. Core"]
+        FastAPI["⚡ Trading Core\n(FastAPI ASGI)"]
+    end
+    subgraph S3["3. Guard"]
+        Risk["🛡️ Risk Guard\n(Drawdown check)"]
+    end
+    subgraph S4["4. Execution"]
+        Brokers["🏦 5 Family Accounts\n(Zerodha & Upstox)"]
+    end
+    subgraph S5["5. Telemetry"]
+        DB[("💾 SQLite Ledger")]
+        UI["📊 Trader Console"]
+    end
+
+    Ticks -->|"live ticks"| FastAPI
+    FastAPI -->|"intent"| Risk
+    Risk -->|"orders"| Brokers
+    Brokers -->|"fills"| DB
+    DB -->|"P&L telemetry"| UI
+```
+
+---
+
+## ⏱️ Workstation Session Lifecycle
+
+Interactive Archify HTML: [`docs/diagrams/lifecycle.html`](./docs/diagrams/lifecycle.html)  
+Specification: [`docs/diagrams/lifecycle.json`](./docs/diagrams/lifecycle.json)
+
+```mermaid
+stateDiagram-v2
+    [*] --> Workstation_Boot: Run start.sh
+    Workstation_Boot --> TOTP_Login: Initialize Uvicorn & Vite
+    TOTP_Login --> Pre_Market_Ready: Tokens Validated
+    Pre_Market_Ready --> Market_Live: Market Opens (09:15)
+    Market_Live --> Kill_Switch: Drawdown > 2% Breached
+    Kill_Switch --> Market_Closed: Emergency Position Flatten
+    Market_Live --> Market_Closed: Market Closes (15:30)
+    Market_Closed --> Workstation_Stop: EOD Ledger Saved & Quit
+    Workstation_Stop --> [*]
+```
