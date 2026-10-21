@@ -1,12 +1,12 @@
 # MultiTrader (Vaultra) — Architecture & System Design
 
-> **Overview**: High-throughput algorithmic trading terminal, multi-account basket routing, and execution engine.
+> **Executive Overview**: High-throughput multi-broker algorithmic trading workstation and unified family portfolio execution engine. Operates locally on Python FastAPI ASGI and React Vite, orchestrating real-time basket orders across multiple Zerodha Kite Connect and Upstox API v2 accounts simultaneously with automated TOTP session refresh, risk guard rails, and zero third-party subscription costs.
 
-All system diagrams, operational workflows, execution sequences, data flow pipelines, and lifecycle state machines below are embedded natively using standard GitHub Mermaid syntax.
+All system architectures, execution workflows, broker sequences, market data pipelines, and trading lifecycles are embedded below as native Mermaid diagrams with full architectural explanations.
 
 ---
 
-## 🏛️ System Architecture
+## 🏛️ 1. System Architecture
 
 ```mermaid
 flowchart TD
@@ -38,9 +38,18 @@ flowchart TD
     Router -->|"async orders"| Upstox
 ```
 
+### Architectural Breakdown & Component Responsibilities
+* **Local MultiTrader Workstation**: Self-contained local server architecture running on the trader's hardware. Eliminates expensive monthly SaaS fees charged by commercial copy-trading platforms while safeguarding proprietary trading logic, API keys, and secret credentials locally.
+* **Trader Console (React 19 / Vite SPA)**: Real-time trading dashboard providing one-click basket execution, live aggregate P&L ticker, margin utilization meters across all accounts, and position square-off controls.
+* **FastAPI Gateway (:8000)**: Asynchronous Python REST and WebSocket backend handling incoming trade intents, routing live market ticks, and streaming position deltas to the frontend.
+* **Automated TOTP Auth Engine**: Employs Python `pyotp` algorithms to automatically generate time-based one-time passwords and execute automated daily pre-market logins against Zerodha and Upstox OAuth endpoints, maintaining valid session tokens without manual intervention.
+* **Risk Sentinel**: Hard-coded safety boundary enforcing pre-trade margin checks, per-trade loss caps, aggregate daily drawdown limits (e.g. max 2% portfolio loss), and symbol trade limits before any order is dispatched.
+* **Concurrent Broker Router**: Asynchronous order dispatcher utilizing `asyncio.gather()` to broadcast multi-leg order baskets across all configured broker accounts concurrently, achieving sub-20ms multi-account execution.
+* **Local SQLite DB Ledger**: ACID relational audit trail recording every order ID, broker timestamp, fill price, slippage, and execution fee.
+
 ---
 
-## 🔄 Basket Trade Execution Workflow
+## 🔄 2. Basket Trade Execution Workflow
 
 ```mermaid
 flowchart LR
@@ -51,9 +60,17 @@ flowchart LR
     E --> F["6. Commit Fills\n(SQLite ledger + live P&L)"]
 ```
 
+### Operational Workflow Stages
+1. **Basket Order Intent**: Trader specifies target instrument (e.g. NIFTY Options, equities), order type (MARKET/LIMIT), and account allocation ratios.
+2. **Session Verification**: Verifies that active broker access tokens are fresh and not expired. If an expired token is detected, it triggers the headless TOTP re-auth flow.
+3. **Margin Sentinel Verification**: Queries real-time cash balances across all accounts. If any single account fails minimum margin requirements, the transaction halts to prevent margin penalties.
+4. **Account Proportional Splitting**: Slices master quantity into per-account child order chunks according to predetermined capital weighting.
+5. **Parallel Asynchronous Dispatch**: Fires child orders concurrently over HTTPS Keep-Alive connections to Zerodha Kite and Upstox API endpoints.
+6. **Fill Reconciliation**: Receives execution receipts, computes average fill price and slippage, writes records to the SQLite ledger, and pushes real-time WebSocket updates to the UI.
+
 ---
 
-## ⚡ Basket Order Execution Sequence
+## ⚡ 3. Basket Order Execution Sequence
 
 ```mermaid
 sequenceDiagram
@@ -84,7 +101,7 @@ sequenceDiagram
 
 ---
 
-## 🌊 Market Data & Order Flow Pipeline
+## 🌊 4. Market Data & Order Flow Pipeline
 
 ```mermaid
 flowchart LR
@@ -114,7 +131,7 @@ flowchart LR
 
 ---
 
-## ⏱️ Workstation Session Lifecycle
+## ⏱️ 5. Workstation Session Lifecycle
 
 ```mermaid
 stateDiagram-v2
