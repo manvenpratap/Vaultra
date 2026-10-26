@@ -29,6 +29,15 @@ if [ ! -f .env ]; then
     echo -e "${YELLOW}  Please edit .env with your broker credentials before trading.${NC}"
 fi
 
+# Load port configuration
+if [ -f .env ]; then
+    set -a
+    source .env 2>/dev/null || true
+    set +a
+fi
+BACKEND_PORT="${BACKEND_PORT:-8001}"
+FRONTEND_PORT="${FRONTEND_PORT:-5174}"
+
 # Install backend dependencies if needed
 if [ ! -d "backend/venv" ]; then
     echo -e "${GREEN}📦 Setting up Python virtual environment...${NC}"
@@ -46,24 +55,24 @@ if [ ! -d "frontend/node_modules" ]; then
 fi
 
 # Start backend
-echo -e "${GREEN}🚀 Starting Backend (FastAPI) on http://localhost:8000${NC}"
+echo -e "${GREEN}🚀 Starting Backend (FastAPI) on http://localhost:${BACKEND_PORT}${NC}"
 cd backend
-uvicorn main:app --reload --host 0.0.0.0 --port 8000 &
+uvicorn main:app --reload --host 0.0.0.0 --port "${BACKEND_PORT}" &
 BACKEND_PID=$!
 cd ..
 
 # Start frontend
-echo -e "${GREEN}🚀 Starting Frontend (Vite) on http://localhost:5173${NC}"
+echo -e "${GREEN}🚀 Starting Frontend (Vite) on http://localhost:${FRONTEND_PORT}${NC}"
 cd frontend
-npm run dev &
+FRONTEND_PORT="${FRONTEND_PORT}" BACKEND_PORT="${BACKEND_PORT}" npm run dev &
 FRONTEND_PID=$!
 cd ..
 
 echo ""
 echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-echo -e "${GREEN}  ✅ Backend:   http://localhost:8000${NC}"
-echo -e "${GREEN}  ✅ Frontend:  http://localhost:5173${NC}"
-echo -e "${GREEN}  ✅ API Docs:  http://localhost:8000/docs${NC}"
+echo -e "${GREEN}  ✅ Backend:   http://localhost:${BACKEND_PORT}${NC}"
+echo -e "${GREEN}  ✅ Frontend:  http://localhost:${FRONTEND_PORT}${NC}"
+echo -e "${GREEN}  ✅ API Docs:  http://localhost:${BACKEND_PORT}/docs${NC}"
 echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo ""
 echo -e "${YELLOW}Press Ctrl+C to stop both servers.${NC}"

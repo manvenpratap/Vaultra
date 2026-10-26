@@ -25,7 +25,18 @@ DEV_MODE: bool = os.getenv("DEV_MODE", "True").lower() in ("true", "1", "yes")
 import json
 from auth.credential_vault import vault
 
-ACCOUNTS_FILE = os.path.expanduser("~/.omnitrader_accounts.json")
+def _get_accounts_file() -> str:
+    path = os.getenv("ACCOUNTS_FILE") or os.path.expanduser("~/.omnitrader_accounts.json")
+    try:
+        if os.path.exists(path):
+            with open(path, "r") as _:
+                pass
+            return path
+    except (PermissionError, OSError):
+        pass
+    return os.path.join(os.path.dirname(__file__), "..", ".omnitrader_accounts.json")
+
+ACCOUNTS_FILE = _get_accounts_file()
 
 def load_accounts() -> List[AccountConfig]:
     accounts = []

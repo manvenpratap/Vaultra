@@ -5,13 +5,26 @@ from cryptography.fernet import Fernet
 
 class CredentialVault:
     def __init__(self):
-        self.key_file = os.path.expanduser("~/.omnitrader_key")
-        if not os.path.exists(self.key_file):
-            key = Fernet.generate_key()
-            with open(self.key_file, "wb") as f:
-                f.write(key)
-        with open(self.key_file, "rb") as f:
-            self.key = f.read()
+        env_key = os.getenv("ENCRYPTION_KEY")
+        if env_key:
+            self.key = env_key.strip().encode()
+        else:
+            self.key_file = os.getenv("KEY_FILE") or os.path.expanduser("~/.omnitrader_key")
+            try:
+                if not os.path.exists(self.key_file):
+                    key = Fernet.generate_key()
+                    with open(self.key_file, "wb") as f:
+                        f.write(key)
+                with open(self.key_file, "rb") as f:
+                    self.key = f.read().strip()
+            except (PermissionError, OSError):
+                local_key_file = os.path.join(os.path.dirname(__file__), "..", "..", ".omnitrader_key")
+                if not os.path.exists(local_key_file):
+                    key = Fernet.generate_key()
+                    with open(local_key_file, "wb") as f:
+                        f.write(key)
+                with open(local_key_file, "rb") as f:
+                    self.key = f.read().strip()
         self.fernet = Fernet(self.key)
         
     def encrypt(self, plaintext: str) -> str:

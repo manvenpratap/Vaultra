@@ -22,7 +22,8 @@ class WebSocketManager {
 
     this.isConnecting = true;
     try {
-      this.ws = new WebSocket('ws://localhost:8000/ws');
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      this.ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
 
       this.ws.onopen = () => {
         this.isConnected = true;
