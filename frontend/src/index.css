@@ -1,11 +1,58 @@
+/* Hallmark · redesign: full · genre: modern-minimal · theme: dusk · shape: app screen · v2.0.0 */
+/* Critique: Recomposed financial execution terminal from noisy neon cyberpunk to calm Dusk slate, Wix Madefor typography, smoked glass surfaces with lit top edges, periwinkle/apricot dual signals, zero cards-in-cards, and instant focus rings. */
+@import './tokens.css';
 @import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Fira+Code:wght@400;500;600;700&family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 /* ==========================================================================
-   VAULTRA THEME ENGINE — 4 DISTINCT VISUAL EXPERIENCES
+   VAULTRA THEME ENGINE — 5 DISTINCT VISUAL EXPERIENCES
    ========================================================================== */
 
-/* ── 1. DEFAULT CYBERPUNK HUD THEME ─────────────────────────────────────── */
+/* ── 0. HALLMARK DUSK THEME (DEFAULT / RECOMMENDED) ───────────────────────── */
 :root,
+[data-theme="dusk"] {
+  --bg-primary:          var(--color-paper);
+  --bg-secondary:        var(--color-paper-2);
+  --bg-card:             var(--glass);
+  --bg-card-hover:       oklch(24% 0.018 268 / 0.75);
+  --glass-border:        var(--color-rule-subtle);
+  --glass-border-bright: var(--color-rule);
+  --border-color:        var(--color-rule);
+  --border-subtle:       var(--color-rule-subtle);
+
+  --accent-amber:        var(--color-accent-2);
+  --accent-lime:         oklch(80% 0.12 160);
+  --accent-cyan:         var(--color-accent);
+  --accent-violet:       oklch(75% 0.12 290);
+  --accent-blue:         var(--color-accent);
+  --accent-rose:         var(--loss-red);
+
+  --profit-green:        var(--profit-green);
+  --profit-glow:         oklch(78% 0.14 162 / 0.2);
+  --loss-red:            var(--loss-red);
+  --loss-glow:           oklch(70% 0.18 25 / 0.2);
+
+  --text-primary:        var(--color-ink);
+  --text-secondary:      var(--color-ink-2);
+  --text-muted:          var(--color-muted);
+
+  --font-display:        var(--font-display);
+  --font-body:           var(--font-body);
+  --font-mono:           var(--font-mono);
+
+  --card-radius:         var(--radius-card);
+  --button-radius:       var(--control-radius);
+  --card-shadow:         var(--shadow-card);
+  --card-shadow-hover:   var(--shadow-card);
+
+  --bg-pattern:          radial-gradient(circle at 50% 0%, oklch(25% 0.02 268 / 0.3) 0%, transparent 70%);
+  --bg-pattern-size:     100% 100%;
+
+  --transition-fast:     var(--dur-micro) var(--ease-standard);
+  --transition-normal:   var(--dur-short) var(--ease-standard);
+  --transition-slow:     var(--dur-medium) var(--ease-standard);
+}
+
+/* ── 1. CYBERPUNK HUD THEME ──────────────────────────────────────────────── */
 [data-theme="cyberpunk"] {
   --bg-primary:      #05070f;
   --bg-secondary:    #0c101d;
@@ -191,6 +238,7 @@
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
+  overflow-x: clip;
 }
 
 body {
@@ -200,12 +248,12 @@ body {
   background-size: var(--bg-pattern-size);
   background-attachment: fixed;
   color: var(--text-primary);
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   font-feature-settings: "kern" 1, "liga" 1;
-  transition: background-color 0.3s ease, color 0.3s ease;
+  transition: background-color var(--dur-micro) var(--ease-standard), color var(--dur-micro) var(--ease-standard);
   line-height: 1.5;
 }
 

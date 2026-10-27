@@ -12,11 +12,13 @@ A multi-broker, multi-login trader workstation for managing multiple Zerodha and
 - **Zero API Fee Execution**:
   - **Zerodha**: Captures `enctoken` session via reverse-engineered web login and TOTP (using `jugaad-trader` pattern), saving ₹2,000/month in Kite Connect fees.
   - **Upstox**: Uses official free Developer API v2/v3 + `upstox-totp` for automated daily login.
+  - **Free SEBI Margin & Virtual Contract Note**: Real-time margin estimation (span, exposure, VAR) and full regulatory tax breakdown (brokerage, STT, exchange charges, stamp duty, SEBI turnover fees, GST, and breakeven point) calculated locally at zero API cost.
+  - **Kite GTT & Mutual Funds**: Native GTT trigger simulator and Zerodha Coin mutual funds SIP / Lumpsum order router.
 - **Proportional Order Dispatch**: Orders are split across family accounts based on custom portfolio allocation weights (e.g. Father 35%, Mother 25%, Son 20%, Daughter 10%, Brother 10%) and dispatched concurrently via ThreadPoolExecutor.
 - **Unified Real-time Market Ticker**: Aggregates WebSocket market streams from Zerodha and Upstox into a single pooled WebSocket connection.
 - **Risk Management & Stop Loss**: AFL-style trailing stop-loss with peak P&L tracking, daily loss circuit breaker, and position sizing limits.
-- **AI Recommendation Ready (Phase 2)**: Modular architecture ready to connect Google Gemini (free tier) and Ollama local LLMs with a SEBI-compliant approval-first physical human-in-the-loop barrier.
-- **Premium Dark Glassmorphism UI**: Built with React, TypeScript, and vanilla CSS for a high-end visual design system.
+- **Resilient Investment Profiling**: Per-vault investment personality scoring (goals, horizon, risk appetite, SIP budget) with automatic strategy assignment and local workspace persistence.
+- **Hallmark Dusk Design System**: High-craft financial workstation engineered under Hallmark standards — slate paper ground (`oklch(17.5% 0.014 268)`), smoked glass cards with lit top edges (`var(--glass-hi)`), Wix Madefor Display & Text typography, restrained periwinkle/apricot dual signals, instant focus rings (`:focus-visible`), and zero transition bloat.
 
 ---
 

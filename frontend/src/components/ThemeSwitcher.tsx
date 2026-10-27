@@ -1,8 +1,9 @@
 import { useTheme, THEME_DETAILS, ThemeMode } from '../context/ThemeContext';
-import { Palette, Check, Zap, Terminal, Sparkles, Sun } from 'lucide-react';
+import { Palette, Check, Zap, Terminal, Sparkles, Sun, Compass } from 'lucide-react';
 import './ThemeSwitcher.css';
 
 const THEME_ICONS: Record<ThemeMode, React.ReactNode> = {
+  dusk: <Compass size={18} color="var(--color-accent, #a594fd)" />,
   cyberpunk: <Zap size={18} color="var(--accent-cyan)" />,
   bloomberg: <Terminal size={18} color="var(--accent-amber)" />,
   zen: <Sparkles size={18} color="var(--accent-violet)" />,

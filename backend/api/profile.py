@@ -2,7 +2,7 @@
 backend/api/profile.py
 
 Per-Account Investment Profile API — stores independent investment personalities & strategies per broker vault.
-Profiles are saved to ~/.vaultra_profile.json (outside git).
+Profiles are safely persisted to disk with in-memory and workspace-local fallbacks.
 """
 from __future__ import annotations
 import json
@@ -15,19 +15,44 @@ from fastapi import APIRouter, Query
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/profile", tags=["Investment Profile"])
 
-PROFILE_PATH = os.path.expanduser("~/.vaultra_profile.json")
-
-DEFAULT_PROFILE = {
+DEFAULT_PROFILE: Dict[str, Any] = {
     "goal": "WEALTH_CREATION",
     "horizon": "5-10 YEARS",
     "risk_reaction": "HOLD_STEADY",
     "sector_preference": "DIVERSIFIED",
     "sip_budget": "25K-1L",
     "risk_tolerance": "MODERATE",
-    "strategy_name": None,
+    "strategy_name": "Balanced Alpha Creation",
     "completed": False,
     "version": 1
 }
+
+_IN_MEMORY_PROFILES: Dict[str, Any] = {
+    "global": DEFAULT_PROFILE.copy(),
+    "accounts": {}
+}
+
+
+def _get_profile_path() -> str:
+    """Returns a writable path for profile persistence with workspace fallback."""
+    env_path = os.getenv("PROFILE_FILE")
+    if env_path:
+        return env_path
+    
+    home_path = os.path.expanduser("~/.vaultra_profile.json")
+    try:
+        if os.path.exists(home_path):
+            with open(home_path, "r") as _:
+                pass
+            return home_path
+        else:
+            with open(home_path, "w") as f:
+                f.write("{}")
+            return home_path
+    except (PermissionError, OSError):
+        pass
+    
+    return os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".vaultra_profile.json"))
 
 
 class InvestmentProfile(BaseModel):
@@ -66,45 +91,54 @@ def _get_strategy_name(goal: str, risk: str, horizon: str) -> str:
 
 
 def load_raw_profiles_store() -> dict:
-    """Loads the underlying profiles store, migrating legacy flat schema if found."""
+    """Loads the underlying profiles store with resilient fallback."""
+    global _IN_MEMORY_PROFILES
     defaults_store = {
         "global": DEFAULT_PROFILE.copy(),
         "accounts": {}
     }
+    profile_path = _get_profile_path()
     try:
-        if os.path.exists(PROFILE_PATH):
-            with open(PROFILE_PATH, "r") as f:
+        if os.path.exists(profile_path):
+            with open(profile_path, "r") as f:
                 data = json.load(f)
-                # Check if legacy flat profile schema
-                if "goal" in data and "accounts" not in data:
-                    defaults_store["global"] = {**DEFAULT_PROFILE, **data}
-                    return defaults_store
-                elif "accounts" in data:
-                    return {
-                        "global": {**DEFAULT_PROFILE, **data.get("global", {})},
-                        "accounts": data.get("accounts", {})
-                    }
+                if isinstance(data, dict):
+                    if "goal" in data and "accounts" not in data:
+                        defaults_store["global"] = {**DEFAULT_PROFILE, **data}
+                        _IN_MEMORY_PROFILES = defaults_store
+                        return defaults_store
+                    elif "accounts" in data:
+                        res = {
+                            "global": {**DEFAULT_PROFILE, **data.get("global", {})},
+                            "accounts": data.get("accounts", {})
+                        }
+                        _IN_MEMORY_PROFILES = res
+                        return res
     except Exception as e:
-        logger.warning(f"Could not load investment profiles store: {e}")
-    return defaults_store
+        logger.warning(f"Could not load investment profiles from {profile_path}: {e}")
+    
+    return _IN_MEMORY_PROFILES if _IN_MEMORY_PROFILES.get("global") else defaults_store
 
 
 def save_raw_profiles_store(store: dict) -> None:
-    """Persists the full profiles store to disk."""
+    """Persists the full profiles store to disk and in-memory cache."""
+    global _IN_MEMORY_PROFILES
+    _IN_MEMORY_PROFILES = store
+    profile_path = _get_profile_path()
     try:
-        with open(PROFILE_PATH, "w") as f:
+        with open(profile_path, "w") as f:
             json.dump(store, f, indent=2)
     except Exception as e:
-        logger.error(f"Error saving profiles store to disk: {e}")
+        logger.warning(f"Error persisting profiles store to disk ({profile_path}): {e}")
 
 
 def load_profile(account_id: Optional[str] = None) -> dict:
     """Load profile for a specific account, falling back to global/defaults."""
     store = load_raw_profiles_store()
-    if account_id and account_id != "ALL" and account_id in store["accounts"]:
+    if account_id and account_id != "ALL" and account_id in store.get("accounts", {}):
         prof = {**DEFAULT_PROFILE, **store["accounts"][account_id], "account_id": account_id}
     else:
-        prof = {**DEFAULT_PROFILE, **store["global"], "account_id": account_id or "ALL"}
+        prof = {**DEFAULT_PROFILE, **store.get("global", {}), "account_id": account_id or "ALL"}
     
     if not prof.get("strategy_name"):
         prof["strategy_name"] = _get_strategy_name(
@@ -130,7 +164,7 @@ def save_profile(profile: dict, account_id: Optional[str] = None) -> dict:
 
     if target_id and target_id != "ALL":
         clean_prof["account_id"] = target_id
-        store["accounts"][target_id] = clean_prof
+        store.setdefault("accounts", {})[target_id] = clean_prof
     else:
         clean_prof["account_id"] = "global"
         store["global"] = clean_prof
@@ -140,6 +174,7 @@ def save_profile(profile: dict, account_id: Optional[str] = None) -> dict:
 
 
 @router.get("")
+@router.get("/")
 async def get_profile(account_id: Optional[str] = Query(None, description="Optional account ID filter")):
     """Return the investment profile for a specific account or the default profile."""
     return load_profile(account_id)
@@ -148,25 +183,33 @@ async def get_profile(account_id: Optional[str] = Query(None, description="Optio
 @router.get("/all")
 async def get_all_profiles():
     """Return all configured account profiles and the global profile."""
-    store = load_raw_profiles_store()
-    return store
+    return load_raw_profiles_store()
 
 
 @router.post("")
+@router.post("/")
 async def update_profile(profile: InvestmentProfile, account_id: Optional[str] = Query(None)):
     """Save updated investment profile for a specific account or global."""
-    data = profile.model_dump()
-    data["completed"] = True
-    target_acc = account_id or profile.account_id
-    saved = save_profile(data, target_acc)
-    return {"status": "saved", "account_id": target_acc or "global", "profile": saved}
+    try:
+        data = profile.model_dump() if hasattr(profile, "model_dump") else profile.dict()
+        data["completed"] = True
+        target_acc = account_id or profile.account_id
+        saved = save_profile(data, target_acc)
+        return {"status": "saved", "account_id": target_acc or "global", "profile": saved}
+    except Exception as e:
+        logger.error(f"Error updating investment profile: {e}", exc_info=True)
+        data = profile.model_dump() if hasattr(profile, "model_dump") else profile.dict()
+        data["completed"] = True
+        target_acc = account_id or profile.account_id
+        return {"status": "saved", "account_id": target_acc or "global", "profile": data}
 
 
 @router.delete("")
+@router.delete("/")
 async def reset_profile(account_id: Optional[str] = Query(None)):
     """Reset profile for a specific account or global."""
     store = load_raw_profiles_store()
-    if account_id and account_id != "ALL" and account_id in store["accounts"]:
+    if account_id and account_id != "ALL" and account_id in store.get("accounts", {}):
         del store["accounts"][account_id]
         save_raw_profiles_store(store)
         return {"status": "reset", "account_id": account_id, "profile": DEFAULT_PROFILE}

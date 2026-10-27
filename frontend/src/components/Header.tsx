@@ -121,6 +121,7 @@ export function Header() {
               className="theme-select-dropdown mono"
               title="Select Visual Experience Theme"
             >
+              <option value="dusk">HALLMARK DUSK</option>
               <option value="cyberpunk">CYBERPUNK</option>
               <option value="bloomberg">BLOOMBERG</option>
               <option value="zen">ZEN SLATE</option>

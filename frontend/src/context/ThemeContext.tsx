@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
-export type ThemeMode = 'cyberpunk' | 'bloomberg' | 'zen' | 'light';
+export type ThemeMode = 'dusk' | 'cyberpunk' | 'bloomberg' | 'zen' | 'light';
 
 interface ThemeContextType {
   theme: ThemeMode;
@@ -14,6 +14,12 @@ interface ThemeContextType {
 }
 
 export const THEME_DETAILS: Record<ThemeMode, { name: string; description: string; tag: string; primaryAccent: string }> = {
+  dusk: {
+    name: 'Hallmark Dusk (Recommended)',
+    description: 'Calm institutional wealth console in smoked slate glass, lit edges, Wix typography, and periwinkle signals.',
+    tag: 'DUSK',
+    primaryAccent: '#a594fd'
+  },
   cyberpunk: {
     name: 'Cyberpunk HUD',
     description: 'Cyber-industrial workstation with neon glow, glassmorphism, and high-contrast grid visuals.',
@@ -45,9 +51,8 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [theme, setThemeState] = useState<ThemeMode>(() => {
     const saved = localStorage.getItem('vaultra_theme');
-    // Migration: if saved theme was holographic, switch to light
     if (saved === 'holographic') return 'light';
-    return (saved as ThemeMode) || 'cyberpunk';
+    return (saved as ThemeMode) || 'dusk';
   });
 
   const setTheme = (newTheme: ThemeMode) => {

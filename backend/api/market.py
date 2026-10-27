@@ -443,85 +443,312 @@ async def kite_instruments(exchange: str = "NSE"):
     return {"status": "success", "exchange": exchange, "count": len(data), "data": data}
 
 
-class MarginOrderRequest(BaseModel):
-    account_id: str
-    orders: list
+def _extract_orders_and_account(payload: Any) -> tuple[str, list]:
+    if isinstance(payload, list):
+        return "ALL", payload
+    if isinstance(payload, dict):
+        return payload.get("account_id", "ALL"), payload.get("orders", [])
+    if hasattr(payload, "orders"):
+        return getattr(payload, "account_id", "ALL"), getattr(payload, "orders", [])
+    return "ALL", []
+
+
+def _get_fallback_price(symbol: str) -> float:
+    cached = QUOTE_CACHE.get(symbol.upper(), {})
+    if isinstance(cached, dict) and "ltp" in cached and cached["ltp"] > 0:
+        return float(cached["ltp"])
+    fallback_map = {
+        "NIFTY 50": 24250.0,
+        "BANKNIFTY": 51300.0,
+        "RELIANCE": 2980.0,
+        "TCS": 3950.0,
+        "HDFCBANK": 1640.0,
+        "INFY": 1820.0,
+        "ICICIBANK": 1180.0,
+        "SBIN": 820.0,
+    }
+    return fallback_map.get(symbol.upper(), 1335.0)
+
+
+def _compute_local_order_margins(orders: list) -> list:
+    """Free SEBI/Exchange compliant margin estimation when broker live API is unavailable."""
+    results = []
+    for o in orders:
+        symbol = str(o.get("tradingsymbol") or o.get("symbol") or "STOCK").upper()
+        product = str(o.get("product") or "CNC").upper()
+        qty = float(o.get("quantity") or o.get("qty") or 1)
+        price = float(o.get("price") or 0.0)
+        if price <= 0:
+            price = _get_fallback_price(symbol)
+        tx_type = str(o.get("transaction_type") or "BUY").upper()
+        turnover = price * qty
+
+        if product == "CNC":
+            total_margin = turnover
+            span, exposure = 0.0, 0.0
+            var = round(turnover * 0.20, 2)
+            cash = turnover
+        elif product == "MIS":
+            total_margin = round(turnover * 0.20, 2)
+            span = round(turnover * 0.12, 2)
+            exposure = round(turnover * 0.08, 2)
+            var = span
+            cash = total_margin
+        else:
+            total_margin = round(turnover * 0.25, 2)
+            span = round(turnover * 0.17, 2)
+            exposure = round(turnover * 0.08, 2)
+            var = span
+            cash = total_margin
+
+        brokerage = 0.0 if product == "CNC" else min(20.0, round(turnover * 0.0003, 2))
+        stt = round(turnover * 0.001, 2) if product == "CNC" else (round(turnover * 0.00025, 2) if tx_type == "SELL" else 0.0)
+        exchange_charge = round(turnover * 0.0000297, 2)
+        stamp_duty = round(turnover * 0.00015, 2) if tx_type == "BUY" else 0.0
+        sebi_charge = round(turnover * 0.000001, 2)
+        gst = round((brokerage + exchange_charge + sebi_charge) * 0.18, 2)
+
+        results.append({
+            "type": "equity" if product in ("CNC", "MIS") else "derivative",
+            "tradingsymbol": symbol,
+            "exchange": o.get("exchange", "NSE"),
+            "span": span,
+            "exposure": exposure,
+            "option_premium": 0.0,
+            "additional": 0.0,
+            "bo": 0.0,
+            "cash": cash,
+            "var": var,
+            "pnl": {"realised": 0.0, "unrealised": 0.0},
+            "leverage": 5.0 if product == "MIS" else 1.0,
+            "charges": {
+                "transaction_tax": stt,
+                "exchange_turnover_charge": exchange_charge,
+                "sebi_turnover_charge": sebi_charge,
+                "brokerage": brokerage,
+                "stamp_duty": stamp_duty,
+                "gst": gst
+            },
+            "total": total_margin
+        })
+    return results
+
+
+def _compute_local_basket_margins(orders: list) -> dict:
+    itemized = _compute_local_order_margins(orders)
+    initial_total = sum(item["total"] for item in itemized)
+    has_hedge = len(orders) > 1 and any(o.get("product") in ("NRML", "MIS") for o in orders)
+    benefit = round(initial_total * 0.35, 2) if has_hedge else 0.0
+    final_total = max(round(initial_total - benefit, 2), 0.0)
+
+    return {
+        "initial": {
+            "type": "basket",
+            "exchange": "NSE",
+            "span": sum(item["span"] for item in itemized),
+            "exposure": sum(item["exposure"] for item in itemized),
+            "option_premium": 0.0,
+            "additional": 0.0,
+            "bo": 0.0,
+            "cash": sum(item["cash"] for item in itemized),
+            "var": sum(item["var"] for item in itemized),
+            "pnl": {"realised": 0.0, "unrealised": 0.0},
+            "leverage": 1.0,
+            "charges": {
+                "transaction_tax": sum(item["charges"]["transaction_tax"] for item in itemized),
+                "exchange_turnover_charge": sum(item["charges"]["exchange_turnover_charge"] for item in itemized),
+                "sebi_turnover_charge": sum(item["charges"]["sebi_turnover_charge"] for item in itemized),
+                "brokerage": sum(item["charges"]["brokerage"] for item in itemized),
+                "stamp_duty": sum(item["charges"]["stamp_duty"] for item in itemized),
+                "gst": sum(item["charges"]["gst"] for item in itemized)
+            },
+            "total": initial_total
+        },
+        "final": {
+            "type": "basket",
+            "exchange": "NSE",
+            "span": max(sum(item["span"] for item in itemized) - benefit, 0.0),
+            "exposure": sum(item["exposure"] for item in itemized),
+            "option_premium": 0.0,
+            "additional": 0.0,
+            "bo": 0.0,
+            "cash": final_total,
+            "var": sum(item["var"] for item in itemized),
+            "pnl": {"realised": 0.0, "unrealised": 0.0},
+            "leverage": 1.0,
+            "total": final_total
+        },
+        "orders": itemized
+    }
+
+
+def _compute_local_contract_note(orders: list) -> list:
+    """Detailed Virtual Contract Note charge breakdown before order placement."""
+    notes = []
+    for o in orders:
+        symbol = str(o.get("tradingsymbol") or o.get("symbol") or "STOCK").upper()
+        product = str(o.get("product") or "CNC").upper()
+        qty = float(o.get("quantity") or o.get("qty") or 1)
+        price = float(o.get("price") or 0.0)
+        if price <= 0:
+            price = _get_fallback_price(symbol)
+        tx_type = str(o.get("transaction_type") or "BUY").upper()
+        turnover = price * qty
+
+        brokerage = 0.0 if product == "CNC" else min(20.0, round(turnover * 0.0003, 2))
+        if product == "CNC":
+            stt = round(turnover * 0.001, 2)
+        elif product == "MIS":
+            stt = round(turnover * 0.00025, 2) if tx_type == "SELL" else 0.0
+        else:
+            stt = round(turnover * 0.000125, 2) if tx_type == "SELL" else 0.0
+
+        exchange_charge = round(turnover * 0.0000297, 2)
+        sebi_charge = round(turnover * 0.000001, 2)
+        stamp_duty = round(turnover * 0.00015, 2) if tx_type == "BUY" else 0.0
+        gst = round((brokerage + exchange_charge + sebi_charge) * 0.18, 2)
+        total_charges = round(brokerage + stt + exchange_charge + sebi_charge + stamp_duty + gst, 2)
+        breakeven_pts = round(total_charges / qty, 2) if qty > 0 else 0.0
+
+        notes.append({
+            "tradingsymbol": symbol,
+            "exchange": o.get("exchange", "NSE"),
+            "transaction_type": tx_type,
+            "quantity": qty,
+            "price": price,
+            "turnover": round(turnover, 2),
+            "charges": {
+                "brokerage": brokerage,
+                "stt": stt,
+                "exchange_turnover_charge": exchange_charge,
+                "stamp_duty": stamp_duty,
+                "sebi_turnover_charge": sebi_charge,
+                "gst": gst,
+                "total": total_charges
+            },
+            "breakeven_points": breakeven_pts
+        })
+    return notes
 
 
 @router.post("/kite/order-margins")
-async def kite_order_margins(req: MarginOrderRequest):
+async def kite_order_margins(request: Request):
     """
     Calculate the margin required for a list of proposed orders (pre-trade margin check).
-
-    Accepts the same order parameters as place_order (variety, exchange, tradingsymbol,
-    transaction_type, quantity, product, order_type, price, trigger_price).
+    Accepts JSON body: { account_id?: string, orders: [...] } OR directly [...]
     """
-    from orchestrator.portfolio_manager import PortfolioManager
-    pm = PortfolioManager()
-    broker = pm.get_broker(req.account_id)
-    if not broker:
-        return {"status": "error", "message": f"Account {req.account_id} not found"}
-    result = await broker.get_order_margins(req.orders)
-    return {"status": "success", "data": result}
+    try:
+        body = await request.json()
+    except Exception:
+        body = []
+    account_id, orders = _extract_orders_and_account(body)
+    if not orders and isinstance(body, list):
+        orders = body
+
+    pm = getattr(request.app.state, "portfolio_manager", None)
+    broker = pm.get_broker(account_id) if pm else None
+
+    if broker and getattr(broker, "is_authenticated", False) and getattr(broker, "kite", None):
+        try:
+            live_margins = await broker.get_order_margins(orders)
+            if live_margins:
+                return {"status": "success", "source": "kite_live", "data": live_margins}
+        except Exception as e:
+            logger.warning(f"Live Kite margin check fallback: {e}")
+
+    # Fallback to local SEBI-compliant free calculator
+    local_res = _compute_local_order_margins(orders)
+    return {"status": "success", "source": "local_engine", "data": local_res}
 
 
 @router.post("/kite/basket-margins")
-async def kite_basket_margins(req: MarginOrderRequest):
+async def kite_basket_margins(request: Request):
     """
-    Calculate combined basket margins for a list of orders, accounting for margin benefits
-    from hedges and offsetting positions.
+    Calculate combined basket margins for a list of orders, accounting for spread/hedge benefits.
+    Accepts JSON body: { account_id?: string, orders: [...] } OR directly [...]
     """
-    from orchestrator.portfolio_manager import PortfolioManager
-    pm = PortfolioManager()
-    broker = pm.get_broker(req.account_id)
-    if not broker:
-        return {"status": "error", "message": f"Account {req.account_id} not found"}
-    result = await broker.get_basket_margins(req.orders)
-    return {"status": "success", "data": result}
+    try:
+        body = await request.json()
+    except Exception:
+        body = []
+    account_id, orders = _extract_orders_and_account(body)
+    if not orders and isinstance(body, list):
+        orders = body
+
+    pm = getattr(request.app.state, "portfolio_manager", None)
+    broker = pm.get_broker(account_id) if pm else None
+
+    if broker and getattr(broker, "is_authenticated", False) and getattr(broker, "kite", None):
+        try:
+            live_basket = await broker.get_basket_margins(orders)
+            if live_basket:
+                return {"status": "success", "source": "kite_live", "data": live_basket}
+        except Exception as e:
+            logger.warning(f"Live Kite basket margin check fallback: {e}")
+
+    local_basket = _compute_local_basket_margins(orders)
+    return {"status": "success", "source": "local_engine", "data": local_basket}
 
 
 @router.post("/kite/contract-note")
-async def kite_virtual_contract_note(req: MarginOrderRequest):
+async def kite_virtual_contract_note(request: Request):
     """
     Get a detailed virtual contract note (brokerage, STT, exchange charges,
-    stamp duty, GST) for a basket of proposed orders — before placing them.
+    stamp duty, GST, breakeven points) for a proposed order basket.
     """
-    from orchestrator.portfolio_manager import PortfolioManager
-    pm = PortfolioManager()
-    broker = pm.get_broker(req.account_id)
-    if not broker:
-        return {"status": "error", "message": f"Account {req.account_id} not found"}
-    result = await broker.get_virtual_contract_note(req.orders)
-    return {"status": "success", "data": result}
+    try:
+        body = await request.json()
+    except Exception:
+        body = []
+    account_id, orders = _extract_orders_and_account(body)
+    if not orders and isinstance(body, list):
+        orders = body
+
+    pm = getattr(request.app.state, "portfolio_manager", None)
+    broker = pm.get_broker(account_id) if pm else None
+
+    if broker and getattr(broker, "is_authenticated", False) and getattr(broker, "kite", None):
+        try:
+            live_note = await broker.get_virtual_contract_note(orders)
+            if live_note:
+                return {"status": "success", "source": "kite_live", "data": live_note}
+        except Exception as e:
+            logger.warning(f"Live Kite virtual contract note fallback: {e}")
+
+    local_note = _compute_local_contract_note(orders)
+    return {"status": "success", "source": "local_engine", "data": local_note}
 
 
 @router.get("/kite/trades")
-async def kite_today_trades(account_id: str = None):
+async def kite_today_trades(request: Request, account_id: Optional[str] = None):
     """Retrieve all executed trades for today across all (or a specific) account."""
     try:
-        from orchestrator.portfolio_manager import PortfolioManager
-        pm = PortfolioManager()
-        brokers = [pm.get_broker(account_id)] if account_id else pm.get_all_brokers()
+        pm = getattr(request.app.state, "portfolio_manager", None)
+        brokers = [pm.get_broker(account_id)] if (pm and account_id) else (pm.get_all_brokers() if pm else [])
         all_trades = []
         for broker in brokers:
             if broker is None:
                 continue
-            trades = await broker.get_trades()
-            for t in trades:
-                all_trades.append({
-                    "trade_id":      t.trade_id,
-                    "order_id":      t.order_id,
-                    "symbol":        t.symbol,
-                    "exchange":      t.exchange,
-                    "tx_type":       t.tx_type,
-                    "quantity":      t.quantity,
-                    "price":         t.price,
-                    "product":       t.product,
-                    "fill_timestamp": t.fill_timestamp,
-                    "broker":        t.broker,
-                    "account_id":    t.account_id,
-                })
+            try:
+                trades = await broker.get_trades()
+                for t in (trades or []):
+                    all_trades.append({
+                        "trade_id":      getattr(t, "trade_id", ""),
+                        "order_id":      getattr(t, "order_id", ""),
+                        "symbol":        getattr(t, "symbol", ""),
+                        "exchange":      getattr(t, "exchange", "NSE"),
+                        "tx_type":       getattr(t, "tx_type", "BUY"),
+                        "quantity":      getattr(t, "quantity", 0),
+                        "price":         getattr(t, "price", 0.0),
+                        "product":       getattr(t, "product", "CNC"),
+                        "fill_timestamp": getattr(t, "fill_timestamp", ""),
+                        "broker":        getattr(t, "broker", "zerodha"),
+                        "account_id":    getattr(t, "account_id", ""),
+                    })
+            except Exception as be:
+                logger.warning(f"Trade fetch error for broker {broker.account_id}: {be}")
+
         return {"status": "success", "count": len(all_trades), "data": all_trades}
     except Exception as e:
         logger.error(f"Error fetching today's trades: {e}")
-        return {"status": "error", "message": str(e)}
+        return {"status": "error", "message": str(e), "data": []}

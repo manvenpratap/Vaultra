@@ -1,3 +1,4 @@
+/* Hallmark · redesign: full · genre: modern-minimal · theme: dusk · shape: app screen · v2.0.0 */
 .theme-switcher-container {
   display: flex;
   flex-direction: column;
@@ -29,12 +30,12 @@
 }
 
 .theme-card {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--glass-border);
+  background: var(--glass, rgba(255, 255, 255, 0.03));
+  border: 1px solid var(--border-color, var(--glass-border));
   border-radius: var(--card-radius);
   padding: 16px;
   cursor: pointer;
-  transition: all 0.25s ease;
+  transition: background-color var(--dur-micro) var(--ease-standard), border-color var(--dur-micro) var(--ease-standard), transform var(--dur-micro) var(--ease-standard), box-shadow var(--dur-micro) var(--ease-standard);
   display: flex;
   flex-direction: column;
   justify-content: space-between;

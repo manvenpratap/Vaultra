@@ -11,3 +11,4 @@ upstox-python-sdk==2.10.0
 websockets==13.0
 pydantic==2.9.0
 aiofiles==24.1.0
+kiteconnect>=4.2.0

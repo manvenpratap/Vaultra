@@ -16,11 +16,13 @@
 *.secret
 *credentials*
 *tokens*
+!**/tokens.css
 secrets/
 credentials/
 
 # Broker Storage & Token Files
 .omnitrader_*
+.vaultra_*
 .zerodha_*
 .upstox_*
 *.session

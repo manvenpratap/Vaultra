@@ -576,11 +576,37 @@ def resolve_mf_name_and_symbol(raw_name: str, raw_symbol: str = "") -> Tuple[str
 class PortfolioManager:
     CACHE_TTL = 4.0  # 4 seconds in-memory cache TTL for rapid multi-tab navigation
 
-    def __init__(self, orchestrator: MultiBrokerOrchestrator):
+    def __init__(self, orchestrator: Optional[MultiBrokerOrchestrator] = None):
+        if orchestrator is None:
+            try:
+                from auth.token_manager import TokenManager
+                from orchestrator.multi_broker import MultiBrokerOrchestrator
+                tm = TokenManager()
+                orchestrator = MultiBrokerOrchestrator(tm)
+            except Exception:
+                orchestrator = None
         self.orchestrator = orchestrator
         self._cache: Dict[str, Any] = {}
         self._cache_time: Dict[str, float] = {}
         self._in_flight: Dict[str, asyncio.Future] = {}
+
+    def get_broker(self, account_id: Optional[str] = None) -> Optional[Any]:
+        clients = self._get_clients()
+        if not clients:
+            return None
+        if not account_id or account_id.upper() == "ALL":
+            # Prefer authenticated Zerodha client
+            for c in clients:
+                if getattr(c, 'broker_name', '') == 'zerodha' and getattr(c, 'is_authenticated', False):
+                    return c
+            return clients[0]
+        for c in clients:
+            if getattr(c, "account_id", "") == account_id or getattr(getattr(c, "config", None), "user_id", "") == account_id:
+                return c
+        return clients[0]
+
+    def get_all_brokers(self) -> List[Any]:
+        return self._get_clients()
 
     def invalidate_cache(self):
         """Clears all in-memory portfolio cache."""

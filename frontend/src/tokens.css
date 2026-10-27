@@ -1,0 +1,93 @@
+/* Hallmark · tokens: dusk · genre: modern-minimal · scope: app · v2.0.0 */
+@import url('https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600;700&family=Wix+Madefor+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+:root {
+  /* ── Hallmark Dusk Ground & Inks ───────────────────────────────────────── */
+  --color-paper:         oklch(17.5% 0.014 268);
+  --color-paper-2:       oklch(21% 0.016 268);
+  --color-paper-3:       oklch(25% 0.017 268);
+  --color-shade:         oklch(10% 0.022 268);
+
+  --color-ink:           oklch(96% 0.006 75);
+  --color-ink-2:         oklch(85% 0.010 262);
+  --color-muted:         oklch(70% 0.016 262);
+  --color-rule:          oklch(30% 0.016 266);
+  --color-rule-subtle:   oklch(24% 0.012 266);
+
+  /* ── Hallmark Dusk Two Signals (Periwinkle & Apricot) ─────────────────── */
+  --color-accent:        oklch(77% 0.10 274);       /* Periwinkle: active, on, matched, primary */
+  --color-accent-ink:    oklch(19% 0.035 274);
+  --color-accent-hi:     oklch(84% 0.085 274);
+  --color-accent-soft:   oklch(91% 0.038 274 / 0.12);
+  --color-accent-deep:   oklch(44% 0.13 274);
+
+  --color-accent-2:      oklch(83% 0.095 62);       /* Apricot: open, charges, pending, warning */
+  --color-accent-2-soft: oklch(83% 0.095 62 / 0.12);
+  
+  --color-focus:         oklch(80% 0.10 274);
+
+  /* ── Financial Semantic Signals (Uncluttered) ─────────────────────────── */
+  --profit-green:        oklch(78% 0.14 162);
+  --loss-red:            oklch(70% 0.18 25);
+
+  /* ── Smoked Glass Surface with Lit Top Edge ──────────────────────────── */
+  --glass:               oklch(22% 0.018 268 / 0.65);
+  --glass-blur:          20px;
+  --glass-hi:            inset 0 1px 0 oklch(100% 0 0 / 0.10), inset 0 0 0 1px oklch(100% 0 0 / 0.06);
+  --shadow-card:         0 1px 0 oklch(100% 0 0 / 0.06) inset, 0 32px 64px -24px oklch(8% 0.02 268 / 0.7);
+  --shadow-dropdown:     0 12px 32px -8px oklch(8% 0.02 268 / 0.8), 0 0 0 1px oklch(100% 0 0 / 0.08);
+
+  /* ── App Screen Typography ────────────────────────────────────────────── */
+  --font-display:        "Wix Madefor Display", ui-sans-serif, system-ui, sans-serif;
+  --font-body:           "Wix Madefor Text", ui-sans-serif, system-ui, sans-serif;
+  --font-mono:           "JetBrains Mono", monospace;
+
+  --tracking-display:    -0.022em;
+  --display-weight:      600;
+
+  /* ── Geometry & Layout Tokens ─────────────────────────────────────────── */
+  --radius-card:         14px;
+  --radius-inner:        8px;
+  --radius-pill:         999px;
+  --control-height:      36px;
+  --control-radius:      8px;
+
+  /* ── Specific Durations (Floor 2: No transition: all) ─────────────────── */
+  --dur-micro:           120ms;
+  --dur-short:           180ms;
+  --dur-medium:          240ms;
+  --ease-standard:       cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* ── Compatibility Mapping to Vaultra Tokens ──────────────────────────── */
+  --bg-primary:          var(--color-paper);
+  --bg-secondary:        var(--color-paper-2);
+  --bg-card:             var(--glass);
+  --bg-card-hover:       oklch(24% 0.018 268 / 0.75);
+  --border-color:        var(--color-rule);
+  --border-subtle:       var(--color-rule-subtle);
+  --text-primary:        var(--color-ink);
+  --text-secondary:      var(--color-ink-2);
+  --text-muted:          var(--color-muted);
+  --accent-cyan:         var(--color-accent);
+  --accent-amber:        var(--color-accent-2);
+  --card-radius:         var(--radius-card);
+  --button-radius:       var(--control-radius);
+}
+
+/* ── Floor 6: Instant Focus Ring on Interactive Elements ───────────────── */
+:focus-visible {
+  outline: 2px solid var(--color-focus) !important;
+  outline-offset: 2px !important;
+}
+
+/* ── Floor 7: Reduced Motion Fallback ──────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

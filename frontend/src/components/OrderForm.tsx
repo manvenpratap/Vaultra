@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useAccounts } from '../hooks/useAccounts';
-import { placeOrder, fetchOrderMargins } from '../utils/api';
+import { placeOrder, fetchOrderMargins, fetchVirtualContractNote } from '../utils/api';
 import { OrderRequest } from '../types';
 import { formatCurrency } from '../utils/formatters';
-import { Zap, Info, CheckCircle2, AlertTriangle, Sliders, Layers } from 'lucide-react';
+import { Zap, Info, CheckCircle2, AlertTriangle, Sliders, Layers, Receipt, X } from 'lucide-react';
 import { InstrumentDetailsModal } from './InstrumentDetailsModal';
 import './OrderForm.css';
 
@@ -34,40 +34,55 @@ export function OrderForm({ initialSymbol, onOrderExecuted }: OrderFormProps) {
   const [toast, setToast] = useState<{msg: string, type: 'success'|'error'} | null>(null);
   const [selectedAnalyticsSymbol, setSelectedAnalyticsSymbol] = useState<string | null>(null);
   const [requiredMargin, setRequiredMargin] = useState<number | null>(null);
+  const [chargesNote, setChargesNote] = useState<any | null>(null);
+  const [showChargesModal, setShowChargesModal] = useState(false);
   const [marginLoading, setMarginLoading] = useState(false);
 
   useEffect(() => {
     if (!symbol || !qty || qty <= 0) {
       setRequiredMargin(null);
+      setChargesNote(null);
       return;
     }
     const getMargin = async () => {
       setMarginLoading(true);
       try {
-        const res = await fetchOrderMargins([{
+        const orderPayload = {
           exchange: 'NSE',
           tradingsymbol: symbol.toUpperCase(),
           transaction_type: txType,
           quantity: Number(qty),
-          price: orderType === 'LIMIT' || orderType === 'SL' ? Number(price || 0) : 0,
+          price: Number(price || 1335.0),
           product,
           order_type: orderType
-        }]);
-        if (res && res.length > 0 && res[0].total !== undefined) {
-           setRequiredMargin(res[0].total);
-        } else if (res && res.data && res.data.length > 0 && res.data[0].total !== undefined) {
-           setRequiredMargin(res.data[0].total);
+        };
+        const [marginRes, noteRes] = await Promise.allSettled([
+          fetchOrderMargins([orderPayload]),
+          fetchVirtualContractNote([orderPayload])
+        ]);
+        if (marginRes.status === 'fulfilled' && marginRes.value) {
+          const res = marginRes.value;
+          const total = res.data?.[0]?.total ?? res[0]?.total ?? res.data?.total ?? null;
+          setRequiredMargin(total !== null ? Number(total) : null);
         } else {
-           setRequiredMargin(null);
+          setRequiredMargin(null);
+        }
+        if (noteRes.status === 'fulfilled' && noteRes.value) {
+          const res = noteRes.value;
+          const note = res.data?.[0] ?? res[0] ?? null;
+          setChargesNote(note);
+        } else {
+          setChargesNote(null);
         }
       } catch (err) {
         setRequiredMargin(null);
+        setChargesNote(null);
       } finally {
         setMarginLoading(false);
       }
     };
     
-    const timer = setTimeout(getMargin, 500);
+    const timer = setTimeout(getMargin, 400);
     return () => clearTimeout(timer);
   }, [symbol, qty, txType, orderType, product, price]);
 
@@ -124,6 +139,35 @@ export function OrderForm({ initialSymbol, onOrderExecuted }: OrderFormProps) {
 
   const activeAccounts = accounts.filter(a => a.status === 'connected');
   const estTotalValue = Number(qty || 0) * (Number(price) || 1335.0);
+
+  const fallbackBrokerage = product === 'CNC' ? 0.0 : Math.min(20.0, Math.round(estTotalValue * 0.0003 * 100) / 100);
+  const fallbackStt = product === 'CNC' ? Math.round(estTotalValue * 0.001 * 100) / 100 : (txType === 'SELL' ? Math.round(estTotalValue * 0.00025 * 100) / 100 : 0.0);
+  const fallbackExch = Math.round(estTotalValue * 0.0000297 * 100) / 100;
+  const fallbackStamp = txType === 'BUY' ? Math.round(estTotalValue * 0.00015 * 100) / 100 : 0.0;
+  const fallbackSebi = Math.round(estTotalValue * 0.000001 * 100) / 100;
+  const fallbackGst = Math.round((fallbackBrokerage + fallbackExch + fallbackSebi) * 0.18 * 100) / 100;
+  const fallbackTotalCharges = Math.round((fallbackBrokerage + fallbackStt + fallbackExch + fallbackStamp + fallbackSebi + fallbackGst) * 100) / 100;
+  const fallbackBE = Number(qty) > 0 ? Math.round((fallbackTotalCharges / Number(qty)) * 100) / 100 : 0.0;
+
+  const activeNote = chargesNote || {
+    tradingsymbol: symbol || 'STOCK',
+    transaction_type: txType,
+    turnover: estTotalValue,
+    charges: {
+      brokerage: fallbackBrokerage,
+      stt: fallbackStt,
+      exchange_turnover_charge: fallbackExch,
+      stamp_duty: fallbackStamp,
+      sebi_turnover_charge: fallbackSebi,
+      gst: fallbackGst,
+      total: fallbackTotalCharges
+    },
+    breakeven_points: fallbackBE
+  };
+
+  const effectiveMargin = requiredMargin !== null 
+    ? requiredMargin 
+    : Math.round(estTotalValue * (product === 'CNC' ? 1.0 : (product === 'MIS' ? 0.20 : 0.25)) * 100) / 100;
 
   return (
     <div className="glass-card order-form-container" style={{ borderLeft: txType === 'BUY' ? '4px solid var(--accent-cyan)' : '4px solid var(--accent-rose)' }}>
@@ -340,15 +384,49 @@ export function OrderForm({ initialSymbol, onOrderExecuted }: OrderFormProps) {
           )}
         </div>
 
-        {/* Submit Execution Button */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', background: 'rgba(0, 0, 0, 0.2)', padding: '12px', borderRadius: '8px', border: '1px solid rgba(0, 245, 212, 0.1)' }}>
-          <span className="mono" style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-            REQUIRED MARGIN
-          </span>
-          <span className="mono" style={{ fontSize: '16px', fontWeight: '800', color: marginLoading ? 'var(--text-muted)' : 'var(--accent-cyan)' }}>
-            {marginLoading ? 'Calculating...' : (requiredMargin !== null ? formatCurrency(requiredMargin) : '---')}
-          </span>
+        {/* Required Margin & Virtual Contract Note Preview */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '12px' }}>
+          <div style={{ background: 'rgba(0, 0, 0, 0.25)', padding: '10px 12px', borderRadius: '8px', border: '1px solid rgba(0, 245, 212, 0.15)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>REQUIRED MARGIN</span>
+              <span className="badge badge-outline mono" style={{ fontSize: '9px', textTransform: 'uppercase' }}>{product}</span>
+            </div>
+            <div className="mono" style={{ fontSize: '16px', fontWeight: '800', marginTop: '4px', color: marginLoading ? 'var(--text-muted)' : 'var(--accent-cyan)' }}>
+              {marginLoading ? 'Calculating...' : formatCurrency(effectiveMargin)}
+            </div>
+          </div>
+
+          <div 
+            id="charges-preview-btn"
+            onClick={() => setShowChargesModal(true)}
+            style={{ 
+              background: 'rgba(0, 0, 0, 0.25)', 
+              padding: '10px 12px', 
+              borderRadius: '8px', 
+              border: '1px solid rgba(255, 183, 3, 0.3)',
+              cursor: 'pointer',
+              transition: 'border-color 0.2s ease'
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-amber)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                <Receipt size={12} /> EST. TAX & CHARGES
+              </span>
+              <span className="mono" style={{ fontSize: '9px', color: 'var(--accent-cyan)', textDecoration: 'underline' }}>
+                Breakdown &rarr;
+              </span>
+            </div>
+            <div className="mono" style={{ fontSize: '15px', fontWeight: '800', marginTop: '4px', color: 'var(--text-primary)' }}>
+              {formatCurrency(activeNote.charges?.total ?? 0)}
+              {activeNote?.breakeven_points > 0 && (
+                <span style={{ fontSize: '10px', fontWeight: '600', color: 'var(--text-muted)', marginLeft: '6px' }}>
+                  (BE: +₹{activeNote.breakeven_points})
+                </span>
+              )}
+            </div>
+          </div>
         </div>
+
         <button 
           type="submit" 
           className={`submit-btn ${txType === 'BUY' ? 'btn-primary' : 'btn-danger'}`}
@@ -373,6 +451,77 @@ export function OrderForm({ initialSymbol, onOrderExecuted }: OrderFormProps) {
           symbol={selectedAnalyticsSymbol}
           onClose={() => setSelectedAnalyticsSymbol(null)}
         />
+      )}
+
+      {/* Kite Virtual Contract Note Modal */}
+      {showChargesModal && chargesNote && (
+        <div className="modal-backdrop" onClick={() => setShowChargesModal(false)}>
+          <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '440px', padding: '24px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px' }}>
+              <h3 style={{ margin: 0, fontSize: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Receipt size={18} color="var(--accent-amber)" /> Virtual Contract Note
+              </h3>
+              <button onClick={() => setShowChargesModal(false)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>
+                <X size={18} />
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13px' }} className="mono">
+              <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-secondary)' }}>
+                <span>Trading Symbol</span>
+                <span style={{ fontWeight: '700', color: 'var(--text-primary)' }}>{activeNote.tradingsymbol} ({activeNote.transaction_type})</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-secondary)' }}>
+                <span>Estimated Turnover</span>
+                <span>{formatCurrency(activeNote.turnover)}</span>
+              </div>
+              <hr style={{ border: 'none', borderTop: '1px dashed var(--border-color)', margin: '4px 0' }} />
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Brokerage</span>
+                <span>{formatCurrency(activeNote.charges?.brokerage ?? 0)}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>STT / CTT</span>
+                <span>{formatCurrency(activeNote.charges?.stt ?? 0)}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Exchange Txn Charge</span>
+                <span>{formatCurrency(activeNote.charges?.exchange_turnover_charge ?? 0)}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Stamp Duty</span>
+                <span>{formatCurrency(activeNote.charges?.stamp_duty ?? 0)}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>SEBI Turnover Fee</span>
+                <span>{formatCurrency(activeNote.charges?.sebi_turnover_charge ?? 0)}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>GST (18%)</span>
+                <span>{formatCurrency(activeNote.charges?.gst ?? 0)}</span>
+              </div>
+              <hr style={{ border: 'none', borderTop: '1px solid var(--border-color)', margin: '8px 0' }} />
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '15px', fontWeight: '800', color: 'var(--accent-amber)' }}>
+                <span>TOTAL CHARGES</span>
+                <span>{formatCurrency(activeNote.charges?.total ?? 0)}</span>
+              </div>
+              {activeNote.breakeven_points > 0 && (
+                <div style={{ marginTop: '8px', padding: '8px', background: 'rgba(0, 245, 212, 0.08)', borderRadius: '6px', textAlign: 'center', fontSize: '12px', color: 'var(--accent-cyan)' }}>
+                  Breakeven: Price needs to move <strong>+₹{activeNote.breakeven_points}</strong> to cover all taxes.
+                </div>
+              )}
+            </div>
+
+            <button 
+              id="close-charges-modal-btn"
+              onClick={() => setShowChargesModal(false)}
+              className="btn-secondary"
+              style={{ width: '100%', marginTop: '18px', padding: '10px' }}
+            >
+              Close Breakdown
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

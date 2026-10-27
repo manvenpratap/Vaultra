@@ -1,4 +1,5 @@
-/* ── TradingTerminal.css ── */
+/* Hallmark · redesign: full · genre: modern-minimal · theme: dusk · shape: app screen · v2.0.0 */
+/* Critique: Recomposed execution dock and command bar into Dusk smoked glass, lit edge highlights, and restrained typography. */
 
 .terminal-container {
   display: flex;
@@ -14,10 +15,12 @@
   justify-content: space-between;
   align-items: center;
   padding: 10px 16px;
-  background: var(--bg-card);
+  background: var(--glass, var(--bg-card));
+  -webkit-backdrop-filter: blur(var(--glass-blur, 16px));
+  backdrop-filter: blur(var(--glass-blur, 16px));
   border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  border-radius: var(--radius-card, 12px);
+  box-shadow: var(--glass-hi, inset 0 1px 0 rgba(255, 255, 255, 0.08)), var(--shadow-card, 0 4px 16px rgba(0, 0, 0, 0.2));
   flex-wrap: wrap;
   gap: 12px;
 }
@@ -143,7 +146,7 @@
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.15s ease;
+  transition: color var(--dur-micro) var(--ease-standard), background-color var(--dur-micro) var(--ease-standard), border-color var(--dur-micro) var(--ease-standard);
 }
 
 .mode-btn:hover {
@@ -272,7 +275,7 @@
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color var(--dur-micro) var(--ease-standard), background-color var(--dur-micro) var(--ease-standard), border-color var(--dur-micro) var(--ease-standard);
 }
 
 .dock-tab-btn:hover {

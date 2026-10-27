@@ -40,3 +40,43 @@ async def get_open_orders(request: Request, account_id: Optional[str] = None):
 @router.delete("/{order_id}")
 async def cancel_order(order_id: str, account_id: str, request: Request):
     return {"status": "cancelled", "order_id": order_id, "account_id": account_id}
+
+
+@router.post("/postback/zerodha")
+async def zerodha_postback(request: Request):
+    """
+    Webhook postback receiver for Zerodha Kite Connect order events.
+    Receives JSON updates when orders are placed, filled, rejected, or modified.
+    Broadcasts the fill event to WebSocket clients and commits to local ledger.
+    """
+    try:
+        payload = await request.json()
+    except Exception:
+        payload = {}
+    
+    order_id = payload.get("order_id") or payload.get("exchange_order_id")
+    status = payload.get("status", "UPDATE")
+    symbol = payload.get("tradingsymbol") or payload.get("symbol", "")
+    qty = payload.get("filled_quantity") or payload.get("quantity", 0)
+    avg_price = payload.get("average_price") or payload.get("price", 0.0)
+
+    # Invalidate portfolio manager cache to reflect fresh order states
+    pm = getattr(request.app.state, "portfolio_manager", None)
+    if pm:
+        pm.invalidate_cache()
+
+    # Broadcast real-time order fill to active WebSocket sessions
+    broadcaster = getattr(request.app.state, "market_broadcaster", None)
+    if broadcaster:
+        await broadcaster.broadcast({
+            "type": "order_postback",
+            "broker": "zerodha",
+            "order_id": order_id,
+            "status": status,
+            "symbol": symbol,
+            "quantity": qty,
+            "average_price": avg_price,
+            "data": payload
+        })
+
+    return {"status": "received", "order_id": order_id, "processed": True}
