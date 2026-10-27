@@ -24,7 +24,7 @@ A multi-broker, multi-login trader workstation for managing multiple Zerodha and
 
 ## System Architecture
 
-```
+```text
                                  ┌──────────────────────────────────────────────┐
                                  │      MultiTrader React UI (Port 5173)        │
                                  └──────────────────────┬───────────────────────┘
@@ -56,15 +56,15 @@ A multi-broker, multi-login trader workstation for managing multiple Zerodha and
 └──────────────────────────────────────────────┴─────────────────────────────────────────────────────────┘
 ```
 
-#### 🧭 Compiled Archify Interactive Diagrams & Architecture Specs
+### 🧭 Compiled Archify Interactive Diagrams & Architecture Specs
 
 MultiTrader architecture, workflows, execution sequences, and lifecycles are formally modeled and compiled via [Archify](https://github.com/tt-a1i/archify):
 
-* 📐 **System Architecture**: [Interactive HTML View](./docs/diagrams/architecture.html) | [Spec](./docs/diagrams/architecture.json)
-* 🔄 **Basket Trade Workflow**: [Interactive HTML View](./docs/diagrams/workflow.html) | [Spec](./docs/diagrams/workflow.json)
-* ⚡ **Execution Sequence**: [Interactive HTML View](./docs/diagrams/sequence.html) | [Spec](./docs/diagrams/sequence.json)
-* 🌊 **Market Data Flow**: [Interactive HTML View](./docs/diagrams/dataflow.html) | [Spec](./docs/diagrams/dataflow.json)
-* ⏱️ **Workstation Lifecycle**: [Interactive HTML View](./docs/diagrams/lifecycle.html) | [Spec](./docs/diagrams/lifecycle.json)
+- 📐 **System Architecture**: [Interactive HTML View](./docs/diagrams/architecture.html) | [Spec](./docs/diagrams/architecture.json)
+- 🔄 **Basket Trade Workflow**: [Interactive HTML View](./docs/diagrams/workflow.html) | [Spec](./docs/diagrams/workflow.json)
+- ⚡ **Execution Sequence**: [Interactive HTML View](./docs/diagrams/sequence.html) | [Spec](./docs/diagrams/sequence.json)
+- 🌊 **Market Data Flow**: [Interactive HTML View](./docs/diagrams/dataflow.html) | [Spec](./docs/diagrams/dataflow.json)
+- ⏱️ **Workstation Lifecycle**: [Interactive HTML View](./docs/diagrams/lifecycle.html) | [Spec](./docs/diagrams/lifecycle.json)
 
 See [**`PROJECT_CONTEXT.md`**](./PROJECT_CONTEXT.md) for full architectural blueprints, sequence traces, and state machines.
 
@@ -72,7 +72,7 @@ See [**`PROJECT_CONTEXT.md`**](./PROJECT_CONTEXT.md) for full architectural blue
 
 ## Project Structure
 
-```
+```text
 MultiTrader/
 ├── backend/
 │   ├── main.py                      # FastAPI application entrypoint & lifespan
@@ -125,20 +125,25 @@ MultiTrader/
 ## Quick Start Guide
 
 ### Prerequisites
+
 - Python 3.11+
 - Node.js 18+ and npm
 
 ### 1. Easy One-Command Launch
+
 ```bash
 ./start.sh
 ```
+
 This script automatically:
+
 1. Creates virtual environment `backend/venv` and installs Python dependencies.
 2. Installs frontend npm packages under `frontend/node_modules`.
 3. Launches the FastAPI backend on `http://localhost:8000`.
 4. Launches the React Vite frontend on `http://localhost:5173`.
 
 ### 2. Access the Application
+
 - **Frontend Workstation**: [http://localhost:5173](http://localhost:5173)
 - **Backend API Docs**: [http://localhost:8000/docs](http://localhost:8000/docs)
 
@@ -184,4 +189,5 @@ DEV_MODE=True
 ---
 
 ## License
+
 MIT License. Free for personal and family quantitative trading.
