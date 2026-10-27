@@ -47,6 +47,11 @@ frontend/dist/
 frontend/.vite/
 *.tsbuildinfo
 
+# Mobile Native Builds
+*.apk
+*.aab
+*.ipa
+
 # IDEs & System Files
 .vscode/
 .idea/

@@ -161,6 +161,9 @@ Run the apps natively on simulators, emulators, or connected devices:
 cd frontend
 npm run cap:build
 
+# Build the standalone Android APK directly
+npm run cap:apk
+
 # Open iOS project in Xcode (macOS)
 npm run cap:open:ios
 
@@ -168,6 +171,7 @@ npm run cap:open:ios
 npm run cap:open:android
 ```
 
+- **Compiled Android APK**: [`MultiTrader-debug.apk`](./MultiTrader-debug.apk) (or `frontend/android/app/build/outputs/apk/debug/app-debug.apk`)
 - **iOS Project**: [`frontend/ios/App/App.xcodeproj`](./frontend/ios/App/App.xcodeproj)
 - **Android Project**: [`frontend/android/`](./frontend/android/)
 - **Remote / Wi-Fi Device Access**: Open MultiTrader Settings on your mobile device to configure a custom backend URL (e.g. `http://192.168.1.15:8001`) to stream trades live over your local network.

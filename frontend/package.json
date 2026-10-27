@@ -11,7 +11,8 @@
     "cap:sync": "cap sync",
     "cap:build": "npm run build && cap sync",
     "cap:open:ios": "cap open ios",
-    "cap:open:android": "cap open android"
+    "cap:open:android": "cap open android",
+    "cap:apk": "cap sync && cd android && ./gradlew assembleDebug && cd .."
   },
   "dependencies": {
     "@capacitor/android": "^8.5.3",
