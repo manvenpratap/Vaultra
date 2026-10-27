@@ -18,6 +18,7 @@ A multi-broker, multi-login trader workstation for managing multiple Zerodha and
 - **Unified Real-time Market Ticker**: Aggregates WebSocket market streams from Zerodha and Upstox into a single pooled WebSocket connection.
 - **Risk Management & Stop Loss**: AFL-style trailing stop-loss with peak P&L tracking, daily loss circuit breaker, and position sizing limits.
 - **Resilient Investment Profiling**: Per-vault investment personality scoring (goals, horizon, risk appetite, SIP budget) with automatic strategy assignment and local workspace persistence.
+- **Native iOS & Android Apps**: 100% feature parity powered by Capacitor. Pre-configured native Xcode project (`frontend/ios`) and Android Studio project (`frontend/android`) with notch/dynamic-island safe-area handling, responsive touch ergonomics, and automatic LAN/emulator API routing.
 - **Hallmark Dusk Design System**: High-craft financial workstation engineered under Hallmark standards — slate paper ground (`oklch(17.5% 0.014 268)`), smoked glass cards with lit top edges (`var(--glass-hi)`), Wix Madefor Display & Text typography, restrained periwinkle/apricot dual signals, instant focus rings (`:focus-visible`), and zero transition bloat.
 
 ---
@@ -106,14 +107,18 @@ MultiTrader/
 │   ├── index.html
 │   ├── package.json
 │   ├── vite.config.ts
+│   ├── capacitor.config.ts          # Capacitor native mobile bridge config
+│   ├── ios/                         # Native Xcode iOS project workspace
+│   ├── android/                     # Native Android Studio / Gradle project
 │   └── src/
 │       ├── index.css                # Premium dark glassmorphism design system
+│       ├── tokens.css               # Hallmark Dusk design tokens & mobile safe areas
 │       ├── App.tsx                  # React Router setup
 │       ├── components/              # 10 UI components (OrderForm, AccountCard, etc.)
 │       ├── pages/                   # 7 Pages (Dashboard, Accounts, Trading, etc.)
 │       ├── hooks/                   # Custom WebSocket & API hooks
 │       ├── types/                   # TypeScript interfaces
-│       └── utils/                   # Currency formatters & API client
+│       └── utils/                   # Currency formatters, native API & WS routers
 │
 ├── .env.example                     # Environment template for 5 family accounts
 ├── start.sh                         # One-command launch script
@@ -146,6 +151,26 @@ This script automatically:
 
 - **Frontend Workstation**: [http://localhost:5173](http://localhost:5173)
 - **Backend API Docs**: [http://localhost:8000/docs](http://localhost:8000/docs)
+
+### 3. Native iOS & Android Mobile Apps
+
+Run the apps natively on simulators, emulators, or connected devices:
+
+```bash
+# Build and sync the latest web assets to native containers
+cd frontend
+npm run cap:build
+
+# Open iOS project in Xcode (macOS)
+npm run cap:open:ios
+
+# Open Android project in Android Studio
+npm run cap:open:android
+```
+
+- **iOS Project**: [`frontend/ios/App/App.xcodeproj`](./frontend/ios/App/App.xcodeproj)
+- **Android Project**: [`frontend/android/`](./frontend/android/)
+- **Remote / Wi-Fi Device Access**: Open MultiTrader Settings on your mobile device to configure a custom backend URL (e.g. `http://192.168.1.15:8001`) to stream trades live over your local network.
 
 ---
 

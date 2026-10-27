@@ -1,7 +1,24 @@
 import { Account, AccountSaveRequest, Holding, MFHolding, Position, PortfolioSummary, OrderRequest, MarginInfo, Quote, SIPItem, OpenOrder } from '../types';
+import { Capacitor } from '@capacitor/core';
 export type { Account };
 
-const API_BASE = '/api';
+export function getApiBase(): string {
+  const custom = typeof window !== 'undefined' ? localStorage.getItem('multitrader_api_base') : null;
+  if (custom) return custom.replace(/\/$/, '') + '/api';
+
+  if (typeof window !== 'undefined' && Capacitor.isNativePlatform()) {
+    const platform = Capacitor.getPlatform();
+    if (platform === 'android') {
+      return 'http://10.0.2.2:8001/api';
+    }
+    return 'http://127.0.0.1:8001/api';
+  }
+
+  const envUrl = (import.meta as any).env?.VITE_API_URL;
+  return (envUrl ? envUrl.replace(/\/$/, '') : '') + '/api';
+}
+
+const API_BASE = getApiBase();
 
 interface CacheEntry<T> {
   data: T;

@@ -58,6 +58,12 @@
   --dur-medium:          240ms;
   --ease-standard:       cubic-bezier(0.16, 1, 0.3, 1);
 
+  /* ── Mobile Native Safe Area Insets ───────────────────────────────────── */
+  --safe-top:            env(safe-area-inset-top, 0px);
+  --safe-bottom:         env(safe-area-inset-bottom, 0px);
+  --safe-left:           env(safe-area-inset-left, 0px);
+  --safe-right:          env(safe-area-inset-right, 0px);
+
   /* ── Compatibility Mapping to Vaultra Tokens ──────────────────────────── */
   --bg-primary:          var(--color-paper);
   --bg-secondary:        var(--color-paper-2);

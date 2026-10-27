@@ -1,6 +1,26 @@
 import { Quote } from '../types';
+import { Capacitor } from '@capacitor/core';
 
 type Listener = (data: any) => void;
+
+function getWsUrl(): string {
+  const custom = typeof window !== 'undefined' ? localStorage.getItem('multitrader_api_base') : null;
+  if (custom) {
+    const clean = custom.replace(/^http/, 'ws').replace(/\/$/, '');
+    return `${clean}/ws`;
+  }
+
+  if (typeof window !== 'undefined' && Capacitor.isNativePlatform()) {
+    const platform = Capacitor.getPlatform();
+    if (platform === 'android') {
+      return 'ws://10.0.2.2:8001/ws';
+    }
+    return 'ws://127.0.0.1:8001/ws';
+  }
+
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${protocol}//${window.location.host}/ws`;
+}
 
 class WebSocketManager {
   private ws: WebSocket | null = null;
@@ -22,8 +42,7 @@ class WebSocketManager {
 
     this.isConnecting = true;
     try {
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      this.ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
+      this.ws = new WebSocket(getWsUrl());
 
       this.ws.onopen = () => {
         this.isConnected = true;

@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
-import { ShieldCheck, Key, Lock, Users, User, Sliders } from 'lucide-react';
+import { ShieldCheck, Key, Lock, Users, User, Sliders, Smartphone } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
 import { ThemeSwitcher } from '../components/ThemeSwitcher';
 import { useProfile } from '../context/ProfileContext';
 import { InvestmentProfileWizard } from '../components/InvestmentProfileWizard';
@@ -9,6 +10,8 @@ export function Settings() {
   const navigate = useNavigate();
   const { profile, setProfile } = useProfile();
   const [editingProfile, setEditingProfile] = useState(false);
+  const [customApi, setCustomApi] = useState(() => localStorage.getItem('multitrader_api_base') || '');
+  const [apiSaved, setApiSaved] = useState(false);
 
   return (
     <div className="page-container" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -154,6 +157,54 @@ export function Settings() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span>Auto Square-off Time</span>
               <input type="time" defaultValue="15:15" style={{ width: '120px', padding: '6px 10px' }} />
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile & Remote Connection */}
+        <div className="glass-card">
+          <h3 className="section-title" style={{ marginBottom: '16px', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Smartphone size={18} style={{ color: 'var(--accent-cyan)' }} /> Mobile & Remote Connection
+          </h3>
+          <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '16px' }}>
+            MultiTrader iOS and Android builds connect seamlessly to your local or remote backend engine.
+          </p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px' }}>
+              <span style={{ color: 'var(--text-muted)' }}>Runtime Platform</span>
+              <span className="mono" style={{ color: 'var(--accent-cyan)', fontWeight: 600 }}>
+                {Capacitor.isNativePlatform() ? `Native ${Capacitor.getPlatform().toUpperCase()}` : 'Web Workstation'}
+              </span>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <label style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Custom Backend URL (for physical phone on Wi-Fi)</label>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <input
+                  type="text"
+                  placeholder="e.g. http://192.168.1.15:8001"
+                  value={customApi}
+                  onChange={(e) => {
+                    setCustomApi(e.target.value);
+                    setApiSaved(false);
+                  }}
+                  style={{ flex: 1, padding: '8px 12px', fontSize: '13px' }}
+                />
+                <button
+                  className="btn-primary"
+                  style={{ padding: '8px 16px', fontSize: '13px' }}
+                  onClick={() => {
+                    if (customApi.trim()) {
+                      localStorage.setItem('multitrader_api_base', customApi.trim());
+                    } else {
+                      localStorage.removeItem('multitrader_api_base');
+                    }
+                    setApiSaved(true);
+                    setTimeout(() => window.location.reload(), 600);
+                  }}
+                >
+                  {apiSaved ? 'Saved!' : 'Save'}
+                </button>
+              </div>
             </div>
           </div>
         </div>
