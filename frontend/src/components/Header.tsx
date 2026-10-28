@@ -10,6 +10,7 @@ import {
   Palette
 } from 'lucide-react';
 import { QuickTradeDrawer } from './QuickTradeDrawer';
+import { NotificationDrawer } from './NotificationDrawer';
 import { PortfolioScopeBar } from './PortfolioScopeBar';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { useTheme, ThemeMode } from '../context/ThemeContext';
@@ -19,6 +20,8 @@ import './Header.css';
 export function Header() {
   const [time, setTime] = useState(new Date());
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [isNotifOpen, setIsNotifOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState<number>(1);
   const [pollingMode, setPollingMode] = useState<string>('AUTO');
   const [isPollingActive, setIsPollingActive] = useState<boolean>(false);
   const location = useLocation();
@@ -152,9 +155,15 @@ export function Header() {
           </div>
 
           {/* Notification Icon */}
-          <button className="icon-btn header-notif-btn" title="System Notifications" aria-label="System Notifications">
+          <button 
+            type="button"
+            className="icon-btn header-notif-btn" 
+            title={unreadCount > 0 ? `${unreadCount} unread system notifications` : "System Notifications"} 
+            aria-label="System Notifications"
+            onClick={() => setIsNotifOpen(prev => !prev)}
+          >
             <Bell size={16} />
-            <span className="badge-dot"></span>
+            {unreadCount > 0 && <span className="badge-dot"></span>}
           </button>
 
           {/* Quick Trade CTA */}
@@ -164,6 +173,13 @@ export function Header() {
           </button>
         </div>
       </header>
+
+      {/* Notification Drawer */}
+      <NotificationDrawer 
+        isOpen={isNotifOpen} 
+        onClose={() => setIsNotifOpen(false)} 
+        onUnreadCountChange={setUnreadCount}
+      />
 
       {/* Quick Trade Overlay Drawer */}
       <QuickTradeDrawer isOpen={isDrawerOpen} onClose={() => setIsDrawerOpen(false)} />
