@@ -429,7 +429,7 @@ export function OrderForm({ initialSymbol, onOrderExecuted }: OrderFormProps) {
 
         <button 
           type="submit" 
-          className={`submit-btn ${txType === 'BUY' ? 'btn-primary' : 'btn-danger'}`}
+          className={`submit-btn ${txType === 'BUY' ? 'btn-buy-execute' : 'btn-sell-execute'}`}
           disabled={loading || (!isAllAccounts && selectedAccounts.length === 0)}
           style={{ width: '100%', padding: '16px', fontSize: '15px', fontWeight: '800', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}
         >

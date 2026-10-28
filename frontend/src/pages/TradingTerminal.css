@@ -88,6 +88,70 @@
   color: var(--loss-red) !important;
 }
 
+/* Quick Trade Actions in Asset Command Bar */
+.acb-trade-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 8px;
+}
+
+.acb-buy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-family: var(--font-display, inherit);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(16, 185, 129, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+.acb-buy-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.acb-buy-btn:active {
+  transform: translateY(0) scale(0.96);
+}
+
+.acb-sell-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-family: var(--font-display, inherit);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(239, 68, 68, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+.acb-sell-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+  box-shadow: 0 4px 16px rgba(239, 68, 68, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.acb-sell-btn:active {
+  transform: translateY(0) scale(0.96);
+}
+
 .acb-stats-divider {
   width: 1px;
   height: 24px;
@@ -330,6 +394,16 @@
   box-sizing: border-box;
 }
 
+/* Sticky Mobile Buy/Sell Action Bar — Hidden on Desktop */
+.mobile-trading-action-bar {
+  display: none !important;
+}
+
+.mobile-buy-btn,
+.mobile-sell-btn {
+  display: none !important;
+}
+
 /* Responsive Breakpoints */
 @media (max-width: 1200px) {
   .terminal-layout-standard,
@@ -343,7 +417,11 @@
 @media (max-width: 768px) {
   .terminal-container {
     gap: 12px;
-    padding-bottom: 56px; /* space for sticky buy/sell action bar */
+    padding-bottom: 64px; /* space for sticky buy/sell action bar */
+  }
+
+  .acb-trade-actions {
+    display: none !important;
   }
 
   .asset-command-bar {
@@ -400,61 +478,66 @@
 
   /* Sticky Floating Mobile Buy / Sell Action Bar in Thumb Zone */
   .mobile-trading-action-bar {
-    position: fixed;
-    bottom: calc(58px + var(--safe-bottom, 0px));
-    left: 0;
-    right: 0;
-    display: flex;
+    display: flex !important;
+    position: fixed !important;
+    bottom: calc(58px + var(--safe-bottom, 0px)) !important;
+    left: 0 !important;
+    right: 0 !important;
     gap: 10px;
-    padding: 8px 14px;
+    padding: 10px 14px;
     background: var(--glass, oklch(22% 0.018 268 / 0.95));
-    -webkit-backdrop-filter: blur(20px);
-    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(24px) saturate(1.4);
+    backdrop-filter: blur(24px) saturate(1.4);
     border-top: 1px solid var(--color-rule-subtle, rgba(255, 255, 255, 0.08));
     z-index: 950;
-    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.45);
+    box-sizing: border-box;
   }
 
   .mobile-buy-btn {
     flex: 1;
-    display: flex;
+    display: inline-flex !important;
     align-items: center;
     justify-content: center;
     gap: 6px;
-    background: var(--profit-green, #10b981);
-    color: #042f1a;
-    border: none;
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+    color: #ffffff !important;
+    border: none !important;
     border-radius: 10px;
     padding: 12px;
     font-family: var(--font-display, inherit);
     font-size: 14px;
     font-weight: 800;
+    letter-spacing: 0.5px;
     cursor: pointer;
-    min-height: 46px;
-    box-shadow: 0 4px 12px color-mix(in srgb, var(--profit-green, #10b981) 30%, transparent);
+    min-height: 48px;
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    -webkit-tap-highlight-color: transparent;
   }
 
   .mobile-sell-btn {
     flex: 1;
-    display: flex;
+    display: inline-flex !important;
     align-items: center;
     justify-content: center;
     gap: 6px;
-    background: var(--loss-red, #ef4444);
-    color: #ffffff;
-    border: none;
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%) !important;
+    color: #ffffff !important;
+    border: none !important;
     border-radius: 10px;
     padding: 12px;
     font-family: var(--font-display, inherit);
     font-size: 14px;
     font-weight: 800;
+    letter-spacing: 0.5px;
     cursor: pointer;
-    min-height: 46px;
-    box-shadow: 0 4px 12px color-mix(in srgb, var(--loss-red, #ef4444) 30%, transparent);
+    min-height: 48px;
+    box-shadow: 0 4px 14px rgba(239, 68, 68, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    -webkit-tap-highlight-color: transparent;
   }
 
   .mobile-buy-btn:active,
   .mobile-sell-btn:active {
-    transform: scale(0.97);
+    transform: scale(0.96);
   }
 }

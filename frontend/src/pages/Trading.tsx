@@ -249,6 +249,32 @@ export function Trading() {
             </span>
           </div>
 
+          {/* Direct Buy & Sell Action Buttons */}
+          <div className="acb-trade-actions">
+            <button
+              type="button"
+              className="acb-buy-btn"
+              onClick={() => {
+                setActiveDockTab('order_form');
+                handleQuickTrade(tradeSymbol);
+              }}
+              title={`Execute Buy order for ${tradeSymbol}`}
+            >
+              <TrendingUp size={14} /> BUY
+            </button>
+            <button
+              type="button"
+              className="acb-sell-btn"
+              onClick={() => {
+                setActiveDockTab('order_form');
+                handleQuickTrade(tradeSymbol);
+              }}
+              title={`Execute Sell order for ${tradeSymbol}`}
+            >
+              <TrendingDown size={14} /> SELL
+            </button>
+          </div>
+
           <div className="acb-stats-divider" />
 
           <div className="acb-metric">
