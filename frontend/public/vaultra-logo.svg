@@ -1,0 +1,20 @@
+<svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="vaultraCyanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00F5D4" />
+      <stop offset="100%" stop-color="#01F4FF" />
+    </linearGradient>
+    <linearGradient id="vaultraAmberGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF9F1C" />
+      <stop offset="100%" stop-color="#FFC107" />
+    </linearGradient>
+    <linearGradient id="vaultraShieldGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="rgba(0, 245, 212, 0.8)" />
+      <stop offset="100%" stop-color="rgba(255, 159, 28, 0.4)" />
+    </linearGradient>
+  </defs>
+  <polygon points="20,2 36,10 36,30 20,38 4,30 4,10" fill="#121622" stroke="url(#vaultraShieldGrad)" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M10 12 L20 32 L15 32 L7 16 Z" fill="url(#vaultraCyanGrad)"/>
+  <path d="M30 12 L20 32 L25 32 L33 16 Z" fill="url(#vaultraAmberGrad)"/>
+  <polygon points="20,10 24,18 20,24 16,18" fill="#ffffff" opacity="0.95"/>
+</svg>
