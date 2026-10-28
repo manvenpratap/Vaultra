@@ -196,3 +196,24 @@
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
+
+@media (max-width: 768px) {
+  .scope-btn span {
+    display: none;
+  }
+  .scope-btn {
+    padding: 6px 8px;
+    min-height: 32px;
+  }
+  .account-dropdown-menu {
+    position: fixed;
+    top: auto;
+    bottom: calc(64px + var(--safe-bottom, 0px));
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: 50vh;
+    border-radius: 16px;
+    box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.6);
+  }
+}

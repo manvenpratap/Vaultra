@@ -133,3 +133,29 @@ table[data-density="comfortable"] .group-row td {
   border-color: rgba(255,255,255,0.3);
   color: var(--text-primary);
 }
+
+@media (max-width: 768px) {
+  .table-toolbar {
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px 14px;
+  }
+  .search-box {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  table[data-density="comfortable"] th,
+  table[data-density="comfortable"] td {
+    padding: 10px 12px;
+    font-size: 12.5px;
+  }
+  table[data-density="compact"] th,
+  table[data-density="compact"] td {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+  .table-wrapper {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+}

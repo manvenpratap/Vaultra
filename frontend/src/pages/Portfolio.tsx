@@ -215,53 +215,53 @@ export function Portfolio() {
       </div>
 
       {/* Navigation Tabs */}
-      <div style={{ display: 'flex', gap: '12px', marginBottom: '-8px', flexWrap: 'wrap' }}>
+      <div className="mobile-scroll-tabs" style={{ gap: '10px', marginBottom: '4px' }}>
         <button 
           className={activeTab === 'holdings' ? 'btn-primary' : 'btn-secondary'}
           onClick={() => setActiveTab('holdings')}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap', flexShrink: 0 }}
         >
           <Layers size={16} /> Equity Holdings ({holdings.length})
         </button>
         <button 
           className={activeTab === 'mf' ? 'btn-primary' : 'btn-secondary'}
           onClick={() => setActiveTab('mf')}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap', flexShrink: 0 }}
         >
           <PieChart size={16} /> Mutual Funds ({mfHoldings.length})
         </button>
         <button 
           className={activeTab === 'sips' ? 'btn-primary' : 'btn-secondary'}
           onClick={() => setActiveTab('sips')}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap', flexShrink: 0 }}
         >
           <Calendar size={16} color="var(--accent-cyan)" /> Active SIPs ({sips.length})
         </button>
         <button 
           className={activeTab === 'positions' ? 'btn-primary' : 'btn-secondary'}
           onClick={() => setActiveTab('positions')}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap', flexShrink: 0 }}
         >
           <Activity size={16} /> Open Positions ({positions.length})
         </button>
         <button 
           className={activeTab === 'open_orders' ? 'btn-primary' : 'btn-secondary'}
           onClick={() => setActiveTab('open_orders')}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap', flexShrink: 0 }}
         >
           <Clock size={16} color="var(--accent-amber)" /> Open Orders ({openOrders.length})
         </button>
         <button 
           className={activeTab === 'smallcase' ? 'btn-primary' : 'btn-secondary'}
           onClick={() => setActiveTab('smallcase')}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap', flexShrink: 0 }}
         >
           <Layers3 size={16} color="var(--accent-amber)" /> Smallcase Baskets
         </button>
         <button 
           className={activeTab === 'analyzer' ? 'btn-primary' : 'btn-secondary'}
           onClick={() => setActiveTab('analyzer')}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', marginLeft: 'auto' }}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap', flexShrink: 0 }}
         >
           <BarChart3 size={16} color="var(--accent-amber)" /> Visual Charts & Family Analyzer
         </button>

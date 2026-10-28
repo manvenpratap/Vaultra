@@ -13,6 +13,12 @@
               background-color 0.3s ease;
 }
 
+@media (max-width: 768px) {
+  .sidebar {
+    display: none !important;
+  }
+}
+
 /* ── Collapsed state ─────────────────────────────────────────────────────── */
 .sidebar.collapsed {
   width: 70px;

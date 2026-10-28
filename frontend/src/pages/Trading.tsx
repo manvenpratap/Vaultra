@@ -558,6 +558,30 @@ export function Trading() {
 
       {/* Quick Trade Floating Drawer */}
       <QuickTradeDrawer isOpen={isQuickTradeOpen} onClose={() => setIsQuickTradeOpen(false)} />
+
+      {/* Mobile Sticky Buy/Sell Quick Bar */}
+      <div className="mobile-trading-action-bar">
+        <button 
+          type="button" 
+          className="mobile-buy-btn"
+          onClick={() => {
+            setActiveDockTab('order_form');
+            handleQuickTrade(tradeSymbol);
+          }}
+        >
+          <TrendingUp size={16} /> BUY {tradeSymbol}
+        </button>
+        <button 
+          type="button" 
+          className="mobile-sell-btn"
+          onClick={() => {
+            setActiveDockTab('order_form');
+            handleQuickTrade(tradeSymbol);
+          }}
+        >
+          <TrendingDown size={16} /> SELL {tradeSymbol}
+        </button>
+      </div>
     </div>
   );
 }

@@ -18,8 +18,14 @@ import { Reports } from './pages/Reports';
 import { Settings } from './pages/Settings';
 import './index.css';
 
+import { MobileTabBar } from './components/MobileTabBar';
+import { QuickTradeDrawer } from './components/QuickTradeDrawer';
+import { useState } from 'react';
+
 function AppInner() {
   const { showWizard, setProfile, setShowWizard } = useProfile();
+  const [isQuickTradeOpen, setIsQuickTradeOpen] = useState(false);
+
   return (
     <>
       {showWizard && (
@@ -45,7 +51,9 @@ function AppInner() {
             <Route path="/settings" element={<Settings />} />
           </Routes>
         </div>
+        <MobileTabBar onQuickTrade={() => setIsQuickTradeOpen(true)} />
       </div>
+      <QuickTradeDrawer isOpen={isQuickTradeOpen} onClose={() => setIsQuickTradeOpen(false)} />
     </>
   );
 }

@@ -259,3 +259,45 @@
     display: none;
   }
 }
+
+@media (max-width: 768px) {
+  .header {
+    padding: var(--safe-top, 0px) 12px 0 12px;
+    height: calc(52px + var(--safe-top, 0px));
+    gap: 8px;
+  }
+
+  .header-page-title {
+    font-size: 14px;
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .header-scope-wrapper {
+    max-width: 140px;
+  }
+
+  /* Desktop-only pills hidden in mobile top bar (accessible via More bottom sheet) */
+  .clock,
+  .polling-pill,
+  .header-theme-selector,
+  .encryption-icon-badge {
+    display: none !important;
+  }
+
+  .session-health-pill {
+    padding: 3px 6px;
+    font-size: 9.5px;
+  }
+
+  .header-quicktrade-btn {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+
+  .header-quicktrade-btn span {
+    display: none;
+  }
+}

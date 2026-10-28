@@ -86,15 +86,15 @@ export function Accounts() {
       )}
 
       {/* Page Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
         <div>
-          <h2>Family Accounts & Credential Vault</h2>
+          <h2 style={{ margin: 0 }}>Family Accounts & Credential Vault</h2>
           <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>
             Manage multiple Zerodha & Upstox accounts from a single interface
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '12px' }}>
+        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
           <button 
             className="btn-secondary" 
             onClick={handleReconnectAll}

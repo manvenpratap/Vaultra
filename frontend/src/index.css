@@ -332,7 +332,41 @@ a:hover { opacity: 0.8; }
   .main-content {
     margin-left: 0 !important;
     width: 100% !important;
+    overflow-x: clip !important;
   }
+
+  .page-container {
+    padding: 14px 14px calc(76px + var(--safe-bottom, 0px)) 14px !important;
+    gap: 16px !important;
+  }
+
+  .glass-card {
+    padding: 16px !important;
+    border-radius: 12px !important;
+  }
+
+  /* Touch-first minimum tap target */
+  button, select, input, .nav-item, .dock-tab-btn {
+    min-height: 40px;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* ── Mobile Horizontal Scroll Tabs Utility ──────────────────────────────── */
+.mobile-scroll-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding-bottom: 2px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.mobile-scroll-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .page-container {
@@ -376,6 +410,19 @@ a:hover { opacity: 0.8; }
     grid-template-columns: 1fr;
   }
 }
+
+.dashboard-analytics-grid {
+  display: grid;
+  grid-template-columns: 2.2fr 1fr;
+  gap: 16px;
+  width: 100%;
+}
+@media (max-width: 900px) {
+  .dashboard-analytics-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
 
 /* ── Section Labels ──────────────────────────────────────────────────────── */
 .section-tag {

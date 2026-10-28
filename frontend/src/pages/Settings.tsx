@@ -22,7 +22,7 @@ export function Settings() {
 
       {/* Investment Profile Card */}
       <div className="glass-card" style={{ borderLeft: '4px solid var(--accent-cyan)', boxShadow: '-4px 0 15px -5px color-mix(in srgb, var(--accent-cyan) 30%, transparent)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px', flexWrap: 'wrap', gap: '14px' }}>
           <div>
             <span className="section-tag">Personalization</span>
             <h3 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '4px 0 0 0' }}>

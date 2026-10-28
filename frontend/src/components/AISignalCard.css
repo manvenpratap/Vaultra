@@ -279,3 +279,37 @@
 .btn-reject:hover {
   background: rgba(255, 23, 68, 0.25);
 }
+
+@media (max-width: 768px) {
+  .ai-container {
+    padding: 14px 14px calc(76px + var(--safe-bottom, 0px)) 14px;
+  }
+
+  .ai-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .symbol-analyzer-bar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .symbol-analyzer-bar button {
+    width: 100%;
+    height: 44px;
+  }
+
+  .signal-cards-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .signal-prices {
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+}
+

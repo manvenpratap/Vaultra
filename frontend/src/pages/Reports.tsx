@@ -120,7 +120,7 @@ export function Reports() {
   };
 
   return (
-    <div className="page-container" style={{ padding: '24px 32px', width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}>
+    <div className="page-container" style={{ width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}>
       {/* Scope Indicator Banner */}
       <ScopeIndicatorBanner 
         customConsolidatedMessage="Consolidated Backoffice Summary - Showing combined tradebook, realized P&L and fund ledger across all vaults."
@@ -212,7 +212,7 @@ export function Reports() {
       </div>
 
       {/* Tabs Header */}
-      <div style={{ display: 'flex', borderBottom: '1px solid var(--glass-border-bright)', marginBottom: '24px', position: 'relative' }}>
+      <div className="mobile-scroll-tabs" style={{ borderBottom: '1px solid var(--glass-border-bright)', marginBottom: '24px', position: 'relative' }}>
         {[
           { id: 'pnl', label: 'Realized P&L Report' },
           { id: 'tradebook', label: 'Tradebook History' },
@@ -224,30 +224,22 @@ export function Reports() {
             key={tab.id}
             onClick={() => setActiveTab(tab.id as any)}
             style={{
-              flex: 1,
-              padding: '12px 20px',
+              padding: '12px 18px',
               background: 'transparent',
               border: 'none',
+              borderBottom: activeTab === tab.id ? '2px solid var(--accent-amber)' : '2px solid transparent',
               color: activeTab === tab.id ? 'var(--accent-amber)' : 'var(--text-secondary)',
               cursor: 'pointer',
               fontWeight: activeTab === tab.id ? 700 : 500,
-              fontSize: '14px',
+              fontSize: '13px',
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
               transition: 'color 0.2s ease',
             }}
           >
             {tab.label}
           </button>
         ))}
-        <div style={{
-          position: 'absolute',
-          bottom: -1,
-          height: 2,
-          background: 'var(--accent-amber)',
-          transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
-          width: '20%',
-          left: `${['pnl', 'tradebook', 'ledger', 'today', 'funds'].indexOf(activeTab) * 20}%`,
-          borderRadius: '2px 2px 0 0'
-        }} />
       </div>
 
       {/* Tab Body */}

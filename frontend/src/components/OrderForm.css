@@ -180,3 +180,31 @@ input:disabled, select:disabled {
   from { opacity: 0; transform: scale(0.98); }
   to { opacity: 1; transform: scale(1); }
 }
+
+@media (max-width: 600px) {
+  .order-form-container {
+    padding: 14px 12px;
+  }
+  .form-title {
+    font-size: 16px;
+    margin-bottom: 16px;
+  }
+  .order-form {
+    gap: 14px;
+  }
+  .submit-btn {
+    min-height: 48px;
+    font-size: 15px;
+  }
+  .modal-backdrop {
+    padding: 0;
+    align-items: flex-end;
+  }
+  .modal-content {
+    border-radius: 20px 20px 0 0;
+    max-height: 90vh;
+    overflow-y: auto;
+    border-bottom: none;
+    padding-bottom: calc(16px + var(--safe-bottom, 0px));
+  }
+}

@@ -339,3 +339,122 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 768px) {
+  .terminal-container {
+    gap: 12px;
+    padding-bottom: 56px; /* space for sticky buy/sell action bar */
+  }
+
+  .asset-command-bar {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .acb-symbol-name {
+    font-size: 16px;
+  }
+
+  .acb-ltp {
+    font-size: 15px;
+  }
+
+  .acb-stats-divider,
+  .acb-metric:nth-child(n+4) {
+    display: none !important;
+  }
+
+  .workspace-mode-selector,
+  .toggle-sidebar-btn {
+    display: none !important;
+  }
+
+  .dock-header {
+    padding: 8px 10px;
+  }
+
+  .dock-tabs {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+    width: 100%;
+  }
+
+  .dock-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .dock-tab-btn {
+    white-space: nowrap !important;
+    flex-shrink: 0;
+    padding: 7px 10px;
+    font-size: 11px;
+    min-height: 38px;
+  }
+
+  .dock-body {
+    padding: 10px !important;
+  }
+
+  /* Sticky Floating Mobile Buy / Sell Action Bar in Thumb Zone */
+  .mobile-trading-action-bar {
+    position: fixed;
+    bottom: calc(58px + var(--safe-bottom, 0px));
+    left: 0;
+    right: 0;
+    display: flex;
+    gap: 10px;
+    padding: 8px 14px;
+    background: var(--glass, oklch(22% 0.018 268 / 0.95));
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    border-top: 1px solid var(--color-rule-subtle, rgba(255, 255, 255, 0.08));
+    z-index: 950;
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.4);
+  }
+
+  .mobile-buy-btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: var(--profit-green, #10b981);
+    color: #042f1a;
+    border: none;
+    border-radius: 10px;
+    padding: 12px;
+    font-family: var(--font-display, inherit);
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    min-height: 46px;
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--profit-green, #10b981) 30%, transparent);
+  }
+
+  .mobile-sell-btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: var(--loss-red, #ef4444);
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    padding: 12px;
+    font-family: var(--font-display, inherit);
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    min-height: 46px;
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--loss-red, #ef4444) 30%, transparent);
+  }
+
+  .mobile-buy-btn:active,
+  .mobile-sell-btn:active {
+    transform: scale(0.97);
+  }
+}

@@ -305,7 +305,7 @@ export function Dashboard() {
 
       {/* Middle Row: PnL Chart & Risk Gauge — both clickable */}
       {section2Open && (
-        <div className="grid grid-cols-3" style={{ gridTemplateColumns: '2.2fr 1fr', gap: 16 }}>
+        <div className="dashboard-analytics-grid">
           {/* PnL Chart — clickable */}
           <div
             onClick={() => openDrawer('pnl_chart')}

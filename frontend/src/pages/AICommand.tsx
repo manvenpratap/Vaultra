@@ -381,55 +381,61 @@ export function AICommand() {
       )}
 
       {/* Tabs */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.08)', marginBottom: '24px' }}>
-        <div style={{ display: 'flex', gap: '8px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.08)', marginBottom: '24px', flexWrap: 'wrap', gap: '10px' }}>
+        <div className="mobile-scroll-tabs" style={{ gap: '4px' }}>
           <button
             onClick={() => setFilterTab('wealth')}
             style={{
-              padding: '12px 20px',
+              padding: '12px 16px',
               background: 'transparent',
               border: 'none',
               borderBottom: filterTab === 'wealth' ? '2px solid var(--accent-cyan)' : '2px solid transparent',
               color: filterTab === 'wealth' ? 'var(--accent-cyan)' : 'var(--text-secondary)',
               cursor: 'pointer',
               fontWeight: filterTab === 'wealth' ? 700 : 400,
-              fontSize: '14px',
+              fontSize: '13px',
               display: 'flex',
               alignItems: 'center',
-              gap: '6px'
+              gap: '6px',
+              whiteSpace: 'nowrap',
+              flexShrink: 0
             }}
           >
-            <Target size={16} /> Wealth Dashboard
+            <Target size={15} /> Wealth Dashboard
           </button>
           <button
             onClick={() => setFilterTab('rebalance')}
             style={{
-              padding: '12px 20px',
+              padding: '12px 16px',
               background: 'transparent',
               border: 'none',
               borderBottom: filterTab === 'rebalance' ? '2px solid var(--accent-cyan)' : '2px solid transparent',
               color: filterTab === 'rebalance' ? 'var(--accent-cyan)' : 'var(--text-secondary)',
               cursor: 'pointer',
               fontWeight: filterTab === 'rebalance' ? 700 : 400,
-              fontSize: '14px',
+              fontSize: '13px',
               display: 'flex',
               alignItems: 'center',
-              gap: '6px'
+              gap: '6px',
+              whiteSpace: 'nowrap',
+              flexShrink: 0
             }}
           >
-            <Scale size={16} /> Rebalance Planner
+            <Scale size={15} /> Rebalance Planner
           </button>
           <button
             onClick={() => setFilterTab('active')}
             style={{
-              padding: '12px 20px',
+              padding: '12px 16px',
               background: 'transparent',
               border: 'none',
               borderBottom: filterTab === 'active' ? '2px solid var(--accent-cyan)' : '2px solid transparent',
               color: filterTab === 'active' ? 'var(--accent-cyan)' : 'var(--text-secondary)',
               cursor: 'pointer',
               fontWeight: filterTab === 'active' ? 700 : 400,
-              fontSize: '14px'
+              fontSize: '13px',
+              whiteSpace: 'nowrap',
+              flexShrink: 0
             }}
           >
             Active AI Signals ({activeSignals.length})
@@ -437,32 +443,36 @@ export function AICommand() {
           <button
             onClick={() => setFilterTab('news')}
             style={{
-              padding: '12px 20px',
+              padding: '12px 16px',
               background: 'transparent',
               border: 'none',
               borderBottom: filterTab === 'news' ? '2px solid var(--accent-cyan)' : '2px solid transparent',
               color: filterTab === 'news' ? 'var(--accent-cyan)' : 'var(--text-secondary)',
               cursor: 'pointer',
               fontWeight: filterTab === 'news' ? 700 : 400,
-              fontSize: '14px',
+              fontSize: '13px',
               display: 'flex',
               alignItems: 'center',
-              gap: '6px'
+              gap: '6px',
+              whiteSpace: 'nowrap',
+              flexShrink: 0
             }}
           >
-            📰 Verified Market News & AI Rebalance
+            📰 Market News & Rebalance
           </button>
           <button
             onClick={() => setFilterTab('history')}
             style={{
-              padding: '12px 20px',
+              padding: '12px 16px',
               background: 'transparent',
               border: 'none',
               borderBottom: filterTab === 'history' ? '2px solid var(--accent-cyan)' : '2px solid transparent',
               color: filterTab === 'history' ? 'var(--accent-cyan)' : 'var(--text-secondary)',
               cursor: 'pointer',
               fontWeight: filterTab === 'history' ? 700 : 400,
-              fontSize: '14px'
+              fontSize: '13px',
+              whiteSpace: 'nowrap',
+              flexShrink: 0
             }}
           >
             Decision Audit History ({history.length})
