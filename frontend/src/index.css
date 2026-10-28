@@ -26,18 +26,18 @@
   --accent-blue:         var(--color-accent);
   --accent-rose:         var(--loss-red);
 
-  --profit-green:        var(--profit-green);
-  --profit-glow:         oklch(78% 0.14 162 / 0.2);
-  --loss-red:            var(--loss-red);
-  --loss-glow:           oklch(70% 0.18 25 / 0.2);
+  --profit-green:        #10b981;
+  --profit-glow:         rgba(16, 185, 129, 0.25);
+  --loss-red:            #f43f5e;
+  --loss-glow:           rgba(244, 63, 94, 0.25);
 
   --text-primary:        var(--color-ink);
   --text-secondary:      var(--color-ink-2);
   --text-muted:          var(--color-muted);
 
-  --font-display:        var(--font-display);
-  --font-body:           var(--font-body);
-  --font-mono:           var(--font-mono);
+  --font-display:        "Wix Madefor Display", ui-sans-serif, system-ui, sans-serif;
+  --font-body:           "Wix Madefor Text", ui-sans-serif, system-ui, sans-serif;
+  --font-mono:           "JetBrains Mono", monospace;
 
   --card-radius:         var(--radius-card);
   --button-radius:       var(--control-radius);

@@ -27,8 +27,8 @@
   --color-focus:         oklch(80% 0.10 274);
 
   /* ── Financial Semantic Signals (Uncluttered) ─────────────────────────── */
-  --profit-green:        oklch(78% 0.14 162);
-  --loss-red:            oklch(70% 0.18 25);
+  --profit-green:        #10b981;
+  --loss-red:            #f43f5e;
 
   /* ── Smoked Glass Surface with Lit Top Edge ──────────────────────────── */
   --glass:               oklch(22% 0.018 268 / 0.65);
