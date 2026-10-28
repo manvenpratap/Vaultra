@@ -119,7 +119,7 @@ async function apiFetch<T>(
 
 export const fetchAccounts = async (): Promise<Account[]> => {
   const raw = await apiFetch<any[]>('/accounts/', {}, []);
-  return raw.map(acc => {
+  const mapped: Account[] = raw.map(acc => {
     const userId = acc.user_id || acc.userId || acc.account_id || acc.id || '';
     const accId = acc.account_id || acc.id || userId;
     const stockVal = Number(acc.stock_value || 0);
@@ -147,6 +147,17 @@ export const fetchAccounts = async (): Promise<Account[]> => {
       totpMasked: acc.totp_masked
     };
   });
+
+  const totalHoldings = mapped.reduce((sum, a) => sum + (a.holdingsValue || 0), 0);
+  mapped.forEach(acc => {
+    if (acc.holdingsAllocationPct === undefined || isNaN(acc.holdingsAllocationPct)) {
+      acc.holdingsAllocationPct = totalHoldings > 0
+        ? Number((((acc.holdingsValue || 0) / totalHoldings) * 100).toFixed(1))
+        : 0;
+    }
+  });
+
+  return mapped;
 };
 
 export const fetchSessionHealth = () => 

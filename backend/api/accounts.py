@@ -30,15 +30,21 @@ async def list_accounts(request: Request):
     if pm:
         try:
             analysis = await pm.get_family_portfolio_analysis()
-            breakdowns = {a["account_id"]: a for a in analysis.get("account_breakdown", [])}
+            breakdowns_list = analysis.get("accounts_breakdown") or analysis.get("account_breakdown") or []
+            breakdowns = {}
+            for a in breakdowns_list:
+                if a.get("account_id"):
+                    breakdowns[a["account_id"]] = a
+                if a.get("user_id"):
+                    breakdowns[a["user_id"]] = a
             
             total_holdings = sum(
                 (a.get("stock_value", 0.0) + a.get("mf_value", 0.0))
-                for a in analysis.get("account_breakdown", [])
+                for a in breakdowns_list
             )
             total_wealth = analysis.get("family_total_value", 0.0)
             
-            # Check if all accounts have identical legacy/default weights (e.g. 0.2 or 0.0)
+            # Check if all accounts have identical legacy/default weights (e.g. 0.2, 0.25, or 0.0)
             raw_weights = [acc.get("allocation_weight") for acc in accounts_status]
             is_legacy_default = (
                 not getattr(token_manager, "has_custom_weights", False)
@@ -48,23 +54,37 @@ async def list_accounts(request: Request):
                 )
             )
 
+            # First pass: populate raw values
             for acc in accounts_status:
                 acc_id = acc.get("account_id")
-                b = breakdowns.get(acc_id, {})
+                u_id = acc.get("user_id")
+                b = breakdowns.get(acc_id) or breakdowns.get(u_id) or {}
                 stock_val = round(b.get("stock_value", 0.0), 2)
                 mf_val = round(b.get("mf_value", 0.0), 2)
                 cash_val = round(b.get("cash_balance", 0.0), 2)
                 holdings_val = round(stock_val + mf_val, 2)
                 total_val = round(b.get("total_account_value", holdings_val + cash_val), 2)
                 
-                holdings_pct = round((holdings_val / total_holdings * 100), 2) if total_holdings > 0 else 0.0
-                wealth_pct = round((total_val / total_wealth * 100), 2) if total_wealth > 0 else 0.0
-                
                 acc["stock_value"] = stock_val
                 acc["mf_value"] = mf_val
                 acc["holdings_value"] = holdings_val
                 acc["cash_balance"] = cash_val
                 acc["total_account_value"] = total_val
+
+            # Compute total holdings across accounts if total_holdings is 0
+            if total_holdings <= 0:
+                total_holdings = sum(acc.get("holdings_value", 0.0) for acc in accounts_status)
+            if total_wealth <= 0:
+                total_wealth = sum(acc.get("total_account_value", 0.0) for acc in accounts_status)
+
+            # Second pass: calculate dynamic holdings allocation percentage
+            for acc in accounts_status:
+                acc_id = acc.get("account_id")
+                holdings_val = acc.get("holdings_value", 0.0)
+                total_val = acc.get("total_account_value", 0.0)
+                holdings_pct = round((holdings_val / total_holdings * 100), 2) if total_holdings > 0 else 0.0
+                wealth_pct = round((total_val / total_wealth * 100), 2) if total_wealth > 0 else 0.0
+                
                 acc["holdings_allocation_pct"] = holdings_pct
                 acc["wealth_allocation_pct"] = wealth_pct
                 
@@ -75,8 +95,8 @@ async def list_accounts(request: Request):
                         token_manager.configs[acc_id].allocation_weight = derived_weight
                     if acc_id in token_manager.clients:
                         token_manager.clients[acc_id].config.allocation_weight = derived_weight
-        except Exception:
-            pass
+        except Exception as e:
+            logger.error(f"Error enriching accounts with holdings: {e}")
 
     return accounts_status
 

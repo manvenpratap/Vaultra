@@ -3,7 +3,8 @@ import {
   fetchTargetAllocation, updateTargetAllocation, 
   generateRebalancePlan, executeRebalancePlan,
   fetchRebalanceSchedule, updateRebalanceSchedule,
-  fetchRebalanceHistory, fetchAccounts, updateWeights, Account
+  fetchRebalanceHistory, fetchAccounts, updateWeights, Account,
+  fetchDriftAnalysis
 } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
 import { 
@@ -37,6 +38,7 @@ export function RebalancePlanner({ initialAccountId = 'ALL' }: RebalancePlannerP
   const [rebalanceMode, setRebalanceMode] = useState<'TACTICAL' | 'SIP_REBALANCE'>('SIP_REBALANCE');
   
   const [allocation, setAllocation] = useState({ equity: 60, mutual_fund: 30, cash: 10 });
+  const [currentAssetAllocation, setCurrentAssetAllocation] = useState<{ equity: number; mutual_fund: number; cash: number } | null>(null);
   const [schedule, setSchedule] = useState({ frequency: 'Quarterly', drift_threshold_pct: 5, auto_execute: false });
   const [accountTargets, setAccountTargets] = useState<Record<string, number>>({});
   const [isSavingAccountTargets, setIsSavingAccountTargets] = useState(false);
@@ -53,14 +55,14 @@ export function RebalancePlanner({ initialAccountId = 'ALL' }: RebalancePlannerP
       const validAccs = Array.isArray(accs) ? accs : [];
       setAccounts(validAccs);
       
-      // Initialize accountTargets
+      // Initialize accountTargets: target rebalancing weights show the current weights!
       setAccountTargets(prev => {
-        const next = { ...prev };
+        const hasExistingNonZero = Object.values(prev).some(v => v > 0);
+        const next: Record<string, number> = { ...prev };
         validAccs.forEach(a => {
-          if (next[a.id] === undefined) {
-            const hPct = a.holdingsAllocationPct !== undefined ? a.holdingsAllocationPct : 0;
-            const wPct = (a.allocationWeight && a.allocationWeight > 0) ? (a.allocationWeight * 100) : hPct;
-            next[a.id] = Number(wPct.toFixed(1));
+          const currentWeight = Number((a.holdingsAllocationPct || 0).toFixed(1));
+          if (next[a.id] === undefined || !hasExistingNonZero) {
+            next[a.id] = currentWeight;
           }
         });
         return next;
@@ -72,11 +74,30 @@ export function RebalancePlanner({ initialAccountId = 'ALL' }: RebalancePlannerP
 
   const loadAccountConfig = async (accId: string) => {
     try {
-      const [allocRes, schedRes, histRes] = await Promise.all([
+      const [allocRes, schedRes, histRes, driftRes] = await Promise.all([
         fetchTargetAllocation(accId),
         fetchRebalanceSchedule(accId),
-        fetchRebalanceHistory(accId)
+        fetchRebalanceHistory(accId),
+        fetchDriftAnalysis(accId)
       ]);
+
+      if (driftRes?.current) {
+        const curAlloc = {
+          equity: Number((driftRes.current.equity || 0).toFixed(1)),
+          mutual_fund: Number((driftRes.current.mutual_fund || 0).toFixed(1)),
+          cash: Number((driftRes.current.cash || 0).toFixed(1))
+        };
+        setCurrentAssetAllocation(curAlloc);
+
+        // If target allocation is not yet customized, default targets to current weights
+        if (!allocRes?.allocation && (!allocRes || typeof allocRes.equity !== 'number')) {
+          setAllocation({
+            equity: Math.round(curAlloc.equity),
+            mutual_fund: Math.round(curAlloc.mutual_fund),
+            cash: Math.max(0, 100 - Math.round(curAlloc.equity) - Math.round(curAlloc.mutual_fund))
+          });
+        }
+      }
 
       if (allocRes?.allocation) {
         setAllocation(allocRes.allocation);
@@ -415,9 +436,21 @@ export function RebalancePlanner({ initialAccountId = 'ALL' }: RebalancePlannerP
                       <span style={{ fontWeight: 700, fontSize: '13px', color: '#fff' }}>{acc.label}</span>
                       <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>{acc.broker.toUpperCase()}</span>
                     </div>
-                    <div className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-                      Holdings: <strong style={{ color: 'var(--text-primary)' }}>{currentPct.toFixed(1)}%</strong>
+                    <div style={{ textAlign: 'right' }}>
+                      <div className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+                        Current Weight: <strong style={{ color: 'var(--text-primary)' }}>{currentPct.toFixed(1)}%</strong>
+                      </div>
+                      {acc.holdingsValue !== undefined && acc.holdingsValue > 0 && (
+                        <div className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
+                          {formatCurrency(acc.holdingsValue)}
+                        </div>
+                      )}
                     </div>
+                  </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px' }}>
+                    <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>Target Rebalance Weight:</span>
+                    <span className="mono" style={{ fontWeight: 700, color: color }}>{targetPct.toFixed(1)}%</span>
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -459,7 +492,7 @@ export function RebalancePlanner({ initialAccountId = 'ALL' }: RebalancePlannerP
                     <span className="mono" style={{ fontWeight: 700, color: isUnder ? 'var(--profit-green)' : (isOver ? 'var(--accent-amber)' : 'var(--text-muted)') }}>
                       {isUnder && `▲ +${drift.toFixed(1)}% (Inflow Target)`}
                       {isOver && `▼ ${drift.toFixed(1)}% (Trim Target)`}
-                      {!isUnder && !isOver && 'Aligned'}
+                      {!isUnder && !isOver && 'Aligned (0.0%)'}
                     </span>
                   </div>
                 </div>
@@ -472,11 +505,16 @@ export function RebalancePlanner({ initialAccountId = 'ALL' }: RebalancePlannerP
       <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '24px', marginBottom: '24px' }}>
         <div className="glass-card" style={{ padding: '24px' }}>
           <h3 style={{ margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Settings size={18}/> Target Allocation for {isConsolidated ? 'Consolidated Portfolio' : currentAccObj?.label || selectedAccount}
+            <Settings size={18}/> Target Asset Allocation for {isConsolidated ? 'Consolidated Portfolio' : currentAccObj?.label || selectedAccount}
           </h3>
           <div className="allocation-editor" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', marginBottom: '16px' }}>
             <div>
-              <label style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 600 }}>Equity %</label>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                <label style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 600 }}>Equity %</label>
+                <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                  Current: <strong style={{ color: 'var(--accent-cyan)' }}>{currentAssetAllocation ? `${currentAssetAllocation.equity.toFixed(1)}%` : '--'}</strong>
+                </span>
+              </div>
               <input 
                 type="number" 
                 value={allocation.equity} 
@@ -485,7 +523,12 @@ export function RebalancePlanner({ initialAccountId = 'ALL' }: RebalancePlannerP
               />
             </div>
             <div>
-              <label style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 600 }}>Mutual Fund %</label>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                <label style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 600 }}>Mutual Fund %</label>
+                <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                  Current: <strong style={{ color: 'var(--accent-cyan)' }}>{currentAssetAllocation ? `${currentAssetAllocation.mutual_fund.toFixed(1)}%` : '--'}</strong>
+                </span>
+              </div>
               <input 
                 type="number" 
                 value={allocation.mutual_fund} 
@@ -494,7 +537,12 @@ export function RebalancePlanner({ initialAccountId = 'ALL' }: RebalancePlannerP
               />
             </div>
             <div>
-              <label style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 600 }}>Cash %</label>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                <label style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 600 }}>Cash %</label>
+                <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                  Current: <strong style={{ color: 'var(--accent-cyan)' }}>{currentAssetAllocation ? `${currentAssetAllocation.cash.toFixed(1)}%` : '--'}</strong>
+                </span>
+              </div>
               <input 
                 type="number" 
                 value={allocation.cash} 
@@ -503,11 +551,26 @@ export function RebalancePlanner({ initialAccountId = 'ALL' }: RebalancePlannerP
               />
             </div>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
             <span style={{ color: totalAllocation === 100 ? '#00e676' : '#ff1744', fontWeight: 700, fontSize: '13px' }}>
               Sum: {totalAllocation}% {totalAllocation === 100 ? '✓' : '(Must equal 100%)'}
             </span>
-            <div style={{ display: 'flex', gap: '8px' }}>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              {currentAssetAllocation && (
+                <button 
+                  type="button"
+                  className="btn-secondary" 
+                  onClick={() => setAllocation({
+                    equity: Math.round(currentAssetAllocation.equity),
+                    mutual_fund: Math.round(currentAssetAllocation.mutual_fund),
+                    cash: Math.max(0, 100 - Math.round(currentAssetAllocation.equity) - Math.round(currentAssetAllocation.mutual_fund))
+                  })}
+                  style={{ fontSize: '12px' }}
+                  title="Match current actual asset weights"
+                >
+                  Match Current Weights
+                </button>
+              )}
               <button className="btn-secondary" onClick={() => setAllocation({equity: 60, mutual_fund: 30, cash: 10})}>
                 Reset
               </button>

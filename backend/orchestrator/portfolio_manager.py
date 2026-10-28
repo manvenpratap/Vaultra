@@ -958,7 +958,7 @@ class PortfolioManager:
     async def get_family_portfolio_analysis(self, force_refresh: bool = False) -> Dict[str, Any]:
         key = "family_analyzer"
         async def _fetch():
-            authenticated_clients = [c for c in self._get_clients() if getattr(c, 'is_authenticated', False)]
+            all_clients = self._get_clients()
             
             # Fetch summary and all client raw records concurrently in a single parallel pass!
             client_fetch_tasks = [
@@ -968,8 +968,8 @@ class PortfolioManager:
                     client.get_margins(),
                     client.get_sips(),
                     return_exceptions=True
-                )
-                for client in authenticated_clients
+                ) if getattr(client, 'is_authenticated', False) else asyncio.sleep(0, result=([], [], None, []))
+                for client in all_clients
             ]
 
             summary_task = self.get_portfolio_summary(force_refresh=force_refresh)
@@ -990,7 +990,7 @@ class PortfolioManager:
             concentration_risks = []
             all_holdings_combined = []
 
-            for idx, client in enumerate(authenticated_clients):
+            for idx, client in enumerate(all_clients):
                 c_data = client_data_list[idx] if idx < len(client_data_list) and not isinstance(client_data_list[idx], Exception) else ([], [], None, [])
                 c_holdings = c_data[0] if not isinstance(c_data[0], Exception) else []
                 c_mf = c_data[1] if not isinstance(c_data[1], Exception) else []
@@ -1020,6 +1020,7 @@ class PortfolioManager:
                     "broker": client.broker_name.upper(),
                     "user_id": client.config.user_id,
                     "allocation_weight": client.config.allocation_weight,
+                    "is_authenticated": getattr(client, "is_authenticated", False),
                     "stock_holdings_count": len(c_holdings),
                     "stock_value": round(c_stock_val, 2),
                     "stock_invested": round(c_stock_inv, 2),
@@ -1107,6 +1108,7 @@ class PortfolioManager:
                 },
                 "top_holdings": top_holdings_list,
                 "accounts_breakdown": account_analyses,
+                "account_breakdown": account_analyses,
                 "sector_breakdown": sector_breakdown,
                 "concentration_risks": concentration_risks
             }

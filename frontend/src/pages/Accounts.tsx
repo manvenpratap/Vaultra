@@ -28,16 +28,16 @@ export function Accounts() {
   const [targetWeights, setTargetWeights] = useState<Record<string, number>>({});
   const [isSavingTargets, setIsSavingTargets] = useState(false);
 
-  // Sync target weights from accounts when loaded
+  // Sync target weights from accounts when loaded - default to current holdings weights!
   useEffect(() => {
     if (accounts.length > 0) {
       setTargetWeights(prev => {
-        const next = { ...prev };
+        const hasExistingNonZero = Object.values(prev).some(v => v > 0);
+        const next: Record<string, number> = { ...prev };
         accounts.forEach(a => {
-          if (next[a.id] === undefined) {
-            const hPct = a.holdingsAllocationPct !== undefined ? a.holdingsAllocationPct : 0;
-            const wPct = (a.allocationWeight && a.allocationWeight > 0) ? (a.allocationWeight * 100) : hPct;
-            next[a.id] = Number(wPct.toFixed(1));
+          const hPct = a.holdingsAllocationPct !== undefined ? a.holdingsAllocationPct : 0;
+          if (next[a.id] === undefined || !hasExistingNonZero) {
+            next[a.id] = Number(hPct.toFixed(1));
           }
         });
         return next;
@@ -415,7 +415,7 @@ export function Accounts() {
 
                     <div style={{ textAlign: 'right' }}>
                       <div className="mono" style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                        Holdings: {currentPct.toFixed(1)}%
+                        Current Weight: <strong style={{ color: 'var(--text-primary)' }}>{currentPct.toFixed(1)}%</strong>
                       </div>
                       {acc.holdingsValue !== undefined && acc.holdingsValue > 0 && (
                         <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
@@ -426,6 +426,11 @@ export function Accounts() {
                   </div>
 
                   {/* Target modifier input & slider */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px' }}>
+                    <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>Target Rebalance Weight:</span>
+                    <span className="mono" style={{ fontWeight: 700, color: color }}>{targetPct.toFixed(1)}%</span>
+                  </div>
+
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                     <input
                       type="range"
