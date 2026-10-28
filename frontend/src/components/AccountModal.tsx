@@ -17,7 +17,7 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
   const [userId, setUserId] = useState('');
   const [password, setPassword] = useState('');
   const [totpSecret, setTotpSecret] = useState('');
-  const [allocationWeight, setAllocationWeight] = useState(0.20);
+  const [allocationWeight, setAllocationWeight] = useState(0.0);
   const [showPassword, setShowPassword] = useState(false);
   const [showTotp, setShowTotp] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -43,7 +43,7 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
       setPassword(''); // Blank by default when editing for security
       setTotpSecret('');
       setProxyUrl((accountToEdit as any).proxyUrl || (accountToEdit as any).proxy_url || '');
-      setAllocationWeight(accountToEdit.allocationWeight || 0.20);
+      setAllocationWeight(accountToEdit.allocationWeight || (accountToEdit.holdingsAllocationPct ? accountToEdit.holdingsAllocationPct / 100 : 0.0));
     } else {
       setBroker('zerodha');
       setLabel('');
@@ -51,7 +51,7 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
       setPassword('');
       setTotpSecret('');
       setProxyUrl('');
-      setAllocationWeight(0.20);
+      setAllocationWeight(0.0);
     }
   }, [accountToEdit, isOpen]);
 
@@ -323,24 +323,21 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
             </div>
           </div>
 
-          {/* Capital Weight Slider */}
-          <div className="form-group">
-            <div className="weight-header">
-              <label className="form-label">
-                <Percent size={14} /> Capital Allocation Weight
+          {/* Capital Weight Information */}
+          <div className="form-group" style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '14px', borderRadius: '10px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+            <div className="weight-header" style={{ marginBottom: '6px' }}>
+              <label className="form-label" style={{ marginBottom: 0 }}>
+                <Percent size={14} /> Holdings-Based Allocation
               </label>
-              <span className="weight-badge mono">{(allocationWeight * 100).toFixed(0)}%</span>
+              <span className="weight-badge mono" style={{ color: 'var(--accent-cyan)' }}>
+                {accountToEdit?.holdingsAllocationPct !== undefined
+                  ? `${accountToEdit.holdingsAllocationPct.toFixed(1)}% of Holdings`
+                  : 'Computed Live from Holdings'}
+              </span>
             </div>
-            <input
-              type="range"
-              min="0.05"
-              max="1.0"
-              step="0.05"
-              value={allocationWeight}
-              onChange={e => setAllocationWeight(parseFloat(e.target.value))}
-              className="weight-slider"
-            />
-            <p className="field-hint">Proportion of parent basket orders routed to this account.</p>
+            <p className="field-hint" style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)' }}>
+              Account percentage allocations are not pre-defined. Instead, they dynamically reflect actual holdings across connected family vaults, and can be customized when rebalancing all accounts together.
+            </p>
           </div>
 
 

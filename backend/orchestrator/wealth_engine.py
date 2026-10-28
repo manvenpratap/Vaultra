@@ -271,7 +271,9 @@ class WealthEngine:
         account_id: Optional[str] = None,
         mode: str = "TACTICAL",
         ai_engine: Any = None,
-        mf_overlap_engine: Any = None
+        mf_overlap_engine: Any = None,
+        account_targets: Optional[Dict[str, float]] = None,
+        accounts_data: Optional[List[Dict[str, Any]]] = None
     ) -> Dict[str, Any]:
         """
         Deep Intelligence-Driven Rebalancing Plan.
@@ -383,7 +385,7 @@ class WealthEngine:
                         "price": round(price, 2),
                         "tax": tax_tag,
                         "rationale": rationale,
-                        "account_id": account_id or info["holding"].get("account_id") or "Primary",
+                        "account_id": info["holding"].get("account_id") or (None if account_id == "ALL" else account_id) or "Primary",
                         "factor": "CONCENTRATION_RISK_CAP"
                     })
                     remaining_to_trim -= trim_actual_val
@@ -531,6 +533,57 @@ class WealthEngine:
         # Append MF overlap consolidation actions
         actions.extend(duplicate_mf_actions)
 
+        # 4. CONSOLIDATED FAMILY ACCOUNT REBALANCING (When rebalancing all accounts together)
+        account_simulation = []
+        is_consolidated = not account_id or account_id == "ALL"
+        if is_consolidated and accounts_data:
+            total_holdings_val = sum((a.get("stock_value", 0.0) + a.get("mf_value", 0.0)) for a in accounts_data)
+            for acc in accounts_data:
+                a_id = acc.get("account_id")
+                a_label = acc.get("label", a_id)
+                a_broker = acc.get("broker", "BROKER")
+                a_h_val = acc.get("stock_value", 0.0) + acc.get("mf_value", 0.0)
+                a_actual_pct = round((a_h_val / total_holdings_val * 100), 2) if total_holdings_val > 0 else 0.0
+                
+                # Check user-modified target rebalance allocation
+                t_val = account_targets.get(a_id) if account_targets else None
+                if t_val is not None:
+                    a_target_pct = round(t_val * 100 if t_val <= 1.0 and sum(account_targets.values()) <= 1.5 else t_val, 2)
+                else:
+                    a_target_pct = a_actual_pct
+                
+                a_drift = round(a_actual_pct - a_target_pct, 2)
+                account_simulation.append({
+                    "account_id": a_id,
+                    "label": a_label,
+                    "broker": a_broker,
+                    "holdings_value": round(a_h_val, 2),
+                    "current": a_actual_pct,
+                    "target": a_target_pct,
+                    "drift": a_drift
+                })
+
+                if abs(a_drift) >= 2.0:
+                    drift_amount = round(abs(a_drift / 100.0 * (total_holdings_val or total_value)), 2)
+                    direction = "OVERWEIGHT" if a_drift > 0 else "UNDERWEIGHT"
+                    actions.append({
+                        "id": f"act_acc_{a_id}_{len(actions)+1}",
+                        "action": "CAPITAL_REALIGN",
+                        "bucket": "Vault Allocation",
+                        "asset": f"{a_label} ({a_broker})",
+                        "symbol": f"VAULT:{a_label.upper()}",
+                        "current_weight": a_actual_pct,
+                        "target_weight": a_target_pct,
+                        "quantity": 0,
+                        "amount": drift_amount,
+                        "estimated_value": drift_amount,
+                        "price": 0,
+                        "tax": "N/A",
+                        "rationale": f"Family Vault Drift: {a_label} holds {a_actual_pct:.1f}% of holdings vs your rebalancing target of {a_target_pct:.1f}% ({'+' if a_drift > 0 else ''}{a_drift:.1f}% {direction.lower()}). {'Trim or reallocate capital to under-allocated family vaults.' if a_drift > 0 else 'Direct new monthly SIPs or inflows into this vault to reach target.'}",
+                        "account_id": a_id,
+                        "factor": "CONSOLIDATED_VAULT_REBALANCE"
+                    })
+
         # Simulation preview
         simulation = [
             {"bucket": "Equity", "current": round(current_alloc.get("equity", 0), 1), "target": round(target.get("equity", 0), 1)},
@@ -550,6 +603,7 @@ class WealthEngine:
             "actions": actions,
             "action_count": len(actions),
             "simulation": simulation,
+            "account_simulation": account_simulation,
             "total_rebalance_value": round(sum(a["estimated_value"] for a in actions), 2),
             "current_allocation": {k: current_alloc.get(k) for k in ["equity", "mutual_fund", "cash"]},
             "target_allocation": {k: target.get(k) for k in ["equity", "mutual_fund", "cash"]},

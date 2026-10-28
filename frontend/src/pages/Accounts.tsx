@@ -1,9 +1,23 @@
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { AccountCard } from '../components/AccountCard';
 import { AccountModal } from '../components/AccountModal';
 import { useAccounts } from '../hooks/useAccounts';
 import { Account } from '../types';
-import { Plus, RefreshCw, Sliders, ShieldCheck } from 'lucide-react';
+import { formatCurrency } from '../utils/formatters';
+import { 
+  Plus, 
+  RefreshCw, 
+  Sliders, 
+  ShieldCheck, 
+  PieChart, 
+  RotateCcw, 
+  Equal, 
+  Save, 
+  CheckCircle2, 
+  AlertTriangle 
+} from 'lucide-react';
+
+const PALETTE = ['#00d4ff', '#7c4dff', '#00e676', '#ffab00', '#ff5252', '#e91e63', '#00bcd4', '#9c27b0'];
 
 export function Accounts() {
   const { accounts, margins, reconnect, saveAccount, deleteAccount, updateWeights, reconnectAll } = useAccounts();
@@ -11,6 +25,25 @@ export function Accounts() {
   const [editingAccount, setEditingAccount] = useState<Account | null>(null);
   const [isReconnectingAll, setIsReconnectingAll] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [targetWeights, setTargetWeights] = useState<Record<string, number>>({});
+  const [isSavingTargets, setIsSavingTargets] = useState(false);
+
+  // Sync target weights from accounts when loaded
+  useEffect(() => {
+    if (accounts.length > 0) {
+      setTargetWeights(prev => {
+        const next = { ...prev };
+        accounts.forEach(a => {
+          if (next[a.id] === undefined) {
+            const hPct = a.holdingsAllocationPct !== undefined ? a.holdingsAllocationPct : 0;
+            const wPct = (a.allocationWeight && a.allocationWeight > 0) ? (a.allocationWeight * 100) : hPct;
+            next[a.id] = Number(wPct.toFixed(1));
+          }
+        });
+        return next;
+      });
+    }
+  }, [accounts]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -56,9 +89,61 @@ export function Accounts() {
     }
   };
 
-  const handleWeightChange = (accId: string, newWeight: number) => {
-    const updated = { ...accounts.reduce((map, a) => ({ ...map, [a.id]: a.allocationWeight }), {}), [accId]: newWeight };
-    updateWeights(updated);
+  const totalHoldingsValue = useMemo(() => {
+    return accounts.reduce((sum, a) => sum + (a.holdingsValue || 0), 0);
+  }, [accounts]);
+
+  const totalTargetSum = useMemo(() => {
+    return Object.values(targetWeights).reduce((sum, val) => sum + (Number(val) || 0), 0);
+  }, [targetWeights]);
+
+  const isTargetSumValid = Math.abs(totalTargetSum - 100) <= 0.5;
+
+  const handleResetToHoldings = () => {
+    const matched: Record<string, number> = {};
+    accounts.forEach(a => {
+      matched[a.id] = Number((a.holdingsAllocationPct || 0).toFixed(1));
+    });
+    setTargetWeights(matched);
+    showToast('Target rebalancing allocations reset to match current live holdings.');
+  };
+
+  const handleEqualize = () => {
+    if (accounts.length === 0) return;
+    const eq = Number((100 / accounts.length).toFixed(1));
+    const equalized: Record<string, number> = {};
+    accounts.forEach(a => {
+      equalized[a.id] = eq;
+    });
+    setTargetWeights(equalized);
+    showToast(`Target rebalancing allocations equalized to ${eq}% each.`);
+  };
+
+  const handleTargetWeightChange = (accId: string, value: number) => {
+    setTargetWeights(prev => ({
+      ...prev,
+      [accId]: Math.max(0, Math.min(100, Number(value) || 0))
+    }));
+  };
+
+  const handleSaveRebalanceTargets = async () => {
+    if (!isTargetSumValid) {
+      alert(`Target allocations sum to ${totalTargetSum.toFixed(1)}%. They must equal 100% to save.`);
+      return;
+    }
+    setIsSavingTargets(true);
+    try {
+      const weightsMap: Record<string, number> = {};
+      Object.entries(targetWeights).forEach(([accId, pct]) => {
+        weightsMap[accId] = Number((pct / 100).toFixed(4));
+      });
+      await updateWeights(weightsMap);
+      showToast('Consolidated rebalancing target allocations saved successfully!');
+    } catch (err: any) {
+      alert('Failed to save rebalancing weights.');
+    } finally {
+      setIsSavingTargets(false);
+    }
   };
 
   return (
@@ -90,7 +175,7 @@ export function Accounts() {
         <div>
           <h2 style={{ margin: 0 }}>Family Accounts & Credential Vault</h2>
           <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-            Manage multiple Zerodha & Upstox accounts from a single interface
+            Multi-broker holdings aggregation across Zerodha & Upstox accounts
           </p>
         </div>
 
@@ -163,77 +248,239 @@ export function Accounts() {
         </div>
       )}
 
-      {/* Global Capital Allocation Weighting Adjuster */}
-      <div className="glass-card" style={{ marginTop: '28px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-          <div>
-            <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Sliders size={18} className="icon-blue" /> Interactive Capital Allocation Weights
-            </h3>
-            <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
-              Adjust capital weights for multi-account basket trade executions
-            </p>
-          </div>
-        </div>
+      {/* Family Holdings Allocation & Consolidated Rebalancing Section */}
+      {accounts.length > 0 && (
+        <div className="glass-card" style={{ marginTop: '28px', padding: '24px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '16px' }}>
+            <div>
+              <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '8px', fontSize: '16px' }}>
+                <PieChart size={18} className="icon-blue" /> Family Holdings Allocation & Consolidated Rebalancing
+              </h3>
+              <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px', marginBottom: 0 }}>
+                Live percentages reflect real holdings. When rebalancing all accounts together, modify the target rebalancing weights below.
+              </p>
+            </div>
 
-        {/* Visual Allocation Bar */}
-        <div style={{ height: '24px', display: 'flex', borderRadius: '12px', overflow: 'hidden', width: '100%', marginBottom: '24px', background: 'rgba(255, 255, 255, 0.05)' }}>
-          {accounts.map((acc, i) => {
-            const colors = ['#00d4ff', '#7c4dff', '#00e676', '#ffab00', '#ff5252', '#e91e63'];
-            return (
-              <div 
-                key={acc.id}
-                style={{
-                  width: `${acc.allocationWeight * 100}%`,
-                  backgroundColor: colors[i % colors.length],
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <button 
+                type="button" 
+                className="btn-secondary" 
+                onClick={handleResetToHoldings}
+                style={{ fontSize: '12px', padding: '6px 12px', display: 'flex', alignItems: 'center', gap: '6px' }}
+                title="Reset target weights to match exact current holdings"
+              >
+                <RotateCcw size={14} /> Match Holdings
+              </button>
+              <button 
+                type="button" 
+                className="btn-secondary" 
+                onClick={handleEqualize}
+                style={{ fontSize: '12px', padding: '6px 12px', display: 'flex', alignItems: 'center', gap: '6px' }}
+                title="Distribute 100% equally across all family accounts"
+              >
+                <Equal size={14} /> Equalize (1/N)
+              </button>
+              <button 
+                type="button" 
+                className="btn-primary" 
+                onClick={handleSaveRebalanceTargets}
+                disabled={!isTargetSumValid || isSavingTargets}
+                style={{ fontSize: '12px', padding: '6px 14px', display: 'flex', alignItems: 'center', gap: '6px' }}
+              >
+                <Save size={14} /> {isSavingTargets ? 'Saving...' : 'Save Rebalance Targets'}
+              </button>
+            </div>
+          </div>
+
+          {/* Bar 1: Current Holdings Allocation (Real breakdown) */}
+          <div style={{ marginBottom: '24px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+              <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                Current Holdings Breakdown ({formatCurrency(totalHoldingsValue)} Total)
+              </span>
+              <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                Based on Live Stock + MF Holdings
+              </span>
+            </div>
+            
+            <div style={{ height: '26px', display: 'flex', borderRadius: '10px', overflow: 'hidden', width: '100%', background: 'rgba(255, 255, 255, 0.05)', boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.3)' }}>
+              {accounts.map((acc, i) => {
+                const color = PALETTE[i % PALETTE.length];
+                const pct = acc.holdingsAllocationPct !== undefined ? acc.holdingsAllocationPct : 0;
+                return (
+                  <div 
+                    key={acc.id}
+                    style={{
+                      width: `${pct}%`,
+                      backgroundColor: color,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: '#000',
+                      fontSize: '11px',
+                      fontWeight: '800',
+                      transition: 'width 0.4s ease'
+                    }}
+                    title={`${acc.label}: ${pct.toFixed(1)}% (${formatCurrency(acc.holdingsValue)})`}
+                  >
+                    {pct >= 6 ? `${acc.label} (${pct.toFixed(0)}%)` : ''}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Bar 2: Target Consolidated Rebalancing Allocation */}
+          <div style={{ marginBottom: '24px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+              <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--accent-cyan)', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Sliders size={14} /> Target Consolidated Rebalancing Weights
+              </span>
+              <span 
+                className="mono" 
+                style={{ 
+                  fontSize: '12px', 
+                  fontWeight: 700, 
+                  color: isTargetSumValid ? 'var(--profit-green)' : 'var(--loss-red)',
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#000',
-                  fontSize: '11px',
-                  fontWeight: 'bold',
-                  opacity: acc.status === 'connected' ? 1 : 0.4,
-                  transformOrigin: 'left',
-                  transition: 'transform 0.3s ease'
-
+                  gap: '4px'
                 }}
-                title={`${acc.label}: ${(acc.allocationWeight * 100).toFixed(0)}%`}
               >
-                {acc.allocationWeight > 0.08 ? `${acc.label} (${(acc.allocationWeight * 100).toFixed(0)}%)` : ''}
-              </div>
-            );
-          })}
-        </div>
+                {isTargetSumValid ? <CheckCircle2 size={13} /> : <AlertTriangle size={13} />}
+                Total Target: {totalTargetSum.toFixed(1)}% {isTargetSumValid ? '✓' : '(Must sum to 100%)'}
+              </span>
+            </div>
+            
+            <div style={{ height: '26px', display: 'flex', borderRadius: '10px', overflow: 'hidden', width: '100%', background: 'rgba(255, 255, 255, 0.05)', border: '1px solid rgba(0, 245, 212, 0.25)' }}>
+              {accounts.map((acc, i) => {
+                const color = PALETTE[i % PALETTE.length];
+                const targetPct = targetWeights[acc.id] ?? (acc.holdingsAllocationPct || 0);
+                return (
+                  <div 
+                    key={acc.id}
+                    style={{
+                      width: `${targetPct}%`,
+                      backgroundColor: color,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: '#000',
+                      fontSize: '11px',
+                      fontWeight: '800',
+                      transition: 'width 0.2s ease'
+                    }}
+                    title={`${acc.label} Target: ${targetPct.toFixed(1)}%`}
+                  >
+                    {targetPct >= 6 ? `${acc.label} (${targetPct.toFixed(0)}%)` : ''}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
 
-        {/* Per-Account Weight Sliders */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '20px' }}>
-          {accounts.map((acc, i) => {
-            const colors = ['#00d4ff', '#7c4dff', '#00e676', '#ffab00', '#ff5252', '#e91e63'];
-            return (
-              <div key={acc.id} style={{ background: 'rgba(0,0,0,0.2)', padding: '14px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.06)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '13px' }}>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '600' }}>
-                    <div style={{ width: '10px', height: '10px', backgroundColor: colors[i % colors.length], borderRadius: '50%' }}></div>
-                    {acc.label}
-                  </span>
-                  <span className="mono" style={{ color: 'var(--accent-blue)', fontWeight: 'bold' }}>
-                    {(acc.allocationWeight * 100).toFixed(0)}%
-                  </span>
+          {/* Per-Account Modifiable Target Controls */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '16px' }}>
+            {accounts.map((acc, i) => {
+              const color = PALETTE[i % PALETTE.length];
+              const currentPct = acc.holdingsAllocationPct !== undefined ? acc.holdingsAllocationPct : 0;
+              const targetPct = targetWeights[acc.id] ?? currentPct;
+              const drift = Number((targetPct - currentPct).toFixed(1));
+              const isOver = drift < -0.5;
+              const isUnder = drift > 0.5;
+
+              return (
+                <div 
+                  key={acc.id} 
+                  style={{ 
+                    background: 'rgba(255,255,255,0.02)', 
+                    padding: '16px', 
+                    borderRadius: '12px', 
+                    border: '1px solid rgba(255,255,255,0.07)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '12px'
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div style={{ width: '12px', height: '12px', backgroundColor: color, borderRadius: '50%', flexShrink: 0 }}></div>
+                      <div>
+                        <span style={{ fontWeight: '700', fontSize: '14px', color: 'var(--text-primary)' }}>{acc.label}</span>
+                        <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)', marginLeft: '6px' }}>
+                          {acc.broker.toUpperCase()}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div style={{ textAlign: 'right' }}>
+                      <div className="mono" style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                        Holdings: {currentPct.toFixed(1)}%
+                      </div>
+                      {acc.holdingsValue !== undefined && acc.holdingsValue > 0 && (
+                        <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                          {formatCurrency(acc.holdingsValue)}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Target modifier input & slider */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <input
+                      type="range"
+                      min="0.0"
+                      max="100.0"
+                      step="0.5"
+                      value={targetPct}
+                      onChange={e => handleTargetWeightChange(acc.id, parseFloat(e.target.value))}
+                      style={{ flex: 1, accentColor: color, cursor: 'pointer' }}
+                    />
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <input
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="0.5"
+                        value={targetPct}
+                        onChange={e => handleTargetWeightChange(acc.id, parseFloat(e.target.value))}
+                        style={{
+                          width: '64px',
+                          padding: '4px 6px',
+                          background: 'rgba(0,0,0,0.4)',
+                          border: `1px solid ${color}`,
+                          color: '#fff',
+                          borderRadius: '6px',
+                          fontSize: '13px',
+                          fontWeight: 700,
+                          textAlign: 'right'
+                        }}
+                      />
+                      <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>%</span>
+                    </div>
+                  </div>
+
+                  {/* Drift Indicator */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', paddingTop: '4px', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                    <span style={{ color: 'var(--text-muted)' }}>Rebalance Drift:</span>
+                    <span 
+                      className="mono" 
+                      style={{ 
+                        fontWeight: 700, 
+                        color: isUnder ? 'var(--profit-green)' : (isOver ? 'var(--accent-amber)' : 'var(--text-muted)') 
+                      }}
+                    >
+                      {isUnder && `▲ +${drift.toFixed(1)}% (Inflow Target)`}
+                      {isOver && `▼ ${drift.toFixed(1)}% (Trim Target)`}
+                      {!isUnder && !isOver && 'Aligned with Holdings'}
+                    </span>
+                  </div>
                 </div>
-                <input
-                  type="range"
-                  min="0.0"
-                  max="1.0"
-                  step="0.05"
-                  value={acc.allocationWeight}
-                  onChange={e => handleWeightChange(acc.id, parseFloat(e.target.value))}
-                  style={{ width: '100%', accentColor: colors[i % colors.length], cursor: 'pointer' }}
-                />
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Account Add/Edit Modal */}
       <AccountModal

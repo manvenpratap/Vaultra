@@ -6,6 +6,13 @@ export interface Account {
   userId: string;
   user_id?: string;
   allocationWeight: number;
+  stockValue?: number;
+  mfValue?: number;
+  holdingsValue?: number;
+  cashBalance?: number;
+  totalAccountValue?: number;
+  holdingsAllocationPct?: number;
+  wealthAllocationPct?: number;
   status: 'connected' | 'disconnected' | 'error';
   hasPassword?: boolean;
   hasTotp?: boolean;
@@ -21,7 +28,7 @@ export interface AccountSaveRequest {
   totp_secret: string;
   broker: 'zerodha' | 'upstox';
   label: string;
-  allocation_weight: number;
+  allocation_weight?: number;
   proxy_url?: string;
 }
 

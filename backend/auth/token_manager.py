@@ -14,6 +14,7 @@ class TokenManager:
     def __init__(self):
         self.clients: Dict[str, BrokerClient] = {}
         self.configs: Dict[str, AccountConfig] = {}
+        self.has_custom_weights: bool = False
         self._initialize_clients()
 
     def _initialize_clients(self):
@@ -158,6 +159,7 @@ class TokenManager:
 
     def update_allocation_weights(self, weights_map: Dict[str, float]):
         """Updates allocation weights for multiple accounts at once."""
+        self.has_custom_weights = True
         for acc_id, weight in weights_map.items():
             if acc_id in self.configs:
                 self.configs[acc_id].allocation_weight = float(weight)

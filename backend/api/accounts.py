@@ -14,7 +14,7 @@ class AccountCreateUpdateRequest(BaseModel):
     totp_secret: str = Field(..., description="2FA Base32 TOTP Secret Key")
     broker: str = Field(..., description="zerodha or upstox")
     label: str = Field(..., description="Account label (e.g., Father, Mother, Self)")
-    allocation_weight: float = Field(0.20, description="Capital allocation weight (0.0 to 1.0)")
+    allocation_weight: Optional[float] = Field(None, description="Optional capital allocation weight (0.0 to 1.0)")
     proxy_url: Optional[str] = Field("", description="Optional Static Proxy URL (e.g. http://user:pass@static-ip:port)")
 
 class WeightsUpdateRequest(BaseModel):
@@ -23,7 +23,62 @@ class WeightsUpdateRequest(BaseModel):
 @router.get("/")
 async def list_accounts(request: Request):
     token_manager = request.app.state.token_manager
-    return token_manager.get_account_status()
+    accounts_status = token_manager.get_account_status()
+
+    # Enrich accounts with live holdings & dynamic percentage allocation
+    pm = getattr(request.app.state, "portfolio_manager", None)
+    if pm:
+        try:
+            analysis = await pm.get_family_portfolio_analysis()
+            breakdowns = {a["account_id"]: a for a in analysis.get("account_breakdown", [])}
+            
+            total_holdings = sum(
+                (a.get("stock_value", 0.0) + a.get("mf_value", 0.0))
+                for a in analysis.get("account_breakdown", [])
+            )
+            total_wealth = analysis.get("family_total_value", 0.0)
+            
+            # Check if all accounts have identical legacy/default weights (e.g. 0.2 or 0.0)
+            raw_weights = [acc.get("allocation_weight") for acc in accounts_status]
+            is_legacy_default = (
+                not getattr(token_manager, "has_custom_weights", False)
+                and (
+                    len(set(round(w, 2) for w in raw_weights if w is not None)) <= 1
+                    or all(w is None or w <= 0.0 for w in raw_weights)
+                )
+            )
+
+            for acc in accounts_status:
+                acc_id = acc.get("account_id")
+                b = breakdowns.get(acc_id, {})
+                stock_val = round(b.get("stock_value", 0.0), 2)
+                mf_val = round(b.get("mf_value", 0.0), 2)
+                cash_val = round(b.get("cash_balance", 0.0), 2)
+                holdings_val = round(stock_val + mf_val, 2)
+                total_val = round(b.get("total_account_value", holdings_val + cash_val), 2)
+                
+                holdings_pct = round((holdings_val / total_holdings * 100), 2) if total_holdings > 0 else 0.0
+                wealth_pct = round((total_val / total_wealth * 100), 2) if total_wealth > 0 else 0.0
+                
+                acc["stock_value"] = stock_val
+                acc["mf_value"] = mf_val
+                acc["holdings_value"] = holdings_val
+                acc["cash_balance"] = cash_val
+                acc["total_account_value"] = total_val
+                acc["holdings_allocation_pct"] = holdings_pct
+                acc["wealth_allocation_pct"] = wealth_pct
+                
+                if is_legacy_default:
+                    derived_weight = round(holdings_pct / 100.0, 4)
+                    acc["allocation_weight"] = derived_weight
+                    if acc_id in token_manager.configs:
+                        token_manager.configs[acc_id].allocation_weight = derived_weight
+                    if acc_id in token_manager.clients:
+                        token_manager.clients[acc_id].config.allocation_weight = derived_weight
+        except Exception:
+            pass
+
+    return accounts_status
 
 @router.get("/health")
 async def get_session_health(request: Request):
@@ -53,6 +108,10 @@ async def save_account(payload: AccountCreateUpdateRequest, request: Request):
         if not proxy and hasattr(existing_client.config, "proxy_url"):
             proxy = getattr(existing_client.config, "proxy_url", "")
 
+    alloc_weight = float(payload.allocation_weight) if payload.allocation_weight is not None else (
+        getattr(existing_client.config, "allocation_weight", 0.0) if existing_client else 0.0
+    )
+
     config = AccountConfig(
         account_id=acc_id,
         user_id=payload.user_id.strip(),
@@ -60,7 +119,7 @@ async def save_account(payload: AccountCreateUpdateRequest, request: Request):
         totp_secret=totp,
         broker=payload.broker.lower(),
         label=payload.label.strip(),
-        allocation_weight=float(payload.allocation_weight),
+        allocation_weight=alloc_weight,
         proxy_url=proxy
     )
     
@@ -95,6 +154,8 @@ async def test_credentials(payload: AccountCreateUpdateRequest, request: Request
         if not totp:
             totp = getattr(existing_client.config, "totp_secret", "")
 
+    alloc_weight = float(payload.allocation_weight) if payload.allocation_weight is not None else 0.0
+
     config = AccountConfig(
         account_id=acc_id,
         user_id=payload.user_id.strip(),
@@ -102,7 +163,7 @@ async def test_credentials(payload: AccountCreateUpdateRequest, request: Request
         totp_secret=totp,
         broker=payload.broker.lower(),
         label=payload.label.strip(),
-        allocation_weight=float(payload.allocation_weight)
+        allocation_weight=alloc_weight
     )
 
 

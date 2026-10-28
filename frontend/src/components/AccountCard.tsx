@@ -105,15 +105,24 @@ export function AccountCard({ account, margin, onReconnect, onEdit, onDelete }: 
       </div>
 
       <div className="allocation-section">
-        <div className="allocation-header" style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: '600', marginBottom: '6px' }}>
-          <span>Capital Allocation</span>
-          <span className="mono" style={{ color: 'var(--accent-cyan)' }}>{(account.allocationWeight * 100).toFixed(0)}%</span>
+        <div className="allocation-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', fontWeight: '600', marginBottom: '6px' }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <span>Holdings Allocation</span>
+            {account.holdingsValue !== undefined && account.holdingsValue > 0 && (
+              <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 'normal' }}>
+                ({formatCurrency(account.holdingsValue)})
+              </span>
+            )}
+          </span>
+          <span className="mono" style={{ color: 'var(--accent-cyan)', fontWeight: '700' }}>
+            {((account.holdingsAllocationPct !== undefined ? account.holdingsAllocationPct : (account.allocationWeight * 100))).toFixed(1)}%
+          </span>
         </div>
         <div className="allocation-bar-bg" style={{ background: 'rgba(255,255,255,0.1)', height: '6px', borderRadius: '4px', overflow: 'hidden' }}>
           <div 
             className="allocation-bar-fill"
             style={{ 
-              width: `${account.allocationWeight * 100}%`, 
+              width: `${Math.min(100, Math.max(0, account.holdingsAllocationPct !== undefined ? account.holdingsAllocationPct : (account.allocationWeight * 100)))}%`, 
               height: '100%', 
               background: isZerodha ? 'var(--zerodha-gradient)' : 'var(--upstox-gradient)',
               borderRadius: '4px'

@@ -101,7 +101,9 @@ export function PortfolioScopeBar() {
             const accId = acc.id || (acc as any).account_id || acc.userId;
             const isSelected = scope === 'individual' && selectedAccountId === accId;
             const broker = (acc.broker || '').toLowerCase();
-            const weightPct = Math.round((acc.allocationWeight ?? 1.0) * 100);
+            const weightPct = acc.holdingsAllocationPct !== undefined 
+              ? Math.round(acc.holdingsAllocationPct) 
+              : Math.round((acc.allocationWeight ?? 0) * 100);
 
             return (
               <div

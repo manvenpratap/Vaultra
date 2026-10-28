@@ -22,6 +22,7 @@ class ScheduleRequest(BaseModel):
 class RebalancePlanRequest(BaseModel):
     account_id: Optional[str] = None
     mode: Optional[str] = "TACTICAL"  # TACTICAL or SIP_REBALANCE
+    account_targets: Optional[Dict[str, float]] = None
 
 class ExecutePlanRequest(BaseModel):
     plan_id: str
@@ -178,13 +179,25 @@ async def generate_rebalance_plan(
 
     target_acc = (payload.account_id if payload else None) or account_id
     mode = (payload.mode if payload else None) or "TACTICAL"
+    account_targets = (payload.account_targets if payload else None)
     is_all = not target_acc or target_acc == "ALL"
 
-    holdings, mf_holdings, summary = await asyncio.gather(
+    tasks = [
         pm.get_consolidated_holdings(None if is_all else target_acc),
         pm.get_consolidated_mf_holdings(None if is_all else target_acc),
         pm.get_portfolio_summary(None if is_all else target_acc),
-    )
+    ]
+    if is_all:
+        tasks.append(pm.get_family_portfolio_analysis())
+
+    gathered = await asyncio.gather(*tasks, return_exceptions=True)
+    holdings = gathered[0] if not isinstance(gathered[0], Exception) else []
+    mf_holdings = gathered[1] if not isinstance(gathered[1], Exception) else []
+    summary = gathered[2] if not isinstance(gathered[2], Exception) else {}
+    
+    accounts_data = None
+    if is_all and len(gathered) > 3 and not isinstance(gathered[3], Exception):
+        accounts_data = gathered[3].get("account_breakdown", [])
 
     target_alloc = we.get_target_allocation(target_acc)
     current_alloc = we.compute_current_allocation(holdings, mf_holdings, summary)
@@ -198,7 +211,9 @@ async def generate_rebalance_plan(
         account_id=target_acc,
         mode=mode,
         ai_engine=ai_engine,
-        mf_overlap_engine=mf_engine
+        mf_overlap_engine=mf_engine,
+        account_targets=account_targets,
+        accounts_data=accounts_data
     )
     return plan
 

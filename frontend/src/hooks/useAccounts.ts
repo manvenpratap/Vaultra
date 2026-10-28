@@ -24,17 +24,44 @@ export function useAccounts() {
         fetchMargins()
       ]);
 
-      const normalizedAccounts: Account[] = accData.map((acc: any) => ({
-        id: acc.account_id || acc.id,
-        broker: acc.broker.toUpperCase(),
-        label: acc.label,
-        userId: acc.user_id || acc.userId || acc.account_id,
-        allocationWeight: acc.allocation_weight !== undefined ? acc.allocation_weight : acc.allocationWeight,
-        status: acc.is_authenticated ? 'connected' : (acc.status || 'disconnected'),
-        hasPassword: acc.has_password,
-        hasTotp: acc.has_totp,
-        totpMasked: acc.totp_masked
-      }));
+      const normalizedAccounts: Account[] = accData.map((acc: any) => {
+        const id = acc.account_id || acc.id;
+        const stockVal = Number(acc.stockValue ?? acc.stock_value ?? 0);
+        const mfVal = Number(acc.mfValue ?? acc.mf_value ?? 0);
+        const holdingsVal = Number(acc.holdingsValue ?? acc.holdings_value ?? (stockVal + mfVal));
+        const cashBal = Number(acc.cashBalance ?? acc.cash_balance ?? 0);
+        const totalVal = Number(acc.totalAccountValue ?? acc.total_account_value ?? (holdingsVal + cashBal));
+        return {
+          id,
+          account_id: id,
+          broker: (acc.broker || '').toUpperCase(),
+          label: acc.label,
+          userId: acc.userId || acc.user_id || id,
+          user_id: acc.user_id || acc.userId || id,
+          allocationWeight: acc.allocationWeight !== undefined ? acc.allocationWeight : (acc.allocation_weight ?? 0),
+          stockValue: stockVal,
+          mfValue: mfVal,
+          holdingsValue: holdingsVal,
+          cashBalance: cashBal,
+          totalAccountValue: totalVal,
+          holdingsAllocationPct: acc.holdingsAllocationPct ?? acc.holdings_allocation_pct,
+          wealthAllocationPct: acc.wealthAllocationPct ?? acc.wealth_allocation_pct,
+          status: acc.status || (acc.is_authenticated ? 'connected' : 'disconnected'),
+          hasPassword: acc.hasPassword ?? acc.has_password,
+          hasTotp: acc.hasTotp ?? acc.has_totp,
+          totpMasked: acc.totpMasked ?? acc.totp_masked
+        };
+      });
+
+      // Calculate holdingsAllocationPct if needed
+      const totalHoldings = normalizedAccounts.reduce((sum, a) => sum + (a.holdingsValue || 0), 0);
+      normalizedAccounts.forEach(acc => {
+        if (acc.holdingsAllocationPct === undefined || isNaN(acc.holdingsAllocationPct)) {
+          acc.holdingsAllocationPct = totalHoldings > 0
+            ? Number(((acc.holdingsValue || 0) / totalHoldings * 100).toFixed(2))
+            : (normalizedAccounts.length > 0 ? Number((100 / normalizedAccounts.length).toFixed(2)) : 0);
+        }
+      });
 
       const marginMap: Record<string, MarginInfo> = {};
       if (marginRes && marginRes.margins) {

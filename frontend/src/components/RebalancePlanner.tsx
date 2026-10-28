@@ -3,7 +3,7 @@ import {
   fetchTargetAllocation, updateTargetAllocation, 
   generateRebalancePlan, executeRebalancePlan,
   fetchRebalanceSchedule, updateRebalanceSchedule,
-  fetchRebalanceHistory, fetchAccounts, Account
+  fetchRebalanceHistory, fetchAccounts, updateWeights, Account
 } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
 import { 
@@ -17,7 +17,13 @@ import {
   Sparkles, 
   Leaf, 
   Zap, 
-  RefreshCw
+  RefreshCw,
+  RotateCcw,
+  Equal,
+  Save,
+  CheckCircle2,
+  AlertTriangle,
+  Sliders
 } from 'lucide-react';
 import './WealthDashboard.css';
 
@@ -32,6 +38,8 @@ export function RebalancePlanner({ initialAccountId = 'ALL' }: RebalancePlannerP
   
   const [allocation, setAllocation] = useState({ equity: 60, mutual_fund: 30, cash: 10 });
   const [schedule, setSchedule] = useState({ frequency: 'Quarterly', drift_threshold_pct: 5, auto_execute: false });
+  const [accountTargets, setAccountTargets] = useState<Record<string, number>>({});
+  const [isSavingAccountTargets, setIsSavingAccountTargets] = useState(false);
   const [plan, setPlan] = useState<any>(null);
   const [history, setHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -42,7 +50,21 @@ export function RebalancePlanner({ initialAccountId = 'ALL' }: RebalancePlannerP
   const loadAccounts = async () => {
     try {
       const accs = await fetchAccounts();
-      setAccounts(Array.isArray(accs) ? accs : []);
+      const validAccs = Array.isArray(accs) ? accs : [];
+      setAccounts(validAccs);
+      
+      // Initialize accountTargets
+      setAccountTargets(prev => {
+        const next = { ...prev };
+        validAccs.forEach(a => {
+          if (next[a.id] === undefined) {
+            const hPct = a.holdingsAllocationPct !== undefined ? a.holdingsAllocationPct : 0;
+            const wPct = (a.allocationWeight && a.allocationWeight > 0) ? (a.allocationWeight * 100) : hPct;
+            next[a.id] = Number(wPct.toFixed(1));
+          }
+        });
+        return next;
+      });
     } catch (e) {
       console.error('Failed to load accounts in RebalancePlanner:', e);
     }
@@ -117,10 +139,57 @@ export function RebalancePlanner({ initialAccountId = 'ALL' }: RebalancePlannerP
     }
   };
 
+  const totalAccountTargetSum = Object.values(accountTargets).reduce((s, v) => s + (Number(v) || 0), 0);
+  const isAccountTargetSumValid = Math.abs(totalAccountTargetSum - 100) <= 0.5;
+
+  const handleMatchHoldings = () => {
+    const matched: Record<string, number> = {};
+    accounts.forEach(a => {
+      matched[a.id] = Number((a.holdingsAllocationPct || 0).toFixed(1));
+    });
+    setAccountTargets(matched);
+    showStatus('Target vault allocations matched to live holdings percentages');
+  };
+
+  const handleEqualizeVaults = () => {
+    if (accounts.length === 0) return;
+    const eq = Number((100 / accounts.length).toFixed(1));
+    const equalized: Record<string, number> = {};
+    accounts.forEach(a => {
+      equalized[a.id] = eq;
+    });
+    setAccountTargets(equalized);
+    showStatus(`Target vault allocations equalized to ${eq}% each`);
+  };
+
+  const handleSaveAccountTargets = async () => {
+    if (!isAccountTargetSumValid) {
+      showStatus(`Vault targets sum to ${totalAccountTargetSum.toFixed(1)}%. Must equal 100%`, 'error');
+      return;
+    }
+    setIsSavingAccountTargets(true);
+    try {
+      const weightsMap: Record<string, number> = {};
+      Object.entries(accountTargets).forEach(([accId, pct]) => {
+        weightsMap[accId] = Number((pct / 100).toFixed(4));
+      });
+      await updateWeights(weightsMap);
+      showStatus('Consolidated vault target allocations saved successfully');
+    } catch (err: any) {
+      showStatus(err?.message || 'Failed to save vault weights', 'error');
+    } finally {
+      setIsSavingAccountTargets(false);
+    }
+  };
+
   const handleGeneratePlan = async () => {
     setLoading(true);
     try {
-      const res = await generateRebalancePlan(selectedAccount, rebalanceMode);
+      const res = await generateRebalancePlan(
+        selectedAccount, 
+        rebalanceMode, 
+        selectedAccount === 'ALL' ? accountTargets : undefined
+      );
       setPlan(res);
       if (res?.actions && Array.isArray(res.actions)) {
         setSelectedActions(res.actions.map((a: any) => a.id));
@@ -254,6 +323,151 @@ export function RebalancePlanner({ initialAccountId = 'ALL' }: RebalancePlannerP
           </div>
         </div>
       </div>
+
+      {isConsolidated && accounts.length > 0 && (
+        <div className="glass-card" style={{ padding: '24px', marginBottom: '24px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '14px' }}>
+            <div>
+              <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '8px', fontSize: '16px' }}>
+                <Sliders size={18} color="var(--accent-cyan)" /> Family Vault Target Allocations (Consolidated Rebalancing)
+              </h3>
+              <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                Account percentage allocations reflect live holdings. When rebalancing all accounts together, customize target weights below.
+              </p>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <button 
+                type="button" 
+                className="btn-secondary" 
+                onClick={handleMatchHoldings}
+                style={{ fontSize: '11px', padding: '5px 10px', display: 'flex', alignItems: 'center', gap: '5px' }}
+                title="Reset targets to match exact current holdings"
+              >
+                <RotateCcw size={12} /> Match Holdings
+              </button>
+              <button 
+                type="button" 
+                className="btn-secondary" 
+                onClick={handleEqualizeVaults}
+                style={{ fontSize: '11px', padding: '5px 10px', display: 'flex', alignItems: 'center', gap: '5px' }}
+                title="Distribute 100% equally across all vaults"
+              >
+                <Equal size={12} /> Equalize (1/N)
+              </button>
+              <button 
+                type="button" 
+                className="btn-primary" 
+                onClick={handleSaveAccountTargets}
+                disabled={!isAccountTargetSumValid || isSavingAccountTargets}
+                style={{ fontSize: '11px', padding: '5px 12px', display: 'flex', alignItems: 'center', gap: '5px' }}
+              >
+                <Save size={12} /> {isSavingAccountTargets ? 'Saving...' : 'Save Vault Targets'}
+              </button>
+            </div>
+          </div>
+
+          {/* Target Sum validation indicator */}
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '12px' }}>
+            <span 
+              className="mono" 
+              style={{ 
+                fontSize: '12px', 
+                fontWeight: 700, 
+                color: isAccountTargetSumValid ? 'var(--profit-green)' : 'var(--loss-red)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px'
+              }}
+            >
+              {isAccountTargetSumValid ? <CheckCircle2 size={13} /> : <AlertTriangle size={13} />}
+              Vault Targets Sum: {totalAccountTargetSum.toFixed(1)}% {isAccountTargetSumValid ? '✓' : '(Must sum to 100%)'}
+            </span>
+          </div>
+
+          {/* Interactive Vault Slider Cards */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '14px' }}>
+            {accounts.map((acc, i) => {
+              const colors = ['#00d4ff', '#7c4dff', '#00e676', '#ffab00', '#ff5252', '#e91e63'];
+              const color = colors[i % colors.length];
+              const currentPct = acc.holdingsAllocationPct !== undefined ? acc.holdingsAllocationPct : 0;
+              const targetPct = accountTargets[acc.id] ?? currentPct;
+              const drift = Number((targetPct - currentPct).toFixed(1));
+              const isOver = drift < -0.5;
+              const isUnder = drift > 0.5;
+
+              return (
+                <div 
+                  key={acc.id}
+                  style={{ 
+                    background: 'rgba(0,0,0,0.25)', 
+                    padding: '14px', 
+                    borderRadius: '10px', 
+                    border: '1px solid rgba(255,255,255,0.06)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '10px'
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div style={{ width: '10px', height: '10px', backgroundColor: color, borderRadius: '50%' }}></div>
+                      <span style={{ fontWeight: 700, fontSize: '13px', color: '#fff' }}>{acc.label}</span>
+                      <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>{acc.broker.toUpperCase()}</span>
+                    </div>
+                    <div className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+                      Holdings: <strong style={{ color: 'var(--text-primary)' }}>{currentPct.toFixed(1)}%</strong>
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <input
+                      type="range"
+                      min="0.0"
+                      max="100.0"
+                      step="0.5"
+                      value={targetPct}
+                      onChange={e => setAccountTargets(prev => ({ ...prev, [acc.id]: parseFloat(e.target.value) || 0 }))}
+                      style={{ flex: 1, accentColor: color, cursor: 'pointer' }}
+                    />
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '2px' }}>
+                      <input
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="0.5"
+                        value={targetPct}
+                        onChange={e => setAccountTargets(prev => ({ ...prev, [acc.id]: parseFloat(e.target.value) || 0 }))}
+                        style={{
+                          width: '56px',
+                          padding: '3px 6px',
+                          background: 'rgba(0,0,0,0.5)',
+                          border: `1px solid ${color}`,
+                          color: '#fff',
+                          borderRadius: '4px',
+                          fontSize: '12px',
+                          fontWeight: 700,
+                          textAlign: 'right'
+                        }}
+                      />
+                      <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>%</span>
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '10px', paddingTop: '2px', borderTop: '1px solid rgba(255,255,255,0.04)' }}>
+                    <span style={{ color: 'var(--text-muted)' }}>Rebalance Drift:</span>
+                    <span className="mono" style={{ fontWeight: 700, color: isUnder ? 'var(--profit-green)' : (isOver ? 'var(--accent-amber)' : 'var(--text-muted)') }}>
+                      {isUnder && `▲ +${drift.toFixed(1)}% (Inflow Target)`}
+                      {isOver && `▼ ${drift.toFixed(1)}% (Trim Target)`}
+                      {!isUnder && !isOver && 'Aligned'}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '24px', marginBottom: '24px' }}>
         <div className="glass-card" style={{ padding: '24px' }}>

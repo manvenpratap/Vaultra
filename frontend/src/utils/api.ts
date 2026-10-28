@@ -122,6 +122,10 @@ export const fetchAccounts = async (): Promise<Account[]> => {
   return raw.map(acc => {
     const userId = acc.user_id || acc.userId || acc.account_id || acc.id || '';
     const accId = acc.account_id || acc.id || userId;
+    const stockVal = Number(acc.stock_value || 0);
+    const mfVal = Number(acc.mf_value || 0);
+    const holdingsVal = acc.holdings_value !== undefined ? Number(acc.holdings_value) : (stockVal + mfVal);
+    const totalVal = acc.total_account_value !== undefined ? Number(acc.total_account_value) : holdingsVal;
     return {
       id: accId,
       account_id: accId,
@@ -129,7 +133,14 @@ export const fetchAccounts = async (): Promise<Account[]> => {
       user_id: userId,
       broker: (acc.broker || '').toUpperCase() as any,
       label: acc.label || 'Account',
-      allocationWeight: acc.allocation_weight !== undefined ? acc.allocation_weight : (acc.allocationWeight ?? 1.0),
+      allocationWeight: acc.allocation_weight !== undefined ? Number(acc.allocation_weight) : 0,
+      stockValue: stockVal,
+      mfValue: mfVal,
+      holdingsValue: holdingsVal,
+      cashBalance: Number(acc.cash_balance || 0),
+      totalAccountValue: totalVal,
+      holdingsAllocationPct: acc.holdings_allocation_pct !== undefined ? Number(acc.holdings_allocation_pct) : undefined,
+      wealthAllocationPct: acc.wealth_allocation_pct !== undefined ? Number(acc.wealth_allocation_pct) : undefined,
       status: acc.is_authenticated ? 'connected' : (acc.status || 'disconnected'),
       hasPassword: acc.has_password,
       hasTotp: acc.has_totp,
@@ -654,11 +665,19 @@ export const fetchDriftAnalysis = (accountId?: string) => {
   return apiFetch<any>(`/wealth/drift${params}`, {}, null);
 };
 
-export const generateRebalancePlan = (accountId?: string, mode: 'TACTICAL' | 'SIP_REBALANCE' = 'TACTICAL') => {
+export const generateRebalancePlan = (
+  accountId?: string, 
+  mode: 'TACTICAL' | 'SIP_REBALANCE' = 'TACTICAL',
+  accountTargets?: Record<string, number>
+) => {
   const params = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
   return apiFetch<any>(`/wealth/rebalance-plan${params}`, {
     method: 'POST',
-    body: JSON.stringify({ account_id: accountId && accountId !== 'ALL' ? accountId : undefined, mode }),
+    body: JSON.stringify({ 
+      account_id: accountId && accountId !== 'ALL' ? accountId : undefined, 
+      mode,
+      account_targets: accountTargets 
+    }),
   });
 };
 

@@ -17,7 +17,7 @@ class AccountConfig:
     totp_secret: str
     broker: str
     label: str
-    allocation_weight: float
+    allocation_weight: float = 0.0
     proxy_url: str = ""
 
 DEV_MODE: bool = os.getenv("DEV_MODE", "True").lower() in ("true", "1", "yes")
@@ -57,7 +57,7 @@ def load_accounts() -> List[AccountConfig]:
                         totp_secret=totp_secret,
                         broker=item["broker"],
                         label=item["label"],
-                        allocation_weight=float(item.get("allocation_weight", 0.2)),
+                        allocation_weight=float(item.get("allocation_weight", 0.0)),
                         proxy_url=item.get("proxy_url", "")
                     ))
             if accounts:
@@ -78,7 +78,7 @@ def load_accounts() -> List[AccountConfig]:
                 totp_secret=os.getenv(f"{prefix}_TOTP_SECRET", ""),
                 broker="zerodha",
                 label=os.getenv(f"{prefix}_LABEL", f"Zerodha Account {i}"),
-                allocation_weight=float(os.getenv(f"{prefix}_ALLOCATION_WEIGHT", "0.25"))
+                allocation_weight=float(os.getenv(f"{prefix}_ALLOCATION_WEIGHT", "0.0"))
             ))
     
     for i in range(1, 2):
@@ -92,7 +92,7 @@ def load_accounts() -> List[AccountConfig]:
                 totp_secret=os.getenv(f"{prefix}_TOTP_SECRET", ""),
                 broker="upstox",
                 label=os.getenv(f"{prefix}_LABEL", f"Upstox Account {i}"),
-                allocation_weight=float(os.getenv(f"{prefix}_ALLOCATION_WEIGHT", "0.20"))
+                allocation_weight=float(os.getenv(f"{prefix}_ALLOCATION_WEIGHT", "0.0"))
             ))
 
     return accounts

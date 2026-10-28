@@ -14,7 +14,8 @@ A multi-broker, multi-login trader workstation for managing multiple Zerodha and
   - **Upstox**: Uses official free Developer API v2/v3 + `upstox-totp` for automated daily login.
   - **Free SEBI Margin & Virtual Contract Note**: Real-time margin estimation (span, exposure, VAR) and full regulatory tax breakdown (brokerage, STT, exchange charges, stamp duty, SEBI turnover fees, GST, and breakeven point) calculated locally at zero API cost.
   - **Kite GTT & Mutual Funds**: Native GTT trigger simulator and Zerodha Coin mutual funds SIP / Lumpsum order router.
-- **Proportional Order Dispatch**: Orders are split across family accounts based on custom portfolio allocation weights (e.g. Father 35%, Mother 25%, Son 20%, Daughter 10%, Brother 10%) and dispatched concurrently via ThreadPoolExecutor.
+- **Dynamic Holdings-Based Allocation & Consolidated Rebalancing**: Account percentage allocations are dynamically derived from real-time portfolio holdings (`(stock_value + mf_value) / family_holdings * 100`) rather than arbitrary hardcoded values. When rebalancing family accounts together, target allocations are fully modifiable via interactive sliders, number inputs, and presets ("Match Holdings", "Equalize") with live drift indicators and consolidated capital realignment.
+- **Proportional Order Dispatch**: Orders can be dispatched proportionally across family accounts based on holdings weights or custom rebalancing target allocations concurrently via ThreadPoolExecutor.
 - **Unified Real-time Market Ticker**: Aggregates WebSocket market streams from Zerodha and Upstox into a single pooled WebSocket connection.
 - **Risk Management & Stop Loss**: AFL-style trailing stop-loss with peak P&L tracking, daily loss circuit breaker, and position sizing limits.
 - **Resilient Investment Profiling**: Per-vault investment personality scoring (goals, horizon, risk appetite, SIP budget) with automatic strategy assignment and local workspace persistence.
