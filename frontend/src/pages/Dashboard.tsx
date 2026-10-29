@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Wallet, Percent, ShieldCheck, Plus, ArrowUpRight, ArrowDownRight, ChevronDown, ChevronUp, ExternalLink, Globe, User } from 'lucide-react';
+import { Wallet, Percent, ShieldCheck, Plus, ArrowUpRight, ArrowDownRight, ChevronDown, ChevronUp, ExternalLink } from 'lucide-react';
 import { MarketTicker } from '../components/MarketTicker';
 import { PnLChart } from '../components/PnLChart';
 import { RiskGauge } from '../components/RiskGauge';
@@ -7,7 +7,6 @@ import { AccountCard } from '../components/AccountCard';
 import { ReturnBreakdownModal } from '../components/ReturnBreakdownModal';
 import { DashboardDetailDrawer, DrawerType } from '../components/DashboardDetailDrawer';
 import { MarketNewsFeed } from '../components/MarketNewsFeed';
-import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 
 import { useAccounts } from '../hooks/useAccounts';
 import { useMarketData } from '../hooks/useMarketData';
@@ -46,15 +45,15 @@ function ClickableCard({ children, onClick, className = '', accentColor = 'var(-
       {children}
       <div style={{
         position: 'absolute',
-        top: '10px',
-        right: '10px',
+        top: '8px',
+        right: '8px',
         fontSize: '10px',
         fontWeight: 700,
         color: hovered ? accentColor : 'var(--text-muted)',
         display: 'flex',
         alignItems: 'center',
         gap: '3px',
-        opacity: hovered ? 1 : 0.4,
+        opacity: hovered ? 1 : 0,
         transition: 'all 0.18s ease',
         pointerEvents: 'none',
       }}>
@@ -66,7 +65,7 @@ function ClickableCard({ children, onClick, className = '', accentColor = 'var(-
 
 export function Dashboard() {
   const { accounts, margins } = useAccounts();
-  const { scope, selectedAccountId, activeAccount } = usePortfolioScope();
+  const { selectedAccountId } = usePortfolioScope();
   const [summary, setSummary] = useState<PortfolioSummary | null>(null);
   const [analyzerData, setAnalyzerData] = useState<any | null>(null);
   const [trajectoryData, setTrajectoryData] = useState<number[]>([]);
@@ -79,8 +78,6 @@ export function Dashboard() {
 
   const { quotes } = useMarketData(tickerSymbols);
 
-  const [section1Open, setSection1Open] = useState(true);
-  const [section2Open, setSection2Open] = useState(true);
   const [section3Open, setSection3Open] = useState(true);
   const [showReturnModal, setShowReturnModal] = useState(false);
 
@@ -158,188 +155,131 @@ export function Dashboard() {
 
   return (
     <div className="page-container">
-      {/* Scope Indicator Banner */}
-      <ScopeIndicatorBanner 
-        customConsolidatedMessage="Consolidated Family Wealth Cockpit - Aggregating total net worth, blended CAGR, combined P&L and multi-broker asset allocation."
-        customIndividualMessage={`Individual Vault Dashboard: ${activeAccount?.label || selectedAccountId} - Showing isolated balance, cash collateral, and holdings for this account.`}
-      />
-
-      {/* Page Title & Breadcrumb */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginBottom: '8px' }}>
-        <div className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-          {new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · IST
-        </div>
-        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '28px', fontWeight: 800, margin: 0, color: 'var(--text-primary)', letterSpacing: '-0.5px' }}>
-          Command Center
-        </h1>
-      </div>
-
+      {/* Live Market Marquee Ticker */}
       <MarketTicker quotes={quotes} />
 
-      {/* Section 1 Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div>
-          <span className="section-tag" style={{ color: scope === 'consolidated' ? 'var(--accent-cyan)' : '#a5b4fc', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-            {scope === 'consolidated' ? <><Globe size={12} /> Family Asset Base</> : <><User size={12} /> Single Account Vault</>}
-          </span>
-
-          <h2 className="section-title">
-            {scope === 'consolidated' ? 'Consolidated Capital Overview' : `Individual Vault Overview: ${activeAccount?.label || selectedAccountId}`}
-          </h2>
-        </div>
-        <button
-          className="btn-secondary"
-          style={{ padding: '6px 12px', fontSize: '12px' }}
-          onClick={() => setSection1Open(!section1Open)}
+      {/* Top 4 Key Metric Cards — compact & clickable */}
+      <div className="grid grid-cols-4" style={{ transition: 'all 0.3s ease' }}>
+        {/* Card 1: Total Portfolio Value */}
+        <ClickableCard
+          className="stat-card-amber stat-card-compact"
+          accentColor="var(--accent-amber)"
+          onClick={() => openDrawer('asset_value')}
+          hint="Click to see asset class breakdown and top holdings"
         >
-          {section1Open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-          <span>{section1Open ? 'Minimize' : 'Expand'}</span>
-        </button>
-      </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+            <span style={{ fontSize: '11px', fontWeight: '700', letterSpacing: '0.04em', color: 'var(--text-secondary)' }}>TOTAL ASSET VALUE</span>
+            <div style={{ background: 'color-mix(in srgb, var(--accent-amber) 15%, transparent)', padding: '5px', borderRadius: '6px', color: 'var(--accent-amber)', display: 'flex' }}>
+              <Wallet size={15} />
+            </div>
+          </div>
+          <div className="mono" style={{ fontSize: '21px', fontWeight: '800', color: 'var(--text-primary)', lineHeight: 1.15 }}>
+            {!summary ? <span style={{ opacity: 0.3 }}>$---,---</span> : formatCurrency(summary.totalValue)}
+          </div>
+          <div className="mono" style={{ fontSize: '10px', color: 'var(--accent-amber)', marginTop: '6px', fontWeight: 700 }}>
+            CONSOLIDATED NET ASSETS →
+          </div>
+        </ClickableCard>
 
-      {/* Top 4 Stat Cards Grid — all clickable */}
-      {section1Open && (
-        <div className="grid grid-cols-4" style={{ transition: 'all 0.3s ease' }}>
-
-          {/* Card 1: Total Portfolio Value */}
-          <ClickableCard
-            className="stat-card-amber"
-            accentColor="var(--accent-amber)"
-            onClick={() => openDrawer('asset_value')}
-            hint="Click to see asset class breakdown and top holdings"
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
-              <span style={{ fontSize: '12px', fontWeight: '600', color: 'var(--text-secondary)' }}>TOTAL ASSET VALUE</span>
-              <div style={{ background: 'color-mix(in srgb, var(--accent-amber) 15%, transparent)', padding: '8px', borderRadius: '8px', color: 'var(--accent-amber)' }}>
-                <Wallet size={18} />
-              </div>
-            </div>
-            <div className="mono" style={{ fontSize: '24px', fontWeight: '800', color: 'var(--text-primary)' }}>
-              {!summary ? <span style={{ opacity: 0.3 }}>$---,---</span> : formatCurrency(summary.totalValue)}
-            </div>
-            <div className="mono" style={{ fontSize: '11px', color: 'var(--accent-amber)', marginTop: '8px', fontWeight: 700 }}>
-              CONSOLIDATED NET ASSETS →
-            </div>
-          </ClickableCard>
-
-          {/* Card 2: P&L */}
-          <ClickableCard
-            className="stat-card-emerald"
-            accentColor={isPnlPositive ? 'var(--profit-green)' : 'var(--loss-red)'}
-            onClick={() => openDrawer('pnl')}
-            hint="Click to see P&L breakdown by asset class"
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
-              <span style={{ fontSize: '12px', fontWeight: '600', color: 'var(--text-secondary)' }}>NET REALIZED & UNREALIZED P&L</span>
-              <div style={{ background: isPnlPositive ? 'color-mix(in srgb, var(--profit-green) 15%, transparent)' : 'color-mix(in srgb, var(--loss-red) 15%, transparent)', padding: '8px', borderRadius: '8px', color: isPnlPositive ? 'var(--profit-green)' : 'var(--loss-red)' }}>
-                {isPnlPositive ? <ArrowUpRight size={18} /> : <ArrowDownRight size={18} />}
-              </div>
-            </div>
-            <div className={`mono ${getPnlClass(summary?.totalPnl)}`} style={{ fontSize: '24px', fontWeight: '800' }}>
-              {!summary ? <span style={{ opacity: 0.3, color: 'var(--text-muted)' }}>$---</span> : `${totalPnl >= 0 ? '+' : ''}${formatCurrency(summary.totalPnl)}`}
-            </div>
-            <div className="mono" style={{ fontSize: '11px', color: isPnlPositive ? 'var(--profit-green)' : 'var(--loss-red)', marginTop: '8px', fontWeight: 700 }}>
-              PROFIT / LOSS BREAKDOWN →
-            </div>
-          </ClickableCard>
-
-          {/* Card 3: Aggregated Return % */}
-          <ClickableCard
-            className="stat-card-purple"
-            accentColor="var(--accent-violet)"
-            onClick={() => openDrawer('return_pct')}
-            hint="Click to see return analysis by asset class"
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
-              <span style={{ fontSize: '12px', fontWeight: '600', color: 'var(--text-secondary)' }}>AGGREGATED RETURN %</span>
-              <div style={{ background: 'color-mix(in srgb, var(--accent-violet) 15%, transparent)', padding: '8px', borderRadius: '8px', color: 'var(--accent-violet)' }}>
-                <Percent size={18} />
-              </div>
-            </div>
-            <div className={`mono ${getPnlClass(aggregatedReturnPct)}`} style={{ fontSize: '24px', fontWeight: '800' }}>
-              {!summary ? <span style={{ opacity: 0.3, color: 'var(--text-muted)' }}>-.--%</span> : formatPercent(aggregatedReturnPct)}
-            </div>
-            <div className="mono" style={{ fontSize: '11px', color: 'var(--accent-violet)', marginTop: '8px', fontWeight: 700 }}>
-              CAPITAL BREAKDOWN →
-            </div>
-          </ClickableCard>
-
-          {/* Card 4: Active Accounts */}
-          <ClickableCard
-            className="stat-card-cyan"
-            accentColor="var(--accent-cyan)"
-            onClick={() => openDrawer('active_vaults')}
-            hint="Click to see all connected accounts and margin details"
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
-              <span style={{ fontSize: '12px', fontWeight: '600', color: 'var(--text-secondary)' }}>ACTIVE FAMILY VAULTS</span>
-              <div style={{ background: 'color-mix(in srgb, var(--accent-cyan) 15%, transparent)', padding: '8px', borderRadius: '8px', color: 'var(--accent-cyan)' }}>
-                <ShieldCheck size={18} />
-              </div>
-            </div>
-            <div className="mono" style={{ fontSize: '24px', fontWeight: '800', color: 'var(--accent-cyan)' }}>
-              {!summary ? <span style={{ opacity: 0.3, color: 'var(--text-muted)' }}>- / -</span> : <>{accounts.filter(a => a.status === 'connected').length} <span style={{ fontSize: '14px', color: 'var(--text-muted)' }}>/ {accounts.length}</span></>}
-            </div>
-            <div className="mono" style={{ fontSize: '11px', color: 'var(--accent-cyan)', marginTop: '8px', fontWeight: 700 }}>
-              ACCOUNT STATUS & MARGINS →
-            </div>
-          </ClickableCard>
-        </div>
-      )}
-
-      {/* Section 2 Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div>
-          <span className="section-tag">Performance Analytics</span>
-          <h2 className="section-title">Portfolio Trajectory & Risk Engine</h2>
-        </div>
-        <button
-          className="btn-secondary"
-          style={{ padding: '6px 12px', fontSize: '12px' }}
-          onClick={() => setSection2Open(!section2Open)}
+        {/* Card 2: P&L */}
+        <ClickableCard
+          className="stat-card-emerald stat-card-compact"
+          accentColor={isPnlPositive ? 'var(--profit-green)' : 'var(--loss-red)'}
+          onClick={() => openDrawer('pnl')}
+          hint="Click to see P&L breakdown by asset class"
         >
-          {section2Open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-          <span>{section2Open ? 'Minimize' : 'Expand'}</span>
-        </button>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+            <span style={{ fontSize: '11px', fontWeight: '700', letterSpacing: '0.04em', color: 'var(--text-secondary)' }}>NET REALIZED & UNREALIZED P&L</span>
+            <div style={{ background: isPnlPositive ? 'color-mix(in srgb, var(--profit-green) 15%, transparent)' : 'color-mix(in srgb, var(--loss-red) 15%, transparent)', padding: '5px', borderRadius: '6px', color: isPnlPositive ? 'var(--profit-green)' : 'var(--loss-red)', display: 'flex' }}>
+              {isPnlPositive ? <ArrowUpRight size={15} /> : <ArrowDownRight size={15} />}
+            </div>
+          </div>
+          <div className={`mono ${getPnlClass(summary?.totalPnl)}`} style={{ fontSize: '21px', fontWeight: '800', lineHeight: 1.15 }}>
+            {!summary ? <span style={{ opacity: 0.3, color: 'var(--text-muted)' }}>$---</span> : `${totalPnl >= 0 ? '+' : ''}${formatCurrency(summary.totalPnl)}`}
+          </div>
+          <div className="mono" style={{ fontSize: '10px', color: isPnlPositive ? 'var(--profit-green)' : 'var(--loss-red)', marginTop: '6px', fontWeight: 700 }}>
+            PROFIT / LOSS BREAKDOWN →
+          </div>
+        </ClickableCard>
+
+        {/* Card 3: Aggregated Return % */}
+        <ClickableCard
+          className="stat-card-purple stat-card-compact"
+          accentColor="var(--accent-violet)"
+          onClick={() => openDrawer('return_pct')}
+          hint="Click to see return analysis by asset class"
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+            <span style={{ fontSize: '11px', fontWeight: '700', letterSpacing: '0.04em', color: 'var(--text-secondary)' }}>AGGREGATED RETURN %</span>
+            <div style={{ background: 'color-mix(in srgb, var(--accent-violet) 15%, transparent)', padding: '5px', borderRadius: '6px', color: 'var(--accent-violet)', display: 'flex' }}>
+              <Percent size={15} />
+            </div>
+          </div>
+          <div className={`mono ${getPnlClass(aggregatedReturnPct)}`} style={{ fontSize: '21px', fontWeight: '800', lineHeight: 1.15 }}>
+            {!summary ? <span style={{ opacity: 0.3, color: 'var(--text-muted)' }}>-.--%</span> : formatPercent(aggregatedReturnPct)}
+          </div>
+          <div className="mono" style={{ fontSize: '10px', color: 'var(--accent-violet)', marginTop: '6px', fontWeight: 700 }}>
+            CAPITAL BREAKDOWN →
+          </div>
+        </ClickableCard>
+
+        {/* Card 4: Active Accounts */}
+        <ClickableCard
+          className="stat-card-cyan stat-card-compact"
+          accentColor="var(--accent-cyan)"
+          onClick={() => openDrawer('active_vaults')}
+          hint="Click to see all connected accounts and margin details"
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+            <span style={{ fontSize: '11px', fontWeight: '700', letterSpacing: '0.04em', color: 'var(--text-secondary)' }}>ACTIVE FAMILY VAULTS</span>
+            <div style={{ background: 'color-mix(in srgb, var(--accent-cyan) 15%, transparent)', padding: '5px', borderRadius: '6px', color: 'var(--accent-cyan)', display: 'flex' }}>
+              <ShieldCheck size={15} />
+            </div>
+          </div>
+          <div className="mono" style={{ fontSize: '21px', fontWeight: '800', color: 'var(--accent-cyan)', lineHeight: 1.15 }}>
+            {!summary ? <span style={{ opacity: 0.3, color: 'var(--text-muted)' }}>- / -</span> : <>{accounts.filter(a => a.status === 'connected').length} <span style={{ fontSize: '14px', color: 'var(--text-muted)' }}>/ {accounts.length}</span></>}
+          </div>
+          <div className="mono" style={{ fontSize: '10px', color: 'var(--accent-cyan)', marginTop: '6px', fontWeight: 700 }}>
+            ACCOUNT STATUS & MARGINS →
+          </div>
+        </ClickableCard>
       </div>
 
       {/* Middle Row: PnL Chart & Risk Gauge — both clickable */}
-      {section2Open && (
-        <div className="dashboard-analytics-grid">
-          {/* PnL Chart — clickable */}
-          <div
-            onClick={() => openDrawer('pnl_chart')}
-            style={{
-              cursor: 'pointer',
-              borderRadius: 16,
-              transition: 'all 0.22s ease',
-              position: 'relative',
-            }}
-            className="pnl-chart-clickable"
-            title="Click to see top gainers, losers, and open positions"
-            onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 12px 40px color-mix(in srgb, var(--profit-green) 12%, transparent), 0 0 0 1px color-mix(in srgb, var(--profit-green) 20%, transparent)')}
-            onMouseLeave={e => (e.currentTarget.style.boxShadow = 'none')}
-          >
-            <PnLChart data={chartData} labels={chartLabels} />
-          </div>
-
-          {/* Risk Gauge — clickable */}
-          <div
-            onClick={() => openDrawer('risk_gauge')}
-            style={{
-              cursor: 'pointer',
-              borderRadius: 16,
-              transition: 'all 0.22s ease',
-              position: 'relative',
-            }}
-            title="Click to see risk factors, SIPs, and open orders"
-            onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 12px 40px color-mix(in srgb, var(--loss-red) 12%, transparent), 0 0 0 1px color-mix(in srgb, var(--loss-red) 20%, transparent)')}
-            onMouseLeave={e => (e.currentTarget.style.boxShadow = 'none')}
-          >
-            <RiskGauge />
-          </div>
+      <div className="dashboard-analytics-grid">
+        {/* PnL Chart — clickable */}
+        <div
+          onClick={() => openDrawer('pnl_chart')}
+          style={{
+            cursor: 'pointer',
+            borderRadius: 16,
+            transition: 'all 0.22s ease',
+            position: 'relative',
+          }}
+          className="pnl-chart-clickable"
+          title="Click to see top gainers, losers, and open positions"
+          onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 12px 40px color-mix(in srgb, var(--profit-green) 12%, transparent), 0 0 0 1px color-mix(in srgb, var(--profit-green) 20%, transparent)')}
+          onMouseLeave={e => (e.currentTarget.style.boxShadow = 'none')}
+        >
+          <PnLChart data={chartData} labels={chartLabels} />
         </div>
-      )}
+
+        {/* Risk Gauge — clickable */}
+        <div
+          onClick={() => openDrawer('risk_gauge')}
+          style={{
+            cursor: 'pointer',
+            borderRadius: 16,
+            transition: 'all 0.22s ease',
+            position: 'relative',
+          }}
+          title="Click to see risk factors, SIPs, and open orders"
+          onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 12px 40px color-mix(in srgb, var(--loss-red) 12%, transparent), 0 0 0 1px color-mix(in srgb, var(--loss-red) 20%, transparent)')}
+          onMouseLeave={e => (e.currentTarget.style.boxShadow = 'none')}
+        >
+          <RiskGauge />
+        </div>
+      </div>
 
       {/* Section 3 Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

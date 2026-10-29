@@ -370,14 +370,19 @@ a:hover { opacity: 0.8; }
 }
 
 .page-container {
-  padding: 24px 32px 40px;
+  padding: 12px 24px 28px;
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 12px;
   animation: page-enter 0.3s var(--transition-normal) both;
+}
+
+.stat-card-compact {
+  padding: 12px 16px !important;
+  border-radius: 12px !important;
 }
 
 @keyframes page-enter {

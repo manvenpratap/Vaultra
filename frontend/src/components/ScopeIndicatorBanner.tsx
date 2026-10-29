@@ -29,8 +29,8 @@ export function ScopeIndicatorBanner({
       <div
         className={`glass-card ${className}`}
         style={{
-          padding: '10px 18px',
-          marginBottom: '20px',
+          padding: '6px 14px',
+          marginBottom: '0',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
@@ -127,8 +127,8 @@ export function ScopeIndicatorBanner({
     <div
       className={`glass-card ${className}`}
       style={{
-        padding: '10px 18px',
-        marginBottom: '20px',
+        padding: '6px 14px',
+        marginBottom: '0',
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
