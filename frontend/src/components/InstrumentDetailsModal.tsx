@@ -69,7 +69,7 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
               <span className="badge badge-success" style={{ fontSize: '11px', letterSpacing: '0.5px' }}>NSE LISTED</span>
               <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{data?.clean_symbol || symbol}</span>
             </div>
-            <h2 style={{ fontSize: '24px', fontWeight: '800', margin: '2px 0', color: '#ffffff' }}>
+            <h2 style={{ fontSize: '24px', fontWeight: '800', margin: '2px 0', color: 'var(--text-primary)' }}>
               {symbol}
             </h2>
             <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
@@ -80,7 +80,7 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
           <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
             {technicals.ltp !== undefined && (
               <div style={{ textAlign: 'right' }}>
-                <div className="mono" style={{ fontSize: '24px', fontWeight: '800', color: '#ffffff' }}>
+                <div className="mono" style={{ fontSize: '24px', fontWeight: '800', color: 'var(--text-primary)' }}>
                   {formatCurrency(technicals.ltp)}
                 </div>
                 <div className={`mono ${getPnlClass(technicals.change_pct)}`} style={{ fontSize: '13px', fontWeight: '700' }}>
@@ -105,7 +105,7 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
             <button 
               onClick={onClose}
               aria-label="Close modal"
-              style={{ background: 'rgba(255,255,255,0.05)', border: 'none', color: '#fff', borderRadius: '50%', width: '36px', height: '36px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              style={{ background: 'var(--border-subtle)', border: '1px solid var(--border-color)', color: 'var(--text-secondary)', borderRadius: '50%', width: '36px', height: '36px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
             >
               <X size={20} />
             </button>
@@ -167,8 +167,8 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
                     </div>
                     <div className="mono" style={{ fontSize: '13px', display: 'flex', gap: '16px' }}>
                       <span>RSI (14): <strong style={{ color: 'var(--accent-cyan)' }}>{technicals.rsi_14 || '-'}</strong></span>
-                      <span>SMA (20): <strong style={{ color: '#fff' }}>{formatCurrency(technicals.sma_20)}</strong></span>
-                      <span>SMA (50): <strong style={{ color: '#fff' }}>{formatCurrency(technicals.sma_50)}</strong></span>
+                      <span>SMA (20): <strong style={{ color: 'var(--text-primary)' }}>{formatCurrency(technicals.sma_20)}</strong></span>
+                      <span>SMA (50): <strong style={{ color: 'var(--text-primary)' }}>{formatCurrency(technicals.sma_50)}</strong></span>
                     </div>
                   </div>
 
@@ -314,7 +314,7 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
                           <td className="mono">{formatCurrency(row.open)}</td>
                           <td className="mono" style={{ color: 'var(--accent-lime)' }}>{formatCurrency(row.high)}</td>
                           <td className="mono" style={{ color: 'var(--accent-rose)' }}>{formatCurrency(row.low)}</td>
-                          <td className="mono" style={{ fontWeight: '700', color: '#fff' }}>{formatCurrency(row.close)}</td>
+                          <td className="mono" style={{ fontWeight: '700', color: 'var(--text-primary)' }}>{formatCurrency(row.close)}</td>
                           <td className="mono" style={{ color: 'var(--text-secondary)' }}>{row.volume.toLocaleString('en-IN')}</td>
                         </tr>
                       ))}

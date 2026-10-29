@@ -48,7 +48,7 @@ export function TrailingStopPanel({ symbol, currentPrice }: TrailingStopPanelPro
           </div>
           <div>
             <span className="section-tag" style={{ margin: 0 }}>Automated Risk Shield</span>
-            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: '#ffffff' }}>Smart Trailing Stop Loss</h3>
+            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: 'var(--text-primary)' }}>Smart Trailing Stop Loss</h3>
           </div>
         </div>
 
@@ -69,13 +69,13 @@ export function TrailingStopPanel({ symbol, currentPrice }: TrailingStopPanelPro
 
       <div className={`tsl-content ${!enabled ? 'disabled' : ''}`}>
         {/* Symbol & Live Price Header Bar */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(255,255,255,0.03)', padding: '10px 14px', borderRadius: '8px', marginBottom: '16px', border: '1px solid rgba(255,255,255,0.06)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--border-subtle)', padding: '10px 14px', borderRadius: '8px', marginBottom: '16px', border: '1px solid var(--border-color)' }}>
           <div>
             <div className="mono" style={{ fontSize: '14px', fontWeight: 800, color: 'var(--accent-cyan)' }}>{symbol}</div>
             <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>TARGET ASSET</div>
           </div>
           <div style={{ textAlign: 'right' }}>
-            <div className="mono" style={{ fontSize: '15px', fontWeight: 800, color: '#ffffff' }}>{formatCurrency(currentPrice)}</div>
+            <div className="mono" style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)' }}>{formatCurrency(currentPrice)}</div>
             <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>LIVE MARKET PRICE</div>
           </div>
         </div>
@@ -131,7 +131,7 @@ export function TrailingStopPanel({ symbol, currentPrice }: TrailingStopPanelPro
                 }
               }}
               disabled={!enabled}
-              style={{ background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', padding: '8px 12px', borderRadius: '6px' }}
+              style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', color: 'var(--text-primary)', padding: '8px 12px', borderRadius: '6px' }}
             />
           </div>
           

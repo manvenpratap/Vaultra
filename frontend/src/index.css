@@ -192,21 +192,21 @@
   --border-color:  rgba(15, 23, 42, 0.09);
   --border-subtle: rgba(15, 23, 42, 0.05);
 
-  --accent-amber:  #d97706;
-  --accent-lime:   #059669;
+  --accent-amber:  #b45309;
+  --accent-lime:   #047857;
   --accent-cyan:   #2563eb;
   --accent-violet: #7c3aed;
   --accent-blue:   #2563eb;
-  --accent-rose:   #dc2626;
+  --accent-rose:   #b91c1c;
 
-  --profit-green:  #059669;
-  --profit-glow:   rgba(5, 150, 105, 0.15);
-  --loss-red:      #dc2626;
-  --loss-glow:     rgba(220, 38, 38, 0.15);
+  --profit-green:  #047857;
+  --profit-glow:   rgba(4, 120, 87, 0.15);
+  --loss-red:      #b91c1c;
+  --loss-glow:     rgba(185, 28, 28, 0.15);
 
   --text-primary:  #0f172a;
   --text-secondary:#334155;
-  --text-muted:    #64748b;
+  --text-muted:    #475569;
 
   --font-display: 'Plus Jakarta Sans', sans-serif;
   --font-body:    'Plus Jakarta Sans', sans-serif;
@@ -1613,64 +1613,64 @@ table[data-density="comfortable"] td {
 
 /* Light Theme Badges */
 [data-theme="light"] .badge-success {
-  background: rgba(5, 150, 105, 0.08) !important;
-  color: #059669 !important;
-  border-color: rgba(5, 150, 105, 0.25) !important;
+  background: rgba(4, 120, 87, 0.1) !important;
+  color: #047857 !important;
+  border-color: rgba(4, 120, 87, 0.3) !important;
 }
 
 [data-theme="light"] .badge-danger {
-  background: rgba(220, 38, 38, 0.08) !important;
-  color: #dc2626 !important;
-  border-color: rgba(220, 38, 38, 0.25) !important;
+  background: rgba(185, 28, 28, 0.1) !important;
+  color: #b91c1c !important;
+  border-color: rgba(185, 28, 28, 0.3) !important;
 }
 
 [data-theme="light"] .badge-warning {
-  background: rgba(217, 119, 6, 0.08) !important;
+  background: rgba(180, 83, 9, 0.1) !important;
   color: #b45309 !important;
-  border-color: rgba(217, 119, 6, 0.25) !important;
+  border-color: rgba(180, 83, 9, 0.3) !important;
 }
 
 [data-theme="light"] .badge-info {
-  background: rgba(37, 99, 235, 0.08) !important;
-  color: #2563eb !important;
-  border-color: rgba(37, 99, 235, 0.25) !important;
-}
-
-[data-theme="light"] .badge-violet {
-  background: rgba(124, 58, 237, 0.08) !important;
-  color: #7c3aed !important;
-  border-color: rgba(124, 58, 237, 0.25) !important;
-}
-
-[data-theme="light"] .badge-neutral {
-  background: rgba(100, 116, 139, 0.08) !important;
-  color: #475569 !important;
-  border-color: rgba(100, 116, 139, 0.2) !important;
-}
-
-/* Light Theme Recommendation Pills */
-[data-theme="light"] .pill-strong-buy {
-  background: rgba(5, 150, 105, 0.08) !important;
-  color: #059669 !important;
-  border-color: rgba(5, 150, 105, 0.3) !important;
-}
-
-[data-theme="light"] .pill-buy {
-  background: rgba(37, 99, 235, 0.08) !important;
+  background: rgba(37, 99, 235, 0.1) !important;
   color: #2563eb !important;
   border-color: rgba(37, 99, 235, 0.3) !important;
 }
 
+[data-theme="light"] .badge-violet {
+  background: rgba(124, 58, 237, 0.1) !important;
+  color: #7c3aed !important;
+  border-color: rgba(124, 58, 237, 0.3) !important;
+}
+
+[data-theme="light"] .badge-neutral {
+  background: rgba(71, 85, 105, 0.08) !important;
+  color: #334155 !important;
+  border-color: rgba(71, 85, 105, 0.22) !important;
+}
+
+/* Light Theme Recommendation Pills */
+[data-theme="light"] .pill-strong-buy {
+  background: rgba(4, 120, 87, 0.12) !important;
+  color: #047857 !important;
+  border-color: rgba(4, 120, 87, 0.35) !important;
+}
+
+[data-theme="light"] .pill-buy {
+  background: rgba(37, 99, 235, 0.1) !important;
+  color: #2563eb !important;
+  border-color: rgba(37, 99, 235, 0.35) !important;
+}
+
 [data-theme="light"] .pill-hold {
-  background: rgba(217, 119, 6, 0.08) !important;
+  background: rgba(180, 83, 9, 0.1) !important;
   color: #b45309 !important;
-  border-color: rgba(217, 119, 6, 0.3) !important;
+  border-color: rgba(180, 83, 9, 0.35) !important;
 }
 
 [data-theme="light"] .pill-sell {
-  background: rgba(220, 38, 38, 0.08) !important;
-  color: #dc2626 !important;
-  border-color: rgba(220, 38, 38, 0.3) !important;
+  background: rgba(185, 28, 28, 0.1) !important;
+  color: #b91c1c !important;
+  border-color: rgba(185, 28, 28, 0.35) !important;
 }
 
 /* Light Theme Tables */
@@ -1713,6 +1713,19 @@ table[data-density="comfortable"] td {
 }
 
 /* Light Theme Controls & Forms */
+[data-theme="light"] input,
+[data-theme="light"] select,
+[data-theme="light"] textarea {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.16) !important;
+}
+
+[data-theme="light"] input::placeholder,
+[data-theme="light"] textarea::placeholder {
+  color: #64748b !important;
+}
+
 [data-theme="light"] select option {
   background-color: #ffffff;
   color: #0f172a;

@@ -1187,12 +1187,12 @@ function SectorsDetailPanel({ data }: { data: any }) {
         {sectors.map((s: any) => {
           const riskColor = s.risk_level === 'HIGH' ? 'var(--loss-red)' : s.risk_level === 'MEDIUM' ? 'var(--accent-amber)' : 'var(--profit-green)';
           return (
-            <div key={s.sector} style={{ background: 'rgba(255,255,255,0.03)', padding: '18px 22px', borderRadius: 14, border: '1px solid rgba(255,255,255,0.06)' }}>
+            <div key={s.sector} style={{ background: 'var(--bg-card)', padding: '18px 22px', borderRadius: 14, border: '1px solid var(--border-color)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
                 <div>
                   <h4 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: 'var(--text-primary)' }}>{s.sector}</h4>
                   <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
-                    Value: <strong className="mono" style={{ color: '#fff' }}>₹{s.value.toLocaleString('en-IN')}</strong> · Share: <strong className="mono" style={{ color: 'var(--accent-cyan)' }}>{s.pct}%</strong>
+                    Value: <strong className="mono" style={{ color: 'var(--text-primary)' }}>₹{s.value.toLocaleString('en-IN')}</strong> · Share: <strong className="mono" style={{ color: 'var(--accent-cyan)' }}>{s.pct}%</strong>
                   </div>
                 </div>
                 <span style={{ fontSize: 10, fontWeight: 700, padding: '3px 10px', borderRadius: 6, background: `${riskColor}18`, color: riskColor, border: `1px solid ${riskColor}44` }}>
@@ -1201,7 +1201,7 @@ function SectorsDetailPanel({ data }: { data: any }) {
               </div>
 
               {/* Weight Progress Bar */}
-              <div style={{ height: 5, background: 'rgba(255,255,255,0.08)', borderRadius: 3, marginBottom: 12 }}>
+              <div style={{ height: 5, background: 'var(--border-subtle)', borderRadius: 3, marginBottom: 12 }}>
                 <div style={{ height: '100%', width: `${Math.min(s.pct, 100)}%`, background: riskColor, borderRadius: 3, transition: 'width 0.3s ease' }} />
               </div>
 

@@ -138,3 +138,41 @@
   from { transform: translateX(100%); }
   to { transform: translateX(0); }
 }
+
+/* ── Light Theme Adaptations ────────────────────────────────────────── */
+[data-theme="light"] .quick-trade-drawer {
+  background: #ffffff;
+  border-left: 1px solid rgba(15, 23, 42, 0.12);
+  box-shadow: -10px 0 40px rgba(15, 23, 42, 0.15);
+}
+
+[data-theme="light"] .drawer-header {
+  background: #ffffff;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .tx-toggle-group {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="light"] .tx-btn {
+  color: #475569;
+}
+
+[data-theme="light"] .tx-btn.buy.active {
+  background: #047857;
+  color: #ffffff;
+  box-shadow: 0 2px 10px rgba(4, 120, 87, 0.3);
+}
+
+[data-theme="light"] .tx-btn.sell.active {
+  background: #b91c1c;
+  color: #ffffff;
+  box-shadow: 0 2px 10px rgba(185, 28, 28, 0.3);
+}
+
+[data-theme="light"] .split-preview-card {
+  background: #f8fafc;
+  border-color: rgba(180, 83, 9, 0.3);
+}

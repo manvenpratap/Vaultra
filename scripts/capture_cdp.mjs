@@ -1,6 +1,7 @@
 import fs from 'fs';
 
-const [,, outPath, evalCode, navPath] = process.argv;
+const args = process.argv.slice(2).filter(a => !a.startsWith('--'));
+const [outPath, evalCode, navPath] = args;
 
 async function main() {
   const res = await fetch('http://localhost:9222/json');
@@ -33,6 +34,18 @@ async function main() {
       callbacks.set(msgId, resolve);
       ws.send(JSON.stringify({ id: msgId, method, params }));
     });
+  }
+
+  if (process.argv.includes('--reset')) {
+    await send('Emulation.clearDeviceMetricsOverride');
+  } else if (process.argv.includes('--desktop')) {
+    await send('Emulation.setDeviceMetricsOverride', {
+      width: 1440,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: false
+    });
+    await new Promise(r => setTimeout(r, 400));
   }
 
   if (navPath) {

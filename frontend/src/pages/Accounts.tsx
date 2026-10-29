@@ -486,9 +486,9 @@ export function Accounts() {
                         style={{
                           width: '64px',
                           padding: '4px 6px',
-                          background: 'rgba(0,0,0,0.4)',
+                          background: 'var(--bg-secondary)',
                           border: `1px solid ${color}`,
-                          color: '#fff',
+                          color: 'var(--text-primary)',
                           borderRadius: '6px',
                           fontSize: '13px',
                           fontWeight: 700,
@@ -553,8 +553,8 @@ export function Accounts() {
                 <div style={{ fontSize: '11px', color: 'var(--accent-cyan)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '4px' }}>
                   Your Desktop Vault Server Endpoint
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', background: 'rgba(0,0,0,0.3)', padding: '8px 12px', borderRadius: '8px' }}>
-                  <span className="mono" style={{ fontSize: '14px', fontWeight: 700, color: '#fff' }}>http://192.168.1.5:8001</span>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', background: 'var(--bg-card)', border: '1px solid var(--border-color)', padding: '8px 12px', borderRadius: '8px' }}>
+                  <span className="mono" style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>http://192.168.1.5:8001</span>
                   <button 
                     className="btn-secondary"
                     style={{ padding: '4px 10px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '4px' }}

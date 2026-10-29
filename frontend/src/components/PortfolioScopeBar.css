@@ -217,3 +217,83 @@
     box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.6);
   }
 }
+
+/* ── Light Theme Adaptations ────────────────────────────────────────── */
+[data-theme="light"] .scope-pill-switch {
+  background: #f1f5f9;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+[data-theme="light"] .scope-pill-switch:hover {
+  border-color: rgba(15, 23, 42, 0.22);
+}
+
+[data-theme="light"] .scope-btn {
+  color: #475569;
+}
+
+[data-theme="light"] .scope-btn:hover {
+  color: #0f172a;
+  background: rgba(15, 23, 42, 0.05);
+}
+
+[data-theme="light"] .scope-btn.active.consolidated {
+  background: #ffffff;
+  color: #2563eb;
+  border: 1px solid rgba(37, 99, 235, 0.35);
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.14);
+}
+
+[data-theme="light"] .scope-btn.active.individual {
+  background: #ffffff;
+  color: #7c3aed;
+  border: 1px solid rgba(124, 58, 237, 0.35);
+  box-shadow: 0 2px 8px rgba(124, 58, 237, 0.14);
+}
+
+[data-theme="light"] .scope-badge-count {
+  background: rgba(37, 99, 235, 0.1);
+  color: #2563eb;
+  border: 1px solid rgba(37, 99, 235, 0.28);
+}
+
+[data-theme="light"] .account-dropdown-menu {
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.12), 0 2px 8px rgba(15, 23, 42, 0.04);
+  color: #0f172a;
+}
+
+[data-theme="light"] .account-dropdown-header {
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  color: #64748b;
+}
+
+[data-theme="light"] .account-option-item:hover {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="light"] .account-option-item.selected {
+  background: rgba(37, 99, 235, 0.08);
+  border-color: rgba(37, 99, 235, 0.3);
+}
+
+[data-theme="light"] .account-option-name {
+  color: #0f172a;
+}
+
+[data-theme="light"] .account-option-sub {
+  color: #64748b;
+}
+
+[data-theme="light"] .account-weight-tag {
+  color: #334155;
+}
+
+[data-theme="light"] .scope-pill-active-label {
+  background: #f1f5f9;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  color: #0f172a;
+}

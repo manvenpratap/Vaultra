@@ -56,10 +56,10 @@ export function ReturnBreakdownModal({ summary, analyzerData, onClose }: ReturnB
               AUDITED CAPITAL SUMMARY & FORMULA
             </div>
             <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-              PORTFOLIO VALUE: <strong style={{ color: '#fff' }}>{formatCurrency(totalValue)}</strong>
+              PORTFOLIO VALUE: <strong style={{ color: 'var(--text-primary)' }}>{formatCurrency(totalValue)}</strong>
             </div>
           </div>
-          <div className="mono" style={{ fontSize: '12px', color: 'var(--text-secondary)', background: 'rgba(0,0,0,0.3)', padding: '10px 14px', borderRadius: '8px', marginBottom: '14px' }}>
+          <div className="mono" style={{ fontSize: '12px', color: 'var(--text-secondary)', background: 'var(--bg-card)', padding: '10px 14px', borderRadius: '8px', marginBottom: '14px', border: '1px solid var(--border-subtle)' }}>
             Aggregated Return % = (Total Net P&L ÷ Total Invested Capital) × 100
           </div>
 

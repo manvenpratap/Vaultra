@@ -225,7 +225,7 @@ export function MarketNewsFeed() {
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
                   <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
-                    Rec. Rebalance Amt: <strong className="mono" style={{ color: '#fff' }}>{formatCurrency(sug.suggested_amount)}</strong>
+                    Rec. Rebalance Amt: <strong className="mono" style={{ color: 'var(--text-primary)' }}>{formatCurrency(sug.suggested_amount)}</strong>
                   </div>
                   <button
                     className="btn-primary"
@@ -327,7 +327,7 @@ export function MarketNewsFeed() {
                 </div>
               </div>
 
-              <h4 style={{ margin: '0 0 6px 0', fontSize: '15px', fontWeight: 700, color: '#ffffff', lineHeight: 1.4 }}>
+              <h4 style={{ margin: '0 0 6px 0', fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.4 }}>
                 {item.title}
               </h4>
 

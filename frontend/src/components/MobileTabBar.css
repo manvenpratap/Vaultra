@@ -321,3 +321,117 @@
     to { transform: translateY(0); }
   }
 }
+
+/* ── Light Theme Adaptations ────────────────────────────────────────── */
+[data-theme="light"] .mobile-tab-bar {
+  background: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  backdrop-filter: blur(24px) saturate(1.8);
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.06);
+}
+
+[data-theme="light"] .mobile-tab-item {
+  color: #64748b;
+}
+
+[data-theme="light"] .mobile-tab-item.active {
+  color: #2563eb;
+}
+
+[data-theme="light"] .mobile-tab-item.active .tab-icon {
+  color: #2563eb;
+  filter: drop-shadow(0 2px 6px rgba(37, 99, 235, 0.35));
+}
+
+[data-theme="light"] .mobile-tab-item.active::after {
+  background: #2563eb;
+  box-shadow: 0 0 6px rgba(37, 99, 235, 0.4);
+}
+
+[data-theme="light"] .mobile-sheet-backdrop {
+  background: rgba(15, 23, 42, 0.45);
+}
+
+[data-theme="light"] .mobile-sheet-content {
+  background: #ffffff;
+  border-top: 1px solid rgba(15, 23, 42, 0.1);
+  box-shadow: 0 -20px 48px rgba(15, 23, 42, 0.15);
+}
+
+[data-theme="light"] .sheet-handle {
+  background: rgba(15, 23, 42, 0.2);
+}
+
+[data-theme="light"] .sheet-title {
+  color: #0f172a;
+}
+
+[data-theme="light"] .sheet-tag {
+  color: #2563eb;
+}
+
+[data-theme="light"] .sheet-close-btn {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.1);
+  color: #475569;
+}
+
+[data-theme="light"] .sheet-scope-pill {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="light"] .sheet-scope-label {
+  color: #64748b;
+}
+
+[data-theme="light"] .sheet-scope-val {
+  color: #0f172a;
+}
+
+[data-theme="light"] .sheet-nav-card {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.08);
+  color: #0f172a;
+}
+
+[data-theme="light"] .sheet-nav-card:active {
+  background: #f1f5f9;
+}
+
+[data-theme="light"] .sheet-nav-card.active {
+  border-color: #2563eb;
+  background: rgba(37, 99, 235, 0.08);
+  color: #2563eb;
+}
+
+[data-theme="light"] .sheet-card-icon {
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .sheet-card-desc {
+  color: #64748b;
+}
+
+[data-theme="light"] .sheet-footer-controls {
+  border-top-color: rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .control-label {
+  color: #475569;
+}
+
+[data-theme="light"] .sheet-select,
+[data-theme="light"] .sheet-pill-btn {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.15);
+  color: #0f172a;
+}
+
+[data-theme="light"] .sheet-quicktrade-cta {
+  background: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+}

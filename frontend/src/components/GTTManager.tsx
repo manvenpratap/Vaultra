@@ -317,11 +317,11 @@ export function GTTManager() {
                   <tr key={gtt.trigger_id || idx}>
                     <td className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{gtt.trigger_id}</td>
                     <td>
-                      <strong className="mono" style={{ color: '#fff' }}>{gtt.symbol || gtt.tradingsymbol}</strong>
+                      <strong className="mono" style={{ color: 'var(--text-primary)' }}>{gtt.symbol || gtt.tradingsymbol}</strong>
                       <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>{gtt.exchange}</div>
                     </td>
                     <td>
-                      <span className="badge" style={{ background: 'rgba(255,255,255,0.1)' }}>{gtt.trigger_type}</span>
+                      <span className="badge" style={{ background: 'var(--border-subtle)', color: 'var(--text-secondary)' }}>{gtt.trigger_type}</span>
                     </td>
                     <td className="mono">
                       {gtt.trigger_type === 'single' ? t1 : `${t1} / ${t2}`}

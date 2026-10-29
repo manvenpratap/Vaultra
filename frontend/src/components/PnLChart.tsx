@@ -240,7 +240,7 @@ export function PnLChart({ data, labels }: PnLChartProps) {
                   border: 'none',
                   cursor: 'pointer',
                   background: isActive ? (isLight ? '#2563eb' : isBloomberg ? '#ffb703' : isZen ? '#6366f1' : '#00f2fe') : 'transparent',
-                  color: isActive ? (isLight || isBloomberg ? '#000000' : '#05070f') : 'var(--text-muted)',
+                  color: isActive ? (isLight ? '#ffffff' : isBloomberg ? '#000000' : '#05070f') : (isLight ? '#475569' : 'var(--text-muted)'),
                   transition: 'all 0.15s ease'
                 }}
               >

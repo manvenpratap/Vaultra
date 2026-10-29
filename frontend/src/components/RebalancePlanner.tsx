@@ -433,7 +433,7 @@ export function RebalancePlanner({ initialAccountId = 'ALL' }: RebalancePlannerP
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <div style={{ width: '10px', height: '10px', backgroundColor: color, borderRadius: '50%' }}></div>
-                      <span style={{ fontWeight: 700, fontSize: '13px', color: '#fff' }}>{acc.label}</span>
+                      <span style={{ fontWeight: 700, fontSize: '13px', color: 'var(--text-primary)' }}>{acc.label}</span>
                       <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>{acc.broker.toUpperCase()}</span>
                     </div>
                     <div style={{ textAlign: 'right' }}>
@@ -474,9 +474,9 @@ export function RebalancePlanner({ initialAccountId = 'ALL' }: RebalancePlannerP
                         style={{
                           width: '56px',
                           padding: '3px 6px',
-                          background: 'rgba(0,0,0,0.5)',
+                          background: 'var(--bg-secondary)',
                           border: `1px solid ${color}`,
-                          color: '#fff',
+                          color: 'var(--text-primary)',
                           borderRadius: '4px',
                           fontSize: '12px',
                           fontWeight: 700,
