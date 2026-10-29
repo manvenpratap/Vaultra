@@ -36,12 +36,39 @@ interface ExecutionRecord {
 type WorkspaceMode = 'standard' | 'chart_pro' | 'split_exec' | 'surveillance';
 type DockTab = 'order_form' | 'trailing_stop' | 'gtt' | 'market_depth' | 'audit_log';
 
+const DEFAULT_BENCHMARKS = [
+  'NIFTY 50', 'BANKNIFTY', 'FINNIFTY', 'MIDCPNIFTY', 'SENSEX',
+  'NIFTY IT', 'NIFTY AUTO', 'NIFTY PHARMA', 'NIFTY FMCG', 'NIFTY METAL'
+];
+
+const DEFAULT_POPULAR_EQUITIES = [
+  'RELIANCE', 'TCS', 'HDFCBANK', 'ICICIBANK', 'INFY', 'BHARTIARTL',
+  'ITC', 'SBIN', 'LT', 'KOTAKBANK', 'AXISBANK', 'BAJFINANCE',
+  'TATAMOTORS', 'MARUTI', 'SUNPHARMA', 'TITAN', 'BAJAJFINSV',
+  'ADANIENT', 'ADANIPORTS', 'TATASTEEL', 'JSWSTEEL', 'POWERGRID',
+  'NTPC', 'ONGC', 'COALINDIA', 'HCLTECH', 'WIPRO', 'TECHM',
+  'ULTRACEMCO', 'ASIANPAINT', 'BEL', 'HAL', 'ZOMATO', 'IRFC', 'BSE', 'CDSL'
+];
+
 export function Trading() {
   const [tradeSymbol, setTradeSymbol] = useState<string>('NIFTY 50');
+  const [availableSymbols, setAvailableSymbols] = useState<string[]>([
+    ...DEFAULT_BENCHMARKS,
+    ...DEFAULT_POPULAR_EQUITIES
+  ]);
+  const [holdingSymbols, setHoldingSymbols] = useState<string[]>([]);
   const [tickerSymbols, setTickerSymbols] = useState<string[]>(['NIFTY 50', 'BANKNIFTY']);
   const { quotes } = useMarketData(tickerSymbols);
   const [isQuickTradeOpen, setIsQuickTradeOpen] = useState(false);
   const [ohlcHistory, setOhlcHistory] = useState<any[]>([]);
+
+  const handleSelectTradeSymbol = (sym: string) => {
+    const cleanSym = sym.trim().toUpperCase();
+    if (!cleanSym) return;
+    setTradeSymbol(cleanSym);
+    setAvailableSymbols(prev => prev.includes(cleanSym) ? prev : [cleanSym, ...prev]);
+    setTickerSymbols(prev => prev.includes(cleanSym) ? prev : [cleanSym, ...prev]);
+  };
   
   // Workspace Modes: 'standard' | 'chart_pro' | 'split_exec' | 'surveillance'
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>(() => {
@@ -66,19 +93,44 @@ export function Trading() {
   }, [isRightPanelOpen]);
 
   useEffect(() => {
-    // Fetch holdings to set initial trade symbol and tickers dynamically
-    fetch('/api/portfolio/holdings')
-      .then(r => r.json())
-      .then(data => {
-        if (Array.isArray(data) && data.length > 0) {
-          const syms = data.map((h: any) => h.symbol || h.tradingsymbol).filter(Boolean);
-          if (syms.length > 0) {
-            setTradeSymbol(syms[0]);
-            setTickerSymbols(Array.from(new Set(['NIFTY 50', 'BANKNIFTY', ...syms.slice(0, 6)])));
+    // Fetch all portfolio holdings and watchlists to construct the complete symbol universe
+    Promise.all([
+      fetch('/api/portfolio/holdings').then(r => r.json()).catch(() => []),
+      fetch('/api/watchlists/').then(r => r.json()).catch(() => ({ watchlists: [] }))
+    ]).then(([holdingsData, watchlistsData]) => {
+      const syms = Array.isArray(holdingsData)
+        ? holdingsData.map((h: any) => (h.symbol || h.tradingsymbol || '').toUpperCase()).filter(Boolean)
+        : [];
+      
+      if (syms.length > 0) {
+        setHoldingSymbols(syms);
+      }
+
+      const wlSyms: string[] = [];
+      if (watchlistsData && Array.isArray(watchlistsData.watchlists)) {
+        watchlistsData.watchlists.forEach((wl: any) => {
+          if (Array.isArray(wl.symbols)) {
+            wl.symbols.forEach((s: string) => {
+              if (s) wlSyms.push(s.toUpperCase());
+            });
           }
-        }
-      })
-      .catch(() => {});
+        });
+      }
+
+      const combined = Array.from(new Set([
+        ...DEFAULT_BENCHMARKS,
+        ...syms,
+        ...wlSyms,
+        ...DEFAULT_POPULAR_EQUITIES
+      ]));
+
+      setAvailableSymbols(combined);
+      setTickerSymbols(Array.from(new Set([tradeSymbol, ...DEFAULT_BENCHMARKS, ...syms])));
+      
+      if (syms.length > 0 && (!tradeSymbol || tradeSymbol === 'NIFTY 50')) {
+        setTradeSymbol(syms[0]);
+      }
+    }).catch(console.error);
 
     fetch('/api/orders/')
       .then(r => r.json())
@@ -349,9 +401,10 @@ export function Trading() {
           <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '20px', width: '100%' }}>
             <MultiChartGrid
               initialSymbol={tradeSymbol}
-              availableSymbols={tickerSymbols}
+              availableSymbols={availableSymbols}
+              holdingSymbols={holdingSymbols}
               activeTradeSymbol={tradeSymbol}
-              onSelectTradeSymbol={sym => setTradeSymbol(sym)}
+              onSelectTradeSymbol={handleSelectTradeSymbol}
               onQuickTrade={(sym) => handleQuickTrade(sym)}
             />
 
@@ -407,7 +460,7 @@ export function Trading() {
           {isRightPanelOpen && (
             <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '20px', width: '100%' }}>
               <WatchlistManager 
-                onSelectSymbol={sym => setTradeSymbol(sym)}
+                onSelectSymbol={handleSelectTradeSymbol}
                 onQuickTrade={handleQuickTrade}
               />
               <MarketDepthMatrix symbol={tradeSymbol} currentPrice={currentLtp} />
@@ -421,9 +474,10 @@ export function Trading() {
         <div className="terminal-layout-chart_pro">
           <MultiChartGrid
             initialSymbol={tradeSymbol}
-            availableSymbols={tickerSymbols}
+            availableSymbols={availableSymbols}
+            holdingSymbols={holdingSymbols}
             activeTradeSymbol={tradeSymbol}
-            onSelectTradeSymbol={sym => setTradeSymbol(sym)}
+            onSelectTradeSymbol={handleSelectTradeSymbol}
             onQuickTrade={(sym) => handleQuickTrade(sym)}
           />
 
@@ -467,7 +521,7 @@ export function Trading() {
             {isRightPanelOpen && (
               <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '20px', width: '100%' }}>
                 <WatchlistManager 
-                  onSelectSymbol={sym => setTradeSymbol(sym)}
+                  onSelectSymbol={handleSelectTradeSymbol}
                   onQuickTrade={handleQuickTrade}
                 />
                 <MarketDepthMatrix symbol={tradeSymbol} currentPrice={currentLtp} />
@@ -529,7 +583,7 @@ export function Trading() {
             </div>
 
             <WatchlistManager 
-              onSelectSymbol={sym => setTradeSymbol(sym)}
+              onSelectSymbol={handleSelectTradeSymbol}
               onQuickTrade={handleQuickTrade}
             />
           </div>
@@ -542,7 +596,7 @@ export function Trading() {
           {/* Col 1: Watchlist Manager */}
           <div style={{ minWidth: 0, width: '100%' }}>
             <WatchlistManager 
-              onSelectSymbol={sym => setTradeSymbol(sym)}
+              onSelectSymbol={handleSelectTradeSymbol}
               onQuickTrade={handleQuickTrade}
             />
           </div>

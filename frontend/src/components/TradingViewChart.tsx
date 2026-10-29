@@ -59,6 +59,7 @@ export interface TradingViewChartProps {
   onMaximize?: () => void;
   isMaximized?: boolean;
   availableSymbols?: string[];
+  holdingSymbols?: string[];
   initialConfig?: ActiveIndicatorsConfig;
   onQuickTrade?: (symbol: string, side: 'BUY' | 'SELL') => void;
 }
@@ -76,6 +77,7 @@ export function TradingViewChart({
   onMaximize,
   isMaximized = false,
   availableSymbols = ['NIFTY 50', 'BANKNIFTY', 'RELIANCE', 'HDFCBANK', 'ICICIBANK', 'INFY', 'TCS', 'ITC', 'LT', 'SBIN'],
+  holdingSymbols = [],
   initialConfig = DEFAULT_INDICATORS_CONFIG,
   onQuickTrade
 }: TradingViewChartProps) {
@@ -133,9 +135,23 @@ export function TradingViewChart({
   const [hoveredPoint, setHoveredPoint] = useState<OHLCPoint | null>(null);
   const [hoveredIndicators, setHoveredIndicators] = useState<Record<string, number | string>>({});
 
-  // Symbol Picker Search
+  // Symbol Picker Search & State
   const [isSymbolDropdownOpen, setIsSymbolDropdownOpen] = useState(false);
   const [symbolSearchQuery, setSymbolSearchQuery] = useState('');
+  const [symbolCategory, setSymbolCategory] = useState<'ALL' | 'HOLDINGS' | 'INDICES'>('ALL');
+  const symbolDropdownRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdown on click outside
+  useEffect(() => {
+    if (!isSymbolDropdownOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (symbolDropdownRef.current && !symbolDropdownRef.current.contains(e.target as Node)) {
+        setIsSymbolDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [isSymbolDropdownOpen]);
 
   // Fetch OHLC data if external data is missing or symbol changes
   useEffect(() => {
@@ -508,9 +524,36 @@ export function TradingViewChart({
 
   const activeIndicatorCount = Object.values(indicatorsConfig).filter(Boolean).length;
 
-  const filteredSymbolOptions = availableSymbols.filter(s => 
-    s.toLowerCase().includes(symbolSearchQuery.toLowerCase())
-  );
+  const isIndex = (sym: string) => {
+    const s = sym.toUpperCase();
+    return s.startsWith('NIFTY') || s.startsWith('BANKNIFTY') || s.startsWith('SENSEX') || s.startsWith('FINNIFTY') || s.startsWith('MIDCPNIFTY');
+  };
+
+  const isHolding = (sym: string) => {
+    return holdingSymbols.includes(sym.toUpperCase());
+  };
+
+  const trimmedSearch = symbolSearchQuery.trim().toUpperCase();
+
+  const filteredSymbolOptions = useMemo(() => {
+    return availableSymbols.filter(s => {
+      const sUpper = s.toUpperCase();
+      if (symbolCategory === 'HOLDINGS' && !isHolding(sUpper)) return false;
+      if (symbolCategory === 'INDICES' && !isIndex(sUpper)) return false;
+      if (trimmedSearch && !sUpper.includes(trimmedSearch)) return false;
+      return true;
+    });
+  }, [availableSymbols, symbolCategory, trimmedSearch, holdingSymbols]);
+
+  const exactMatch = availableSymbols.some(s => s.toUpperCase() === trimmedSearch);
+
+  const handleSelectSymbol = (newSym: string) => {
+    const clean = newSym.trim().toUpperCase();
+    if (!clean) return;
+    onSymbolChange?.(clean);
+    setIsSymbolDropdownOpen(false);
+    setSymbolSearchQuery('');
+  };
 
   return (
     <div 
@@ -521,7 +564,7 @@ export function TradingViewChart({
       <div className="chart-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
           {/* Symbol Title & Interactive Dropdown */}
-          <div className="symbol-dropdown-wrapper">
+          <div className="symbol-dropdown-wrapper" ref={symbolDropdownRef}>
             {allowSymbolChange ? (
               <div 
                 className="symbol-badge-btn"
@@ -544,26 +587,89 @@ export function TradingViewChart({
                   <Search size={13} color="var(--text-muted)" />
                   <input
                     type="text"
-                    placeholder="Search ticker..."
+                    placeholder="Search 100+ tickers or type any symbol..."
                     value={symbolSearchQuery}
                     onChange={e => setSymbolSearchQuery(e.target.value)}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (filteredSymbolOptions.length > 0) {
+                          handleSelectSymbol(filteredSymbolOptions[0]);
+                        } else if (trimmedSearch) {
+                          handleSelectSymbol(trimmedSearch);
+                        }
+                      } else if (e.key === 'Escape') {
+                        setIsSymbolDropdownOpen(false);
+                      }
+                    }}
                     autoFocus
                   />
                 </div>
+
+                {/* Category Filter Chips */}
+                <div className="dropdown-category-chips">
+                  <button 
+                    type="button" 
+                    className={`cat-chip ${symbolCategory === 'ALL' ? 'active' : ''}`}
+                    onClick={() => setSymbolCategory('ALL')}
+                  >
+                    All ({availableSymbols.length})
+                  </button>
+                  <button 
+                    type="button" 
+                    className={`cat-chip ${symbolCategory === 'HOLDINGS' ? 'active' : ''}`}
+                    onClick={() => setSymbolCategory('HOLDINGS')}
+                  >
+                    Holdings ({holdingSymbols.length || availableSymbols.filter(isHolding).length})
+                  </button>
+                  <button 
+                    type="button" 
+                    className={`cat-chip ${symbolCategory === 'INDICES' ? 'active' : ''}`}
+                    onClick={() => setSymbolCategory('INDICES')}
+                  >
+                    Indices ({availableSymbols.filter(isIndex).length})
+                  </button>
+                </div>
+
+                {/* Options List */}
                 <div className="dropdown-options-list">
-                  {filteredSymbolOptions.map(sym => (
+                  {trimmedSearch && !exactMatch && (
                     <div
-                      key={sym}
-                      className={`dropdown-opt ${sym === symbol ? 'active' : ''}`}
-                      onClick={() => {
-                        onSymbolChange?.(sym);
-                        setIsSymbolDropdownOpen(false);
-                      }}
+                      className="dropdown-opt custom-add-opt"
+                      onClick={() => handleSelectSymbol(trimmedSearch)}
                     >
-                      <span className="mono" style={{ fontWeight: 700 }}>{sym}</span>
-                      {sym === symbol && <span className="current-dot">●</span>}
+                      <span className="mono" style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-cyan)', fontWeight: 700 }}>
+                        <Search size={12} />
+                        <span>Load <strong>"{trimmedSearch}"</strong></span>
+                      </span>
+                      <span className="mono enter-pill">↵ Enter</span>
                     </div>
-                  ))}
+                  )}
+
+                  {filteredSymbolOptions.map(sym => {
+                    const symUpper = sym.toUpperCase();
+                    const isHold = isHolding(symUpper);
+                    const isIdx = isIndex(symUpper);
+
+                    return (
+                      <div
+                        key={sym}
+                        className={`dropdown-opt ${sym === symbol ? 'active' : ''}`}
+                        onClick={() => handleSelectSymbol(sym)}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <span className="mono" style={{ fontWeight: 700 }}>{sym}</span>
+                          {isHold && <span className="sym-badge holding">HOLDING</span>}
+                          {isIdx && <span className="sym-badge index">INDEX</span>}
+                        </div>
+                        {sym === symbol && <span className="current-dot">●</span>}
+                      </div>
+                    );
+                  })}
+
+                  {filteredSymbolOptions.length === 0 && !trimmedSearch && (
+                    <div className="dropdown-empty-hint mono">No tickers in this category</div>
+                  )}
                 </div>
               </div>
             )}

@@ -19,6 +19,7 @@ export interface ChartTileConfig {
 interface MultiChartGridProps {
   initialSymbol?: string;
   availableSymbols?: string[];
+  holdingSymbols?: string[];
   activeTradeSymbol?: string;
   onSelectTradeSymbol?: (symbol: string) => void;
   onQuickTrade?: (symbol: string, side: 'BUY' | 'SELL') => void;
@@ -27,6 +28,7 @@ interface MultiChartGridProps {
 export function MultiChartGrid({
   initialSymbol = 'NIFTY 50',
   availableSymbols = ['NIFTY 50', 'BANKNIFTY', 'RELIANCE', 'HDFCBANK', 'ICICIBANK', 'INFY', 'TCS', 'ITC', 'LT', 'SBIN'],
+  holdingSymbols = [],
   activeTradeSymbol,
   onSelectTradeSymbol,
   onQuickTrade
@@ -54,16 +56,17 @@ export function MultiChartGrid({
   const [activeTileId, setActiveTileId] = useState<string>('tile-1');
   const [maximizedTileId, setMaximizedTileId] = useState<string | null>(null);
 
-  // Sync initialSymbol if tile 1 was default
+  // Sync active tile if trade symbol changes externally
   useEffect(() => {
-    if (initialSymbol && tiles.length > 0 && tiles[0].symbol !== initialSymbol) {
-      setTiles(prev => {
-        const updated = [...prev];
-        updated[0] = { ...updated[0], symbol: initialSymbol };
-        return updated;
-      });
-    }
-  }, [initialSymbol]);
+    const symToSync = activeTradeSymbol || initialSymbol;
+    if (!symToSync || tiles.length === 0) return;
+
+    setTiles(prev => {
+      const activeTile = prev.find(t => t.id === activeTileId) || prev[0];
+      if (activeTile.symbol === symToSync) return prev;
+      return prev.map(t => t.id === activeTile.id ? { ...t, symbol: symToSync } : t);
+    });
+  }, [activeTradeSymbol, initialSymbol, activeTileId]);
 
   // Persist layout & tiles
   useEffect(() => {
@@ -77,6 +80,7 @@ export function MultiChartGrid({
   // Update symbol of a specific tile
   const handleSymbolChange = (tileId: string, newSymbol: string) => {
     setTiles(prev => prev.map(t => t.id === tileId ? { ...t, symbol: newSymbol } : t));
+    setActiveTileId(tileId);
     onSelectTradeSymbol?.(newSymbol);
   };
 
@@ -248,6 +252,7 @@ export function MultiChartGrid({
                 onMaximize={() => setMaximizedTileId(maximizedTileId === tile.id ? null : tile.id)}
                 isMaximized={maximizedTileId === tile.id}
                 availableSymbols={availableSymbols}
+                holdingSymbols={holdingSymbols}
                 onQuickTrade={onQuickTrade}
               />
             </div>
