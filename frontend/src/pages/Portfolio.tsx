@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { PortfolioTable } from '../components/PortfolioTable';
+import '../components/PortfolioTable.css';
 import { QuickTradeDrawer } from '../components/QuickTradeDrawer';
 import { AssetAllocationDonutChart } from '../components/AssetAllocationDonutChart';
 import { SectorDistributionChart } from '../components/SectorDistributionChart';
@@ -7,11 +8,14 @@ import { AccountComparisonChart } from '../components/AccountComparisonChart';
 import { SmallcaseManager } from '../components/SmallcaseManager';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
-import { fetchHoldings, fetchMFHoldings, fetchPositions, fetchPortfolioSummary, fetchPortfolioAnalyzer, fetchSips, fetchOpenOrders } from '../utils/api';
+import { fetchHoldings, fetchMFHoldings, fetchPositions, fetchPortfolioSummary, fetchPortfolioAnalyzer, fetchSips, fetchOpenOrders, placeMFOrder, placeMFSIP, cancelMFSIP, modifyMFSIP, cancelOrder } from '../utils/api';
 import { Holding, MFHolding, Position, PortfolioSummary, Account, SIPItem, OpenOrder } from '../types';
 import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
-import { Layers, Activity, PieChart, BarChart3, UserCheck, Layers3, Calendar, Clock, Plus, RefreshCw, X, Play, Pause, AlignJustify, LayoutList, GanttChart, User } from 'lucide-react';
-import { placeMFOrder, placeMFSIP, cancelMFSIP, modifyMFSIP } from '../utils/api';
+import { 
+  Layers, Activity, PieChart, BarChart3, UserCheck, Layers3, Calendar, Clock, Plus, 
+  RefreshCw, X, Play, Pause, AlignJustify, LayoutList, GanttChart, User,
+  Search, ChevronRight, ChevronsDownUp, ChevronsUpDown, ArrowUpDown
+} from 'lucide-react';
 
 export function Portfolio() {
   const {
@@ -111,26 +115,236 @@ export function Portfolio() {
     ? 'CONSOLIDATED (ALL FAMILY ACCOUNTS)' 
     : activeAccount ? `${activeAccount.label} (${activeAccount.broker.toUpperCase()} - ${activeAccount.userId})` : selectedAccountId;
 
-  const mfByAccount = mfHoldings.reduce((acc: Record<string, any[]>, mf) => {
-    const key = mf.account_id || mf.accountId || 'default';
-    if (!acc[key]) acc[key] = [];
-    acc[key].push(mf);
-    return acc;
-  }, {});
+  // ── Mutual Funds Search, Sorting & Collapsible State ────────────────────────
+  const [mfFilter, setMfFilter] = useState('');
+  const [mfSortCol, setMfSortCol] = useState<'fundName' | 'units' | 'invested' | 'currentValue' | 'pnl'>('currentValue');
+  const [mfSortAsc, setMfSortAsc] = useState(false);
+  const [mfCollapsedGroups, setMfCollapsedGroups] = useState<Set<string>>(new Set());
 
-  const sipsByAccount = sips.reduce((acc: Record<string, SIPItem[]>, s) => {
-    const key = s.account_id || (s as any).accountId || 'default';
-    if (!acc[key]) acc[key] = [];
-    acc[key].push(s);
-    return acc;
-  }, {});
+  // ── SIPs Search, Sorting & Collapsible State ────────────────────────────────
+  const [sipsFilter, setSipsFilter] = useState('');
+  const [sipsSortCol, setSipsSortCol] = useState<'fundName' | 'amount' | 'date' | 'installments' | 'status'>('amount');
+  const [sipsSortAsc, setSipsSortAsc] = useState(false);
+  const [sipsCollapsedGroups, setSipsCollapsedGroups] = useState<Set<string>>(new Set());
 
-  const openOrdersByAccount = openOrders.reduce((acc: Record<string, OpenOrder[]>, o: OpenOrder) => {
-    const key = o.account_id || (o as any).accountId || (o as any).broker || 'default';
-    if (!acc[key]) acc[key] = [];
-    acc[key].push(o);
-    return acc;
-  }, {});
+  // ── Open Orders Search & Collapsible State ──────────────────────────────────
+  const [ordersFilter, setOrdersFilter] = useState('');
+  const [ordersCollapsedGroups, setOrdersCollapsedGroups] = useState<Set<string>>(new Set());
+
+  // ── Filtered & Grouped Mutual Funds ─────────────────────────────────────────
+  const filteredMfHoldings = useMemo(() => {
+    if (!mfFilter.trim()) return mfHoldings;
+    const term = mfFilter.toLowerCase().trim();
+    return mfHoldings.filter(mf => 
+      (mf.fund_name || mf.fundName || '').toLowerCase().includes(term) ||
+      (mf.tradingsymbol || mf.symbol || '').toLowerCase().includes(term) ||
+      (mf.folio || (mf as any).folio_number || (mf as any).folioNumber || '').toLowerCase().includes(term) ||
+      (mf.isin || '').toLowerCase().includes(term)
+    );
+  }, [mfHoldings, mfFilter]);
+
+  const mfByAccount = useMemo(() => {
+    const grouped = filteredMfHoldings.reduce((acc: Record<string, MFHolding[]>, mf) => {
+      const key = mf.account_id || (mf as any).accountId || 'default';
+      if (!acc[key]) acc[key] = [];
+      acc[key].push(mf);
+      return acc;
+    }, {});
+
+    Object.keys(grouped).forEach(accId => {
+      grouped[accId].sort((a, b) => {
+        let valA = 0;
+        let valB = 0;
+        const invA = a.invested_amount || a.investedAmount || (a.quantity * (a.average_nav || a.averageNav || 0));
+        const invB = b.invested_amount || b.investedAmount || (b.quantity * (b.average_nav || b.averageNav || 0));
+        const curA = a.current_value || a.currentValue || (a.quantity * (a.last_nav || a.lastNav || 0));
+        const curB = b.current_value || b.currentValue || (b.quantity * (b.last_nav || b.lastNav || 0));
+
+        if (mfSortCol === 'fundName') {
+          const nameA = (a.fund_name || a.fundName || '').toLowerCase();
+          const nameB = (b.fund_name || b.fundName || '').toLowerCase();
+          return mfSortAsc ? nameA.localeCompare(nameB) : nameB.localeCompare(nameA);
+        } else if (mfSortCol === 'units') {
+          valA = a.quantity || 0;
+          valB = b.quantity || 0;
+        } else if (mfSortCol === 'invested') {
+          valA = invA;
+          valB = invB;
+        } else if (mfSortCol === 'pnl') {
+          valA = a.pnl || 0;
+          valB = b.pnl || 0;
+        } else {
+          valA = curA;
+          valB = curB;
+        }
+        return mfSortAsc ? valA - valB : valB - valA;
+      });
+    });
+
+    return grouped;
+  }, [filteredMfHoldings, mfSortCol, mfSortAsc]);
+
+  const allMfAccountKeys = useMemo(() => Object.keys(mfByAccount), [mfByAccount]);
+  const isAllMfCollapsed = allMfAccountKeys.length > 0 && allMfAccountKeys.every(k => mfCollapsedGroups.has(k));
+
+  const toggleMfGroupCollapse = (groupId: string) => {
+    setMfCollapsedGroups(prev => {
+      const next = new Set(prev);
+      if (next.has(groupId)) next.delete(groupId);
+      else next.add(groupId);
+      return next;
+    });
+  };
+
+  const handleToggleMfCollapseAll = () => {
+    if (isAllMfCollapsed) {
+      setMfCollapsedGroups(new Set());
+    } else {
+      setMfCollapsedGroups(new Set(allMfAccountKeys));
+    }
+  };
+
+  const handleMfSort = (col: 'fundName' | 'units' | 'invested' | 'currentValue' | 'pnl') => {
+    if (mfSortCol === col) {
+      setMfSortAsc(!mfSortAsc);
+    } else {
+      setMfSortCol(col);
+      setMfSortAsc(col === 'fundName');
+    }
+  };
+
+  // ── Filtered & Grouped SIPs ─────────────────────────────────────────────────
+  const filteredSips = useMemo(() => {
+    if (!sipsFilter.trim()) return sips;
+    const term = sipsFilter.toLowerCase().trim();
+    return sips.filter(s => 
+      (s.fund_name || s.fundName || '').toLowerCase().includes(term) ||
+      (s.tradingsymbol || s.symbol || '').toLowerCase().includes(term) ||
+      (s.sip_id || (s as any).sipId || '').toLowerCase().includes(term) ||
+      (s.broker || '').toLowerCase().includes(term)
+    );
+  }, [sips, sipsFilter]);
+
+  const sipsByAccount = useMemo(() => {
+    const grouped = filteredSips.reduce((acc: Record<string, SIPItem[]>, s) => {
+      const key = s.account_id || (s as any).accountId || 'default';
+      if (!acc[key]) acc[key] = [];
+      acc[key].push(s);
+      return acc;
+    }, {});
+
+    Object.keys(grouped).forEach(accId => {
+      grouped[accId].sort((a, b) => {
+        if (sipsSortCol === 'fundName') {
+          const nameA = (a.fund_name || a.fundName || '').toLowerCase();
+          const nameB = (b.fund_name || b.fundName || '').toLowerCase();
+          return sipsSortAsc ? nameA.localeCompare(nameB) : nameB.localeCompare(nameA);
+        } else if (sipsSortCol === 'date') {
+          const dateA = a.next_trigger_date || a.nextTriggerDate || '';
+          const dateB = b.next_trigger_date || b.nextTriggerDate || '';
+          return sipsSortAsc ? dateA.localeCompare(dateB) : dateB.localeCompare(dateA);
+        } else if (sipsSortCol === 'status') {
+          const stA = a.status || '';
+          const stB = b.status || '';
+          return sipsSortAsc ? stA.localeCompare(stB) : stB.localeCompare(stA);
+        } else if (sipsSortCol === 'installments') {
+          const instA = a.completed_installments || a.completedInstallments || 0;
+          const instB = b.completed_installments || b.completedInstallments || 0;
+          return sipsSortAsc ? instA - instB : instB - instA;
+        } else {
+          const amtA = a.installment_amount || a.installmentAmount || 0;
+          const amtB = b.installment_amount || b.installmentAmount || 0;
+          return sipsSortAsc ? amtA - amtB : amtB - amtA;
+        }
+      });
+    });
+
+    return grouped;
+  }, [filteredSips, sipsSortCol, sipsSortAsc]);
+
+  const allSipsAccountKeys = useMemo(() => Object.keys(sipsByAccount), [sipsByAccount]);
+  const isAllSipsCollapsed = allSipsAccountKeys.length > 0 && allSipsAccountKeys.every(k => sipsCollapsedGroups.has(k));
+
+  const toggleSipsGroupCollapse = (groupId: string) => {
+    setSipsCollapsedGroups(prev => {
+      const next = new Set(prev);
+      if (next.has(groupId)) next.delete(groupId);
+      else next.add(groupId);
+      return next;
+    });
+  };
+
+  const handleToggleSipsCollapseAll = () => {
+    if (isAllSipsCollapsed) {
+      setSipsCollapsedGroups(new Set());
+    } else {
+      setSipsCollapsedGroups(new Set(allSipsAccountKeys));
+    }
+  };
+
+  const handleSipsSort = (col: 'fundName' | 'amount' | 'date' | 'installments' | 'status') => {
+    if (sipsSortCol === col) {
+      setSipsSortAsc(!sipsSortAsc);
+    } else {
+      setSipsSortCol(col);
+      setSipsSortAsc(col === 'fundName');
+    }
+  };
+
+  // ── Filtered & Grouped Open Orders ──────────────────────────────────────────
+  const filteredOrders = useMemo(() => {
+    if (!ordersFilter.trim()) return openOrders;
+    const term = ordersFilter.toLowerCase().trim();
+    return openOrders.filter(o => 
+      (o.symbol || (o as any).tradingsymbol || '').toLowerCase().includes(term) ||
+      (o.order_id || (o as any).orderId || '').toLowerCase().includes(term)
+    );
+  }, [openOrders, ordersFilter]);
+
+  const openOrdersByAccount = useMemo(() => {
+    const grouped = filteredOrders.reduce((acc: Record<string, OpenOrder[]>, o: OpenOrder) => {
+      const key = o.account_id || (o as any).accountId || (o as any).broker || 'default';
+      if (!acc[key]) acc[key] = [];
+      acc[key].push(o);
+      return acc;
+    }, {});
+    return grouped;
+  }, [filteredOrders]);
+
+  const allOrdersAccountKeys = useMemo(() => Object.keys(openOrdersByAccount), [openOrdersByAccount]);
+  const isAllOrdersCollapsed = allOrdersAccountKeys.length > 0 && allOrdersAccountKeys.every(k => ordersCollapsedGroups.has(k));
+
+  const toggleOrdersGroupCollapse = (groupId: string) => {
+    setOrdersCollapsedGroups(prev => {
+      const next = new Set(prev);
+      if (next.has(groupId)) next.delete(groupId);
+      else next.add(groupId);
+      return next;
+    });
+  };
+
+  const handleToggleOrdersCollapseAll = () => {
+    if (isAllOrdersCollapsed) {
+      setOrdersCollapsedGroups(new Set());
+    } else {
+      setOrdersCollapsedGroups(new Set(allOrdersAccountKeys));
+    }
+  };
+
+  const handleCancelOrder = async (orderId: string, accId: string) => {
+    if (!confirm(`Cancel order #${orderId}?`)) return;
+    try {
+      await cancelOrder(orderId, accId);
+      setOpenOrders(prev => prev.filter(o => (o.order_id || (o as any).orderId) !== orderId));
+    } catch (err: any) {
+      alert(`Failed to cancel order: ${err?.message || err}`);
+    }
+  };
+
+  const getAccountBroker = (accId: string) => {
+    const found = accounts.find((a: Account) => a.id === accId || (a as any).account_id === accId || a.userId === accId);
+    return found?.broker ? found.broker.toUpperCase() : 'VAULT';
+  };
 
   const accountLabel = (accId: string) => {
     const found = accounts.find((a: Account) => a.id === accId || (a as any).account_id === accId || a.userId === accId);
@@ -236,93 +450,218 @@ export function Portfolio() {
 
       {/* Tab 2: Mutual Funds */}
       {activeTab === 'mf' && (
-        <div className="glass-card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-            <div>
-              <span className="section-tag">Mutual Funds Portfolio</span>
-              <h3 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                Consolidated Mutual Fund Folios
-                <button className="btn-primary" style={{ padding: '4px 10px', fontSize: '12px' }} onClick={() => { setMfModalState({ isOpen: true, mode: 'buy' }); setMfForm(prev => ({...prev, accountId: selectedAccountId !== 'ALL' ? selectedAccountId : accounts[0]?.id || ''})); }}>
-                  <Plus size={14} /> Invest
-                </button>
-                <button className="btn-secondary" style={{ padding: '4px 10px', fontSize: '12px' }} onClick={() => { setMfModalState({ isOpen: true, mode: 'sip' }); setMfForm(prev => ({...prev, accountId: selectedAccountId !== 'ALL' ? selectedAccountId : accounts[0]?.id || ''})); }}>
-                  <RefreshCw size={14} /> New SIP
-                </button>
-              </h3>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
-              <div className="mono" style={{ fontSize: '13px', display: 'flex', gap: '16px' }}>
-                <span>Invested: <strong style={{ color: 'var(--text-primary)' }}>{formatCurrency(totalMfInvested)}</strong></span>
-                <span>Value: <strong style={{ color: 'var(--accent-lime)' }}>{formatCurrency(totalMfValue)}</strong></span>
-                <span>P&L: <strong className={getPnlClass(totalMfPnl)}>{formatCurrency(totalMfPnl)} ({formatPercent(mfPnlPct)})</strong></span>
+        <div className="glass-card portfolio-table-container">
+          {/* ── Toolbar: Search, Count, Collapse All, Actions & Density ── */}
+          <div className="table-toolbar">
+            <div className="toolbar-left-group">
+              <div className="search-box">
+                <Search size={15} />
+                <input
+                  type="text"
+                  placeholder="Filter by fund name, folio, or ISIN…"
+                  value={mfFilter}
+                  onChange={e => setMfFilter(e.target.value)}
+                />
+                {mfFilter && (
+                  <button 
+                    type="button" 
+                    onClick={() => setMfFilter('')} 
+                    className="search-clear-btn" 
+                    title="Clear filter"
+                  >
+                    <X size={13} />
+                  </button>
+                )}
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', background: 'rgba(255,255,255,0.05)', borderRadius: '20px', padding: '2px' }}>
-                <button className={`density-btn ${density === 'compact' ? 'active' : ''}`} onClick={() => setDensity('compact')} title="Compact" style={{ borderRadius: '18px 0 0 18px', padding: '4px 10px', border: 'none', background: density === 'compact' ? 'rgba(255,255,255,0.1)' : 'transparent', color: density === 'compact' ? 'var(--accent-amber)' : 'var(--text-muted)' }}>
-                  <AlignJustify size={14} />
+
+              <div className="toolbar-count-badge">
+                <span className="mono bold">{filteredMfHoldings.length}</span>
+                <span style={{ opacity: 0.7 }}>Schemes</span>
+                {mfFilter ? (
+                  <span className="filtered-tag">filtered</span>
+                ) : (
+                  <span className="mono" style={{ fontSize: '11px', opacity: 0.9, marginLeft: '4px' }}>
+                    · {formatCurrency(totalMfValue)}
+                    <span className={getPnlClass(totalMfPnl)} style={{ marginLeft: '4px', fontWeight: 600 }}>
+                      ({totalMfPnl >= 0 ? '+' : ''}{formatPercent(mfPnlPct)})
+                    </span>
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="toolbar-right-group">
+              {/* Master Expand / Collapse All Toggle */}
+              <button
+                type="button"
+                className="collapse-toggle-all-btn"
+                onClick={handleToggleMfCollapseAll}
+                title={isAllMfCollapsed ? 'Expand all account folios' : 'Collapse all account folios'}
+              >
+                {isAllMfCollapsed ? <ChevronsUpDown size={13} /> : <ChevronsDownUp size={13} />}
+                <span>{isAllMfCollapsed ? 'Expand All' : 'Collapse All'}</span>
+              </button>
+
+              {/* Action Modals */}
+              <button 
+                className="btn-primary" 
+                style={{ padding: '5px 12px', fontSize: '11px' }} 
+                onClick={() => { setMfModalState({ isOpen: true, mode: 'buy' }); setMfForm(prev => ({...prev, accountId: selectedAccountId !== 'ALL' ? selectedAccountId : accounts[0]?.id || ''})); }}
+              >
+                <Plus size={13} /> Invest
+              </button>
+              <button 
+                className="btn-secondary" 
+                style={{ padding: '5px 12px', fontSize: '11px' }} 
+                onClick={() => { setMfModalState({ isOpen: true, mode: 'sip' }); setMfForm(prev => ({...prev, accountId: selectedAccountId !== 'ALL' ? selectedAccountId : accounts[0]?.id || ''})); }}
+              >
+                <RefreshCw size={13} /> New SIP
+              </button>
+
+              {/* Density Toggle */}
+              <div className="density-toggle-group">
+                <button 
+                  type="button"
+                  className={`density-btn ${density === 'compact' ? 'active' : ''}`} 
+                  onClick={() => setDensity('compact')} 
+                  title="Compact View"
+                >
+                  <AlignJustify size={13} />
                 </button>
-                <button className={`density-btn ${density === 'default' ? 'active' : ''}`} onClick={() => setDensity('default')} title="Default" style={{ padding: '4px 10px', border: 'none', background: density === 'default' ? 'rgba(255,255,255,0.1)' : 'transparent', color: density === 'default' ? 'var(--accent-amber)' : 'var(--text-muted)' }}>
-                  <LayoutList size={14} />
+                <button 
+                  type="button"
+                  className={`density-btn ${density === 'default' ? 'active' : ''}`} 
+                  onClick={() => setDensity('default')} 
+                  title="Default View"
+                >
+                  <LayoutList size={13} />
                 </button>
-                <button className={`density-btn ${density === 'comfortable' ? 'active' : ''}`} onClick={() => setDensity('comfortable')} title="Comfortable" style={{ borderRadius: '0 18px 18px 0', padding: '4px 10px', border: 'none', background: density === 'comfortable' ? 'rgba(255,255,255,0.1)' : 'transparent', color: density === 'comfortable' ? 'var(--accent-amber)' : 'var(--text-muted)' }}>
-                  <GanttChart size={14} />
+                <button 
+                  type="button"
+                  className={`density-btn ${density === 'comfortable' ? 'active' : ''}`} 
+                  onClick={() => setDensity('comfortable')} 
+                  title="Comfortable View"
+                >
+                  <GanttChart size={13} />
                 </button>
               </div>
             </div>
           </div>
 
+          {/* Desktop Multi-Column Table View */}
           <div className="table-wrapper desktop-table-view" data-density={density}>
             <table data-density={density}>
               <thead>
                 <tr>
-                  <th>Mutual Fund Scheme</th>
+                  <th onClick={() => handleMfSort('fundName')} className="sortable">
+                    <div className="th-content">
+                      <span>Mutual Fund Scheme</span>
+                      {mfSortCol === 'fundName' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                    </div>
+                  </th>
                   <th>Folio No.</th>
-                  <th>Units</th>
-                  <th>Avg NAV</th>
-                  <th>Current NAV</th>
-                  <th>Invested</th>
-                  <th>Current Value</th>
-                  <th>P&L</th>
+                  <th onClick={() => handleMfSort('units')} className="sortable right-align">
+                    <div className="th-content right-align">
+                      <span>Units</span>
+                      {mfSortCol === 'units' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                    </div>
+                  </th>
+                  <th className="right-align">Avg NAV</th>
+                  <th className="right-align">Current NAV</th>
+                  <th onClick={() => handleMfSort('invested')} className="sortable right-align">
+                    <div className="th-content right-align">
+                      <span>Invested</span>
+                      {mfSortCol === 'invested' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                    </div>
+                  </th>
+                  <th onClick={() => handleMfSort('currentValue')} className="sortable right-align">
+                    <div className="th-content right-align">
+                      <span>Current Value</span>
+                      {mfSortCol === 'currentValue' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                    </div>
+                  </th>
+                  <th onClick={() => handleMfSort('pnl')} className="sortable right-align">
+                    <div className="th-content right-align">
+                      <span>Unrealized P&amp;L</span>
+                      {mfSortCol === 'pnl' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                    </div>
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                {mfHoldings.length === 0 ? (
+                {filteredMfHoldings.length === 0 ? (
                   <tr>
-                    <td colSpan={8} style={{ textAlign: 'center', padding: '32px', color: 'var(--text-muted)' }}>
-                      No Mutual Fund positions found for {selectedAccountLabel}.
+                    <td colSpan={8} className="empty-state">
+                      {mfFilter ? `No mutual fund schemes match "${mfFilter}".` : `No Mutual Fund positions found for ${selectedAccountLabel}.`}
                     </td>
                   </tr>
                 ) : (
                   Object.entries(mfByAccount).map(([accId, items]) => {
-                    const acctInvested = items.reduce((sum, mf) => sum + (mf.invested_amount || mf.investedAmount || (mf.quantity * mf.average_nav)), 0);
-                    const acctValue = items.reduce((sum, mf) => sum + (mf.current_value || mf.currentValue || (mf.quantity * mf.last_nav)), 0);
+                    const isCollapsed = mfCollapsedGroups.has(accId);
+                    const acctInvested = items.reduce((sum, mf) => sum + (mf.invested_amount || mf.investedAmount || (mf.quantity * (mf.average_nav || (mf as any).averageNav || 0))), 0);
+                    const acctValue = items.reduce((sum, mf) => sum + (mf.current_value || mf.currentValue || (mf.quantity * (mf.last_nav || (mf as any).lastNav || 0))), 0);
                     const acctPnl = items.reduce((sum, mf) => sum + (mf.pnl), 0);
                     const acctPnlPct = acctInvested > 0 ? (acctPnl / acctInvested) * 100 : 0;
+                    const brokerName = getAccountBroker(accId);
 
                     return (
                       <React.Fragment key={accId}>
-                        <tr>
-                          <td colSpan={8} style={{
-                            background: 'rgba(255,159,28,0.06)',
-                            borderTop: '1px solid rgba(255,159,28,0.2)',
-                            borderBottom: '1px solid rgba(255,159,28,0.1)',
-                            padding: '8px 20px',
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            color: 'var(--accent-amber)',
-                            letterSpacing: '0.08em',
-                            textTransform: 'uppercase',
-                          }}>
-                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                              <User size={12} />
-                              <span>{accountLabel(accId)} &nbsp;·&nbsp; {items.length} schemes</span>
+                        {/* Interactive Collapsible Account Header */}
+                        <tr 
+                          className={`account-group-header-row ${isCollapsed ? 'is-collapsed' : 'is-expanded'}`}
+                          onClick={() => toggleMfGroupCollapse(accId)}
+                        >
+                          <td colSpan={8}>
+                            <div className="account-group-header-content">
+                              <div className="account-group-left">
+                                <button 
+                                  type="button" 
+                                  className={`group-collapse-btn ${isCollapsed ? 'collapsed' : 'expanded'}`}
+                                  aria-label={isCollapsed ? 'Expand vault' : 'Collapse vault'}
+                                >
+                                  <ChevronRight size={14} className="collapse-chevron" style={{ transform: isCollapsed ? 'rotate(0deg)' : 'rotate(90deg)', transition: 'transform 0.2s ease' }} />
+                                </button>
+
+                                <div className="account-vault-badge">
+                                  <User size={12} className="account-vault-icon" />
+                                  <span className="account-vault-label">{accountLabel(accId)}</span>
+                                  <span className="broker-tag">{brokerName}</span>
+                                </div>
+
+                                <span className="group-items-badge">
+                                  {items.length} {items.length === 1 ? 'Scheme' : 'Schemes'}
+                                </span>
+                              </div>
+
+                              <div className="account-group-right">
+                                <div className="header-metric">
+                                  <span className="metric-label">Invested</span>
+                                  <span className="metric-val mono">{formatCurrency(acctInvested)}</span>
+                                </div>
+                                <div className="header-metric">
+                                  <span className="metric-label">Valuation</span>
+                                  <span className="metric-val mono bold">{formatCurrency(acctValue)}</span>
+                                </div>
+                                <div className="header-metric">
+                                  <span className="metric-label">Net Return</span>
+                                  <span className={`pnl-pill mono bold ${getPnlClass(acctPnl)}`}>
+                                    {acctPnl >= 0 ? '+' : ''}{formatCurrency(acctPnl)} ({formatPercent(acctPnlPct)})
+                                  </span>
+                                </div>
+                                <div className="collapse-action-hint">
+                                  {isCollapsed ? 'Click to expand' : 'Click to collapse'}
+                                </div>
+                              </div>
                             </div>
                           </td>
                         </tr>
-                        {items.map((mf, i) => {
-                          const inv = mf.invested_amount || mf.investedAmount || (mf.quantity * mf.average_nav);
-                          const curVal = mf.current_value || mf.currentValue || (mf.quantity * mf.last_nav);
+
+                        {/* Scheme Rows (Visible when expanded) */}
+                        {!isCollapsed && items.map((mf, i) => {
+                          const inv = mf.invested_amount || mf.investedAmount || (mf.quantity * (mf.average_nav || (mf as any).averageNav || 0));
+                          const curVal = mf.current_value || mf.currentValue || (mf.quantity * (mf.last_nav || (mf as any).lastNav || 0));
                           const pnl = mf.pnl;
-                          const pnlPct = mf.pnl_pct || mf.pnlPct || (inv > 0 ? (pnl / inv) * 100 : 0);
+                          const pnlPct = mf.pnl_pct || (mf as any).pnlPct || (inv > 0 ? (pnl / inv) * 100 : 0);
 
                           return (
                             <tr key={`${accId}-${i}`}>
@@ -333,7 +672,7 @@ export function Portfolio() {
                                   </strong>
                                   {(mf.tradingsymbol || mf.symbol || mf.isin) && (
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                      <span className="mono" style={{ fontSize: '10.5px', color: 'var(--accent-amber)', background: 'rgba(255, 159, 28, 0.08)', padding: '1px 6px', borderRadius: '4px', border: '1px solid rgba(255, 159, 28, 0.2)' }}>
+                                      <span className="mono" style={{ fontSize: '10px', color: 'var(--accent-amber)', background: 'rgba(255, 159, 28, 0.08)', padding: '1px 6px', borderRadius: '4px', border: '1px solid rgba(255, 159, 28, 0.2)' }}>
                                         {mf.tradingsymbol || mf.symbol || mf.isin}
                                       </span>
                                     </div>
@@ -341,19 +680,19 @@ export function Portfolio() {
                                 </div>
                               </td>
                               <td className="mono" style={{ fontSize: '12px', color: 'var(--accent-cyan)' }}>
-                                {mf.folio}
+                                {mf.folio || '-'}
                               </td>
-                              <td className="mono">{mf.quantity.toFixed(3)}</td>
-                              <td className="mono">{formatCurrency(mf.average_nav || mf.averageNav)}</td>
-                              <td className="mono">{formatCurrency(mf.last_nav || mf.lastNav)}</td>
-                              <td className="mono">{formatCurrency(inv)}</td>
-                              <td className="mono" style={{ fontWeight: '700', color: 'var(--text-primary)' }}>{formatCurrency(curVal)}</td>
-                              <td className={`mono ${getPnlClass(pnl)}`} style={{ fontWeight: '700' }}>
+                              <td className="mono right-align">{mf.quantity.toFixed(3)}</td>
+                              <td className="mono right-align">{formatCurrency(mf.average_nav || (mf as any).averageNav)}</td>
+                              <td className="mono right-align">{formatCurrency(mf.last_nav || (mf as any).lastNav)}</td>
+                              <td className="mono right-align">{formatCurrency(inv)}</td>
+                              <td className="mono right-align" style={{ fontWeight: '700', color: 'var(--text-primary)' }}>{formatCurrency(curVal)}</td>
+                              <td className={`mono right-align ${getPnlClass(pnl)}`} style={{ fontWeight: '700' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px' }}>
                                   <span>{formatCurrency(pnl)} ({formatPercent(pnlPct)})</span>
                                   <button 
                                     className="btn-secondary" 
-                                    style={{ padding: '2px 6px', fontSize: '10px', color: 'var(--accent-rose)', borderColor: 'var(--accent-rose)' }}
+                                    style={{ padding: '2px 8px', fontSize: '10px', color: 'var(--accent-rose)', borderColor: 'var(--accent-rose)' }}
                                     onClick={() => {
                                       setMfForm(prev => ({ ...prev, symbol: mf.fund_name || mf.fundName || '', accountId: mf.account_id || selectedAccountId }));
                                       setMfModalState({ isOpen: true, mode: 'redeem', symbol: mf.fund_name || mf.fundName, accountId: mf.account_id || selectedAccountId });
@@ -366,12 +705,20 @@ export function Portfolio() {
                             </tr>
                           );
                         })}
-                        <tr style={{ background: 'rgba(255,255,255,0.02)', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-                          <td colSpan={5} style={{ padding: '6px 20px', fontSize: '11px', color: 'var(--text-muted)', textAlign: 'right' }}>Account Subtotal</td>
-                          <td className="mono" style={{ fontWeight: 700, fontSize: '12px' }}>{formatCurrency(acctInvested)}</td>
-                          <td className="mono" style={{ fontWeight: 700, fontSize: '12px', color: 'var(--text-primary)' }}>{formatCurrency(acctValue)}</td>
-                          <td className={`mono ${getPnlClass(acctPnl)}`} style={{ fontWeight: 700, fontSize: '12px' }}>{formatCurrency(acctPnl)} ({formatPercent(acctPnlPct)})</td>
-                        </tr>
+
+                        {/* Account Subtotal Row (Visible when expanded) */}
+                        {!isCollapsed && (
+                          <tr className="vault-subtotal-row" style={{ background: 'color-mix(in srgb, var(--text-primary) 1.5%, transparent)', borderTop: '1px solid var(--border-subtle)' }}>
+                            <td colSpan={5} style={{ padding: '8px 20px', fontSize: '11px', color: 'var(--text-muted)', textAlign: 'right' }}>
+                              Vault Subtotal ({items.length} {items.length === 1 ? 'Scheme' : 'Schemes'})
+                            </td>
+                            <td className="mono right-align" style={{ fontWeight: 700, fontSize: '12px' }}>{formatCurrency(acctInvested)}</td>
+                            <td className="mono right-align" style={{ fontWeight: 700, fontSize: '12px', color: 'var(--text-primary)' }}>{formatCurrency(acctValue)}</td>
+                            <td className={`mono right-align ${getPnlClass(acctPnl)}`} style={{ fontWeight: 700, fontSize: '12px' }}>
+                              {acctPnl >= 0 ? '+' : ''}{formatCurrency(acctPnl)} ({formatPercent(acctPnlPct)})
+                            </td>
+                          </tr>
+                        )}
                       </React.Fragment>
                     );
                   })
@@ -382,98 +729,133 @@ export function Portfolio() {
 
           {/* Native Mobile High-Density Mutual Fund Cards View (Zero Sideways Scroll) */}
           <div className="mobile-cards-view">
-            {mfHoldings.length === 0 ? (
+            {filteredMfHoldings.length === 0 ? (
               <div className="empty-state" style={{ padding: '36px 16px', textAlign: 'center', background: 'var(--bg-card)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
-                No Mutual Fund positions found for {selectedAccountLabel}.
+                {mfFilter ? `No mutual fund schemes match "${mfFilter}".` : `No Mutual Fund positions found for ${selectedAccountLabel}.`}
               </div>
             ) : (
               Object.entries(mfByAccount).map(([accId, items]) => {
-                const acctInvested = items.reduce((sum, mf) => sum + (mf.invested_amount || mf.investedAmount || (mf.quantity * mf.average_nav)), 0);
+                const isCollapsed = mfCollapsedGroups.has(accId);
+                const acctInvested = items.reduce((sum, mf) => sum + (mf.invested_amount || mf.investedAmount || (mf.quantity * (mf.average_nav || (mf as any).averageNav || 0))), 0);
+                const acctValue = items.reduce((sum, mf) => sum + (mf.current_value || mf.currentValue || (mf.quantity * (mf.last_nav || (mf as any).lastNav || 0))), 0);
                 const acctPnl = items.reduce((sum, mf) => sum + (mf.pnl), 0);
                 const acctPnlPct = acctInvested > 0 ? (acctPnl / acctInvested) * 100 : 0;
 
                 return (
                   <div key={accId} className="mobile-account-group">
-                    <div className="mobile-account-group-header">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <User size={13} color="var(--accent-amber)" />
-                        <span className="mobile-account-title">{accountLabel(accId)}</span>
-                      </div>
-                      <span className={`mobile-account-pnl mono ${getPnlClass(acctPnl)}`}>
-                        {acctPnl >= 0 ? '+' : ''}{formatCurrency(acctPnl)} ({formatPercent(acctPnlPct)})
-                      </span>
-                    </div>
-
-                    <div className="mobile-cards-list">
-                      {items.map((mf, i) => {
-                        const inv = mf.invested_amount || mf.investedAmount || (mf.quantity * mf.average_nav);
-                        const curVal = mf.current_value || mf.currentValue || (mf.quantity * mf.last_nav);
-                        const pnl = mf.pnl;
-                        const pnlPct = mf.pnl_pct || mf.pnlPct || (inv > 0 ? (pnl / inv) * 100 : 0);
-
-                        return (
-                          <div key={`${accId}-${i}`} className="mobile-holding-card">
-                            <div className="mobile-card-row-top">
-                              <div className="mobile-card-symbol-block">
-                                <span className="mobile-card-symbol" style={{ fontSize: '13.5px' }}>{mf.fund_name || mf.fundName}</span>
-                              </div>
-                            </div>
-                            {(mf.folio_number || mf.folioNumber || mf.tradingsymbol || mf.isin) && (
-                              <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
-                                Folio: <span className="mono">{mf.folio_number || mf.folioNumber || '-'}</span> · <span className="mono" style={{ color: 'var(--accent-amber)' }}>{mf.tradingsymbol || mf.isin || ''}</span>
-                              </div>
-                            )}
-
-                            <div className="mobile-card-metrics-grid">
-                              <div>
-                                <span className="card-metric-label">Units &amp; NAV</span>
-                                <div className="card-metric-value mono">{(mf.quantity || mf.units || 0).toFixed(3)} @ ₹{(mf.average_nav || 0).toFixed(2)}</div>
-                              </div>
-                              <div>
-                                <span className="card-metric-label">Current NAV</span>
-                                <div className="card-metric-value mono">₹{(mf.last_nav || 0).toFixed(2)}</div>
-                              </div>
-                              <div>
-                                <span className="card-metric-label">Invested</span>
-                                <div className="card-metric-value mono">{formatCurrency(inv)}</div>
-                              </div>
-                              <div>
-                                <span className="card-metric-label">Current Value</span>
-                                <div className="card-metric-value mono">{formatCurrency(curVal)}</div>
-                              </div>
-                            </div>
-
-                            <div className="mobile-card-footer">
-                              <span className={`mono bold ${getPnlClass(pnl)}`} style={{ fontSize: '12px' }}>
-                                P&amp;L: {pnl >= 0 ? '+' : ''}{formatCurrency(pnl)} ({formatPercent(pnlPct)})
-                              </span>
-                              <div className="mobile-card-actions">
-                                <button
-                                  type="button"
-                                  className="mobile-action-btn buy"
-                                  onClick={() => {
-                                    setMfModalState({ isOpen: true, mode: 'buy', symbol: mf.tradingsymbol || mf.isin, accountId: accId });
-                                    setMfForm(prev => ({ ...prev, symbol: mf.tradingsymbol || mf.isin || '', accountId: accId }));
-                                  }}
-                                >
-                                  INVEST
-                                </button>
-                                <button
-                                  type="button"
-                                  className="mobile-action-btn sell"
-                                  onClick={() => {
-                                    setMfModalState({ isOpen: true, mode: 'redeem', symbol: mf.tradingsymbol || mf.isin, accountId: accId });
-                                    setMfForm(prev => ({ ...prev, symbol: mf.tradingsymbol || mf.isin || '', accountId: accId }));
-                                  }}
-                                >
-                                  REDEEM
-                                </button>
-                              </div>
-                            </div>
+                    {/* Collapsible Mobile Account Header Button */}
+                    <button
+                      type="button"
+                      className="mobile-account-group-header"
+                      onClick={() => toggleMfGroupCollapse(accId)}
+                      aria-expanded={!isCollapsed}
+                    >
+                      <div className="mobile-header-left">
+                        <span className={`mobile-chevron-icon ${isCollapsed ? 'collapsed' : 'expanded'}`}>
+                          <ChevronRight size={15} />
+                        </span>
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <User size={12} color="var(--accent-amber)" />
+                            <span className="mobile-account-title">{accountLabel(accId)}</span>
                           </div>
-                        );
-                      })}
-                    </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '10px', color: 'var(--text-muted)' }}>
+                            <span>{items.length} {items.length === 1 ? 'Scheme' : 'Schemes'}</span>
+                            <span>·</span>
+                            <span>Invested: {formatCurrency(acctInvested)}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="mobile-header-right">
+                        <span className="mobile-header-val mono bold">{formatCurrency(acctValue)}</span>
+                        <span className={`mobile-account-pnl mono bold ${getPnlClass(acctPnl)}`}>
+                          {acctPnl >= 0 ? '+' : ''}{formatCurrency(acctPnl)} ({formatPercent(acctPnlPct)})
+                        </span>
+                      </div>
+                    </button>
+
+                    {/* Cards List (Rendered when expanded) */}
+                    {!isCollapsed && (
+                      <div className="mobile-cards-list">
+                        {items.map((mf, i) => {
+                          const inv = mf.invested_amount || mf.investedAmount || (mf.quantity * (mf.average_nav || (mf as any).averageNav || 0));
+                          const curVal = mf.current_value || mf.currentValue || (mf.quantity * (mf.last_nav || (mf as any).lastNav || 0));
+                          const pnl = mf.pnl;
+                          const pnlPct = mf.pnl_pct || (mf as any).pnlPct || (inv > 0 ? (pnl / inv) * 100 : 0);
+
+                          return (
+                            <div key={`${accId}-${i}`} className="mobile-holding-card">
+                              <div className="mobile-card-row-top">
+                                <div className="mobile-card-symbol-block">
+                                  <span className="mobile-card-symbol" style={{ fontSize: '13.5px' }}>{mf.fund_name || mf.fundName}</span>
+                                  <span className="mobile-card-tag">MF</span>
+                                </div>
+                                <span className={`mobile-card-pct mono bold ${getPnlClass(pnlPct)}`}>
+                                  {pnlPct >= 0 ? '+' : ''}{formatPercent(pnlPct)}
+                                </span>
+                              </div>
+
+                              {(mf.folio || (mf as any).folio_number || (mf as any).folioNumber || mf.tradingsymbol || mf.isin) && (
+                                <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', marginBottom: '8px' }}>
+                                  Folio: <span className="mono" style={{ color: 'var(--accent-cyan)' }}>{mf.folio || (mf as any).folio_number || '-'}</span>
+                                  {(mf.tradingsymbol || mf.isin) && (
+                                    <> · <span className="mono" style={{ color: 'var(--accent-amber)' }}>{mf.tradingsymbol || mf.isin}</span></>
+                                  )}
+                                </div>
+                              )}
+
+                              <div className="mobile-card-metrics-grid">
+                                <div>
+                                  <span className="card-metric-label">Units &amp; NAV</span>
+                                  <div className="card-metric-value mono">{(mf.quantity || (mf as any).units || 0).toFixed(3)} @ ₹{((mf.average_nav || (mf as any).averageNav) || 0).toFixed(2)}</div>
+                                </div>
+                                <div>
+                                  <span className="card-metric-label">Current NAV</span>
+                                  <div className="card-metric-value mono">₹{((mf.last_nav || (mf as any).lastNav) || 0).toFixed(2)}</div>
+                                </div>
+                                <div>
+                                  <span className="card-metric-label">Invested</span>
+                                  <div className="card-metric-value mono">{formatCurrency(inv)}</div>
+                                </div>
+                                <div>
+                                  <span className="card-metric-label">Current Value</span>
+                                  <div className="card-metric-value mono bold">{formatCurrency(curVal)}</div>
+                                </div>
+                              </div>
+
+                              <div className="mobile-card-footer">
+                                <span className={`mono bold ${getPnlClass(pnl)}`} style={{ fontSize: '12px' }}>
+                                  P&amp;L: {pnl >= 0 ? '+' : ''}{formatCurrency(pnl)}
+                                </span>
+                                <div className="mobile-card-actions">
+                                  <button
+                                    type="button"
+                                    className="mobile-action-btn buy"
+                                    onClick={() => {
+                                      setMfModalState({ isOpen: true, mode: 'buy', symbol: mf.tradingsymbol || mf.isin, accountId: accId });
+                                      setMfForm(prev => ({ ...prev, symbol: mf.tradingsymbol || mf.isin || '', accountId: accId }));
+                                    }}
+                                  >
+                                    INVEST
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="mobile-action-btn sell"
+                                    onClick={() => {
+                                      setMfModalState({ isOpen: true, mode: 'redeem', symbol: mf.tradingsymbol || mf.isin, accountId: accId });
+                                      setMfForm(prev => ({ ...prev, symbol: mf.tradingsymbol || mf.isin || '', accountId: accId }));
+                                    }}
+                                  >
+                                    REDEEM
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 );
               })
@@ -484,245 +866,388 @@ export function Portfolio() {
 
       {/* Tab 3: Systematic Investment Plans (SIPs) */}
       {activeTab === 'sips' && (
-        <div className="glass-card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-            <div>
-              <span className="section-tag">SIP Automation Hub</span>
-              <h3 className="section-title">Active Systematic Investment Plans (SIPs)</h3>
+        <div className="glass-card portfolio-table-container">
+          {/* ── Toolbar: Search, Count, Collapse All, Actions & Density ── */}
+          <div className="table-toolbar">
+            <div className="toolbar-left-group">
+              <div className="search-box">
+                <Search size={15} />
+                <input
+                  type="text"
+                  placeholder="Filter by scheme name, symbol, or SIP ID…"
+                  value={sipsFilter}
+                  onChange={e => setSipsFilter(e.target.value)}
+                />
+                {sipsFilter && (
+                  <button 
+                    type="button" 
+                    onClick={() => setSipsFilter('')} 
+                    className="search-clear-btn" 
+                    title="Clear filter"
+                  >
+                    <X size={13} />
+                  </button>
+                )}
+              </div>
+
+              <div className="toolbar-count-badge">
+                <span className="mono bold">{filteredSips.length}</span>
+                <span style={{ opacity: 0.7 }}>SIPs</span>
+                {sipsFilter ? (
+                  <span className="filtered-tag">filtered</span>
+                ) : (
+                  <span className="mono" style={{ fontSize: '11px', opacity: 0.9, marginLeft: '4px' }}>
+                    · Monthly: <strong style={{ color: 'var(--accent-amber)' }}>{formatCurrency(totalSipCommitment)}</strong>
+                  </span>
+                )}
+              </div>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
-              <div className="mono" style={{ fontSize: '13px', display: 'flex', gap: '16px' }}>
-                <span>Active SIPs: <strong style={{ color: 'var(--accent-cyan)' }}>{sips.filter(s => s.status === 'ACTIVE').length}</strong></span>
-                <span>Monthly Commitment: <strong style={{ color: 'var(--accent-amber)' }}>{formatCurrency(totalSipCommitment)}</strong></span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', background: 'rgba(255,255,255,0.05)', borderRadius: '20px', padding: '2px' }}>
-                <button className={`density-btn ${density === 'compact' ? 'active' : ''}`} onClick={() => setDensity('compact')} title="Compact" style={{ borderRadius: '18px 0 0 18px', padding: '4px 10px', border: 'none', background: density === 'compact' ? 'rgba(255,255,255,0.1)' : 'transparent', color: density === 'compact' ? 'var(--accent-amber)' : 'var(--text-muted)' }}>
-                  <AlignJustify size={14} />
+            <div className="toolbar-right-group">
+              {/* Master Expand / Collapse All Toggle */}
+              <button
+                type="button"
+                className="collapse-toggle-all-btn"
+                onClick={handleToggleSipsCollapseAll}
+                title={isAllSipsCollapsed ? 'Expand all account SIPs' : 'Collapse all account SIPs'}
+              >
+                {isAllSipsCollapsed ? <ChevronsUpDown size={13} /> : <ChevronsDownUp size={13} />}
+                <span>{isAllSipsCollapsed ? 'Expand All' : 'Collapse All'}</span>
+              </button>
+
+              {/* Action Modals */}
+              <button 
+                className="btn-primary" 
+                style={{ padding: '5px 12px', fontSize: '11px' }} 
+                onClick={() => { setMfModalState({ isOpen: true, mode: 'sip' }); setMfForm(prev => ({...prev, accountId: selectedAccountId !== 'ALL' ? selectedAccountId : accounts[0]?.id || ''})); }}
+              >
+                <Plus size={13} /> New SIP
+              </button>
+
+              {/* Density Toggle */}
+              <div className="density-toggle-group">
+                <button 
+                  type="button"
+                  className={`density-btn ${density === 'compact' ? 'active' : ''}`} 
+                  onClick={() => setDensity('compact')} 
+                  title="Compact View"
+                >
+                  <AlignJustify size={13} />
                 </button>
-                <button className={`density-btn ${density === 'default' ? 'active' : ''}`} onClick={() => setDensity('default')} title="Default" style={{ padding: '4px 10px', border: 'none', background: density === 'default' ? 'rgba(255,255,255,0.1)' : 'transparent', color: density === 'default' ? 'var(--accent-amber)' : 'var(--text-muted)' }}>
-                  <LayoutList size={14} />
+                <button 
+                  type="button"
+                  className={`density-btn ${density === 'default' ? 'active' : ''}`} 
+                  onClick={() => setDensity('default')} 
+                  title="Default View"
+                >
+                  <LayoutList size={13} />
                 </button>
-                <button className={`density-btn ${density === 'comfortable' ? 'active' : ''}`} onClick={() => setDensity('comfortable')} title="Comfortable" style={{ borderRadius: '0 18px 18px 0', padding: '4px 10px', border: 'none', background: density === 'comfortable' ? 'rgba(255,255,255,0.1)' : 'transparent', color: density === 'comfortable' ? 'var(--accent-amber)' : 'var(--text-muted)' }}>
-                  <GanttChart size={14} />
+                <button 
+                  type="button"
+                  className={`density-btn ${density === 'comfortable' ? 'active' : ''}`} 
+                  onClick={() => setDensity('comfortable')} 
+                  title="Comfortable View"
+                >
+                  <GanttChart size={13} />
                 </button>
               </div>
             </div>
           </div>
 
+          {/* Desktop Multi-Column Table View */}
           <div className="table-wrapper desktop-table-view" data-density={density}>
             <table data-density={density}>
-            <thead>
-              <tr>
-                <th>Mutual Fund Scheme</th>
-                <th>Monthly Installment</th>
-                <th>Frequency</th>
-                <th>Next Trigger Date</th>
-                <th>Installments Done</th>
-                <th>Status</th>
-                <th>Account Vault</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sips.length === 0 ? (
+              <thead>
                 <tr>
-                  <td colSpan={7} style={{ textAlign: 'center', padding: '32px', color: 'var(--text-muted)' }}>
-                    No active SIP commitments found for {selectedAccountLabel}.
-                  </td>
+                  <th onClick={() => handleSipsSort('fundName')} className="sortable">
+                    <div className="th-content">
+                      <span>Mutual Fund Scheme</span>
+                      {sipsSortCol === 'fundName' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                    </div>
+                  </th>
+                  <th onClick={() => handleSipsSort('amount')} className="sortable right-align">
+                    <div className="th-content right-align">
+                      <span>Monthly Installment</span>
+                      {sipsSortCol === 'amount' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                    </div>
+                  </th>
+                  <th>Frequency</th>
+                  <th onClick={() => handleSipsSort('date')} className="sortable">
+                    <div className="th-content">
+                      <span>Next Trigger Date</span>
+                      {sipsSortCol === 'date' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                    </div>
+                  </th>
+                  <th onClick={() => handleSipsSort('installments')} className="sortable right-align">
+                    <div className="th-content right-align">
+                      <span>Installments Done</span>
+                      {sipsSortCol === 'installments' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                    </div>
+                  </th>
+                  <th onClick={() => handleSipsSort('status')} className="sortable">
+                    <div className="th-content">
+                      <span>Status</span>
+                      {sipsSortCol === 'status' && <ArrowUpDown size={11} className="sort-icon-active" />}
+                    </div>
+                  </th>
+                  <th>Account Vault &amp; Actions</th>
                 </tr>
-              ) : (
-                Object.entries(sipsByAccount).map(([accId, items]) => {
-                  const acctMonthlyTotal = items.reduce((sum, s) => sum + (s.status === 'ACTIVE' ? (s.installment_amount || s.installmentAmount || 0) : 0), 0);
+              </thead>
+              <tbody>
+                {filteredSips.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="empty-state">
+                      {sipsFilter ? `No SIP commitments match "${sipsFilter}".` : `No active SIP commitments found for ${selectedAccountLabel}.`}
+                    </td>
+                  </tr>
+                ) : (
+                  Object.entries(sipsByAccount).map(([accId, items]) => {
+                    const isCollapsed = sipsCollapsedGroups.has(accId);
+                    const acctMonthlyTotal = items.reduce((sum, s) => sum + (s.status === 'ACTIVE' ? (s.installment_amount || s.installmentAmount || 0) : 0), 0);
+                    const brokerName = getAccountBroker(accId);
 
-                  return (
-                    <React.Fragment key={accId}>
-                      {/* Account Section Header */}
-                      <tr>
-                        <td colSpan={7} style={{
-                          background: 'rgba(255,159,28,0.06)',
-                          borderTop: '1px solid rgba(255,159,28,0.2)',
-                          borderBottom: '1px solid rgba(255,159,28,0.1)',
-                          padding: '8px 20px',
-                          fontSize: '11px',
-                          fontWeight: 700,
-                          color: 'var(--accent-amber)',
-                          letterSpacing: '0.08em',
-                          textTransform: 'uppercase',
-                        }}>
-                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                            <User size={12} />
-                            <span>{accountLabel(accId)} &nbsp;·&nbsp; {items.length} SIP commitments</span>
-                          </div>
-                        </td>
-                      </tr>
+                    return (
+                      <React.Fragment key={accId}>
+                        {/* Interactive Collapsible Account Header */}
+                        <tr 
+                          className={`account-group-header-row ${isCollapsed ? 'is-collapsed' : 'is-expanded'}`}
+                          onClick={() => toggleSipsGroupCollapse(accId)}
+                        >
+                          <td colSpan={7}>
+                            <div className="account-group-header-content">
+                              <div className="account-group-left">
+                                <button 
+                                  type="button" 
+                                  className={`group-collapse-btn ${isCollapsed ? 'collapsed' : 'expanded'}`}
+                                  aria-label={isCollapsed ? 'Expand vault' : 'Collapse vault'}
+                                >
+                                  <ChevronRight size={14} className="collapse-chevron" style={{ transform: isCollapsed ? 'rotate(0deg)' : 'rotate(90deg)', transition: 'transform 0.2s ease' }} />
+                                </button>
 
-                      {items.map((sip, i) => {
-                        const amt = sip.installment_amount || sip.installmentAmount || 0;
-                        const fund = sip.fund_name || sip.fundName;
-                        const date = sip.next_trigger_date || sip.nextTriggerDate;
-                        const inst = sip.completed_installments || sip.completedInstallments || 0;
+                                <div className="account-vault-badge">
+                                  <User size={12} className="account-vault-icon" />
+                                  <span className="account-vault-label">{accountLabel(accId)}</span>
+                                  <span className="broker-tag">{brokerName}</span>
+                                </div>
 
-                        return (
-                          <tr key={sip.sip_id || i}>
-                            <td>
-                              <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                                <strong style={{ color: 'var(--text-primary)', fontSize: '13px' }}>{fund}</strong>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                  {(sip.tradingsymbol || sip.symbol) && (
-                                    <span className="mono" style={{ fontSize: '10px', color: 'var(--accent-amber)', background: 'rgba(255, 159, 28, 0.08)', padding: '1px 5px', borderRadius: '4px', border: '1px solid rgba(255, 159, 28, 0.2)' }}>
-                                      {sip.tradingsymbol || sip.symbol}
-                                    </span>
-                                  )}
-                                  <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>ID: {sip.sip_id}</span>
+                                <span className="group-items-badge">
+                                  {items.length} {items.length === 1 ? 'SIP' : 'SIPs'}
+                                </span>
+                              </div>
+
+                              <div className="account-group-right">
+                                <div className="header-metric">
+                                  <span className="metric-label">Active Commitment</span>
+                                  <span className="metric-val mono bold" style={{ color: 'var(--accent-amber)' }}>{formatCurrency(acctMonthlyTotal)} / mo</span>
+                                </div>
+                                <div className="collapse-action-hint">
+                                  {isCollapsed ? 'Click to expand' : 'Click to collapse'}
                                 </div>
                               </div>
-                            </td>
-                            <td className="mono" style={{ fontWeight: '800', color: 'var(--accent-amber)' }}>
-                              {formatCurrency(amt)}
-                            </td>
-                            <td className="mono">{sip.frequency}</td>
-                            <td className="mono" style={{ color: 'var(--accent-cyan)' }}>{date}</td>
-                            <td className="mono">{inst} Months</td>
-                            <td>
-                              <span className={`badge ${sip.status === 'ACTIVE' ? 'badge-success' : 'badge-danger'}`}>
-                                {sip.status}
-                              </span>
-                            </td>
-                            <td>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                <span className="badge badge-success" style={{ fontSize: '10px' }}>
-                                  {(sip.broker || 'ZERODHA').toUpperCase()}
-                                </span>
-                                <button 
-                                  className="btn-secondary" 
-                                  style={{ padding: '2px 4px' }}
-                                  title={sip.status === 'ACTIVE' ? "Pause SIP" : "Resume SIP"}
-                                  onClick={() => handlePauseSip(sip.sip_id || sip.sipId || '', sip.account_id || sip.accountId || '', sip.status)}
-                                >
-                                  {sip.status === 'ACTIVE' ? <Pause size={12} color="var(--accent-amber)" /> : <Play size={12} color="var(--accent-cyan)" />}
-                                </button>
-                                <button 
-                                  className="btn-secondary" 
-                                  style={{ padding: '2px 4px' }}
-                                  title="Cancel SIP"
-                                  onClick={() => handleCancelSip(sip.sip_id || sip.sipId || '', sip.account_id || sip.accountId || '')}
-                                >
-                                  <X size={12} color="var(--accent-rose)" />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
+                            </div>
+                          </td>
+                        </tr>
 
-                      {/* Account Subtotal */}
-                      <tr style={{ background: 'rgba(255,255,255,0.02)', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-                        <td style={{ padding: '6px 20px', fontSize: '11px', color: 'var(--text-muted)' }}>Account Active Commitment</td>
-                        <td className="mono" style={{ fontWeight: 700, fontSize: '12px', color: 'var(--accent-amber)' }}>{formatCurrency(acctMonthlyTotal)} / mo</td>
-                        <td colSpan={5}></td>
-                      </tr>
-                    </React.Fragment>
-                  );
-                })
-              )}
-            </tbody>
+                        {/* SIP Item Rows (Visible when expanded) */}
+                        {!isCollapsed && items.map((sip, i) => {
+                          const amt = sip.installment_amount || sip.installmentAmount || 0;
+                          const fund = sip.fund_name || sip.fundName;
+                          const date = sip.next_trigger_date || sip.nextTriggerDate;
+                          const inst = sip.completed_installments || sip.completedInstallments || 0;
+
+                          return (
+                            <tr key={sip.sip_id || i}>
+                              <td>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                                  <strong style={{ color: 'var(--text-primary)', fontSize: '13px' }}>{fund}</strong>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                    {(sip.tradingsymbol || sip.symbol) && (
+                                      <span className="mono" style={{ fontSize: '10px', color: 'var(--accent-amber)', background: 'rgba(255, 159, 28, 0.08)', padding: '1px 5px', borderRadius: '4px', border: '1px solid rgba(255, 159, 28, 0.2)' }}>
+                                        {sip.tradingsymbol || sip.symbol}
+                                      </span>
+                                    )}
+                                    <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>ID: {sip.sip_id}</span>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="mono right-align" style={{ fontWeight: '800', color: 'var(--accent-amber)' }}>
+                                {formatCurrency(amt)}
+                              </td>
+                              <td className="mono">{sip.frequency}</td>
+                              <td className="mono" style={{ color: 'var(--accent-cyan)' }}>{date}</td>
+                              <td className="mono right-align">{inst} Months</td>
+                              <td>
+                                <span className={`badge ${sip.status === 'ACTIVE' ? 'badge-success' : 'badge-danger'}`}>
+                                  {sip.status}
+                                </span>
+                              </td>
+                              <td>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                  <span className="badge badge-success" style={{ fontSize: '10px' }}>
+                                    {(sip.broker || 'ZERODHA').toUpperCase()}
+                                  </span>
+                                  <button 
+                                    className="btn-secondary" 
+                                    style={{ padding: '2px 6px', fontSize: '10px' }}
+                                    title={sip.status === 'ACTIVE' ? "Pause SIP" : "Resume SIP"}
+                                    onClick={() => handlePauseSip(sip.sip_id || (sip as any).sipId || '', sip.account_id || (sip as any).accountId || '', sip.status)}
+                                  >
+                                    {sip.status === 'ACTIVE' ? <Pause size={12} color="var(--accent-amber)" /> : <Play size={12} color="var(--accent-cyan)" />}
+                                    <span style={{ marginLeft: '4px' }}>{sip.status === 'ACTIVE' ? 'Pause' : 'Resume'}</span>
+                                  </button>
+                                  <button 
+                                    className="btn-secondary" 
+                                    style={{ padding: '2px 6px', fontSize: '10px' }}
+                                    title="Cancel SIP"
+                                    onClick={() => handleCancelSip(sip.sip_id || (sip as any).sipId || '', sip.account_id || (sip as any).accountId || '')}
+                                  >
+                                    <X size={12} color="var(--accent-rose)" />
+                                    <span style={{ marginLeft: '4px', color: 'var(--accent-rose)' }}>Cancel</span>
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+
+                        {/* Account Subtotal Row (Visible when expanded) */}
+                        {!isCollapsed && (
+                          <tr className="vault-subtotal-row" style={{ background: 'color-mix(in srgb, var(--text-primary) 1.5%, transparent)', borderTop: '1px solid var(--border-subtle)' }}>
+                            <td style={{ padding: '8px 20px', fontSize: '11px', color: 'var(--text-muted)' }}>
+                              Vault Active Monthly Commitment
+                            </td>
+                            <td className="mono right-align" style={{ fontWeight: 700, fontSize: '12px', color: 'var(--accent-amber)' }}>
+                              {formatCurrency(acctMonthlyTotal)} / mo
+                            </td>
+                            <td colSpan={5}></td>
+                          </tr>
+                        )}
+                      </React.Fragment>
+                    );
+                  })
+                )}
+              </tbody>
             </table>
           </div>
 
-          {/* Native Mobile High-Density Mutual Fund Cards View (Zero Sideways Scroll) */}
+          {/* Native Mobile High-Density SIP Cards View (FIXED: Real SIP cards instead of copied MF cards) */}
           <div className="mobile-cards-view">
-            {mfHoldings.length === 0 ? (
+            {filteredSips.length === 0 ? (
               <div className="empty-state" style={{ padding: '36px 16px', textAlign: 'center', background: 'var(--bg-card)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
-                No Mutual Fund positions found for {selectedAccountLabel}.
+                {sipsFilter ? `No SIP commitments match "${sipsFilter}".` : `No active SIP commitments found for ${selectedAccountLabel}.`}
               </div>
             ) : (
-              Object.entries(mfByAccount).map(([accId, items]) => {
-                const acctInvested = items.reduce((sum, mf) => sum + (mf.invested_amount || mf.investedAmount || (mf.quantity * mf.average_nav)), 0);
-                const acctPnl = items.reduce((sum, mf) => sum + (mf.pnl), 0);
-                const acctPnlPct = acctInvested > 0 ? (acctPnl / acctInvested) * 100 : 0;
+              Object.entries(sipsByAccount).map(([accId, items]) => {
+                const isCollapsed = sipsCollapsedGroups.has(accId);
+                const acctMonthlyTotal = items.reduce((sum, s) => sum + (s.status === 'ACTIVE' ? (s.installment_amount || s.installmentAmount || 0) : 0), 0);
 
                 return (
                   <div key={accId} className="mobile-account-group">
-                    <div className="mobile-account-group-header">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <User size={13} color="var(--accent-amber)" />
-                        <span className="mobile-account-title">{accountLabel(accId)}</span>
-                      </div>
-                      <span className={`mobile-account-pnl mono ${getPnlClass(acctPnl)}`}>
-                        {acctPnl >= 0 ? '+' : ''}{formatCurrency(acctPnl)} ({formatPercent(acctPnlPct)})
-                      </span>
-                    </div>
-
-                    <div className="mobile-cards-list">
-                      {items.map((mf, i) => {
-                        const inv = mf.invested_amount || mf.investedAmount || (mf.quantity * mf.average_nav);
-                        const curVal = mf.current_value || mf.currentValue || (mf.quantity * mf.last_nav);
-                        const pnl = mf.pnl;
-                        const pnlPct = mf.pnl_pct || mf.pnlPct || (inv > 0 ? (pnl / inv) * 100 : 0);
-
-                        return (
-                          <div key={`${accId}-${i}`} className="mobile-holding-card">
-                            <div className="mobile-card-row-top">
-                              <div className="mobile-card-symbol-block">
-                                <span className="mobile-card-symbol" style={{ fontSize: '13.5px' }}>{mf.fund_name || mf.fundName}</span>
-                              </div>
-                            </div>
-                            {(mf.folio_number || mf.folioNumber || mf.tradingsymbol || mf.isin) && (
-                              <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
-                                Folio: <span className="mono">{mf.folio_number || mf.folioNumber || '-'}</span> · <span className="mono" style={{ color: 'var(--accent-amber)' }}>{mf.tradingsymbol || mf.isin || ''}</span>
-                              </div>
-                            )}
-
-                            <div className="mobile-card-metrics-grid">
-                              <div>
-                                <span className="card-metric-label">Units &amp; NAV</span>
-                                <div className="card-metric-value mono">{(mf.quantity || mf.units || 0).toFixed(3)} @ ₹{(mf.average_nav || 0).toFixed(2)}</div>
-                              </div>
-                              <div>
-                                <span className="card-metric-label">Current NAV</span>
-                                <div className="card-metric-value mono">₹{(mf.last_nav || 0).toFixed(2)}</div>
-                              </div>
-                              <div>
-                                <span className="card-metric-label">Invested</span>
-                                <div className="card-metric-value mono">{formatCurrency(inv)}</div>
-                              </div>
-                              <div>
-                                <span className="card-metric-label">Current Value</span>
-                                <div className="card-metric-value mono">{formatCurrency(curVal)}</div>
-                              </div>
-                            </div>
-
-                            <div className="mobile-card-footer">
-                              <span className={`mono bold ${getPnlClass(pnl)}`} style={{ fontSize: '12px' }}>
-                                P&amp;L: {pnl >= 0 ? '+' : ''}{formatCurrency(pnl)} ({formatPercent(pnlPct)})
-                              </span>
-                              <div className="mobile-card-actions">
-                                <button
-                                  type="button"
-                                  className="mobile-action-btn buy"
-                                  onClick={() => {
-                                    setMfModalState({ isOpen: true, mode: 'buy', symbol: mf.tradingsymbol || mf.isin, accountId: accId });
-                                    setMfForm(prev => ({ ...prev, symbol: mf.tradingsymbol || mf.isin || '', accountId: accId }));
-                                  }}
-                                >
-                                  INVEST
-                                </button>
-                                <button
-                                  type="button"
-                                  className="mobile-action-btn sell"
-                                  onClick={() => {
-                                    setMfModalState({ isOpen: true, mode: 'redeem', symbol: mf.tradingsymbol || mf.isin, accountId: accId });
-                                    setMfForm(prev => ({ ...prev, symbol: mf.tradingsymbol || mf.isin || '', accountId: accId }));
-                                  }}
-                                >
-                                  REDEEM
-                                </button>
-                              </div>
-                            </div>
+                    {/* Collapsible Mobile Account Header Button */}
+                    <button
+                      type="button"
+                      className="mobile-account-group-header"
+                      onClick={() => toggleSipsGroupCollapse(accId)}
+                      aria-expanded={!isCollapsed}
+                    >
+                      <div className="mobile-header-left">
+                        <span className={`mobile-chevron-icon ${isCollapsed ? 'collapsed' : 'expanded'}`}>
+                          <ChevronRight size={15} />
+                        </span>
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <User size={12} color="var(--accent-amber)" />
+                            <span className="mobile-account-title">{accountLabel(accId)}</span>
                           </div>
-                        );
-                      })}
-                    </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '10px', color: 'var(--text-muted)' }}>
+                            <span>{items.length} {items.length === 1 ? 'SIP' : 'SIPs'}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="mobile-header-right">
+                        <span className="mobile-header-val mono bold" style={{ color: 'var(--accent-amber)' }}>
+                          {formatCurrency(acctMonthlyTotal)} / mo
+                        </span>
+                      </div>
+                    </button>
+
+                    {/* Cards List (Rendered when expanded) */}
+                    {!isCollapsed && (
+                      <div className="mobile-cards-list">
+                        {items.map((sip, i) => {
+                          const amt = sip.installment_amount || sip.installmentAmount || 0;
+                          const fund = sip.fund_name || sip.fundName;
+                          const date = sip.next_trigger_date || sip.nextTriggerDate;
+                          const inst = sip.completed_installments || sip.completedInstallments || 0;
+
+                          return (
+                            <div key={sip.sip_id || i} className="mobile-holding-card">
+                              <div className="mobile-card-row-top">
+                                <div className="mobile-card-symbol-block">
+                                  <span className="mobile-card-symbol" style={{ fontSize: '13.5px' }}>{fund}</span>
+                                  <span className="mobile-card-tag">SIP</span>
+                                </div>
+                                <span className={`badge ${sip.status === 'ACTIVE' ? 'badge-success' : 'badge-danger'}`} style={{ fontSize: '10px' }}>
+                                  {sip.status}
+                                </span>
+                              </div>
+
+                              {(sip.tradingsymbol || sip.symbol || sip.sip_id) && (
+                                <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', marginBottom: '8px' }}>
+                                  SIP ID: <span className="mono">{sip.sip_id || (sip as any).sipId || '-'}</span>
+                                  {sip.tradingsymbol && (
+                                    <> · <span className="mono" style={{ color: 'var(--accent-amber)' }}>{sip.tradingsymbol}</span></>
+                                  )}
+                                </div>
+                              )}
+
+                              <div className="mobile-card-metrics-grid">
+                                <div>
+                                  <span className="card-metric-label">Installment</span>
+                                  <div className="card-metric-value mono bold" style={{ color: 'var(--accent-amber)' }}>{formatCurrency(amt)}</div>
+                                </div>
+                                <div>
+                                  <span className="card-metric-label">Frequency</span>
+                                  <div className="card-metric-value mono">{sip.frequency || 'MONTHLY'}</div>
+                                </div>
+                                <div>
+                                  <span className="card-metric-label">Next Trigger</span>
+                                  <div className="card-metric-value mono" style={{ color: 'var(--accent-cyan)' }}>{date || '-'}</div>
+                                </div>
+                                <div>
+                                  <span className="card-metric-label">Completed</span>
+                                  <div className="card-metric-value mono">{inst} Months</div>
+                                </div>
+                              </div>
+
+                              <div className="mobile-card-footer">
+                                <span className="badge badge-secondary" style={{ fontSize: '10px' }}>
+                                  {(sip.broker || 'ZERODHA').toUpperCase()}
+                                </span>
+                                <div className="mobile-card-actions">
+                                  <button
+                                    type="button"
+                                    className="mobile-action-btn"
+                                    style={{ borderColor: sip.status === 'ACTIVE' ? 'var(--accent-amber)' : 'var(--accent-cyan)', color: sip.status === 'ACTIVE' ? 'var(--accent-amber)' : 'var(--accent-cyan)' }}
+                                    onClick={() => handlePauseSip(sip.sip_id || (sip as any).sipId || '', sip.account_id || (sip as any).accountId || '', sip.status)}
+                                  >
+                                    {sip.status === 'ACTIVE' ? 'PAUSE' : 'RESUME'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="mobile-action-btn sell"
+                                    onClick={() => handleCancelSip(sip.sip_id || (sip as any).sipId || '', sip.account_id || (sip as any).accountId || '')}
+                                  >
+                                    CANCEL
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 );
               })
@@ -744,226 +1269,335 @@ export function Portfolio() {
 
       {/* Tab 5: Open Pending Orders */}
       {activeTab === 'open_orders' && (
-        <div className="glass-card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-            <div>
-              <span className="section-tag">Pending Orders Monitor</span>
-              <h3 className="section-title">Open & Pending Limit / Stop-Loss Orders</h3>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
-              <div className="mono" style={{ fontSize: '13px' }}>
-                Open Orders Count: <strong style={{ color: 'var(--accent-amber)' }}>{openOrders.length}</strong>
+        <div className="glass-card portfolio-table-container">
+          {/* ── Toolbar: Search, Count, Collapse All & Density ── */}
+          <div className="table-toolbar">
+            <div className="toolbar-left-group">
+              <div className="search-box">
+                <Search size={15} />
+                <input
+                  type="text"
+                  placeholder="Filter by symbol or order ID…"
+                  value={ordersFilter}
+                  onChange={e => setOrdersFilter(e.target.value)}
+                />
+                {ordersFilter && (
+                  <button 
+                    type="button" 
+                    onClick={() => setOrdersFilter('')} 
+                    className="search-clear-btn" 
+                    title="Clear filter"
+                  >
+                    <X size={13} />
+                  </button>
+                )}
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', background: 'rgba(255,255,255,0.05)', borderRadius: '20px', padding: '2px' }}>
-                <button className={`density-btn ${density === 'compact' ? 'active' : ''}`} onClick={() => setDensity('compact')} title="Compact" style={{ borderRadius: '18px 0 0 18px', padding: '4px 10px', border: 'none', background: density === 'compact' ? 'rgba(255,255,255,0.1)' : 'transparent', color: density === 'compact' ? 'var(--accent-amber)' : 'var(--text-muted)' }}>
-                  <AlignJustify size={14} />
+
+              <div className="toolbar-count-badge">
+                <span className="mono bold">{filteredOrders.length}</span>
+                <span style={{ opacity: 0.7 }}>Pending Orders</span>
+                {ordersFilter && <span className="filtered-tag">filtered</span>}
+              </div>
+            </div>
+
+            <div className="toolbar-right-group">
+              {/* Master Expand / Collapse All Toggle */}
+              <button
+                type="button"
+                className="collapse-toggle-all-btn"
+                onClick={handleToggleOrdersCollapseAll}
+                title={isAllOrdersCollapsed ? 'Expand all account orders' : 'Collapse all account orders'}
+              >
+                {isAllOrdersCollapsed ? <ChevronsUpDown size={13} /> : <ChevronsDownUp size={13} />}
+                <span>{isAllOrdersCollapsed ? 'Expand All' : 'Collapse All'}</span>
+              </button>
+
+              {/* Density Toggle */}
+              <div className="density-toggle-group">
+                <button 
+                  type="button"
+                  className={`density-btn ${density === 'compact' ? 'active' : ''}`} 
+                  onClick={() => setDensity('compact')} 
+                  title="Compact View"
+                >
+                  <AlignJustify size={13} />
                 </button>
-                <button className={`density-btn ${density === 'default' ? 'active' : ''}`} onClick={() => setDensity('default')} title="Default" style={{ padding: '4px 10px', border: 'none', background: density === 'default' ? 'rgba(255,255,255,0.1)' : 'transparent', color: density === 'default' ? 'var(--accent-amber)' : 'var(--text-muted)' }}>
-                  <LayoutList size={14} />
+                <button 
+                  type="button"
+                  className={`density-btn ${density === 'default' ? 'active' : ''}`} 
+                  onClick={() => setDensity('default')} 
+                  title="Default View"
+                >
+                  <LayoutList size={13} />
                 </button>
-                <button className={`density-btn ${density === 'comfortable' ? 'active' : ''}`} onClick={() => setDensity('comfortable')} title="Comfortable" style={{ borderRadius: '0 18px 18px 0', padding: '4px 10px', border: 'none', background: density === 'comfortable' ? 'rgba(255,255,255,0.1)' : 'transparent', color: density === 'comfortable' ? 'var(--accent-amber)' : 'var(--text-muted)' }}>
-                  <GanttChart size={14} />
+                <button 
+                  type="button"
+                  className={`density-btn ${density === 'comfortable' ? 'active' : ''}`} 
+                  onClick={() => setDensity('comfortable')} 
+                  title="Comfortable View"
+                >
+                  <GanttChart size={13} />
                 </button>
               </div>
             </div>
           </div>
 
+          {/* Desktop Multi-Column Table View */}
           <div className="table-wrapper desktop-table-view" data-density={density}>
             <table data-density={density}>
-            <thead>
-              <tr>
-                <th>Order ID</th>
-                <th>Instrument Symbol</th>
-                <th>Side</th>
-                <th>Quantity</th>
-                <th>Limit Price</th>
-                <th>Trigger Price</th>
-                <th>Order Type</th>
-                <th>Status</th>
-                <th>Account Vault</th>
-              </tr>
-            </thead>
-            <tbody>
-              {openOrders.length === 0 ? (
+              <thead>
                 <tr>
-                  <td colSpan={9} style={{ textAlign: 'center', padding: '32px', color: 'var(--text-muted)' }}>
-                    No pending open orders found for {selectedAccountLabel}.
-                  </td>
+                  <th>Order ID</th>
+                  <th>Instrument Symbol</th>
+                  <th>Side</th>
+                  <th className="right-align">Quantity</th>
+                  <th className="right-align">Limit Price</th>
+                  <th className="right-align">Trigger Price</th>
+                  <th>Order Type</th>
+                  <th>Status</th>
+                  <th>Account Vault &amp; Actions</th>
                 </tr>
-              ) : (
-                Object.entries(openOrdersByAccount).map(([accId, items]) => {
-                  const acctPendingValue = items.reduce((sum, ord) => sum + ((ord.price || 0) * (ord.quantity || ord.qty || 0)), 0);
+              </thead>
+              <tbody>
+                {filteredOrders.length === 0 ? (
+                  <tr>
+                    <td colSpan={9} className="empty-state">
+                      {ordersFilter ? `No pending orders match "${ordersFilter}".` : `No pending open orders found for ${selectedAccountLabel}.`}
+                    </td>
+                  </tr>
+                ) : (
+                  Object.entries(openOrdersByAccount).map(([accId, items]) => {
+                    const isCollapsed = ordersCollapsedGroups.has(accId);
+                    const acctPendingValue = items.reduce((sum, ord) => sum + ((ord.price || 0) * (ord.quantity || ord.qty || 0)), 0);
+                    const brokerName = getAccountBroker(accId);
 
-                  return (
-                    <React.Fragment key={accId}>
-                      {/* Account Section Header */}
-                      <tr>
-                        <td colSpan={9} style={{
-                          background: 'rgba(255,159,28,0.06)',
-                          borderTop: '1px solid rgba(255,159,28,0.2)',
-                          borderBottom: '1px solid rgba(255,159,28,0.1)',
-                          padding: '8px 20px',
-                          fontSize: '11px',
-                          fontWeight: 700,
-                          color: 'var(--accent-amber)',
-                          letterSpacing: '0.08em',
-                          textTransform: 'uppercase',
-                        }}>
-                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                            <User size={12} />
-                            <span>{accountLabel(accId)} &nbsp;·&nbsp; {items.length} pending orders</span>
-                          </div>
-                        </td>
-                      </tr>
+                    return (
+                      <React.Fragment key={accId}>
+                        {/* Interactive Collapsible Account Header */}
+                        <tr 
+                          className={`account-group-header-row ${isCollapsed ? 'is-collapsed' : 'is-expanded'}`}
+                          onClick={() => toggleOrdersGroupCollapse(accId)}
+                        >
+                          <td colSpan={9}>
+                            <div className="account-group-header-content">
+                              <div className="account-group-left">
+                                <button 
+                                  type="button" 
+                                  className={`group-collapse-btn ${isCollapsed ? 'collapsed' : 'expanded'}`}
+                                  aria-label={isCollapsed ? 'Expand vault' : 'Collapse vault'}
+                                >
+                                  <ChevronRight size={14} className="collapse-chevron" style={{ transform: isCollapsed ? 'rotate(0deg)' : 'rotate(90deg)', transition: 'transform 0.2s ease' }} />
+                                </button>
 
-                      {items.map((ord, i) => {
-                        const side = ord.transaction_type || ord.transactionType;
-                        const price = ord.price;
-                        const trigger = ord.trigger_price || ord.triggerPrice || 0;
-                        const isBuy = side === 'BUY';
+                                <div className="account-vault-badge">
+                                  <User size={12} className="account-vault-icon" />
+                                  <span className="account-vault-label">{accountLabel(accId)}</span>
+                                  <span className="broker-tag">{brokerName}</span>
+                                </div>
 
-                        return (
-                          <tr key={ord.order_id || i}>
-                            <td className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                              {ord.order_id || ord.orderId}
+                                <span className="group-items-badge">
+                                  {items.length} {items.length === 1 ? 'Pending Order' : 'Pending Orders'}
+                                </span>
+                              </div>
+
+                              <div className="account-group-right">
+                                <div className="header-metric">
+                                  <span className="metric-label">Pending Capital</span>
+                                  <span className="metric-val mono bold" style={{ color: 'var(--accent-cyan)' }}>{formatCurrency(acctPendingValue)}</span>
+                                </div>
+                                <div className="collapse-action-hint">
+                                  {isCollapsed ? 'Click to expand' : 'Click to collapse'}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+
+                        {/* Order Rows (Visible when expanded) */}
+                        {!isCollapsed && items.map((ord, i) => {
+                          const side = ord.transaction_type || (ord as any).transactionType;
+                          const price = ord.price;
+                          const trigger = ord.trigger_price || (ord as any).triggerPrice || 0;
+                          const isBuy = side === 'BUY';
+
+                          return (
+                            <tr key={ord.order_id || (ord as any).orderId || i}>
+                              <td className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                                {ord.order_id || (ord as any).orderId}
+                              </td>
+                              <td>
+                                <strong style={{ color: 'var(--text-primary)' }}>{ord.symbol || (ord as any).tradingsymbol}</strong>
+                              </td>
+                              <td>
+                                <span className={`badge ${isBuy ? 'badge-success' : 'badge-danger'}`}>
+                                  {side}
+                                </span>
+                              </td>
+                              <td className="mono right-align">{ord.quantity || ord.qty}</td>
+                              <td className="mono right-align" style={{ fontWeight: '700' }}>{formatCurrency(price)}</td>
+                              <td className="mono right-align" style={{ color: 'var(--accent-amber)' }}>
+                                {trigger > 0 ? formatCurrency(trigger) : '—'}
+                              </td>
+                              <td className="mono">{ord.order_type || (ord as any).orderType}</td>
+                              <td>
+                                <span className="badge badge-success" style={{ background: 'rgba(255, 159, 28, 0.15)', color: 'var(--accent-amber)', borderColor: 'var(--accent-amber)' }}>
+                                  {ord.status}
+                                </span>
+                              </td>
+                              <td>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                  <span className="badge badge-success" style={{ fontSize: '10px' }}>
+                                    {(ord.broker || 'ZERODHA').toUpperCase()}
+                                  </span>
+                                  <button
+                                    className="btn-secondary"
+                                    style={{ padding: '2px 6px', fontSize: '10px', color: 'var(--accent-rose)', borderColor: 'var(--accent-rose)' }}
+                                    title="Cancel Order"
+                                    onClick={() => handleCancelOrder(ord.order_id || (ord as any).orderId, ord.account_id || (ord as any).accountId || accId)}
+                                  >
+                                    <X size={12} color="var(--accent-rose)" />
+                                    <span style={{ marginLeft: '4px' }}>Cancel</span>
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+
+                        {/* Account Subtotal Row (Visible when expanded) */}
+                        {!isCollapsed && (
+                          <tr className="vault-subtotal-row" style={{ background: 'color-mix(in srgb, var(--text-primary) 1.5%, transparent)', borderTop: '1px solid var(--border-subtle)' }}>
+                            <td colSpan={3} style={{ padding: '8px 20px', fontSize: '11px', color: 'var(--text-muted)' }}>
+                              Vault Pending Commitment
                             </td>
-                            <td>
-                              <strong style={{ color: 'var(--text-primary)' }}>{ord.symbol}</strong>
+                            <td className="mono right-align" style={{ fontWeight: 700, fontSize: '12px' }}>
+                              {items.reduce((s, it) => s + (it.quantity || it.qty || 0), 0)} Qty
                             </td>
-                            <td>
-                              <span className={`badge ${isBuy ? 'badge-success' : 'badge-danger'}`}>
-                                {side}
-                              </span>
+                            <td className="mono right-align" style={{ fontWeight: 700, fontSize: '12px', color: 'var(--accent-cyan)' }}>
+                              {formatCurrency(acctPendingValue)}
                             </td>
-                            <td className="mono">{ord.quantity || ord.qty}</td>
-                            <td className="mono" style={{ fontWeight: '700' }}>{formatCurrency(price)}</td>
-                            <td className="mono" style={{ color: 'var(--accent-amber)' }}>
-                              {trigger > 0 ? formatCurrency(trigger) : '—'}
-                            </td>
-                            <td className="mono">{ord.order_type || ord.orderType}</td>
-                            <td>
-                              <span className="badge badge-success" style={{ background: 'rgba(255, 159, 28, 0.15)', color: 'var(--accent-amber)', borderColor: 'var(--accent-amber)' }}>
-                                {ord.status}
-                              </span>
-                            </td>
-                            <td>
-                              <span className="badge badge-success" style={{ fontSize: '10px' }}>
-                                {(ord.broker || 'ZERODHA').toUpperCase()}
-                              </span>
-                            </td>
+                            <td colSpan={4}></td>
                           </tr>
-                        );
-                      })}
-
-                      {/* Account Subtotal */}
-                      <tr style={{ background: 'rgba(255,255,255,0.02)', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-                        <td colSpan={3} style={{ padding: '6px 20px', fontSize: '11px', color: 'var(--text-muted)' }}>Vault Pending Capital Commitment</td>
-                        <td className="mono" style={{ fontWeight: 700, fontSize: '12px' }}>{items.reduce((s, it) => s + (it.quantity || it.qty || 0), 0)} Qty</td>
-                        <td className="mono" style={{ fontWeight: 700, fontSize: '12px', color: 'var(--accent-cyan)' }}>{formatCurrency(acctPendingValue)}</td>
-                        <td colSpan={4}></td>
-                      </tr>
-                    </React.Fragment>
-                  );
-                })
-              )}
-            </tbody>
+                        )}
+                      </React.Fragment>
+                    );
+                  })
+                )}
+              </tbody>
             </table>
           </div>
 
-          {/* Native Mobile High-Density Mutual Fund Cards View (Zero Sideways Scroll) */}
+          {/* Native Mobile High-Density Pending Order Cards View (FIXED: Real order cards instead of copied MF cards) */}
           <div className="mobile-cards-view">
-            {mfHoldings.length === 0 ? (
+            {filteredOrders.length === 0 ? (
               <div className="empty-state" style={{ padding: '36px 16px', textAlign: 'center', background: 'var(--bg-card)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
-                No Mutual Fund positions found for {selectedAccountLabel}.
+                {ordersFilter ? `No pending orders match "${ordersFilter}".` : `No pending open orders found for ${selectedAccountLabel}.`}
               </div>
             ) : (
-              Object.entries(mfByAccount).map(([accId, items]) => {
-                const acctInvested = items.reduce((sum, mf) => sum + (mf.invested_amount || mf.investedAmount || (mf.quantity * mf.average_nav)), 0);
-                const acctPnl = items.reduce((sum, mf) => sum + (mf.pnl), 0);
-                const acctPnlPct = acctInvested > 0 ? (acctPnl / acctInvested) * 100 : 0;
+              Object.entries(openOrdersByAccount).map(([accId, items]) => {
+                const isCollapsed = ordersCollapsedGroups.has(accId);
+                const acctPendingValue = items.reduce((sum, ord) => sum + ((ord.price || 0) * (ord.quantity || ord.qty || 0)), 0);
 
                 return (
                   <div key={accId} className="mobile-account-group">
-                    <div className="mobile-account-group-header">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <User size={13} color="var(--accent-amber)" />
-                        <span className="mobile-account-title">{accountLabel(accId)}</span>
-                      </div>
-                      <span className={`mobile-account-pnl mono ${getPnlClass(acctPnl)}`}>
-                        {acctPnl >= 0 ? '+' : ''}{formatCurrency(acctPnl)} ({formatPercent(acctPnlPct)})
-                      </span>
-                    </div>
-
-                    <div className="mobile-cards-list">
-                      {items.map((mf, i) => {
-                        const inv = mf.invested_amount || mf.investedAmount || (mf.quantity * mf.average_nav);
-                        const curVal = mf.current_value || mf.currentValue || (mf.quantity * mf.last_nav);
-                        const pnl = mf.pnl;
-                        const pnlPct = mf.pnl_pct || mf.pnlPct || (inv > 0 ? (pnl / inv) * 100 : 0);
-
-                        return (
-                          <div key={`${accId}-${i}`} className="mobile-holding-card">
-                            <div className="mobile-card-row-top">
-                              <div className="mobile-card-symbol-block">
-                                <span className="mobile-card-symbol" style={{ fontSize: '13.5px' }}>{mf.fund_name || mf.fundName}</span>
-                              </div>
-                            </div>
-                            {(mf.folio_number || mf.folioNumber || mf.tradingsymbol || mf.isin) && (
-                              <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
-                                Folio: <span className="mono">{mf.folio_number || mf.folioNumber || '-'}</span> · <span className="mono" style={{ color: 'var(--accent-amber)' }}>{mf.tradingsymbol || mf.isin || ''}</span>
-                              </div>
-                            )}
-
-                            <div className="mobile-card-metrics-grid">
-                              <div>
-                                <span className="card-metric-label">Units &amp; NAV</span>
-                                <div className="card-metric-value mono">{(mf.quantity || mf.units || 0).toFixed(3)} @ ₹{(mf.average_nav || 0).toFixed(2)}</div>
-                              </div>
-                              <div>
-                                <span className="card-metric-label">Current NAV</span>
-                                <div className="card-metric-value mono">₹{(mf.last_nav || 0).toFixed(2)}</div>
-                              </div>
-                              <div>
-                                <span className="card-metric-label">Invested</span>
-                                <div className="card-metric-value mono">{formatCurrency(inv)}</div>
-                              </div>
-                              <div>
-                                <span className="card-metric-label">Current Value</span>
-                                <div className="card-metric-value mono">{formatCurrency(curVal)}</div>
-                              </div>
-                            </div>
-
-                            <div className="mobile-card-footer">
-                              <span className={`mono bold ${getPnlClass(pnl)}`} style={{ fontSize: '12px' }}>
-                                P&amp;L: {pnl >= 0 ? '+' : ''}{formatCurrency(pnl)} ({formatPercent(pnlPct)})
-                              </span>
-                              <div className="mobile-card-actions">
-                                <button
-                                  type="button"
-                                  className="mobile-action-btn buy"
-                                  onClick={() => {
-                                    setMfModalState({ isOpen: true, mode: 'buy', symbol: mf.tradingsymbol || mf.isin, accountId: accId });
-                                    setMfForm(prev => ({ ...prev, symbol: mf.tradingsymbol || mf.isin || '', accountId: accId }));
-                                  }}
-                                >
-                                  INVEST
-                                </button>
-                                <button
-                                  type="button"
-                                  className="mobile-action-btn sell"
-                                  onClick={() => {
-                                    setMfModalState({ isOpen: true, mode: 'redeem', symbol: mf.tradingsymbol || mf.isin, accountId: accId });
-                                    setMfForm(prev => ({ ...prev, symbol: mf.tradingsymbol || mf.isin || '', accountId: accId }));
-                                  }}
-                                >
-                                  REDEEM
-                                </button>
-                              </div>
-                            </div>
+                    {/* Collapsible Mobile Account Header Button */}
+                    <button
+                      type="button"
+                      className="mobile-account-group-header"
+                      onClick={() => toggleOrdersGroupCollapse(accId)}
+                      aria-expanded={!isCollapsed}
+                    >
+                      <div className="mobile-header-left">
+                        <span className={`mobile-chevron-icon ${isCollapsed ? 'collapsed' : 'expanded'}`}>
+                          <ChevronRight size={15} />
+                        </span>
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <User size={12} color="var(--accent-amber)" />
+                            <span className="mobile-account-title">{accountLabel(accId)}</span>
                           </div>
-                        );
-                      })}
-                    </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '10px', color: 'var(--text-muted)' }}>
+                            <span>{items.length} {items.length === 1 ? 'Order' : 'Orders'}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="mobile-header-right">
+                        <span className="mobile-header-val mono bold" style={{ color: 'var(--accent-cyan)' }}>
+                          {formatCurrency(acctPendingValue)}
+                        </span>
+                      </div>
+                    </button>
+
+                    {/* Cards List (Rendered when expanded) */}
+                    {!isCollapsed && (
+                      <div className="mobile-cards-list">
+                        {items.map((ord, i) => {
+                          const side = ord.transaction_type || (ord as any).transactionType;
+                          const price = ord.price || 0;
+                          const trigger = ord.trigger_price || (ord as any).triggerPrice || 0;
+                          const qty = ord.quantity || ord.qty || 0;
+                          const isBuy = side === 'BUY';
+
+                          return (
+                            <div key={ord.order_id || (ord as any).orderId || i} className="mobile-holding-card">
+                              <div className="mobile-card-row-top">
+                                <div className="mobile-card-symbol-block">
+                                  <span className="mobile-card-symbol" style={{ fontSize: '13.5px' }}>{ord.symbol || (ord as any).tradingsymbol}</span>
+                                  <span className={`badge ${isBuy ? 'badge-success' : 'badge-danger'}`} style={{ fontSize: '10px' }}>
+                                    {side}
+                                  </span>
+                                  <span className="mobile-card-tag">{ord.order_type || (ord as any).orderType || 'LIMIT'}</span>
+                                </div>
+                                <span className="badge badge-warning" style={{ fontSize: '10px' }}>
+                                  {ord.status}
+                                </span>
+                              </div>
+
+                              <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', marginBottom: '8px' }}>
+                                Order ID: <span className="mono">{ord.order_id || (ord as any).orderId}</span> · <span className="mono">{(ord as any).exchange || 'NSE'}</span>
+                              </div>
+
+                              <div className="mobile-card-metrics-grid">
+                                <div>
+                                  <span className="card-metric-label">Quantity</span>
+                                  <div className="card-metric-value mono bold">{qty}</div>
+                                </div>
+                                <div>
+                                  <span className="card-metric-label">Limit Price</span>
+                                  <div className="card-metric-value mono">{formatCurrency(price)}</div>
+                                </div>
+                                <div>
+                                  <span className="card-metric-label">Trigger Price</span>
+                                  <div className="card-metric-value mono" style={{ color: 'var(--accent-amber)' }}>
+                                    {trigger > 0 ? formatCurrency(trigger) : '—'}
+                                  </div>
+                                </div>
+                                <div>
+                                  <span className="card-metric-label">Order Value</span>
+                                  <div className="card-metric-value mono bold">{formatCurrency(price * qty)}</div>
+                                </div>
+                              </div>
+
+                              <div className="mobile-card-footer">
+                                <span className="badge badge-secondary" style={{ fontSize: '10px' }}>
+                                  {(ord.broker || 'ZERODHA').toUpperCase()}
+                                </span>
+                                <div className="mobile-card-actions">
+                                  <button
+                                    type="button"
+                                    className="mobile-action-btn sell"
+                                    onClick={() => handleCancelOrder(ord.order_id || (ord as any).orderId, ord.account_id || (ord as any).accountId || accId)}
+                                  >
+                                    CANCEL ORDER
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 );
               })

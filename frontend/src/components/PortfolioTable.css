@@ -235,7 +235,12 @@
 }
 
 th {
-  background: color-mix(in srgb, var(--text-primary) 2.5%, transparent);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg-card);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border-subtle);
   color: var(--text-muted);
   font-size: 11px;
