@@ -786,6 +786,7 @@ export function Portfolio() {
           type="positions" 
           accounts={accounts} 
           selectedAccountId={selectedAccountId} 
+          onQuickTrade={(sym, side, px) => setTradeModal({ isOpen: true, symbol: sym, side: side || 'BUY', price: px || 0 })}
         />
       )}
 
