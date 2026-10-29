@@ -14,7 +14,11 @@ import {
   Equal, 
   Save, 
   CheckCircle2, 
-  AlertTriangle 
+  AlertTriangle,
+  Smartphone,
+  Copy,
+  Check,
+  X
 } from 'lucide-react';
 
 const PALETTE = ['#00d4ff', '#7c4dff', '#00e676', '#ffab00', '#ff5252', '#e91e63', '#00bcd4', '#9c27b0'];
@@ -27,6 +31,8 @@ export function Accounts() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [targetWeights, setTargetWeights] = useState<Record<string, number>>({});
   const [isSavingTargets, setIsSavingTargets] = useState(false);
+  const [showPairModal, setShowPairModal] = useState(false);
+  const [copiedUrl, setCopiedUrl] = useState(false);
 
   // Sync target weights from accounts when loaded - default to current holdings weights!
   useEffect(() => {
@@ -182,6 +188,15 @@ export function Accounts() {
         <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
           <button 
             className="btn-secondary" 
+            onClick={() => setShowPairModal(true)}
+            style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+            title="Connect your mobile phone to this desktop vault"
+          >
+            <Smartphone size={16} /> Pair Mobile App
+          </button>
+
+          <button 
+            className="btn-secondary" 
             onClick={handleReconnectAll}
             disabled={isReconnectingAll}
             style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
@@ -224,14 +239,33 @@ export function Accounts() {
 
       {/* Accounts Cards Grid */}
       {accounts.length === 0 ? (
-        <div className="glass-card" style={{ textAlign: 'center', padding: '48px 24px', color: 'var(--text-secondary)' }}>
-          <p style={{ fontSize: '16px', fontWeight: '600', marginBottom: '8px', color: 'var(--text-primary)' }}>No Family Accounts Configured</p>
-          <p style={{ fontSize: '13px', marginBottom: '20px', color: 'var(--text-muted)' }}>
-            Add your Zerodha or Upstox account credentials to begin managing family portfolios.
+        <div className="glass-card" style={{ textAlign: 'center', padding: '40px 24px', color: 'var(--text-secondary)' }}>
+          <p style={{ fontSize: '16px', fontWeight: '700', marginBottom: '8px', color: 'var(--text-primary)' }}>No Family Accounts Connected</p>
+          <p style={{ fontSize: '13px', marginBottom: '24px', color: 'var(--text-muted)', maxWidth: '520px', margin: '0 auto 24px auto' }}>
+            If you already added your accounts on your desktop workstation, sync them directly to this device over your local network without re-entering credentials.
           </p>
-          <button className="btn-primary" onClick={handleOpenAddModal} style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-            <Plus size={16} /> Add Your First Account
-          </button>
+          <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
+            <button 
+              className="btn-primary" 
+              onClick={() => {
+                localStorage.setItem('multitrader_api_base', 'http://192.168.1.5:8001');
+                window.location.reload();
+              }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+            >
+              <RefreshCw size={16} /> Sync From Desktop Vault (192.168.1.5)
+            </button>
+            <a 
+              href="/settings" 
+              className="btn-secondary" 
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', textDecoration: 'none' }}
+            >
+              <Smartphone size={16} /> Server Settings
+            </a>
+            <button className="btn-secondary" onClick={handleOpenAddModal} style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+              <Plus size={16} /> Add Manually
+            </button>
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-3">
@@ -494,6 +528,74 @@ export function Accounts() {
         onSave={handleSaveAccount}
         accountToEdit={editingAccount}
       />
+
+      {/* Pair Mobile Device Modal */}
+      {showPairModal && (
+        <div className="modal-overlay" onClick={() => setShowPairModal(false)}>
+          <div className="glass-card modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '560px', width: '92%' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', borderBottom: '1px solid var(--glass-border)', paddingBottom: '14px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{ padding: '8px', borderRadius: '10px', background: 'rgba(0, 245, 212, 0.15)', color: 'var(--accent-cyan)' }}>
+                  <Smartphone size={22} />
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800 }}>Pair Mobile App</h3>
+                  <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Zero-credential live synchronization with your desktop vault</div>
+                </div>
+              </div>
+              <button className="btn-secondary" onClick={() => setShowPairModal(false)} style={{ padding: '6px' }}>
+                <X size={18} />
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div style={{ background: 'rgba(0, 245, 212, 0.06)', border: '1px solid rgba(0, 245, 212, 0.25)', borderRadius: '10px', padding: '14px' }}>
+                <div style={{ fontSize: '11px', color: 'var(--accent-cyan)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '4px' }}>
+                  Your Desktop Vault Server Endpoint
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', background: 'rgba(0,0,0,0.3)', padding: '8px 12px', borderRadius: '8px' }}>
+                  <span className="mono" style={{ fontSize: '14px', fontWeight: 700, color: '#fff' }}>http://192.168.1.5:8001</span>
+                  <button 
+                    className="btn-secondary"
+                    style={{ padding: '4px 10px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '4px' }}
+                    onClick={() => {
+                      navigator.clipboard.writeText('http://192.168.1.5:8001');
+                      setCopiedUrl(true);
+                      setTimeout(() => setCopiedUrl(false), 2000);
+                    }}
+                  >
+                    {copiedUrl ? <><Check size={13} color="var(--profit-green)" /> Copied</> : <><Copy size={13} /> Copy</>}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <div style={{ fontSize: '13px', fontWeight: 700, marginBottom: '8px' }}>How to Connect in 10 Seconds:</div>
+                <ol style={{ fontSize: '12.5px', color: 'var(--text-secondary)', paddingLeft: '20px', margin: 0, display: 'flex', flexDirection: 'column', gap: '8px', lineHeight: 1.5 }}>
+                  <li>Ensure your phone is connected to the same Wi-Fi network.</li>
+                  <li>Open the MultiTrader app on your phone.</li>
+                  <li>Go to <strong>Settings → Mobile & Remote Connection</strong> (or tap <strong>Sync From Desktop Vault</strong> on the Accounts tab).</li>
+                  <li>Select or paste <strong>http://192.168.1.5:8001</strong> and tap <strong>Save</strong>.</li>
+                  <li>All your linked accounts, active margins, and portfolios appear instantly!</li>
+                </ol>
+              </div>
+
+              <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '10px', padding: '12px 14px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 700, color: 'var(--profit-green)', marginBottom: '4px' }}>
+                  <ShieldCheck size={14} /> Security Guarantee
+                </div>
+                <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', lineHeight: 1.4 }}>
+                  No credentials, passwords, or TOTP secrets are stored inside the mobile app. All sensitive authentication materials remain strictly encrypted in your local desktop vault.
+                </div>
+              </div>
+
+              <button className="btn-primary" onClick={() => setShowPairModal(false)} style={{ width: '100%', marginTop: '6px' }}>
+                Got it
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

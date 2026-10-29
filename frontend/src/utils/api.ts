@@ -7,15 +7,30 @@ export function getApiBase(): string {
   if (custom) return custom.replace(/\/$/, '') + '/api';
 
   if (typeof window !== 'undefined' && Capacitor.isNativePlatform()) {
-    const platform = Capacitor.getPlatform();
-    if (platform === 'android') {
-      return 'http://10.0.2.2:8001/api';
-    }
-    return 'http://127.0.0.1:8001/api';
+    // Default to LAN IP which is accessible by both physical phones on Wi-Fi and emulators
+    return 'http://192.168.1.5:8001/api';
   }
 
   const envUrl = (import.meta as any).env?.VITE_API_URL;
   return (envUrl ? envUrl.replace(/\/$/, '') : '') + '/api';
+}
+
+// Background auto-probe to bind mobile client to active server automatically
+if (typeof window !== 'undefined' && Capacitor.isNativePlatform() && !localStorage.getItem('multitrader_api_base')) {
+  const candidates = ['http://192.168.1.5:8001', 'http://10.0.2.2:8001', 'http://127.0.0.1:8001'];
+  Promise.all(
+    candidates.map(url =>
+      fetch(`${url}/api/health`, { signal: AbortSignal.timeout(1500) })
+        .then(r => (r.ok ? url : null))
+        .catch(() => null)
+    )
+  ).then((results: (string | null)[]) => {
+    const workingUrl = results.find((u): u is string => Boolean(u));
+    if (workingUrl && workingUrl !== localStorage.getItem('multitrader_api_base')) {
+      localStorage.setItem('multitrader_api_base', workingUrl);
+      console.info(`[Vaultra Mobile] Connected to backend vault at ${workingUrl}`);
+    }
+  }).catch(() => {});
 }
 
 export const FALLBACK_MARKET_QUOTES: Record<string, Quote> = {
