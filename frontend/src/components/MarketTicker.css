@@ -84,10 +84,12 @@
   display: inline-flex;
   align-items: center;
   gap: 28px;
-  animation: scroll 40s linear infinite;
+  animation: scroll 90s linear infinite;
+  will-change: transform;
 }
 
-.ticker-scroll:hover {
+.ticker-scroll:hover,
+.ticker-scroll:active {
   animation-play-state: paused;
 }
 

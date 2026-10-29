@@ -12,8 +12,11 @@ export function MarketTicker({ quotes }: MarketTickerProps) {
   
   if (quoteList.length === 0) return null;
 
-  // Duplicate for smooth infinite scroll
-  const displayQuotes = [...quoteList, ...quoteList, ...quoteList, ...quoteList];
+  // Duplicate once for seamless infinite loop (0% to -50%)
+  const displayQuotes = [...quoteList, ...quoteList];
+
+  // Calculate smooth, calm, readable pace: ~6 seconds per ticker item (minimum 75s)
+  const durationSec = Math.max(75, quoteList.length * 6);
 
   return (
     <div className="ticker-container">
@@ -23,7 +26,10 @@ export function MarketTicker({ quotes }: MarketTickerProps) {
       </div>
       <div className="ticker-fade-left" />
       <div className="ticker-track">
-        <div className="ticker-scroll">
+        <div 
+          className="ticker-scroll"
+          style={{ animationDuration: `${durationSec}s` }}
+        >
           {displayQuotes.map((q, i) => {
             if (!q) return null;
             const changePct = q.changePct || 0;
