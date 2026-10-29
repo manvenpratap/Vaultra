@@ -10,7 +10,7 @@ import { GTTManager } from '../components/GTTManager';
 import { useMarketData } from '../hooks/useMarketData';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
-import { fetchInstrumentAnalytics } from '../utils/api';
+import { fetchInstrumentAnalytics, fetchHoldings, fetchWatchlists, apiFetch } from '../utils/api';
 import { formatCurrency, formatPercent } from '../utils/formatters';
 import { 
   CheckCircle2, ShieldCheck, Target, Zap, Activity, BarChart2, 
@@ -95,8 +95,8 @@ export function Trading() {
   useEffect(() => {
     // Fetch all portfolio holdings and watchlists to construct the complete symbol universe
     Promise.all([
-      fetch('/api/portfolio/holdings').then(r => r.json()).catch(() => []),
-      fetch('/api/watchlists/').then(r => r.json()).catch(() => ({ watchlists: [] }))
+      fetchHoldings(),
+      fetchWatchlists()
     ]).then(([holdingsData, watchlistsData]) => {
       const syms = Array.isArray(holdingsData)
         ? holdingsData.map((h: any) => (h.symbol || h.tradingsymbol || '').toUpperCase()).filter(Boolean)
@@ -132,26 +132,23 @@ export function Trading() {
       }
     }).catch(console.error);
 
-    fetch('/api/orders/')
-      .then(r => r.json())
-      .then(data => {
-        if (Array.isArray(data)) {
-          setExecutionLogs(data.map((o: any) => ({
-            id: o.order_id || o.orderId || '',
-            time: o.timestamp || '',
-            symbol: o.symbol || o.tradingsymbol || '',
-            txType: (o.transaction_type || o.transactionType || 'BUY') as 'BUY' | 'SELL',
-            qty: o.quantity || o.qty || 0,
-            orderType: o.order_type || o.orderType || '',
-            product: o.product || '',
-            estValue: (o.quantity || o.qty || 0) * (o.price || 0),
-            accountsCount: 1,
-            status: o.status || '',
-            message: o.status_message || o.statusMessage || ''
-          })));
-        }
-      })
-      .catch(() => {});
+    apiFetch<any[]>('/orders/', {}, []).then((data: any) => {
+      if (Array.isArray(data)) {
+        setExecutionLogs(data.map((o: any) => ({
+          id: o.order_id || o.orderId || '',
+          time: o.timestamp || '',
+          symbol: o.symbol || o.tradingsymbol || '',
+          txType: (o.transaction_type || o.transactionType || 'BUY') as 'BUY' | 'SELL',
+          qty: o.quantity || o.qty || 0,
+          orderType: o.order_type || o.orderType || '',
+          product: o.product || '',
+          estValue: (o.quantity || o.qty || 0) * (o.price || 0),
+          accountsCount: 1,
+          status: o.status || '',
+          message: o.status_message || o.statusMessage || ''
+        })));
+      }
+    }).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -404,6 +401,7 @@ export function Trading() {
               availableSymbols={availableSymbols}
               holdingSymbols={holdingSymbols}
               activeTradeSymbol={tradeSymbol}
+              quotes={quotes}
               onSelectTradeSymbol={handleSelectTradeSymbol}
               onQuickTrade={(sym) => handleQuickTrade(sym)}
             />
@@ -477,6 +475,7 @@ export function Trading() {
             availableSymbols={availableSymbols}
             holdingSymbols={holdingSymbols}
             activeTradeSymbol={tradeSymbol}
+            quotes={quotes}
             onSelectTradeSymbol={handleSelectTradeSymbol}
             onQuickTrade={(sym) => handleQuickTrade(sym)}
           />

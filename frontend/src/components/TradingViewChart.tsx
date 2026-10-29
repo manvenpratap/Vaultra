@@ -160,21 +160,36 @@ export function TradingViewChart({
       return;
     }
 
+    // Immediately seed with symbol-specific base to prevent stale candle bleed across ticker switches
+    setInternalOhlc(generateFallbackOHLC(symbol, 120, currentPrice));
     setLoadingHistory(true);
     fetchInstrumentAnalytics(symbol)
       .then(res => {
         if (res && Array.isArray(res.ohlc_history) && res.ohlc_history.length > 0) {
           setInternalOhlc(res.ohlc_history);
-        } else {
-          setInternalOhlc(generateFallbackOHLC(symbol, 120, currentPrice));
         }
       })
       .catch((err) => {
-        console.warn('fetchInstrumentAnalytics error, using fallback OHLC', err);
-        setInternalOhlc(generateFallbackOHLC(symbol, 120, currentPrice));
+        console.warn('fetchInstrumentAnalytics error, retaining fallback OHLC', err);
       })
       .finally(() => setLoadingHistory(false));
-  }, [symbol, externalOhlc, currentPrice]);
+  }, [symbol, externalOhlc]);
+
+  // Live tick streaming: update the active real-time candle as currentPrice ticks
+  useEffect(() => {
+    if (!candlestickSeriesRef.current || !currentPrice || currentPrice <= 0 || filteredData.length === 0) return;
+    const lastBar = filteredData[filteredData.length - 1];
+    if (!lastBar) return;
+    try {
+      candlestickSeriesRef.current.update({
+        time: lastBar.date as any,
+        open: lastBar.open,
+        high: Math.max(lastBar.high, currentPrice),
+        low: Math.min(lastBar.low, currentPrice),
+        close: currentPrice,
+      });
+    } catch {}
+  }, [currentPrice]);
 
   // Persist indicators config
   useEffect(() => {
@@ -636,6 +651,7 @@ export function TradingViewChart({
                   {trimmedSearch && !exactMatch && (
                     <div
                       className="dropdown-opt custom-add-opt"
+                      onPointerDown={() => handleSelectSymbol(trimmedSearch)}
                       onClick={() => handleSelectSymbol(trimmedSearch)}
                     >
                       <span className="mono" style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-cyan)', fontWeight: 700 }}>
@@ -655,6 +671,7 @@ export function TradingViewChart({
                       <div
                         key={sym}
                         className={`dropdown-opt ${sym === symbol ? 'active' : ''}`}
+                        onPointerDown={() => handleSelectSymbol(sym)}
                         onClick={() => handleSelectSymbol(sym)}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

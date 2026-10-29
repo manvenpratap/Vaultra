@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { runBacktest, BacktestRunRequest } from '../utils/api';
+import { runBacktest, BacktestRunRequest, fetchHoldings } from '../utils/api';
 import { Play, Search, Sparkles, TrendingUp, BarChart2, ShieldCheck, ArrowRight } from 'lucide-react';
 import './Backtest.css';
 
@@ -31,14 +31,13 @@ export function Backtest() {
 
   // Fetch real holdings for quick symbols chip selection
   useEffect(() => {
-    fetch('/api/portfolio/holdings')
-      .then(r => r.json())
+    fetchHoldings()
       .then(data => {
         if (Array.isArray(data) && data.length > 0) {
           const syms = data.map((h: any) => h.symbol || h.tradingsymbol).filter(Boolean);
           if (syms.length > 0) {
             setSymbol(syms[0]);
-            setQuickSymbols(Array.from(new Set([...syms.slice(0, 6), "NIFTY 50"])));
+            setQuickSymbols(Array.from(new Set([...syms.slice(0, 10), "NIFTY 50", "BANKNIFTY"])));
           }
         }
       })

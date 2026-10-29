@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { X, Zap, ShieldCheck, ArrowUpRight, ArrowDownRight, Layers } from 'lucide-react';
 import { useAccounts } from '../hooks/useAccounts';
-import { placeOrder } from '../utils/api';
+import { placeOrder, fetchHoldings } from '../utils/api';
 import './QuickTradeDrawer.css';
 
 interface QuickTradeDrawerProps {
@@ -21,11 +21,10 @@ export function QuickTradeDrawer({ isOpen, onClose }: QuickTradeDrawerProps) {
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch('/api/portfolio/holdings')
-      .then(r => r.json())
+    fetchHoldings()
       .then(data => {
         if (Array.isArray(data) && data.length > 0) {
-          const sym = data[0].symbol || data[0].tradingsymbol;
+          const sym = data[0].symbol || (data[0] as any).tradingsymbol;
           if (sym) setSymbol(sym);
         }
       })

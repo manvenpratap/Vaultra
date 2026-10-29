@@ -21,6 +21,7 @@ interface MultiChartGridProps {
   availableSymbols?: string[];
   holdingSymbols?: string[];
   activeTradeSymbol?: string;
+  quotes?: Record<string, any>;
   onSelectTradeSymbol?: (symbol: string) => void;
   onQuickTrade?: (symbol: string, side: 'BUY' | 'SELL') => void;
 }
@@ -30,6 +31,7 @@ export function MultiChartGrid({
   availableSymbols = ['NIFTY 50', 'BANKNIFTY', 'RELIANCE', 'HDFCBANK', 'ICICIBANK', 'INFY', 'TCS', 'ITC', 'LT', 'SBIN'],
   holdingSymbols = [],
   activeTradeSymbol,
+  quotes,
   onSelectTradeSymbol,
   onQuickTrade
 }: MultiChartGridProps) {
@@ -239,7 +241,9 @@ export function MultiChartGrid({
               }}
             >
               <TradingViewChart
+                key={`${tile.id}-${tile.symbol}`}
                 symbol={tile.symbol}
+                currentPrice={quotes?.[tile.symbol.toUpperCase()]?.ltp}
                 height={getTileHeight()}
                 isSelected={isSelected}
                 onSelect={() => {

@@ -46,7 +46,29 @@ export function useMarketData(symbols: string[] = []) {
     }
   }, [wsMarketData]);
 
-  // Gentle micro-tick simulation when WebSocket is offline/disconnected on mobile
+  // When WebSocket is offline (e.g. mobile on cellular / outside home LAN), poll direct quotes every 5 seconds
+  useEffect(() => {
+    if (wsConnected || !symbolsKey) return;
+
+    const pollInterval = setInterval(async () => {
+      try {
+        const symbolList = symbolsKey.split(',').filter(Boolean);
+        if (symbolList.length === 0) return;
+        const freshQuotes = await fetchQuotes(symbolList);
+        const map = freshQuotes.reduce((acc, q) => {
+          if (q && q.symbol) acc[q.symbol.toUpperCase()] = q;
+          return acc;
+        }, {} as Record<string, Quote>);
+        setQuotes(prev => ({ ...prev, ...map }));
+      } catch (err) {
+        console.warn('[MarketDataPoll] Background quote poll error:', err);
+      }
+    }, 5000);
+
+    return () => clearInterval(pollInterval);
+  }, [wsConnected, symbolsKey]);
+
+  // Gentle micro-tick simulation between polls when WebSocket is offline/disconnected on mobile
   useEffect(() => {
     if (wsConnected) return; // If real WebSocket is live, let real ticks drive everything
 
