@@ -75,6 +75,10 @@ export function Trading() {
     return (localStorage.getItem('vaultra_workspace_mode') as WorkspaceMode) || 'standard';
   });
 
+  // Mobile Ergonomic Viewport Segment
+  type MobileTerminalTab = 'chart' | 'order' | 'watchlist';
+  const [mobileTab, setMobileTab] = useState<MobileTerminalTab>('chart');
+
   // Collapsible Surveillance Sidebar
   const [isRightPanelOpen, setIsRightPanelOpen] = useState<boolean>(() => {
     return localStorage.getItem('vaultra_show_sidebar') !== 'false';
@@ -308,7 +312,7 @@ export function Trading() {
   );
 
   return (
-    <div className="page-container terminal-container">
+    <div className={`page-container terminal-container mobile-active-${mobileTab}`}>
       {/* Scope Ribbon (Desktop) */}
       <ScopeIndicatorBanner />
 
@@ -331,7 +335,7 @@ export function Trading() {
             </span>
           </div>
 
-          <span className="badge badge-success" style={{ fontSize: '10px', padding: '2px 6px', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+          <span className="badge badge-success acb-guard-badge" style={{ fontSize: '10px', padding: '2px 6px', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
             <ShieldCheck size={11} /> Guard Active
           </span>
 
@@ -345,7 +349,7 @@ export function Trading() {
               }}
               title={`Execute Buy order for ${tradeSymbol}`}
             >
-              <TrendingUp size={14} /> BUY
+              <TrendingUp size={13} /> BUY
             </button>
             <button
               type="button"
@@ -355,25 +359,27 @@ export function Trading() {
               }}
               title={`Execute Sell order for ${tradeSymbol}`}
             >
-              <TrendingDown size={14} /> SELL
+              <TrendingDown size={13} /> SELL
             </button>
           </div>
 
           <div className="acb-stats-divider" />
 
-          <div className="acb-metric">
-            <span className="acb-metric-label">24h High</span>
-            <span className="acb-metric-val mono">{formatCurrency(highPrice)}</span>
-          </div>
+          <div className="acb-metrics-group">
+            <div className="acb-metric">
+              <span className="acb-metric-label">24h High</span>
+              <span className="acb-metric-val mono">{formatCurrency(highPrice)}</span>
+            </div>
 
-          <div className="acb-metric">
-            <span className="acb-metric-label">24h Low</span>
-            <span className="acb-metric-val mono">{formatCurrency(lowPrice)}</span>
-          </div>
+            <div className="acb-metric">
+              <span className="acb-metric-label">24h Low</span>
+              <span className="acb-metric-val mono">{formatCurrency(lowPrice)}</span>
+            </div>
 
-          <div className="acb-metric">
-            <span className="acb-metric-label">Volume</span>
-            <span className="acb-metric-val mono">{volume.toLocaleString()}</span>
+            <div className="acb-metric">
+              <span className="acb-metric-label">Volume</span>
+              <span className="acb-metric-val mono">{volume.toLocaleString()}</span>
+            </div>
           </div>
         </div>
 
@@ -424,6 +430,31 @@ export function Trading() {
         </div>
       </div>
 
+      {/* ── Mobile Viewport 3-Way Segment Switcher ── */}
+      <div className="mobile-terminal-tabs">
+        <button
+          type="button"
+          className={`mobile-tab-btn ${mobileTab === 'chart' ? 'active' : ''}`}
+          onClick={() => setMobileTab('chart')}
+        >
+          <BarChart2 size={13} /> Chart & Depth
+        </button>
+        <button
+          type="button"
+          className={`mobile-tab-btn ${mobileTab === 'order' ? 'active' : ''}`}
+          onClick={() => setMobileTab('order')}
+        >
+          <Zap size={13} /> Order Router
+        </button>
+        <button
+          type="button"
+          className={`mobile-tab-btn ${mobileTab === 'watchlist' ? 'active' : ''}`}
+          onClick={() => setMobileTab('watchlist')}
+        >
+          <LayoutGrid size={13} /> Watchlists
+        </button>
+      </div>
+
       {/* Panic Status Toast */}
       {panicToast && (
         <div className={`panic-toast-banner ${panicToast.type}`}>
@@ -438,19 +469,21 @@ export function Trading() {
       {workspaceMode === 'standard' && (
         <div className={`terminal-layout-standard ${!isRightPanelOpen ? 'sidebar-closed' : ''}`}>
           {/* Main Column */}
-          <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '20px', width: '100%' }}>
-            <MultiChartGrid
-              initialSymbol={tradeSymbol}
-              availableSymbols={availableSymbols}
-              holdingSymbols={holdingSymbols}
-              activeTradeSymbol={tradeSymbol}
-              quotes={quotes}
-              onSelectTradeSymbol={handleSelectTradeSymbol}
-              onQuickTrade={(sym, side) => handleQuickTrade(sym, side)}
-            />
+          <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '14px', width: '100%' }}>
+            <div className="terminal-pane-chart">
+              <MultiChartGrid
+                initialSymbol={tradeSymbol}
+                availableSymbols={availableSymbols}
+                holdingSymbols={holdingSymbols}
+                activeTradeSymbol={tradeSymbol}
+                quotes={quotes}
+                onSelectTradeSymbol={handleSelectTradeSymbol}
+                onQuickTrade={(sym, side) => handleQuickTrade(sym, side)}
+              />
+            </div>
 
             {/* Unified Execution Dock */}
-            <div className="dock-card">
+            <div className="dock-card terminal-pane-order">
               <div className="dock-header">
                 <div className="dock-tabs">
                   <button
@@ -509,12 +542,16 @@ export function Trading() {
 
           {/* Right Surveillance Sidebar */}
           {isRightPanelOpen && (
-            <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '20px', width: '100%' }}>
-              <WatchlistManager 
-                onSelectSymbol={handleSelectTradeSymbol}
-                onQuickTrade={handleQuickTrade}
-              />
-              <MarketDepthMatrix symbol={tradeSymbol} currentPrice={currentLtp} />
+            <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '14px', width: '100%' }}>
+              <div className="terminal-pane-watchlist">
+                <WatchlistManager 
+                  onSelectSymbol={handleSelectTradeSymbol}
+                  onQuickTrade={handleQuickTrade}
+                />
+              </div>
+              <div className="terminal-pane-depth">
+                <MarketDepthMatrix symbol={tradeSymbol} currentPrice={currentLtp} />
+              </div>
             </div>
           )}
         </div>
@@ -523,19 +560,21 @@ export function Trading() {
       {/* 2. Chart Pro Mode */}
       {workspaceMode === 'chart_pro' && (
         <div className="terminal-layout-chart_pro">
-          <MultiChartGrid
-            initialSymbol={tradeSymbol}
-            availableSymbols={availableSymbols}
-            holdingSymbols={holdingSymbols}
-            activeTradeSymbol={tradeSymbol}
-            quotes={quotes}
-            onSelectTradeSymbol={handleSelectTradeSymbol}
-            onQuickTrade={(sym, side) => handleQuickTrade(sym, side)}
-          />
+          <div className="terminal-pane-chart">
+            <MultiChartGrid
+              initialSymbol={tradeSymbol}
+              availableSymbols={availableSymbols}
+              holdingSymbols={holdingSymbols}
+              activeTradeSymbol={tradeSymbol}
+              quotes={quotes}
+              onSelectTradeSymbol={handleSelectTradeSymbol}
+              onQuickTrade={(sym, side) => handleQuickTrade(sym, side)}
+            />
+          </div>
 
           <div className={`chart-pro-lower-grid ${!isRightPanelOpen ? 'sidebar-closed' : ''}`}>
             {/* Unified Execution Dock */}
-            <div className="dock-card">
+            <div className="dock-card terminal-pane-order">
               <div className="dock-header">
                 <div className="dock-tabs">
                   <button
@@ -579,12 +618,16 @@ export function Trading() {
 
             {/* Right Panel */}
             {isRightPanelOpen && (
-              <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '20px', width: '100%' }}>
-                <WatchlistManager 
-                  onSelectSymbol={handleSelectTradeSymbol}
-                  onQuickTrade={handleQuickTrade}
-                />
-                <MarketDepthMatrix symbol={tradeSymbol} currentPrice={currentLtp} />
+              <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '14px', width: '100%' }}>
+                <div className="terminal-pane-watchlist">
+                  <WatchlistManager 
+                    onSelectSymbol={handleSelectTradeSymbol}
+                    onQuickTrade={handleQuickTrade}
+                  />
+                </div>
+                <div className="terminal-pane-depth">
+                  <MarketDepthMatrix symbol={tradeSymbol} currentPrice={currentLtp} />
+                </div>
               </div>
             )}
           </div>

@@ -10,34 +10,46 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 14px;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 4px 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
   border-radius: 8px;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
+  min-height: 32px;
 }
 
 .mct-left {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+}
+
+.layout-status-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-cyan);
+  letter-spacing: 0.04em;
 }
 
 .mct-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 /* Layout Mode Buttons */
 .layout-mode-picker {
   display: flex;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--border-subtle);
   border-radius: 6px;
   padding: 2px;
   gap: 2px;
+}
+
+[data-theme="light"] .layout-mode-picker {
+  background: rgba(0, 0, 0, 0.04);
 }
 
 .layout-btn {
@@ -46,7 +58,7 @@
   color: var(--text-muted);
   font-size: 11px;
   font-weight: 700;
-  padding: 4px 8px;
+  padding: 3px 8px;
   border-radius: 4px;
   cursor: pointer;
   display: inline-flex;
@@ -57,12 +69,31 @@
 
 .layout-btn:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.06);
 }
 
 .layout-btn.active {
-  background: rgba(0, 245, 212, 0.15);
+  background: rgba(0, 245, 212, 0.18);
   color: var(--accent-cyan);
+}
+
+[data-theme="light"] .layout-btn.active {
+  background: rgba(37, 99, 235, 0.12);
+  color: #2563eb;
+}
+
+.add-chart-btn {
+  font-size: 11px !important;
+  padding: 3px 8px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+}
+
+@media (max-width: 768px) {
+  .multi-chart-toolbar {
+    display: none !important;
+  }
 }
 
 /* Multi-Chart Grid Layouts */

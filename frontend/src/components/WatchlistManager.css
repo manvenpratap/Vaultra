@@ -85,17 +85,24 @@
   max-width: 100%;
   box-sizing: border-box;
   overflow-x: auto;
-  scrollbar-width: thin;
-  padding-bottom: 4px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  scroll-behavior: smooth;
+  padding-bottom: 2px;
+}
+
+.wl-tabs-container::-webkit-scrollbar {
+  display: none;
 }
 
 .wl-tabs-scroll {
   display: inline-flex;
-  gap: 6px;
-  padding: 2px;
+  gap: 4px;
+  padding: 3px;
   background: rgba(0, 0, 0, 0.2);
   border-radius: 8px;
   border: 1px solid var(--border-subtle);
+  width: max-content;
   min-width: 100%;
   box-sizing: border-box;
 }
@@ -108,7 +115,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 10px;
+  padding: 5px 11px;
   border-radius: 6px;
   border: 1px solid transparent;
   background: transparent;
@@ -121,21 +128,27 @@
   flex-shrink: 0;
 }
 
+.wl-tab-name {
+  white-space: nowrap;
+  font-weight: 700;
+}
+
 .wl-tab-btn:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .wl-tab-btn.active {
   background: var(--bg-surface);
   color: var(--accent-amber);
-  border-color: rgba(245, 158, 11, 0.3);
+  border-color: rgba(245, 158, 11, 0.35);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
 }
 
 [data-theme="light"] .wl-tab-btn.active {
   background: #ffffff;
-  border-color: rgba(245, 158, 11, 0.4);
+  color: #b45309;
+  border-color: rgba(180, 83, 9, 0.4);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 

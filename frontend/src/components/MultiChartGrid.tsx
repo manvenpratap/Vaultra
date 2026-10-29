@@ -147,11 +147,9 @@ export function MultiChartGrid({
       {/* ── Multi-Chart Master Toolbar ── */}
       <div className="multi-chart-toolbar">
         <div className="mct-left">
-          <span className="section-tag" style={{ margin: 0 }}>
-            TradingView Multi-Grid Matrix
-          </span>
-          <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-cyan)', fontWeight: 700 }}>
-            {maximizedTileId ? 'MAXIMIZED VIEW' : `ACTIVE LAYOUT: ${layoutMode.toUpperCase()}`}
+          <LayoutGrid size={13} color="var(--accent-cyan)" />
+          <span className="mono layout-status-badge">
+            {maximizedTileId ? 'MAXIMIZED CHART' : `GRID MATRIX: ${layoutMode.toUpperCase()}`}
           </span>
         </div>
 
@@ -166,7 +164,7 @@ export function MultiChartGrid({
               }}
               title="Single Chart (1x1)"
             >
-              <Square size={13} /> 1x1
+              <Square size={12} /> 1x1
             </button>
             <button
               className={`layout-btn ${layoutMode === '1x2' && !maximizedTileId ? 'active' : ''}`}
@@ -177,7 +175,7 @@ export function MultiChartGrid({
               }}
               title="Dual Horizontal Split (1x2)"
             >
-              <Columns2 size={13} /> 1x2 Split
+              <Columns2 size={12} /> 1x2
             </button>
             <button
               className={`layout-btn ${layoutMode === '2x1' && !maximizedTileId ? 'active' : ''}`}
@@ -188,7 +186,7 @@ export function MultiChartGrid({
               }}
               title="Dual Vertical Stack (2x1)"
             >
-              <Rows2 size={13} /> 2x1 Stack
+              <Rows2 size={12} /> 2x1
             </button>
             <button
               className={`layout-btn ${layoutMode === '1+2' && !maximizedTileId ? 'active' : ''}`}
@@ -199,7 +197,7 @@ export function MultiChartGrid({
               }}
               title="Triple Layout (1 Main + 2 Sub)"
             >
-              <Columns2 size={13} /> 1+2 Triple
+              <Columns2 size={12} /> 1+2
             </button>
             <button
               className={`layout-btn ${layoutMode === '2x2' && !maximizedTileId ? 'active' : ''}`}
@@ -210,19 +208,18 @@ export function MultiChartGrid({
               }}
               title="Quad Matrix (2x2 - 4 Charts)"
             >
-              <LayoutGrid size={13} /> 2x2 Quad
+              <LayoutGrid size={12} /> 2x2
             </button>
           </div>
 
           {/* Add Chart Button */}
           {tiles.length < 4 && !maximizedTileId && (
             <button
-              className="btn-secondary"
+              className="btn-secondary add-chart-btn"
               onClick={handleAddTile}
-              style={{ fontSize: '11px', padding: '5px 10px', display: 'flex', alignItems: 'center', gap: '4px' }}
               title="Add another chart tile"
             >
-              <Plus size={13} /> Add Chart
+              <Plus size={12} /> Add
             </button>
           )}
         </div>
@@ -259,7 +256,7 @@ export function MultiChartGrid({
                 isMaximized={maximizedTileId === tile.id}
                 availableSymbols={availableSymbols}
                 holdingSymbols={holdingSymbols}
-                onQuickTrade={onQuickTrade}
+                onQuickTrade={visibleTiles.length > 1 ? onQuickTrade : undefined}
               />
             </div>
           );

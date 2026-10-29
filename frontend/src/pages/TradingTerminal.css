@@ -14,7 +14,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 10px 16px;
+  padding: 8px 14px;
   background: var(--glass, var(--bg-card));
   -webkit-backdrop-filter: blur(var(--glass-blur, 16px));
   backdrop-filter: blur(var(--glass-blur, 16px));
@@ -22,13 +22,13 @@
   border-radius: var(--radius-card, 12px);
   box-shadow: var(--glass-hi, inset 0 1px 0 rgba(255, 255, 255, 0.08)), var(--shadow-card, 0 4px 16px rgba(0, 0, 0, 0.2));
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px;
 }
 
 .acb-left {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
@@ -154,8 +154,14 @@
 
 .acb-stats-divider {
   width: 1px;
-  height: 24px;
+  height: 20px;
   background: var(--border-subtle);
+}
+
+.acb-metrics-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
 .acb-metric {
@@ -456,10 +462,77 @@
   }
 }
 
+.mobile-terminal-tabs {
+  display: none;
+}
+
 @media (max-width: 768px) {
   .terminal-container {
-    gap: 12px;
+    gap: 10px;
     padding-bottom: 64px; /* space for sticky buy/sell action bar */
+  }
+
+  /* Mobile 3-Way Segment Switcher */
+  .mobile-terminal-tabs {
+    display: flex !important;
+    gap: 4px;
+    padding: 3px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 2px;
+  }
+
+  .mobile-tab-btn {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 6px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .mobile-tab-btn.active {
+    background: var(--bg-surface);
+    color: var(--accent-cyan);
+    border-color: rgba(0, 245, 212, 0.3);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+  }
+
+  [data-theme="light"] .mobile-tab-btn.active {
+    background: #ffffff;
+    color: #2563eb;
+    border-color: rgba(37, 99, 235, 0.35);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  }
+
+  /* Pane visibility based on mobileTab */
+  .mobile-active-chart .terminal-pane-order,
+  .mobile-active-chart .terminal-pane-watchlist {
+    display: none !important;
+  }
+
+  .mobile-active-order .terminal-pane-chart,
+  .mobile-active-order .terminal-pane-depth,
+  .mobile-active-order .terminal-pane-watchlist {
+    display: none !important;
+  }
+
+  .mobile-active-watchlist .terminal-pane-chart,
+  .mobile-active-watchlist .terminal-pane-depth,
+  .mobile-active-watchlist .terminal-pane-order {
+    display: none !important;
   }
 
   .acb-trade-actions {
