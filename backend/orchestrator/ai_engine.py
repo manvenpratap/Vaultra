@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import logging
 import datetime
+import math
 from typing import List, Dict, Any, Optional
 import pandas as pd
 import numpy as np
@@ -120,8 +121,21 @@ class AIEngine:
         for h in holdings:
             symbol = h.get("symbol") or h.get("tradingsymbol") or ""
             qty = float(h.get("qty") or h.get("quantity") or 0)
-            ltp = float(h.get("ltp") or h.get("last_price") or h.get("avg_price") or 0)
-            val = float(h.get("current_value") or h.get("currentValue") or (qty * ltp))
+            raw_ltp = h.get("ltp") or h.get("last_price") or h.get("avg_price") or 0
+            try:
+                ltp = float(raw_ltp)
+            except (ValueError, TypeError):
+                ltp = 0.0
+            if math.isnan(ltp) or ltp <= 0:
+                continue
+
+            raw_val = h.get("current_value") or h.get("currentValue") or (qty * ltp)
+            try:
+                val = float(raw_val)
+            except (ValueError, TypeError):
+                val = qty * ltp
+            if math.isnan(val) or val <= 0:
+                continue
 
             if not symbol or val <= 0:
                 continue
@@ -245,6 +259,8 @@ class AIEngine:
         volume = df["VOLUME"].astype(float)
         n = len(df)
         cmp = float(close.iloc[-1])
+        if math.isnan(cmp) or cmp <= 0:
+            cmp = float(close.dropna().iloc[-1]) if not close.dropna().empty else 100.0
 
         # ─── 1. Moving Averages ──────────────────────────────────────────
         sma20 = float(close.rolling(20).mean().iloc[-1])
@@ -604,18 +620,21 @@ class AIEngine:
 
         ticket_id = f"SIG-{sym_clean}"
 
+        def _safe_flt(val: float, default: float = 0.0) -> float:
+            return default if (math.isnan(val) or math.isinf(val)) else val
+
         return {
             "ticket_id": ticket_id,
             "symbol": sym_clean,
             "exchange": "NSE",
             "category": "LONG_TERM_OPPORTUNITY" if action in ("STRONG_BUY", "BUY") else ("RISK_ALERT" if action in ("SELL", "STRONG_SELL") else "MONITOR"),
             "action": action,
-            "confidence": confidence,
-            "cmp": round(cmp, 2),
-            "target": round(target, 2),
-            "stop_loss": round(sl, 2),
-            "potential_roi": roi,
-            "risk_reward": rr,
+            "confidence": _safe_flt(confidence, 50.0),
+            "cmp": round(_safe_flt(cmp, 100.0), 2),
+            "target": round(_safe_flt(target, cmp * 1.05), 2),
+            "stop_loss": round(_safe_flt(sl, cmp * 0.95), 2),
+            "potential_roi": round(_safe_flt(roi, 0.0), 2),
+            "risk_reward": round(_safe_flt(rr, 1.5), 2),
             "recommended_qty": rec_qty,
             "suggested_holding_period": suggested_hold,
             "timestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),

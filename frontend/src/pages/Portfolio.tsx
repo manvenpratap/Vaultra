@@ -10,7 +10,7 @@ import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { fetchHoldings, fetchMFHoldings, fetchPositions, fetchPortfolioSummary, fetchPortfolioAnalyzer, fetchSips, fetchOpenOrders, placeMFOrder, placeMFSIP, cancelMFSIP, modifyMFSIP, cancelOrder } from '../utils/api';
 import { Holding, MFHolding, Position, PortfolioSummary, Account, SIPItem, OpenOrder } from '../types';
-import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
+import { formatCurrency, formatPercent, getPnlClass, calculateSipCommitment, getMonthlySipEquivalent } from '../utils/formatters';
 import { 
   Layers, Activity, PieChart, BarChart3, UserCheck, Layers3, Calendar, Clock, Plus, 
   RefreshCw, X, Play, Pause, AlignJustify, LayoutList, GanttChart, User,
@@ -109,7 +109,7 @@ export function Portfolio() {
   const totalMfPnl = mfHoldings.reduce((sum, m) => sum + (m.pnl || 0), 0);
   const mfPnlPct = totalMfInvested > 0 ? (totalMfPnl / totalMfInvested) * 100 : 0;
 
-  const totalSipCommitment = sips.reduce((sum, s) => sum + (s.status === 'ACTIVE' ? (s.installment_amount || s.installmentAmount || 0) : 0), 0);
+  const overallSipCommitment = useMemo(() => calculateSipCommitment(sips), [sips]);
 
   const selectedAccountLabel = scope === 'consolidated' 
     ? 'CONSOLIDATED (ALL FAMILY ACCOUNTS)' 
@@ -897,7 +897,12 @@ export function Portfolio() {
                   <span className="filtered-tag">filtered</span>
                 ) : (
                   <span className="mono" style={{ fontSize: '11px', opacity: 0.9, marginLeft: '4px' }}>
-                    · Monthly: <strong style={{ color: 'var(--accent-amber)' }}>{formatCurrency(totalSipCommitment)}</strong>
+                    · {overallSipCommitment.label} Outflow: <strong style={{ color: 'var(--accent-amber)' }}>{formatCurrency(overallSipCommitment.rawTotal)} {overallSipCommitment.suffix}</strong>
+                    {overallSipCommitment.suffix !== '/ mo' && (
+                      <span style={{ opacity: 0.8, marginLeft: '5px' }}>
+                        (~{formatCurrency(overallSipCommitment.monthlyTotal)}/mo)
+                      </span>
+                    )}
                   </span>
                 )}
               </div>
@@ -967,7 +972,7 @@ export function Portfolio() {
                   </th>
                   <th onClick={() => handleSipsSort('amount')} className="sortable right-align">
                     <div className="th-content right-align">
-                      <span>Monthly Installment</span>
+                      <span>Installment Amount</span>
                       {sipsSortCol === 'amount' && <ArrowUpDown size={11} className="sort-icon-active" />}
                     </div>
                   </th>
@@ -1003,7 +1008,7 @@ export function Portfolio() {
                 ) : (
                   Object.entries(sipsByAccount).map(([accId, items]) => {
                     const isCollapsed = sipsCollapsedGroups.has(accId);
-                    const acctMonthlyTotal = items.reduce((sum, s) => sum + (s.status === 'ACTIVE' ? (s.installment_amount || s.installmentAmount || 0) : 0), 0);
+                    const acctCommitment = calculateSipCommitment(items);
                     const brokerName = getAccountBroker(accId);
 
                     return (
@@ -1037,8 +1042,15 @@ export function Portfolio() {
 
                               <div className="account-group-right">
                                 <div className="header-metric">
-                                  <span className="metric-label">Active Commitment</span>
-                                  <span className="metric-val mono bold" style={{ color: 'var(--accent-amber)' }}>{formatCurrency(acctMonthlyTotal)} / mo</span>
+                                  <span className="metric-label">Active Commitment ({acctCommitment.label})</span>
+                                  <span className="metric-val mono bold" style={{ color: 'var(--accent-amber)' }}>
+                                    {formatCurrency(acctCommitment.rawTotal)} {acctCommitment.suffix}
+                                    {acctCommitment.suffix !== '/ mo' && (
+                                      <span style={{ fontSize: '11px', opacity: 0.7, fontWeight: 400, marginLeft: '6px' }}>
+                                        (~{formatCurrency(acctCommitment.monthlyTotal)}/mo)
+                                      </span>
+                                    )}
+                                  </span>
                                 </div>
                                 <div className="collapse-action-hint">
                                   {isCollapsed ? 'Click to expand' : 'Click to collapse'}
@@ -1071,7 +1083,12 @@ export function Portfolio() {
                                 </div>
                               </td>
                               <td className="mono right-align" style={{ fontWeight: '800', color: 'var(--accent-amber)' }}>
-                                {formatCurrency(amt)}
+                                <div>{formatCurrency(amt)}</div>
+                                {sip.frequency?.toUpperCase() === 'WEEKLY' && (
+                                  <div style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 400 }}>
+                                    ~{formatCurrency(getMonthlySipEquivalent(amt, sip.frequency))}/mo
+                                  </div>
+                                )}
                               </td>
                               <td className="mono">{sip.frequency}</td>
                               <td className="mono" style={{ color: 'var(--accent-cyan)' }}>{date}</td>
@@ -1114,10 +1131,15 @@ export function Portfolio() {
                         {!isCollapsed && (
                           <tr className="vault-subtotal-row" style={{ background: 'color-mix(in srgb, var(--text-primary) 1.5%, transparent)', borderTop: '1px solid var(--border-subtle)' }}>
                             <td style={{ padding: '8px 20px', fontSize: '11px', color: 'var(--text-muted)' }}>
-                              Vault Active Monthly Commitment
+                              Vault Active Commitment ({acctCommitment.label})
                             </td>
                             <td className="mono right-align" style={{ fontWeight: 700, fontSize: '12px', color: 'var(--accent-amber)' }}>
-                              {formatCurrency(acctMonthlyTotal)} / mo
+                              {formatCurrency(acctCommitment.rawTotal)} {acctCommitment.suffix}
+                              {acctCommitment.suffix !== '/ mo' && (
+                                <span style={{ fontSize: '11px', opacity: 0.7, fontWeight: 400, marginLeft: '4px' }}>
+                                  (~{formatCurrency(acctCommitment.monthlyTotal)}/mo)
+                                </span>
+                              )}
                             </td>
                             <td colSpan={5}></td>
                           </tr>
@@ -1139,7 +1161,7 @@ export function Portfolio() {
             ) : (
               Object.entries(sipsByAccount).map(([accId, items]) => {
                 const isCollapsed = sipsCollapsedGroups.has(accId);
-                const acctMonthlyTotal = items.reduce((sum, s) => sum + (s.status === 'ACTIVE' ? (s.installment_amount || s.installmentAmount || 0) : 0), 0);
+                const acctCommitment = calculateSipCommitment(items);
 
                 return (
                   <div key={accId} className="mobile-account-group">
@@ -1160,15 +1182,20 @@ export function Portfolio() {
                             <span className="mobile-account-title">{accountLabel(accId)}</span>
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '10px', color: 'var(--text-muted)' }}>
-                            <span>{items.length} {items.length === 1 ? 'SIP' : 'SIPs'}</span>
+                            <span>{items.length} {items.length === 1 ? 'SIP' : 'SIPs'} · {acctCommitment.label}</span>
                           </div>
                         </div>
                       </div>
 
-                      <div className="mobile-header-right">
+                      <div className="mobile-header-right" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'center' }}>
                         <span className="mobile-header-val mono bold" style={{ color: 'var(--accent-amber)' }}>
-                          {formatCurrency(acctMonthlyTotal)} / mo
+                          {formatCurrency(acctCommitment.rawTotal)} {acctCommitment.suffix}
                         </span>
+                        {acctCommitment.suffix !== '/ mo' && (
+                          <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
+                            ~{formatCurrency(acctCommitment.monthlyTotal)} / mo
+                          </span>
+                        )}
                       </div>
                     </button>
 
@@ -1205,7 +1232,14 @@ export function Portfolio() {
                               <div className="mobile-card-metrics-grid">
                                 <div>
                                   <span className="card-metric-label">Installment</span>
-                                  <div className="card-metric-value mono bold" style={{ color: 'var(--accent-amber)' }}>{formatCurrency(amt)}</div>
+                                  <div className="card-metric-value mono bold" style={{ color: 'var(--accent-amber)' }}>
+                                    {formatCurrency(amt)}
+                                    {sip.frequency?.toUpperCase() === 'WEEKLY' && (
+                                      <div style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 400 }}>
+                                        ~{formatCurrency(getMonthlySipEquivalent(amt, sip.frequency))}/mo
+                                      </div>
+                                    )}
+                                  </div>
                                 </div>
                                 <div>
                                   <span className="card-metric-label">Frequency</span>

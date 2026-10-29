@@ -163,16 +163,28 @@ class RiskManager:
             if status not in ("ACTIVE",):
                 continue
             fund      = sip.get("fund_name") or sip.get("fundName") or sip.get("trading_symbol") or "Unknown"
-            amount    = sip.get("installment_amount") or sip.get("installmentAmount") or 0.0
-            cur_val   = sip.get("current_value") or sip.get("currentValue") or 0.0
+            amount    = float(sip.get("installment_amount") or sip.get("installmentAmount") or 0.0)
+            cur_val   = float(sip.get("current_value") or sip.get("currentValue") or 0.0)
+            freq      = str(sip.get("frequency") or "MONTHLY").upper().strip()
             fund_id   = sip.get("fund") or sip.get("fund_name") or fund
+
+            # Convert periodic installment into monthly injection rate (PMT)
+            if freq == "WEEKLY":
+                pmt = (amount * 52.0) / 12.0
+            elif freq in ("FORTNIGHTLY", "BIWEEKLY"):
+                pmt = (amount * 26.0) / 12.0
+            elif freq == "QUARTERLY":
+                pmt = amount / 3.0
+            elif freq in ("YEARLY", "ANNUAL"):
+                pmt = amount / 12.0
+            else:
+                pmt = amount
 
             # Look up rate; default 12% p.a. → monthly
             monthly_rate = fund_monthly_rate.get(fund_id, 0.01)
 
             # SIP future value: FV = PV*(1+r)^n + PMT * [((1+r)^n - 1)/r]
             pv  = cur_val
-            pmt = amount
             r   = monthly_rate
             n   = months
 
@@ -181,7 +193,7 @@ class RiskManager:
             else:
                 fv = pv + pmt * n
 
-            total_invested_projected = cur_val + (amount * months)
+            total_invested_projected = cur_val + (pmt * months)
             projected_gain = fv - total_invested_projected
 
             monthly_points = []
@@ -194,9 +206,11 @@ class RiskManager:
                 "sip_id":                   sip.get("sip_id") or sip.get("sipId") or "",
                 "fund_name":                fund,
                 "installment_amount":       round(amount, 2),
+                "frequency":                freq,
+                "monthly_equivalent":       round(pmt, 2),
                 "current_corpus":           round(cur_val, 2),
                 "projected_corpus_12m":     round(fv, 2),
-                "total_additional_invested": round(amount * months, 2),
+                "total_additional_invested": round(pmt * months, 2),
                 "projected_gain":           round(projected_gain, 2),
                 "monthly_rate_pct":         round(monthly_rate * 100, 3),
                 "implied_annual_rate_pct":  round(((1 + monthly_rate) ** 12 - 1) * 100, 2),
@@ -385,9 +399,28 @@ class RiskManager:
             alerts.append({"level": "LOW",    "message": "No open intraday positions — zero overnight leverage risk"})
 
         active_sips = [s for s in sips if (s.get("status") or "").upper() == "ACTIVE"]
-        total_sip_amt = sum(s.get("installment_amount") or s.get("installmentAmount") or 0 for s in active_sips)
+
+        def _to_monthly_sip(s: dict) -> float:
+            amt = float(s.get("installment_amount") or s.get("installmentAmount") or 0.0)
+            freq = str(s.get("frequency") or "MONTHLY").upper().strip()
+            if freq == "WEEKLY":
+                return (amt * 52.0) / 12.0
+            elif freq in ("FORTNIGHTLY", "BIWEEKLY"):
+                return (amt * 26.0) / 12.0
+            elif freq == "QUARTERLY":
+                return amt / 3.0
+            elif freq in ("YEARLY", "ANNUAL"):
+                return amt / 12.0
+            return amt
+
+        total_monthly_sip_equiv = sum(_to_monthly_sip(s) for s in active_sips)
+        total_sip_raw_amt = sum(float(s.get("installment_amount") or s.get("installmentAmount") or 0.0) for s in active_sips)
         if active_sips:
-            alerts.append({"level": "LOW", "message": f"{len(active_sips)} active SIP(s) — ₹{total_sip_amt:,.0f}/month committed"})
+            all_freqs = {str(s.get("frequency") or "MONTHLY").upper().strip() for s in active_sips}
+            if len(all_freqs) == 1 and "WEEKLY" in all_freqs:
+                alerts.append({"level": "LOW", "message": f"{len(active_sips)} active weekly SIP(s) — ₹{total_sip_raw_amt:,.0f}/wk (₹{total_monthly_sip_equiv:,.0f}/mo) committed"})
+            else:
+                alerts.append({"level": "LOW", "message": f"{len(active_sips)} active SIP(s) — ₹{total_monthly_sip_equiv:,.0f}/month committed"})
         else:
             alerts.append({"level": "MEDIUM", "message": "No active SIPs — consider systematic investment for rupee cost averaging"})
 
@@ -477,7 +510,8 @@ class RiskManager:
                 "mf_count":          mf_count,
                 "positions_count":   len(positions),
                 "active_sips_count": len(active_sips),
-                "monthly_sip_commitment": round(total_sip_amt, 2),
+                "monthly_sip_commitment": round(total_monthly_sip_equiv, 2),
+                "periodic_sip_commitment": round(total_sip_raw_amt, 2),
             },
             "cagr":              cagr,
             "drawdown":          drawdown,
@@ -593,7 +627,9 @@ class RiskManager:
         # SIP projection (up to 240 months / 20 years forward with multi-scenario compounding)
         sip_projections = self.project_sip_trajectory(sips, mf_holdings, months=12)
         total_monthly_sip = sum(
-            float(s.get("installment_amount") or s.get("installmentAmount") or 0)
+            (float(s.get("installment_amount") or s.get("installmentAmount") or 0) * 52.0 / 12.0)
+            if str(s.get("frequency") or "MONTHLY").upper().strip() == "WEEKLY"
+            else float(s.get("installment_amount") or s.get("installmentAmount") or 0)
             for s in sips
             if s.get("status", "ACTIVE").upper() in ("ACTIVE", "RUNNING")
         )

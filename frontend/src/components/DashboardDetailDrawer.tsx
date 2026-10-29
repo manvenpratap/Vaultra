@@ -10,7 +10,7 @@ import {
   fetchHoldings, fetchMFHoldings, fetchSips, fetchOpenOrders,
   fetchPositions, fetchPortfolioRiskScore
 } from '../utils/api';
-import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
+import { formatCurrency, formatPercent, getPnlClass, calculateSipCommitment } from '../utils/formatters';
 import { PortfolioSummary, Holding, MFHolding, SIPItem, OpenOrder, Position, Account, MarginInfo } from '../types';
 
 export type DrawerType =
@@ -434,7 +434,7 @@ function RiskGaugePanel({ analyzerData: _analyzerData }: { analyzerData: any }) 
   const riskColor = riskScore <= 30 ? 'var(--profit-green)' : riskScore <= 60 ? 'var(--accent-amber)' : riskScore <= 80 ? '#ff9d1c' : 'var(--loss-red)';
 
   const activeSips    = sips.filter(s => s.status === 'ACTIVE');
-  const monthlySipAmt = activeSips.reduce((s, x) => s + (x.installment_amount || x.installmentAmount || 0), 0);
+  const sipCommitment = calculateSipCommitment(activeSips);
   const openOrders    = orders.filter(o => ['OPEN', 'PENDING'].includes(o.status?.toUpperCase()));
 
   return (
@@ -468,7 +468,10 @@ function RiskGaugePanel({ analyzerData: _analyzerData }: { analyzerData: any }) 
 
       <SectionHeader icon={<Calendar size={14} />} title="SIP Commitments" color="var(--accent-violet)" />
       <StatRow label="Active SIPs" value={`${activeSips.length}`} />
-      <StatRow label="Monthly SIP Amount" value={formatCurrency(monthlySipAmt)} />
+      <StatRow 
+        label={`Active Commitment (${sipCommitment.label})`} 
+        value={`${formatCurrency(sipCommitment.rawTotal)} ${sipCommitment.suffix}${sipCommitment.suffix !== '/ mo' ? ` (~${formatCurrency(sipCommitment.monthlyTotal)}/mo)` : ''}`} 
+      />
       {activeSips.slice(0, 5).map(s => (
         <div key={s.sip_id} style={{ padding: '8px 12px', background: 'rgba(157,78,221,0.06)', borderRadius: 8, marginBottom: 6, display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
           <div>

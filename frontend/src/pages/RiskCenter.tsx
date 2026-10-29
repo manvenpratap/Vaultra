@@ -17,6 +17,7 @@ import {
   Filler
 } from 'chart.js';
 import { fetchDeepRiskProfile, fetchRiskTrajectory } from '../utils/api';
+import { getMonthlySipEquivalent, getFrequencySuffix } from '../utils/formatters';
 import { MFOverlapAnalyzer } from '../components/MFOverlapAnalyzer';
 import { GrowthTrajectoryChart } from '../components/GrowthTrajectoryChart';
 import './RiskCenter.css';
@@ -1177,17 +1178,25 @@ function SectorsDetailPanel({ data }: { data: any }) {
 
 function SIPDetailPanel({ data }: { data: any }) {
   const sipProjections = data?.sip_projections || [];
-  const totalMonthly = sipProjections.reduce((s: number, sp: any) => s + (sp.installment_amount || 0), 0);
+  const totalMonthlyRunRate = sipProjections.reduce((s: number, sp: any) => s + getMonthlySipEquivalent(sp.installment_amount, sp.frequency), 0);
+  const totalRawPeriodic = sipProjections.reduce((s: number, sp: any) => s + (sp.installment_amount || 0), 0);
   const totalProjected = sipProjections.reduce((s: number, sp: any) => s + (sp.projected_corpus_12m || 0), 0);
+  const isAllWeekly = sipProjections.length > 0 && sipProjections.every((sp: any) => (sp.frequency || '').toUpperCase() === 'WEEKLY');
 
   return (
     <div>
       {/* Summary KPI Row */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 24 }}>
         <div style={{ background: 'rgba(255,159,28,0.08)', border: '1px solid rgba(255,159,28,0.2)', padding: '20px 24px', borderRadius: 14, textAlign: 'center' }}>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 8 }}>Total Monthly SIP</div>
-          <div className="mono" style={{ fontSize: 32, fontWeight: 900, color: 'var(--accent-amber)', lineHeight: 1 }}>₹{totalMonthly.toLocaleString('en-IN')}</div>
-          <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 6 }}>{sipProjections.length} Active SIPs</div>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 8 }}>
+            {isAllWeekly ? 'Weekly Outflow (Monthly Run-Rate)' : 'Total Monthly SIP'}
+          </div>
+          <div className="mono" style={{ fontSize: 28, fontWeight: 900, color: 'var(--accent-amber)', lineHeight: 1 }}>
+            {isAllWeekly ? `₹${totalRawPeriodic.toLocaleString('en-IN')}/wk` : `₹${totalMonthlyRunRate.toLocaleString('en-IN')}`}
+          </div>
+          <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 6 }}>
+            {isAllWeekly ? `(~₹${Math.round(totalMonthlyRunRate).toLocaleString('en-IN')}/mo) · ${sipProjections.length} Active SIPs` : `${sipProjections.length} Active SIPs`}
+          </div>
         </div>
         <div style={{ background: 'rgba(132,204,22,0.08)', border: '1px solid rgba(132,204,22,0.2)', padding: '20px 24px', borderRadius: 14, textAlign: 'center' }}>
           <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 8 }}>Projected 12M Corpus</div>
@@ -1204,8 +1213,17 @@ function SIPDetailPanel({ data }: { data: any }) {
             <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: 10, fontSize: 13, lineHeight: 1.3 }}>{sp.fund_name}</div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               <div>
-                <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 4 }}>Monthly SIP</div>
-                <div className="mono" style={{ fontSize: 16, fontWeight: 800, color: 'var(--accent-amber)' }}>₹{sp.installment_amount?.toLocaleString('en-IN') || '—'}</div>
+                <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 4 }}>
+                  {sp.frequency ? `${sp.frequency} SIP` : 'Installment'}
+                </div>
+                <div className="mono" style={{ fontSize: 16, fontWeight: 800, color: 'var(--accent-amber)' }}>
+                  ₹{sp.installment_amount?.toLocaleString('en-IN') || '—'}{sp.frequency ? getFrequencySuffix(sp.frequency) : ''}
+                </div>
+                {sp.frequency?.toUpperCase() === 'WEEKLY' && (
+                  <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>
+                    ~₹{Math.round(getMonthlySipEquivalent(sp.installment_amount, sp.frequency)).toLocaleString('en-IN')}/mo
+                  </div>
+                )}
               </div>
               <div>
                 <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 4 }}>12M Corpus</div>

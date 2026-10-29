@@ -902,8 +902,22 @@ class PortfolioManager:
             mf_value = sum((m.get("current_value") or m.get("currentValue") or 0.0) for m in mf_holdings)
             mf_invested = sum((m.get("invested_amount") or m.get("investedAmount") or 0.0) for m in mf_holdings)
 
+            def _to_monthly_sip(s: dict) -> float:
+                amt = float(s.get("installment_amount") or s.get("installmentAmount") or 0.0)
+                freq = str(s.get("frequency") or "MONTHLY").upper().strip()
+                if freq == "WEEKLY":
+                    return (amt * 52.0) / 12.0
+                elif freq in ("FORTNIGHTLY", "BIWEEKLY"):
+                    return (amt * 26.0) / 12.0
+                elif freq == "QUARTERLY":
+                    return amt / 3.0
+                elif freq in ("YEARLY", "ANNUAL"):
+                    return amt / 12.0
+                return amt
+
             active_sips_count = len([s for s in sips if s.get("status") == "ACTIVE"])
-            monthly_sip_commitment = sum(s.get("installment_amount", 0.0) for s in sips if s.get("status") == "ACTIVE")
+            monthly_sip_commitment = sum(_to_monthly_sip(s) for s in sips if s.get("status") == "ACTIVE")
+            periodic_sip_commitment = sum(float(s.get("installment_amount") or s.get("installmentAmount") or 0.0) for s in sips if s.get("status") == "ACTIVE")
 
             open_orders_count = len(open_orders)
 
@@ -946,6 +960,8 @@ class PortfolioManager:
                 "activeSipsCount": active_sips_count,
                 "monthly_sip_commitment": round(monthly_sip_commitment, 2),
                 "monthlySipCommitment": round(monthly_sip_commitment, 2),
+                "periodic_sip_commitment": round(periodic_sip_commitment, 2),
+                "periodicSipCommitment": round(periodic_sip_commitment, 2),
                 "open_orders_count": open_orders_count,
                 "openOrdersCount": open_orders_count,
 
