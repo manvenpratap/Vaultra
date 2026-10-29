@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Holding, Position, Account } from '../types';
 import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
 import { 
-  ChevronDown, ChevronRight, Search, Info, RefreshCw, Sparkles, 
+  ChevronDown, ChevronUp, ChevronRight, Search, Info, RefreshCw, Sparkles, 
   TrendingUp, TrendingDown, Minus, Loader2, AlignJustify, LayoutList, 
   GanttChart, Users, User, Tag
 } from 'lucide-react';
@@ -13,7 +13,7 @@ import './PortfolioTable.css';
 interface PortfolioTableProps {
   data: (Holding | Position | any)[];
   type: 'holdings' | 'positions';
-  onQuickTrade?: (symbol: string) => void;
+  onQuickTrade?: (symbol: string, side?: 'BUY' | 'SELL', price?: number) => void;
   onRefresh?: () => void;
   accounts?: Account[];
   selectedAccountId?: string;
@@ -353,8 +353,8 @@ export function PortfolioTable({ data, type: _type, onQuickTrade, onRefresh, acc
         </div>
       </div>
 
-      {/* ── Table Wrapper ── */}
-      <div className="table-wrapper" data-density={density}>
+      {/* ── Table Wrapper (Desktop Multi-Column) ── */}
+      <div className="table-wrapper desktop-table-view" data-density={density}>
         <table data-density={density}>
           <thead>
             <tr>
@@ -602,6 +602,217 @@ export function PortfolioTable({ data, type: _type, onQuickTrade, onRefresh, acc
             )}
           </tbody>
         </table>
+      </div>
+
+      {/* ── Native Mobile High-Density Cards View (Zero Sideways Scroll) ── */}
+      <div className="mobile-cards-view">
+        {data.length === 0 ? (
+          <div className="empty-state" style={{ padding: '36px 16px', textAlign: 'center', background: 'var(--bg-card)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
+            No {isHoldings ? 'stock holdings' : 'open positions'} found.
+          </div>
+        ) : groupBy === 'account' ? (
+          Object.entries(dataByAccount).map(([accId, items]) => {
+            const acctInvested = items.reduce((sum, i) => sum + ((i.avgPrice ?? i.avg_price ?? 0) * (i.qty ?? i.total_qty ?? 0)), 0);
+            const acctPnl = items.reduce((sum, i) => sum + (i.pnl ?? i.total_pnl ?? 0), 0);
+            const acctPnlPct = acctInvested > 0 ? (acctPnl / acctInvested) * 100 : 0;
+
+            return (
+              <div key={accId} className="mobile-account-group">
+                <div className="mobile-account-group-header">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <User size={13} color="var(--accent-amber)" />
+                    <span className="mobile-account-title">{getAccountLabel(accId)}</span>
+                  </div>
+                  <span className={`mobile-account-pnl mono ${getPnlClass(acctPnl)}`}>
+                    {acctPnl >= 0 ? '+' : ''}{formatCurrency(acctPnl)} ({formatPercent(acctPnlPct)})
+                  </span>
+                </div>
+
+                <div className="mobile-cards-list">
+                  {items.map((item: any, i: number) => {
+                    const itemQty = item.qty ?? item.total_qty ?? 0;
+                    const itemAvg = item.avgPrice ?? item.avg_price ?? 0;
+                    const itemCur = item.currentPrice ?? item.current_price ?? 0;
+                    const itemPnl = item.pnl ?? item.total_pnl ?? 0;
+                    const itemInvested = itemQty * itemAvg;
+                    const itemCurVal = itemQty * itemCur;
+                    const itemPnlPct = item.pnlPct ?? item.pnl_pct ?? (itemInvested > 0 ? (itemPnl / itemInvested) * 100 : 0);
+
+                    return (
+                      <div key={`${accId}-${item.symbol}-${i}`} className="mobile-holding-card">
+                        <div className="mobile-card-row-top">
+                          <div className="mobile-card-symbol-block">
+                            <span className="mobile-card-symbol">{item.symbol}</span>
+                            <span className="mobile-card-tag">EQ</span>
+                          </div>
+                          <div className="mobile-card-ltp-block">
+                            <span className="mobile-card-ltp mono">{formatCurrency(itemCur)}</span>
+                            <span className={`mobile-card-pct mono ${getPnlClass(itemPnlPct)}`}>
+                              {formatPercent(itemPnlPct)}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="mobile-card-metrics-grid">
+                          <div>
+                            <span className="card-metric-label">Qty &amp; Avg</span>
+                            <div className="card-metric-value mono">{itemQty} <span style={{ opacity: 0.6 }}>@</span> {formatCurrency(itemAvg)}</div>
+                          </div>
+                          <div>
+                            <span className="card-metric-label">Invested</span>
+                            <div className="card-metric-value mono">{formatCurrency(itemInvested)}</div>
+                          </div>
+                          <div>
+                            <span className="card-metric-label">Current Value</span>
+                            <div className="card-metric-value mono">{formatCurrency(itemCurVal)}</div>
+                          </div>
+                          <div>
+                            <span className="card-metric-label">Unrealized P&amp;L</span>
+                            <div className={`card-metric-value mono bold ${getPnlClass(itemPnl)}`}>
+                              {itemPnl >= 0 ? '+' : ''}{formatCurrency(itemPnl)}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="mobile-card-footer">
+                          {isHoldings ? (
+                            <AIRecommendationPill symbol={item.symbol} />
+                          ) : (
+                            <span className="badge badge-success" style={{ fontSize: '10px' }}>{item.product || 'CNC'}</span>
+                          )}
+
+                          <div className="mobile-card-actions">
+                            <button 
+                              type="button" 
+                              className="mobile-action-btn buy"
+                              onClick={() => onQuickTrade?.(item.symbol, 'BUY', itemCur)}
+                            >
+                              BUY
+                            </button>
+                            <button 
+                              type="button" 
+                              className="mobile-action-btn sell"
+                              onClick={() => onQuickTrade?.(item.symbol, 'SELL', itemCur)}
+                            >
+                              SELL
+                            </button>
+                            <button 
+                              type="button" 
+                              className="mobile-action-btn info"
+                              onClick={() => setSelectedSymbolAnalytics(item.symbol)}
+                              title="Analytics"
+                            >
+                              <Info size={13} />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })
+        ) : (
+          /* Grouped by Symbol for Consolidated View */
+          dataBySymbol.map(group => {
+            const isExpanded = expandedRows.has(group.symbol);
+            return (
+              <div key={group.symbol} className="mobile-holding-card">
+                <div 
+                  className="mobile-card-row-top"
+                  onClick={() => toggleExpand(group.symbol)}
+                  style={{ cursor: 'pointer' }}
+                >
+                  <div className="mobile-card-symbol-block">
+                    <span className="mobile-card-symbol">{group.symbol}</span>
+                    <span className="mobile-card-tag">{group.items.length} Vaults</span>
+                  </div>
+                  <div className="mobile-card-ltp-block">
+                    <span className="mobile-card-ltp mono">{formatCurrency(group.currentPrice)}</span>
+                    <span className={`mobile-card-pct mono ${getPnlClass(group.pnlPct)}`}>
+                      {formatPercent(group.pnlPct)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="mobile-card-metrics-grid">
+                  <div>
+                    <span className="card-metric-label">Total Qty</span>
+                    <div className="card-metric-value mono">{group.qty}</div>
+                  </div>
+                  <div>
+                    <span className="card-metric-label">Avg Price</span>
+                    <div className="card-metric-value mono">{formatCurrency(group.avgPrice)}</div>
+                  </div>
+                  <div>
+                    <span className="card-metric-label">Current Value</span>
+                    <div className="card-metric-value mono">{formatCurrency(group.qty * group.currentPrice)}</div>
+                  </div>
+                  <div>
+                    <span className="card-metric-label">Combined P&amp;L</span>
+                    <div className={`card-metric-value mono bold ${getPnlClass(group.pnl)}`}>
+                      {group.pnl >= 0 ? '+' : ''}{formatCurrency(group.pnl)}
+                    </div>
+                  </div>
+                </div>
+
+                {isExpanded && (
+                  <div className="mobile-expanded-vaults">
+                    {group.items.map((it: any, idx: number) => {
+                      const itQty = it.qty ?? it.total_qty ?? 0;
+                      const itAvg = it.avgPrice ?? it.avg_price ?? 0;
+                      const itPnl = it.pnl ?? it.total_pnl ?? 0;
+                      const itAcc = it.accountId ?? it.account_id ?? it.broker ?? 'broker';
+                      return (
+                        <div key={idx} className="mobile-vault-breakdown-row">
+                          <span className="breakdown-vault-name">{getAccountLabel(itAcc)}</span>
+                          <span className="mono">{itQty} @ {formatCurrency(itAvg)}</span>
+                          <span className={`mono ${getPnlClass(itPnl)}`}>{formatCurrency(itPnl)}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div className="mobile-card-footer">
+                  <button 
+                    type="button" 
+                    className="mobile-expand-toggle-btn"
+                    onClick={() => toggleExpand(group.symbol)}
+                  >
+                    {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                    <span>{isExpanded ? 'Hide Vaults' : 'View Vault Breakdown'}</span>
+                  </button>
+
+                  <div className="mobile-card-actions">
+                    <button 
+                      type="button" 
+                      className="mobile-action-btn buy"
+                      onClick={() => onQuickTrade?.(group.symbol, 'BUY', group.currentPrice)}
+                    >
+                      BUY
+                    </button>
+                    <button 
+                      type="button" 
+                      className="mobile-action-btn sell"
+                      onClick={() => onQuickTrade?.(group.symbol, 'SELL', group.currentPrice)}
+                    >
+                      SELL
+                    </button>
+                    <button 
+                      type="button" 
+                      className="mobile-action-btn info"
+                      onClick={() => setSelectedSymbolAnalytics(group.symbol)}
+                    >
+                      <Info size={13} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        )}
       </div>
 
       {/* Fundamental & Technical Details Modal */}

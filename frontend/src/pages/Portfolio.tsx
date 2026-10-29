@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { PortfolioTable } from '../components/PortfolioTable';
+import { QuickTradeDrawer } from '../components/QuickTradeDrawer';
 import { AssetAllocationDonutChart } from '../components/AssetAllocationDonutChart';
 import { SectorDistributionChart } from '../components/SectorDistributionChart';
 import { AccountComparisonChart } from '../components/AccountComparisonChart';
@@ -23,6 +24,7 @@ export function Portfolio() {
   } = usePortfolioScope();
 
   const [mfModalState, setMfModalState] = useState<{ isOpen: boolean; mode: 'buy' | 'redeem' | 'sip'; symbol?: string; accountId?: string } | null>(null);
+  const [tradeModal, setTradeModal] = useState<{ isOpen: boolean; symbol: string; side: 'BUY' | 'SELL'; price: number }>({ isOpen: false, symbol: 'NIFTY 50', side: 'BUY', price: 0 });
   const [mfForm, setMfForm] = useState({ symbol: '', amount: 1000, qty: 0, type: 'amount', freq: 'monthly', date: 1, accountId: '' });
   const [mfLoading, setMfLoading] = useState(false);
 
@@ -138,10 +140,12 @@ export function Portfolio() {
 
   return (
     <div className="page-container">
-      {/* Scope Indicator Banner */}
-      <ScopeIndicatorBanner />
+      {/* Scope Indicator Banner (Desktop only — mobile shows scope in sticky top bar) */}
+      <div className="desktop-only-banner">
+        <ScopeIndicatorBanner />
+      </div>
 
-      <div className="glass-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 24px', marginBottom: '16px' }}>
+      <div className="glass-card portfolio-scope-header-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 24px', marginBottom: '16px' }}>
         <div>
           <span className="section-tag" style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
             {scope === 'consolidated' ? <><Globe size={12} /> Family Asset Base</> : <><User size={12} /> Single Account Vault</>}
@@ -151,7 +155,7 @@ export function Portfolio() {
           </h2>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <div className="desktop-only-scope-select" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <label className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>SCOPE SELECTOR:</label>
           <select
             value={selectedAccountId}
@@ -186,29 +190,29 @@ export function Portfolio() {
         </div>
       </div>
 
-      {/* Portfolio Summary Header Bar */}
-      <div className="glass-card stat-card-cyan" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px', padding: '24px', textAlign: 'center' }}>
-        <div>
-          <div style={{ fontSize: '12px', fontWeight: '600', color: 'var(--text-secondary)', marginBottom: '8px' }}>CONSOLIDATED VALUE</div>
-          <div className="mono" style={{ fontSize: '22px', fontWeight: '800', color: 'var(--text-primary)' }}>
+      {/* Portfolio Summary Header Bar — Responsive 4-col desktop, 2x2 grid mobile */}
+      <div className="glass-card stat-card-cyan portfolio-summary-bar">
+        <div className="summary-stat-cell">
+          <div className="summary-stat-label">CONSOLIDATED VALUE</div>
+          <div className="mono summary-stat-value" style={{ color: 'var(--text-primary)' }}>
             {formatCurrency(summary?.totalValue)}
           </div>
         </div>
-        <div>
-          <div style={{ fontSize: '12px', fontWeight: '600', color: 'var(--text-secondary)', marginBottom: '8px' }}>AGGREGATED P&L</div>
-          <div className={`mono ${getPnlClass(summary?.totalPnl)}`} style={{ fontSize: '22px', fontWeight: '800' }}>
+        <div className="summary-stat-cell">
+          <div className="summary-stat-label">AGGREGATED P&amp;L</div>
+          <div className={`mono summary-stat-value ${getPnlClass(summary?.totalPnl)}`}>
             {formatCurrency(summary?.totalPnl)}
           </div>
         </div>
-        <div>
-          <div style={{ fontSize: '12px', fontWeight: '600', color: 'var(--text-secondary)', marginBottom: '8px' }}>EQUITY STOCKS ({holdings.length})</div>
-          <div className="mono" style={{ fontSize: '22px', fontWeight: '800', color: 'var(--accent-amber)' }}>
+        <div className="summary-stat-cell">
+          <div className="summary-stat-label">EQUITY STOCKS ({holdings.length})</div>
+          <div className="mono summary-stat-value" style={{ color: 'var(--accent-amber)' }}>
             {formatCurrency(holdings.reduce((s, h) => s + (h.qty * h.currentPrice), 0))}
           </div>
         </div>
-        <div>
-          <div style={{ fontSize: '12px', fontWeight: '600', color: 'var(--text-secondary)', marginBottom: '8px' }}>MUTUAL FUNDS ({mfHoldings.length})</div>
-          <div className="mono" style={{ fontSize: '22px', fontWeight: '800', color: 'var(--accent-lime)' }}>
+        <div className="summary-stat-cell">
+          <div className="summary-stat-label">MUTUAL FUNDS ({mfHoldings.length})</div>
+          <div className="mono summary-stat-value" style={{ color: 'var(--accent-lime)' }}>
             {formatCurrency(totalMfValue)}
           </div>
         </div>
@@ -274,6 +278,7 @@ export function Portfolio() {
           type="holdings" 
           accounts={accounts} 
           selectedAccountId={selectedAccountId} 
+          onQuickTrade={(sym, side, px) => setTradeModal({ isOpen: true, symbol: sym, side: side || 'BUY', price: px || 0 })}
         />
       )}
 
@@ -313,7 +318,7 @@ export function Portfolio() {
             </div>
           </div>
 
-          <div className="table-wrapper" data-density={density}>
+          <div className="table-wrapper desktop-table-view" data-density={density}>
             <table data-density={density}>
               <thead>
                 <tr>
@@ -422,6 +427,106 @@ export function Portfolio() {
               </tbody>
             </table>
           </div>
+
+          {/* Native Mobile High-Density Mutual Fund Cards View (Zero Sideways Scroll) */}
+          <div className="mobile-cards-view">
+            {mfHoldings.length === 0 ? (
+              <div className="empty-state" style={{ padding: '36px 16px', textAlign: 'center', background: 'var(--bg-card)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
+                No Mutual Fund positions found for {selectedAccountLabel}.
+              </div>
+            ) : (
+              Object.entries(mfByAccount).map(([accId, items]) => {
+                const acctInvested = items.reduce((sum, mf) => sum + (mf.invested_amount || mf.investedAmount || (mf.quantity * mf.average_nav)), 0);
+                const acctPnl = items.reduce((sum, mf) => sum + (mf.pnl), 0);
+                const acctPnlPct = acctInvested > 0 ? (acctPnl / acctInvested) * 100 : 0;
+
+                return (
+                  <div key={accId} className="mobile-account-group">
+                    <div className="mobile-account-group-header">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <User size={13} color="var(--accent-amber)" />
+                        <span className="mobile-account-title">{accountLabel(accId)}</span>
+                      </div>
+                      <span className={`mobile-account-pnl mono ${getPnlClass(acctPnl)}`}>
+                        {acctPnl >= 0 ? '+' : ''}{formatCurrency(acctPnl)} ({formatPercent(acctPnlPct)})
+                      </span>
+                    </div>
+
+                    <div className="mobile-cards-list">
+                      {items.map((mf, i) => {
+                        const inv = mf.invested_amount || mf.investedAmount || (mf.quantity * mf.average_nav);
+                        const curVal = mf.current_value || mf.currentValue || (mf.quantity * mf.last_nav);
+                        const pnl = mf.pnl;
+                        const pnlPct = mf.pnl_pct || mf.pnlPct || (inv > 0 ? (pnl / inv) * 100 : 0);
+
+                        return (
+                          <div key={`${accId}-${i}`} className="mobile-holding-card">
+                            <div className="mobile-card-row-top">
+                              <div className="mobile-card-symbol-block">
+                                <span className="mobile-card-symbol" style={{ fontSize: '13.5px' }}>{mf.fund_name || mf.fundName}</span>
+                              </div>
+                            </div>
+                            {(mf.folio_number || mf.folioNumber || mf.tradingsymbol || mf.isin) && (
+                              <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
+                                Folio: <span className="mono">{mf.folio_number || mf.folioNumber || '-'}</span> · <span className="mono" style={{ color: 'var(--accent-amber)' }}>{mf.tradingsymbol || mf.isin || ''}</span>
+                              </div>
+                            )}
+
+                            <div className="mobile-card-metrics-grid">
+                              <div>
+                                <span className="card-metric-label">Units &amp; NAV</span>
+                                <div className="card-metric-value mono">{(mf.quantity || mf.units || 0).toFixed(3)} @ ₹{(mf.average_nav || 0).toFixed(2)}</div>
+                              </div>
+                              <div>
+                                <span className="card-metric-label">Current NAV</span>
+                                <div className="card-metric-value mono">₹{(mf.last_nav || 0).toFixed(2)}</div>
+                              </div>
+                              <div>
+                                <span className="card-metric-label">Invested</span>
+                                <div className="card-metric-value mono">{formatCurrency(inv)}</div>
+                              </div>
+                              <div>
+                                <span className="card-metric-label">Current Value</span>
+                                <div className="card-metric-value mono">{formatCurrency(curVal)}</div>
+                              </div>
+                            </div>
+
+                            <div className="mobile-card-footer">
+                              <span className={`mono bold ${getPnlClass(pnl)}`} style={{ fontSize: '12px' }}>
+                                P&amp;L: {pnl >= 0 ? '+' : ''}{formatCurrency(pnl)} ({formatPercent(pnlPct)})
+                              </span>
+                              <div className="mobile-card-actions">
+                                <button
+                                  type="button"
+                                  className="mobile-action-btn buy"
+                                  onClick={() => {
+                                    setMfModalState({ isOpen: true, mode: 'buy', symbol: mf.tradingsymbol || mf.isin, accountId: accId });
+                                    setMfForm(prev => ({ ...prev, symbol: mf.tradingsymbol || mf.isin || '', accountId: accId }));
+                                  }}
+                                >
+                                  INVEST
+                                </button>
+                                <button
+                                  type="button"
+                                  className="mobile-action-btn sell"
+                                  onClick={() => {
+                                    setMfModalState({ isOpen: true, mode: 'redeem', symbol: mf.tradingsymbol || mf.isin, accountId: accId });
+                                    setMfForm(prev => ({ ...prev, symbol: mf.tradingsymbol || mf.isin || '', accountId: accId }));
+                                  }}
+                                >
+                                  REDEEM
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
         </div>
       )}
 
@@ -453,7 +558,7 @@ export function Portfolio() {
             </div>
           </div>
 
-          <div className="table-wrapper" data-density={density}>
+          <div className="table-wrapper desktop-table-view" data-density={density}>
             <table data-density={density}>
             <thead>
               <tr>
@@ -571,6 +676,106 @@ export function Portfolio() {
             </tbody>
             </table>
           </div>
+
+          {/* Native Mobile High-Density Mutual Fund Cards View (Zero Sideways Scroll) */}
+          <div className="mobile-cards-view">
+            {mfHoldings.length === 0 ? (
+              <div className="empty-state" style={{ padding: '36px 16px', textAlign: 'center', background: 'var(--bg-card)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
+                No Mutual Fund positions found for {selectedAccountLabel}.
+              </div>
+            ) : (
+              Object.entries(mfByAccount).map(([accId, items]) => {
+                const acctInvested = items.reduce((sum, mf) => sum + (mf.invested_amount || mf.investedAmount || (mf.quantity * mf.average_nav)), 0);
+                const acctPnl = items.reduce((sum, mf) => sum + (mf.pnl), 0);
+                const acctPnlPct = acctInvested > 0 ? (acctPnl / acctInvested) * 100 : 0;
+
+                return (
+                  <div key={accId} className="mobile-account-group">
+                    <div className="mobile-account-group-header">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <User size={13} color="var(--accent-amber)" />
+                        <span className="mobile-account-title">{accountLabel(accId)}</span>
+                      </div>
+                      <span className={`mobile-account-pnl mono ${getPnlClass(acctPnl)}`}>
+                        {acctPnl >= 0 ? '+' : ''}{formatCurrency(acctPnl)} ({formatPercent(acctPnlPct)})
+                      </span>
+                    </div>
+
+                    <div className="mobile-cards-list">
+                      {items.map((mf, i) => {
+                        const inv = mf.invested_amount || mf.investedAmount || (mf.quantity * mf.average_nav);
+                        const curVal = mf.current_value || mf.currentValue || (mf.quantity * mf.last_nav);
+                        const pnl = mf.pnl;
+                        const pnlPct = mf.pnl_pct || mf.pnlPct || (inv > 0 ? (pnl / inv) * 100 : 0);
+
+                        return (
+                          <div key={`${accId}-${i}`} className="mobile-holding-card">
+                            <div className="mobile-card-row-top">
+                              <div className="mobile-card-symbol-block">
+                                <span className="mobile-card-symbol" style={{ fontSize: '13.5px' }}>{mf.fund_name || mf.fundName}</span>
+                              </div>
+                            </div>
+                            {(mf.folio_number || mf.folioNumber || mf.tradingsymbol || mf.isin) && (
+                              <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
+                                Folio: <span className="mono">{mf.folio_number || mf.folioNumber || '-'}</span> · <span className="mono" style={{ color: 'var(--accent-amber)' }}>{mf.tradingsymbol || mf.isin || ''}</span>
+                              </div>
+                            )}
+
+                            <div className="mobile-card-metrics-grid">
+                              <div>
+                                <span className="card-metric-label">Units &amp; NAV</span>
+                                <div className="card-metric-value mono">{(mf.quantity || mf.units || 0).toFixed(3)} @ ₹{(mf.average_nav || 0).toFixed(2)}</div>
+                              </div>
+                              <div>
+                                <span className="card-metric-label">Current NAV</span>
+                                <div className="card-metric-value mono">₹{(mf.last_nav || 0).toFixed(2)}</div>
+                              </div>
+                              <div>
+                                <span className="card-metric-label">Invested</span>
+                                <div className="card-metric-value mono">{formatCurrency(inv)}</div>
+                              </div>
+                              <div>
+                                <span className="card-metric-label">Current Value</span>
+                                <div className="card-metric-value mono">{formatCurrency(curVal)}</div>
+                              </div>
+                            </div>
+
+                            <div className="mobile-card-footer">
+                              <span className={`mono bold ${getPnlClass(pnl)}`} style={{ fontSize: '12px' }}>
+                                P&amp;L: {pnl >= 0 ? '+' : ''}{formatCurrency(pnl)} ({formatPercent(pnlPct)})
+                              </span>
+                              <div className="mobile-card-actions">
+                                <button
+                                  type="button"
+                                  className="mobile-action-btn buy"
+                                  onClick={() => {
+                                    setMfModalState({ isOpen: true, mode: 'buy', symbol: mf.tradingsymbol || mf.isin, accountId: accId });
+                                    setMfForm(prev => ({ ...prev, symbol: mf.tradingsymbol || mf.isin || '', accountId: accId }));
+                                  }}
+                                >
+                                  INVEST
+                                </button>
+                                <button
+                                  type="button"
+                                  className="mobile-action-btn sell"
+                                  onClick={() => {
+                                    setMfModalState({ isOpen: true, mode: 'redeem', symbol: mf.tradingsymbol || mf.isin, accountId: accId });
+                                    setMfForm(prev => ({ ...prev, symbol: mf.tradingsymbol || mf.isin || '', accountId: accId }));
+                                  }}
+                                >
+                                  REDEEM
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
         </div>
       )}
 
@@ -610,7 +815,7 @@ export function Portfolio() {
             </div>
           </div>
 
-          <div className="table-wrapper" data-density={density}>
+          <div className="table-wrapper desktop-table-view" data-density={density}>
             <table data-density={density}>
             <thead>
               <tr>
@@ -710,6 +915,106 @@ export function Portfolio() {
               )}
             </tbody>
             </table>
+          </div>
+
+          {/* Native Mobile High-Density Mutual Fund Cards View (Zero Sideways Scroll) */}
+          <div className="mobile-cards-view">
+            {mfHoldings.length === 0 ? (
+              <div className="empty-state" style={{ padding: '36px 16px', textAlign: 'center', background: 'var(--bg-card)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
+                No Mutual Fund positions found for {selectedAccountLabel}.
+              </div>
+            ) : (
+              Object.entries(mfByAccount).map(([accId, items]) => {
+                const acctInvested = items.reduce((sum, mf) => sum + (mf.invested_amount || mf.investedAmount || (mf.quantity * mf.average_nav)), 0);
+                const acctPnl = items.reduce((sum, mf) => sum + (mf.pnl), 0);
+                const acctPnlPct = acctInvested > 0 ? (acctPnl / acctInvested) * 100 : 0;
+
+                return (
+                  <div key={accId} className="mobile-account-group">
+                    <div className="mobile-account-group-header">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <User size={13} color="var(--accent-amber)" />
+                        <span className="mobile-account-title">{accountLabel(accId)}</span>
+                      </div>
+                      <span className={`mobile-account-pnl mono ${getPnlClass(acctPnl)}`}>
+                        {acctPnl >= 0 ? '+' : ''}{formatCurrency(acctPnl)} ({formatPercent(acctPnlPct)})
+                      </span>
+                    </div>
+
+                    <div className="mobile-cards-list">
+                      {items.map((mf, i) => {
+                        const inv = mf.invested_amount || mf.investedAmount || (mf.quantity * mf.average_nav);
+                        const curVal = mf.current_value || mf.currentValue || (mf.quantity * mf.last_nav);
+                        const pnl = mf.pnl;
+                        const pnlPct = mf.pnl_pct || mf.pnlPct || (inv > 0 ? (pnl / inv) * 100 : 0);
+
+                        return (
+                          <div key={`${accId}-${i}`} className="mobile-holding-card">
+                            <div className="mobile-card-row-top">
+                              <div className="mobile-card-symbol-block">
+                                <span className="mobile-card-symbol" style={{ fontSize: '13.5px' }}>{mf.fund_name || mf.fundName}</span>
+                              </div>
+                            </div>
+                            {(mf.folio_number || mf.folioNumber || mf.tradingsymbol || mf.isin) && (
+                              <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
+                                Folio: <span className="mono">{mf.folio_number || mf.folioNumber || '-'}</span> · <span className="mono" style={{ color: 'var(--accent-amber)' }}>{mf.tradingsymbol || mf.isin || ''}</span>
+                              </div>
+                            )}
+
+                            <div className="mobile-card-metrics-grid">
+                              <div>
+                                <span className="card-metric-label">Units &amp; NAV</span>
+                                <div className="card-metric-value mono">{(mf.quantity || mf.units || 0).toFixed(3)} @ ₹{(mf.average_nav || 0).toFixed(2)}</div>
+                              </div>
+                              <div>
+                                <span className="card-metric-label">Current NAV</span>
+                                <div className="card-metric-value mono">₹{(mf.last_nav || 0).toFixed(2)}</div>
+                              </div>
+                              <div>
+                                <span className="card-metric-label">Invested</span>
+                                <div className="card-metric-value mono">{formatCurrency(inv)}</div>
+                              </div>
+                              <div>
+                                <span className="card-metric-label">Current Value</span>
+                                <div className="card-metric-value mono">{formatCurrency(curVal)}</div>
+                              </div>
+                            </div>
+
+                            <div className="mobile-card-footer">
+                              <span className={`mono bold ${getPnlClass(pnl)}`} style={{ fontSize: '12px' }}>
+                                P&amp;L: {pnl >= 0 ? '+' : ''}{formatCurrency(pnl)} ({formatPercent(pnlPct)})
+                              </span>
+                              <div className="mobile-card-actions">
+                                <button
+                                  type="button"
+                                  className="mobile-action-btn buy"
+                                  onClick={() => {
+                                    setMfModalState({ isOpen: true, mode: 'buy', symbol: mf.tradingsymbol || mf.isin, accountId: accId });
+                                    setMfForm(prev => ({ ...prev, symbol: mf.tradingsymbol || mf.isin || '', accountId: accId }));
+                                  }}
+                                >
+                                  INVEST
+                                </button>
+                                <button
+                                  type="button"
+                                  className="mobile-action-btn sell"
+                                  onClick={() => {
+                                    setMfModalState({ isOpen: true, mode: 'redeem', symbol: mf.tradingsymbol || mf.isin, accountId: accId });
+                                    setMfForm(prev => ({ ...prev, symbol: mf.tradingsymbol || mf.isin || '', accountId: accId }));
+                                  }}
+                                >
+                                  REDEEM
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })
+            )}
           </div>
         </div>
       )}
@@ -922,6 +1227,15 @@ export function Portfolio() {
           </div>
         </div>
       )}
+
+      {/* Quick Trade Portal Drawer */}
+      <QuickTradeDrawer
+        isOpen={tradeModal.isOpen}
+        onClose={() => setTradeModal(p => ({ ...p, isOpen: false }))}
+        initialSymbol={tradeModal.symbol}
+        initialTxType={tradeModal.side}
+        initialPrice={tradeModal.price}
+      />
     </div>
   );
 }

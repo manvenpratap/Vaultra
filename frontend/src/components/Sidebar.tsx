@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { 
   LayoutDashboard, 
   Users, 
@@ -13,9 +13,11 @@ import {
   ShieldAlert,
   FileText,
   Globe,
-  User
+  User,
+  X
 } from 'lucide-react';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
+import { useMobileNav } from '../context/MobileNavContext';
 import { VaultraLogo } from './VaultraLogo';
 import './Sidebar.css';
 
@@ -46,7 +48,9 @@ const systemNav: NavSectionItem[] = [
 ];
 
 export function Sidebar() {
+  const location = useLocation();
   const { scope } = usePortfolioScope();
+  const { isSidebarOpen, closeSidebar } = useMobileNav();
   const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
     return localStorage.getItem('vaultra_sidebar_collapsed') === 'true';
   });
@@ -62,18 +66,38 @@ export function Sidebar() {
     document.documentElement.setAttribute('data-sidebar-collapsed', String(isCollapsed));
   }, [isCollapsed]);
 
+  // Close mobile sidebar on route change
+  useEffect(() => {
+    closeSidebar();
+  }, [location.pathname]);
+
   return (
-    <aside className={`sidebar ${isCollapsed ? 'collapsed' : ''}`}>
-      <div className="sidebar-header">
-        <VaultraLogo size={28} showText={!isCollapsed} />
-        <button 
-          className="collapse-toggle-btn"
-          onClick={toggleCollapse}
-          title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
-        >
-          {isCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
-        </button>
-      </div>
+    <>
+      {isSidebarOpen && (
+        <div 
+          className="sidebar-backdrop" 
+          onClick={closeSidebar}
+          aria-label="Close Navigation Sidebar"
+        />
+      )}
+      <aside className={`sidebar ${isCollapsed ? 'collapsed' : ''} ${isSidebarOpen ? 'mobile-open' : ''}`}>
+        <div className="sidebar-header">
+          <VaultraLogo size={28} showText={!isCollapsed || isSidebarOpen} />
+          <button 
+            className="collapse-toggle-btn desktop-only-btn"
+            onClick={toggleCollapse}
+            title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+          >
+            {isCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+          </button>
+          <button
+            className="mobile-sidebar-close-btn"
+            onClick={closeSidebar}
+            aria-label="Close Sidebar"
+          >
+            <X size={18} />
+          </button>
+        </div>
       
       <nav className="sidebar-nav">
         {/* Section 1: Consolidated Family Wealth */}
@@ -90,6 +114,7 @@ export function Sidebar() {
               to={path}
               className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
               data-tooltip={label}
+              onClick={closeSidebar}
             >
               <Icon size={18} className="nav-icon" />
               <span className="nav-label">{label}</span>
@@ -112,6 +137,7 @@ export function Sidebar() {
               to={path}
               className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
               data-tooltip={label}
+              onClick={closeSidebar}
             >
               <Icon size={18} className="nav-icon" />
               <span className="nav-label">{label}</span>
@@ -133,6 +159,7 @@ export function Sidebar() {
               to={path}
               className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
               data-tooltip={label}
+              onClick={closeSidebar}
             >
               <Icon size={18} className="nav-icon" />
               <span className="nav-label">{label}</span>
@@ -153,6 +180,7 @@ export function Sidebar() {
           )}
         </div>
       </div>
-    </aside>
+      </aside>
+    </>
   );
 }

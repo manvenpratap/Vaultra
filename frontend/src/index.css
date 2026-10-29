@@ -409,6 +409,91 @@ a:hover { opacity: 0.8; }
     min-height: 40px;
     -webkit-tap-highlight-color: transparent;
   }
+
+  .desktop-table-view {
+    display: none !important;
+  }
+
+  .mobile-cards-view {
+    display: flex !important;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .desktop-only-banner,
+  .desktop-only-scope-select,
+  .desktop-only-header {
+    display: none !important;
+  }
+
+  .portfolio-summary-bar {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 10px !important;
+    padding: 12px 14px !important;
+  }
+
+  .portfolio-summary-bar .summary-stat-value {
+    font-size: 15px !important;
+  }
+
+  .portfolio-summary-bar .summary-stat-label {
+    font-size: 10px !important;
+  }
+
+  .portfolio-scope-header-card {
+    padding: 12px 14px !important;
+    margin-bottom: 10px !important;
+  }
+
+  .reports-filter-bar {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+  .reports-filter-bar > div {
+    width: 100% !important;
+  }
+  .reports-filter-bar select,
+  .reports-filter-bar input {
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+}
+
+@media (min-width: 769px) {
+  .mobile-cards-view {
+    display: none !important;
+  }
+  .desktop-table-view {
+    display: block !important;
+  }
+}
+
+.portfolio-summary-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+}
+
+.summary-stat-cell {
+  flex: 1;
+}
+
+.summary-stat-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.summary-stat-value {
+  font-size: 18px;
+  font-weight: 700;
 }
 
 /* ── Mobile Horizontal Scroll Tabs Utility ──────────────────────────────── */

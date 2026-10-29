@@ -2,6 +2,7 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { ProfileProvider, useProfile } from './context/ProfileContext';
 import { PortfolioScopeProvider } from './context/PortfolioScopeContext';
+import { MobileNavProvider } from './context/MobileNavContext';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
 import { SessionMonitorBanner } from './components/SessionMonitorBanner';
@@ -63,9 +64,11 @@ function App() {
     <ThemeProvider>
       <ProfileProvider>
         <PortfolioScopeProvider>
-          <Router>
-            <AppInner />
-          </Router>
+          <MobileNavProvider>
+            <Router>
+              <AppInner />
+            </Router>
+          </MobileNavProvider>
         </PortfolioScopeProvider>
       </ProfileProvider>
     </ThemeProvider>

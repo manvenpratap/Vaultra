@@ -159,3 +159,225 @@ table[data-density="comfortable"] .group-row td {
     overscroll-behavior-x: contain;
   }
 }
+
+/* ── Responsive View Toggles: Desktop Multi-Column vs Mobile High-Density Cards ── */
+@media (min-width: 769px) {
+  .desktop-table-view {
+    display: block !important;
+  }
+  .mobile-cards-view {
+    display: none !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .desktop-table-view {
+    display: none !important;
+  }
+  .mobile-cards-view {
+    display: flex !important;
+    flex-direction: column;
+    gap: 12px;
+    padding-bottom: 24px;
+  }
+
+  .mobile-account-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .mobile-account-group-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 12px;
+    background: rgba(255, 159, 28, 0.08);
+    border-radius: 8px;
+    border: 1px solid rgba(255, 159, 28, 0.2);
+  }
+
+  .mobile-account-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent-amber);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .mobile-account-pnl {
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .mobile-cards-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .mobile-holding-card {
+    background: var(--bg-card);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  }
+
+  .mobile-card-row-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+
+  .mobile-card-symbol-block {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .mobile-card-symbol {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text-primary);
+    letter-spacing: -0.2px;
+  }
+
+  .mobile-card-tag {
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--accent-amber);
+    background: rgba(255, 159, 28, 0.1);
+    border: 1px solid rgba(255, 159, 28, 0.25);
+    border-radius: 4px;
+    padding: 1px 5px;
+  }
+
+  .mobile-card-ltp-block {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .mobile-card-ltp {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text-primary);
+  }
+
+  .mobile-card-pct {
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .mobile-card-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px 12px;
+    background: color-mix(in srgb, var(--text-primary) 3%, transparent);
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    padding: 8px 12px;
+  }
+
+  .card-metric-label {
+    font-size: 9.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    display: block;
+    margin-bottom: 2px;
+  }
+
+  .card-metric-value {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .mobile-card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding-top: 2px;
+  }
+
+  .mobile-card-actions {
+    display: flex;
+    gap: 6px;
+    margin-left: auto;
+  }
+
+  .mobile-action-btn {
+    font-size: 11px;
+    font-weight: 800;
+    border-radius: 6px;
+    padding: 5px 12px;
+    cursor: pointer;
+    min-height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+  }
+
+  .mobile-action-btn:active {
+    transform: scale(0.95);
+  }
+
+  .mobile-action-btn.buy {
+    background: rgba(0, 245, 212, 0.12);
+    color: var(--profit-green);
+    border: 1px solid rgba(0, 245, 212, 0.35);
+  }
+
+  .mobile-action-btn.sell {
+    background: rgba(255, 42, 109, 0.12);
+    color: var(--loss-red);
+    border: 1px solid rgba(255, 42, 109, 0.35);
+  }
+
+  .mobile-action-btn.info {
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-secondary);
+    border: 1px solid var(--glass-border);
+    padding: 5px 8px;
+  }
+
+  .mobile-expand-toggle-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    padding: 4px 0;
+  }
+
+  .mobile-expanded-vaults {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 10px;
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 6px;
+    border-left: 2px solid var(--accent-amber);
+    margin-top: 2px;
+  }
+
+  .mobile-vault-breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+}

@@ -121,24 +121,26 @@ export function Reports() {
 
   return (
     <div className="page-container" style={{ width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}>
-      {/* Scope Indicator Banner */}
-      <ScopeIndicatorBanner 
-        customConsolidatedMessage="Consolidated Backoffice Summary - Showing combined tradebook, realized P&L and fund ledger across all vaults."
-        customIndividualMessage={`Individual Backoffice Vault: ${activeAccount?.label || selectedAccountId} - Showing dedicated P&L statements, ledger debits/credits, and tradebook.`}
-      />
+      {/* Scope Indicator Banner (Desktop only — mobile shows scope in top header) */}
+      <div className="desktop-only-banner">
+        <ScopeIndicatorBanner 
+          customConsolidatedMessage="Consolidated Backoffice Summary - Showing combined tradebook, realized P&L and fund ledger across all vaults."
+          customIndividualMessage={`Individual Backoffice Vault: ${activeAccount?.label || selectedAccountId} - Showing dedicated P&L statements, ledger debits/credits, and tradebook.`}
+        />
+      </div>
 
-      <header className="page-header" style={{ marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <header className="page-header desktop-only-header" style={{ marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px' }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: '24px', color: 'var(--text-primary)' }}>Reports & Tax Center</h1>
-          <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Backoffice Console Statements, Realized P&L, Tradebook & Fund Balance Statements</span>
+          <h1 style={{ margin: 0, fontSize: '22px', color: 'var(--text-primary)' }}>Reports &amp; Tax Center</h1>
+          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Backoffice Console Statements, Realized P&amp;L, Tradebook &amp; Fund Balance</span>
         </div>
-        <button className="btn-secondary" onClick={loadData} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}>
+        <button className="btn-secondary" onClick={loadData} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', minHeight: '36px', padding: '6px 12px' }}>
           <RefreshCw size={14} /> Refresh Data
         </button>
       </header>
       
       {/* Filter Bar */}
-      <div className="glass-card" style={{ padding: '16px 20px', marginBottom: '24px', display: 'flex', gap: '20px', flexWrap: 'wrap', alignItems: 'center' }}>
+      <div className="glass-card reports-filter-bar" style={{ padding: '14px 16px', marginBottom: '16px', display: 'flex', gap: '14px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           <label style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px', fontWeight: 600 }}>FROM DATE</label>
           <input 
@@ -265,7 +267,7 @@ export function Reports() {
             </div>
             
             <div className="glass-card" style={{ padding: 0, overflow: 'hidden' }}>
-              <div style={{ overflowX: 'auto' }}>
+              <div className="desktop-table-view" style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                   <thead>
                     <tr style={{ borderBottom: '1px solid var(--glass-border-bright)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: 0.5 }}>
@@ -309,6 +311,37 @@ export function Reports() {
                   </tbody>
                 </table>
               </div>
+
+              {/* Mobile Realized P&L Cards */}
+              <div className="mobile-cards-view" style={{ padding: '12px' }}>
+                {pnlData?.data && pnlData.data.length > 0 ? sortData(pnlData.data).map((row: any, i: number) => (
+                  <div key={i} className="mobile-holding-card">
+                    <div className="mobile-card-row-top">
+                      <div className="mobile-card-symbol-block">
+                        <span className="mobile-card-symbol">{row.tradingsymbol}</span>
+                        <span className="mobile-card-tag">{row.exchange} · {row.segment}</span>
+                      </div>
+                      <span className={`mono bold ${row.realized_pnl >= 0 ? 'profit' : 'loss'}`} style={{ fontSize: '14px' }}>
+                        {row.realized_pnl >= 0 ? '+' : ''}₹{row.realized_pnl?.toFixed(2)}
+                      </span>
+                    </div>
+                    <div className="mobile-card-metrics-grid">
+                      <div>
+                        <span className="card-metric-label">Buy Qty &amp; Val</span>
+                        <div className="card-metric-value mono">{row.buy_qty} @ ₹{row.buy_value?.toFixed(2)}</div>
+                      </div>
+                      <div>
+                        <span className="card-metric-label">Sell Qty &amp; Val</span>
+                        <div className="card-metric-value mono">{row.sell_qty} @ ₹{row.sell_value?.toFixed(2)}</div>
+                      </div>
+                    </div>
+                  </div>
+                )) : (
+                  <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
+                    No Realized Closed Trades in Date Range.
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -325,7 +358,7 @@ export function Reports() {
               />
               <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Showing {tradebookData?.count || 0} executed trade records</span>
             </div>
-            <div style={{ overflowX: 'auto' }}>
+            <div className="desktop-table-view" style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: 0.5 }}>
@@ -364,12 +397,55 @@ export function Reports() {
                 </tbody>
               </table>
             </div>
+
+            {/* Mobile Tradebook Cards View */}
+            <div className="mobile-cards-view" style={{ padding: '12px' }}>
+              {tradebookData?.data && tradebookData.data.length > 0 ? 
+                sortData(tradebookData.data)
+                  .filter((r: any) => !searchQuery || r.tradingsymbol?.toLowerCase().includes(searchQuery.toLowerCase()))
+                  .map((row: any, i: number) => (
+                  <div key={i} className="mobile-holding-card">
+                    <div className="mobile-card-row-top">
+                      <div className="mobile-card-symbol-block">
+                        <span className="mobile-card-symbol">{row.tradingsymbol}</span>
+                        <span className={row.tx_type === 'BUY' ? 'badge-success' : 'badge-danger'} style={{ padding: '2px 8px', borderRadius: '4px', fontSize: '10px', fontWeight: 800 }}>
+                          {row.tx_type}
+                        </span>
+                        <span className="mobile-card-tag">{row.exchange} · {row.product}</span>
+                      </div>
+                      <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{row.trade_date}</span>
+                    </div>
+                    <div className="mobile-card-metrics-grid">
+                      <div>
+                        <span className="card-metric-label">Executed Qty</span>
+                        <div className="card-metric-value mono">{row.quantity}</div>
+                      </div>
+                      <div>
+                        <span className="card-metric-label">Execution Price</span>
+                        <div className="card-metric-value mono">₹{row.price?.toFixed(2)}</div>
+                      </div>
+                      <div>
+                        <span className="card-metric-label">Gross Value</span>
+                        <div className="card-metric-value mono">₹{(row.quantity * row.price)?.toFixed(2)}</div>
+                      </div>
+                      <div>
+                        <span className="card-metric-label">Trade ID</span>
+                        <div className="card-metric-value mono" style={{ fontSize: '10px', opacity: 0.8 }}>{row.trade_id}</div>
+                      </div>
+                    </div>
+                  </div>
+                )) : (
+                  <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
+                    No tradebook records found.
+                  </div>
+                )}
+            </div>
           </div>
         )}
 
         {!loading && activeTab === 'ledger' && (
           <div className="glass-card" style={{ padding: 0, overflow: 'hidden' }}>
-            <div style={{ overflowX: 'auto' }}>
+            <div className="desktop-table-view" style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: 0.5 }}>
@@ -399,12 +475,37 @@ export function Reports() {
                 </tbody>
               </table>
             </div>
+
+            {/* Mobile Ledger Cards View */}
+            <div className="mobile-cards-view" style={{ padding: '12px' }}>
+              {ledgerData?.data && ledgerData.data.length > 0 ? ledgerData.data.map((row: any, i: number) => (
+                <div key={i} className="mobile-holding-card">
+                  <div className="mobile-card-row-top">
+                    <div>
+                      <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>{row.particulars || row.narration}</div>
+                      <div className="mono" style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>{row.date || row.transaction_date}</div>
+                    </div>
+                    <div className="mono" style={{ fontSize: '13.5px', fontWeight: 800, color: row.credit > 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                      {row.credit > 0 ? `+₹${row.credit?.toFixed(2)}` : `-₹${row.debit?.toFixed(2)}`}
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', paddingTop: '4px', borderTop: '1px solid var(--glass-border)' }}>
+                    <span style={{ color: 'var(--text-muted)' }}>Account Balance:</span>
+                    <span className="mono" style={{ fontWeight: 700, color: 'var(--text-primary)' }}>₹{row.balance?.toFixed(2)}</span>
+                  </div>
+                </div>
+              )) : (
+                <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
+                  No ledger records found.
+                </div>
+              )}
+            </div>
           </div>
         )}
 
         {!loading && activeTab === 'today' && (
           <div className="glass-card" style={{ padding: 0, overflow: 'hidden' }}>
-            <div style={{ overflowX: 'auto' }}>
+            <div className="desktop-table-view" style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid var(--glass-border-bright)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: 0.5 }}>
@@ -437,6 +538,43 @@ export function Reports() {
                   )}
                 </tbody>
               </table>
+            </div>
+
+            {/* Mobile Cards View for Today's Trades */}
+            <div className="mobile-cards-view" style={{ padding: '12px' }}>
+              {todayTrades.length > 0 ? sortData(todayTrades).map((row: any, i: number) => (
+                <div key={i} className="mobile-holding-card">
+                  <div className="mobile-card-row-top">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)' }}>{row.tradingsymbol}</span>
+                      <span className={row.transaction_type === 'BUY' ? 'badge-success' : 'badge-danger'} style={{ padding: '2px 6px', borderRadius: '4px', fontSize: '10px', fontWeight: 800 }}>
+                        {row.transaction_type}
+                      </span>
+                    </div>
+                    <span className="mono" style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                      ₹{row.average_price?.toFixed(2)}
+                    </span>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', fontSize: '11px', paddingTop: '6px', borderTop: '1px solid var(--glass-border)' }}>
+                    <div>
+                      <div style={{ color: 'var(--text-muted)', fontSize: '10px' }}>QTY</div>
+                      <div className="mono" style={{ fontWeight: 700 }}>{row.quantity}</div>
+                    </div>
+                    <div>
+                      <div style={{ color: 'var(--text-muted)', fontSize: '10px' }}>PRODUCT</div>
+                      <div style={{ fontWeight: 600 }}>{row.product}</div>
+                    </div>
+                    <div>
+                      <div style={{ color: 'var(--text-muted)', fontSize: '10px' }}>TIME</div>
+                      <div className="mono" style={{ fontSize: '10px' }}>{row.exchange_timestamp ? new Date(row.exchange_timestamp).toLocaleTimeString() : '-'}</div>
+                    </div>
+                  </div>
+                </div>
+              )) : (
+                <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
+                  No trades executed today.
+                </div>
+              )}
             </div>
           </div>
         )}

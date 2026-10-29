@@ -242,7 +242,7 @@ function ReturnPctPanel({ summary, analyzerData }: { summary: PortfolioSummary |
         <div key={r.label} style={{ marginBottom: 12 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 5 }}>
             <span style={{ color: 'var(--text-secondary)' }}>{r.label}</span>
-            <span className="mono" style={{ color: r.color, fontWeight: 700 }}>{r.value >= 0 ? '+' : ''}{formatPercent(r.value)}</span>
+            <span className="mono" style={{ color: r.color, fontWeight: 700 }}>{formatPercent(r.value)}</span>
           </div>
           <MiniBar pct={Math.abs(r.value)} color={r.color} />
         </div>
@@ -258,7 +258,7 @@ function ReturnPctPanel({ summary, analyzerData }: { summary: PortfolioSummary |
             <>
               <SectionHeader icon={<BarChart3 size={14} />} title="Top Contributors" color="var(--accent-amber)" />
               {analyzer.top_holdings.slice(0, 5).map((h: any) => (
-                <StatRow key={h.symbol} label={h.symbol} value={`${h.return_pct >= 0 ? '+' : ''}${formatPercent(h.return_pct)}`} sub={formatCurrency(h.value)} valueClass={getPnlClass(h.return_pct)} />
+                <StatRow key={h.symbol} label={h.symbol} value={formatPercent(h.return_pct)} sub={formatCurrency(h.value)} valueClass={getPnlClass(h.return_pct)} />
               ))}
             </>
           )}
@@ -351,7 +351,7 @@ function PnLChartPanel({ summary }: { summary: PortfolioSummary | null }) {
           { label: 'Invested', value: formatCurrency(totalInvested), color: 'var(--text-secondary)' },
           { label: 'Current Value', value: formatCurrency(totalValue), color: 'var(--accent-amber)' },
           { label: 'Net P&L', value: (totalPnl >= 0 ? '+' : '') + formatCurrency(totalPnl), color: getPnlClass(totalPnl) === 'profit' ? 'var(--profit-green)' : 'var(--loss-red)' },
-          { label: 'Return %', value: (returnPct >= 0 ? '+' : '') + formatPercent(returnPct), color: getPnlClass(returnPct) === 'profit' ? 'var(--profit-green)' : 'var(--loss-red)' },
+          { label: 'Return %', value: formatPercent(returnPct), color: getPnlClass(returnPct) === 'profit' ? 'var(--profit-green)' : 'var(--loss-red)' },
         ].map(card => (
           <div key={card.label} style={{ background: 'rgba(255,255,255,0.04)', borderRadius: 12, padding: '14px 16px', border: '1px solid rgba(255,255,255,0.07)' }}>
             <div style={{ fontSize: 10, color: 'var(--text-muted)', fontWeight: 600, marginBottom: 6 }}>{card.label}</div>
@@ -371,7 +371,7 @@ function PnLChartPanel({ summary }: { summary: PortfolioSummary | null }) {
             </div>
             <div style={{ display: 'flex', gap: 12 }}>
               <span className="mono" style={{ color: 'var(--profit-green)', fontWeight: 700 }}>+{formatCurrency(h.pnl)}</span>
-              <span className="mono" style={{ color: 'var(--profit-green)' }}>+{formatPercent(h.pnlPct || h.pnl_pct || 0)}</span>
+              <span className="mono" style={{ color: 'var(--profit-green)' }}>{formatPercent(h.pnlPct || h.pnl_pct || 0)}</span>
             </div>
           </div>
         ))

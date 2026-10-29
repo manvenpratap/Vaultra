@@ -28,6 +28,26 @@
   min-width: max-content;
 }
 
+.mobile-hamburger-btn {
+  display: none;
+  background: var(--bg-card);
+  border: 1px solid var(--glass-border);
+  color: var(--text-primary);
+  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.mobile-hamburger-btn:active {
+  transform: scale(0.94);
+  background: var(--bg-card-hover);
+}
+
 .header-page-title {
   font-family: var(--font-display);
   font-weight: 800;
@@ -267,7 +287,11 @@
     gap: 8px;
   }
 
-  .header-page-title {
+  .mobile-hamburger-btn {
+    display: flex !important;
+  }
+
+.header-page-title {
     font-size: 14px;
     max-width: 120px;
     overflow: hidden;

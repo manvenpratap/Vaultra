@@ -7,13 +7,15 @@ import {
   PauseCircle, 
   PlayCircle, 
   RefreshCw, 
-  Palette
+  Palette,
+  Menu
 } from 'lucide-react';
 import { QuickTradeDrawer } from './QuickTradeDrawer';
 import { NotificationDrawer } from './NotificationDrawer';
 import { PortfolioScopeBar } from './PortfolioScopeBar';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { useTheme, ThemeMode } from '../context/ThemeContext';
+import { useMobileNav } from '../context/MobileNavContext';
 import { fetchPollingStatus, togglePolling, fetchSessionHealth } from '../utils/api';
 import './Header.css';
 
@@ -27,6 +29,7 @@ export function Header() {
   const location = useLocation();
   const { theme, setTheme } = useTheme();
   const { scope, activeAccount, selectedAccountId } = usePortfolioScope();
+  const { openSidebar } = useMobileNav();
 
   useEffect(() => {
     const timer = setInterval(() => setTime(new Date()), 1000);
@@ -90,8 +93,17 @@ export function Header() {
   return (
     <>
       <header className="header">
-        {/* Left Section: Page Title + Scope Switcher */}
+        {/* Left Section: Mobile Menu + Page Title + Scope Switcher */}
         <div className="header-left">
+          <button 
+            type="button" 
+            className="mobile-hamburger-btn" 
+            onClick={openSidebar} 
+            aria-label="Open Navigation Sidebar"
+            title="Open Navigation Menu"
+          >
+            <Menu size={18} />
+          </button>
           <h2 className="header-page-title">{getPageTitle()}</h2>
           <div className="header-scope-wrapper">
             <PortfolioScopeBar />
