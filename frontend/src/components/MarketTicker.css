@@ -22,10 +22,11 @@
   gap: 6px;
   padding: 0 12px;
   height: 100%;
-  background: rgba(16, 185, 129, 0.08);
+  background: var(--bg-card);
   border-right: 1px solid var(--border-subtle);
   flex-shrink: 0;
-  z-index: 3;
+  z-index: 5;
+  box-shadow: 4px 0 12px rgba(0, 0, 0, 0.1);
 }
 
 .ticker-pulse-dot {
@@ -53,22 +54,7 @@
 /* ── Fade Gradients on edges ── */
 .ticker-fade-left,
 .ticker-fade-right {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 24px;
-  pointer-events: none;
-  z-index: 2;
-}
-
-.ticker-fade-left {
-  left: 68px;
-  background: linear-gradient(to right, var(--bg-card), transparent);
-}
-
-.ticker-fade-right {
-  right: 0;
-  background: linear-gradient(to left, var(--bg-card), transparent);
+  display: none;
 }
 
 /* ── Scroll Track ── */
@@ -78,6 +64,8 @@
   display: flex;
   align-items: center;
   height: 100%;
+  mask-image: linear-gradient(to right, transparent 0, black 28px, black calc(100% - 24px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, black 28px, black calc(100% - 24px), transparent 100%);
 }
 
 .ticker-scroll {

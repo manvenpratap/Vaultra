@@ -177,63 +177,52 @@ export function Accounts() {
       )}
 
       {/* Page Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
-        <div>
-          <h2 style={{ margin: 0 }}>Family Accounts & Credential Vault</h2>
-          <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-            Multi-broker holdings aggregation across Zerodha & Upstox accounts
-          </p>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '10px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <h2 style={{ margin: 0, fontSize: '18px' }}>Family Vaults</h2>
+          <span style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '5px',
+            padding: '2px 8px',
+            borderRadius: '6px',
+            fontSize: '10px',
+            fontWeight: 700,
+            background: 'rgba(16, 185, 129, 0.1)',
+            border: '1px solid rgba(16, 185, 129, 0.25)',
+            color: 'var(--profit-green)'
+          }}>
+            <ShieldCheck size={12} /> AES-128 Encrypted
+          </span>
         </div>
 
-        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           <button 
             className="btn-secondary" 
             onClick={() => setShowPairModal(true)}
-            style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+            style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '11px', padding: '4px 10px', minHeight: '30px' }}
             title="Connect your mobile phone to this desktop vault"
           >
-            <Smartphone size={16} /> Pair Mobile App
+            <Smartphone size={14} /> Pair Mobile
           </button>
 
           <button 
             className="btn-secondary" 
             onClick={handleReconnectAll}
             disabled={isReconnectingAll}
-            style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+            style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '11px', padding: '4px 10px', minHeight: '30px' }}
           >
-            <RefreshCw size={16} className={isReconnectingAll ? 'spin' : ''} />
+            <RefreshCw size={14} className={isReconnectingAll ? 'spin' : ''} />
             {isReconnectingAll ? 'Reconnecting...' : 'Reconnect All'}
           </button>
           
           <button 
             className="btn-primary" 
             onClick={handleOpenAddModal}
-            style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+            style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '11px', padding: '4px 10px', minHeight: '30px' }}
           >
-            <Plus size={16} /> Add Family Account
+            <Plus size={14} /> Add Account
           </button>
-        </div>
-      </div>
-
-      {/* Security Banner */}
-      <div className="glass-card" style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: '14px',
-        padding: '14px 20px',
-        marginBottom: '24px',
-        background: 'rgba(16, 185, 129, 0.08)',
-        border: '1px solid rgba(16, 185, 129, 0.25)',
-        borderRadius: '12px'
-      }}>
-        <ShieldCheck size={22} style={{ color: 'var(--profit-green)', flexShrink: 0 }} />
-        <div>
-          <strong style={{ color: 'var(--text-primary)', fontSize: '13px', display: 'block', marginBottom: '2px' }}>
-            🔒 Fernet AES-128 Local Vault Encryption Active
-          </strong>
-          <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-            All broker credentials & TOTP secrets are encrypted locally with a master key stored in <code style={{ color: 'var(--profit-green)', fontFamily: 'JetBrains Mono, monospace' }}>~/.multitrader_key</code>. Credentials never leave your machine.
-          </span>
         </div>
       </div>
 

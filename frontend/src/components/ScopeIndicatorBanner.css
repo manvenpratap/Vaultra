@@ -1,0 +1,89 @@
+/* ScopeIndicatorBanner.css — Sleek institutional micro-ribbon */
+.scope-ribbon {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 5px 12px;
+  min-height: 32px;
+  background: color-mix(in srgb, var(--accent-cyan) 6%, var(--bg-card));
+  border: 1px solid color-mix(in srgb, var(--accent-cyan) 20%, transparent);
+  border-radius: 8px;
+  font-size: 11.5px;
+  gap: 10px;
+  box-sizing: border-box;
+}
+
+.scope-ribbon.individual {
+  background: color-mix(in srgb, #6366f1 6%, var(--bg-card));
+  border-color: color-mix(in srgb, #6366f1 22%, transparent);
+}
+
+.scope-ribbon-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.scope-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent-cyan) 14%, transparent);
+  color: var(--accent-cyan);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.scope-ribbon.individual .scope-badge-pill {
+  background: color-mix(in srgb, #6366f1 16%, transparent);
+  color: #a5b4fc;
+}
+
+.scope-message-text {
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scope-ribbon-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.scope-quick-select {
+  background: rgba(0, 0, 0, 0.4);
+  color: var(--text-primary);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 5px;
+  padding: 2px 6px;
+  font-size: 10.5px;
+  font-family: var(--font-mono, monospace);
+  cursor: pointer;
+  max-width: 190px;
+}
+
+[data-theme="light"] .scope-quick-select {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.15);
+  color: #0f172a;
+}
+
+@media (max-width: 768px) {
+  /* On mobile phones, the top header already shows the active scope and account switcher.
+     Hiding the redundant banner saves ~100px so main content is immediately visible. */
+  .scope-ribbon {
+    display: none !important;
+  }
+}

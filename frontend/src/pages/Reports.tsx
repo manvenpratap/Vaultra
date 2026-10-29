@@ -15,7 +15,6 @@ export function Reports() {
   const {
     scope,
     selectedAccountId,
-    activeAccount,
     accounts,
     setConsolidatedScope,
     setIndividualScope,
@@ -121,46 +120,33 @@ export function Reports() {
 
   return (
     <div className="page-container" style={{ width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}>
-      {/* Scope Indicator Banner (Desktop only — mobile shows scope in top header) */}
-      <div className="desktop-only-banner">
-        <ScopeIndicatorBanner 
-          customConsolidatedMessage="Consolidated Backoffice Summary - Showing combined tradebook, realized P&L and fund ledger across all vaults."
-          customIndividualMessage={`Individual Backoffice Vault: ${activeAccount?.label || selectedAccountId} - Showing dedicated P&L statements, ledger debits/credits, and tradebook.`}
-        />
-      </div>
-
-      <header className="page-header desktop-only-header" style={{ marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px' }}>
-        <div>
-          <h1 style={{ margin: 0, fontSize: '22px', color: 'var(--text-primary)' }}>Reports &amp; Tax Center</h1>
-          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Backoffice Console Statements, Realized P&amp;L, Tradebook &amp; Fund Balance</span>
-        </div>
-        <button className="btn-secondary" onClick={loadData} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', minHeight: '36px', padding: '6px 12px' }}>
-          <RefreshCw size={14} /> Refresh Data
-        </button>
-      </header>
+      {/* Sleek Scope Ribbon */}
+      <ScopeIndicatorBanner />
       
       {/* Filter Bar */}
-      <div className="glass-card reports-filter-bar" style={{ padding: '14px 16px', marginBottom: '16px', display: 'flex', gap: '14px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <label style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px', fontWeight: 600 }}>FROM DATE</label>
+      <div className="glass-card reports-filter-bar" style={{ padding: '8px 14px', marginBottom: '12px', display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+          <label style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontWeight: 600 }}>FROM:</label>
           <input 
             type="date" 
             value={fromDate} 
             onChange={(e) => setFromDate(e.target.value)}
-            style={{ padding: '8px 12px', borderRadius: '6px', background: 'var(--bg-card)', color: 'var(--text-primary)', border: '1px solid var(--border-color)', outline: 'none' }}
+            style={{ padding: '3px 8px', borderRadius: '5px', background: 'var(--bg-card)', color: 'var(--text-primary)', border: '1px solid var(--border-color)', outline: 'none', fontSize: '11px' }}
           />
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <label style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px', fontWeight: 600 }}>TO DATE</label>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+          <label style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontWeight: 600 }}>TO:</label>
           <input 
             type="date" 
             value={toDate} 
             onChange={(e) => setToDate(e.target.value)}
-            style={{ padding: '8px 12px', borderRadius: '6px', background: 'var(--bg-card)', color: 'var(--text-primary)', border: '1px solid var(--border-color)', outline: 'none' }}
+            style={{ padding: '3px 8px', borderRadius: '5px', background: 'var(--bg-card)', color: 'var(--text-primary)', border: '1px solid var(--border-color)', outline: 'none', fontSize: '11px' }}
           />
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <label style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px', fontWeight: 600 }}>ACCOUNT VAULT</label>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+          <label style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontWeight: 600 }}>VAULT:</label>
           <select 
             value={selectedAccountId} 
             onChange={(e) => {
@@ -171,16 +157,17 @@ export function Reports() {
               }
             }}
             style={{ 
-              padding: '8px 12px', 
-              borderRadius: '6px', 
+              padding: '3px 8px', 
+              borderRadius: '5px', 
               background: 'var(--bg-card)', 
               color: scope === 'consolidated' ? 'var(--accent-cyan)' : '#a5b4fc', 
               border: scope === 'consolidated' ? '1px solid var(--accent-cyan)' : '1px solid #6366f1', 
               outline: 'none',
-              fontWeight: 700
+              fontWeight: 700,
+              fontSize: '11px'
             }}
           >
-            <option value="ALL">All Accounts (Consolidated)</option>
+            <option value="ALL">All Vaults (Consolidated)</option>
             {accounts.map(acc => {
               const aId = acc.id || (acc as any).account_id || acc.userId;
               return (
@@ -189,26 +176,31 @@ export function Reports() {
             })}
           </select>
         </div>
+
         {(activeTab === 'pnl' || activeTab === 'tradebook') && (
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <label style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px', fontWeight: 600 }}>SEGMENT</label>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+            <label style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontWeight: 600 }}>SEGMENT:</label>
             <select 
               value={segment} 
               onChange={(e) => setSegment(e.target.value)}
-              style={{ padding: '8px 12px', borderRadius: '6px', background: 'var(--bg-card)', color: 'var(--text-primary)', border: '1px solid var(--border-color)', outline: 'none' }}
+              style={{ padding: '3px 8px', borderRadius: '5px', background: 'var(--bg-card)', color: 'var(--text-primary)', border: '1px solid var(--border-color)', outline: 'none', fontSize: '11px' }}
             >
               <option value="ALL">All Segments</option>
               <option value="EQ">Equity (EQ)</option>
-              <option value="FO">Futures & Options (FO)</option>
+              <option value="FO">Futures &amp; Options (FO)</option>
               <option value="CD">Currency (CD)</option>
               <option value="COM">Commodity (COM)</option>
               <option value="MF">Mutual Funds (MF)</option>
             </select>
           </div>
         )}
-        <div style={{ marginTop: '18px' }}>
-          <button className="btn-primary" onClick={loadData} disabled={loading} style={{ padding: '8px 20px', borderRadius: '6px', fontWeight: 600 }}>
+
+        <div style={{ display: 'flex', gap: '8px', marginLeft: 'auto' }}>
+          <button className="btn-primary" onClick={loadData} disabled={loading} style={{ padding: '4px 12px', minHeight: '28px', fontSize: '11px', borderRadius: '5px', fontWeight: 600 }}>
             {loading ? 'Fetching...' : 'Apply Filters'}
+          </button>
+          <button className="btn-secondary" onClick={loadData} style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px', minHeight: '28px', padding: '4px 10px', borderRadius: '5px' }}>
+            <RefreshCw size={12} /> Refresh
           </button>
         </div>
       </div>

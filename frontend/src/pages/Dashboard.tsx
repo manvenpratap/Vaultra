@@ -159,7 +159,7 @@ export function Dashboard() {
       <MarketTicker quotes={quotes} />
 
       {/* Top 4 Key Metric Cards — compact & clickable */}
-      <div className="grid grid-cols-4" style={{ transition: 'all 0.3s ease' }}>
+      <div className="grid grid-cols-4" style={{ transition: 'all 0.3s ease', gap: '8px' }}>
         {/* Card 1: Total Portfolio Value */}
         <ClickableCard
           className="stat-card-amber stat-card-compact"
@@ -167,16 +167,16 @@ export function Dashboard() {
           onClick={() => openDrawer('asset_value')}
           hint="Click to see asset class breakdown and top holdings"
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-            <span style={{ fontSize: '11px', fontWeight: '700', letterSpacing: '0.04em', color: 'var(--text-secondary)' }}>TOTAL ASSET VALUE</span>
-            <div style={{ background: 'color-mix(in srgb, var(--accent-amber) 15%, transparent)', padding: '5px', borderRadius: '6px', color: 'var(--accent-amber)', display: 'flex' }}>
-              <Wallet size={15} />
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+            <span style={{ fontSize: '10px', fontWeight: '700', letterSpacing: '0.04em', color: 'var(--text-secondary)' }}>TOTAL ASSET VALUE</span>
+            <div style={{ background: 'color-mix(in srgb, var(--accent-amber) 15%, transparent)', padding: '4px', borderRadius: '5px', color: 'var(--accent-amber)', display: 'flex' }}>
+              <Wallet size={13} />
             </div>
           </div>
-          <div className="mono" style={{ fontSize: '21px', fontWeight: '800', color: 'var(--text-primary)', lineHeight: 1.15 }}>
+          <div className="mono" style={{ fontSize: '17px', fontWeight: '800', color: 'var(--text-primary)', lineHeight: 1.15 }}>
             {!summary ? <span style={{ opacity: 0.3 }}>$---,---</span> : formatCurrency(summary.totalValue)}
           </div>
-          <div className="mono" style={{ fontSize: '10px', color: 'var(--accent-amber)', marginTop: '6px', fontWeight: 700 }}>
+          <div className="mono stat-card-link" style={{ fontSize: '9px', color: 'var(--accent-amber)', marginTop: '4px', fontWeight: 700 }}>
             CONSOLIDATED NET ASSETS →
           </div>
         </ClickableCard>
@@ -188,16 +188,16 @@ export function Dashboard() {
           onClick={() => openDrawer('pnl')}
           hint="Click to see P&L breakdown by asset class"
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-            <span style={{ fontSize: '11px', fontWeight: '700', letterSpacing: '0.04em', color: 'var(--text-secondary)' }}>NET REALIZED & UNREALIZED P&L</span>
-            <div style={{ background: isPnlPositive ? 'color-mix(in srgb, var(--profit-green) 15%, transparent)' : 'color-mix(in srgb, var(--loss-red) 15%, transparent)', padding: '5px', borderRadius: '6px', color: isPnlPositive ? 'var(--profit-green)' : 'var(--loss-red)', display: 'flex' }}>
-              {isPnlPositive ? <ArrowUpRight size={15} /> : <ArrowDownRight size={15} />}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+            <span style={{ fontSize: '10px', fontWeight: '700', letterSpacing: '0.04em', color: 'var(--text-secondary)' }}>NET REALIZED &amp; UNREALIZED P&amp;L</span>
+            <div style={{ background: isPnlPositive ? 'color-mix(in srgb, var(--profit-green) 15%, transparent)' : 'color-mix(in srgb, var(--loss-red) 15%, transparent)', padding: '4px', borderRadius: '5px', color: isPnlPositive ? 'var(--profit-green)' : 'var(--loss-red)', display: 'flex' }}>
+              {isPnlPositive ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />}
             </div>
           </div>
-          <div className={`mono ${getPnlClass(summary?.totalPnl)}`} style={{ fontSize: '21px', fontWeight: '800', lineHeight: 1.15 }}>
+          <div className={`mono ${getPnlClass(summary?.totalPnl)}`} style={{ fontSize: '17px', fontWeight: '800', lineHeight: 1.15 }}>
             {!summary ? <span style={{ opacity: 0.3, color: 'var(--text-muted)' }}>$---</span> : `${totalPnl >= 0 ? '+' : ''}${formatCurrency(summary.totalPnl)}`}
           </div>
-          <div className="mono" style={{ fontSize: '10px', color: isPnlPositive ? 'var(--profit-green)' : 'var(--loss-red)', marginTop: '6px', fontWeight: 700 }}>
+          <div className="mono stat-card-link" style={{ fontSize: '9px', color: isPnlPositive ? 'var(--profit-green)' : 'var(--loss-red)', marginTop: '4px', fontWeight: 700 }}>
             PROFIT / LOSS BREAKDOWN →
           </div>
         </ClickableCard>
@@ -209,16 +209,16 @@ export function Dashboard() {
           onClick={() => openDrawer('return_pct')}
           hint="Click to see return analysis by asset class"
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-            <span style={{ fontSize: '11px', fontWeight: '700', letterSpacing: '0.04em', color: 'var(--text-secondary)' }}>AGGREGATED RETURN %</span>
-            <div style={{ background: 'color-mix(in srgb, var(--accent-violet) 15%, transparent)', padding: '5px', borderRadius: '6px', color: 'var(--accent-violet)', display: 'flex' }}>
-              <Percent size={15} />
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+            <span style={{ fontSize: '10px', fontWeight: '700', letterSpacing: '0.04em', color: 'var(--text-secondary)' }}>AGGREGATED RETURN %</span>
+            <div style={{ background: 'color-mix(in srgb, var(--accent-violet) 15%, transparent)', padding: '4px', borderRadius: '5px', color: 'var(--accent-violet)', display: 'flex' }}>
+              <Percent size={13} />
             </div>
           </div>
-          <div className={`mono ${getPnlClass(aggregatedReturnPct)}`} style={{ fontSize: '21px', fontWeight: '800', lineHeight: 1.15 }}>
+          <div className={`mono ${getPnlClass(aggregatedReturnPct)}`} style={{ fontSize: '17px', fontWeight: '800', lineHeight: 1.15 }}>
             {!summary ? <span style={{ opacity: 0.3, color: 'var(--text-muted)' }}>-.--%</span> : formatPercent(aggregatedReturnPct)}
           </div>
-          <div className="mono" style={{ fontSize: '10px', color: 'var(--accent-violet)', marginTop: '6px', fontWeight: 700 }}>
+          <div className="mono stat-card-link" style={{ fontSize: '9px', color: 'var(--accent-violet)', marginTop: '4px', fontWeight: 700 }}>
             CAPITAL BREAKDOWN →
           </div>
         </ClickableCard>
@@ -230,17 +230,17 @@ export function Dashboard() {
           onClick={() => openDrawer('active_vaults')}
           hint="Click to see all connected accounts and margin details"
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-            <span style={{ fontSize: '11px', fontWeight: '700', letterSpacing: '0.04em', color: 'var(--text-secondary)' }}>ACTIVE FAMILY VAULTS</span>
-            <div style={{ background: 'color-mix(in srgb, var(--accent-cyan) 15%, transparent)', padding: '5px', borderRadius: '6px', color: 'var(--accent-cyan)', display: 'flex' }}>
-              <ShieldCheck size={15} />
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+            <span style={{ fontSize: '10px', fontWeight: '700', letterSpacing: '0.04em', color: 'var(--text-secondary)' }}>ACTIVE FAMILY VAULTS</span>
+            <div style={{ background: 'color-mix(in srgb, var(--accent-cyan) 15%, transparent)', padding: '4px', borderRadius: '5px', color: 'var(--accent-cyan)', display: 'flex' }}>
+              <ShieldCheck size={13} />
             </div>
           </div>
-          <div className="mono" style={{ fontSize: '21px', fontWeight: '800', color: 'var(--accent-cyan)', lineHeight: 1.15 }}>
-            {!summary ? <span style={{ opacity: 0.3, color: 'var(--text-muted)' }}>- / -</span> : <>{accounts.filter(a => a.status === 'connected').length} <span style={{ fontSize: '14px', color: 'var(--text-muted)' }}>/ {accounts.length}</span></>}
+          <div className="mono" style={{ fontSize: '17px', fontWeight: '800', color: 'var(--accent-cyan)', lineHeight: 1.15 }}>
+            {!summary ? <span style={{ opacity: 0.3, color: 'var(--text-muted)' }}>- / -</span> : <>{accounts.filter(a => a.status === 'connected').length} <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>/ {accounts.length}</span></>}
           </div>
-          <div className="mono" style={{ fontSize: '10px', color: 'var(--accent-cyan)', marginTop: '6px', fontWeight: 700 }}>
-            ACCOUNT STATUS & MARGINS →
+          <div className="mono stat-card-link" style={{ fontSize: '9px', color: 'var(--accent-cyan)', marginTop: '4px', fontWeight: 700 }}>
+            ACCOUNT STATUS &amp; MARGINS →
           </div>
         </ClickableCard>
       </div>

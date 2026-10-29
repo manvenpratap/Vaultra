@@ -9,14 +9,13 @@ import { MarketDepthMatrix } from '../components/MarketDepthMatrix';
 import { MarketTicker } from '../components/MarketTicker';
 import { GTTManager } from '../components/GTTManager';
 import { useMarketData } from '../hooks/useMarketData';
-import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 import { fetchInstrumentAnalytics, fetchHoldings, fetchWatchlists, apiFetch, cancelAllOrders } from '../utils/api';
 import { formatCurrency, formatPercent } from '../utils/formatters';
 import { 
   CheckCircle2, ShieldCheck, Target, Zap, Activity, BarChart2, 
   FileText, LayoutGrid, Eye, EyeOff, Maximize2, SplitSquareVertical,
-  TrendingUp, TrendingDown, Globe, User, AlertOctagon, AlertTriangle, X
+  TrendingUp, TrendingDown, AlertOctagon, AlertTriangle, X
 } from 'lucide-react';
 import './TradingTerminal.css';
 
@@ -308,28 +307,13 @@ export function Trading() {
     </div>
   );
 
-  const { scope, activeAccount, selectedAccountId } = usePortfolioScope();
-
   return (
     <div className="page-container terminal-container">
-      {/* Scope Indicator Banner */}
-      <ScopeIndicatorBanner 
-        customConsolidatedMessage="Multi-Broker Proportional Basket Mode - Trades execute across all linked accounts according to target portfolio weights."
-        customIndividualMessage={`Single Account Router: ${activeAccount?.label || selectedAccountId} - Direct order routing with account-specific margin calculations.`}
-      />
+      {/* Scope Ribbon (Desktop) */}
+      <ScopeIndicatorBanner />
 
       {/* ── Top Market Ticker Strip ── */}
-      <div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-          <span className="section-tag" style={{ margin: 0, color: scope === 'consolidated' ? 'var(--accent-cyan)' : '#a5b4fc', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-            {scope === 'consolidated' ? <><Globe size={12} /> Multi-Broker Execution Network</> : <><User size={12} /> Direct Vault Router: {activeAccount?.label || selectedAccountId}</>}
-          </span>
-          <span className="badge badge-success" style={{ fontSize: '10px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <ShieldCheck size={12} /> {scope === 'consolidated' ? 'CAPITAL GUARD ACTIVE · AUTO-ALLOCATION ENABLED' : 'DIRECT SINGLE-VAULT EXECUTION'}
-          </span>
-        </div>
-        <MarketTicker quotes={quotes} />
-      </div>
+      <MarketTicker quotes={quotes} />
 
       {/* ── Asset Command & Workspace Controls Header ── */}
       <div className="asset-command-bar">
@@ -346,6 +330,10 @@ export function Trading() {
               {formatPercent(changePct)}
             </span>
           </div>
+
+          <span className="badge badge-success" style={{ fontSize: '10px', padding: '2px 6px', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+            <ShieldCheck size={11} /> Guard Active
+          </span>
 
           {/* Direct Buy & Sell Action Buttons */}
           <div className="acb-trade-actions">

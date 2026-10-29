@@ -1,7 +1,7 @@
 /* AISignalCard.css — AI Command & Control Styling */
 
 .ai-container {
-  padding: 24px 32px;
+  padding: 12px 24px 28px;
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
@@ -11,18 +11,18 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 24px;
+  margin-bottom: 12px;
 }
 
 .ai-header h1 {
   margin: 0;
-  font-size: 24px;
+  font-size: 18px;
   font-weight: 700;
   color: var(--text-primary);
 }
 
 .ai-header-sub {
-  font-size: 13px;
+  font-size: 11px;
   color: var(--text-muted);
 }
 

@@ -124,3 +124,12 @@
     grid-column: span 1 !important;
   }
 }
+
+@media (max-width: 768px) {
+  .multi-chart-toolbar {
+    display: none !important;
+  }
+  .multi-chart-wrapper {
+    gap: 8px !important;
+  }
+}

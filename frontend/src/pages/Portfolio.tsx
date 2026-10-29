@@ -10,7 +10,7 @@ import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { fetchHoldings, fetchMFHoldings, fetchPositions, fetchPortfolioSummary, fetchPortfolioAnalyzer, fetchSips, fetchOpenOrders } from '../utils/api';
 import { Holding, MFHolding, Position, PortfolioSummary, Account, SIPItem, OpenOrder } from '../types';
 import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
-import { Layers, Activity, PieChart, BarChart3, UserCheck, Layers3, Calendar, Clock, Plus, RefreshCw, X, Play, Pause, AlignJustify, LayoutList, GanttChart, User, Globe } from 'lucide-react';
+import { Layers, Activity, PieChart, BarChart3, UserCheck, Layers3, Calendar, Clock, Plus, RefreshCw, X, Play, Pause, AlignJustify, LayoutList, GanttChart, User } from 'lucide-react';
 import { placeMFOrder, placeMFSIP, cancelMFSIP, modifyMFSIP } from '../utils/api';
 
 export function Portfolio() {
@@ -19,7 +19,6 @@ export function Portfolio() {
     selectedAccountId,
     activeAccount,
     accounts,
-    setConsolidatedScope,
     setIndividualScope,
   } = usePortfolioScope();
 
@@ -140,55 +139,8 @@ export function Portfolio() {
 
   return (
     <div className="page-container">
-      {/* Scope Indicator Banner (Desktop only — mobile shows scope in sticky top bar) */}
-      <div className="desktop-only-banner">
-        <ScopeIndicatorBanner />
-      </div>
-
-      <div className="glass-card portfolio-scope-header-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 24px', marginBottom: '16px' }}>
-        <div>
-          <span className="section-tag" style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-            {scope === 'consolidated' ? <><Globe size={12} /> Family Asset Base</> : <><User size={12} /> Single Account Vault</>}
-          </span>
-          <h2 className="section-title">
-            {selectedAccountLabel}
-          </h2>
-        </div>
-
-        <div className="desktop-only-scope-select" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <label className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>SCOPE SELECTOR:</label>
-          <select
-            value={selectedAccountId}
-            onChange={e => {
-              if (e.target.value === 'ALL') {
-                setConsolidatedScope();
-              } else {
-                setIndividualScope(e.target.value);
-              }
-            }}
-            className="mono"
-            style={{
-              background: 'var(--bg-secondary)',
-              border: scope === 'consolidated' ? '1px solid var(--accent-cyan)' : '1px solid #6366f1',
-              color: scope === 'consolidated' ? 'var(--accent-cyan)' : '#a5b4fc',
-              padding: '8px 14px',
-              borderRadius: '8px',
-              fontWeight: '700',
-              cursor: 'pointer'
-            }}
-          >
-            <option value="ALL">CONSOLIDATED (ALL FAMILY VAULTS)</option>
-            {accounts.map(acc => {
-              const accId = acc.id || (acc as any).account_id || acc.userId;
-              return (
-                <option key={accId} value={accId}>
-                  {acc.label} ({acc.broker.toUpperCase()} - {acc.userId})
-                </option>
-              );
-            })}
-          </select>
-        </div>
-      </div>
+      {/* Sleek Scope Ribbon */}
+      <ScopeIndicatorBanner />
 
       {/* Portfolio Summary Header Bar — Responsive 4-col desktop, 2x2 grid mobile */}
       <div className="glass-card stat-card-cyan portfolio-summary-bar">

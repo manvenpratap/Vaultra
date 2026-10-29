@@ -132,12 +132,14 @@ export function MultiChartGrid({
 
   // Tile Height calculation based on layout
   const getTileHeight = () => {
-    if (maximizedTileId || layoutMode === '1x1') return 360;
-    if (layoutMode === '1x2') return 320;
-    if (layoutMode === '2x1') return 250;
+    const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
+    if (isMobile) return 240;
+    if (maximizedTileId || layoutMode === '1x1') return 340;
+    if (layoutMode === '1x2') return 300;
+    if (layoutMode === '2x1') return 240;
     if (layoutMode === '1+2') return 240;
-    if (layoutMode === '2x2') return 240;
-    return 300;
+    if (layoutMode === '2x2') return 230;
+    return 280;
   };
 
   return (

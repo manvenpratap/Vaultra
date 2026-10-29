@@ -3,9 +3,7 @@ import {
   AlertTriangle, 
   Info,
   AlertCircle,
-  X,
-  Globe,
-  User
+  X
 } from 'lucide-react';
 import { 
   Chart as ChartJS, 
@@ -79,14 +77,7 @@ import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 
 export function RiskCenter() {
-  const {
-    scope,
-    selectedAccountId,
-    activeAccount,
-    accounts,
-    setConsolidatedScope,
-    setIndividualScope,
-  } = usePortfolioScope();
+  const { selectedAccountId } = usePortfolioScope();
 
   const [loading, setLoading] = useState(true);
   
@@ -243,50 +234,8 @@ export function RiskCenter() {
 
   return (
     <div className="risk-center">
-      {/* Scope Indicator Banner */}
+      {/* Sleek Scope Ribbon */}
       <ScopeIndicatorBanner />
-
-      <div className="risk-header glass-card" style={{ padding: '16px 24px', marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div>
-          <span className="section-tag" style={{ color: scope === 'consolidated' ? 'var(--accent-cyan)' : '#a5b4fc', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-            {scope === 'consolidated' ? <><Globe size={12} /> Family Risk & Trajectory Engine</> : <><User size={12} /> Single Vault Risk: {activeAccount?.label || selectedAccountId}</>}
-          </span>
-          <h2 style={{ margin: '4px 0 0 0' }}>Institutional Risk Engine & Scenario Matrix</h2>
-          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Click any metric card below for mathematical breakdown, underlying assets, and concentration analysis</span>
-        </div>
-        <div className="risk-filter">
-          <select
-            value={selectedAccountId}
-            onChange={(e) => {
-              if (e.target.value === 'ALL') {
-                setConsolidatedScope();
-              } else {
-                setIndividualScope(e.target.value);
-              }
-            }}
-            className="mono"
-            style={{
-              background: 'var(--bg-secondary)',
-              border: scope === 'consolidated' ? '1px solid var(--accent-cyan)' : '1px solid #6366f1',
-              color: scope === 'consolidated' ? 'var(--accent-cyan)' : '#a5b4fc',
-              padding: '8px 14px',
-              borderRadius: '8px',
-              fontWeight: '700',
-              cursor: 'pointer'
-            }}
-          >
-            <option value="ALL">CONSOLIDATED (ALL FAMILY VAULTS)</option>
-            {accounts.map((acc) => {
-              const aId = acc.id || (acc as any).account_id || acc.userId;
-              return (
-                <option key={aId} value={aId}>
-                  {acc.label} ({acc.broker.toUpperCase()} - {acc.userId})
-                </option>
-              );
-            })}
-          </select>
-        </div>
-      </div>
 
       {/* Hero Section */}
       <div className="risk-hero">

@@ -24,7 +24,6 @@ export function MarketTicker({ quotes }: MarketTickerProps) {
         <span className="ticker-pulse-dot" />
         <span className="ticker-badge-text">LIVE</span>
       </div>
-      <div className="ticker-fade-left" />
       <div className="ticker-track">
         <div 
           className="ticker-scroll"
@@ -52,7 +51,6 @@ export function MarketTicker({ quotes }: MarketTickerProps) {
           })}
         </div>
       </div>
-      <div className="ticker-fade-right" />
     </div>
   );
 }

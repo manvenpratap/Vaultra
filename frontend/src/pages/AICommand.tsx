@@ -225,24 +225,20 @@ export function AICommand() {
   };
 
   return (
-    <div className="ai-container">
-      {/* Scope Indicator Banner */}
-      <ScopeIndicatorBanner 
-        customConsolidatedMessage="Consolidated Wealth Management & Strategy Engine - Drift monitoring, portfolio-wide rebalancing, and AI trade signals across all linked accounts."
-        customIndividualMessage="Individual Account Wealth View - Targeted rebalancing recommendations and technical analysis for the selected vault."
-      />
+    <div className="page-container ai-container">
+      {/* Sleek Scope Ribbon */}
+      <ScopeIndicatorBanner />
 
       {/* Header */}
       <header className="ai-header">
         <div>
-          <h1 style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <Sparkles color="var(--accent-cyan)" size={26} /> Wealth Intelligence Engine
-          </h1>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '4px' }}>
-            <span className="ai-header-sub">Goal-Based Allocation • Intelligent Rebalancing • AI Signal Analysis</span>
+          <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '18px', margin: 0 }}>
+            <Sparkles color="var(--accent-cyan)" size={18} /> Wealth Intelligence Engine
+          </h2>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '3px' }}>
             {profile?.completed && (
               <span style={{
-                padding: '3px 10px', borderRadius: '20px', fontSize: '11px', fontWeight: 700,
+                padding: '2px 8px', borderRadius: '12px', fontSize: '10px', fontWeight: 700,
                 background: 'rgba(0,245,212,0.1)', border: '1px solid rgba(0,245,212,0.3)', color: 'var(--accent-cyan)'
               }}>
                 🎯 {profile.risk_tolerance} · {profile.horizon}
@@ -251,14 +247,14 @@ export function AICommand() {
             <button
               onClick={() => setShowWizard(true)}
               className="btn-secondary"
-              style={{ fontSize: '11px', padding: '4px 10px', display: 'flex', alignItems: 'center' }}
+              style={{ fontSize: '10px', padding: '2px 8px', minHeight: '22px', display: 'flex', alignItems: 'center' }}
             >
               Edit Profile
             </button>
           </div>
         </div>
         {filterTab === 'active' && (
-          <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
             <select 
               value={selectedUniverse} 
               onChange={(e) => {
@@ -269,9 +265,9 @@ export function AICommand() {
                 background: 'var(--bg-card)',
                 color: 'var(--text-primary)',
                 border: '1px solid var(--accent-cyan)',
-                borderRadius: '8px',
-                padding: '8px 12px',
-                fontSize: '12px',
+                borderRadius: '6px',
+                padding: '4px 10px',
+                fontSize: '11px',
                 fontWeight: 700,
                 cursor: 'pointer'
               }}

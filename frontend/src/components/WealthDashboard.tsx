@@ -114,7 +114,7 @@ export function WealthDashboard({ onSwitchToRebalance, onSwitchToAllocationEdito
   return (
     <div className="wealth-dashboard">
       {/* Account Vault Selector Bar */}
-      <div className="glass-card" style={{ padding: '16px 20px', marginBottom: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
+      <div className="glass-card" style={{ padding: '8px 14px', marginBottom: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <div style={{ padding: '8px', borderRadius: '10px', background: 'rgba(0, 245, 212, 0.1)', color: 'var(--accent-cyan)' }}>
             <Layers size={20} />
