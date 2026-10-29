@@ -210,45 +210,70 @@ async function apiFetch<T>(
 
 export const fetchAccounts = async (): Promise<Account[]> => {
   const raw = await apiFetch<any[]>('/accounts/', {}, []);
-  const mapped: Account[] = raw.map(acc => {
-    const userId = acc.user_id || acc.userId || acc.account_id || acc.id || '';
-    const accId = acc.account_id || acc.id || userId;
-    const stockVal = Number(acc.stock_value || 0);
-    const mfVal = Number(acc.mf_value || 0);
-    const holdingsVal = acc.holdings_value !== undefined ? Number(acc.holdings_value) : (stockVal + mfVal);
-    const totalVal = acc.total_account_value !== undefined ? Number(acc.total_account_value) : holdingsVal;
-    return {
-      id: accId,
-      account_id: accId,
-      userId: userId,
-      user_id: userId,
-      broker: (acc.broker || '').toUpperCase() as any,
-      label: acc.label || 'Account',
-      allocationWeight: acc.allocation_weight !== undefined ? Number(acc.allocation_weight) : 0,
-      stockValue: stockVal,
-      mfValue: mfVal,
-      holdingsValue: holdingsVal,
-      cashBalance: Number(acc.cash_balance || 0),
-      totalAccountValue: totalVal,
-      holdingsAllocationPct: acc.holdings_allocation_pct !== undefined ? Number(acc.holdings_allocation_pct) : undefined,
-      wealthAllocationPct: acc.wealth_allocation_pct !== undefined ? Number(acc.wealth_allocation_pct) : undefined,
-      status: acc.is_authenticated ? 'connected' : (acc.status || 'disconnected'),
-      hasPassword: acc.has_password,
-      hasTotp: acc.has_totp,
-      totpMasked: acc.totp_masked
-    };
-  });
+  if (raw && raw.length > 0) {
+    const mapped: Account[] = raw.map(acc => {
+      const userId = acc.user_id || acc.userId || acc.account_id || acc.id || '';
+      const accId = acc.account_id || acc.id || userId;
+      const stockVal = Number(acc.stock_value || 0);
+      const mfVal = Number(acc.mf_value || 0);
+      const holdingsVal = acc.holdings_value !== undefined ? Number(acc.holdings_value) : (stockVal + mfVal);
+      const totalVal = acc.total_account_value !== undefined ? Number(acc.total_account_value) : holdingsVal;
+      return {
+        id: accId,
+        account_id: accId,
+        userId: userId,
+        user_id: userId,
+        broker: (acc.broker || '').toUpperCase() as any,
+        label: acc.label || 'Account',
+        allocationWeight: acc.allocation_weight !== undefined ? Number(acc.allocation_weight) : 0,
+        stockValue: stockVal,
+        mfValue: mfVal,
+        holdingsValue: holdingsVal,
+        cashBalance: Number(acc.cash_balance || 0),
+        totalAccountValue: totalVal,
+        holdingsAllocationPct: acc.holdings_allocation_pct !== undefined ? Number(acc.holdings_allocation_pct) : undefined,
+        wealthAllocationPct: acc.wealth_allocation_pct !== undefined ? Number(acc.wealth_allocation_pct) : undefined,
+        status: acc.is_authenticated ? 'connected' : (acc.status || 'disconnected'),
+        hasPassword: acc.has_password,
+        hasTotp: acc.has_totp,
+        totpMasked: acc.totp_masked
+      };
+    });
 
-  const totalHoldings = mapped.reduce((sum, a) => sum + (a.holdingsValue || 0), 0);
-  mapped.forEach(acc => {
-    if (acc.holdingsAllocationPct === undefined || isNaN(acc.holdingsAllocationPct)) {
-      acc.holdingsAllocationPct = totalHoldings > 0
-        ? Number((((acc.holdingsValue || 0) / totalHoldings) * 100).toFixed(1))
-        : 0;
+    const totalHoldings = mapped.reduce((sum, a) => sum + (a.holdingsValue || 0), 0);
+    mapped.forEach(acc => {
+      if (acc.holdingsAllocationPct === undefined || isNaN(acc.holdingsAllocationPct)) {
+        acc.holdingsAllocationPct = totalHoldings > 0
+          ? Number((((acc.holdingsValue || 0) / totalHoldings) * 100).toFixed(1))
+          : 0;
+      }
+    });
+
+    // Cache sanitized accounts locally so the app works offline/outside home network
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('multitrader_cached_accounts', JSON.stringify(mapped));
+        localStorage.setItem('multitrader_last_synced', new Date().toISOString());
+      } catch {}
     }
-  });
 
-  return mapped;
+    return mapped;
+  }
+
+  // Offline / Outside Home fallback: return cached accounts if network is unreachable
+  if (typeof window !== 'undefined') {
+    try {
+      const cached = localStorage.getItem('multitrader_cached_accounts');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed;
+        }
+      }
+    } catch {}
+  }
+
+  return [];
 };
 
 export const fetchSessionHealth = () => 
@@ -279,9 +304,24 @@ export const reconnectAllAccounts = () =>
   apiFetch<any>('/accounts/reconnect-all', { method: 'POST' });
 
 
-export const fetchHoldings = (accountId?: string) => {
+export const fetchHoldings = async (accountId?: string): Promise<Holding[]> => {
   const query = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
-  return apiFetch<Holding[]>(`/portfolio/holdings${query}`, {}, []);
+  const list = await apiFetch<Holding[]>(`/portfolio/holdings${query}`, {}, []);
+  if (list && list.length > 0) {
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(`multitrader_cached_holdings_${accountId || 'all'}`, JSON.stringify(list));
+      } catch {}
+    }
+    return list;
+  }
+  if (typeof window !== 'undefined') {
+    try {
+      const cached = localStorage.getItem(`multitrader_cached_holdings_${accountId || 'all'}`);
+      if (cached) return JSON.parse(cached);
+    } catch {}
+  }
+  return [];
 };
 
 export const fetchMFHoldings = (accountId?: string) => {
@@ -312,6 +352,12 @@ export const fetchPortfolioSummary = async (accountId?: string): Promise<Portfol
   ]);
 
   if (!summary) {
+    if (typeof window !== 'undefined') {
+      try {
+        const cached = localStorage.getItem(`multitrader_cached_summary_${accountId || 'all'}`);
+        if (cached) return JSON.parse(cached);
+      } catch {}
+    }
     return {
       totalValue: 0,
       totalPnl: 0,
@@ -322,7 +368,7 @@ export const fetchPortfolioSummary = async (accountId?: string): Promise<Portfol
     };
   }
 
-  return {
+  const result: PortfolioSummary = {
     ...summary,
     totalValue: summary.total_value ?? summary.totalValue ?? 0,
     totalInvested: summary.total_invested ?? summary.totalInvested ?? 0,
@@ -340,6 +386,14 @@ export const fetchPortfolioSummary = async (accountId?: string): Promise<Portfol
     accounts: [],
     topHoldings: holdings.slice(0, 5)
   };
+
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(`multitrader_cached_summary_${accountId || 'all'}`, JSON.stringify(result));
+    } catch {}
+  }
+
+  return result;
 };
 
 export const fetchPortfolioAnalyzer = () => apiFetch<any>('/portfolio/analyzer', {}, null);
@@ -379,7 +433,24 @@ export const executeSmallcaseBasket = (payload: { smallcase_id: string; account_
     body: JSON.stringify(payload)
   });
 
-export const fetchMargins = () => apiFetch<{margins: MarginInfo[]}>('/portfolio/margins', {}, { margins: [] });
+export const fetchMargins = async () => {
+  const res = await apiFetch<{margins: MarginInfo[]}>('/portfolio/margins', {}, { margins: [] });
+  if (res && res.margins && res.margins.length > 0) {
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('multitrader_cached_margins', JSON.stringify(res));
+      } catch {}
+    }
+    return res;
+  }
+  if (typeof window !== 'undefined') {
+    try {
+      const cached = localStorage.getItem('multitrader_cached_margins');
+      if (cached) return JSON.parse(cached);
+    } catch {}
+  }
+  return { margins: [] };
+};
 
 export const placeOrder = (order: OrderRequest) => apiFetch<{status: string, message: string}>('/orders/place', {
   method: 'POST',
