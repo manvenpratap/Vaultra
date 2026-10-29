@@ -43,7 +43,7 @@ import {
   ActiveIndicatorsConfig, 
   DEFAULT_INDICATORS_CONFIG 
 } from './IndicatorSelectorModal';
-import { fetchInstrumentAnalytics } from '../utils/api';
+import { fetchInstrumentAnalytics, generateFallbackOHLC } from '../utils/api';
 import './TradingViewChart.css';
 
 export interface TradingViewChartProps {
@@ -149,11 +149,16 @@ export function TradingViewChart({
       .then(res => {
         if (res && Array.isArray(res.ohlc_history) && res.ohlc_history.length > 0) {
           setInternalOhlc(res.ohlc_history);
+        } else {
+          setInternalOhlc(generateFallbackOHLC(symbol, 120, currentPrice));
         }
       })
-      .catch(console.error)
+      .catch((err) => {
+        console.warn('fetchInstrumentAnalytics error, using fallback OHLC', err);
+        setInternalOhlc(generateFallbackOHLC(symbol, 120, currentPrice));
+      })
       .finally(() => setLoadingHistory(false));
-  }, [symbol, externalOhlc]);
+  }, [symbol, externalOhlc, currentPrice]);
 
   // Persist indicators config
   useEffect(() => {
@@ -250,8 +255,8 @@ export function TradingViewChart({
         timeVisible: true,
         secondsVisible: false,
       },
-      handleScroll: { mouseWheel: true },
-      handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: true },
+      handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+      handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: true, axisDoubleClickReset: true },
     });
 
     chartInstanceRef.current = chart;

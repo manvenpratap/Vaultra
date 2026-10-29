@@ -12,6 +12,29 @@ export function Settings() {
   const [editingProfile, setEditingProfile] = useState(false);
   const [customApi, setCustomApi] = useState(() => localStorage.getItem('multitrader_api_base') || '');
   const [apiSaved, setApiSaved] = useState(false);
+  const [testingApi, setTestingApi] = useState(false);
+  const [testStatus, setTestStatus] = useState<{ ok: boolean; msg: string } | null>(null);
+
+  const handleTestConnection = async (targetUrl?: string) => {
+    const url = (targetUrl !== undefined ? targetUrl : customApi).trim() || (Capacitor.getPlatform() === 'android' ? 'http://10.0.2.2:8001' : 'http://127.0.0.1:8001');
+    setTestingApi(true);
+    setTestStatus(null);
+    const start = performance.now();
+    try {
+      const clean = url.replace(/\/$/, '');
+      const res = await fetch(`${clean}/api/market/polling-status`, { signal: AbortSignal.timeout(4000) });
+      const elapsed = Math.round(performance.now() - start);
+      if (res.ok) {
+        setTestStatus({ ok: true, msg: `Connected successfully (${elapsed}ms)` });
+      } else {
+        setTestStatus({ ok: false, msg: `Server reached but returned HTTP ${res.status}` });
+      }
+    } catch (e: any) {
+      setTestStatus({ ok: false, msg: `Could not reach ${url}. Verify Wi-Fi network & port 8001.` });
+    } finally {
+      setTestingApi(false);
+    }
+  };
 
   return (
     <div className="page-container" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -177,18 +200,27 @@ export function Settings() {
               </span>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <label style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Custom Backend URL (for physical phone on Wi-Fi)</label>
-              <div style={{ display: 'flex', gap: '8px' }}>
+              <label style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Backend URL Endpoint (IP & Port)</label>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 <input
                   type="text"
-                  placeholder="e.g. http://192.168.1.15:8001"
+                  placeholder="e.g. http://192.168.1.5:8001"
                   value={customApi}
                   onChange={(e) => {
                     setCustomApi(e.target.value);
                     setApiSaved(false);
+                    setTestStatus(null);
                   }}
-                  style={{ flex: 1, padding: '8px 12px', fontSize: '13px' }}
+                  style={{ flex: 1, minWidth: '220px', padding: '8px 12px', fontSize: '13px' }}
                 />
+                <button
+                  className="btn-secondary"
+                  disabled={testingApi}
+                  style={{ padding: '8px 14px', fontSize: '12px' }}
+                  onClick={() => handleTestConnection()}
+                >
+                  {testingApi ? 'Testing...' : 'Test Connection'}
+                </button>
                 <button
                   className="btn-primary"
                   style={{ padding: '8px 16px', fontSize: '13px' }}
@@ -205,6 +237,51 @@ export function Settings() {
                   {apiSaved ? 'Saved!' : 'Save'}
                 </button>
               </div>
+
+              {/* Quick Presets */}
+              <div style={{ display: 'flex', gap: '8px', marginTop: '6px', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '11px', color: 'var(--text-muted)', alignSelf: 'center' }}>Presets:</span>
+                <button
+                  type="button"
+                  className="badge-tag"
+                  style={{ fontSize: '11px', cursor: 'pointer', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', padding: '2px 8px', borderRadius: '4px', color: 'var(--text-secondary)' }}
+                  onClick={() => { setCustomApi('http://192.168.1.5:8001'); setApiSaved(false); setTestStatus(null); }}
+                >
+                  Local Wi-Fi (192.168.1.5:8001)
+                </button>
+                <button
+                  type="button"
+                  className="badge-tag"
+                  style={{ fontSize: '11px', cursor: 'pointer', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', padding: '2px 8px', borderRadius: '4px', color: 'var(--text-secondary)' }}
+                  onClick={() => { setCustomApi('http://10.0.2.2:8001'); setApiSaved(false); setTestStatus(null); }}
+                >
+                  Emulator (10.0.2.2:8001)
+                </button>
+                {customApi && (
+                  <button
+                    type="button"
+                    className="badge-tag"
+                    style={{ fontSize: '11px', cursor: 'pointer', background: 'rgba(244,63,94,0.1)', border: '1px solid rgba(244,63,94,0.2)', padding: '2px 8px', borderRadius: '4px', color: 'var(--loss-red)' }}
+                    onClick={() => { setCustomApi(''); setApiSaved(false); setTestStatus(null); }}
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+
+              {testStatus && (
+                <div style={{
+                  marginTop: '8px',
+                  padding: '8px 12px',
+                  borderRadius: '6px',
+                  fontSize: '12px',
+                  background: testStatus.ok ? 'rgba(16, 185, 129, 0.1)' : 'rgba(244, 63, 94, 0.1)',
+                  border: `1px solid ${testStatus.ok ? 'var(--profit-green)' : 'var(--loss-red)'}`,
+                  color: testStatus.ok ? 'var(--profit-green)' : 'var(--loss-red)'
+                }}>
+                  {testStatus.msg}
+                </div>
+              )}
             </div>
           </div>
         </div>

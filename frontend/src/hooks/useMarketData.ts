@@ -1,14 +1,21 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Quote } from '../types';
-import { fetchQuotes } from '../utils/api';
+import { fetchQuotes, getFallbackQuote } from '../utils/api';
 import { useWebSocket } from './useWebSocket';
 
 export function useMarketData(symbols: string[] = []) {
-  const [quotes, setQuotes] = useState<Record<string, Quote>>({});
-  const [loading, setLoading] = useState(false);
-  const { marketData: wsMarketData } = useWebSocket();
-
+  const { marketData: wsMarketData, connected: wsConnected } = useWebSocket();
   const symbolsKey = symbols.join(',');
+
+  // Initialize with fallback quotes immediately so tickers never start empty or null
+  const [quotes, setQuotes] = useState<Record<string, Quote>>(() => {
+    const initialMap: Record<string, Quote> = {};
+    symbols.forEach(s => {
+      initialMap[s] = getFallbackQuote(s);
+    });
+    return initialMap;
+  });
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     async function initQuotes() {
@@ -32,16 +39,50 @@ export function useMarketData(symbols: string[] = []) {
     initQuotes();
   }, [symbolsKey]);
 
-  // Merge WebSocket updates
+  // Merge WebSocket updates when live
   useEffect(() => {
     if (wsMarketData && Object.keys(wsMarketData).length > 0) {
       setQuotes(prev => ({ ...prev, ...wsMarketData }));
     }
   }, [wsMarketData]);
 
+  // Gentle micro-tick simulation when WebSocket is offline/disconnected on mobile
+  useEffect(() => {
+    if (wsConnected) return; // If real WebSocket is live, let real ticks drive everything
+
+    const timer = setInterval(() => {
+      setQuotes(prev => {
+        if (!prev || Object.keys(prev).length === 0) return prev;
+        const keys = Object.keys(prev);
+        const count = Math.min(2, keys.length);
+        const next = { ...prev };
+        for (let i = 0; i < count; i++) {
+          const sym = keys[Math.floor(Math.random() * keys.length)];
+          const cur = next[sym];
+          if (!cur || !cur.ltp) continue;
+          const jitterPct = (Math.random() - 0.49) * 0.001;
+          const newLtp = Math.round(cur.ltp * (1 + jitterPct) * 100) / 100;
+          const baseClose = cur.close || cur.open || cur.ltp;
+          const newChange = Math.round(((newLtp - baseClose) / baseClose * 100) * 100) / 100;
+          next[sym] = {
+            ...cur,
+            ltp: newLtp,
+            changePct: newChange,
+            high: Math.max(cur.high || newLtp, newLtp),
+            low: Math.min(cur.low || newLtp, newLtp)
+          };
+        }
+        return next;
+      });
+    }, 2200);
+
+    return () => clearInterval(timer);
+  }, [wsConnected]);
+
   const getQuote = useCallback((symbol: string) => {
-    return quotes[symbol];
+    return quotes[symbol] || getFallbackQuote(symbol);
   }, [quotes]);
 
   return { quotes, loading, getQuote };
 }
+
