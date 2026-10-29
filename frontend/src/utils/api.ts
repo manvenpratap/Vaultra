@@ -536,6 +536,14 @@ export const placeOrder = (order: OrderRequest) => apiFetch<{status: string, mes
   body: JSON.stringify(order)
 });
 
+export const cancelOrder = (orderId: string, accountId: string) => apiFetch<{status: string}>(`/orders/${orderId}?account_id=${accountId}`, {
+  method: 'DELETE'
+});
+
+export const cancelAllOrders = () => apiFetch<{status: string, count: number}>('/orders/cancel_all', {
+  method: 'POST'
+});
+
 export const fetchAISignals = () => apiFetch<{ active_signals: any[]; history: any[] }>('/ai/signals', {}, { active_signals: [], history: [] });
 
 export const approveSignal = (ticketId: string) => apiFetch<{status: string}>(`/ai/signals/${ticketId}/approve`, {

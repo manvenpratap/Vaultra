@@ -167,7 +167,7 @@ export function WealthDashboard({ onSwitchToRebalance, onSwitchToAllocationEdito
 
       {/* Account Specific Strategy Header Banner */}
       {!isConsolidated && (
-        <div className="glass-card" style={{ padding: '18px 24px', marginBottom: '24px', borderLeft: '4px solid var(--accent-cyan)', background: 'linear-gradient(90deg, rgba(0, 245, 212, 0.05), transparent)' }}>
+        <div className="glass-card" style={{ padding: '18px 24px', marginBottom: '24px', borderTop: '2px solid var(--accent-cyan)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>

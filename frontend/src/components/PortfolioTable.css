@@ -963,7 +963,8 @@ table[data-density="comfortable"] td {
     padding: 8px 12px;
     background: color-mix(in srgb, var(--text-primary) 3%, transparent);
     border-radius: 8px;
-    border-left: 3px solid var(--accent-amber);
+    border: 1px solid color-mix(in srgb, var(--accent-amber) 25%, transparent);
+    border-top: 2px solid var(--accent-amber);
     margin-top: 2px;
   }
 

@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useAccounts } from '../hooks/useAccounts';
 import { placeOrder, fetchOrderMargins, fetchVirtualContractNote } from '../utils/api';
 import { OrderRequest } from '../types';
 import { formatCurrency } from '../utils/formatters';
-import { Zap, Info, CheckCircle2, AlertTriangle, Sliders, Layers, Receipt, X } from 'lucide-react';
+import { Zap, Info, CheckCircle2, AlertTriangle, Sliders, Layers, Receipt, X, Clock, ShieldAlert } from 'lucide-react';
 import { InstrumentDetailsModal } from './InstrumentDetailsModal';
 import './OrderForm.css';
 
@@ -24,13 +25,14 @@ export function OrderForm({ initialSymbol, onOrderExecuted }: OrderFormProps) {
   }, [initialSymbol]);
   const [txType, setTxType] = useState<'BUY' | 'SELL'>('BUY');
   const [orderType, setOrderType] = useState<'MARKET' | 'LIMIT' | 'SL' | 'SL-M'>('MARKET');
-  const [product, setProduct] = useState<'CNC' | 'MIS' | 'NRML'>('MIS');
+  const [product, setProduct] = useState<'CNC' | 'MIS' | 'NRML'>('CNC');
   const [price, setPrice] = useState<number | ''>(1335.0);
   const [triggerPrice, setTriggerPrice] = useState<number | ''>('');
   
   const [selectedAccounts, setSelectedAccounts] = useState<string[]>([]);
   const [isAllAccounts, setIsAllAccounts] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [showSafetyConfirm, setShowSafetyConfirm] = useState(false);
   const [toast, setToast] = useState<{msg: string, type: 'success'|'error'} | null>(null);
   const [selectedAnalyticsSymbol, setSelectedAnalyticsSymbol] = useState<string | null>(null);
   const [requiredMargin, setRequiredMargin] = useState<number | null>(null);
@@ -92,8 +94,10 @@ export function OrderForm({ initialSymbol, onOrderExecuted }: OrderFormProps) {
     }
   }, [initialSymbol]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const activeAccounts = accounts.filter(a => a.status === 'connected');
+  const estTotalValue = Number(qty || 0) * (Number(price) || 1335.0);
+
+  const executeOrder = async () => {
     if (!symbol || !qty || qty <= 0) return;
 
     setLoading(true);
@@ -137,8 +141,19 @@ export function OrderForm({ initialSymbol, onOrderExecuted }: OrderFormProps) {
     }
   };
 
-  const activeAccounts = accounts.filter(a => a.status === 'connected');
-  const estTotalValue = Number(qty || 0) * (Number(price) || 1335.0);
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!symbol || !qty || qty <= 0) return;
+
+    const isHighValue = estTotalValue >= 100000;
+    const isMultiAccount = isAllAccounts ? activeAccounts.length > 1 : selectedAccounts.length > 1;
+
+    if (isHighValue || isMultiAccount) {
+      setShowSafetyConfirm(true);
+    } else {
+      executeOrder();
+    }
+  };
 
   const fallbackBrokerage = product === 'CNC' ? 0.0 : Math.min(20.0, Math.round(estTotalValue * 0.0003 * 100) / 100);
   const fallbackStt = product === 'CNC' ? Math.round(estTotalValue * 0.001 * 100) / 100 : (txType === 'SELL' ? Math.round(estTotalValue * 0.00025 * 100) / 100 : 0.0);
@@ -170,7 +185,7 @@ export function OrderForm({ initialSymbol, onOrderExecuted }: OrderFormProps) {
     : Math.round(estTotalValue * (product === 'CNC' ? 1.0 : (product === 'MIS' ? 0.20 : 0.25)) * 100) / 100;
 
   return (
-    <div className="glass-card order-form-container" style={{ borderLeft: txType === 'BUY' ? '4px solid var(--accent-cyan)' : '4px solid var(--accent-rose)' }}>
+    <div className="glass-card order-form-container" style={{ borderTop: txType === 'BUY' ? '2px solid var(--accent-cyan)' : '2px solid var(--loss-red)' }}>
       {/* Header Bar */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
         <div>
@@ -280,8 +295,8 @@ export function OrderForm({ initialSymbol, onOrderExecuted }: OrderFormProps) {
           <div className="form-group">
             <label className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>PRODUCT</label>
             <select value={product} onChange={e => setProduct(e.target.value as any)} className="mono">
-              <option value="MIS">MIS (Intraday Leverage)</option>
               <option value="CNC">CNC (Delivery Holding)</option>
+              <option value="MIS">MIS (Intraday Leverage)</option>
               <option value="NRML">NRML (Futures/Options)</option>
             </select>
           </div>
@@ -307,6 +322,13 @@ export function OrderForm({ initialSymbol, onOrderExecuted }: OrderFormProps) {
             />
           </div>
         </div>
+
+        {product === 'MIS' && (
+          <div className="intraday-advisory-pill">
+            <Clock size={13} style={{ flexShrink: 0 }} />
+            <span>Intraday Advisory: MIS positions auto square-off at 3:15 PM IST. Unclosed orders liquidated by broker.</span>
+          </div>
+        )}
 
         {(orderType === 'SL' || orderType === 'SL-M') && (
           <div className="form-group">
@@ -522,6 +544,86 @@ export function OrderForm({ initialSymbol, onOrderExecuted }: OrderFormProps) {
             </button>
           </div>
         </div>
+      )}
+
+      {/* High-Value Order Safety Guard Modal */}
+      {showSafetyConfirm && typeof document !== 'undefined' && createPortal(
+        <div className="order-safety-modal-overlay" onClick={() => setShowSafetyConfirm(false)}>
+          <div className="order-safety-modal" onClick={e => e.stopPropagation()}>
+            <div className="safety-modal-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <ShieldAlert size={18} color="var(--accent-amber)" />
+                <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                  High-Value Order Safety Confirmation
+                </h4>
+              </div>
+              <button 
+                type="button" 
+                className="btn-secondary" 
+                style={{ padding: '4px', border: 'none', background: 'transparent' }} 
+                onClick={() => setShowSafetyConfirm(false)}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="safety-modal-body">
+              <div className="safety-stat-banner">
+                <div>
+                  <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '2px' }}>Total Capital</div>
+                  <div className="mono bold" style={{ fontSize: '16px', color: 'var(--text-primary)' }}>{formatCurrency(estTotalValue)}</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '2px' }}>Action &amp; Product</div>
+                  <span className={`badge ${txType === 'BUY' ? 'badge-success' : 'badge-danger'}`} style={{ fontWeight: 800 }}>
+                    {txType} · {product}
+                  </span>
+                </div>
+                <div>
+                  <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '2px' }}>Symbol</div>
+                  <span className="mono bold" style={{ fontSize: '14px', color: 'var(--accent-cyan)' }}>{symbol}</span>
+                </div>
+              </div>
+
+              <div style={{ marginTop: '14px' }}>
+                <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  Target Accounts Split ({isAllAccounts ? activeAccounts.length : selectedAccounts.length} Vaults)
+                </div>
+                <div className="safety-breakdown-table">
+                  {activeAccounts
+                    .filter(a => isAllAccounts || selectedAccounts.includes(a.id))
+                    .map(acc => {
+                      const shareQty = Math.round(Number(qty) * (acc.allocationWeight / 100));
+                      const shareVal = shareQty * (Number(price) || 1000);
+                      return (
+                        <div key={acc.id} className="safety-breakdown-row">
+                          <span style={{ fontWeight: 600 }}>{acc.label} ({acc.broker.toUpperCase()})</span>
+                          <span className="mono">{acc.allocationWeight}%</span>
+                          <span className="mono bold">{shareQty} shares</span>
+                          <span className="mono">{formatCurrency(shareVal)}</span>
+                        </div>
+                      );
+                    })}
+                </div>
+              </div>
+            </div>
+
+            <div className="safety-modal-actions">
+              <button type="button" className="btn-secondary" onClick={() => setShowSafetyConfirm(false)}>
+                Back / Adjust Order
+              </button>
+              <button 
+                type="button" 
+                className={`btn-primary ${txType === 'BUY' ? 'btn-buy' : 'btn-sell'}`} 
+                onClick={() => { setShowSafetyConfirm(false); executeOrder(); }} 
+                disabled={loading}
+              >
+                {loading ? 'Dispatching...' : `Confirm & Dispatch to ${isAllAccounts ? activeAccounts.length : selectedAccounts.length} Vaults`}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
       )}
     </div>
   );

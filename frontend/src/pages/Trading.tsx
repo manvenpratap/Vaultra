@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { OrderForm } from '../components/OrderForm';
 import { TrailingStopPanel } from '../components/TrailingStopPanel';
 import { WatchlistManager } from '../components/WatchlistManager';
@@ -10,12 +11,12 @@ import { GTTManager } from '../components/GTTManager';
 import { useMarketData } from '../hooks/useMarketData';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
-import { fetchInstrumentAnalytics, fetchHoldings, fetchWatchlists, apiFetch } from '../utils/api';
+import { fetchInstrumentAnalytics, fetchHoldings, fetchWatchlists, apiFetch, cancelAllOrders } from '../utils/api';
 import { formatCurrency, formatPercent } from '../utils/formatters';
 import { 
   CheckCircle2, ShieldCheck, Target, Zap, Activity, BarChart2, 
   FileText, LayoutGrid, Eye, EyeOff, Maximize2, SplitSquareVertical,
-  TrendingUp, TrendingDown, Globe, User
+  TrendingUp, TrendingDown, Globe, User, AlertOctagon, AlertTriangle, X
 } from 'lucide-react';
 import './TradingTerminal.css';
 
@@ -83,6 +84,46 @@ export function Trading() {
   // Dock Active Tab
   const [activeDockTab, setActiveDockTab] = useState<DockTab>('order_form');
   const [executionLogs, setExecutionLogs] = useState<ExecutionRecord[]>([]);
+  const [showPanicModal, setShowPanicModal] = useState(false);
+  const [isCancellingAll, setIsCancellingAll] = useState(false);
+  const [panicToast, setPanicToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
+
+  const handleCancelAllOrders = async () => {
+    setIsCancellingAll(true);
+    try {
+      const res = await cancelAllOrders();
+      const count = res?.count ?? 0;
+      setPanicToast({
+        msg: `Emergency Kill-Switch: Cancelled ${count} pending orders across all vaults.`,
+        type: 'success'
+      });
+      setExecutionLogs(prev => [
+        {
+          id: `PANIC-${Date.now().toString().slice(-6)}`,
+          time: new Date().toLocaleTimeString('en-US', { hour12: false }),
+          symbol: 'ALL',
+          txType: 'SELL',
+          qty: 0,
+          orderType: 'CANCEL_ALL',
+          product: 'EMERGENCY',
+          estValue: 0,
+          accountsCount: 4,
+          status: 'CANCELLED',
+          message: `Emergency Kill-Switch: Cancelled ${count} orders`
+        },
+        ...prev
+      ]);
+    } catch (err: any) {
+      setPanicToast({
+        msg: `Failed to cancel orders: ${err?.message || err}`,
+        type: 'error'
+      });
+    } finally {
+      setIsCancellingAll(false);
+      setShowPanicModal(false);
+      setTimeout(() => setPanicToast(null), 5000);
+    }
+  };
 
   useEffect(() => {
     localStorage.setItem('vaultra_workspace_mode', workspaceMode);
@@ -395,6 +436,14 @@ export function Trading() {
         </div>
       </div>
 
+      {/* Panic Status Toast */}
+      {panicToast && (
+        <div className={`panic-toast-banner ${panicToast.type}`}>
+          <AlertOctagon size={16} />
+          <span>{panicToast.msg}</span>
+        </div>
+      )}
+
       {/* ── Terminal Workspace Layouts ── */}
 
       {/* 1. Standard Dual-Pane Layout */}
@@ -449,8 +498,18 @@ export function Trading() {
                   </button>
                 </div>
 
-                <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                  TARGET: <strong style={{ color: 'var(--accent-cyan)' }}>{tradeSymbol}</strong>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <button
+                    type="button"
+                    className="btn-panic-cancel"
+                    onClick={() => setShowPanicModal(true)}
+                    title="Emergency Panic Switch: Cancel all open/pending orders across all connected vaults"
+                  >
+                    <AlertOctagon size={13} /> Cancel All Orders
+                  </button>
+                  <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                    TARGET: <strong style={{ color: 'var(--accent-cyan)' }}>{tradeSymbol}</strong>
+                  </div>
                 </div>
               </div>
 
@@ -516,6 +575,14 @@ export function Trading() {
                     <FileText size={14} /> Audit Trail ({executionLogs.length})
                   </button>
                 </div>
+                <button
+                  type="button"
+                  className="btn-panic-cancel"
+                  onClick={() => setShowPanicModal(true)}
+                  title="Emergency Panic Switch: Cancel all open/pending orders across all connected vaults"
+                >
+                  <AlertOctagon size={13} /> Cancel All Orders
+                </button>
               </div>
               <div className="dock-body">
                 {renderDockBody()}
@@ -546,7 +613,17 @@ export function Trading() {
                 <span style={{ fontWeight: 800, fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <Zap size={15} color="var(--accent-cyan)" /> Fast Multi-Vault Order Router
                 </span>
-                <span className="acb-exchange-tag mono">{tradeSymbol}</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <button
+                    type="button"
+                    className="btn-panic-cancel"
+                    onClick={() => setShowPanicModal(true)}
+                    title="Emergency Panic Switch: Cancel all open/pending orders across all connected vaults"
+                  >
+                    <AlertOctagon size={12} /> Cancel All
+                  </button>
+                  <span className="acb-exchange-tag mono">{tradeSymbol}</span>
+                </div>
               </div>
               <div className="dock-body">
                 <OrderForm 
@@ -671,6 +748,60 @@ export function Trading() {
           <TrendingDown size={16} /> SELL {tradeSymbol}
         </button>
       </div>
+
+      {/* Emergency Panic Switch Confirmation Modal */}
+      {showPanicModal && typeof document !== 'undefined' && createPortal(
+        <div className="panic-modal-overlay" onClick={() => setShowPanicModal(false)}>
+          <div className="panic-modal-card" onClick={e => e.stopPropagation()}>
+            <div className="panic-modal-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--accent-rose)' }}>
+                <AlertOctagon size={20} />
+                <span style={{ fontWeight: 800, fontSize: '14px', letterSpacing: '0.04em' }}>EMERGENCY KILL-SWITCH: CANCEL ALL ORDERS</span>
+              </div>
+              <button 
+                type="button" 
+                className="btn-secondary" 
+                style={{ padding: '4px', border: 'none', background: 'transparent' }} 
+                onClick={() => setShowPanicModal(false)}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="panic-modal-body">
+              <p style={{ margin: 0, fontSize: '13px', lineHeight: '1.5', color: 'var(--text-secondary)' }}>
+                Are you sure you want to trigger the <strong style={{ color: 'var(--accent-rose)' }}>Emergency Kill-Switch</strong>?
+              </p>
+              <div className="panic-warning-box">
+                <AlertTriangle size={16} style={{ flexShrink: 0, color: 'var(--accent-amber)' }} />
+                <span>
+                  This immediately sends bulk cancellation requests for <strong>ALL open, pending, and SL/GTT orders</strong> across all connected multi-broker family vaults (Zerodha, Upstox, Groww, AngelOne).
+                </span>
+              </div>
+            </div>
+
+            <div className="panic-modal-actions">
+              <button 
+                type="button" 
+                className="btn-secondary" 
+                onClick={() => setShowPanicModal(false)}
+                disabled={isCancellingAll}
+              >
+                Cancel &amp; Keep Orders Active
+              </button>
+              <button 
+                type="button" 
+                className="btn-panic-confirm" 
+                onClick={handleCancelAllOrders}
+                disabled={isCancellingAll}
+              >
+                {isCancellingAll ? 'Cancelling All Orders...' : 'Yes, Cancel All Open Orders Now'}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
 }

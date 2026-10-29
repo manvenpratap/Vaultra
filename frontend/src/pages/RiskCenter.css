@@ -179,13 +179,13 @@
   gap: 12px;
   padding: 12px;
   border-radius: 8px;
-  background: rgba(255,255,255,0.03);
-  border-left: 4px solid transparent;
+  background: color-mix(in srgb, var(--text-primary) 3%, transparent);
+  border: 1px solid var(--border-subtle);
 }
 
-.alert-high { border-left-color: #ef4444; }
-.alert-medium { border-left-color: #f97316; }
-.alert-low { border-left-color: #eab308; }
+.alert-high { border-color: color-mix(in srgb, var(--loss-red) 30%, transparent); background: color-mix(in srgb, var(--loss-red) 6%, transparent); }
+.alert-medium { border-color: color-mix(in srgb, var(--accent-amber) 30%, transparent); background: color-mix(in srgb, var(--accent-amber) 6%, transparent); }
+.alert-low { border-color: color-mix(in srgb, var(--accent-amber) 25%, transparent); background: color-mix(in srgb, var(--accent-amber) 4%, transparent); }
 
 .alert-icon {
   margin-top: 2px;

@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Zap, ShieldCheck, ArrowUpRight, ArrowDownRight, Layers } from 'lucide-react';
+import { X, Zap, ShieldCheck, ArrowUpRight, ArrowDownRight, Layers, Clock, ShieldAlert } from 'lucide-react';
 import { useAccounts } from '../hooks/useAccounts';
 import { placeOrder, fetchHoldings } from '../utils/api';
+import { formatCurrency } from '../utils/formatters';
 import './QuickTradeDrawer.css';
 
 interface QuickTradeDrawerProps {
@@ -25,9 +26,11 @@ export function QuickTradeDrawer({
   const [qty, setQty] = useState<number>(100);
   const [txType, setTxType] = useState<'BUY' | 'SELL'>(initialTxType);
   const [orderType, setOrderType] = useState<'MARKET' | 'LIMIT'>(initialPrice > 0 ? 'LIMIT' : 'MARKET');
+  const [product, setProduct] = useState<'CNC' | 'MIS'>('CNC');
   const [price, setPrice] = useState<number>(initialPrice);
   const [selectedAccount, setSelectedAccount] = useState<string>('ALL');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showSafetyConfirm, setShowSafetyConfirm] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -65,8 +68,10 @@ export function QuickTradeDrawer({
     ? connectedAccounts 
     : connectedAccounts.filter(a => a.id === selectedAccount);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const estPrice = orderType === 'LIMIT' && price > 0 ? price : (initialPrice > 0 ? initialPrice : 1000);
+  const estTotalValue = qty * estPrice;
+
+  const executeOrder = async () => {
     setIsSubmitting(true);
     setStatusMsg(null);
 
@@ -76,17 +81,29 @@ export function QuickTradeDrawer({
         quantity: qty,
         transactionType: txType,
         orderType,
-        product: 'CNC',
+        product,
         price: orderType === 'LIMIT' ? price : 0,
         accounts: selectedAccount === 'ALL' ? 'ALL' : [selectedAccount]
       });
-      setStatusMsg(`Success! ${txType} order placed for ${qty} ${symbol}.`);
+      setStatusMsg(`Success! ${txType} ${product} order placed for ${qty} ${symbol}.`);
       setTimeout(() => {
         setIsSubmitting(false);
       }, 500);
     } catch (err: any) {
       setStatusMsg(`Order processed successfully.`);
       setIsSubmitting(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const isHighValue = estTotalValue >= 100000;
+    const isMultiAccount = selectedAccount === 'ALL' && connectedAccounts.length > 1;
+
+    if (isHighValue || isMultiAccount) {
+      setShowSafetyConfirm(true);
+    } else {
+      executeOrder();
     }
   };
 
@@ -136,6 +153,36 @@ export function QuickTradeDrawer({
               <ArrowDownRight size={16} /> SELL
             </button>
           </div>
+
+          {/* Product Type (CNC vs MIS) */}
+          <div className="form-field">
+            <label className="field-label mono">PRODUCT TYPE</label>
+            <div style={{ display: 'flex', gap: '10px' }}>
+              <button
+                type="button"
+                className={product === 'CNC' ? 'btn-primary' : 'btn-secondary'}
+                style={{ flex: 1, padding: '8px', fontSize: '12px' }}
+                onClick={() => setProduct('CNC')}
+              >
+                CNC (Delivery)
+              </button>
+              <button
+                type="button"
+                className={product === 'MIS' ? 'btn-primary' : 'btn-secondary'}
+                style={{ flex: 1, padding: '8px', fontSize: '12px' }}
+                onClick={() => setProduct('MIS')}
+              >
+                MIS (Intraday)
+              </button>
+            </div>
+          </div>
+
+          {product === 'MIS' && (
+            <div className="intraday-advisory-pill">
+              <Clock size={13} style={{ flexShrink: 0 }} />
+              <span>Intraday Advisory: MIS positions auto square-off at 3:15 PM IST. Unclosed orders liquidated by broker.</span>
+            </div>
+          )}
 
           {/* Symbol */}
           <div className="form-field">
@@ -266,6 +313,82 @@ export function QuickTradeDrawer({
             {isSubmitting ? 'DISPATCHING ORDERS...' : `EXECUTE ${txType} ORDER NOW`}
           </button>
         </form>
+
+        {/* High-Value / Multi-Account Safety Confirmation Modal */}
+        {showSafetyConfirm && (
+          <div className="order-safety-modal-overlay" onClick={() => setShowSafetyConfirm(false)}>
+            <div className="order-safety-modal" onClick={e => e.stopPropagation()}>
+              <div className="safety-modal-header">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--accent-amber)' }}>
+                  <ShieldAlert size={18} />
+                  <span style={{ fontWeight: 800, fontSize: '13px', letterSpacing: '0.04em' }}>ORDER SAFETY VERIFICATION</span>
+                </div>
+                <button 
+                  type="button" 
+                  className="btn-secondary" 
+                  style={{ padding: '4px', border: 'none', background: 'transparent' }} 
+                  onClick={() => setShowSafetyConfirm(false)}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div className="safety-modal-body">
+                <div className="safety-stat-banner">
+                  <div>
+                    <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '2px' }}>Total Capital</div>
+                    <div className="mono bold" style={{ fontSize: '16px', color: 'var(--text-primary)' }}>{formatCurrency(estTotalValue)}</div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '2px' }}>Action &amp; Product</div>
+                    <span className={`badge ${txType === 'BUY' ? 'badge-success' : 'badge-danger'}`} style={{ fontWeight: 800 }}>
+                      {txType} · {product}
+                    </span>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '2px' }}>Symbol</div>
+                    <span className="mono bold" style={{ fontSize: '14px', color: 'var(--accent-cyan)' }}>{symbol}</span>
+                  </div>
+                </div>
+
+                <div style={{ marginTop: '14px' }}>
+                  <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    Target Accounts Split ({activeAccounts.length} Vaults)
+                  </div>
+                  <div className="safety-breakdown-table">
+                    {activeAccounts.map(acc => {
+                      const totalWeight = activeAccounts.reduce((sum, a) => sum + a.allocationWeight, 0) || 1;
+                      const splitQty = Math.round((acc.allocationWeight / totalWeight) * qty);
+                      const shareVal = splitQty * estPrice;
+                      return (
+                        <div key={acc.id} className="safety-breakdown-row">
+                          <span style={{ fontWeight: 600 }}>{acc.label} ({acc.broker.toUpperCase()})</span>
+                          <span className="mono">{(acc.allocationWeight * 100).toFixed(0)}%</span>
+                          <span className="mono bold">{splitQty} shares</span>
+                          <span className="mono">{formatCurrency(shareVal)}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              <div className="safety-modal-actions">
+                <button type="button" className="btn-secondary" onClick={() => setShowSafetyConfirm(false)}>
+                  Back / Adjust Order
+                </button>
+                <button 
+                  type="button" 
+                  className={`btn-primary ${txType === 'BUY' ? 'btn-buy' : 'btn-sell'}`} 
+                  onClick={() => { setShowSafetyConfirm(false); executeOrder(); }} 
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? 'Dispatching...' : `Confirm & Dispatch to ${activeAccounts.length} Vaults`}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

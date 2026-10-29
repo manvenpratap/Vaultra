@@ -44,7 +44,7 @@ export function Settings() {
       </div>
 
       {/* Investment Profile Card */}
-      <div className="glass-card" style={{ borderLeft: '4px solid var(--accent-cyan)', boxShadow: '-4px 0 15px -5px color-mix(in srgb, var(--accent-cyan) 30%, transparent)' }}>
+      <div className="glass-card" style={{ borderTop: '2px solid var(--accent-cyan)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px', flexWrap: 'wrap', gap: '14px' }}>
           <div>
             <span className="section-tag">Personalization</span>

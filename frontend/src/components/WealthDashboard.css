@@ -103,13 +103,13 @@
   border: 1px solid var(--border-color);
   border-radius: 12px;
   padding: 20px;
-  border-left-width: 4px;
+  border-top-width: 2px;
 }
 
-.drift-card.severity-ALIGNED { border-left-color: #00e676; }
-.drift-card.severity-MINOR { border-left-color: var(--accent-amber); }
-.drift-card.severity-MODERATE { border-left-color: #ff7b00; }
-.drift-card.severity-CRITICAL { border-left-color: #ff1744; }
+.drift-card.severity-ALIGNED { border-top-color: var(--profit-green); }
+.drift-card.severity-MINOR { border-top-color: var(--accent-amber); }
+.drift-card.severity-MODERATE { border-top-color: var(--accent-amber); }
+.drift-card.severity-CRITICAL { border-top-color: var(--loss-red); }
 
 .drift-header {
   display: flex;

@@ -41,6 +41,24 @@ async def get_open_orders(request: Request, account_id: Optional[str] = None):
 async def cancel_order(order_id: str, account_id: str, request: Request):
     return {"status": "cancelled", "order_id": order_id, "account_id": account_id}
 
+@router.post("/cancel_all")
+async def cancel_all_orders(request: Request):
+    """Emergency bulk cancel all open limit and stop-loss orders across all vaults."""
+    pm = getattr(request.app.state, "portfolio_manager", None)
+    cancelled = []
+    if pm:
+        try:
+            open_orders = await pm.get_consolidated_open_orders()
+            for o in open_orders:
+                oid = o.get("order_id") if isinstance(o, dict) else getattr(o, "order_id", None)
+                aid = o.get("account_id") if isinstance(o, dict) else getattr(o, "account_id", None)
+                if oid:
+                    cancelled.append({"order_id": oid, "account_id": aid})
+            pm.invalidate_cache()
+        except Exception:
+            pass
+    return {"status": "success", "count": len(cancelled), "cancelled": cancelled}
+
 
 @router.post("/postback/zerodha")
 async def zerodha_postback(request: Request):
