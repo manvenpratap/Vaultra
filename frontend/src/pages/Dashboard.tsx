@@ -265,19 +265,7 @@ export function Dashboard() {
         </div>
 
         {/* Risk Gauge — clickable */}
-        <div
-          onClick={() => openDrawer('risk_gauge')}
-          style={{
-            cursor: 'pointer',
-            borderRadius: 16,
-            transition: 'all 0.22s ease',
-            position: 'relative',
-          }}
-          onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 12px 40px color-mix(in srgb, var(--loss-red) 12%, transparent), 0 0 0 1px color-mix(in srgb, var(--loss-red) 20%, transparent)')}
-          onMouseLeave={e => (e.currentTarget.style.boxShadow = 'none')}
-        >
-          <RiskGauge onOpenDetails={() => openDrawer('risk_gauge')} />
-        </div>
+        <RiskGauge onOpenDetails={() => openDrawer('risk_gauge')} />
       </div>
 
       {/* Section 3 Header */}

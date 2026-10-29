@@ -1,12 +1,14 @@
 .risk-gauge-container {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  padding: 20px 24px;
+  justify-content: space-between;
+  padding: 18px 22px;
   background: var(--bg-card);
   border: 1px solid var(--glass-border);
   border-radius: var(--card-radius);
   transition: all 0.22s ease;
+  height: 100%;
+  box-sizing: border-box;
 }
 
 .risk-gauge-container:hover {

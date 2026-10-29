@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { fetchPortfolioRiskScore } from '../utils/api';
-import { ShieldAlert, Info, CheckCircle2, ChevronRight, X } from 'lucide-react';
+import { ShieldAlert, CheckCircle2, ChevronRight, X } from 'lucide-react';
 import './RiskGauge.css';
 
 interface RiskGaugeProps {
@@ -19,11 +19,10 @@ export function RiskGauge({ score: propScore, accountId, onOpenDetails }: RiskGa
       .catch(() => {});
   }, [accountId]);
 
-  const score = riskData?.score ?? (propScore !== undefined ? propScore : 28);
+  const score = riskData?.score ?? (propScore !== undefined ? propScore : 12);
   const normalizedScore = Math.max(0, Math.min(100, score));
-  const needleAngle = -90 + (normalizedScore / 100) * 180;
   
-  let riskLevel = riskData?.risk_level || 'Moderate';
+  let riskLevel = riskData?.risk_level || 'Conservative';
   let color = 'var(--profit-green)';
   if (normalizedScore > 25) { color = 'var(--accent-amber)'; }
   if (normalizedScore > 50) { color = '#ff7b00'; }
@@ -36,12 +35,27 @@ export function RiskGauge({ score: propScore, accountId, onOpenDetails }: RiskGa
     leverage_margin: 2.5
   };
 
+  // Cursor bead position riding on the semicircle arc (r = 85, center = (115, 115))
+  const angleRad = Math.PI - (normalizedScore / 100) * Math.PI;
+  const beadX = 115 + 85 * Math.cos(angleRad);
+  const beadY = 115 - 85 * Math.sin(angleRad);
+
   return (
     <>
       <div 
         className="risk-gauge-container glass-card"
-        onClick={() => setShowDrawer(true)}
-        style={{ cursor: 'pointer', position: 'relative' }}
+        onClick={() => {
+          if (onOpenDetails) onOpenDetails();
+          else setShowDrawer(true);
+        }}
+        onMouseEnter={e => (e.currentTarget.style.borderColor = color)}
+        onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--glass-border)')}
+        style={{
+          cursor: 'pointer',
+          position: 'relative',
+          height: '100%',
+          boxSizing: 'border-box'
+        }}
         title="Click to view detailed Risk Factor Matrix"
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: '16px' }}>
@@ -77,69 +91,121 @@ export function RiskGauge({ score: propScore, accountId, onOpenDetails }: RiskGa
           </div>
         </div>
 
-        {/* SVG Arc Gauge */}
-        <div style={{ position: 'relative', width: '220px', height: '120px', margin: '0 auto', display: 'flex', justifyContent: 'center' }}>
-          <svg width="220" height="120" viewBox="0 0 220 120">
+        {/* SVG Arc Gauge — Precision Calibrated Meter */}
+        <div style={{ position: 'relative', width: '230px', height: '125px', margin: '4px auto 0 auto', display: 'flex', justifyContent: 'center' }}>
+          <svg width="230" height="125" viewBox="0 0 230 125">
             <defs>
               <linearGradient id="riskGaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop offset="0%" stopColor="#10b981" />
-                <stop offset="40%" stopColor="#ffb703" />
-                <stop offset="75%" stopColor="#ff7b00" />
+                <stop offset="35%" stopColor="#ffb703" />
+                <stop offset="70%" stopColor="#ff7b00" />
                 <stop offset="100%" stopColor="#f43f5e" />
               </linearGradient>
             </defs>
 
-            {/* Track Arc */}
+            {/* Background Track Arc */}
             <path
-              d="M 20 105 A 90 90 0 0 1 200 105"
+              d="M 30 115 A 85 85 0 0 1 200 115"
               fill="none"
               stroke="var(--glass-border-bright)"
-              strokeWidth="14"
+              strokeWidth="10"
               strokeLinecap="round"
             />
 
-            {/* Gradient Value Arc */}
+            {/* Value Arc */}
             <path
-              d="M 20 105 A 90 90 0 0 1 200 105"
+              d="M 30 115 A 85 85 0 0 1 200 115"
               fill="none"
               stroke="url(#riskGaugeGrad)"
-              strokeWidth="14"
+              strokeWidth="10"
               strokeLinecap="round"
-              strokeDasharray="283"
-              strokeDashoffset={283 - (normalizedScore / 100) * 283}
-              style={{ transition: 'stroke-dashoffset 1s ease-out' }}
+              strokeDasharray="267"
+              strokeDashoffset={267 - (normalizedScore / 100) * 267}
+              style={{ transition: 'stroke-dashoffset 0.8s ease-out' }}
             />
 
-            {/* Needle Pivot & Indicator Line */}
-            <g transform={`translate(110, 105) rotate(${needleAngle})`}>
-              <line x1="0" y1="0" x2="0" y2="-68" stroke={color} strokeWidth="3" strokeLinecap="round" />
-              <circle cx="0" cy="0" r="6" fill={color} stroke="var(--bg-card)" strokeWidth="2" />
-            </g>
+            {/* Glowing Cursor Bead Riding on Arc */}
+            <circle
+              cx={beadX}
+              cy={beadY}
+              r="7"
+              fill={color}
+              stroke="var(--bg-card)"
+              strokeWidth="2.5"
+              style={{ filter: `drop-shadow(0 0 6px ${color})`, transition: 'all 0.8s ease-out' }}
+            />
           </svg>
 
-          {/* Center Score Overlay */}
+          {/* Clean Center Score Display — Zero Text Collisions */}
           <div style={{
             position: 'absolute',
             bottom: '2px',
             left: '50%',
             transform: 'translateX(-50%)',
-            textAlign: 'center'
+            textAlign: 'center',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center'
           }}>
-            <div className="mono" style={{ fontSize: '32px', fontWeight: '900', color, lineHeight: 1 }}>
-              {normalizedScore}
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '3px' }}>
+              <span className="mono" style={{ fontSize: '32px', fontWeight: '900', color, lineHeight: 1 }}>
+                {normalizedScore}
+              </span>
+              <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600 }}>
+                / 100
+              </span>
             </div>
-            <div style={{ fontSize: '11px', fontWeight: '700', color: 'var(--text-secondary)', textTransform: 'uppercase', marginTop: '2px', letterSpacing: '0.5px' }}>
+            <div style={{ 
+              fontSize: '10.5px', 
+              fontWeight: '800', 
+              color: color, 
+              background: `color-mix(in srgb, ${color} 15%, transparent)`, 
+              border: `1px solid color-mix(in srgb, ${color} 30%, transparent)`,
+              padding: '2px 8px', 
+              borderRadius: '4px',
+              textTransform: 'uppercase', 
+              marginTop: '4px', 
+              letterSpacing: '0.6px' 
+            }}>
               {riskLevel}
             </div>
           </div>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', width: '220px', margin: '6px auto 0 auto', fontSize: '10px', color: 'var(--text-muted)', fontWeight: 600 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', width: '210px', margin: '4px auto 0 auto', fontSize: '9.5px', color: 'var(--text-muted)', fontWeight: 600 }}>
           <span>0 (Safe)</span>
           <span>100 (Aggressive)</span>
         </div>
 
-        <div style={{ marginTop: '14px', width: '100%' }}>
+        {/* 4 Risk Sub-Scores — Balanced Information Architecture */}
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(2, 1fr)',
+          gap: '8px',
+          width: '100%',
+          marginTop: '12px',
+          boxSizing: 'border-box'
+        }}>
+          <div style={{ background: 'color-mix(in srgb, var(--text-primary) 3%, transparent)', border: '1px solid var(--glass-border)', borderRadius: '8px', padding: '6px 10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Concentration</span>
+            <span className="mono" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-primary)' }}>{subScores.stock_concentration}%</span>
+          </div>
+          <div style={{ background: 'color-mix(in srgb, var(--text-primary) 3%, transparent)', border: '1px solid var(--glass-border)', borderRadius: '8px', padding: '6px 10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Sector Risk</span>
+            <span className="mono" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-primary)' }}>{subScores.sector_concentration}%</span>
+          </div>
+          <div style={{ background: 'color-mix(in srgb, var(--text-primary) 3%, transparent)', border: '1px solid var(--glass-border)', borderRadius: '8px', padding: '6px 10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Volatility</span>
+            <span className="mono" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-primary)' }}>{subScores.asset_volatility}%</span>
+          </div>
+          <div style={{ background: 'color-mix(in srgb, var(--text-primary) 3%, transparent)', border: '1px solid var(--glass-border)', borderRadius: '8px', padding: '6px 10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Margin/Lev</span>
+            <span className="mono" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-primary)' }}>{subScores.leverage_margin}%</span>
+          </div>
+        </div>
+
+        {/* Action Button */}
+        <div style={{ marginTop: '10px', width: '100%' }}>
           <button
             type="button"
             className="btn-secondary"
@@ -157,14 +223,14 @@ export function RiskGauge({ score: propScore, accountId, onOpenDetails }: RiskGa
               color: 'var(--accent-amber)',
               fontWeight: '700',
               width: '100%',
-              padding: '9px 12px',
+              padding: '8px 12px',
               borderRadius: '8px',
               border: '1px solid rgba(255, 159, 28, 0.35)',
               background: 'rgba(255, 159, 28, 0.08)',
               cursor: 'pointer'
             }}
           >
-            <Info size={13} /> View Risk Matrix & Audit Breakdown <ChevronRight size={13} />
+            <ShieldAlert size={13} /> View Risk Matrix & Audit Breakdown <ChevronRight size={13} />
           </button>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X, Wallet, Percent, ShieldCheck,
   TrendingUp, TrendingDown, BarChart3, PieChart, Calendar, Activity,
@@ -659,7 +660,7 @@ export function DashboardDetailDrawer({
 
   const meta = DRAWER_META[type];
 
-  return (
+  const drawerContent = (
     <div
       onClick={handleBackdrop}
       style={{
@@ -674,8 +675,8 @@ export function DashboardDetailDrawer({
         ref={drawerRef}
         style={{
           width: 480,
-          maxWidth: '95vw',
-          height: '100vh',
+          maxWidth: '100vw',
+          height: '100dvh',
           background: 'var(--bg-card, #0f1117)',
           borderLeft: `1px solid ${meta.color}40`,
           display: 'flex',
@@ -700,7 +701,6 @@ export function DashboardDetailDrawer({
           >
             <X size={18} />
           </button>
-
         </div>
 
         {/* Scrollable content */}
@@ -729,4 +729,6 @@ export function DashboardDetailDrawer({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(drawerContent, document.body) : drawerContent;
 }
