@@ -482,36 +482,6 @@ export const fetchPortfolioRiskScore = (accountId?: string) => {
   });
 };
 
-export const fetchSmallcaseStatus = () => apiFetch<{ is_connected: boolean; gateway_user_id: string; connected_broker: string; connected_accounts_count: number }>('/smallcase/status', {}, { is_connected: false, gateway_user_id: '', connected_broker: '', connected_accounts_count: 0 });
-
-export const connectSmallcaseGateway = (broker: string = 'ZERODHA') => apiFetch<{ status: string; message: string; is_connected: boolean }>('/smallcase/connect', {
-  method: 'POST',
-  body: JSON.stringify({ broker })
-});
-
-export const disconnectSmallcaseGateway = () => apiFetch<{ status: string; message: string; is_connected: boolean }>('/smallcase/disconnect', {
-  method: 'POST'
-});
-
-export const fetchSmallcaseBaskets = () => apiFetch<any[]>('/smallcase/baskets', {}, []);
-
-export const fetchSmallcaseInvestments = (accountId?: string) => {
-  const query = accountId ? `?account_id=${accountId}` : '';
-  return apiFetch<any[]>(`/smallcase/investments${query}`, {}, []);
-};
-
-export const addSmallcaseHolding = (payload: { smallcase_name: string; account_id: string; invested_amount: number; current_value: number }) =>
-  apiFetch<{ status: string; message: string }>('/smallcase/add-holding', {
-    method: 'POST',
-    body: JSON.stringify(payload)
-  });
-
-export const executeSmallcaseBasket = (payload: { smallcase_id: string; account_ids: string[]; multiplier?: number }) => 
-  apiFetch<{ status: string; message: string; total_investment: number }>('/smallcase/execute', {
-    method: 'POST',
-    body: JSON.stringify(payload)
-  });
-
 export const fetchMargins = async () => {
   const res = await apiFetch<{margins: MarginInfo[]}>('/portfolio/margins', {}, { margins: [] });
   if (res && res.margins && res.margins.length > 0) {

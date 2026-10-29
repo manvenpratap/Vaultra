@@ -11,7 +11,6 @@ from auth.token_manager import TokenManager
 from orchestrator.multi_broker import MultiBrokerOrchestrator
 from orchestrator.portfolio_manager import PortfolioManager
 from orchestrator.risk_manager import RiskManager
-from orchestrator.smallcase_manager import SmallcaseManager
 from market_data.websocket_proxy import MarketDataBroadcaster
 from api import api_router
 from api.websocket import router as ws_router
@@ -32,7 +31,6 @@ async def lifespan(app: FastAPI):
     risk_manager = RiskManager()
     from orchestrator.wealth_engine import WealthEngine
     wealth_engine = WealthEngine()
-    smallcase_manager = SmallcaseManager(orchestrator)
     market_broadcaster = MarketDataBroadcaster()
     
     # Store in app state
@@ -41,7 +39,6 @@ async def lifespan(app: FastAPI):
     app.state.portfolio_manager = portfolio_manager
     app.state.risk_manager = risk_manager
     app.state.wealth_engine = wealth_engine
-    app.state.smallcase_manager = smallcase_manager
     app.state.market_broadcaster = market_broadcaster
     
     # Start background tasks

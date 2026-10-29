@@ -5,14 +5,13 @@ import { QuickTradeDrawer } from '../components/QuickTradeDrawer';
 import { AssetAllocationDonutChart } from '../components/AssetAllocationDonutChart';
 import { SectorDistributionChart } from '../components/SectorDistributionChart';
 import { AccountComparisonChart } from '../components/AccountComparisonChart';
-import { SmallcaseManager } from '../components/SmallcaseManager';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
-import { fetchHoldings, fetchMFHoldings, fetchPositions, fetchPortfolioSummary, fetchPortfolioAnalyzer, fetchSips, fetchOpenOrders, fetchSmallcaseInvestments, placeMFOrder, placeMFSIP, cancelMFSIP, modifyMFSIP, cancelOrder } from '../utils/api';
+import { fetchHoldings, fetchMFHoldings, fetchPositions, fetchPortfolioSummary, fetchPortfolioAnalyzer, fetchSips, fetchOpenOrders, placeMFOrder, placeMFSIP, cancelMFSIP, modifyMFSIP, cancelOrder } from '../utils/api';
 import { Holding, MFHolding, Position, PortfolioSummary, Account, SIPItem, OpenOrder } from '../types';
 import { formatCurrency, formatPercent, getPnlClass, calculateSipCommitment, getMonthlySipEquivalent } from '../utils/formatters';
 import { 
-  Layers, Activity, PieChart, BarChart3, UserCheck, Layers3, Calendar, Clock, Plus, 
+  Layers, Activity, PieChart, BarChart3, UserCheck, Calendar, Clock, Plus, 
   RefreshCw, X, Play, Pause, AlignJustify, LayoutList, GanttChart, User,
   Search, ChevronRight, ChevronsDownUp, ChevronsUpDown, ArrowUpDown
 } from 'lucide-react';
@@ -79,10 +78,10 @@ export function Portfolio() {
       alert(err.message);
     }
   };
-  const [activeTab, setActiveTab] = useState<'holdings' | 'mf' | 'sips' | 'positions' | 'open_orders' | 'smallcase' | 'analyzer'>(() => {
+  const [activeTab, setActiveTab] = useState<'holdings' | 'mf' | 'sips' | 'positions' | 'open_orders' | 'analyzer'>(() => {
     if (typeof window !== 'undefined' && window.location.hash) {
       const h = window.location.hash.replace(/^#/, '').toLowerCase();
-      if (['holdings', 'mf', 'sips', 'positions', 'open_orders', 'smallcase', 'analyzer'].includes(h)) {
+      if (['holdings', 'mf', 'sips', 'positions', 'open_orders', 'analyzer'].includes(h)) {
         return h as any;
       }
     }
@@ -94,7 +93,6 @@ export function Portfolio() {
   const [sips, setSips] = useState<SIPItem[]>([]);
   const [positions, setPositions] = useState<Position[]>([]);
   const [openOrders, setOpenOrders] = useState<OpenOrder[]>([]);
-  const [smallcaseInvestments, setSmallcaseInvestments] = useState<any[]>([]);
   const [summary, setSummary] = useState<PortfolioSummary | null>(null);
   const [analyzerData, setAnalyzerData] = useState<any>(null);
 
@@ -109,9 +107,6 @@ export function Portfolio() {
       fetchSips(selectedAccountId).then(setSips),
       fetchPositions(selectedAccountId).then(setPositions),
       fetchOpenOrders(selectedAccountId).then(setOpenOrders),
-      fetchSmallcaseInvestments(selectedAccountId).then(res => {
-        if (Array.isArray(res)) setSmallcaseInvestments(res);
-      }),
       fetchPortfolioSummary(selectedAccountId).then(setSummary),
     ]).catch(err => console.warn('[Portfolio] Data load notice:', err?.message || err));
   }, [selectedAccountId]);
@@ -434,18 +429,11 @@ export function Portfolio() {
           <Clock size={16} color="var(--accent-amber)" /> Open Orders ({openOrders.length})
         </button>
         <button 
-          className={activeTab === 'smallcase' ? 'btn-primary' : 'btn-secondary'}
-          onClick={() => setActiveTab('smallcase')}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap', flexShrink: 0 }}
-        >
-          <Layers3 size={16} color="var(--accent-amber)" /> Smallcase Baskets ({smallcaseInvestments.length})
-        </button>
-        <button 
           className={activeTab === 'analyzer' ? 'btn-primary' : 'btn-secondary'}
           onClick={() => setActiveTab('analyzer')}
           style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap', flexShrink: 0 }}
         >
-          <BarChart3 size={16} color="var(--accent-amber)" /> Visual Charts & Family Analyzer
+          <BarChart3 size={16} color="var(--accent-amber)" /> Visual Charts &amp; Family Analyzer
         </button>
       </div>
 
@@ -1652,16 +1640,7 @@ export function Portfolio() {
         </div>
       )}
 
-      {/* Tab 6: Smallcase Thematic Baskets & Gateway */}
-      {activeTab === 'smallcase' && (
-        <SmallcaseManager 
-          selectedAccountId={selectedAccountId}
-          density={density}
-          onInvestmentsUpdated={setSmallcaseInvestments}
-        />
-      )}
-
-      {/* Tab 7: Advanced Portfolio Analytics */}
+      {/* Tab 6: Advanced Portfolio Analytics */}
       {activeTab === 'analyzer' && analyzerData && (
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
