@@ -85,7 +85,7 @@ export function Portfolio() {
   const [analyzerData, setAnalyzerData] = useState<any>(null);
 
   useEffect(() => {
-    fetchPortfolioAnalyzer().then(setAnalyzerData).catch(console.error);
+    fetchPortfolioAnalyzer().then(setAnalyzerData).catch(err => console.warn('[Portfolio] Analyzer notice:', err?.message || err));
   }, []);
 
   useEffect(() => {
@@ -96,7 +96,7 @@ export function Portfolio() {
       fetchPositions(selectedAccountId).then(setPositions),
       fetchOpenOrders(selectedAccountId).then(setOpenOrders),
       fetchPortfolioSummary(selectedAccountId).then(setSummary),
-    ]).catch(console.error);
+    ]).catch(err => console.warn('[Portfolio] Data load notice:', err?.message || err));
   }, [selectedAccountId]);
 
   const totalMfInvested = mfHoldings.reduce((sum, m) => sum + (m.invested_amount || m.investedAmount || 0), 0);

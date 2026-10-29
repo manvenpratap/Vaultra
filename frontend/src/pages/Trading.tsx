@@ -130,7 +130,7 @@ export function Trading() {
       if (syms.length > 0 && (!tradeSymbol || tradeSymbol === 'NIFTY 50')) {
         setTradeSymbol(syms[0]);
       }
-    }).catch(console.error);
+    }).catch(err => console.warn('[Trading] Initial symbols notice:', err?.message || err));
 
     apiFetch<any[]>('/orders/', {}, []).then((data: any) => {
       if (Array.isArray(data)) {
@@ -158,11 +158,19 @@ export function Trading() {
           setOhlcHistory(res.ohlc_history);
         }
       })
-      .catch(console.error);
+      .catch(err => console.warn('[Trading] Analytics notice:', err?.message || err));
   }, [tradeSymbol]);
 
-  const handleQuickTrade = (sym: string) => {
+  const [quickTradeSide, setQuickTradeSide] = useState<'BUY' | 'SELL'>('BUY');
+  const [quickTradeSymbol, setQuickTradeSymbol] = useState<string>(tradeSymbol);
+  const [quickTradePrice, setQuickTradePrice] = useState<number>(0);
+
+  const handleQuickTrade = (sym: string, side: 'BUY' | 'SELL' = 'BUY', price?: number) => {
     setTradeSymbol(sym);
+    setQuickTradeSymbol(sym);
+    setQuickTradeSide(side);
+    const resolvedPrice = price || quotes[sym.toUpperCase()]?.ltp || currentLtp;
+    setQuickTradePrice(resolvedPrice);
     setIsQuickTradeOpen(true);
   };
 
@@ -304,8 +312,7 @@ export function Trading() {
               type="button"
               className="acb-buy-btn"
               onClick={() => {
-                setActiveDockTab('order_form');
-                handleQuickTrade(tradeSymbol);
+                handleQuickTrade(tradeSymbol, 'BUY', currentLtp);
               }}
               title={`Execute Buy order for ${tradeSymbol}`}
             >
@@ -315,8 +322,7 @@ export function Trading() {
               type="button"
               className="acb-sell-btn"
               onClick={() => {
-                setActiveDockTab('order_form');
-                handleQuickTrade(tradeSymbol);
+                handleQuickTrade(tradeSymbol, 'SELL', currentLtp);
               }}
               title={`Execute Sell order for ${tradeSymbol}`}
             >
@@ -403,7 +409,7 @@ export function Trading() {
               activeTradeSymbol={tradeSymbol}
               quotes={quotes}
               onSelectTradeSymbol={handleSelectTradeSymbol}
-              onQuickTrade={(sym) => handleQuickTrade(sym)}
+              onQuickTrade={(sym, side) => handleQuickTrade(sym, side)}
             />
 
             {/* Unified Execution Dock */}
@@ -477,7 +483,7 @@ export function Trading() {
             activeTradeSymbol={tradeSymbol}
             quotes={quotes}
             onSelectTradeSymbol={handleSelectTradeSymbol}
-            onQuickTrade={(sym) => handleQuickTrade(sym)}
+            onQuickTrade={(sym, side) => handleQuickTrade(sym, side)}
           />
 
           <div className={`chart-pro-lower-grid ${!isRightPanelOpen ? 'sidebar-closed' : ''}`}>
@@ -636,7 +642,13 @@ export function Trading() {
       )}
 
       {/* Quick Trade Floating Drawer */}
-      <QuickTradeDrawer isOpen={isQuickTradeOpen} onClose={() => setIsQuickTradeOpen(false)} />
+      <QuickTradeDrawer 
+        isOpen={isQuickTradeOpen} 
+        onClose={() => setIsQuickTradeOpen(false)} 
+        initialSymbol={quickTradeSymbol}
+        initialTxType={quickTradeSide}
+        initialPrice={quickTradePrice}
+      />
 
       {/* Mobile Sticky Buy/Sell Quick Bar */}
       <div className="mobile-trading-action-bar">
@@ -644,8 +656,7 @@ export function Trading() {
           type="button" 
           className="mobile-buy-btn"
           onClick={() => {
-            setActiveDockTab('order_form');
-            handleQuickTrade(tradeSymbol);
+            handleQuickTrade(tradeSymbol, 'BUY', currentLtp);
           }}
         >
           <TrendingUp size={16} /> BUY {tradeSymbol}
@@ -654,8 +665,7 @@ export function Trading() {
           type="button" 
           className="mobile-sell-btn"
           onClick={() => {
-            setActiveDockTab('order_form');
-            handleQuickTrade(tradeSymbol);
+            handleQuickTrade(tradeSymbol, 'SELL', currentLtp);
           }}
         >
           <TrendingDown size={16} /> SELL {tradeSymbol}

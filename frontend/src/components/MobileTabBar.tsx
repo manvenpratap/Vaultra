@@ -57,7 +57,7 @@ export function MobileTabBar({ onQuickTrade }: MobileTabBarProps) {
       setPollingMode(res.mode);
       setIsPollingActive(res.is_active);
     } catch (err) {
-      console.error(err);
+      console.warn('[MobileTabBar] Toggle polling notice:', err);
     }
   };
 

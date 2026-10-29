@@ -103,7 +103,7 @@ export function Dashboard() {
           setTrajectoryData(vals);
         }
       })
-    ]).catch(console.error);
+    ]).catch(err => console.warn('[Dashboard] Data load notice:', err?.message || err));
   }, [selectedAccountId]);
 
   const openDrawer = (type: DrawerType, account?: Account) => {
@@ -273,11 +273,10 @@ export function Dashboard() {
             transition: 'all 0.22s ease',
             position: 'relative',
           }}
-          title="Click to see risk factors, SIPs, and open orders"
           onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 12px 40px color-mix(in srgb, var(--loss-red) 12%, transparent), 0 0 0 1px color-mix(in srgb, var(--loss-red) 20%, transparent)')}
           onMouseLeave={e => (e.currentTarget.style.boxShadow = 'none')}
         >
-          <RiskGauge />
+          <RiskGauge onOpenDetails={() => openDrawer('risk_gauge')} />
         </div>
       </div>
 

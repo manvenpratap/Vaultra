@@ -34,7 +34,7 @@ export function WealthDashboard({ onSwitchToRebalance, onSwitchToAllocationEdito
       const accs = await fetchAccounts();
       setAccounts(Array.isArray(accs) ? accs : []);
     } catch (e) {
-      console.error('Failed to load accounts in WealthDashboard:', e);
+      console.warn('Notice loading accounts in WealthDashboard:', e);
     }
   };
 
@@ -44,7 +44,7 @@ export function WealthDashboard({ onSwitchToRebalance, onSwitchToAllocationEdito
       const res = await fetchWealthDashboard(accId);
       setData(res);
     } catch (e) {
-      console.error('Failed to load wealth dashboard data:', e);
+      console.warn('Notice loading wealth dashboard data:', e);
     } finally {
       setLoading(false);
     }

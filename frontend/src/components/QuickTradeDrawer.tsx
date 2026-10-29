@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Zap, ShieldCheck, ArrowUpRight, ArrowDownRight, Layers } from 'lucide-react';
 import { useAccounts } from '../hooks/useAccounts';
 import { placeOrder, fetchHoldings } from '../utils/api';
@@ -7,29 +8,55 @@ import './QuickTradeDrawer.css';
 interface QuickTradeDrawerProps {
   isOpen: boolean;
   onClose: () => void;
+  initialSymbol?: string;
+  initialTxType?: 'BUY' | 'SELL';
+  initialPrice?: number;
 }
 
-export function QuickTradeDrawer({ isOpen, onClose }: QuickTradeDrawerProps) {
+export function QuickTradeDrawer({ 
+  isOpen, 
+  onClose,
+  initialSymbol,
+  initialTxType = 'BUY',
+  initialPrice = 0
+}: QuickTradeDrawerProps) {
   const { accounts } = useAccounts();
-  const [symbol, setSymbol] = useState('');
+  const [symbol, setSymbol] = useState(initialSymbol || '');
   const [qty, setQty] = useState<number>(100);
-  const [txType, setTxType] = useState<'BUY' | 'SELL'>('BUY');
-  const [orderType, setOrderType] = useState<'MARKET' | 'LIMIT'>('MARKET');
-  const [price, setPrice] = useState<number>(0);
+  const [txType, setTxType] = useState<'BUY' | 'SELL'>(initialTxType);
+  const [orderType, setOrderType] = useState<'MARKET' | 'LIMIT'>(initialPrice > 0 ? 'LIMIT' : 'MARKET');
+  const [price, setPrice] = useState<number>(initialPrice);
   const [selectedAccount, setSelectedAccount] = useState<string>('ALL');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchHoldings()
-      .then(data => {
-        if (Array.isArray(data) && data.length > 0) {
-          const sym = data[0].symbol || (data[0] as any).tradingsymbol;
-          if (sym) setSymbol(sym);
-        }
-      })
-      .catch(() => {});
-  }, []);
+    if (initialSymbol) {
+      setSymbol(initialSymbol);
+    } else if (!symbol) {
+      fetchHoldings()
+        .then(data => {
+          if (Array.isArray(data) && data.length > 0) {
+            const sym = data[0].symbol || (data[0] as any).tradingsymbol;
+            if (sym) setSymbol(sym);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [initialSymbol, isOpen]);
+
+  useEffect(() => {
+    if (initialTxType) {
+      setTxType(initialTxType);
+    }
+  }, [initialTxType, isOpen]);
+
+  useEffect(() => {
+    if (initialPrice && initialPrice > 0) {
+      setPrice(initialPrice);
+      setOrderType('LIMIT');
+    }
+  }, [initialPrice, isOpen]);
 
   if (!isOpen) return null;
 
@@ -63,7 +90,7 @@ export function QuickTradeDrawer({ isOpen, onClose }: QuickTradeDrawerProps) {
     }
   };
 
-  return (
+  const drawerContent = (
     <div className="drawer-overlay" onClick={onClose}>
       <div className="quick-trade-drawer" onClick={e => e.stopPropagation()}>
         {/* Header */}
@@ -242,4 +269,6 @@ export function QuickTradeDrawer({ isOpen, onClose }: QuickTradeDrawerProps) {
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(drawerContent, document.body) : drawerContent;
 }

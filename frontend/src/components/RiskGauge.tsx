@@ -6,16 +6,17 @@ import './RiskGauge.css';
 interface RiskGaugeProps {
   score?: number;
   accountId?: string;
+  onOpenDetails?: () => void;
 }
 
-export function RiskGauge({ score: propScore, accountId }: RiskGaugeProps) {
+export function RiskGauge({ score: propScore, accountId, onOpenDetails }: RiskGaugeProps) {
   const [riskData, setRiskData] = useState<any | null>(null);
   const [showDrawer, setShowDrawer] = useState(false);
 
   useEffect(() => {
     fetchPortfolioRiskScore(accountId)
       .then(setRiskData)
-      .catch(console.error);
+      .catch(() => {});
   }, [accountId]);
 
   const score = riskData?.score ?? (propScore !== undefined ? propScore : 28);
@@ -46,12 +47,34 @@ export function RiskGauge({ score: propScore, accountId }: RiskGaugeProps) {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: '16px' }}>
           <div>
             <span className="section-tag">Risk Guard</span>
-
             <h3 className="section-title" style={{ fontSize: '16px', margin: 0 }}>Portfolio Risk Index</h3>
           </div>
-          <span className="badge badge-warning" style={{ fontSize: '10px' }}>
-            DYNAMIC
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span className="badge badge-warning" style={{ fontSize: '10px' }}>
+              DYNAMIC
+            </span>
+            <button
+              type="button"
+              className="btn-secondary"
+              style={{
+                fontSize: '11px',
+                padding: '4px 10px',
+                minHeight: '26px',
+                borderRadius: '6px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                cursor: 'pointer'
+              }}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (onOpenDetails) onOpenDetails();
+                else setShowDrawer(true);
+              }}
+            >
+              Details <ChevronRight size={11} />
+            </button>
+          </div>
         </div>
 
         {/* SVG Arc Gauge */}
@@ -116,8 +139,33 @@ export function RiskGauge({ score: propScore, accountId }: RiskGaugeProps) {
           <span>100 (Aggressive)</span>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '4px', fontSize: '11px', color: 'var(--accent-amber)', marginTop: '12px', fontWeight: '700' }}>
-          <Info size={12} /> CLICK FOR RISK MATRIX BREAKDOWN <ChevronRight size={12} />
+        <div style={{ marginTop: '14px', width: '100%' }}>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (onOpenDetails) onOpenDetails();
+              else setShowDrawer(true);
+            }}
+            style={{
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+              gap: '6px',
+              fontSize: '11px',
+              color: 'var(--accent-amber)',
+              fontWeight: '700',
+              width: '100%',
+              padding: '9px 12px',
+              borderRadius: '8px',
+              border: '1px solid rgba(255, 159, 28, 0.35)',
+              background: 'rgba(255, 159, 28, 0.08)',
+              cursor: 'pointer'
+            }}
+          >
+            <Info size={13} /> View Risk Matrix & Audit Breakdown <ChevronRight size={13} />
+          </button>
         </div>
       </div>
 

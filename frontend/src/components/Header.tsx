@@ -14,7 +14,7 @@ import { NotificationDrawer } from './NotificationDrawer';
 import { PortfolioScopeBar } from './PortfolioScopeBar';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { useTheme, ThemeMode } from '../context/ThemeContext';
-import { fetchPollingStatus, togglePolling } from '../utils/api';
+import { fetchPollingStatus, togglePolling, fetchSessionHealth } from '../utils/api';
 import './Header.css';
 
 export function Header() {
@@ -37,7 +37,7 @@ export function Header() {
     fetchPollingStatus().then(res => {
       setPollingMode(res.mode);
       setIsPollingActive(res.is_active);
-    }).catch(console.error);
+    }).catch(err => console.warn('[Header] Polling status notice:', err?.message || err));
   }, []);
 
   const handleTogglePolling = async () => {
@@ -51,7 +51,7 @@ export function Header() {
       setPollingMode(res.mode);
       setIsPollingActive(res.is_active);
     } catch (err) {
-      console.error(err);
+      console.warn('[Header] Toggle polling notice:', err);
     }
   };
 
@@ -75,9 +75,9 @@ export function Header() {
   useEffect(() => {
     let mounted = true;
     const checkSessions = () => {
-      import('../utils/api').then(m => m.fetchSessionHealth()).then(data => {
+      fetchSessionHealth().then(data => {
         if (mounted) setSessionHealth(data);
-      }).catch(console.error);
+      }).catch(err => console.warn('[Header] Session health notice:', err?.message || err));
     };
     checkSessions();
     const interval = setInterval(checkSessions, 20000);

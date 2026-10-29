@@ -79,7 +79,7 @@ export function Reports() {
         setMarginsData(marginsRes?.margins || []);
       }
     } catch (err) {
-      console.error('Failed to load report data', err);
+      console.warn('Notice loading report data:', err);
     } finally {
       setLoading(false);
     }

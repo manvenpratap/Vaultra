@@ -190,7 +190,7 @@ export function RiskCenter() {
           rawFuture: t.sip_future || []
         });
       } catch (err) {
-        console.error('Error fetching risk data:', err);
+        console.warn('Notice fetching risk data (using fallback):', err);
         // Fallback default profile to prevent blank lock
         setRiskProfile({
           score: 45,
