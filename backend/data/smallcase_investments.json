@@ -1,0 +1,86 @@
+[
+  {
+    "smallcase_id": "sc_infra_capgoods",
+    "smallcase_name": "Infra & Capital Goods",
+    "publisher": "Wright Research",
+    "account_id": "zerodha_LV5439",
+    "account_label": "Manv (ZERODHA - LV5439)",
+    "invested_amount": 285420.0,
+    "current_value": 318940.0,
+    "pnl": 33520.0,
+    "pnl_pct": 11.74,
+    "units": 25,
+    "rebalance_available": false,
+    "last_invested_date": "2026-06-18",
+    "constituents_matched": [
+      "ACE",
+      "KPIL",
+      "ENGINERSIN",
+      "RITES",
+      "WABAG",
+      "NATIONALUM",
+      "NMDC"
+    ]
+  },
+  {
+    "smallcase_id": "sc_all_weather",
+    "smallcase_name": "All Weather Investing",
+    "publisher": "Windmill Capital",
+    "account_id": "zerodha_LV5439",
+    "account_label": "Manv (ZERODHA - LV5439)",
+    "invested_amount": 105000.0,
+    "current_value": 124800.0,
+    "pnl": 19800.0,
+    "pnl_pct": 18.86,
+    "units": 30,
+    "rebalance_available": false,
+    "last_invested_date": "2026-06-15",
+    "constituents_matched": [
+      "NIFTYBEES",
+      "GOLDBEES",
+      "LIQUIDBEES",
+      "JUNIORBEES"
+    ]
+  },
+  {
+    "smallcase_id": "sc_top_100",
+    "smallcase_name": "Top 100 Stocks",
+    "publisher": "Windmill Capital",
+    "account_id": "zerodha_RNC766",
+    "account_label": "Minu (ZERODHA - RNC766)",
+    "invested_amount": 120000.0,
+    "current_value": 136500.0,
+    "pnl": 16500.0,
+    "pnl_pct": 13.75,
+    "units": 22,
+    "rebalance_available": true,
+    "last_invested_date": "2026-05-20",
+    "constituents_matched": [
+      "RELIANCE",
+      "TCS",
+      "HDFCBANK",
+      "ICICIBANK",
+      "INFY"
+    ]
+  },
+  {
+    "smallcase_id": "sc_auto_ev",
+    "smallcase_name": "Auto & EV Momentum",
+    "publisher": "Windmill Capital",
+    "account_id": "zerodha_EOF450",
+    "account_label": "Nitu (ZERODHA - EOF450)",
+    "invested_amount": 85000.0,
+    "current_value": 97200.0,
+    "pnl": 12200.0,
+    "pnl_pct": 14.35,
+    "units": 15,
+    "rebalance_available": false,
+    "last_invested_date": "2026-07-02",
+    "constituents_matched": [
+      "TMPV",
+      "M&M",
+      "MARUTI",
+      "LUMAXTECH"
+    ]
+  }
+]

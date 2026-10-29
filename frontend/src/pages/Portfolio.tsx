@@ -8,7 +8,7 @@ import { AccountComparisonChart } from '../components/AccountComparisonChart';
 import { SmallcaseManager } from '../components/SmallcaseManager';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
-import { fetchHoldings, fetchMFHoldings, fetchPositions, fetchPortfolioSummary, fetchPortfolioAnalyzer, fetchSips, fetchOpenOrders, placeMFOrder, placeMFSIP, cancelMFSIP, modifyMFSIP, cancelOrder } from '../utils/api';
+import { fetchHoldings, fetchMFHoldings, fetchPositions, fetchPortfolioSummary, fetchPortfolioAnalyzer, fetchSips, fetchOpenOrders, fetchSmallcaseInvestments, placeMFOrder, placeMFSIP, cancelMFSIP, modifyMFSIP, cancelOrder } from '../utils/api';
 import { Holding, MFHolding, Position, PortfolioSummary, Account, SIPItem, OpenOrder } from '../types';
 import { formatCurrency, formatPercent, getPnlClass, calculateSipCommitment, getMonthlySipEquivalent } from '../utils/formatters';
 import { 
@@ -79,13 +79,22 @@ export function Portfolio() {
       alert(err.message);
     }
   };
-  const [activeTab, setActiveTab] = useState<'holdings' | 'mf' | 'sips' | 'positions' | 'open_orders' | 'smallcase' | 'analyzer'>('holdings');
+  const [activeTab, setActiveTab] = useState<'holdings' | 'mf' | 'sips' | 'positions' | 'open_orders' | 'smallcase' | 'analyzer'>(() => {
+    if (typeof window !== 'undefined' && window.location.hash) {
+      const h = window.location.hash.replace(/^#/, '').toLowerCase();
+      if (['holdings', 'mf', 'sips', 'positions', 'open_orders', 'smallcase', 'analyzer'].includes(h)) {
+        return h as any;
+      }
+    }
+    return 'holdings';
+  });
   const [density, setDensity] = useState<'compact' | 'default' | 'comfortable'>('default');
   const [holdings, setHoldings] = useState<Holding[]>([]);
   const [mfHoldings, setMfHoldings] = useState<MFHolding[]>([]);
   const [sips, setSips] = useState<SIPItem[]>([]);
   const [positions, setPositions] = useState<Position[]>([]);
   const [openOrders, setOpenOrders] = useState<OpenOrder[]>([]);
+  const [smallcaseInvestments, setSmallcaseInvestments] = useState<any[]>([]);
   const [summary, setSummary] = useState<PortfolioSummary | null>(null);
   const [analyzerData, setAnalyzerData] = useState<any>(null);
 
@@ -100,6 +109,9 @@ export function Portfolio() {
       fetchSips(selectedAccountId).then(setSips),
       fetchPositions(selectedAccountId).then(setPositions),
       fetchOpenOrders(selectedAccountId).then(setOpenOrders),
+      fetchSmallcaseInvestments(selectedAccountId).then(res => {
+        if (Array.isArray(res)) setSmallcaseInvestments(res);
+      }),
       fetchPortfolioSummary(selectedAccountId).then(setSummary),
     ]).catch(err => console.warn('[Portfolio] Data load notice:', err?.message || err));
   }, [selectedAccountId]);
@@ -426,7 +438,7 @@ export function Portfolio() {
           onClick={() => setActiveTab('smallcase')}
           style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap', flexShrink: 0 }}
         >
-          <Layers3 size={16} color="var(--accent-amber)" /> Smallcase Baskets
+          <Layers3 size={16} color="var(--accent-amber)" /> Smallcase Baskets ({smallcaseInvestments.length})
         </button>
         <button 
           className={activeTab === 'analyzer' ? 'btn-primary' : 'btn-secondary'}
@@ -1642,7 +1654,11 @@ export function Portfolio() {
 
       {/* Tab 6: Smallcase Thematic Baskets & Gateway */}
       {activeTab === 'smallcase' && (
-        <SmallcaseManager />
+        <SmallcaseManager 
+          selectedAccountId={selectedAccountId}
+          density={density}
+          onInvestmentsUpdated={setSmallcaseInvestments}
+        />
       )}
 
       {/* Tab 7: Advanced Portfolio Analytics */}
