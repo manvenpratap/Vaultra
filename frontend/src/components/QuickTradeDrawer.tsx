@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Zap, ShieldCheck, ArrowUpRight, ArrowDownRight, Layers, Clock, ShieldAlert } from 'lucide-react';
 import { useAccounts } from '../hooks/useAccounts';
 import { placeOrder, fetchHoldings } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
+import { calculateProRataSplit, SplitResult } from '../utils/orderSplit';
 import './QuickTradeDrawer.css';
 
 interface QuickTradeDrawerProps {
@@ -70,6 +71,11 @@ export function QuickTradeDrawer({
 
   const estPrice = orderType === 'LIMIT' && price > 0 ? price : (initialPrice > 0 ? initialPrice : 1000);
   const estTotalValue = qty * estPrice;
+
+  // Hamilton Pro-Rata Share Allocations (Zero Lost Shares)
+  const proRataAllocations: SplitResult[] = useMemo(() => {
+    return calculateProRataSplit(qty, activeAccounts, estPrice);
+  }, [qty, activeAccounts, estPrice]);
 
   const executeOrder = async () => {
     setIsSubmitting(true);
@@ -281,25 +287,34 @@ export function QuickTradeDrawer({
             </select>
           </div>
 
-          {/* Multi-Account Order Split Preview */}
+          {/* Multi-Account Order Split Preview (Hamilton Algorithm) */}
           <div className="split-preview-card">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: '700', color: 'var(--text-secondary)', marginBottom: '10px' }}>
-              <Layers size={13} color="var(--accent-amber)" />
-              <span>PROPORTIONAL ORDER SPLIT PREVIEW</span>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: '700', color: 'var(--text-secondary)' }}>
+                <Layers size={13} color="var(--accent-amber)" />
+                <span>HAMILTON PRO-RATA ORDER SPLIT</span>
+              </div>
+              <span className="mono" style={{ fontSize: '10px', color: 'var(--accent-cyan)', fontWeight: 700 }}>
+                {proRataAllocations.reduce((sum, a) => sum + a.qty, 0)} / {qty} SHARES
+              </span>
             </div>
             {activeAccounts.length === 0 ? (
               <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>No connected accounts active.</div>
             ) : (
-              activeAccounts.map(acc => {
-                const totalWeight = activeAccounts.reduce((sum, a) => sum + a.allocationWeight, 0) || 1;
-                const splitQty = Math.round((acc.allocationWeight / totalWeight) * qty);
-                return (
-                  <div key={acc.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', padding: '4px 0', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-                    <span>{acc.label} <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>({acc.broker})</span></span>
-                    <span className="mono" style={{ fontWeight: '700', color: 'var(--accent-amber)' }}>{splitQty} Shares</span>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                {proRataAllocations.map(alloc => (
+                  <div key={alloc.accountId} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11.5px', padding: '5px 8px', background: 'var(--bg-surface)', borderRadius: '6px', border: '1px solid var(--border-subtle)' }}>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <span className={`badge badge-outline mono`} style={{ fontSize: '8.5px', padding: '1px 4px' }}>{alloc.broker.toUpperCase()}</span>
+                      <strong style={{ color: 'var(--text-primary)' }}>{alloc.label}</strong>
+                      <span className="mono" style={{ fontSize: '9.5px', color: 'var(--text-muted)' }}>({(alloc.weight * 100).toFixed(0)}%)</span>
+                    </span>
+                    <span className="mono" style={{ fontWeight: '700', color: 'var(--accent-cyan)' }}>
+                      {alloc.qty} Shares <span style={{ color: 'var(--text-muted)', fontWeight: 'normal' }}>({formatCurrency(alloc.estValue)})</span>
+                    </span>
                   </div>
-                );
-              })
+                ))}
+              </div>
             )}
           </div>
 
@@ -356,19 +371,14 @@ export function QuickTradeDrawer({
                     Target Accounts Split ({activeAccounts.length} Vaults)
                   </div>
                   <div className="safety-breakdown-table">
-                    {activeAccounts.map(acc => {
-                      const totalWeight = activeAccounts.reduce((sum, a) => sum + a.allocationWeight, 0) || 1;
-                      const splitQty = Math.round((acc.allocationWeight / totalWeight) * qty);
-                      const shareVal = splitQty * estPrice;
-                      return (
-                        <div key={acc.id} className="safety-breakdown-row">
-                          <span style={{ fontWeight: 600 }}>{acc.label} ({acc.broker.toUpperCase()})</span>
-                          <span className="mono">{(acc.allocationWeight * 100).toFixed(0)}%</span>
-                          <span className="mono bold">{splitQty} shares</span>
-                          <span className="mono">{formatCurrency(shareVal)}</span>
-                        </div>
-                      );
-                    })}
+                    {proRataAllocations.map(alloc => (
+                      <div key={alloc.accountId} className="safety-breakdown-row mono">
+                        <span style={{ fontWeight: 600 }}>{alloc.label} ({alloc.broker.toUpperCase()})</span>
+                        <span className="mono">{Math.round(alloc.weight * 100)}%</span>
+                        <span className="mono bold" style={{ color: 'var(--accent-cyan)' }}>{alloc.qty} shares</span>
+                        <span className="mono">{formatCurrency(alloc.estValue)}</span>
+                      </div>
+                    ))}
                   </div>
                 </div>
               </div>

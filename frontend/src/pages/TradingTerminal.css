@@ -564,6 +564,9 @@
 
   .dock-header {
     padding: 8px 10px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
   }
 
   .dock-tabs {

@@ -1,32 +1,40 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useAccounts } from '../hooks/useAccounts';
 import { placeOrder, fetchOrderMargins, fetchVirtualContractNote } from '../utils/api';
 import { OrderRequest } from '../types';
 import { formatCurrency } from '../utils/formatters';
-import { Zap, Info, CheckCircle2, AlertTriangle, Sliders, Layers, Receipt, X, Clock, ShieldAlert } from 'lucide-react';
+import { calculateProRataSplit, SplitResult } from '../utils/orderSplit';
+import { 
+  Zap, Info, CheckCircle2, AlertTriangle, Sliders, Layers, 
+  Receipt, X, Clock, ShieldAlert, Plus, Minus, ArrowUpRight, 
+  ArrowDownRight, Search, RefreshCw, ShieldCheck
+} from 'lucide-react';
 import { InstrumentDetailsModal } from './InstrumentDetailsModal';
 import './OrderForm.css';
 
-interface OrderFormProps {
+export interface OrderFormProps {
   initialSymbol?: string;
+  initialPrice?: number;
+  availableSymbols?: string[];
   onOrderExecuted?: (orderRecord: any) => void;
 }
 
-export function OrderForm({ initialSymbol, onOrderExecuted }: OrderFormProps) {
-  const { accounts } = useAccounts();
-  const [symbol, setSymbol] = useState(initialSymbol || '');
-  const [qty, setQty] = useState<number>(50);
+const DEFAULT_POPULAR_CHIPS = ['RELIANCE', 'TCS', 'HDFCBANK', 'INFY', 'ICICIBANK', 'SBIN'];
 
-  useEffect(() => {
-    if (initialSymbol) {
-      setSymbol(initialSymbol);
-    }
-  }, [initialSymbol]);
+export function OrderForm({ 
+  initialSymbol, 
+  initialPrice,
+  availableSymbols = DEFAULT_POPULAR_CHIPS,
+  onOrderExecuted 
+}: OrderFormProps) {
+  const { accounts } = useAccounts();
+  const [symbol, setSymbol] = useState(initialSymbol || 'RELIANCE');
+  const [qty, setQty] = useState<number>(50);
   const [txType, setTxType] = useState<'BUY' | 'SELL'>('BUY');
   const [orderType, setOrderType] = useState<'MARKET' | 'LIMIT' | 'SL' | 'SL-M'>('MARKET');
   const [product, setProduct] = useState<'CNC' | 'MIS' | 'NRML'>('CNC');
-  const [price, setPrice] = useState<number | ''>(1335.0);
+  const [price, setPrice] = useState<number>(initialPrice && initialPrice > 0 ? initialPrice : 1335.0);
   const [triggerPrice, setTriggerPrice] = useState<number | ''>('');
   
   const [selectedAccounts, setSelectedAccounts] = useState<string[]>([]);
@@ -40,12 +48,63 @@ export function OrderForm({ initialSymbol, onOrderExecuted }: OrderFormProps) {
   const [showChargesModal, setShowChargesModal] = useState(false);
   const [marginLoading, setMarginLoading] = useState(false);
 
+  // Sync initial symbol & price if changed externally
+  useEffect(() => {
+    if (initialSymbol) {
+      setSymbol(initialSymbol.toUpperCase());
+    }
+  }, [initialSymbol]);
+
+  useEffect(() => {
+    if (initialPrice && initialPrice > 0) {
+      setPrice(initialPrice);
+    }
+  }, [initialPrice]);
+
+  // Global hotkeys for Buy/Sell toggling (only when not typing in text/number inputs)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const activeTag = document.activeElement?.tagName.toLowerCase();
+      if (activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select') return;
+
+      if (e.key === 'b' || e.key === 'B') {
+        e.preventDefault();
+        setTxType('BUY');
+      } else if (e.key === 's' || e.key === 'S') {
+        e.preventDefault();
+        setTxType('SELL');
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  // Connected Active Accounts
+  const activeAccounts = accounts.filter(a => a.status === 'connected');
+  const targetAccounts = isAllAccounts 
+    ? activeAccounts 
+    : activeAccounts.filter(a => selectedAccounts.includes(a.id));
+
+  // Current Estimated Price & Total Capital Value
+  const effectivePrice = orderType === 'LIMIT' || orderType === 'SL' 
+    ? Number(price || initialPrice || 1335.0) 
+    : Number(initialPrice || price || 1335.0);
+  const estTotalValue = Math.round(Number(qty || 0) * effectivePrice * 100) / 100;
+
+  // Hamilton Pro-Rata Share Allocations
+  const proRataAllocations: SplitResult[] = useMemo(() => {
+    return calculateProRataSplit(qty, targetAccounts, effectivePrice);
+  }, [qty, targetAccounts, effectivePrice]);
+
+  // Margin & Virtual Contract Note Calculation
   useEffect(() => {
     if (!symbol || !qty || qty <= 0) {
       setRequiredMargin(null);
       setChargesNote(null);
       return;
     }
+
+    let isMounted = true;
     const getMargin = async () => {
       setMarginLoading(true);
       try {
@@ -54,7 +113,7 @@ export function OrderForm({ initialSymbol, onOrderExecuted }: OrderFormProps) {
           tradingsymbol: symbol.toUpperCase(),
           transaction_type: txType,
           quantity: Number(qty),
-          price: Number(price || 1335.0),
+          price: effectivePrice,
           product,
           order_type: orderType
         };
@@ -62,6 +121,9 @@ export function OrderForm({ initialSymbol, onOrderExecuted }: OrderFormProps) {
           fetchOrderMargins([orderPayload]),
           fetchVirtualContractNote([orderPayload])
         ]);
+
+        if (!isMounted) return;
+
         if (marginRes.status === 'fulfilled' && marginRes.value) {
           const res = marginRes.value;
           const total = res.data?.[0]?.total ?? res[0]?.total ?? res.data?.total ?? null;
@@ -69,6 +131,7 @@ export function OrderForm({ initialSymbol, onOrderExecuted }: OrderFormProps) {
         } else {
           setRequiredMargin(null);
         }
+
         if (noteRes.status === 'fulfilled' && noteRes.value) {
           const res = noteRes.value;
           const note = res.data?.[0] ?? res[0] ?? null;
@@ -77,25 +140,43 @@ export function OrderForm({ initialSymbol, onOrderExecuted }: OrderFormProps) {
           setChargesNote(null);
         }
       } catch (err) {
-        setRequiredMargin(null);
-        setChargesNote(null);
+        if (isMounted) {
+          setRequiredMargin(null);
+          setChargesNote(null);
+        }
       } finally {
-        setMarginLoading(false);
+        if (isMounted) setMarginLoading(false);
       }
     };
-    
-    const timer = setTimeout(getMargin, 400);
-    return () => clearTimeout(timer);
-  }, [symbol, qty, txType, orderType, product, price]);
 
-  useEffect(() => {
-    if (initialSymbol) {
-      setSymbol(initialSymbol.toUpperCase());
+    const timer = setTimeout(getMargin, 300);
+    return () => {
+      isMounted = false;
+      clearTimeout(timer);
+    };
+  }, [symbol, qty, txType, orderType, product, effectivePrice]);
+
+  // Stepper handlers
+  const handleStepQty = (delta: number) => {
+    setQty(prev => Math.max(1, prev + delta));
+  };
+
+  const handleAddQty = (amount: number) => {
+    setQty(prev => Math.max(1, prev + amount));
+  };
+
+  const handleStepPrice = (delta: number) => {
+    setPrice(prev => {
+      const current = Number(prev) || initialPrice || 1000;
+      return Math.max(0.05, Math.round((current + delta) * 100) / 100);
+    });
+  };
+
+  const handleSnapToLTP = () => {
+    if (initialPrice && initialPrice > 0) {
+      setPrice(initialPrice);
     }
-  }, [initialSymbol]);
-
-  const activeAccounts = accounts.filter(a => a.status === 'connected');
-  const estTotalValue = Number(qty || 0) * (Number(price) || 1335.0);
+  };
 
   const executeOrder = async () => {
     if (!symbol || !qty || qty <= 0) return;
@@ -122,22 +203,25 @@ export function OrderForm({ initialSymbol, onOrderExecuted }: OrderFormProps) {
         qty: Number(qty),
         orderType,
         product,
-        estValue: Number(qty) * (Number(price) || 1000),
-        accountsCount: isAllAccounts ? activeAccounts.length : selectedAccounts.length,
+        estValue: estTotalValue,
+        accountsCount: targetAccounts.length,
         status: 'EXECUTED',
-        message: res.message || 'Multi-broker order placed successfully'
+        message: res.message || 'Multi-broker order dispatched successfully'
       };
 
-      setToast({ msg: `Order ${executionRecord.id} executed successfully across ${executionRecord.accountsCount} vaults`, type: 'success' });
+      setToast({ 
+        msg: `Order ${executionRecord.id} executed successfully across ${executionRecord.accountsCount} vaults (${qty} shares of ${symbol})`, 
+        type: 'success' 
+      });
       
       if (onOrderExecuted) {
         onOrderExecuted(executionRecord);
       }
     } catch (err: any) {
-      setToast({ msg: err.message || 'Order execution failed', type: 'error' });
+      setToast({ msg: err.message || 'Order execution failed across broker endpoints', type: 'error' });
     } finally {
       setLoading(false);
-      setTimeout(() => setToast(null), 4000);
+      setTimeout(() => setToast(null), 5000);
     }
   };
 
@@ -146,7 +230,7 @@ export function OrderForm({ initialSymbol, onOrderExecuted }: OrderFormProps) {
     if (!symbol || !qty || qty <= 0) return;
 
     const isHighValue = estTotalValue >= 100000;
-    const isMultiAccount = isAllAccounts ? activeAccounts.length > 1 : selectedAccounts.length > 1;
+    const isMultiAccount = targetAccounts.length > 1;
 
     if (isHighValue || isMultiAccount) {
       setShowSafetyConfirm(true);
@@ -155,8 +239,11 @@ export function OrderForm({ initialSymbol, onOrderExecuted }: OrderFormProps) {
     }
   };
 
+  // Statutory charges calculation
   const fallbackBrokerage = product === 'CNC' ? 0.0 : Math.min(20.0, Math.round(estTotalValue * 0.0003 * 100) / 100);
-  const fallbackStt = product === 'CNC' ? Math.round(estTotalValue * 0.001 * 100) / 100 : (txType === 'SELL' ? Math.round(estTotalValue * 0.00025 * 100) / 100 : 0.0);
+  const fallbackStt = product === 'CNC' 
+    ? Math.round(estTotalValue * 0.001 * 100) / 100 
+    : (txType === 'SELL' ? Math.round(estTotalValue * 0.00025 * 100) / 100 : 0.0);
   const fallbackExch = Math.round(estTotalValue * 0.0000297 * 100) / 100;
   const fallbackStamp = txType === 'BUY' ? Math.round(estTotalValue * 0.00015 * 100) / 100 : 0.0;
   const fallbackSebi = Math.round(estTotalValue * 0.000001 * 100) / 100;
@@ -185,263 +272,401 @@ export function OrderForm({ initialSymbol, onOrderExecuted }: OrderFormProps) {
     : Math.round(estTotalValue * (product === 'CNC' ? 1.0 : (product === 'MIS' ? 0.20 : 0.25)) * 100) / 100;
 
   return (
-    <div className="glass-card order-form-container" style={{ borderTop: txType === 'BUY' ? '2px solid var(--accent-cyan)' : '2px solid var(--loss-red)' }}>
-      {/* Header Bar */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-        <div>
-          <span className="section-tag">Multi-Vault Order Router</span>
+    <div className={`glass-card order-form-container action-${txType.toLowerCase()}`}>
+      {/* ── Top Header Toolbar ── */}
+      <div className="order-header-toolbar">
+        <div className="oht-left">
+          <div className="oht-ticker-badge">
+            <span className="mono oht-symbol">{symbol}</span>
+            <span className="oht-exchange mono">NSE · EQ</span>
+          </div>
 
-          <h3 className="form-title" style={{ margin: '2px 0 0 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            Multi-Broker Trade Execution
-          </h3>
+          {initialPrice && initialPrice > 0 && (
+            <div className="oht-ltp-pill mono">
+              <span className="oht-ltp-label">LTP:</span>
+              <strong className="oht-ltp-val">{formatCurrency(initialPrice)}</strong>
+            </div>
+          )}
+
+          <span className="badge badge-success oht-guard-tag">
+            <ShieldCheck size={11} /> Pro-Rata Armed
+          </span>
         </div>
 
-        <button
-          type="button"
-          className="btn-secondary"
-          style={{ padding: '6px 12px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-          onClick={() => setSelectedAnalyticsSymbol(symbol)}
-        >
-          <Info size={14} color="var(--accent-cyan)" /> Inspect {symbol} Analytics
-        </button>
+        <div className="oht-right">
+          <button
+            type="button"
+            className="btn-secondary oht-analytics-btn"
+            onClick={() => setSelectedAnalyticsSymbol(symbol)}
+            title={`Inspect fundamentals and technical ratings for ${symbol}`}
+          >
+            <Info size={13} color="var(--accent-cyan)" />
+            <span>Analytics</span>
+          </button>
+        </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="order-form">
-        {/* BUY / SELL Action Toggle */}
-        <div className="tx-toggle">
+      {/* ── Quick Symbol Suggestion Chips ── */}
+      <div className="symbol-chips-strip">
+        <span className="chips-label mono">POPULAR:</span>
+        <div className="chips-scroll">
+          {availableSymbols.slice(0, 7).map(sym => (
+            <button
+              key={sym}
+              type="button"
+              className={`symbol-chip mono ${sym.toUpperCase() === symbol.toUpperCase() ? 'active' : ''}`}
+              onClick={() => setSymbol(sym.toUpperCase())}
+            >
+              {sym}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <form onSubmit={handleSubmit} className="order-form-body">
+        {/* ── High-Craft BUY / SELL Tactile Switcher ── */}
+        <div className="tx-toggle-tactile">
           <button 
             type="button" 
-            className={`toggle-btn ${txType === 'BUY' ? 'buy-active' : ''}`}
+            className={`tx-toggle-btn buy ${txType === 'BUY' ? 'active' : ''}`}
             onClick={() => setTxType('BUY')}
-            style={{ fontWeight: '800', letterSpacing: '0.5px' }}
           >
-            BUY INSTRUMENT
+            <ArrowUpRight size={16} />
+            <span>BUY INSTRUMENT</span>
+            <span className="mono key-hint">[B]</span>
           </button>
           <button 
             type="button" 
-            className={`toggle-btn ${txType === 'SELL' ? 'sell-active' : ''}`}
+            className={`tx-toggle-btn sell ${txType === 'SELL' ? 'active' : ''}`}
             onClick={() => setTxType('SELL')}
-            style={{ fontWeight: '800', letterSpacing: '0.5px' }}
           >
-            SELL INSTRUMENT
+            <ArrowDownRight size={16} />
+            <span>SELL INSTRUMENT</span>
+            <span className="mono key-hint">[S]</span>
           </button>
         </div>
 
-        {/* Symbol & Quantity Grid */}
+        {/* ── Symbol & Quantity Row ── */}
         <div className="form-grid grid-cols-2">
+          {/* Symbol Input */}
           <div className="form-group">
-            <label className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>SYMBOL TICKER</label>
-            <input 
-              type="text" 
-              value={symbol} 
-              onChange={e => setSymbol(e.target.value.toUpperCase())} 
-              placeholder="e.g. RELIANCE, TCS, INFY"
-              className="mono"
-              style={{ fontSize: '15px', fontWeight: '800', textTransform: 'uppercase' }}
-              required 
-            />
+            <label className="mono form-group-label">
+              <span>SYMBOL TICKER</span>
+              <span className="label-sub mono">NSE EQUITIES</span>
+            </label>
+            <div className="symbol-input-wrapper">
+              <Search size={14} className="symbol-input-icon" />
+              <input 
+                type="text" 
+                value={symbol} 
+                onChange={e => setSymbol(e.target.value.toUpperCase())} 
+                placeholder="e.g. RELIANCE, TCS, INFY"
+                className="mono symbol-input-field"
+                required 
+              />
+              {symbol && (
+                <button 
+                  type="button" 
+                  className="symbol-clear-btn" 
+                  onClick={() => setSymbol('')}
+                  title="Clear symbol"
+                >
+                  <X size={12} />
+                </button>
+              )}
+            </div>
           </div>
 
+          {/* Quantity with Precision Stepper */}
           <div className="form-group">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <label className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>TOTAL QUANTITY</label>
-              <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-cyan)' }}>EST: {formatCurrency(estTotalValue)}</span>
+            <div className="form-group-label mono">
+              <span>TOTAL QUANTITY</span>
+              <span className="label-val mono" style={{ color: 'var(--accent-cyan)' }}>
+                EST: {formatCurrency(estTotalValue)}
+              </span>
             </div>
-            <input 
-              type="number" 
-              value={qty} 
-              onChange={e => setQty(Math.max(1, Number(e.target.value)))} 
-              placeholder="0"
-              className="mono"
-              style={{ fontSize: '15px', fontWeight: '800' }}
-              required 
-            />
+
+            <div className="stepper-input-group">
+              <button 
+                type="button" 
+                className="stepper-btn minus" 
+                onClick={() => handleStepQty(-1)}
+                title="Decrease quantity by 1"
+              >
+                <Minus size={14} />
+              </button>
+              <input 
+                type="number" 
+                value={qty} 
+                onChange={e => setQty(Math.max(1, Number(e.target.value)))} 
+                placeholder="0"
+                className="mono stepper-input-field"
+                required 
+              />
+              <button 
+                type="button" 
+                className="stepper-btn plus" 
+                onClick={() => handleStepQty(1)}
+                title="Increase quantity by 1"
+              >
+                <Plus size={14} />
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Quantity Quick Presets & Range Slider */}
-        <div style={{ background: 'rgba(0, 0, 0, 0.2)', padding: '12px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.05)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-            <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <Sliders size={12} /> QUANTITY PRESETS
+        {/* ── Quantity Quick Lots & Range Slider ── */}
+        <div className="qty-presets-card">
+          <div className="qty-presets-header">
+            <span className="mono presets-label">
+              <Sliders size={12} /> QUICK LOTS:
             </span>
-            <div style={{ display: 'flex', gap: '6px' }}>
-              {[10, 25, 50, 100, 500, 1000].map(preset => (
+            <div className="presets-btn-row">
+              {[10, 25, 50, 100, 250, 500].map(val => (
                 <button
-                  key={preset}
+                  key={val}
                   type="button"
-                  className="btn-secondary"
-                  style={{ padding: '2px 8px', fontSize: '10px', fontFamily: 'var(--font-mono)' }}
-                  onClick={() => setQty(preset)}
+                  className="preset-btn mono"
+                  onClick={() => handleAddQty(val)}
+                  title={`Add ${val} to quantity`}
                 >
-                  {preset}
+                  +{val}
                 </button>
               ))}
+              <button
+                type="button"
+                className="preset-btn reset mono"
+                onClick={() => setQty(1)}
+                title="Reset quantity to 1"
+              >
+                Reset
+              </button>
             </div>
           </div>
+
           <input
             type="range"
             min={1}
-            max={2000}
-            step={5}
+            max={Math.max(200, Math.min(1000, qty * 2))}
+            step={1}
             value={qty}
-            onChange={e => setQty(Number(e.target.value))}
-            style={{ width: '100%', accentColor: txType === 'BUY' ? 'var(--accent-cyan)' : 'var(--accent-rose)', cursor: 'pointer' }}
+            onChange={e => setQty(Math.max(1, Number(e.target.value)))}
+            className="qty-range-slider"
           />
         </div>
 
-        {/* Order Options Grid */}
+        {/* ── Order Parameters Grid ── */}
         <div className="form-grid grid-cols-3">
+          {/* Product */}
           <div className="form-group">
-            <label className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>PRODUCT</label>
-            <select value={product} onChange={e => setProduct(e.target.value as any)} className="mono">
+            <label className="mono form-group-label">PRODUCT</label>
+            <select 
+              value={product} 
+              onChange={e => setProduct(e.target.value as any)} 
+              className="mono form-select"
+            >
               <option value="CNC">CNC (Delivery Holding)</option>
               <option value="MIS">MIS (Intraday Leverage)</option>
-              <option value="NRML">NRML (Futures/Options)</option>
+              <option value="NRML">NRML (Derivatives)</option>
             </select>
           </div>
+
+          {/* Order Type */}
           <div className="form-group">
-            <label className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>ORDER TYPE</label>
-            <select value={orderType} onChange={e => setOrderType(e.target.value as any)} className="mono">
+            <label className="mono form-group-label">ORDER TYPE</label>
+            <select 
+              value={orderType} 
+              onChange={e => setOrderType(e.target.value as any)} 
+              className="mono form-select"
+            >
               <option value="MARKET">MARKET (Instant LTP)</option>
               <option value="LIMIT">LIMIT (Target Price)</option>
-              <option value="SL">SL (Stop Loss Limit)</option>
-              <option value="SL-M">SL-M (Stop Loss Market)</option>
+              <option value="SL">SL (Stop-Loss Limit)</option>
+              <option value="SL-M">SL-M (Stop-Loss Market)</option>
             </select>
           </div>
+
+          {/* Price Field */}
           <div className="form-group">
-            <label className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>LIMIT PRICE (₹)</label>
-            <input 
-              type="number" 
-              step="0.05"
-              value={price} 
-              onChange={e => setPrice(Number(e.target.value))} 
-              disabled={orderType === 'MARKET' || orderType === 'SL-M'}
-              className="mono"
-              placeholder="1335.00"
-            />
+            <div className="form-group-label mono">
+              <span>LIMIT PRICE (₹)</span>
+              {orderType === 'LIMIT' && initialPrice && initialPrice > 0 && (
+                <button 
+                  type="button" 
+                  className="snap-ltp-link mono" 
+                  onClick={handleSnapToLTP}
+                  title="Snap price to current live market LTP"
+                >
+                  Snap LTP
+                </button>
+              )}
+            </div>
+
+            {orderType === 'MARKET' || orderType === 'SL-M' ? (
+              <div className="market-price-badge mono">
+                <span>MARKET FILL</span>
+                <span className="market-note">~{formatCurrency(effectivePrice)}</span>
+              </div>
+            ) : (
+              <div className="price-input-wrapper">
+                <input 
+                  type="number" 
+                  step="0.05"
+                  value={price} 
+                  onChange={e => setPrice(Number(e.target.value))} 
+                  className="mono price-input-field"
+                  placeholder="0.00"
+                  required
+                />
+                <div className="price-stepper-btns">
+                  <button type="button" onClick={() => handleStepPrice(0.50)} className="price-mini-step">+0.5</button>
+                  <button type="button" onClick={() => handleStepPrice(-0.50)} className="price-mini-step">-0.5</button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
+        {/* Intraday Advisory Banner */}
         {product === 'MIS' && (
           <div className="intraday-advisory-pill">
             <Clock size={13} style={{ flexShrink: 0 }} />
-            <span>Intraday Advisory: MIS positions auto square-off at 3:15 PM IST. Unclosed orders liquidated by broker.</span>
+            <span>Intraday Advisory: MIS positions auto square-off at 3:15 PM IST. Unclosed positions liquidated by broker risk engine.</span>
           </div>
         )}
 
+        {/* Stop Loss Trigger Price */}
         {(orderType === 'SL' || orderType === 'SL-M') && (
-          <div className="form-group">
-            <label className="mono" style={{ fontSize: '11px', color: 'var(--accent-amber)' }}>TRIGGER PRICE (₹)</label>
+          <div className="form-group sl-trigger-row">
+            <label className="mono form-group-label" style={{ color: 'var(--accent-amber)' }}>
+              TRIGGER PRICE (₹) — Order arms when market ticks here
+            </label>
             <input 
               type="number" 
               step="0.05"
               value={triggerPrice} 
               onChange={e => setTriggerPrice(Number(e.target.value))} 
-              className="mono"
-              placeholder="Trigger Price"
+              className="mono price-input-field"
+              placeholder="e.g. 1330.00"
               required
             />
           </div>
         )}
 
-        {/* Multi-Account Capital Allocation Section */}
-        <div className="accounts-selection">
-          <div className="selection-header">
-            <label className="checkbox-label" style={{ fontWeight: '700' }}>
+        {/* ── Multi-Vault Allocation Matrix (Hamilton Largest Remainder Algorithm) ── */}
+        <div className="accounts-selection-card">
+          <div className="selection-header-row">
+            <label className="checkbox-label">
               <input 
                 type="checkbox" 
                 checked={isAllAccounts} 
                 onChange={e => setIsAllAccounts(e.target.checked)} 
               />
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                <Layers size={15} color="var(--accent-amber)" /> Auto-Split Pro-Rata Across ALL Connected Vaults
+              <span className="selection-header-text">
+                <Layers size={14} color="var(--accent-amber)" />
+                <strong>Auto-Split Pro-Rata Across ALL Connected Vaults</strong>
               </span>
             </label>
+
+            <span className="mono vaults-count-badge">
+              {targetAccounts.length} VAULTS ARMED
+            </span>
           </div>
           
+          {/* Custom Vault Selection */}
           {!isAllAccounts && (
-            <div className="accounts-list">
-              {activeAccounts.map(acc => (
-                <label key={acc.id} className="checkbox-label account-checkbox">
-                  <input 
-                    type="checkbox" 
-                    checked={selectedAccounts.includes(acc.id)}
-                    onChange={(e) => {
-                      if (e.target.checked) setSelectedAccounts([...selectedAccounts, acc.id]);
-                      else setSelectedAccounts(selectedAccounts.filter(id => id !== acc.id));
-                    }}
-                  />
-                  <span>{acc.label} <small className="mono">({acc.allocationWeight*100}%)</small></span>
-                </label>
-              ))}
+            <div className="custom-accounts-grid">
+              {activeAccounts.map(acc => {
+                const isSelected = selectedAccounts.includes(acc.id);
+                return (
+                  <label key={acc.id} className={`custom-account-chip ${isSelected ? 'selected' : ''}`}>
+                    <input 
+                      type="checkbox" 
+                      checked={isSelected}
+                      onChange={(e) => {
+                        if (e.target.checked) setSelectedAccounts([...selectedAccounts, acc.id]);
+                        else setSelectedAccounts(selectedAccounts.filter(id => id !== acc.id));
+                      }}
+                    />
+                    <div className="chip-content">
+                      <span className="chip-label">{acc.label}</span>
+                      <span className="mono chip-broker">{acc.broker.toUpperCase()} · {(acc.allocationWeight * 100).toFixed(0)}%</span>
+                    </div>
+                  </label>
+                );
+              })}
             </div>
           )}
 
-          {isAllAccounts && qty > 0 && (
-            <div className="split-preview">
-              <p className="preview-title mono" style={{ fontSize: '11px', display: 'flex', justifyContent: 'space-between' }}>
-                <span>PRO-RATA ALLOCATION PREVIEW</span>
-                <span>{activeAccounts.length} VAULTS READY</span>
-              </p>
-              <div className="preview-bars">
-                {activeAccounts.map(acc => {
-                  const splitQty = Math.floor(Number(qty) * acc.allocationWeight);
-                  const splitVal = splitQty * (Number(price) || 1335.0);
-                  return (
-                    <div key={acc.id} className="preview-item" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span className="badge badge-success" style={{ fontSize: '9px' }}>{acc.broker}</span>
-                        <span className="preview-label" style={{ fontWeight: '700' }}>{acc.label}</span>
-                      </div>
-                      <div className="mono" style={{ fontSize: '12px', display: 'flex', gap: '12px' }}>
-                        <span style={{ color: 'var(--accent-cyan)', fontWeight: '700' }}>{splitQty} Qty</span>
-                        <span style={{ color: 'var(--text-muted)' }}>({formatCurrency(splitVal)})</span>
-                      </div>
+          {/* Pro-Rata Allocation Preview (Zero Shares Lost) */}
+          {targetAccounts.length > 0 && qty > 0 && (
+            <div className="pro-rata-preview-box">
+              <div className="pro-rata-preview-header mono">
+                <span>VAULT ALLOCATION BREAKDOWN</span>
+                <span>TOTAL SHARES: {proRataAllocations.reduce((sum, a) => sum + a.qty, 0)} / {qty}</span>
+              </div>
+
+              <div className="vault-allocation-rows">
+                {proRataAllocations.map(alloc => (
+                  <div key={alloc.accountId} className="vault-allocation-row">
+                    <div className="var-left">
+                      <span className={`vault-broker-badge ${alloc.broker.toLowerCase()}`}>
+                        {alloc.broker.toUpperCase()}
+                      </span>
+                      <span className="vault-account-label">{alloc.label}</span>
+                      <span className="vault-weight-pill mono">
+                        {(alloc.weight * 100).toFixed(1)}%
+                      </span>
                     </div>
-                  );
-                })}
+
+                    <div className="var-right mono">
+                      <span className="vault-share-qty">
+                        {alloc.qty} <small>Shares</small>
+                      </span>
+                      <span className="vault-share-val">
+                        ({formatCurrency(alloc.estValue)})
+                      </span>
+                      <span className="vault-ready-dot" title="Broker Gateway Authenticated">●</span>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           )}
         </div>
 
-        {/* Required Margin & Virtual Contract Note Preview */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '12px' }}>
-          <div style={{ background: 'rgba(0, 0, 0, 0.25)', padding: '10px 12px', borderRadius: '8px', border: '1px solid rgba(0, 245, 212, 0.15)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>REQUIRED MARGIN</span>
-              <span className="badge badge-outline mono" style={{ fontSize: '9px', textTransform: 'uppercase' }}>{product}</span>
+        {/* ── Required Margin & Virtual Contract Note Preview ── */}
+        <div className="telemetry-twin-grid">
+          {/* Required Margin Card */}
+          <div className="telemetry-card margin">
+            <div className="tc-header">
+              <span className="mono tc-title">REQUIRED MARGIN</span>
+              <span className="badge badge-outline mono tc-badge">{product}</span>
             </div>
-            <div className="mono" style={{ fontSize: '16px', fontWeight: '800', marginTop: '4px', color: marginLoading ? 'var(--text-muted)' : 'var(--accent-cyan)' }}>
-              {marginLoading ? 'Calculating...' : formatCurrency(effectiveMargin)}
+            <div className="mono tc-value margin">
+              {marginLoading ? 'CALCULATING...' : formatCurrency(effectiveMargin)}
             </div>
           </div>
 
+          {/* Virtual Contract Note Preview Card */}
           <div 
             id="charges-preview-btn"
+            className="telemetry-card charges"
             onClick={() => setShowChargesModal(true)}
-            style={{ 
-              background: 'rgba(0, 0, 0, 0.25)', 
-              padding: '10px 12px', 
-              borderRadius: '8px', 
-              border: '1px solid rgba(255, 183, 3, 0.3)',
-              cursor: 'pointer',
-              transition: 'border-color 0.2s ease'
-            }}
+            title="Click to view full Virtual Contract Note fee breakdown"
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-amber)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <Receipt size={12} /> EST. TAX & CHARGES
+            <div className="tc-header">
+              <span className="mono tc-title charges">
+                <Receipt size={12} /> EST. TAX &amp; CHARGES
               </span>
-              <span className="mono" style={{ fontSize: '9px', color: 'var(--accent-cyan)', textDecoration: 'underline' }}>
+              <span className="mono tc-link">
                 Breakdown &rarr;
               </span>
             </div>
-            <div className="mono" style={{ fontSize: '15px', fontWeight: '800', marginTop: '4px', color: 'var(--text-primary)' }}>
+            <div className="mono tc-value charges">
               {formatCurrency(activeNote.charges?.total ?? 0)}
               {activeNote?.breakeven_points > 0 && (
-                <span style={{ fontSize: '10px', fontWeight: '600', color: 'var(--text-muted)', marginLeft: '6px' }}>
+                <span className="mono tc-breakeven">
                   (BE: +₹{activeNote.breakeven_points})
                 </span>
               )}
@@ -449,20 +674,30 @@ export function OrderForm({ initialSymbol, onOrderExecuted }: OrderFormProps) {
           </div>
         </div>
 
+        {/* ── Execution Action Button ── */}
         <button 
           type="submit" 
-          className={`submit-btn ${txType === 'BUY' ? 'btn-buy-execute' : 'btn-sell-execute'}`}
-          disabled={loading || (!isAllAccounts && selectedAccounts.length === 0)}
-          style={{ width: '100%', padding: '16px', fontSize: '15px', fontWeight: '800', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}
+          className={`execute-order-btn ${txType.toLowerCase()}`}
+          disabled={loading || targetAccounts.length === 0}
         >
-          <Zap size={18} />
-          {loading ? 'ROUTING ORDERS ACROSS BROKER VAULTS...' : `EXECUTE ${txType} ORDER (${qty} SHARES • ${formatCurrency(estTotalValue)})`}
+          {loading ? (
+            <>
+              <RefreshCw size={16} className="spin-icon" />
+              <span>ROUTING ORDERS ACROSS {targetAccounts.length} BROKER VAULTS...</span>
+            </>
+          ) : (
+            <>
+              <Zap size={16} />
+              <span>EXECUTE {txType} ORDER · {qty} SHARES ({formatCurrency(estTotalValue)})</span>
+            </>
+          )}
         </button>
 
+        {/* Real-time Order Placement Toast */}
         {toast && (
-          <div className={`toast toast-${toast.type}`} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div className={`order-status-toast ${toast.type}`}>
             {toast.type === 'success' ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
-            {toast.msg}
+            <span>{toast.msg}</span>
           </div>
         )}
       </form>
@@ -475,70 +710,79 @@ export function OrderForm({ initialSymbol, onOrderExecuted }: OrderFormProps) {
         />
       )}
 
-      {/* Kite Virtual Contract Note Modal */}
-      {showChargesModal && chargesNote && (
+      {/* Kite Virtual Contract Note Breakdown Modal */}
+      {showChargesModal && activeNote && (
         <div className="modal-backdrop" onClick={() => setShowChargesModal(false)}>
-          <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '440px', padding: '24px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px' }}>
-              <h3 style={{ margin: 0, fontSize: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Receipt size={18} color="var(--accent-amber)" /> Virtual Contract Note
+          <div className="modal-content glass-card contract-note-dialog" onClick={e => e.stopPropagation()}>
+            <div className="dialog-header">
+              <h3 className="dialog-title">
+                <Receipt size={18} color="var(--accent-amber)" /> Virtual Contract Note Breakdown
               </h3>
-              <button onClick={() => setShowChargesModal(false)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>
-                <X size={18} />
+              <button 
+                type="button"
+                className="dialog-close-btn" 
+                onClick={() => setShowChargesModal(false)}
+              >
+                <X size={16} />
               </button>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13px' }} className="mono">
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-secondary)' }}>
-                <span>Trading Symbol</span>
-                <span style={{ fontWeight: '700', color: 'var(--text-primary)' }}>{activeNote.tradingsymbol} ({activeNote.transaction_type})</span>
+            <div className="dialog-body mono">
+              <div className="fee-line highlight">
+                <span>Trading Instrument</span>
+                <strong>{activeNote.tradingsymbol} ({activeNote.transaction_type})</strong>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-secondary)' }}>
+              <div className="fee-line">
                 <span>Estimated Turnover</span>
-                <span>{formatCurrency(activeNote.turnover)}</span>
+                <strong>{formatCurrency(activeNote.turnover)}</strong>
               </div>
-              <hr style={{ border: 'none', borderTop: '1px dashed var(--border-color)', margin: '4px 0' }} />
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: 'var(--text-secondary)' }}>Brokerage</span>
+
+              <div className="fee-divider dashed" />
+
+              <div className="fee-line">
+                <span>Brokerage</span>
                 <span>{formatCurrency(activeNote.charges?.brokerage ?? 0)}</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: 'var(--text-secondary)' }}>STT / CTT</span>
+              <div className="fee-line">
+                <span>Securities Transaction Tax (STT)</span>
                 <span>{formatCurrency(activeNote.charges?.stt ?? 0)}</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: 'var(--text-secondary)' }}>Exchange Txn Charge</span>
+              <div className="fee-line">
+                <span>Exchange Turnover Charges</span>
                 <span>{formatCurrency(activeNote.charges?.exchange_turnover_charge ?? 0)}</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: 'var(--text-secondary)' }}>Stamp Duty</span>
+              <div className="fee-line">
+                <span>Stamp Duty</span>
                 <span>{formatCurrency(activeNote.charges?.stamp_duty ?? 0)}</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: 'var(--text-secondary)' }}>SEBI Turnover Fee</span>
+              <div className="fee-line">
+                <span>SEBI Turnover Fee</span>
                 <span>{formatCurrency(activeNote.charges?.sebi_turnover_charge ?? 0)}</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: 'var(--text-secondary)' }}>GST (18%)</span>
+              <div className="fee-line">
+                <span>GST (18% on Statutory Services)</span>
                 <span>{formatCurrency(activeNote.charges?.gst ?? 0)}</span>
               </div>
-              <hr style={{ border: 'none', borderTop: '1px solid var(--border-color)', margin: '8px 0' }} />
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '15px', fontWeight: '800', color: 'var(--accent-amber)' }}>
-                <span>TOTAL CHARGES</span>
-                <span>{formatCurrency(activeNote.charges?.total ?? 0)}</span>
+
+              <div className="fee-divider solid" />
+
+              <div className="fee-line total">
+                <span>TOTAL ESTIMATED CHARGES</span>
+                <strong>{formatCurrency(activeNote.charges?.total ?? 0)}</strong>
               </div>
+
               {activeNote.breakeven_points > 0 && (
-                <div style={{ marginTop: '8px', padding: '8px', background: 'rgba(0, 245, 212, 0.08)', borderRadius: '6px', textAlign: 'center', fontSize: '12px', color: 'var(--accent-cyan)' }}>
-                  Breakeven: Price needs to move <strong>+₹{activeNote.breakeven_points}</strong> to cover all taxes.
+                <div className="breakeven-banner mono">
+                  Breakeven: Instrument price must advance <strong>+₹{activeNote.breakeven_points}</strong> to cover all taxes and statutory charges.
                 </div>
               )}
             </div>
 
             <button 
               id="close-charges-modal-btn"
+              type="button"
               onClick={() => setShowChargesModal(false)}
-              className="btn-secondary"
-              style={{ width: '100%', marginTop: '18px', padding: '10px' }}
+              className="btn-secondary dialog-footer-btn"
             >
               Close Breakdown
             </button>
@@ -546,21 +790,20 @@ export function OrderForm({ initialSymbol, onOrderExecuted }: OrderFormProps) {
         </div>
       )}
 
-      {/* High-Value Order Safety Guard Modal */}
+      {/* High-Value / Multi-Vault Order Safety Guard Modal */}
       {showSafetyConfirm && typeof document !== 'undefined' && createPortal(
         <div className="order-safety-modal-overlay" onClick={() => setShowSafetyConfirm(false)}>
-          <div className="order-safety-modal" onClick={e => e.stopPropagation()}>
+          <div className="order-safety-modal glass-card" onClick={e => e.stopPropagation()}>
             <div className="safety-modal-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <ShieldAlert size={18} color="var(--accent-amber)" />
                 <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)' }}>
-                  High-Value Order Safety Confirmation
+                  Institutional Order Transmission Safety Confirmation
                 </h4>
               </div>
               <button 
                 type="button" 
-                className="btn-secondary" 
-                style={{ padding: '4px', border: 'none', background: 'transparent' }} 
+                className="dialog-close-btn" 
                 onClick={() => setShowSafetyConfirm(false)}
               >
                 <X size={16} />
@@ -570,40 +813,34 @@ export function OrderForm({ initialSymbol, onOrderExecuted }: OrderFormProps) {
             <div className="safety-modal-body">
               <div className="safety-stat-banner">
                 <div>
-                  <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '2px' }}>Total Capital</div>
-                  <div className="mono bold" style={{ fontSize: '16px', color: 'var(--text-primary)' }}>{formatCurrency(estTotalValue)}</div>
+                  <div className="stat-label">Total Capital</div>
+                  <div className="mono bold stat-val">{formatCurrency(estTotalValue)}</div>
                 </div>
                 <div>
-                  <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '2px' }}>Action &amp; Product</div>
+                  <div className="stat-label">Action &amp; Product</div>
                   <span className={`badge ${txType === 'BUY' ? 'badge-success' : 'badge-danger'}`} style={{ fontWeight: 800 }}>
                     {txType} · {product}
                   </span>
                 </div>
                 <div>
-                  <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '2px' }}>Symbol</div>
-                  <span className="mono bold" style={{ fontSize: '14px', color: 'var(--accent-cyan)' }}>{symbol}</span>
+                  <div className="stat-label">Instrument</div>
+                  <span className="mono bold stat-val" style={{ color: 'var(--accent-cyan)' }}>{symbol}</span>
                 </div>
               </div>
 
               <div style={{ marginTop: '14px' }}>
-                <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                  Target Accounts Split ({isAllAccounts ? activeAccounts.length : selectedAccounts.length} Vaults)
+                <div className="breakdown-table-label mono">
+                  TARGET ACCOUNTS PRO-RATA SPLIT ({targetAccounts.length} VAULTS)
                 </div>
                 <div className="safety-breakdown-table">
-                  {activeAccounts
-                    .filter(a => isAllAccounts || selectedAccounts.includes(a.id))
-                    .map(acc => {
-                      const shareQty = Math.round(Number(qty) * (acc.allocationWeight / 100));
-                      const shareVal = shareQty * (Number(price) || 1000);
-                      return (
-                        <div key={acc.id} className="safety-breakdown-row">
-                          <span style={{ fontWeight: 600 }}>{acc.label} ({acc.broker.toUpperCase()})</span>
-                          <span className="mono">{acc.allocationWeight}%</span>
-                          <span className="mono bold">{shareQty} shares</span>
-                          <span className="mono">{formatCurrency(shareVal)}</span>
-                        </div>
-                      );
-                    })}
+                  {proRataAllocations.map(alloc => (
+                    <div key={alloc.accountId} className="safety-breakdown-row mono">
+                      <span style={{ fontWeight: 600 }}>{alloc.label} ({alloc.broker.toUpperCase()})</span>
+                      <span className="mono">{Math.round(alloc.weight * 100)}%</span>
+                      <span className="mono bold" style={{ color: 'var(--accent-cyan)' }}>{alloc.qty} shares</span>
+                      <span className="mono">{formatCurrency(alloc.estValue)}</span>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
@@ -614,11 +851,12 @@ export function OrderForm({ initialSymbol, onOrderExecuted }: OrderFormProps) {
               </button>
               <button 
                 type="button" 
-                className={`btn-primary ${txType === 'BUY' ? 'btn-buy' : 'btn-sell'}`} 
+                className={`execute-order-btn ${txType.toLowerCase()}`}
+                style={{ minHeight: '40px', padding: '10px 18px', fontSize: '13px' }}
                 onClick={() => { setShowSafetyConfirm(false); executeOrder(); }} 
                 disabled={loading}
               >
-                {loading ? 'Dispatching...' : `Confirm & Dispatch to ${isAllAccounts ? activeAccounts.length : selectedAccounts.length} Vaults`}
+                {loading ? 'Dispatching...' : `Confirm & Transmit to ${targetAccounts.length} Vaults`}
               </button>
             </div>
           </div>

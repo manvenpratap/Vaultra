@@ -238,6 +238,8 @@ export function Trading() {
         return (
           <OrderForm 
             initialSymbol={tradeSymbol} 
+            initialPrice={currentLtp}
+            availableSymbols={availableSymbols}
             onOrderExecuted={handleNewOrderExecuted}
           />
         );
@@ -659,6 +661,8 @@ export function Trading() {
               <div className="dock-body">
                 <OrderForm 
                   initialSymbol={tradeSymbol} 
+                  initialPrice={currentLtp}
+                  availableSymbols={availableSymbols}
                   onOrderExecuted={handleNewOrderExecuted}
                 />
               </div>
@@ -741,6 +745,8 @@ export function Trading() {
               <div className="dock-body">
                 <OrderForm 
                   initialSymbol={tradeSymbol} 
+                  initialPrice={currentLtp}
+                  availableSymbols={availableSymbols}
                   onOrderExecuted={handleNewOrderExecuted}
                 />
               </div>

@@ -20,11 +20,33 @@ class MultiBrokerOrchestrator:
             raise ValueError("No authenticated brokers available")
 
         total_weight = sum(c.config.allocation_weight for c in authenticated_clients)
-        tasks = []
+        
+        # Hamilton (largest remainder) allocation algorithm to guarantee 0 lost shares
+        exact_allocations = []
         for client in authenticated_clients:
-            qty = int((client.config.allocation_weight / total_weight) * total_qty)
+            norm_weight = (client.config.allocation_weight / total_weight) if total_weight > 0 else (1.0 / len(authenticated_clients))
+            exact_qty = total_qty * norm_weight
+            base_qty = int(exact_qty)
+            remainder = exact_qty - base_qty
+            exact_allocations.append({
+                "client": client,
+                "base_qty": base_qty,
+                "remainder": remainder
+            })
+
+        assigned_sum = sum(item["base_qty"] for item in exact_allocations)
+        unassigned = total_qty - assigned_sum
+
+        # Distribute remaining shares to accounts with largest remainders
+        exact_allocations.sort(key=lambda x: x["remainder"], reverse=True)
+        for i in range(unassigned):
+            exact_allocations[i % len(exact_allocations)]["base_qty"] += 1
+
+        tasks = []
+        for item in exact_allocations:
+            qty = item["base_qty"]
             if qty > 0:
-                tasks.append(client.place_order(symbol, qty, tx_type, order_type, product))
+                tasks.append(item["client"].place_order(symbol, qty, tx_type, order_type, product))
         
         return await asyncio.gather(*tasks)
 
