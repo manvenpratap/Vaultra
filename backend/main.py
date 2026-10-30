@@ -60,9 +60,68 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+import socket
+
+def get_lan_ip() -> str:
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(('10.255.255.255', 1))
+        ip = s.getsockname()[0]
+    except Exception:
+        ip = '127.0.0.1'
+    finally:
+        s.close()
+    return ip
+
 app.include_router(api_router)
 app.include_router(ws_router)
 
+@app.get("/")
+async def root_status():
+    lan_ip = get_lan_ip()
+    active_vaults = 0
+    if hasattr(app.state, 'orchestrator') and app.state.orchestrator:
+        active_vaults = len([c for c in app.state.orchestrator.clients if (c.is_authenticated() if callable(getattr(c, 'is_authenticated', False)) else bool(getattr(c, 'is_authenticated', False)))])
+    return {
+        "service": "Vaultra Desktop Vault Server",
+        "status": "online",
+        "version": "1.0.0",
+        "lan_ip": lan_ip,
+        "endpoint": f"http://{lan_ip}:8001",
+        "endpoints": {
+            "lan": f"http://{lan_ip}:8001",
+            "localhost": "http://127.0.0.1:8001",
+            "emulator": "http://10.0.2.2:8001",
+            "health": "/health",
+            "api_health": "/api/health",
+            "server_info": "/api/server-info",
+            "accounts": "/api/accounts/",
+            "portfolio": "/api/portfolio/summary"
+        },
+        "authenticated_vaults": active_vaults
+    }
+
+@app.get("/health")
+async def health_root():
+    return {"status": "ok", "service": "Vaultra Desktop Vault Server", "online": True}
+
 @app.get("/api/health")
 async def health_check():
-    return {"status": "ok", "dev_mode": DEV_MODE}
+    return {"status": "ok", "service": "Vaultra Desktop Vault Server", "dev_mode": DEV_MODE}
+
+@app.get("/api/server-info")
+async def server_info():
+    lan_ip = get_lan_ip()
+    active_vaults = 0
+    if hasattr(app.state, 'orchestrator') and app.state.orchestrator:
+        active_vaults = len([c for c in app.state.orchestrator.clients if (c.is_authenticated() if callable(getattr(c, 'is_authenticated', False)) else bool(getattr(c, 'is_authenticated', False)))])
+    return {
+        "service": "Vaultra Desktop Vault Server",
+        "status": "online",
+        "lan_ip": lan_ip,
+        "port": 8001,
+        "endpoint": f"http://{lan_ip}:8001",
+        "emulator_endpoint": "http://10.0.2.2:8001",
+        "localhost_endpoint": "http://127.0.0.1:8001",
+        "authenticated_vaults": active_vaults
+    }

@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { ShieldCheck, Key, Lock, Users, User, Sliders, Smartphone } from 'lucide-react';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { ThemeSwitcher } from '../components/ThemeSwitcher';
 import { useProfile } from '../context/ProfileContext';
 import { InvestmentProfileWizard } from '../components/InvestmentProfileWizard';
@@ -22,12 +22,22 @@ export function Settings() {
     const start = performance.now();
     try {
       const clean = url.replace(/\/$/, '');
-      const res = await fetch(`${clean}/api/market/polling-status`, { signal: AbortSignal.timeout(4000) });
-      const elapsed = Math.round(performance.now() - start);
-      if (res.ok) {
-        setTestStatus({ ok: true, msg: `Connected successfully (${elapsed}ms)` });
+      let ok = false;
+      let status = 0;
+      if (Capacitor.isNativePlatform()) {
+        const res = await CapacitorHttp.get({ url: `${clean}/api/health`, connectTimeout: 4000 });
+        status = res.status;
+        ok = res.status >= 200 && res.status < 300;
       } else {
-        setTestStatus({ ok: false, msg: `Server reached but returned HTTP ${res.status}` });
+        const res = await fetch(`${clean}/api/health`, { signal: AbortSignal.timeout(4000) });
+        status = res.status;
+        ok = res.ok;
+      }
+      const elapsed = Math.round(performance.now() - start);
+      if (ok) {
+        setTestStatus({ ok: true, msg: `Vault Server connected successfully (${elapsed}ms)` });
+      } else {
+        setTestStatus({ ok: false, msg: `Server reached but returned HTTP ${status}` });
       }
     } catch (e: any) {
       setTestStatus({ ok: false, msg: `Could not reach ${url}. Verify Wi-Fi network & port 8001.` });

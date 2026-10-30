@@ -4,6 +4,7 @@ import { AccountModal } from '../components/AccountModal';
 import { useAccounts } from '../hooks/useAccounts';
 import { Account } from '../types';
 import { formatCurrency } from '../utils/formatters';
+import { apiFetch } from '../utils/api';
 import { 
   Plus, 
   RefreshCw, 
@@ -18,7 +19,9 @@ import {
   Smartphone,
   Copy,
   Check,
-  X
+  X,
+  ExternalLink,
+  Wifi
 } from 'lucide-react';
 
 const PALETTE = ['#00d4ff', '#7c4dff', '#00e676', '#ffab00', '#ff5252', '#e91e63', '#00bcd4', '#9c27b0'];
@@ -33,6 +36,51 @@ export function Accounts() {
   const [isSavingTargets, setIsSavingTargets] = useState(false);
   const [showPairModal, setShowPairModal] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
+  const [copiedEmulatorUrl, setCopiedEmulatorUrl] = useState(false);
+  const [serverInfo, setServerInfo] = useState<{
+    endpoint: string;
+    lan_ip?: string;
+    emulator_endpoint?: string;
+    status: string;
+    authenticated_vaults?: number;
+  } | null>(null);
+  const [serverPingMs, setServerPingMs] = useState<number | null>(null);
+  const [serverTesting, setServerTesting] = useState(false);
+
+  const probeServer = async () => {
+    setServerTesting(true);
+    const start = performance.now();
+    try {
+      const res = await apiFetch<any>('/server-info', {}, null);
+      const elapsed = Math.round(performance.now() - start);
+      if (res && res.status === 'online') {
+        setServerInfo(res);
+        setServerPingMs(elapsed);
+      } else {
+        const hRes = await apiFetch<any>('/health', {}, null);
+        const elapsed2 = Math.round(performance.now() - start);
+        if (hRes && hRes.status === 'ok') {
+          setServerInfo({
+            endpoint: 'http://192.168.1.5:8001',
+            emulator_endpoint: 'http://10.0.2.2:8001',
+            status: 'online',
+            lan_ip: '192.168.1.5'
+          });
+          setServerPingMs(elapsed2);
+        }
+      }
+    } catch {
+      setServerPingMs(null);
+    } finally {
+      setServerTesting(false);
+    }
+  };
+
+  useEffect(() => {
+    if (showPairModal) {
+      probeServer();
+    }
+  }, [showPairModal]);
 
   // Sync target weights from accounts when loaded - default to current holdings weights!
   useEffect(() => {
@@ -538,17 +586,71 @@ export function Accounts() {
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              {/* Live Server Telemetry Banner */}
+              <div style={{ 
+                display: 'flex', 
+                alignItems: 'center', 
+                justifyContent: 'space-between',
+                background: serverPingMs !== null ? 'rgba(0, 230, 118, 0.08)' : 'rgba(255, 171, 0, 0.08)',
+                border: `1px solid ${serverPingMs !== null ? 'rgba(0, 230, 118, 0.3)' : 'rgba(255, 171, 0, 0.3)'}`,
+                padding: '10px 14px',
+                borderRadius: '10px',
+                fontSize: '12px'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span style={{ 
+                    width: '8px', 
+                    height: '8px', 
+                    borderRadius: '50%', 
+                    background: serverPingMs !== null ? 'var(--profit-green)' : 'var(--accent-amber)',
+                    boxShadow: serverPingMs !== null ? '0 0 8px var(--profit-green)' : 'none' 
+                  }} />
+                  <span style={{ fontWeight: 700, color: serverPingMs !== null ? 'var(--profit-green)' : 'var(--accent-amber)' }}>
+                    {serverTesting ? 'Probing Vault Server...' : serverPingMs !== null ? `DESKTOP VAULT ONLINE (${serverPingMs}ms)` : 'SERVER PROBE TIMED OUT'}
+                  </span>
+                  {serverInfo?.authenticated_vaults !== undefined && (
+                    <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>
+                      · {serverInfo.authenticated_vaults} Active Vaults
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={serverTesting}
+                  onClick={probeServer}
+                  style={{ padding: '3px 8px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '4px' }}
+                >
+                  <RefreshCw size={11} className={serverTesting ? 'spin' : ''} /> {serverTesting ? 'Testing' : 'Re-test'}
+                </button>
+              </div>
+
+              {/* Wi-Fi LAN Endpoint */}
               <div style={{ background: 'rgba(0, 245, 212, 0.06)', border: '1px solid rgba(0, 245, 212, 0.25)', borderRadius: '10px', padding: '14px' }}>
-                <div style={{ fontSize: '11px', color: 'var(--accent-cyan)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '4px' }}>
-                  Your Desktop Vault Server Endpoint
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                  <div style={{ fontSize: '11px', color: 'var(--accent-cyan)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                    <Wifi size={13} /> Local Wi-Fi Endpoint (Physical Phones)
+                  </div>
+                  <a 
+                    href={`http://${serverInfo?.lan_ip || '192.168.1.5'}:8001/`} 
+                    target="_blank" 
+                    rel="noreferrer"
+                    style={{ fontSize: '11px', color: 'var(--accent-cyan)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '3px' }}
+                  >
+                    Test in Browser <ExternalLink size={11} />
+                  </a>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', background: 'var(--bg-card)', border: '1px solid var(--border-color)', padding: '8px 12px', borderRadius: '8px' }}>
-                  <span className="mono" style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>http://192.168.1.5:8001</span>
+                  <span className="mono" style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                    http://{serverInfo?.lan_ip || '192.168.1.5'}:8001
+                  </span>
                   <button 
+                    type="button"
                     className="btn-secondary"
                     style={{ padding: '4px 10px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '4px' }}
                     onClick={() => {
-                      navigator.clipboard.writeText('http://192.168.1.5:8001');
+                      const url = `http://${serverInfo?.lan_ip || '192.168.1.5'}:8001`;
+                      navigator.clipboard.writeText(url);
                       setCopiedUrl(true);
                       setTimeout(() => setCopiedUrl(false), 2000);
                     }}
@@ -558,13 +660,39 @@ export function Accounts() {
                 </div>
               </div>
 
+              {/* Android Emulator Endpoint */}
+              <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '10px', padding: '12px 14px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                  <div style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                    <Smartphone size={13} /> Android Emulator Loopback Endpoint
+                  </div>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', background: 'var(--bg-card)', border: '1px solid var(--border-color)', padding: '6px 10px', borderRadius: '8px' }}>
+                  <span className="mono" style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                    http://10.0.2.2:8001
+                  </span>
+                  <button 
+                    type="button"
+                    className="btn-secondary"
+                    style={{ padding: '3px 8px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '4px' }}
+                    onClick={() => {
+                      navigator.clipboard.writeText('http://10.0.2.2:8001');
+                      setCopiedEmulatorUrl(true);
+                      setTimeout(() => setCopiedEmulatorUrl(false), 2000);
+                    }}
+                  >
+                    {copiedEmulatorUrl ? <><Check size={12} color="var(--profit-green)" /> Copied</> : <><Copy size={12} /> Copy</>}
+                  </button>
+                </div>
+              </div>
+
               <div>
                 <div style={{ fontSize: '13px', fontWeight: 700, marginBottom: '8px' }}>How to Connect in 10 Seconds:</div>
                 <ol style={{ fontSize: '12.5px', color: 'var(--text-secondary)', paddingLeft: '20px', margin: 0, display: 'flex', flexDirection: 'column', gap: '8px', lineHeight: 1.5 }}>
-                  <li>Ensure your phone is connected to the same Wi-Fi network.</li>
-                  <li>Open the MultiTrader app on your phone.</li>
+                  <li>Ensure your phone is connected to the same Wi-Fi network (or use emulator loopback).</li>
+                  <li>Open the MultiTrader app on your mobile device.</li>
                   <li>Go to <strong>Settings → Mobile & Remote Connection</strong> (or tap <strong>Sync From Desktop Vault</strong> on the Accounts tab).</li>
-                  <li>Select or paste <strong>http://192.168.1.5:8001</strong> and tap <strong>Save</strong>.</li>
+                  <li>Paste <strong>http://{serverInfo?.lan_ip || '192.168.1.5'}:8001</strong> and tap <strong>Save</strong>.</li>
                   <li>All your linked accounts, active margins, and portfolios appear instantly!</li>
                 </ol>
               </div>
