@@ -6,7 +6,7 @@ import { OrderRequest } from '../types';
 import { formatCurrency } from '../utils/formatters';
 import { calculateProRataSplit, SplitResult } from '../utils/orderSplit';
 import { 
-  Zap, Info, CheckCircle2, AlertTriangle, Sliders, Layers, 
+  Zap, Info, CheckCircle2, AlertTriangle, Layers, 
   Receipt, X, Clock, ShieldAlert, Plus, Minus, ArrowUpRight, 
   ArrowDownRight, RefreshCw, ShieldCheck
 } from 'lucide-react';
@@ -108,6 +108,18 @@ export function OrderForm({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
+
+  // Escape key listener for Charges Breakdown modal
+  useEffect(() => {
+    if (!showChargesModal) return;
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowChargesModal(false);
+      }
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [showChargesModal]);
 
   // Connected Active Accounts
   const activeAccounts = accounts.filter(a => a.status === 'connected');
@@ -401,7 +413,7 @@ export function OrderForm({
 
       {/* ── Quick Symbol Suggestion Chips ── */}
       <div className="symbol-chips-strip">
-        <span className="chips-label mono">POPULAR:</span>
+        <span className="chips-label">Popular:</span>
         <div className="chips-scroll">
           {availableSymbols.slice(0, 7).map(sym => (
             <button
@@ -417,24 +429,26 @@ export function OrderForm({
       </div>
 
       <form onSubmit={handleSubmit} className="order-form-body">
-        {/* ── High-Craft BUY / SELL Tactile Switcher ── */}
+        {/* ── High-Craft BUY / SELL Segmented Switcher ── */}
         <div className="tx-toggle-tactile">
           <button 
             type="button" 
             className={`tx-toggle-btn buy ${txType === 'BUY' ? 'active' : ''}`}
             onClick={() => setTxType('BUY')}
+            aria-pressed={txType === 'BUY'}
           >
-            <ArrowUpRight size={16} />
-            <span>BUY INSTRUMENT</span>
+            <ArrowUpRight size={15} />
+            <span>Buy</span>
             <span className="mono key-hint">[B]</span>
           </button>
           <button 
             type="button" 
             className={`tx-toggle-btn sell ${txType === 'SELL' ? 'active' : ''}`}
             onClick={() => setTxType('SELL')}
+            aria-pressed={txType === 'SELL'}
           >
-            <ArrowDownRight size={16} />
-            <span>SELL INSTRUMENT</span>
+            <ArrowDownRight size={15} />
+            <span>Sell</span>
             <span className="mono key-hint">[S]</span>
           </button>
         </div>
@@ -443,26 +457,27 @@ export function OrderForm({
         <div className="form-grid grid-cols-2">
           {/* Symbol Input */}
           <div className="form-group">
-            <label className="mono form-group-label">
-              <span>SYMBOL TICKER</span>
-              <span className="label-sub mono">NSE / BSE MASTER</span>
+            <label className="form-group-label" htmlFor="order-symbol-input">
+              <span>Symbol</span>
+              <span className="label-sub mono">NSE / BSE</span>
             </label>
             <TickerAutocomplete
+              id="order-symbol-input"
               value={symbol}
               onChange={val => setSymbol(val)}
               onSelect={sym => {
                 setSymbol(sym);
               }}
-              placeholder="Search symbol or company (e.g. RELIANCE, Tata)..."
+              placeholder="Search ticker or company (e.g. RELIANCE)..."
             />
           </div>
 
           {/* Quantity with Precision Stepper */}
           <div className="form-group">
-            <div className="form-group-label mono">
-              <span>TOTAL QUANTITY</span>
-              <span className="label-val mono" style={{ color: 'var(--accent-cyan)' }}>
-                EST: {formatCurrency(estTotalValue)}
+            <div className="form-group-label">
+              <span>Quantity</span>
+              <span className="label-val mono">
+                Est. {formatCurrency(estTotalValue)}
               </span>
             </div>
 
@@ -472,8 +487,9 @@ export function OrderForm({
                 className="stepper-btn minus" 
                 onClick={() => handleStepQty(-1)}
                 title="Decrease quantity by 1"
+                aria-label="Decrease quantity by 1"
               >
-                <Minus size={14} />
+                <Minus size={13} />
               </button>
               <input 
                 type="number" 
@@ -482,16 +498,42 @@ export function OrderForm({
                 placeholder="0"
                 className="mono stepper-input-field"
                 required 
+                min="1"
               />
               <button 
                 type="button" 
                 className="stepper-btn plus" 
                 onClick={() => handleStepQty(1)}
                 title="Increase quantity by 1"
+                aria-label="Increase quantity by 1"
               >
-                <Plus size={14} />
+                <Plus size={13} />
               </button>
             </div>
+
+            {/* Quick lots chips strip directly under Quantity */}
+            <div className="quick-lots-strip">
+              {[10, 25, 50, 100, 250, 500].map(val => (
+                <button
+                  key={val}
+                  type="button"
+                  className="quick-lot-chip mono"
+                  onClick={() => handleAddQty(val)}
+                  title={`Add ${val} shares`}
+                >
+                  +{val}
+                </button>
+              ))}
+              <button
+                type="button"
+                className="quick-lot-chip reset mono"
+                onClick={() => setQty(1)}
+                title="Reset quantity to 1"
+              >
+                Reset
+              </button>
+            </div>
+
             {qtyError && (
               <FormValidationBadge
                 message={qtyError.msg}
@@ -502,115 +544,80 @@ export function OrderForm({
           </div>
         </div>
 
-        {/* ── Quantity Quick Lots & Range Slider ── */}
-        <div className="qty-presets-card">
-          <div className="qty-presets-header">
-            <span className="mono presets-label">
-              <Sliders size={12} /> QUICK LOTS:
-            </span>
-            <div className="presets-btn-row">
-              {[10, 25, 50, 100, 250, 500].map(val => (
+        {/* ── Order Parameters: Product & Order Type Segmented Controls ── */}
+        <div className="form-grid grid-cols-2">
+          {/* Product Segmented Control */}
+          <div className="form-group">
+            <label className="form-group-label">Product</label>
+            <div className="segmented-pill-group" role="radiogroup" aria-label="Product Type">
+              {(['CNC', 'MIS', 'NRML'] as const).map(p => (
                 <button
-                  key={val}
+                  key={p}
                   type="button"
-                  className="preset-btn mono"
-                  onClick={() => handleAddQty(val)}
-                  title={`Add ${val} to quantity`}
+                  role="radio"
+                  aria-checked={product === p}
+                  className={`segmented-pill-btn ${product === p ? 'active' : ''}`}
+                  onClick={() => setProduct(p)}
                 >
-                  +{val}
+                  {p === 'CNC' ? 'Delivery (CNC)' : p === 'MIS' ? 'Intraday (MIS)' : 'Derivatives (NRML)'}
                 </button>
               ))}
-              <button
-                type="button"
-                className="preset-btn reset mono"
-                onClick={() => setQty(1)}
-                title="Reset quantity to 1"
-              >
-                Reset
-              </button>
             </div>
           </div>
 
-          <input
-            type="range"
-            min={1}
-            max={Math.max(200, Math.min(1000, qty * 2))}
-            step={1}
-            value={qty}
-            onChange={e => setQty(Math.max(1, Number(e.target.value)))}
-            className="qty-range-slider"
-          />
+          {/* Order Type Segmented Control */}
+          <div className="form-group">
+            <label className="form-group-label">Order type</label>
+            <div className="segmented-pill-group" role="radiogroup" aria-label="Order Execution Type">
+              {(['MARKET', 'LIMIT', 'SL', 'SL-M'] as const).map(ot => (
+                <button
+                  key={ot}
+                  type="button"
+                  role="radio"
+                  aria-checked={orderType === ot}
+                  className={`segmented-pill-btn ${orderType === ot ? 'active' : ''}`}
+                  onClick={() => setOrderType(ot)}
+                >
+                  {ot}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
-        {/* ── Order Parameters Grid ── */}
-        <div className="form-grid grid-cols-3">
-          {/* Product */}
+        {/* Limit Price Field when Limit or SL */}
+        {(orderType === 'LIMIT' || orderType === 'SL') && (
           <div className="form-group">
-            <label className="mono form-group-label">PRODUCT</label>
-            <select 
-              value={product} 
-              onChange={e => setProduct(e.target.value as any)} 
-              className="mono form-select"
-            >
-              <option value="CNC">CNC (Delivery Holding)</option>
-              <option value="MIS">MIS (Intraday Leverage)</option>
-              <option value="NRML">NRML (Derivatives)</option>
-            </select>
-          </div>
-
-          {/* Order Type */}
-          <div className="form-group">
-            <label className="mono form-group-label">ORDER TYPE</label>
-            <select 
-              value={orderType} 
-              onChange={e => setOrderType(e.target.value as any)} 
-              className="mono form-select"
-            >
-              <option value="MARKET">MARKET (Instant LTP)</option>
-              <option value="LIMIT">LIMIT (Target Price)</option>
-              <option value="SL">SL (Stop-Loss Limit)</option>
-              <option value="SL-M">SL-M (Stop-Loss Market)</option>
-            </select>
-          </div>
-
-          {/* Price Field */}
-          <div className="form-group">
-            <div className="form-group-label mono">
-              <span>LIMIT PRICE (₹)</span>
-              {orderType === 'LIMIT' && initialPrice && initialPrice > 0 && (
+            <div className="form-group-label">
+              <span>Limit price (₹)</span>
+              {initialPrice && initialPrice > 0 && (
                 <button 
                   type="button" 
                   className="snap-ltp-link mono" 
                   onClick={handleSnapToLTP}
                   title="Snap price to current live market LTP"
                 >
-                  Snap LTP
+                  Snap to LTP ({formatCurrency(initialPrice)})
                 </button>
               )}
             </div>
 
-            {orderType === 'MARKET' || orderType === 'SL-M' ? (
-              <div className="market-price-badge mono">
-                <span>MARKET FILL</span>
-                <span className="market-note">~{formatCurrency(effectivePrice)}</span>
+            <div className="price-input-wrapper">
+              <input 
+                type="number" 
+                step="0.05"
+                value={price} 
+                onChange={e => setPrice(Number(e.target.value))} 
+                className="mono price-input-field"
+                placeholder="0.00"
+                required
+              />
+              <div className="price-stepper-btns">
+                <button type="button" onClick={() => handleStepPrice(0.50)} className="price-mini-step mono">+0.50</button>
+                <button type="button" onClick={() => handleStepPrice(-0.50)} className="price-mini-step mono">-0.50</button>
               </div>
-            ) : (
-              <div className="price-input-wrapper">
-                <input 
-                  type="number" 
-                  step="0.05"
-                  value={price} 
-                  onChange={e => setPrice(Number(e.target.value))} 
-                  className="mono price-input-field"
-                  placeholder="0.00"
-                  required
-                />
-                <div className="price-stepper-btns">
-                  <button type="button" onClick={() => handleStepPrice(0.50)} className="price-mini-step">+0.5</button>
-                  <button type="button" onClick={() => handleStepPrice(-0.50)} className="price-mini-step">-0.5</button>
-                </div>
-              </div>
-            )}
+            </div>
+
             {priceWarning && (
               <FormValidationBadge
                 message={priceWarning.msg}
@@ -619,21 +626,29 @@ export function OrderForm({
               />
             )}
           </div>
-        </div>
+        )}
+
+        {/* Market Fill indicator when Market or SL-M */}
+        {(orderType === 'MARKET' || orderType === 'SL-M') && (
+          <div className="market-fill-indicator">
+            <Zap size={13} color="var(--color-accent)" />
+            <span>Market execution: Order will fill instantly at best exchange LTP (~{formatCurrency(effectivePrice)})</span>
+          </div>
+        )}
 
         {/* Intraday Advisory Banner */}
         {product === 'MIS' && (
           <div className="intraday-advisory-pill">
             <Clock size={13} style={{ flexShrink: 0 }} />
-            <span>Intraday Advisory: MIS positions auto square-off at 3:15 PM IST. Unclosed positions liquidated by broker risk engine.</span>
+            <span>Intraday MIS positions auto square-off at 3:15 PM IST. Unclosed positions will be liquidated by broker risk engine.</span>
           </div>
         )}
 
         {/* Stop Loss Trigger Price */}
         {(orderType === 'SL' || orderType === 'SL-M') && (
           <div className="form-group sl-trigger-row">
-            <label className="mono form-group-label" style={{ color: 'var(--accent-amber)' }}>
-              TRIGGER PRICE (₹) — Order arms when market ticks here
+            <label className="form-group-label" style={{ color: 'var(--color-accent-2)' }}>
+              Trigger price (₹) — Order arms on exchange when market ticks here
             </label>
             <input 
               type="number" 
@@ -647,23 +662,23 @@ export function OrderForm({
           </div>
         )}
 
-        {/* ── Multi-Vault Allocation Matrix (Hamilton Largest Remainder Algorithm) ── */}
-        <div className="accounts-selection-card">
-          <div className="selection-header-row">
-            <label className="checkbox-label">
+        {/* ── Multi-Vault Allocation Section ── */}
+        <div className="vaults-allocation-section">
+          <div className="vaults-section-header">
+            <label className="vaults-toggle-label">
               <input 
                 type="checkbox" 
                 checked={isAllAccounts} 
                 onChange={e => setIsAllAccounts(e.target.checked)} 
               />
-              <span className="selection-header-text">
-                <Layers size={14} color="var(--accent-amber)" />
-                <strong>Auto-Split Pro-Rata Across ALL Connected Vaults</strong>
+              <span className="vth-text">
+                <Layers size={13} />
+                <span>Auto-split pro-rata across all connected vaults</span>
               </span>
             </label>
 
-            <span className="mono vaults-count-badge">
-              {targetAccounts.length} VAULTS ARMED
+            <span className="vaults-count-badge mono">
+              {targetAccounts.length} vaults armed
             </span>
           </div>
           
@@ -692,39 +707,42 @@ export function OrderForm({
             </div>
           )}
 
-          {/* Pro-Rata Allocation Preview (Zero Shares Lost) */}
+          {/* Pro-Rata Allocation Table */}
           {targetAccounts.length > 0 && qty > 0 && (
-            <div className="pro-rata-preview-box">
-              <div className="pro-rata-preview-header mono">
-                <span>VAULT ALLOCATION BREAKDOWN</span>
-                <span>TOTAL SHARES: {proRataAllocations.reduce((sum, a) => sum + a.qty, 0)} / {qty}</span>
-              </div>
-
-              <div className="vault-allocation-rows">
-                {proRataAllocations.map(alloc => (
-                  <div key={alloc.accountId} className="vault-allocation-row">
-                    <div className="var-left">
-                      <span className={`vault-broker-badge ${alloc.broker.toLowerCase()}`}>
-                        {alloc.broker.toUpperCase()}
-                      </span>
-                      <span className="vault-account-label">{alloc.label}</span>
-                      <span className="vault-weight-pill mono">
+            <div className="vault-table-wrapper">
+              <table className="vault-table">
+                <thead>
+                  <tr>
+                    <th>Vault account</th>
+                    <th style={{ textAlign: 'center' }}>Weight</th>
+                    <th style={{ textAlign: 'right' }}>Shares</th>
+                    <th style={{ textAlign: 'right' }}>Est. value</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {proRataAllocations.map(alloc => (
+                    <tr key={alloc.accountId}>
+                      <td>
+                        <div className="vault-cell-account">
+                          <span className={`broker-tag ${alloc.broker.toLowerCase()}`}>
+                            {alloc.broker.toUpperCase()}
+                          </span>
+                          <span className="vault-name">{alloc.label}</span>
+                        </div>
+                      </td>
+                      <td style={{ textAlign: 'center' }} className="mono text-muted">
                         {(alloc.weight * 100).toFixed(1)}%
-                      </span>
-                    </div>
-
-                    <div className="var-right mono">
-                      <span className="vault-share-qty">
-                        {alloc.qty} <small>Shares</small>
-                      </span>
-                      <span className="vault-share-val">
-                        ({formatCurrency(alloc.estValue)})
-                      </span>
-                      <span className="vault-ready-dot" title="Broker Gateway Authenticated">●</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                      </td>
+                      <td style={{ textAlign: 'right' }} className="mono bold">
+                        {alloc.qty} <span className="text-muted" style={{ fontWeight: 400, fontSize: '11px' }}>shares</span>
+                      </td>
+                      <td style={{ textAlign: 'right' }} className="mono text-secondary">
+                        {formatCurrency(alloc.estValue)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </div>
@@ -732,37 +750,45 @@ export function OrderForm({
         {/* ── Required Margin & Virtual Contract Note Preview ── */}
         <div className="telemetry-twin-grid">
           {/* Required Margin Card */}
-          <div className="telemetry-card margin">
+          <div className="telemetry-cell margin">
             <div className="tc-header">
-              <span className="mono tc-title">REQUIRED MARGIN</span>
-              <span className="badge badge-outline mono tc-badge">{product}</span>
+              <span className="tc-title">Required margin</span>
+              <span className="tc-badge mono">{product}</span>
             </div>
             <div className="mono tc-value margin">
-              {marginLoading ? 'CALCULATING...' : formatCurrency(effectiveMargin)}
+              {marginLoading ? 'Calculating…' : formatCurrency(effectiveMargin)}
+            </div>
+            <div className="tc-sub mono">
+              Avail: {formatCurrency(totalAvailableMargin)}
             </div>
           </div>
 
           {/* Virtual Contract Note Preview Card */}
           <div 
             id="charges-preview-btn"
-            className="telemetry-card charges"
+            className="telemetry-cell charges"
             onClick={() => setShowChargesModal(true)}
+            role="button"
+            tabIndex={0}
+            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setShowChargesModal(true); } }}
             title="Click to view full Virtual Contract Note fee breakdown"
           >
             <div className="tc-header">
-              <span className="mono tc-title charges">
-                <Receipt size={12} /> EST. TAX &amp; CHARGES
+              <span className="tc-title charges">
+                <Receipt size={12} /> Est. taxes & charges
               </span>
-              <span className="mono tc-link">
-                Breakdown &rarr;
+              <span className="tc-link">
+                Breakdown ↗
               </span>
             </div>
             <div className="mono tc-value charges">
               {formatCurrency(activeNote.charges?.total ?? 0)}
-              {activeNote?.breakeven_points > 0 && (
-                <span className="mono tc-breakeven">
-                  (BE: +₹{activeNote.breakeven_points})
-                </span>
+            </div>
+            <div className="tc-sub mono">
+              {activeNote?.breakeven_points > 0 ? (
+                <span>Breakeven: +₹{activeNote.breakeven_points}</span>
+              ) : (
+                <span>SEBI / STT schedule</span>
               )}
             </div>
           </div>
@@ -776,13 +802,13 @@ export function OrderForm({
         >
           {loading ? (
             <>
-              <RefreshCw size={16} className="spin-icon" />
-              <span>ROUTING ORDERS ACROSS {targetAccounts.length} BROKER VAULTS...</span>
+              <RefreshCw size={15} className="spin-icon" />
+              <span>Routing orders across {targetAccounts.length} broker vaults…</span>
             </>
           ) : (
             <>
-              <Zap size={16} />
-              <span>EXECUTE {txType} ORDER · {qty} SHARES ({formatCurrency(estTotalValue)})</span>
+              <Zap size={15} />
+              <span>Execute {txType} {qty} shares ({formatCurrency(estTotalValue)})</span>
             </>
           )}
         </button>
@@ -812,84 +838,105 @@ export function OrderForm({
         />
       )}
 
-      {/* Kite Virtual Contract Note Breakdown Modal */}
-      {showChargesModal && activeNote && (
-        <div className="modal-backdrop" onClick={() => setShowChargesModal(false)}>
-          <div className="modal-content glass-card contract-note-dialog" onClick={e => e.stopPropagation()}>
-            <div className="dialog-header">
-              <h3 className="dialog-title">
-                <Receipt size={18} color="var(--accent-amber)" /> Virtual Contract Note Breakdown
-              </h3>
+      {/* Kite Virtual Contract Note Breakdown Modal (Portal to body to prevent clipping) */}
+      {showChargesModal && activeNote && typeof document !== 'undefined' && createPortal(
+        <div 
+          className="charges-modal-backdrop" 
+          onClick={() => setShowChargesModal(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="charges-dialog-title"
+        >
+          <div className="contract-note-dialog charges-modal-dialog" onClick={e => e.stopPropagation()}>
+            <div className="charges-modal-header">
+              <div className="cmh-title-group">
+                <div className="cmh-icon-box">
+                  <Receipt size={16} />
+                </div>
+                <div>
+                  <h3 id="charges-dialog-title" className="cmh-title">Virtual Contract Note</h3>
+                  <span className="cmh-subtitle">Statutory levy & exchange fee schedule</span>
+                </div>
+              </div>
               <button 
                 type="button"
-                className="dialog-close-btn" 
+                className="charges-modal-close" 
                 onClick={() => setShowChargesModal(false)}
+                aria-label="Close charges breakdown"
               >
                 <X size={16} />
               </button>
             </div>
 
-            <div className="dialog-body mono">
-              <div className="fee-line highlight">
-                <span>Trading Instrument</span>
-                <strong>{activeNote.tradingsymbol} ({activeNote.transaction_type})</strong>
-              </div>
-              <div className="fee-line">
-                <span>Estimated Turnover</span>
-                <strong>{formatCurrency(activeNote.turnover)}</strong>
-              </div>
-
-              <div className="fee-divider dashed" />
-
-              <div className="fee-line">
-                <span>Brokerage</span>
-                <span>{formatCurrency(activeNote.charges?.brokerage ?? 0)}</span>
-              </div>
-              <div className="fee-line">
-                <span>Securities Transaction Tax (STT)</span>
-                <span>{formatCurrency(activeNote.charges?.stt ?? 0)}</span>
-              </div>
-              <div className="fee-line">
-                <span>Exchange Turnover Charges</span>
-                <span>{formatCurrency(activeNote.charges?.exchange_turnover_charge ?? 0)}</span>
-              </div>
-              <div className="fee-line">
-                <span>Stamp Duty</span>
-                <span>{formatCurrency(activeNote.charges?.stamp_duty ?? 0)}</span>
-              </div>
-              <div className="fee-line">
-                <span>SEBI Turnover Fee</span>
-                <span>{formatCurrency(activeNote.charges?.sebi_turnover_charge ?? 0)}</span>
-              </div>
-              <div className="fee-line">
-                <span>GST (18% on Statutory Services)</span>
-                <span>{formatCurrency(activeNote.charges?.gst ?? 0)}</span>
+            <div className="charges-modal-body">
+              {/* Summary Band */}
+              <div className="charges-summary-band">
+                <div className="csb-col">
+                  <span className="csb-label">Instrument</span>
+                  <span className="csb-val mono">{activeNote.tradingsymbol} · {activeNote.transaction_type}</span>
+                </div>
+                <div className="csb-col right">
+                  <span className="csb-label">Estimated turnover</span>
+                  <span className="csb-val mono">{formatCurrency(activeNote.turnover)}</span>
+                </div>
               </div>
 
-              <div className="fee-divider solid" />
+              {/* Itemized charges table */}
+              <div className="charges-table">
+                <div className="charge-row">
+                  <span className="charge-name">Brokerage</span>
+                  <span className="charge-value mono">{formatCurrency(activeNote.charges?.brokerage ?? 0)}</span>
+                </div>
+                <div className="charge-row">
+                  <span className="charge-name">Securities Transaction Tax (STT)</span>
+                  <span className="charge-value mono">{formatCurrency(activeNote.charges?.stt ?? 0)}</span>
+                </div>
+                <div className="charge-row">
+                  <span className="charge-name">Exchange Turnover Charge</span>
+                  <span className="charge-value mono">{formatCurrency(activeNote.charges?.exchange_turnover_charge ?? 0)}</span>
+                </div>
+                <div className="charge-row">
+                  <span className="charge-name">Stamp Duty</span>
+                  <span className="charge-value mono">{formatCurrency(activeNote.charges?.stamp_duty ?? 0)}</span>
+                </div>
+                <div className="charge-row">
+                  <span className="charge-name">SEBI Turnover Fee</span>
+                  <span className="charge-value mono">{formatCurrency(activeNote.charges?.sebi_turnover_charge ?? 0)}</span>
+                </div>
+                <div className="charge-row">
+                  <span className="charge-name">GST (18% on Statutory Services)</span>
+                  <span className="charge-value mono">{formatCurrency(activeNote.charges?.gst ?? 0)}</span>
+                </div>
 
-              <div className="fee-line total">
-                <span>TOTAL ESTIMATED CHARGES</span>
-                <strong>{formatCurrency(activeNote.charges?.total ?? 0)}</strong>
+                <div className="charges-table-divider" />
+
+                <div className="charge-row total">
+                  <span className="charge-name">Total estimated charges</span>
+                  <span className="charge-value mono">{formatCurrency(activeNote.charges?.total ?? 0)}</span>
+                </div>
               </div>
 
               {activeNote.breakeven_points > 0 && (
-                <div className="breakeven-banner mono">
-                  Breakeven: Instrument price must advance <strong>+₹{activeNote.breakeven_points}</strong> to cover all taxes and statutory charges.
+                <div className="charges-breakeven-pill">
+                  <span className="cb-bullet">●</span>
+                  <span>Instrument price must advance <strong>+₹{activeNote.breakeven_points}</strong> to achieve net breakeven.</span>
                 </div>
               )}
             </div>
 
-            <button 
-              id="close-charges-modal-btn"
-              type="button"
-              onClick={() => setShowChargesModal(false)}
-              className="btn-secondary dialog-footer-btn"
-            >
-              Close Breakdown
-            </button>
+            <div className="charges-modal-footer">
+              <button 
+                id="close-charges-modal-btn"
+                type="button"
+                onClick={() => setShowChargesModal(false)}
+                className="charges-done-btn"
+              >
+                Close breakdown
+              </button>
+            </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* High-Value / Multi-Vault Order Safety Guard Modal */}
