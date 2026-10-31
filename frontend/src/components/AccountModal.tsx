@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Account } from '../types';
 import { X, Eye, EyeOff, Key, Lock, User, Percent, Tag, CheckCircle2, AlertTriangle, RefreshCw } from 'lucide-react';
 import { testAccountCredentials } from '../utils/api';
@@ -54,6 +55,26 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
       setAllocationWeight(0.0);
     }
   }, [accountToEdit, isOpen]);
+
+  // Lock background body scroll while modal is open
+  useEffect(() => {
+    if (!isOpen) return;
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = originalOverflow;
+    };
+  }, [isOpen]);
+
+  // Close on ESC keypress
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -163,9 +184,9 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
   };
 
 
-  return (
-    <div className="modal-backdrop">
-      <div className="modal-card glass-card">
+  const modalContent = (
+    <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true">
+      <div className="modal-card glass-card" onClick={e => e.stopPropagation()}>
         <div className="modal-header">
           <div>
             <h3>{accountToEdit ? `Edit Account: ${accountToEdit.label}` : 'Add Family Account & Credentials'}</h3>
@@ -464,4 +485,6 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 }

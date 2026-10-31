@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { fetchInstrumentAnalytics } from '../utils/api';
 import { formatCurrency, getPnlClass } from '../utils/formatters';
 import { X, TrendingUp, BarChart2, Zap, Activity, Info } from 'lucide-react';
@@ -32,6 +33,25 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
       .finally(() => setLoading(false));
   }, [symbol]);
 
+  // Lock background body scroll while modal is mounted
+  useEffect(() => {
+    if (!symbol) return;
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = originalOverflow;
+    };
+  }, [symbol]);
+
+  // Close on ESC keypress
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
   if (!symbol) return null;
 
   const technicals = data?.technicals || {};
@@ -59,8 +79,8 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
     }).join(' ');
   })() : '';
 
-  return (
-    <div className="instrument-modal-overlay" onClick={onClose}>
+  const modalContent = (
+    <div className="instrument-modal-overlay" onClick={onClose} role="dialog" aria-modal="true">
       <div className="instrument-modal-content" onClick={e => e.stopPropagation()}>
         {/* Modal Header */}
         <div className="instrument-modal-header">
@@ -328,4 +348,6 @@ export function InstrumentDetailsModal({ symbol, onClose, onQuickTrade }: Instru
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 }

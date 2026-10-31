@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
 import { PortfolioSummary } from '../types';
 import { Layers, PieChart, ShieldCheck, ArrowUpRight, ArrowDownRight, Calculator, X } from 'lucide-react';
@@ -10,6 +12,26 @@ interface ReturnBreakdownModalProps {
 }
 
 export function ReturnBreakdownModal({ summary, analyzerData, onClose }: ReturnBreakdownModalProps) {
+  // Lock background body scroll while modal is mounted
+  useEffect(() => {
+    if (!summary) return;
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = originalOverflow;
+    };
+  }, [summary]);
+
+  // Close on ESC keypress
+  useEffect(() => {
+    if (!summary) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [summary, onClose]);
+
   if (!summary) return null;
 
   const totalValue = summary.total_value ?? summary.totalValue ?? 0;
@@ -32,8 +54,8 @@ export function ReturnBreakdownModal({ summary, analyzerData, onClose }: ReturnB
 
   const accounts = analyzerData?.accounts_breakdown || [];
 
-  return (
-    <div className="modal-overlay" onClick={onClose}>
+  const modalContent = (
+    <div className="modal-overlay" onClick={onClose} role="dialog" aria-modal="true">
       <div className="glass-card modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '640px', width: '92%', maxHeight: '90vh', overflowY: 'auto' }}>
         {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px', borderBottom: '1px solid var(--glass-border)', paddingBottom: '14px' }}>
@@ -176,4 +198,6 @@ export function ReturnBreakdownModal({ summary, analyzerData, onClose }: ReturnB
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 }

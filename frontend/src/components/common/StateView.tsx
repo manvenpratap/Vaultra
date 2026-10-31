@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   AlertCircle, RefreshCw, WifiOff, Clock, Search, ShieldAlert, 
   Lock, ArrowRight, CheckCircle2, Copy, Check, ChevronDown, ChevronUp,
@@ -567,11 +568,29 @@ export function SessionExpiredModal({
   onReauthenticate,
   onDismiss
 }: SessionExpiredModalProps) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = originalOverflow;
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onDismiss();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onDismiss]);
+
   if (!isOpen) return null;
 
-  return (
-    <div className="state-modal-overlay" role="dialog" aria-modal="true">
-      <div className="state-modal-container session-expired-modal">
+  const modalContent = (
+    <div className="state-modal-overlay" role="dialog" aria-modal="true" onClick={onDismiss}>
+      <div className="state-modal-container session-expired-modal" onClick={e => e.stopPropagation()}>
         <div className="sem-header">
           <div className="sem-badge mono">
             <Clock size={12} /> SESSION_TIMEOUT // 24H_CYCLE
@@ -633,6 +652,8 @@ export function SessionExpiredModal({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 }
 
 
@@ -720,11 +741,29 @@ export function SuccessStateModal({
   onNewTrade,
   onClose
 }: SuccessStateModalProps) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = originalOverflow;
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
-  return (
-    <div className="state-modal-overlay" role="dialog" aria-modal="true">
-      <div className="state-modal-container success-state-modal">
+  const modalContent = (
+    <div className="state-modal-overlay" role="dialog" aria-modal="true" onClick={onClose}>
+      <div className="state-modal-container success-state-modal" onClick={e => e.stopPropagation()}>
         <div className="ssm-header">
           <span className="ssm-badge mono">
             <span className="ssm-dot" /> MULTI_BROKER_EXECUTION // VERIFIED
@@ -806,4 +845,6 @@ export function SuccessStateModal({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 }

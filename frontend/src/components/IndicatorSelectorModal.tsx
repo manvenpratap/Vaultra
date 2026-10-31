@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   Sliders, 
   X, 
@@ -98,6 +99,26 @@ export function IndicatorSelectorModal({ isOpen, onClose, config, onChange }: In
   const [selectedCategory, setSelectedCategory] = useState<'all' | 'trend' | 'channels' | 'levels' | 'oscillators'>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
+  // Lock background body scroll while modal is open
+  useEffect(() => {
+    if (!isOpen) return;
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = originalOverflow;
+    };
+  }, [isOpen]);
+
+  // Close on ESC keypress
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const handleToggle = (id: keyof ActiveIndicatorsConfig) => {
@@ -156,8 +177,8 @@ export function IndicatorSelectorModal({ isOpen, onClose, config, onChange }: In
 
   const activeCount = Object.values(config).filter(Boolean).length;
 
-  return (
-    <div className="modal-overlay" onClick={onClose}>
+  const modalContent = (
+    <div className="indicator-modal-overlay" onClick={onClose} role="dialog" aria-modal="true">
       <div className="indicator-modal-content glass-card" onClick={e => e.stopPropagation()}>
         {/* Header */}
         <div className="indicator-modal-header">
@@ -273,4 +294,6 @@ export function IndicatorSelectorModal({ isOpen, onClose, config, onChange }: In
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 }
