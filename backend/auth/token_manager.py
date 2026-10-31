@@ -84,6 +84,14 @@ class TokenManager:
                             ip_error_msg = msg
                             from brokers.upstox import _get_public_ip
                             pub_ip = _get_public_ip()
+            elif client.broker_name == "zerodha":
+                if not is_auth and getattr(client.config, "password", "") and getattr(client.config, "totp_secret", ""):
+                    try:
+                        reauth_ok = await client.authenticate()
+                        if reauth_ok:
+                            is_auth = True
+                    except Exception as e:
+                        logger.warning(f"Zerodha health-check auto-reauth failed for {client.account_id}: {e}")
 
             status_entry = {
                 "account_id": client.account_id,

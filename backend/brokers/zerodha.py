@@ -18,6 +18,14 @@ class ZerodhaClient(BrokerClient):
         self._authenticated = False
         self.kite = None          # VaultraKiteSession instance after login
         self._console = None      # VaultraConsole instance after login (optional)
+        self._lock = None
+        self._last_auth_time = 0.0
+
+    @property
+    def auth_lock(self) -> asyncio.Lock:
+        if not hasattr(self, '_lock') or self._lock is None:
+            self._lock = asyncio.Lock()
+        return self._lock
 
     @property
     def account_id(self) -> str:
@@ -33,44 +41,92 @@ class ZerodhaClient(BrokerClient):
 
     async def authenticate(self) -> bool:
         """Authenticate using kite_ext VaultraKiteSession (enctoken / TOTP login)."""
-        try:
-            user_id    = self.config.user_id
-            password   = getattr(self.config, "password", "")
-            totp_secret = getattr(self.config, "totp_secret", "")
+        async with self.auth_lock:
+            import time
+            now = time.time()
+            if self._authenticated and self.kite and (now - self._last_auth_time < 5.0):
+                return True
 
-            if not user_id or not password or not totp_secret:
-                logger.warning(f"Zerodha credentials incomplete for {self.account_id}. kite will be None — live API calls unavailable.")
+            try:
+                user_id    = self.config.user_id
+                password   = getattr(self.config, "password", "")
+                totp_secret = getattr(self.config, "totp_secret", "")
+
+                if not user_id or not password or not totp_secret:
+                    logger.warning(f"Zerodha credentials incomplete for {self.account_id}. kite will be None — live API calls unavailable.")
+                    self._authenticated = False
+                    return False
+
+                def _login():
+                    import pyotp
+                    from kite_ext import VaultraKiteSession
+                    # Generate real-time 6-digit TOTP code from stored Base32 secret
+                    totp_code = pyotp.TOTP(totp_secret.upper().replace(" ", "")).now()
+                    session = VaultraKiteSession()
+                    session.login(user_id=user_id, password=password, totp_value=totp_code)
+                    return session
+
+                self.kite = await asyncio.to_thread(_login)
+                self._authenticated = True
+                self._last_auth_time = time.time()
+                logger.info(f"kite_ext: Successfully authenticated Zerodha account {user_id} via local encrypted TOTP secret.")
+
+                # Register expiry hook if supported
+                if hasattr(self.kite, "set_session_expiry_hook"):
+                    def _on_expiry():
+                        self._authenticated = False
+                    self.kite.set_session_expiry_hook(_on_expiry)
+
+                # Attempt Console session for backoffice APIs (non-fatal)
+                try:
+                    from kite_ext import VaultraConsole
+                    self._console = VaultraConsole(self.kite)
+                    await asyncio.to_thread(self._console.login)
+                    logger.info(f"kite_ext: Console session established for {user_id}")
+                except Exception as ce:
+                    logger.warning(f"kite_ext: Console session failed (P&L/tradebook unavailable): {ce}")
+                    self._console = None
+
+                return True
+            except Exception as e:
+                logger.error(f"Failed to authenticate Zerodha account {self.account_id}: {e}")
                 self._authenticated = False
                 return False
 
-            def _login():
-                import pyotp
-                from kite_ext import VaultraKiteSession
-                # Generate real-time 6-digit TOTP code from stored Base32 secret
-                totp_code = pyotp.TOTP(totp_secret.upper().replace(" ", "")).now()
-                session = VaultraKiteSession()
-                session.login(user_id=user_id, password=password, totp_value=totp_code)
-                return session
+    async def _execute_kite(self, op: Any, *args, **kwargs) -> Any:
+        """Execute a kite call with automatic reauthentication on TokenException / session expiry."""
+        if not self._authenticated or not self.kite:
+            ok = await self.authenticate()
+            if not ok or not self.kite:
+                return None
 
-            self.kite = await asyncio.to_thread(_login)
-            self._authenticated = True
-            logger.info(f"kite_ext: Successfully authenticated Zerodha account {user_id} via local encrypted TOTP secret.")
+        def _invoke():
+            if callable(op):
+                return op(*args, **kwargs)
+            elif isinstance(op, str) and hasattr(self.kite, op):
+                return getattr(self.kite, op)(*args, **kwargs)
+            raise ValueError(f"Invalid kite operation: {op}")
 
-            # Attempt Console session for backoffice APIs (non-fatal)
-            try:
-                from kite_ext import VaultraConsole
-                self._console = VaultraConsole(self.kite)
-                await asyncio.to_thread(self._console.login)
-                logger.info(f"kite_ext: Console session established for {user_id}")
-            except Exception as ce:
-                logger.warning(f"kite_ext: Console session failed (P&L/tradebook unavailable): {ce}")
-                self._console = None
-
-            return True
+        try:
+            return await asyncio.to_thread(_invoke)
         except Exception as e:
-            logger.error(f"Failed to authenticate Zerodha account {self.account_id}: {e}")
-            self._authenticated = False
-            return False
+            err_msg = str(e).lower()
+            err_type = type(e).__name__
+            if (
+                "tokenexception" in err_type.lower()
+                or "incorrect `api_key` or `access_token`" in err_msg
+                or "token" in err_msg
+                or "403" in err_msg
+            ):
+                logger.warning(f"Zerodha session expired for {self.account_id} ({e}). Triggering auto-reauthentication...")
+                self._authenticated = False
+                reauth_ok = await self.authenticate()
+                if reauth_ok and self.kite:
+                    logger.info(f"Auto-reauthentication succeeded for {self.account_id}. Retrying operation...")
+                    return await asyncio.to_thread(_invoke)
+                else:
+                    logger.error(f"Auto-reauthentication failed for {self.account_id}.")
+            raise
 
 
     async def test_connection(self) -> tuple[bool, str]:
@@ -102,19 +158,19 @@ class ZerodhaClient(BrokerClient):
         price: float = 0.0,
         trigger_price: float = 0.0
     ) -> OrderResponse:
-        if not self.is_authenticated:
+        if not self.is_authenticated and not (self.config.user_id and getattr(self.config, "password", "") and getattr(self.config, "totp_secret", "")):
             return OrderResponse(order_id="", status="REJECTED", message="Account unauthenticated")
 
         try:
-            if self.kite:
-                variety = self.kite.VARIETY_REGULAR
-                exchange = self.kite.EXCHANGE_NSE
-                tx = self.kite.TRANSACTION_TYPE_BUY if tx_type.upper() == "BUY" else self.kite.TRANSACTION_TYPE_SELL
-                ot = self.kite.ORDER_TYPE_MARKET if order_type.upper() == "MARKET" else self.kite.ORDER_TYPE_LIMIT
-                prod = self.kite.PRODUCT_CNC if product.upper() == "CNC" else self.kite.PRODUCT_MIS
+            if self.kite or (self.config.user_id and getattr(self.config, "password", "")):
+                variety = "regular"
+                exchange = "NSE"
+                tx = "BUY" if tx_type.upper() == "BUY" else "SELL"
+                ot = "MARKET" if order_type.upper() == "MARKET" else "LIMIT"
+                prod = "CNC" if product.upper() == "CNC" else "MIS"
 
-                order_id = await asyncio.to_thread(
-                    self.kite.place_order,
+                order_id = await self._execute_kite(
+                    "place_order",
                     variety=variety,
                     exchange=exchange,
                     tradingsymbol=symbol.upper(),
@@ -137,11 +193,10 @@ class ZerodhaClient(BrokerClient):
             return OrderResponse(order_id="", status="REJECTED", message=str(e))
 
     async def get_holdings(self) -> List[Holding]:
-        if not self.is_authenticated or not self.kite:
-            return []
-
         try:
-            raw_holdings = await asyncio.to_thread(self.kite.holdings)
+            raw_holdings = await self._execute_kite("holdings")
+            if not raw_holdings:
+                return []
             holdings = []
             for h in raw_holdings:
                 qty = int(h.get("quantity", 0)) + int(h.get("t1_quantity", 0))
@@ -169,11 +224,10 @@ class ZerodhaClient(BrokerClient):
             return []
 
     async def get_mf_holdings(self) -> List[MFHolding]:
-        if not self.is_authenticated or not self.kite:
-            return []
-
         try:
-            raw_mf = await asyncio.to_thread(self.kite.mf_holdings)
+            raw_mf = await self._execute_kite("mf_holdings")
+            if not raw_mf:
+                return []
             mf_list = []
             for m in raw_mf:
                 quantity = float(m.get("quantity", 0.0))
@@ -212,12 +266,10 @@ class ZerodhaClient(BrokerClient):
 
     async def get_sips(self) -> List[SIPItem]:
         """Fetch active SIP commitments for Zerodha account via Kite mf_sips()."""
-        if not self.is_authenticated or not self.kite:
-            logger.warning(f"get_sips: kite session not available for {self.account_id} (kite={self.kite is not None})")
-            return []
-
         try:
-            raw_sips = await asyncio.to_thread(self.kite.mf_sips)
+            raw_sips = await self._execute_kite("mf_sips")
+            if not raw_sips:
+                return []
             logger.info(f"get_sips: received {len(raw_sips)} SIP records for {self.account_id}")
             sip_items = []
             for s in raw_sips:
@@ -242,11 +294,10 @@ class ZerodhaClient(BrokerClient):
 
 
     async def get_positions(self) -> List[Position]:
-        if not self.is_authenticated or not self.kite:
-            return []
-
         try:
-            pos_data = await asyncio.to_thread(self.kite.positions)
+            pos_data = await self._execute_kite("positions")
+            if not pos_data:
+                return []
             net_positions = pos_data.get("net", [])
             positions = []
             for p in net_positions:
@@ -283,11 +334,9 @@ class ZerodhaClient(BrokerClient):
         new_product: str,
     ) -> bool:
         """Convert position product type (e.g. MIS -> CNC)."""
-        if not self.is_authenticated or not self.kite:
-            return False
         try:
-            res = await asyncio.to_thread(
-                self.kite.convert_position,
+            res = await self._execute_kite(
+                "convert_position",
                 exchange=exchange,
                 tradingsymbol=tradingsymbol,
                 transaction_type=transaction_type,
@@ -302,11 +351,10 @@ class ZerodhaClient(BrokerClient):
             return False
 
     async def get_margins(self) -> MarginInfo:
-        if not self.is_authenticated or not self.kite:
-            return MarginInfo(0.0, 0.0, 0.0, self.broker_name, self.account_id)
-
         try:
-            m = await asyncio.to_thread(self.kite.margins)
+            m = await self._execute_kite("margins")
+            if not m:
+                return MarginInfo(0.0, 0.0, 0.0, self.broker_name, self.account_id)
             eq = m.get("equity", {})
             avail = eq.get("available", {})
             live_bal = float(avail.get("live_balance", 0.0) or avail.get("cash", 0.0))
@@ -326,10 +374,10 @@ class ZerodhaClient(BrokerClient):
             return MarginInfo(0.0, 0.0, 0.0, self.broker_name, self.account_id)
 
     async def get_order_book(self) -> List[Order]:
-        if not self.is_authenticated or not self.kite:
-            return []
         try:
-            orders = await asyncio.to_thread(self.kite.orders)
+            orders = await self._execute_kite("orders")
+            if not orders:
+                return []
             res = []
             for o in orders:
                 res.append(Order(
@@ -352,16 +400,19 @@ class ZerodhaClient(BrokerClient):
             return []
 
     async def get_quotes(self, symbols: List[str]) -> Dict[str, Quote]:
-        if not self.is_authenticated or not self.kite or not symbols:
+        if not symbols:
             return {}
         try:
-            nse_symbols = [f"NSE:{sym.upper()}" for sym in symbols]
-            raw_quotes = await asyncio.to_thread(self.kite.quote, *nse_symbols)
+            nse_symbols = [s if ":" in s else f"NSE:{s.upper()}" for s in symbols]
+            raw_quotes = await self._execute_kite("quote", *nse_symbols)
+            if not raw_quotes:
+                return {}
             result = {}
             for sym in symbols:
-                key = f"NSE:{sym.upper()}"
-                if key in raw_quotes:
-                    q = raw_quotes[key]
+                base_sym = sym.split(":")[-1].upper()
+                matched_key = next((k for k in raw_quotes if k.split(":")[-1].upper() == base_sym), None)
+                if matched_key and matched_key in raw_quotes:
+                    q = raw_quotes[matched_key]
                     ltp = float(q.get("last_price", 0.0))
                     ohlc = q.get("ohlc", {})
                     open_p = float(ohlc.get("open", 0.0))
@@ -369,8 +420,8 @@ class ZerodhaClient(BrokerClient):
                     low_p  = float(ohlc.get("low", 0.0))
                     close_p = float(ohlc.get("close", 0.0))
                     chg_pct = ((ltp - close_p) / close_p * 100) if close_p > 0 else 0.0
-                    result[sym.upper()] = Quote(
-                        symbol=sym.upper(), ltp=ltp,
+                    result[base_sym] = Quote(
+                        symbol=base_sym, ltp=ltp,
                         open=open_p, high=high_p, low=low_p, close=close_p,
                         volume=int(q.get("volume", 0)),
                         change_pct=round(chg_pct, 2)
@@ -384,10 +435,10 @@ class ZerodhaClient(BrokerClient):
 
     async def get_gtt_orders(self) -> List[GTTOrder]:
         """Retrieve all GTT (Good Till Triggered) orders."""
-        if not self.is_authenticated or not self.kite:
-            return []
         try:
-            raw = await asyncio.to_thread(self.kite.get_gtts)
+            raw = await self._execute_kite("get_gtts")
+            if not raw:
+                return []
             return [GTTOrder.from_kite(r, self.broker_name, self.account_id) for r in raw]
         except Exception as e:
             logger.error(f"Error fetching GTT orders for {self.account_id}: {e}")
@@ -395,10 +446,10 @@ class ZerodhaClient(BrokerClient):
 
     async def get_trades(self) -> List[Trade]:
         """Retrieve all executed trades for today."""
-        if not self.is_authenticated or not self.kite:
-            return []
         try:
-            raw = await asyncio.to_thread(self.kite.trades)
+            raw = await self._execute_kite("trades")
+            if not raw:
+                return []
             return [Trade.from_kite(r, self.broker_name, self.account_id) for r in raw]
         except Exception as e:
             logger.error(f"Error fetching trades for {self.account_id}: {e}")
@@ -406,10 +457,10 @@ class ZerodhaClient(BrokerClient):
 
     async def get_order_trades(self, order_id: str) -> List[Trade]:
         """Retrieve all fills for a specific order."""
-        if not self.is_authenticated or not self.kite:
-            return []
         try:
-            raw = await asyncio.to_thread(self.kite.order_trades, order_id)
+            raw = await self._execute_kite("order_trades", order_id)
+            if not raw:
+                return []
             return [Trade.from_kite(r, self.broker_name, self.account_id) for r in raw]
         except Exception as e:
             logger.error(f"Error fetching order trades for order {order_id}: {e}")
@@ -417,10 +468,10 @@ class ZerodhaClient(BrokerClient):
 
     async def get_mf_orders(self) -> List[MFOrder]:
         """Retrieve all mutual fund orders."""
-        if not self.is_authenticated or not self.kite:
-            return []
         try:
-            raw = await asyncio.to_thread(self.kite.mf_orders)
+            raw = await self._execute_kite("mf_orders")
+            if not raw:
+                return []
             return [MFOrder.from_kite(r, self.broker_name, self.account_id) for r in (raw or [])]
         except Exception as e:
             logger.error(f"Error fetching MF orders for {self.account_id}: {e}")
@@ -436,13 +487,13 @@ class ZerodhaClient(BrokerClient):
         oi: bool = False,
     ) -> List[OHLCBar]:
         """Retrieve historical OHLCV candle data for an instrument."""
-        if not self.is_authenticated or not self.kite:
-            return []
         try:
-            candles = await asyncio.to_thread(
-                self.kite.historical_data,
+            candles = await self._execute_kite(
+                "historical_data",
                 instrument_token, from_date, to_date, interval, continuous, oi
             )
+            if not candles:
+                return []
             return [
                 OHLCBar(
                     date=c["date"], open=c["open"], high=c["high"],
@@ -457,24 +508,28 @@ class ZerodhaClient(BrokerClient):
 
     async def get_ltp(self, symbols: List[str]) -> Dict[str, float]:
         """Retrieve Last Traded Price for a list of instruments."""
-        if not self.is_authenticated or not self.kite or not symbols:
+        if not symbols:
             return {}
         try:
-            nse_symbols = [f"NSE:{s.upper()}" for s in symbols]
-            raw = await asyncio.to_thread(self.kite.ltp, *nse_symbols)
-            return {k.split(":")[1]: v.get("last_price", 0.0) for k, v in raw.items()}
+            nse_symbols = [s if ":" in s else f"NSE:{s.upper()}" for s in symbols]
+            raw = await self._execute_kite("ltp", *nse_symbols)
+            if not raw:
+                return {}
+            return {k.split(":")[-1]: v.get("last_price", 0.0) for k, v in raw.items()}
         except Exception as e:
             logger.error(f"Error fetching LTP for {self.account_id}: {e}")
             return {}
 
     async def get_ohlc(self, symbols: List[str]) -> Dict[str, Any]:
         """Retrieve OHLC + LTP for a list of instruments."""
-        if not self.is_authenticated or not self.kite or not symbols:
+        if not symbols:
             return {}
         try:
-            nse_symbols = [f"NSE:{s.upper()}" for s in symbols]
-            raw = await asyncio.to_thread(self.kite.ohlc, *nse_symbols)
-            return {k.split(":")[1]: v for k, v in raw.items()}
+            nse_symbols = [s if ":" in s else f"NSE:{s.upper()}" for s in symbols]
+            raw = await self._execute_kite("ohlc", *nse_symbols)
+            if not raw:
+                return {}
+            return {k.split(":")[-1]: v for k, v in raw.items()}
         except Exception as e:
             logger.error(f"Error fetching OHLC for {self.account_id}: {e}")
             return {}
@@ -483,10 +538,10 @@ class ZerodhaClient(BrokerClient):
         self, exchange: Optional[str] = None
     ) -> List[Instrument]:
         """Download the instruments master (optionally filtered by exchange)."""
-        if not self.is_authenticated or not self.kite:
-            return []
         try:
-            raw = await asyncio.to_thread(self.kite.instruments, exchange)
+            raw = await self._execute_kite("instruments", exchange)
+            if not raw:
+                return []
             return [Instrument.from_kite(r) for r in raw]
         except Exception as e:
             logger.error(f"Error fetching instruments: {e}")
@@ -494,10 +549,9 @@ class ZerodhaClient(BrokerClient):
 
     async def get_order_margins(self, orders: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """Calculate margins required for a list of orders."""
-        if not self.is_authenticated or not self.kite:
-            return []
         try:
-            return await asyncio.to_thread(self.kite.order_margins, orders)
+            res = await self._execute_kite("order_margins", orders)
+            return res or []
         except Exception as e:
             logger.error(f"Error computing order margins: {e}")
             return []
@@ -506,12 +560,11 @@ class ZerodhaClient(BrokerClient):
         self, orders: List[Dict[str, Any]], consider_positions: bool = True
     ) -> Dict[str, Any]:
         """Calculate total basket margins including margin benefits."""
-        if not self.is_authenticated or not self.kite:
-            return {}
         try:
-            return await asyncio.to_thread(
-                self.kite.basket_order_margins, orders, consider_positions
+            res = await self._execute_kite(
+                "basket_order_margins", orders, consider_positions
             )
+            return res or {}
         except Exception as e:
             logger.error(f"Error computing basket margins: {e}")
             return {}
@@ -520,10 +573,9 @@ class ZerodhaClient(BrokerClient):
         self, orders: List[Dict[str, Any]]
     ) -> List[Dict[str, Any]]:
         """Get detailed charge breakdown (brokerage, STT, stamp duty, etc.) for orders."""
-        if not self.is_authenticated or not self.kite:
-            return []
         try:
-            return await asyncio.to_thread(self.kite.virtual_contract_note, orders)
+            res = await self._execute_kite("virtual_contract_note", orders)
+            return res or []
         except Exception as e:
             logger.error(f"Error fetching virtual contract note: {e}")
             return []
