@@ -44,6 +44,7 @@ import {
   DEFAULT_INDICATORS_CONFIG 
 } from './IndicatorSelectorModal';
 import { fetchInstrumentAnalytics, generateFallbackOHLC } from '../utils/api';
+import { TickerAutocomplete } from './TickerAutocomplete';
 import './TradingViewChart.css';
 
 export interface TradingViewChartProps {
@@ -598,26 +599,14 @@ export function TradingViewChart({
             {/* Dropdown Menu */}
             {isSymbolDropdownOpen && (
               <div className="symbol-dropdown-popover glass-card" onClick={e => e.stopPropagation()}>
-                <div className="dropdown-search-box">
-                  <Search size={13} color="var(--text-muted)" />
-                  <input
-                    type="text"
-                    placeholder="Search 100+ tickers or type any symbol..."
+                <div style={{ padding: '4px', marginBottom: '8px' }}>
+                  <TickerAutocomplete
                     value={symbolSearchQuery}
-                    onChange={e => setSymbolSearchQuery(e.target.value)}
-                    onKeyDown={e => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        if (filteredSymbolOptions.length > 0) {
-                          handleSelectSymbol(filteredSymbolOptions[0]);
-                        } else if (trimmedSearch) {
-                          handleSelectSymbol(trimmedSearch);
-                        }
-                      } else if (e.key === 'Escape') {
-                        setIsSymbolDropdownOpen(false);
-                      }
-                    }}
+                    onChange={val => setSymbolSearchQuery(val)}
+                    onSelect={sym => handleSelectSymbol(sym)}
+                    placeholder="Search 2,600+ symbols (e.g. RELIANCE, TATA)..."
                     autoFocus
+                    size="compact"
                   />
                 </div>
 

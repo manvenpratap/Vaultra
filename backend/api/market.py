@@ -9,6 +9,8 @@ from pydantic import BaseModel
 import datetime
 import time
 import logging
+import os
+import sqlite3
 import pandas as pd
 import numpy as np
 import yfinance as yf
@@ -33,17 +35,32 @@ class PollingToggleRequest(BaseModel):
 
 SYMBOL_MAP = {
     "NIFTY 50": "^NSEI",
+    "NIFTY": "^NSEI",
     "BANKNIFTY": "^NSEBANK",
     "NIFTY BANK": "^NSEBANK",
+    "FINNIFTY": "NIFTY_FIN_SERVICE.NS",
+    "MIDCPNIFTY": "NIFTY_MID_SELECT.NS",
+    "SENSEX": "^BSESN",
+    "BSE:SENSEX": "^BSESN",
 }
 
 def clean_symbol(sym: str) -> str:
     sym_upper = sym.strip().upper()
     if sym_upper in SYMBOL_MAP:
         return SYMBOL_MAP[sym_upper]
-    if not sym_upper.endswith(".NS") and not sym_upper.startswith("^"):
-        return f"{sym_upper}.NS"
-    return sym_upper
+    if sym_upper.startswith("BSE:"):
+        raw = sym_upper[4:].strip()
+        if raw in SYMBOL_MAP:
+            return SYMBOL_MAP[raw]
+        return f"{raw}.BO"
+    if sym_upper.startswith("NSE:"):
+        raw = sym_upper[4:].strip()
+        if raw in SYMBOL_MAP:
+            return SYMBOL_MAP[raw]
+        return f"{raw}.NS"
+    if sym_upper.endswith(".BO") or sym_upper.endswith(".NS") or sym_upper.startswith("^"):
+        return sym_upper
+    return f"{sym_upper}.NS"
 
 def _sync_fetch_yf_quotes(missing: list[str]) -> dict[str, dict]:
     result = {}
@@ -94,6 +111,55 @@ async def toggle_polling(payload: PollingToggleRequest):
         "mode": new_mode,
         "is_active": is_market_open()
     }
+
+@router.get("/instruments/search")
+async def search_instruments(q: str = "", limit: int = 20):
+    """
+    Fast autocomplete search over official NSE & BSE master instruments via SQLite FTS5.
+    Searches both ticker symbol and company name with match prioritizing.
+    """
+    clean_q = q.strip().upper()
+    if not clean_q:
+        return {"status": "success", "results": []}
+
+    db_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data", "instruments.db"))
+    if not os.path.exists(db_path):
+        return {"status": "error", "message": "Instruments database not initialized", "results": []}
+
+    try:
+        conn = sqlite3.connect(db_path)
+        cur = conn.cursor()
+        
+        prefix = f"{clean_q}%"
+        substr = f"%{clean_q}%"
+        
+        cur.execute("""
+            SELECT symbol, name, exchange, series,
+                   CASE 
+                     WHEN symbol = ? THEN 1
+                     WHEN symbol LIKE ? THEN 2
+                     WHEN name LIKE ? THEN 3
+                     ELSE 4
+                   END as match_priority
+            FROM instruments
+            WHERE symbol = ? 
+               OR symbol LIKE ? 
+               OR name LIKE ?
+            ORDER BY match_priority, length(symbol), symbol
+            LIMIT ?
+        """, (clean_q, prefix, substr, clean_q, prefix, substr, limit))
+        
+        rows = cur.fetchall()
+        conn.close()
+        
+        results = [
+            {"symbol": r[0], "name": r[1], "exchange": r[2], "series": r[3]}
+            for r in rows
+        ]
+        return {"status": "success", "count": len(results), "results": results}
+    except Exception as e:
+        logger.error(f"Error querying instruments: {e}")
+        return {"status": "error", "message": str(e), "results": []}
 
 @router.post("/tv-scan")
 async def proxy_tv_scan(request: Request):

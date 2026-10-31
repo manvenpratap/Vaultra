@@ -991,6 +991,26 @@ export const fetchInstrumentAnalytics = async (symbol: string): Promise<any> => 
   };
 };
 
+export interface MasterInstrument {
+  symbol: string;
+  name: string;
+  exchange: 'NSE' | 'BSE' | string;
+  series?: string;
+}
+
+export const searchMasterInstruments = async (query: string, limit = 20): Promise<MasterInstrument[]> => {
+  if (!query || !query.trim()) return [];
+  try {
+    const res = await apiFetch<any>(`/market/instruments/search?q=${encodeURIComponent(query.trim())}&limit=${limit}`, {}, null);
+    if (res && res.results && Array.isArray(res.results)) {
+      return res.results;
+    }
+  } catch (err) {
+    console.warn('Backend search error, falling back to local master:', err);
+  }
+  return [];
+};
+
 export const fetchWatchlists = async (): Promise<{watchlists: any[]}> => {
   // 1. Try local backend
   try {

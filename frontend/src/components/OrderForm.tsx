@@ -8,10 +8,11 @@ import { calculateProRataSplit, SplitResult } from '../utils/orderSplit';
 import { 
   Zap, Info, CheckCircle2, AlertTriangle, Sliders, Layers, 
   Receipt, X, Clock, ShieldAlert, Plus, Minus, ArrowUpRight, 
-  ArrowDownRight, Search, RefreshCw, ShieldCheck
+  ArrowDownRight, RefreshCw, ShieldCheck
 } from 'lucide-react';
 import { InstrumentDetailsModal } from './InstrumentDetailsModal';
 import { FormValidationBadge, SuccessStateModal, SessionExpiredModal } from './common/StateView';
+import { TickerAutocomplete } from './TickerAutocomplete';
 import './OrderForm.css';
 
 export interface OrderFormProps {
@@ -444,29 +445,16 @@ export function OrderForm({
           <div className="form-group">
             <label className="mono form-group-label">
               <span>SYMBOL TICKER</span>
-              <span className="label-sub mono">NSE EQUITIES</span>
+              <span className="label-sub mono">NSE / BSE MASTER</span>
             </label>
-            <div className="symbol-input-wrapper">
-              <Search size={14} className="symbol-input-icon" />
-              <input 
-                type="text" 
-                value={symbol} 
-                onChange={e => setSymbol(e.target.value.toUpperCase())} 
-                placeholder="e.g. RELIANCE, TCS, INFY"
-                className="mono symbol-input-field"
-                required 
-              />
-              {symbol && (
-                <button 
-                  type="button" 
-                  className="symbol-clear-btn" 
-                  onClick={() => setSymbol('')}
-                  title="Clear symbol"
-                >
-                  <X size={12} />
-                </button>
-              )}
-            </div>
+            <TickerAutocomplete
+              value={symbol}
+              onChange={val => setSymbol(val)}
+              onSelect={sym => {
+                setSymbol(sym);
+              }}
+              placeholder="Search symbol or company (e.g. RELIANCE, Tata)..."
+            />
           </div>
 
           {/* Quantity with Precision Stepper */}

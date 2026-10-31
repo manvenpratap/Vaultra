@@ -29,6 +29,7 @@ import { WealthDashboard } from '../components/WealthDashboard';
 import { RebalancePlanner } from '../components/RebalancePlanner';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 import { EmptyState, LoadingState, NoSearchResults } from '../components/common/StateView';
+import { TickerAutocomplete } from '../components/TickerAutocomplete';
 
 export function AICommand() {
   const { profile, setShowWizard } = useProfile();
@@ -313,17 +314,24 @@ export function AICommand() {
       )}
 
       {/* On-Demand Symbol Analyzer Bar */}
-      <div className="symbol-analyzer-bar">
-        <Search size={18} color="var(--text-muted)" />
-        <input 
-          type="text" 
-          placeholder="On-demand AI Stock Diagnostics (e.g. INFY, TCS, RELIANCE, TATAMOTORS)..." 
-          value={searchSymbol}
-          onChange={(e) => setSearchSymbol(e.target.value.toUpperCase())}
-          onKeyDown={(e) => e.key === 'Enter' && handleAnalyzeSymbol()}
-          className="analyzer-input"
-        />
-        <button className="btn-primary" onClick={handleAnalyzeSymbol} disabled={searchLoading} style={{ padding: '8px 20px', fontWeight: 700 }}>
+      <div className="symbol-analyzer-bar" style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+        <div style={{ flex: 1 }}>
+          <TickerAutocomplete
+            value={searchSymbol}
+            onChange={val => setSearchSymbol(val)}
+            onSelect={sym => {
+              setSearchSymbol(sym);
+            }}
+            placeholder="On-demand AI Stock Diagnostics (e.g. INFY, TCS, RELIANCE, Tata Motors)..."
+            size="normal"
+          />
+        </div>
+        <button 
+          className="btn-primary" 
+          onClick={handleAnalyzeSymbol} 
+          disabled={searchLoading || !searchSymbol.trim()} 
+          style={{ padding: '10px 22px', fontWeight: 700, whiteSpace: 'nowrap' }}
+        >
           {searchLoading ? 'Analyzing...' : 'Analyze with AI'}
         </button>
       </div>

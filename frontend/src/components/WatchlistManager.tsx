@@ -11,6 +11,7 @@ import { Quote } from '../types';
 import { formatCurrency, formatPercent } from '../utils/formatters';
 import { InstrumentDetailsModal } from './InstrumentDetailsModal';
 import { EmptyState, NoSearchResults } from './common/StateView';
+import { TickerAutocomplete } from './TickerAutocomplete';
 import './WatchlistManager.css';
 
 interface Watchlist {
@@ -309,14 +310,18 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
 
       {/* ── Quick Add Bar (For Custom Watchlists) ── */}
       {activeWatchlist && !activeWatchlist.is_auto && (
-        <form onSubmit={handleAddSymbol} className="wl-add-bar">
-          <input
-            type="text"
-            placeholder="+ Add NSE Symbol (e.g. TATASTEEL, INFY)"
-            value={addSymbolInput}
-            onChange={e => setAddSymbolInput(e.target.value)}
-            className="mono"
-          />
+        <form onSubmit={handleAddSymbol} className="wl-add-bar" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+          <div style={{ flex: 1 }}>
+            <TickerAutocomplete
+              value={addSymbolInput}
+              onChange={val => setAddSymbolInput(val)}
+              onSelect={sym => {
+                setAddSymbolInput(sym);
+              }}
+              placeholder="+ Add NSE/BSE Symbol (e.g. TATASTEEL, INFY)..."
+              size="compact"
+            />
+          </div>
           <button type="submit" className="btn-secondary wl-add-btn" disabled={!addSymbolInput.trim()}>
             <Plus size={12} /> Add
           </button>
