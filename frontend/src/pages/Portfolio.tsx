@@ -2,9 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { PortfolioTable } from '../components/PortfolioTable';
 import '../components/PortfolioTable.css';
 import { QuickTradeDrawer } from '../components/QuickTradeDrawer';
-import { AssetAllocationDonutChart } from '../components/AssetAllocationDonutChart';
-import { SectorDistributionChart } from '../components/SectorDistributionChart';
-import { AccountComparisonChart } from '../components/AccountComparisonChart';
+import { FamilyWealthAnalyzer } from '../components/FamilyWealthAnalyzer';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 import { EmptyState, NoSearchResults } from '../components/common/StateView';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
@@ -12,7 +10,7 @@ import { fetchHoldings, fetchMFHoldings, fetchPositions, fetchPortfolioSummary, 
 import { Holding, MFHolding, Position, PortfolioSummary, Account, SIPItem, OpenOrder } from '../types';
 import { formatCurrency, formatPercent, getPnlClass, calculateSipCommitment, getMonthlySipEquivalent } from '../utils/formatters';
 import { 
-  Layers, Activity, PieChart, BarChart3, UserCheck, Calendar, Clock, Plus, 
+  Layers, Activity, PieChart, BarChart3, Calendar, Clock, Plus, 
   RefreshCw, X, Play, Pause, AlignJustify, LayoutList, GanttChart, User,
   Search, ChevronRight, ChevronsDownUp, ChevronsUpDown, ArrowUpDown
 } from 'lucide-react';
@@ -1662,107 +1660,21 @@ export function Portfolio() {
         </div>
       )}
 
-      {/* Tab 6: Advanced Portfolio Analytics */}
+      {/* Tab 6: Advanced Portfolio Analytics & Visual Family Wealth Analyzer */}
       {activeTab === 'analyzer' && analyzerData && (
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-          {/* Top Visual Row: Donut Chart & Sector Breakdown */}
-          <div className="grid grid-cols-2">
-            {/* Chart 1: Donut Asset Allocation Chart */}
-            <div className="glass-card stat-card-amber">
-              <span className="section-tag">Asset Class Allocation</span>
-              <h3 className="section-title" style={{ marginBottom: '12px' }}>Asset Allocation Donut Matrix</h3>
-              <AssetAllocationDonutChart
-                stocks={analyzerData.asset_allocation.stocks}
-                mutualFunds={analyzerData.asset_allocation.mutual_funds}
-                cash={analyzerData.asset_allocation.cash}
-                totalValue={analyzerData.family_total_value}
-              />
-            </div>
-
-            {/* Chart 2: Sector Exposure Graph */}
-            <div className="glass-card stat-card-cyan">
-              <span className="section-tag">Sector Exposure Analysis</span>
-              <h3 className="section-title" style={{ marginBottom: '12px' }}>Industry Sector Diversification</h3>
-              <SectorDistributionChart sectors={analyzerData.sector_breakdown} />
-            </div>
-          </div>
-
-          {/* Chart 3: Account Comparison Bar Graphs */}
-          <div className="glass-card stat-card-purple">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <div>
-                <span className="section-tag">Family Vault Comparison</span>
-                <h3 className="section-title">Family Account Capital Comparison</h3>
-              </div>
-              <span className="badge badge-success">
-                {analyzerData.accounts_breakdown.length} ACTIVE VAULTS
-              </span>
-            </div>
-
-            <AccountComparisonChart accounts={analyzerData.accounts_breakdown} />
-          </div>
-
-          {/* Per-Account Detailed Analytics Cards */}
-          <div>
-            <span className="section-tag">Individual Account Breakdown</span>
-            <h3 className="section-title" style={{ marginBottom: '16px' }}>Family Member Account Analytics</h3>
-            <div className="grid grid-cols-2">
-              {analyzerData.accounts_breakdown.map((acc: any) => (
-                <div key={acc.account_id} className="glass-card stat-card-purple" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <UserCheck size={20} color="var(--accent-violet)" />
-                      <div>
-                        <h4 style={{ fontSize: '16px', fontWeight: '800', margin: 0 }}>{acc.label}</h4>
-                        <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                          {acc.broker} - {acc.user_id}
-                        </span>
-                      </div>
-                    </div>
-                    <span className="badge badge-success" style={{ fontSize: '11px' }}>
-                      SHARE: {acc.share_of_family_wealth_pct}%
-                    </span>
-                  </div>
-
-                  <div className="mono" style={{ fontSize: '24px', fontWeight: '800', color: 'var(--text-primary)' }}>
-                    {formatCurrency(acc.total_account_value)}
-                    <span className={`mono ${getPnlClass(acc.total_account_pnl)}`} style={{ fontSize: '13px', marginLeft: '10px' }}>
-                      ({formatCurrency(acc.total_account_pnl)} P&L)
-                    </span>
-                  </div>
-
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px', fontSize: '12px' }}>
-                    <div style={{ background: 'rgba(255,255,255,0.03)', padding: '10px', borderRadius: '8px' }}>
-                      <div style={{ color: 'var(--text-muted)', fontSize: '10px' }}>STOCKS ({acc.stock_holdings_count})</div>
-                      <div className="mono" style={{ fontWeight: '700', color: 'var(--accent-amber)' }}>{formatCurrency(acc.stock_value)}</div>
-                    </div>
-                    <div style={{ background: 'rgba(255,255,255,0.03)', padding: '10px', borderRadius: '8px' }}>
-                      <div style={{ color: 'var(--text-muted)', fontSize: '10px' }}>MUTUAL FUNDS ({acc.mf_holdings_count})</div>
-                      <div className="mono" style={{ fontWeight: '700', color: 'var(--accent-lime)' }}>{formatCurrency(acc.mf_value)}</div>
-                    </div>
-                    <div style={{ background: 'rgba(255,255,255,0.03)', padding: '10px', borderRadius: '8px' }}>
-                      <div style={{ color: 'var(--text-muted)', fontSize: '10px' }}>CASH BAL</div>
-                      <div className="mono" style={{ fontWeight: '700', color: 'var(--accent-cyan)' }}>{formatCurrency(acc.cash_balance)}</div>
-                    </div>
-                  </div>
-
-                  <button
-                    className="btn-secondary"
-                    style={{ width: '100%', padding: '8px', fontSize: '12px', marginTop: '6px' }}
-                    onClick={() => {
-                      const targetId = acc.account_id || acc.id || acc.userId;
-                      setIndividualScope(targetId);
-                      setActiveTab('holdings');
-                    }}
-                  >
-                    Analyze {acc.label}'s Individual Portfolio →
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+        <FamilyWealthAnalyzer 
+          analyzerData={analyzerData}
+          onSelectAccountScope={(accId) => {
+            setIndividualScope(accId);
+            setActiveTab('holdings');
+          }}
+          onSwitchToRebalance={(accId) => {
+            window.location.href = `/ai?tab=rebalance&account_id=${accId || 'ALL'}`;
+          }}
+          onSwitchToAllocationEditor={(accId) => {
+            window.location.href = `/ai?tab=rebalance&account_id=${accId || 'ALL'}&mode=targets`;
+          }}
+        />
       )}
       {/* MF Modal */}
       {mfModalState?.isOpen && (
