@@ -496,7 +496,7 @@ class RiskManager:
                 "stock_concentration":    {"score": round(stock_conc_risk, 1),    "max": 20, "label": "Single-Stock Concentration","description": f"Largest stock is {max_stock_pct:.1f}% of portfolio"},
                 "asset_volatility":       {"score": round(volatility_risk, 1),    "max": 20, "label": "Asset Class Volatility",    "description": f"Equity ratio is {equity_ratio*100:.1f}% of total AUM"},
                 "leverage_margin":        {"score": round(leverage_risk, 1),      "max": 15, "label": "Leverage & Open Positions", "description": f"{intraday_count} intraday positions, ₹{used_margin:,.0f} margin used"},
-                "diversification":        {"score": round(diversification_risk, 1),"max": 10, "label": "Diversification (HHI)",   "description": f"HHI: {hhi:.4f} across {stock_count} stocks"},
+                "diversification":        {"score": round(diversification_risk, 1),"max": 10, "label": "Concentration Risk (HHI)",   "description": f"HHI: {round(hhi * 10000)} (Well-Diversified) across {stock_count} stocks"},
                 "mf_risk_band":           {"score": round(mf_risk, 1),            "max": 8,  "label": "MF Portfolio Risk Band",   "description": f"Avg SEBI risk band across {mf_count} funds"},
                 "sip_overlap":            {"score": round(sip_overlap_risk, 1),   "max": 4,  "label": "SIP Fund Overlap",         "description": f"{len(active_sips)} active SIPs across {unique_sip_funds} unique funds"},
                 "cash_buffer":            {"score": round(cash_risk, 1),          "max": 3,  "label": "Cash Buffer",              "description": f"{cash_pct:.1f}% cash as % of portfolio"},

@@ -584,7 +584,8 @@ function ScoreDetailPanel({ data }: { data: any }) {
 }
 
 function HHIDetailPanel({ data }: { data: any }) {
-  const hhi = data?.hhi || 0;
+  const rawHhi = data?.hhi || 0;
+  const hhi = rawHhi < 10 ? Math.round(rawHhi * 10000) : Math.round(rawHhi);
   const holdings = data?.holdings_breakdown || [];
   const hhiLabel = hhi < 1500 ? 'WELL DIVERSIFIED' : hhi < 2500 ? 'MODERATELY CONCENTRATED' : 'HIGHLY CONCENTRATED';
   const hhiColor = hhi < 1500 ? 'var(--profit-green)' : hhi < 2500 ? 'var(--accent-amber)' : 'var(--loss-red)';
@@ -877,8 +878,11 @@ function SubscoreDetailPanel({ data }: { data: any }) {
     <div>
       <div style={{ background: 'rgba(255,255,255,0.03)', padding: 16, borderRadius: 12, marginBottom: 20 }}>
         <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 6 }}>{score.name}</div>
-        <div className="mono" style={{ fontSize: 24, fontWeight: 800, color: score.color, marginBottom: 8 }}>
+        <div className="mono" style={{ fontSize: 24, fontWeight: 800, color: score.color, marginBottom: 4 }}>
           {score.score} / {score.max} pts
+        </div>
+        <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 8 }}>
+          {score.score <= 20 ? 'Optimal (Near-zero risk contribution to portfolio risk index)' : score.score <= 50 ? 'Moderate risk contribution' : 'Elevated risk contribution'}
         </div>
         <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{score.description}</div>
       </div>
