@@ -329,6 +329,10 @@ export function Portfolio() {
     return grouped;
   }, [filteredOrders]);
 
+  const totalOpenOrdersValue = useMemo(() => {
+    return openOrders.reduce((sum, ord) => sum + ((ord.price || 0) * (ord.quantity || ord.qty || 0)), 0);
+  }, [openOrders]);
+
   const allOrdersAccountKeys = useMemo(() => Object.keys(openOrdersByAccount), [openOrdersByAccount]);
   const isAllOrdersCollapsed = allOrdersAccountKeys.length > 0 && allOrdersAccountKeys.every(k => ordersCollapsedGroups.has(k));
 
@@ -364,9 +368,9 @@ export function Portfolio() {
     return found?.broker ? found.broker.toUpperCase() : 'VAULT';
   };
 
-  const accountLabel = (accId: string) => {
+  const getAccountLabel = (accId: string) => {
     const found = accounts.find((a: Account) => a.id === accId || (a as any).account_id === accId || a.userId === accId);
-    return found ? `${found.label} · ${found.broker.toUpperCase()} · ${found.userId}` : accId;
+    return found ? `${found.label} · ${found.broker.toUpperCase()} (${found.userId})` : accId;
   };
 
   return (
@@ -658,6 +662,7 @@ export function Portfolio() {
                     const acctValue = items.reduce((sum, mf) => sum + (mf.current_value || mf.currentValue || (mf.quantity * (mf.last_nav || (mf as any).lastNav || 0))), 0);
                     const acctPnl = items.reduce((sum, mf) => sum + (mf.pnl), 0);
                     const acctPnlPct = acctInvested > 0 ? (acctPnl / acctInvested) * 100 : 0;
+                    const acctWeight = totalPortfolioValue > 0 ? (acctValue / totalPortfolioValue) * 100 : 0;
                     const brokerName = getAccountBroker(accId);
 
                     return (
@@ -675,38 +680,42 @@ export function Portfolio() {
                                   className={`group-collapse-btn ${isCollapsed ? 'collapsed' : 'expanded'}`}
                                   aria-label={isCollapsed ? 'Expand vault' : 'Collapse vault'}
                                 >
-                                  <ChevronRight size={14} className="collapse-chevron" style={{ transform: isCollapsed ? 'rotate(0deg)' : 'rotate(90deg)', transition: 'transform 0.2s ease' }} />
+                                  <ChevronRight size={14} className="collapse-chevron" />
                                 </button>
 
                                 <div className="account-vault-badge">
-                                  <User size={12} className="account-vault-icon" />
-                                  <span className="account-vault-label">{accountLabel(accId)}</span>
+                                  <span className="account-avatar-mini">{getAccountLabel(accId).charAt(0)}</span>
+                                  <span className="account-vault-label">{getAccountLabel(accId)}</span>
                                   <span className="broker-tag">{brokerName}</span>
                                 </div>
 
                                 <span className="group-items-badge">
                                   {items.length} {items.length === 1 ? 'Scheme' : 'Schemes'}
                                 </span>
+
+                                <span className="vault-weight-badge" title={`${acctWeight.toFixed(1)}% of total consolidated family portfolio`}>
+                                  {acctWeight.toFixed(1)}% Allocation
+                                </span>
                               </div>
 
                               <div className="account-group-right">
-                                <div className="header-metric">
-                                  <span className="metric-label">Invested</span>
-                                  <span className="metric-val mono">{formatCurrency(acctInvested)}</span>
+                                <div className="vault-metric-chip">
+                                  <span className="metric-chip-label">Invested</span>
+                                  <span className="metric-chip-val mono">{formatCurrency(acctInvested)}</span>
                                 </div>
-                                <div className="header-metric">
-                                  <span className="metric-label">Valuation</span>
-                                  <span className="metric-val mono bold">{formatCurrency(acctValue)}</span>
+                                <div className="vault-metric-chip">
+                                  <span className="metric-chip-label">Valuation</span>
+                                  <span className="metric-chip-val mono bold">{formatCurrency(acctValue)}</span>
                                 </div>
-                                <div className="header-metric">
-                                  <span className="metric-label">Net Return</span>
-                                  <span className={`pnl-pill mono bold ${getPnlClass(acctPnl)}`}>
+                                <div className={`vault-metric-chip pnl-chip ${getPnlClass(acctPnl)}`}>
+                                  <span className="metric-chip-label">Net Return</span>
+                                  <span className="metric-chip-val mono bold">
                                     {acctPnl >= 0 ? '+' : ''}{formatCurrency(acctPnl)} ({formatPercent(acctPnlPct)})
                                   </span>
                                 </div>
-                                <div className="collapse-action-hint">
-                                  {isCollapsed ? 'Click to expand' : 'Click to collapse'}
-                                </div>
+                                <span className="vault-toggle-pill">
+                                  {isCollapsed ? 'Expand' : 'Collapse'}
+                                </span>
                               </div>
                             </div>
                           </td>
@@ -797,8 +806,10 @@ export function Portfolio() {
                 const acctPnl = items.reduce((sum, mf) => sum + (mf.pnl), 0);
                 const acctPnlPct = acctInvested > 0 ? (acctPnl / acctInvested) * 100 : 0;
 
+                const acctWeight = totalPortfolioValue > 0 ? (acctValue / totalPortfolioValue) * 100 : 0;
+
                 return (
-                  <div key={accId} className="mobile-account-group">
+                  <div key={accId} className={`mobile-account-group ${isCollapsed ? 'is-collapsed' : 'is-expanded'}`}>
                     {/* Collapsible Mobile Account Header Button */}
                     <button
                       type="button"
@@ -813,12 +824,12 @@ export function Portfolio() {
                         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <User size={12} color="var(--accent-amber)" />
-                            <span className="mobile-account-title">{accountLabel(accId)}</span>
+                            <span className="mobile-account-title">{getAccountLabel(accId)}</span>
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '10px', color: 'var(--text-muted)' }}>
                             <span>{items.length} {items.length === 1 ? 'Scheme' : 'Schemes'}</span>
                             <span>·</span>
-                            <span>Invested: {formatCurrency(acctInvested)}</span>
+                            <span>{acctWeight.toFixed(1)}% of Portfolio</span>
                           </div>
                         </div>
                       </div>
@@ -1065,6 +1076,7 @@ export function Portfolio() {
                   Object.entries(sipsByAccount).map(([accId, items]) => {
                     const isCollapsed = sipsCollapsedGroups.has(accId);
                     const acctCommitment = calculateSipCommitment(items);
+                    const acctSipWeight = overallSipCommitment.monthlyTotal > 0 ? (acctCommitment.monthlyTotal / overallSipCommitment.monthlyTotal) * 100 : 0;
                     const brokerName = getAccountBroker(accId);
 
                     return (
@@ -1082,35 +1094,38 @@ export function Portfolio() {
                                   className={`group-collapse-btn ${isCollapsed ? 'collapsed' : 'expanded'}`}
                                   aria-label={isCollapsed ? 'Expand vault' : 'Collapse vault'}
                                 >
-                                  <ChevronRight size={14} className="collapse-chevron" style={{ transform: isCollapsed ? 'rotate(0deg)' : 'rotate(90deg)', transition: 'transform 0.2s ease' }} />
+                                  <ChevronRight size={14} className="collapse-chevron" />
                                 </button>
 
                                 <div className="account-vault-badge">
-                                  <User size={12} className="account-vault-icon" />
-                                  <span className="account-vault-label">{accountLabel(accId)}</span>
+                                  <span className="account-avatar-mini">{getAccountLabel(accId).charAt(0)}</span>
+                                  <span className="account-vault-label">{getAccountLabel(accId)}</span>
                                   <span className="broker-tag">{brokerName}</span>
                                 </div>
 
                                 <span className="group-items-badge">
                                   {items.length} {items.length === 1 ? 'SIP' : 'SIPs'}
                                 </span>
+
+                                <span className="vault-weight-badge" title={`${acctSipWeight.toFixed(1)}% of total monthly family SIP outflows`}>
+                                  {acctSipWeight.toFixed(1)}% SIP Outflow
+                                </span>
                               </div>
 
                               <div className="account-group-right">
-                                <div className="header-metric">
-                                  <span className="metric-label">Active Commitment ({acctCommitment.label})</span>
-                                  <span className="metric-val mono bold" style={{ color: 'var(--accent-amber)' }}>
+                                <div className="vault-metric-chip">
+                                  <span className="metric-chip-label">Monthly Run-Rate</span>
+                                  <span className="metric-chip-val mono bold">{formatCurrency(acctCommitment.monthlyTotal)} / mo</span>
+                                </div>
+                                <div className="vault-metric-chip">
+                                  <span className="metric-chip-label">Active Commitment</span>
+                                  <span className="metric-chip-val mono bold" style={{ color: 'var(--accent-amber)' }}>
                                     {formatCurrency(acctCommitment.rawTotal)} {acctCommitment.suffix}
-                                    {acctCommitment.suffix !== '/ mo' && (
-                                      <span style={{ fontSize: '11px', opacity: 0.7, fontWeight: 400, marginLeft: '6px' }}>
-                                        (~{formatCurrency(acctCommitment.monthlyTotal)}/mo)
-                                      </span>
-                                    )}
                                   </span>
                                 </div>
-                                <div className="collapse-action-hint">
-                                  {isCollapsed ? 'Click to expand' : 'Click to collapse'}
-                                </div>
+                                <span className="vault-toggle-pill">
+                                  {isCollapsed ? 'Expand' : 'Collapse'}
+                                </span>
                               </div>
                             </div>
                           </td>
@@ -1218,9 +1233,10 @@ export function Portfolio() {
               Object.entries(sipsByAccount).map(([accId, items]) => {
                 const isCollapsed = sipsCollapsedGroups.has(accId);
                 const acctCommitment = calculateSipCommitment(items);
+                const acctSipWeight = overallSipCommitment.monthlyTotal > 0 ? (acctCommitment.monthlyTotal / overallSipCommitment.monthlyTotal) * 100 : 0;
 
                 return (
-                  <div key={accId} className="mobile-account-group">
+                  <div key={accId} className={`mobile-account-group ${isCollapsed ? 'is-collapsed' : 'is-expanded'}`}>
                     {/* Collapsible Mobile Account Header Button */}
                     <button
                       type="button"
@@ -1235,10 +1251,12 @@ export function Portfolio() {
                         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <User size={12} color="var(--accent-amber)" />
-                            <span className="mobile-account-title">{accountLabel(accId)}</span>
+                            <span className="mobile-account-title">{getAccountLabel(accId)}</span>
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '10px', color: 'var(--text-muted)' }}>
                             <span>{items.length} {items.length === 1 ? 'SIP' : 'SIPs'} · {acctCommitment.label}</span>
+                            <span>·</span>
+                            <span>{acctSipWeight.toFixed(1)}% Outflow</span>
                           </div>
                         </div>
                       </div>
@@ -1480,6 +1498,7 @@ export function Portfolio() {
                   Object.entries(openOrdersByAccount).map(([accId, items]) => {
                     const isCollapsed = ordersCollapsedGroups.has(accId);
                     const acctPendingValue = items.reduce((sum, ord) => sum + ((ord.price || 0) * (ord.quantity || ord.qty || 0)), 0);
+                    const acctOrderWeight = totalOpenOrdersValue > 0 ? (acctPendingValue / totalOpenOrdersValue) * 100 : 0;
                     const brokerName = getAccountBroker(accId);
 
                     return (
@@ -1497,28 +1516,34 @@ export function Portfolio() {
                                   className={`group-collapse-btn ${isCollapsed ? 'collapsed' : 'expanded'}`}
                                   aria-label={isCollapsed ? 'Expand vault' : 'Collapse vault'}
                                 >
-                                  <ChevronRight size={14} className="collapse-chevron" style={{ transform: isCollapsed ? 'rotate(0deg)' : 'rotate(90deg)', transition: 'transform 0.2s ease' }} />
+                                  <ChevronRight size={14} className="collapse-chevron" />
                                 </button>
 
                                 <div className="account-vault-badge">
-                                  <User size={12} className="account-vault-icon" />
-                                  <span className="account-vault-label">{accountLabel(accId)}</span>
+                                  <span className="account-avatar-mini">{getAccountLabel(accId).charAt(0)}</span>
+                                  <span className="account-vault-label">{getAccountLabel(accId)}</span>
                                   <span className="broker-tag">{brokerName}</span>
                                 </div>
 
                                 <span className="group-items-badge">
                                   {items.length} {items.length === 1 ? 'Pending Order' : 'Pending Orders'}
                                 </span>
+
+                                {totalOpenOrdersValue > 0 && (
+                                  <span className="vault-weight-badge" title={`${acctOrderWeight.toFixed(1)}% of total pending order capital`}>
+                                    {acctOrderWeight.toFixed(1)}% Capital
+                                  </span>
+                                )}
                               </div>
 
                               <div className="account-group-right">
-                                <div className="header-metric">
-                                  <span className="metric-label">Pending Capital</span>
-                                  <span className="metric-val mono bold" style={{ color: 'var(--accent-cyan)' }}>{formatCurrency(acctPendingValue)}</span>
+                                <div className="vault-metric-chip">
+                                  <span className="metric-chip-label">Pending Capital</span>
+                                  <span className="metric-chip-val mono bold" style={{ color: 'var(--accent-cyan)' }}>{formatCurrency(acctPendingValue)}</span>
                                 </div>
-                                <div className="collapse-action-hint">
-                                  {isCollapsed ? 'Click to expand' : 'Click to collapse'}
-                                </div>
+                                <span className="vault-toggle-pill">
+                                  {isCollapsed ? 'Expand' : 'Collapse'}
+                                </span>
                               </div>
                             </div>
                           </td>
@@ -1608,9 +1633,10 @@ export function Portfolio() {
               Object.entries(openOrdersByAccount).map(([accId, items]) => {
                 const isCollapsed = ordersCollapsedGroups.has(accId);
                 const acctPendingValue = items.reduce((sum, ord) => sum + ((ord.price || 0) * (ord.quantity || ord.qty || 0)), 0);
+                const acctOrderWeight = totalOpenOrdersValue > 0 ? (acctPendingValue / totalOpenOrdersValue) * 100 : 0;
 
                 return (
-                  <div key={accId} className="mobile-account-group">
+                  <div key={accId} className={`mobile-account-group ${isCollapsed ? 'is-collapsed' : 'is-expanded'}`}>
                     {/* Collapsible Mobile Account Header Button */}
                     <button
                       type="button"
@@ -1625,10 +1651,16 @@ export function Portfolio() {
                         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <User size={12} color="var(--accent-amber)" />
-                            <span className="mobile-account-title">{accountLabel(accId)}</span>
+                            <span className="mobile-account-title">{getAccountLabel(accId)}</span>
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '10px', color: 'var(--text-muted)' }}>
                             <span>{items.length} {items.length === 1 ? 'Order' : 'Orders'}</span>
+                            {totalOpenOrdersValue > 0 && (
+                              <>
+                                <span>·</span>
+                                <span>{acctOrderWeight.toFixed(1)}% Capital</span>
+                              </>
+                            )}
                           </div>
                         </div>
                       </div>
