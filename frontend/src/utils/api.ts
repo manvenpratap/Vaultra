@@ -578,17 +578,29 @@ async function universalPostJson(url: string, bodyObj: any, timeoutMs = 4500): P
     }
   }
 
-  const signal = typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(timeoutMs) : undefined;
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(bodyObj),
-    signal
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return await res.json();
+  // In web browser, cross-origin calls to scanner.tradingview.com get blocked by browser CORS preflight.
+  // Route through our local backend market proxy to bypass browser CORS cleanly.
+  let targetUrl = url;
+  if (url.includes('scanner.tradingview.com')) {
+    targetUrl = `${getApiBase()}/market/tv-scan`;
+  }
+
+  try {
+    const signal = typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(timeoutMs) : undefined;
+    const res = await fetch(targetUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(bodyObj),
+      signal
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } catch (e) {
+    // Graceful fallback when offline or unreachable without throwing unhandled exceptions
+    return null;
+  }
 }
 
 /**
@@ -677,7 +689,7 @@ export async function fetchDirectInternetQuotes(symbols: string[]): Promise<Reco
 
     return result;
   } catch (err) {
-    console.warn('[DirectMarketData] Failed to fetch quotes over internet:', err);
+    console.debug('[DirectMarketData] Fallback quotes notice:', err);
     if (typeof window !== 'undefined') {
       try {
         const cached = JSON.parse(localStorage.getItem('multitrader_direct_quotes_cache') || '{}');

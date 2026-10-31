@@ -47,6 +47,11 @@ class HistoricalDataService:
                 "Close": "CLOSE",
                 "Volume": "VOLUME"
             })
+            df = df.dropna(subset=["CLOSE"]).copy()
+            df["OPEN"] = df["OPEN"].fillna(df["CLOSE"])
+            df["HIGH"] = df["HIGH"].fillna(df["CLOSE"])
+            df["LOW"] = df["LOW"].fillna(df["CLOSE"])
+            df["VOLUME"] = df["VOLUME"].fillna(0)
             df["DATE"] = df["DATE"].dt.strftime("%Y-%m-%d")
             return df[["DATE", "OPEN", "HIGH", "LOW", "CLOSE", "VOLUME"]].copy()
         except Exception as e:

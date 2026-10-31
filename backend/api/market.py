@@ -1,6 +1,7 @@
 """Market Data API providing live quotes, historical data, fundamental & technical analytics, and master polling toggle controls."""
 from __future__ import annotations
 import asyncio
+import requests
 from fastapi import APIRouter, Request
 from pydantic import BaseModel
 import datetime
@@ -91,6 +92,33 @@ async def toggle_polling(payload: PollingToggleRequest):
         "mode": new_mode,
         "is_active": is_market_open()
     }
+
+@router.post("/tv-scan")
+async def proxy_tv_scan(request: Request):
+    """
+    Proxies TradingView India stock scanner requests to avoid browser CORS preflight blocks.
+    Enables web clients to fetch real-time market data quotes seamlessly.
+    """
+    try:
+        payload = await request.json()
+        def _fetch():
+            res = requests.post(
+                "https://scanner.tradingview.com/india/scan",
+                json=payload,
+                headers={
+                    "Content-Type": "application/json",
+                    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+                },
+                timeout=8
+            )
+            if res.status_code == 200:
+                return res.json()
+            return {"totalCount": 0, "data": []}
+
+        return await asyncio.to_thread(_fetch)
+    except Exception as e:
+        logger.warning(f"Error in tv-scan proxy: {e}")
+        return {"totalCount": 0, "data": []}
 
 @router.get("/quotes/{symbols}")
 async def get_quotes(symbols: str, request: Request):

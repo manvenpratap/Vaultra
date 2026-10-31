@@ -24,6 +24,20 @@ from market_data.historical import HistoricalDataService
 
 logger = logging.getLogger(__name__)
 
+def sanitize_json_values(obj: Any) -> Any:
+    """Recursively converts NaN, Infinity, and numpy datatypes to JSON-compliant values."""
+    if isinstance(obj, (float, np.floating)):
+        if math.isnan(obj) or math.isinf(obj):
+            return 0.0
+        return float(obj)
+    elif isinstance(obj, (int, np.integer)):
+        return int(obj)
+    elif isinstance(obj, dict):
+        return {str(k): sanitize_json_values(v) for k, v in obj.items()}
+    elif isinstance(obj, (list, tuple)):
+        return [sanitize_json_values(v) for v in obj]
+    return obj
+
 class BacktestEngine:
     def __init__(self):
         self.data_service = HistoricalDataService()
@@ -62,6 +76,10 @@ class BacktestEngine:
         if df.empty or len(df) < 30:
             return {"error": f"Insufficient historical data available for {symbol}"}
 
+        df = df.dropna(subset=["CLOSE"]).copy()
+        if len(df) < 30:
+            return {"error": f"Insufficient historical data available for {symbol}"}
+
         # Also fetch Benchmark (NIFTY 50) for comparison
         bm_df = await self.data_service.get_index_history("NIFTY 50", from_dt, to_dt)
 
@@ -88,7 +106,13 @@ class BacktestEngine:
         # 6. Generate Monthly Returns Matrix
         monthly_matrix = self._calculate_monthly_returns(equity_curve)
 
-        return {
+        price_df = df[["DATE", "CLOSE", "OPEN", "HIGH", "LOW", "signal"]].copy()
+        price_df["OPEN"] = price_df["OPEN"].fillna(price_df["CLOSE"])
+        price_df["HIGH"] = price_df["HIGH"].fillna(price_df["CLOSE"])
+        price_df["LOW"] = price_df["LOW"].fillna(price_df["CLOSE"])
+        price_df["signal"] = price_df["signal"].fillna(0).astype(int)
+
+        res = {
             "status": "success",
             "symbol": symbol,
             "strategy": strategy_type,
@@ -101,8 +125,9 @@ class BacktestEngine:
             "benchmark_curve": benchmark_curve,
             "trade_log": trade_log,
             "monthly_matrix": monthly_matrix,
-            "price_history": df[["DATE", "CLOSE", "OPEN", "HIGH", "LOW", "signal"]].to_dict(orient="records")
+            "price_history": price_df.to_dict(orient="records")
         }
+        return sanitize_json_values(res)
 
     # ── Signal Generation ─────────────────────────────────────────────────────
 
