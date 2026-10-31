@@ -342,6 +342,7 @@ a:hover { opacity: 0.8; }
   font-family: var(--font-mono);
   letter-spacing: -0.3px;
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "cv01" 1;
 }
 
 /* ── Profit / Loss Semantics ─────────────────────────────────────────────── */

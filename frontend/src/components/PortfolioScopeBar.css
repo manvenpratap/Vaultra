@@ -297,3 +297,27 @@
   border: 1px solid rgba(15, 23, 42, 0.1);
   color: #0f172a;
 }
+
+/* ── Mobile Ergonomics & Viewport Preservation ─────────────────── */
+@media (max-width: 768px) {
+  .portfolio-scope-container {
+    gap: 4px;
+  }
+  .scope-pill-switch {
+    padding: 2px;
+  }
+  .scope-btn {
+    padding: 3px 6px;
+    font-size: 10px;
+    gap: 3px;
+  }
+  .scope-btn span:not(.scope-badge-count) {
+    display: none;
+  }
+  .scope-btn.active.individual span:not(.scope-badge-count) {
+    display: inline-block;
+    max-width: 50px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

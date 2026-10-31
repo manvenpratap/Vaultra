@@ -177,7 +177,7 @@ export function PnLChart({ data, labels }: PnLChartProps) {
         },
         ticks: {
           color: isLight ? '#64748b' : '#64748b',
-          font: { family: isBloomberg ? 'IBM Plex Mono' : 'JetBrains Mono', size: 11 },
+          font: { family: isBloomberg ? 'IBM Plex Mono, monospace' : 'JetBrains Mono, -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif', size: 11 },
           callback: function(value: any) {
             const num = Number(value);
             if (num >= 10000000) return `₹${(num / 10000000).toFixed(2)}Cr`;
