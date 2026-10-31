@@ -23,14 +23,22 @@ BENCHMARKS = [
     {"symbol": "NIFTY PHARMA", "name": "Nifty Pharma Sector Index", "exchange": "NSE", "series": "INDEX"},
     {"symbol": "NIFTY FMCG", "name": "Nifty FMCG Sector Index", "exchange": "NSE", "series": "INDEX"},
     {"symbol": "NIFTY METAL", "name": "Nifty Metal Sector Index", "exchange": "NSE", "series": "INDEX"},
+    # Exchange & Market Infrastructure Institutions (Cross-listed under SEBI regulations)
+    {"symbol": "NSE", "name": "National Stock Exchange of India Limited", "exchange": "BSE", "series": "A", "isin": "INE721I01024"},
+    {"symbol": "BSE:NSE", "name": "National Stock Exchange of India Limited (BSE)", "exchange": "BSE", "series": "A", "isin": "INE721I01024"},
+    {"symbol": "NSDL", "name": "National Securities Depository Limited", "exchange": "BSE", "series": "A", "isin": "INE301O01023"},
+    {"symbol": "BSE:NSDL", "name": "National Securities Depository Limited (BSE)", "exchange": "BSE", "series": "A", "isin": "INE301O01023"},
+    {"symbol": "BSE", "name": "BSE Limited", "exchange": "NSE", "series": "EQ", "isin": "INE118H01025"},
+    {"symbol": "BSE:BSE", "name": "BSE Limited (BSE)", "exchange": "BSE", "series": "A", "isin": "INE118H01025"},
+    {"symbol": "CDSL", "name": "Central Depository Services (India) Limited", "exchange": "NSE", "series": "EQ", "isin": "INE736A01011"},
+    {"symbol": "BSE:CDSL", "name": "Central Depository Services (India) Limited (BSE)", "exchange": "BSE", "series": "A", "isin": "INE736A01011"},
+    {"symbol": "BSE:MCX", "name": "Multi Commodity Exchange of India Limited (BSE)", "exchange": "BSE", "series": "A", "isin": "INE745G01043"},
     {"symbol": "BSE:RELIANCE", "name": "Reliance Industries Limited (BSE)", "exchange": "BSE", "series": "A"},
     {"symbol": "BSE:TCS", "name": "Tata Consultancy Services Limited (BSE)", "exchange": "BSE", "series": "A"},
     {"symbol": "BSE:HDFCBANK", "name": "HDFC Bank Limited (BSE)", "exchange": "BSE", "series": "A"},
     {"symbol": "BSE:ICICIBANK", "name": "ICICI Bank Limited (BSE)", "exchange": "BSE", "series": "A"},
     {"symbol": "BSE:INFY", "name": "Infosys Limited (BSE)", "exchange": "BSE", "series": "A"},
     {"symbol": "BSE:SBIN", "name": "State Bank of India (BSE)", "exchange": "BSE", "series": "A"},
-    {"symbol": "BSE:BSE", "name": "BSE Limited (BSE)", "exchange": "BSE", "series": "A"},
-    {"symbol": "BSE:CDSL", "name": "Central Depository Services (India) Limited (BSE)", "exchange": "BSE", "series": "A"},
 ]
 
 def download_csv():
@@ -48,15 +56,19 @@ def ingest():
         download_csv()
 
     records = []
-    # Add benchmarks first
+    seen_syms = set()
+    # Add benchmarks and market infrastructure first
     for b in BENCHMARKS:
-        records.append({
-            "symbol": b["symbol"],
-            "name": b["name"],
-            "exchange": b["exchange"],
-            "series": b.get("series", "INDEX"),
-            "isin": ""
-        })
+        sym = b["symbol"].strip().upper()
+        if sym not in seen_syms:
+            seen_syms.add(sym)
+            records.append({
+                "symbol": sym,
+                "name": b["name"],
+                "exchange": b["exchange"],
+                "series": b.get("series", "INDEX"),
+                "isin": b.get("isin", "")
+            })
 
     with open(CSV_PATH, "r", encoding="utf-8", errors="ignore") as f:
         reader = csv.DictReader(f)
@@ -67,7 +79,8 @@ def ingest():
             name = clean_row.get("NAME OF COMPANY", "").strip()
             series = clean_row.get("SERIES", "").strip()
             isin = clean_row.get("ISIN NUMBER", "").strip()
-            if sym:
+            if sym and sym not in seen_syms:
+                seen_syms.add(sym)
                 records.append({
                     "symbol": sym,
                     "name": name,
@@ -131,3 +144,4 @@ def ingest():
 
 if __name__ == "__main__":
     ingest()
+

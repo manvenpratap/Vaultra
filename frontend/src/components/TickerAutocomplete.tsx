@@ -82,6 +82,7 @@ export function TickerAutocomplete({
 
     // Strip exchange prefix for matching if present
     const cleanNoPrefix = cleanQ.replace(/^(NSE|BSE):/, '');
+    const hasNoPfx = cleanNoPrefix.length > 0;
 
     // Score & filter items
     const matches: Array<{ item: MasterInstrument; score: number }> = [];
@@ -89,16 +90,17 @@ export function TickerAutocomplete({
     for (const inst of instruments) {
       const sym = inst.symbol.toUpperCase();
       const name = inst.name.toUpperCase();
+      const symNoPrefix = sym.replace(/^(NSE|BSE):/, '');
 
-      if (sym === cleanQ || sym === cleanNoPrefix) {
+      if (sym === cleanQ || (hasNoPfx && symNoPrefix === cleanNoPrefix)) {
         matches.push({ item: inst, score: 1 });
-      } else if (sym.startsWith(cleanQ) || sym.startsWith(cleanNoPrefix)) {
+      } else if (sym.startsWith(cleanQ) || (hasNoPfx && symNoPrefix.startsWith(cleanNoPrefix))) {
         matches.push({ item: inst, score: 2 });
-      } else if (sym.includes(cleanQ) || sym.includes(cleanNoPrefix)) {
+      } else if (sym.includes(cleanQ) || (hasNoPfx && symNoPrefix.includes(cleanNoPrefix))) {
         matches.push({ item: inst, score: 3 });
-      } else if (name.startsWith(cleanQ) || name.startsWith(cleanNoPrefix)) {
+      } else if (name.startsWith(cleanQ) || (hasNoPfx && name.startsWith(cleanNoPrefix))) {
         matches.push({ item: inst, score: 4 });
-      } else if (name.includes(cleanQ) || name.includes(cleanNoPrefix)) {
+      } else if (name.includes(cleanQ) || (hasNoPfx && name.includes(cleanNoPrefix))) {
         matches.push({ item: inst, score: 5 });
       }
     }
@@ -299,3 +301,4 @@ export function TickerAutocomplete({
     </div>
   );
 }
+

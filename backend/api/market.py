@@ -10,6 +10,7 @@ import datetime
 import time
 import logging
 import os
+import re
 import sqlite3
 import pandas as pd
 import numpy as np
@@ -42,6 +43,12 @@ SYMBOL_MAP = {
     "MIDCPNIFTY": "NIFTY_MID_SELECT.NS",
     "SENSEX": "^BSESN",
     "BSE:SENSEX": "^BSESN",
+    "NSE": "NSE.BO",
+    "BSE:NSE": "NSE.BO",
+    "NSE:NSE": "NSE.BO",
+    "NSDL": "NSDL.BO",
+    "BSE:NSDL": "NSDL.BO",
+    "NSE:NSDL": "NSDL.BO",
 }
 
 def clean_symbol(sym: str) -> str:
@@ -122,6 +129,8 @@ async def search_instruments(q: str = "", limit: int = 20):
     if not clean_q:
         return {"status": "success", "results": []}
 
+    clean_no_pfx = re.sub(r"^(NSE|BSE):", "", clean_q)
+
     db_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data", "instruments.db"))
     if not os.path.exists(db_path):
         return {"status": "error", "message": "Instruments database not initialized", "results": []}
@@ -132,22 +141,34 @@ async def search_instruments(q: str = "", limit: int = 20):
         
         prefix = f"{clean_q}%"
         substr = f"%{clean_q}%"
+        no_pfx_pfx = f"{clean_no_pfx}%" if clean_no_pfx else prefix
         
         cur.execute("""
             SELECT symbol, name, exchange, series,
                    CASE 
                      WHEN symbol = ? THEN 1
-                     WHEN symbol LIKE ? THEN 2
-                     WHEN name LIKE ? THEN 3
-                     ELSE 4
+                     WHEN symbol = ? THEN 2
+                     WHEN symbol LIKE ? THEN 3
+                     WHEN symbol LIKE ? THEN 4
+                     WHEN name LIKE ? THEN 5
+                     ELSE 6
                    END as match_priority
             FROM instruments
             WHERE symbol = ? 
+               OR (length(?) > 0 AND symbol = ?)
                OR symbol LIKE ? 
+               OR (length(?) > 0 AND symbol LIKE ?)
                OR name LIKE ?
             ORDER BY match_priority, length(symbol), symbol
             LIMIT ?
-        """, (clean_q, prefix, substr, clean_q, prefix, substr, limit))
+        """, (
+            clean_q, clean_no_pfx, prefix, no_pfx_pfx, substr,
+            clean_q, clean_no_pfx, clean_no_pfx,
+            prefix,
+            clean_no_pfx, no_pfx_pfx,
+            substr,
+            limit
+        ))
         
         rows = cur.fetchall()
         conn.close()

@@ -19,6 +19,12 @@ SYMBOL_MAP = {
     "MIDCPNIFTY": "NIFTY_MID_SELECT.NS",
     "SENSEX": "^BSESN",
     "BSE:SENSEX": "^BSESN",
+    "NSE": "NSE.BO",
+    "BSE:NSE": "NSE.BO",
+    "NSE:NSE": "NSE.BO",
+    "NSDL": "NSDL.BO",
+    "BSE:NSDL": "NSDL.BO",
+    "NSE:NSDL": "NSDL.BO",
 }
 
 def clean_symbol(sym: str) -> str:
