@@ -678,17 +678,61 @@ class ZerodhaClient(BrokerClient):
 
 
     async def get_ledger(
-        self, from_date: str, to_date: str
+        self, from_date: str, to_date: str, segment: str = "EQ"
     ) -> List[Dict[str, Any]]:
         """Fetch account ledger from Zerodha Console. Requires Console session."""
         if not self._console:
             logger.warning("Console session not available; ledger unavailable.")
             return []
         try:
+            seg = (segment or "EQ").strip()
             raw = await asyncio.to_thread(
-                self._console.ledger, from_date=from_date, to_date=to_date
+                self._console.ledger, from_date=from_date, to_date=to_date, segment=seg
             )
-            return raw or []
+            if not raw:
+                return []
+            
+            # Zerodha Console returns {"state": "SUCCESS", "result": {"breakdown": [...], "opening_balance": ...}}
+            items = []
+            if isinstance(raw, dict):
+                result_data = raw.get("result", {})
+                if isinstance(result_data, dict):
+                    items = result_data.get("breakdown", [])
+                elif isinstance(result_data, list):
+                    items = result_data
+                elif "breakdown" in raw:
+                    items = raw["breakdown"]
+            elif isinstance(raw, list):
+                items = raw
+
+            results = []
+            for it in (items or []):
+                d_val = float(it.get("debit") or 0.0)
+                c_val = float(it.get("credit") or 0.0)
+                bal = float(it.get("net_balance") if it.get("net_balance") is not None else it.get("balance", 0.0))
+                p_date = it.get("posting_date") or it.get("date") or it.get("transaction_date", "")
+                rem = it.get("remarks") or it.get("particulars") or it.get("narration", "")
+                
+                results.append({
+                    "id": str(it.get("id") or ""),
+                    "date": p_date,
+                    "posting_date": p_date,
+                    "transaction_date": p_date,
+                    "particulars": rem,
+                    "remarks": rem,
+                    "narration": rem,
+                    "voucher_type": it.get("voucher_type", ""),
+                    "voucher_no": it.get("voucher_no", ""),
+                    "cost_center": it.get("cost_center", ""),
+                    "debit": d_val,
+                    "credit": c_val,
+                    "balance": bal,
+                    "net_balance": bal,
+                    "account_id": self.account_id,
+                    "client_id": it.get("client_id") or getattr(self, "client_id", "") or self.account_id,
+                    "broker": "zerodha",
+                })
+            return results
         except Exception as e:
             logger.error(f"Error fetching ledger from Console: {e}")
             return []

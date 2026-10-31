@@ -14,6 +14,22 @@ class MultiBrokerOrchestrator:
     def clients(self) -> List[BrokerClient]:
         return self.token_manager.get_all_clients()
 
+    def get_client(self, account_id: str) -> Optional[BrokerClient]:
+        """Lookup a connected client by account_id, user_id, or suffix."""
+        if not account_id:
+            return None
+        if hasattr(self.token_manager, 'get_client'):
+            c = self.token_manager.get_client(account_id)
+            if c:
+                return c
+        clean_id = str(account_id).replace('zerodha_', '').replace('upstox_', '').lower()
+        for client in self.clients:
+            c_acc = str(getattr(client, 'account_id', '')).lower()
+            c_user = str(getattr(client, 'user_id', '') or getattr(client, 'client_id', '') or c_acc.replace('zerodha_', '').replace('upstox_', '')).lower()
+            if c_acc == str(account_id).lower() or c_user == clean_id or c_acc.endswith(clean_id) or str(account_id).lower().endswith(clean_id):
+                return client
+        return None
+
     async def execute_order_basket(self, symbol: str, total_qty: int, tx_type: str, order_type: str = 'MARKET', product: str = 'CNC') -> List[OrderResponse]:
         authenticated_clients = [c for c in self.clients if c.is_authenticated]
         if not authenticated_clients:

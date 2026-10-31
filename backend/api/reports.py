@@ -246,26 +246,66 @@ async def get_ledger(
     request: Request,
     from_date:  str = Query(..., description="Start date (YYYY-MM-DD)"),
     to_date:    str = Query(..., description="End date (YYYY-MM-DD)"),
+    segment:    Optional[str] = Query("EQ", description="EQ, FO, CD, COM, MF"),
     account_id: Optional[str] = Query(None),
 ):
-    """Retrieve account ledger entries."""
-    broker = _get_zerodha_broker(request, account_id)
+    """Retrieve account ledger entries with multi-account support."""
+    orchestrator = getattr(request.app.state, 'orchestrator', None)
+    seg = segment or "EQ"
     entries = []
-    try:
-        if hasattr(broker, 'get_ledger'):
-            entries = await asyncio.wait_for(
-                broker.get_ledger(from_date=from_date, to_date=to_date),
-                timeout=5.0
-            )
-    except Exception as e:
-        logger.warning(f"Error/Timeout fetching ledger: {e}")
+
+    if account_id and account_id != 'ALL':
+        broker = _get_zerodha_broker(request, account_id)
+        try:
+            if hasattr(broker, 'get_ledger'):
+                entries = await asyncio.wait_for(
+                    broker.get_ledger(from_date=from_date, to_date=to_date, segment=seg),
+                    timeout=10.0
+                )
+        except Exception as e:
+            logger.warning(f"Error/Timeout fetching ledger for {account_id}: {e}")
+    else:
+        # Consolidated view across all authenticated family vaults
+        clients = []
+        if orchestrator:
+            c = getattr(orchestrator, "clients", [])
+            client_list = list(c.values()) if isinstance(c, dict) else (c if isinstance(c, list) else [])
+            clients = [b for b in client_list if getattr(b, 'is_authenticated', False)]
+        
+        if not clients and orchestrator:
+            # Fallback
+            clients = [c for c in getattr(orchestrator, "clients", [])]
+
+        tasks = []
+        for broker in clients:
+            if hasattr(broker, 'get_ledger'):
+                tasks.append(broker.get_ledger(from_date=from_date, to_date=to_date, segment=seg))
+        
+        if tasks:
+            results = await asyncio.gather(*tasks, return_exceptions=True)
+            for res in results:
+                if isinstance(res, list):
+                    entries.extend(res)
+                elif isinstance(res, Exception):
+                    logger.warning(f"Ledger task error: {res}")
+
+    # Sort entries descending by date
+    entries.sort(key=lambda x: str(x.get("date") or x.get("posting_date") or ""), reverse=True)
+
+    total_debit = sum(float(e.get("debit") or 0.0) for e in entries)
+    total_credit = sum(float(e.get("credit") or 0.0) for e in entries)
+    net_closing = entries[0].get("balance") if entries else 0.0
 
     return {
-        "status":    "success",
-        "from_date": from_date,
-        "to_date":   to_date,
-        "count":     len(entries),
-        "data":      entries,
+        "status":        "success",
+        "from_date":     from_date,
+        "to_date":       to_date,
+        "segment":       seg,
+        "count":         len(entries),
+        "total_debit":   total_debit,
+        "total_credit":  total_credit,
+        "net_closing":   net_closing,
+        "data":          entries,
     }
 
 

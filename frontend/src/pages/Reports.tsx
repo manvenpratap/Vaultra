@@ -39,6 +39,7 @@ export function Reports() {
   // Sorting and Search
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [ledgerSearch, setLedgerSearch] = useState('');
 
   // Default dates to current FY
   useEffect(() => {
@@ -435,65 +436,223 @@ export function Reports() {
           </div>
         )}
 
-        {!loading && activeTab === 'ledger' && (
-          <div className="glass-card" style={{ padding: 0, overflow: 'hidden' }}>
-            <div className="desktop-table-view" style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-                <thead>
-                  <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                    <th style={{ padding: '14px 16px' }}>Date</th>
-                    <th style={{ padding: '14px 16px' }}>Particulars / Narration</th>
-                    <th style={{ padding: '14px 16px', textAlign: 'right' }}>Debit (₹)</th>
-                    <th style={{ padding: '14px 16px', textAlign: 'right' }}>Credit (₹)</th>
-                    <th style={{ padding: '14px 16px', textAlign: 'right' }}>Balance (₹)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ledgerData?.data && ledgerData.data.length > 0 ? ledgerData.data.map((row: any, i: number) => (
-                    <tr key={i} style={{ borderBottom: '1px solid var(--glass-border)' }}>
-                      <td style={{ padding: '14px 16px' }}>{row.date || row.transaction_date}</td>
-                      <td style={{ padding: '14px 16px' }}>{row.particulars || row.narration}</td>
-                      <td style={{ padding: '14px 16px', textAlign: 'right' }} className="mono loss">
-                        {row.debit > 0 ? `₹${row.debit?.toFixed(2)}` : '-'}
-                      </td>
-                      <td style={{ padding: '14px 16px', textAlign: 'right' }} className="mono profit">
-                        {row.credit > 0 ? `₹${row.credit?.toFixed(2)}` : '-'}
-                      </td>
-                      <td style={{ padding: '14px 16px', textAlign: 'right' }} className="mono">₹{row.balance?.toFixed(2)}</td>
-                    </tr>
-                  )) : (
-                    <tr><td colSpan={5} style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>No ledger debit/credit entries found for date range.</td></tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+        {!loading && activeTab === 'ledger' && (() => {
+          const rawEntries = ledgerData?.data || [];
+          const totalDebit = ledgerData?.total_debit ?? rawEntries.reduce((s: number, r: any) => s + (Number(r.debit) || 0), 0);
+          const totalCredit = ledgerData?.total_credit ?? rawEntries.reduce((s: number, r: any) => s + (Number(r.credit) || 0), 0);
+          const netSettlement = totalCredit - totalDebit;
+          const latestBalance = rawEntries.length > 0 ? (rawEntries[0].balance ?? rawEntries[0].net_balance ?? 0) : 0;
+          
+          const filteredEntries = rawEntries.filter((row: any) => {
+            if (!ledgerSearch) return true;
+            const q = ledgerSearch.toLowerCase();
+            return (
+              (row.particulars || row.remarks || '').toLowerCase().includes(q) ||
+              (row.voucher_type || '').toLowerCase().includes(q) ||
+              (row.client_id || row.account_id || '').toLowerCase().includes(q) ||
+              (row.date || '').toLowerCase().includes(q)
+            );
+          });
 
-            {/* Mobile Ledger Cards View */}
-            <div className="mobile-cards-view" style={{ padding: '12px' }}>
-              {ledgerData?.data && ledgerData.data.length > 0 ? ledgerData.data.map((row: any, i: number) => (
-                <div key={i} className="mobile-holding-card">
-                  <div className="mobile-card-row-top">
-                    <div>
-                      <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>{row.particulars || row.narration}</div>
-                      <div className="mono" style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>{row.date || row.transaction_date}</div>
-                    </div>
-                    <div className="mono" style={{ fontSize: '13.5px', fontWeight: 800, color: row.credit > 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
-                      {row.credit > 0 ? `+₹${row.credit?.toFixed(2)}` : `-₹${row.debit?.toFixed(2)}`}
-                    </div>
+          return (
+            <div>
+              {/* Executive Ledger Summary Deck */}
+              <div className="glass-card" style={{ padding: '20px 24px', marginBottom: '16px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', alignItems: 'center' }}>
+                <div>
+                  <div style={{ color: 'var(--text-muted)', marginBottom: '4px', fontSize: '11px', fontWeight: 600, letterSpacing: '0.04em' }}>
+                    NET SETTLEMENT FLOW
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', paddingTop: '4px', borderTop: '1px solid var(--glass-border)' }}>
-                    <span style={{ color: 'var(--text-muted)' }}>Account Balance:</span>
-                    <span className="mono" style={{ fontWeight: 700, color: 'var(--text-primary)' }}>₹{row.balance?.toFixed(2)}</span>
+                  <div className="mono" style={{ fontSize: '24px', fontWeight: 800, color: netSettlement >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                    {netSettlement >= 0 ? '+' : ''}₹{netSettlement.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </div>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    Total Inflow minus Outflow
                   </div>
                 </div>
-              )) : (
-                <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
-                  No ledger records found.
+
+                <div>
+                  <div style={{ color: 'var(--text-muted)', marginBottom: '4px', fontSize: '11px', fontWeight: 600, letterSpacing: '0.04em' }}>
+                    TOTAL CREDITS (INFLOW)
+                  </div>
+                  <div className="mono profit" style={{ fontSize: '20px', fontWeight: 700 }}>
+                    +₹{totalCredit.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </div>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    Sales, UPI &amp; Bank Deposits
+                  </div>
                 </div>
-              )}
+
+                <div>
+                  <div style={{ color: 'var(--text-muted)', marginBottom: '4px', fontSize: '11px', fontWeight: 600, letterSpacing: '0.04em' }}>
+                    TOTAL DEBITS (OUTFLOW)
+                  </div>
+                  <div className="mono loss" style={{ fontSize: '20px', fontWeight: 700 }}>
+                    -₹{totalDebit.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </div>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    Purchases, AMC &amp; DP Charges
+                  </div>
+                </div>
+
+                <div>
+                  <div style={{ color: 'var(--text-muted)', marginBottom: '4px', fontSize: '11px', fontWeight: 600, letterSpacing: '0.04em' }}>
+                    LATEST RUNNING BALANCE
+                  </div>
+                  <div className="mono" style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                    ₹{Number(latestBalance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </div>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    As of last posting record
+                  </div>
+                </div>
+              </div>
+
+              {/* Table Card */}
+              <div className="glass-card" style={{ padding: 0, overflow: 'hidden' }}>
+                {/* Search & Count Bar */}
+                <div style={{ padding: '12px 18px', borderBottom: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                  <input
+                    type="text"
+                    placeholder="Search narration, voucher type, or vault..."
+                    value={ledgerSearch}
+                    onChange={(e) => setLedgerSearch(e.target.value)}
+                    style={{
+                      padding: '6px 12px',
+                      borderRadius: '6px',
+                      background: 'var(--bg-secondary)',
+                      color: 'var(--text-primary)',
+                      border: '1px solid var(--border-subtle)',
+                      fontSize: '12px',
+                      width: '280px',
+                      maxWidth: '100%',
+                      outline: 'none',
+                    }}
+                  />
+                  <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                    Showing <strong style={{ color: 'var(--text-primary)' }}>{filteredEntries.length}</strong> of {rawEntries.length} ledger entries
+                  </div>
+                </div>
+
+                {/* Desktop View */}
+                <div className="desktop-table-view" style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                    <thead>
+                      <tr style={{ borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-muted)', fontSize: '11.5px', fontWeight: 600 }}>
+                        <th style={{ padding: '12px 16px' }}>Date</th>
+                        <th style={{ padding: '12px 16px' }}>Particulars / Narration</th>
+                        <th style={{ padding: '12px 16px' }}>Voucher</th>
+                        <th style={{ padding: '12px 16px' }}>Vault</th>
+                        <th style={{ padding: '12px 16px', textAlign: 'right' }}>Debit (₹)</th>
+                        <th style={{ padding: '12px 16px', textAlign: 'right' }}>Credit (₹)</th>
+                        <th style={{ padding: '12px 16px', textAlign: 'right' }}>Balance (₹)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredEntries.length > 0 ? filteredEntries.map((row: any, i: number) => (
+                        <tr key={i} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                          <td style={{ padding: '12px 16px', whiteSpace: 'nowrap' }} className="mono">
+                            {row.date || row.posting_date}
+                          </td>
+                          <td style={{ padding: '12px 16px', maxWidth: '380px' }}>
+                            <div style={{ fontSize: '12.5px', color: 'var(--text-primary)', lineHeight: 1.4 }}>
+                              {row.particulars || row.remarks}
+                            </div>
+                            {row.voucher_no && (
+                              <span style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+                                {row.voucher_no}
+                              </span>
+                            )}
+                          </td>
+                          <td style={{ padding: '12px 16px', whiteSpace: 'nowrap' }}>
+                            <span style={{ 
+                              fontSize: '10.5px', 
+                              padding: '2px 7px', 
+                              borderRadius: '4px', 
+                              background: 'color-mix(in srgb, var(--accent-cyan) 10%, transparent)',
+                              border: '1px solid color-mix(in srgb, var(--accent-cyan) 25%, transparent)',
+                              color: 'var(--accent-cyan)',
+                              fontWeight: 600,
+                            }}>
+                              {row.voucher_type || 'General'}
+                            </span>
+                          </td>
+                          <td style={{ padding: '12px 16px', whiteSpace: 'nowrap' }}>
+                            <span style={{ 
+                              fontSize: '10.5px', 
+                              padding: '2px 7px', 
+                              borderRadius: '4px', 
+                              background: 'color-mix(in srgb, var(--accent-amber) 10%, transparent)',
+                              border: '1px solid color-mix(in srgb, var(--accent-amber) 25%, transparent)',
+                              color: 'var(--accent-amber)',
+                              fontWeight: 700,
+                              fontFamily: 'var(--font-mono)',
+                            }}>
+                              {row.client_id || (row.account_id ? row.account_id.replace('zerodha_', '').toUpperCase() : 'VAULT')}
+                            </span>
+                          </td>
+                          <td style={{ padding: '12px 16px', textAlign: 'right' }} className="mono loss">
+                            {Number(row.debit) > 0 ? `₹${Number(row.debit).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '-'}
+                          </td>
+                          <td style={{ padding: '12px 16px', textAlign: 'right' }} className="mono profit">
+                            {Number(row.credit) > 0 ? `₹${Number(row.credit).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '-'}
+                          </td>
+                          <td style={{ padding: '12px 16px', textAlign: 'right' }} className="mono bold">
+                            ₹{Number(row.balance ?? row.net_balance ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </td>
+                        </tr>
+                      )) : (
+                        <tr>
+                          <td colSpan={7} style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
+                            No ledger debit/credit entries found matching filter.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Mobile Ledger Cards View */}
+                <div className="mobile-cards-view" style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {filteredEntries.length > 0 ? filteredEntries.map((row: any, i: number) => (
+                    <div key={i} className="mobile-holding-card">
+                      <div className="mobile-card-row-top">
+                        <div style={{ flex: 1, paddingRight: '8px' }}>
+                          <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.3 }}>
+                            {row.particulars || row.remarks}
+                          </div>
+                          <div style={{ display: 'flex', gap: '6px', alignItems: 'center', marginTop: '4px' }}>
+                            <span className="mono" style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
+                              {row.date || row.posting_date}
+                            </span>
+                            <span style={{ fontSize: '9.5px', padding: '1px 5px', borderRadius: '3px', background: 'var(--bg-secondary)', color: 'var(--accent-cyan)' }}>
+                              {row.voucher_type || 'General'}
+                            </span>
+                            <span style={{ fontSize: '9.5px', padding: '1px 5px', borderRadius: '3px', background: 'var(--bg-secondary)', color: 'var(--accent-amber)' }}>
+                              {row.client_id || 'VAULT'}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="mono" style={{ fontSize: '13px', fontWeight: 800, textAlign: 'right', color: Number(row.credit) > 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                          {Number(row.credit) > 0 ? `+₹${Number(row.credit).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `-₹${Number(row.debit).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', paddingTop: '6px', borderTop: '1px solid var(--border-subtle)' }}>
+                        <span style={{ color: 'var(--text-muted)' }}>Running Balance:</span>
+                        <span className="mono bold" style={{ color: 'var(--text-primary)' }}>
+                          ₹{Number(row.balance ?? row.net_balance ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </span>
+                      </div>
+                    </div>
+                  )) : (
+                    <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
+                      No ledger records found.
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {!loading && activeTab === 'today' && (
           <div className="glass-card" style={{ padding: 0, overflow: 'hidden' }}>
