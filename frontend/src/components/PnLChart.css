@@ -1,0 +1,164 @@
+/* Hallmark · component: pnl-chart · genre: modern-minimal · theme: dusk · v2.0.0 */
+
+.valuation-growth-card {
+  height: 100%;
+  min-height: 348px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-card);
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-card);
+  box-sizing: border-box;
+  position: relative;
+  overflow: hidden;
+}
+
+.valuation-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.valuation-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.valuation-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.valuation-chart-icon {
+  color: var(--color-accent);
+}
+
+.valuation-card-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+.valuation-metrics-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+
+.valuation-return-tag {
+  color: var(--text-secondary);
+}
+
+.valuation-return-value {
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.valuation-return-value.profit {
+  color: var(--profit-green);
+}
+
+.valuation-return-value.loss {
+  color: var(--loss-red);
+}
+
+.valuation-watermark-pill {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  background: var(--color-shade);
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+}
+
+/* Timeframe Selector */
+.valuation-timeframe-switch {
+  display: flex;
+  background: var(--color-shade);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-inner);
+  padding: 3px;
+  gap: 3px;
+}
+
+.timeframe-pill-btn {
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-standard), color var(--dur-micro) var(--ease-standard);
+}
+
+.timeframe-pill-btn:hover {
+  color: var(--text-primary);
+  background: oklch(25% 0.017 268 / 0.5);
+}
+
+.timeframe-pill-btn.active {
+  background: var(--color-accent);
+  color: var(--color-shade);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.timeframe-pill-btn:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+/* Chart Canvas Container */
+.valuation-chart-canvas-wrap {
+  flex: 1;
+  min-height: 230px;
+  position: relative;
+  width: 100%;
+}
+
+.valuation-chart-loading {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+@media (max-width: 768px) {
+  .valuation-growth-card {
+    padding: 16px;
+  }
+
+  .valuation-card-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .valuation-timeframe-switch {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .timeframe-pill-btn {
+    flex: 1;
+    text-align: center;
+    padding: 5px 4px;
+  }
+}

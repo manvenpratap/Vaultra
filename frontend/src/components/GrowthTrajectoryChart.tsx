@@ -304,8 +304,8 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
             gradient.addColorStop(0.5, 'rgba(37, 99, 235, 0.08)');
             gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
           } else {
-            gradient.addColorStop(0, 'rgba(0, 245, 212, 0.45)');
-            gradient.addColorStop(0.5, 'rgba(59, 130, 246, 0.15)');
+            gradient.addColorStop(0, 'rgba(155, 161, 255, 0.35)');
+            gradient.addColorStop(0.5, 'rgba(155, 161, 255, 0.10)');
             gradient.addColorStop(1, 'rgba(15, 23, 42, 0)');
           }
           return gradient;
@@ -314,7 +314,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
         tension: 0.38,
         pointRadius: (ctx: any) => (ctx.dataIndex === lastHistIndex ? 6 : 0),
         pointHoverRadius: 7,
-        pointBackgroundColor: isLight ? '#2563eb' : '#00f5d4',
+        pointBackgroundColor: isLight ? '#2563eb' : '#9ba1ff',
         pointBorderColor: '#ffffff',
         pointBorderWidth: 2,
         order: 2
@@ -452,7 +452,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
       ds.push({
         label: 'Future Combined SIP Projection',
         data: [...nullPadding, lastHistVal, ...sampledData.sampledFuture.map(f => f.base_case)],
-        borderColor: isLight ? '#2563eb' : '#00f5d4',
+        borderColor: isLight ? '#2563eb' : '#9ba1ff',
         borderWidth: 2,
         borderDash: [5, 5],
         backgroundColor: 'transparent',
@@ -465,9 +465,9 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
       ds.push({
         label: 'Historical Wealth Path',
         data: [...historyPoints.map(h => h.total), ...new Array(sampledData.sampledFuture.length).fill(null)],
-        borderColor: isLight ? '#2563eb' : '#00f5d4',
+        borderColor: isLight ? '#2563eb' : '#9ba1ff',
         borderWidth: 3,
-        backgroundColor: isLight ? 'rgba(37, 99, 235, 0.12)' : 'rgba(0, 245, 212, 0.15)',
+        backgroundColor: isLight ? 'rgba(37, 99, 235, 0.12)' : 'rgba(155, 161, 255, 0.15)',
         fill: true,
         tension: 0.38,
         pointRadius: (ctx: any) => (ctx.dataIndex === lastHistIndex ? 6 : 0),
@@ -477,7 +477,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
       ds.push({
         label: 'Optimistic Bound (+15%)',
         data: [...nullPadding, lastHistVal, ...sampledData.sampledFuture.map(f => f.bull_case)],
-        borderColor: isLight ? '#059669' : '#00f5d4',
+        borderColor: isLight ? '#059669' : '#10b981',
         borderWidth: 2,
         backgroundColor: (context: ScriptableContext<'line'>) => {
           const ctx = context.chart.ctx;
@@ -487,9 +487,9 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
             gradient.addColorStop(0.5, 'rgba(37, 99, 235, 0.1)');
             gradient.addColorStop(1, 'rgba(217, 119, 6, 0.03)');
           } else {
-            gradient.addColorStop(0, 'rgba(0, 245, 212, 0.35)');
-            gradient.addColorStop(0.5, 'rgba(139, 92, 246, 0.2)');
-            gradient.addColorStop(1, 'rgba(245, 158, 11, 0.05)');
+            gradient.addColorStop(0, 'rgba(16, 185, 129, 0.25)');
+            gradient.addColorStop(0.5, 'rgba(155, 161, 255, 0.15)');
+            gradient.addColorStop(1, 'rgba(245, 158, 11, 0.04)');
           }
           return gradient;
         },
@@ -575,14 +575,11 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
 
   return (
     <div className="trajectory-container clickable-risk-card" onClick={onOpenDrawer}>
-      <div className="trajectory-ambient-glow" />
-      <div className="trajectory-ambient-glow-2" />
-
       {/* Header Deck */}
       <div className="trajectory-header">
         <div className="trajectory-title-wrap">
           <h3>
-            <Activity size={18} color={isLight ? '#2563eb' : '#00f5d4'} />
+            <Activity size={18} color="var(--color-accent)" />
             Growth Trajectory & Multi-Horizon Asset Valuation
             <span className="trajectory-badge-live">LIVE MATRIX</span>
           </h3>
@@ -699,7 +696,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
             <span className="kpi-card-title">1-Year Target</span>
             <span className="kpi-card-tag">12 MONTHS</span>
           </div>
-          <div className="kpi-card-value mono" style={{ color: '#c084fc' }}>
+          <div className="kpi-card-value mono">
             {formatINR(dynamicMilestones.m12.base)}
           </div>
           <div className="kpi-card-subtext">
@@ -718,7 +715,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
             <span className="kpi-card-title">3-Year Target</span>
             <span className="kpi-card-tag">36 MONTHS</span>
           </div>
-          <div className="kpi-card-value mono" style={{ color: '#10b981' }}>
+          <div className="kpi-card-value mono">
             {formatINR(dynamicMilestones.m36.base)}
           </div>
           <div className="kpi-card-subtext">
@@ -737,11 +734,11 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
             <span className="kpi-card-title">5-Year Target</span>
             <span className="kpi-card-tag">60 MONTHS</span>
           </div>
-          <div className="kpi-card-value mono" style={{ color: '#fbbf24' }}>
+          <div className="kpi-card-value mono" style={{ color: 'var(--color-accent-2)' }}>
             {formatINR(dynamicMilestones.m60.base)}
           </div>
           <div className="kpi-card-subtext">
-            Corpus: <span className="mono" style={{ color: '#fbbf24' }}>{formatShortINR(dynamicMilestones.m60.base)}</span> · <span className="mono">{dynamicMilestones.m60.multiple}x</span>
+            Corpus: <span className="mono" style={{ color: 'var(--color-accent-2)' }}>{formatShortINR(dynamicMilestones.m60.base)}</span> · <span className="mono">{dynamicMilestones.m60.multiple}x</span>
           </div>
         </div>
 
@@ -756,11 +753,11 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
             <span className="kpi-card-title">10-Year Horizon</span>
             <span className="kpi-card-tag">DECADE</span>
           </div>
-          <div className="kpi-card-value mono" style={{ color: isLight ? '#2563eb' : '#38bdf8' }}>
+          <div className="kpi-card-value mono" style={{ color: 'var(--color-accent)' }}>
             {formatINR(dynamicMilestones.m120.base)}
           </div>
           <div className="kpi-card-subtext">
-            Corpus: <span className="mono" style={{ color: isLight ? '#2563eb' : '#38bdf8' }}>{formatShortINR(dynamicMilestones.m120.base)}</span> · <span className="mono">{dynamicMilestones.m120.multiple}x</span>
+            Corpus: <span className="mono" style={{ color: 'var(--color-accent)' }}>{formatShortINR(dynamicMilestones.m120.base)}</span> · <span className="mono">{dynamicMilestones.m120.multiple}x</span>
           </div>
         </div>
 

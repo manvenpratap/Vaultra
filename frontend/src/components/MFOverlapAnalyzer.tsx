@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { 
   Layers, AlertTriangle, PieChart, Sparkles, 
   CheckCircle2, TrendingUp,
-  Info, RefreshCw, Filter, ShieldAlert
+  Info, RefreshCw, Filter, ShieldAlert,
+  Briefcase
 } from 'lucide-react';
 import { fetchMFOverlapAnalysis } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
@@ -16,9 +17,10 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [selectedPair, setSelectedPair] = useState<any>(null);
-  const [activeTab, setActiveTab] = useState<'matrix' | 'stocks' | 'sectors' | 'observations'>('matrix');
+  const [activeTab, setActiveTab] = useState<'matrix' | 'funds' | 'stocks' | 'sectors' | 'observations'>('matrix');
   const [stockSearch, setStockSearch] = useState('');
   const [showDirectOnly, setShowDirectOnly] = useState(false);
+  const [expandedStockSchemes, setExpandedStockSchemes] = useState<Record<string, boolean>>({});
 
   const loadData = async () => {
     setLoading(true);
@@ -42,8 +44,8 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
 
   if (loading) {
     return (
-      <div className="mf-overlap-card glass-card" style={{ padding: '32px', textAlign: 'center' }}>
-        <RefreshCw className="spin" size={24} style={{ color: 'var(--accent-cyan)', margin: '0 auto 12px' }} />
+      <div className="mf-overlap-card" style={{ padding: '32px', textAlign: 'center' }}>
+        <RefreshCw className="spin" size={24} style={{ color: 'var(--color-accent)', margin: '0 auto 12px' }} />
         <div style={{ color: 'var(--text-muted)', fontSize: '13px' }}>
           Deconstructing mutual fund portfolios & calculating constituent overlap…
         </div>
@@ -53,7 +55,7 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
 
   if (!data || !data.funds || data.funds.length === 0) {
     return (
-      <div className="mf-overlap-card glass-card" style={{ padding: '32px', textAlign: 'center' }}>
+      <div className="mf-overlap-card" style={{ padding: '32px', textAlign: 'center' }}>
         <Layers size={32} style={{ color: 'var(--text-muted)', margin: '0 auto 12px', opacity: 0.5 }} />
         <h4 style={{ color: 'var(--text-primary)', marginBottom: '6px' }}>No Mutual Funds in Portfolio</h4>
         <p style={{ color: 'var(--text-muted)', fontSize: '13px' }}>
@@ -72,11 +74,11 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
   const getRatingBadge = (rating: string) => {
     switch (rating) {
       case 'HIGH_DUPLICATION':
-        return { text: 'HIGH DUPLICATION', color: 'var(--loss-red)', bg: 'rgba(239, 68, 68, 0.15)', border: 'rgba(239, 68, 68, 0.4)' };
+        return { text: 'HIGH DUPLICATION', color: 'var(--loss-red)', bg: 'rgba(251, 113, 133, 0.12)', border: 'rgba(251, 113, 133, 0.28)' };
       case 'MODERATE_OVERLAP':
-        return { text: 'MODERATE OVERLAP', color: 'var(--accent-amber)', bg: 'rgba(245, 158, 11, 0.15)', border: 'rgba(245, 158, 11, 0.4)' };
+        return { text: 'MODERATE OVERLAP', color: 'var(--color-accent-2)', bg: 'rgba(245, 158, 11, 0.12)', border: 'rgba(245, 158, 11, 0.28)' };
       default:
-        return { text: 'OPTIMAL DIVERSIFICATION', color: 'var(--profit-green)', bg: 'rgba(16, 185, 129, 0.15)', border: 'rgba(16, 185, 129, 0.4)' };
+        return { text: 'OPTIMAL DIVERSIFICATION', color: 'var(--profit-green)', bg: 'rgba(16, 185, 129, 0.12)', border: 'rgba(16, 185, 129, 0.28)' };
     }
   };
 
@@ -95,19 +97,15 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
   const overlappingPairs = (pairwise_matrix || []).filter((pair: any) => pair.overlap_pct > 0 || pair.common_stocks_count > 0);
 
   return (
-    <div className="mf-overlap-card glass-card">
+    <div className="mf-overlap-card">
       {/* ── Header & KPI Strip ── */}
       <div className="mf-overlap-header">
-        <div>
-          <div className="section-tag" style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-            <Layers size={13} />
-            <span>Mutual Fund Intelligence</span>
-          </div>
-          <h3 className="section-title" style={{ marginTop: '4px' }}>
-            MF Overlap & Underlying Composition Analyzer
+        <div className="mf-header-title-stack">
+          <h3 className="mf-header-title">
+            MF Overlap &amp; Underlying Composition Analyzer
           </h3>
-          <p style={{ color: 'var(--text-muted)', fontSize: '12.5px', marginTop: '2px' }}>
-            Analyzes the underlying stock-level portfolio of all held mutual funds to uncover hidden duplication, cross-asset concentration, and redundant fee drag.
+          <p className="mf-header-desc">
+            Analyzes underlying stock holdings across all mutual funds to uncover duplication, cross-asset concentration, and redundant fee drag.
           </p>
         </div>
 
@@ -117,14 +115,14 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
             <div className="kpi-val mono" style={{ color: badgeStyle.color }}>
               {overlap_index}%
             </div>
-            <span className="badge" style={{ background: badgeStyle.bg, color: badgeStyle.color, borderColor: badgeStyle.border, fontSize: '9.5px', marginTop: '4px' }}>
+            <span className="badge" style={{ background: badgeStyle.bg, color: badgeStyle.color, border: `1px solid ${badgeStyle.border}` }}>
               {badgeStyle.text}
             </span>
           </div>
 
           <div className="mf-kpi-box">
-            <div className="kpi-label">Analyzed Funds</div>
-            <div className="kpi-val mono" style={{ color: 'var(--accent-cyan)' }}>
+            <div className="kpi-label">Analyzed Schemes</div>
+            <div className="kpi-val mono" style={{ color: 'var(--color-accent)' }}>
               {funds.length}
             </div>
             <div className="kpi-sub mono">{formatCurrency(total_mf_value)}</div>
@@ -135,44 +133,65 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
             <div className="kpi-val mono" style={{ color: 'var(--text-primary)' }}>
               {unique_stocks_count}
             </div>
-            <div className="kpi-sub">Across all folios</div>
+            <div className="kpi-sub">Across all active folios</div>
           </div>
 
           <div className="mf-kpi-box">
             <div className="kpi-label">Top 3 Concentration</div>
-            <div className="kpi-val mono" style={{ color: 'var(--accent-amber)' }}>
+            <div className="kpi-val mono" style={{ color: 'var(--color-accent-2)' }}>
               {underlying_stocks.slice(0, 3).reduce((sum: number, s: any) => sum + s.mf_weight_pct, 0).toFixed(1)}%
             </div>
-            <div className="kpi-sub">Mega-cap weight</div>
+            <div className="kpi-sub">Mega-cap corpus share</div>
           </div>
         </div>
       </div>
 
       {/* ── Navigation Tabs ── */}
-      <div className="mf-overlap-tabs">
+      <div className="mf-overlap-tabs" role="tablist" aria-label="Mutual Fund Analysis Modes">
         <button 
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'matrix'}
           className={`mf-tab-btn ${activeTab === 'matrix' ? 'active' : ''}`}
           onClick={() => setActiveTab('matrix')}
         >
-          <Layers size={14} /> Overlapping Fund Pairs ({overlappingPairs.length})
+          <Layers size={14} aria-hidden="true" /> Overlapping Pairs ({overlappingPairs.length})
         </button>
         <button 
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'funds'}
+          className={`mf-tab-btn ${activeTab === 'funds' ? 'active' : ''}`}
+          onClick={() => setActiveTab('funds')}
+        >
+          <Briefcase size={14} aria-hidden="true" /> Holding Scheme Profiles ({funds.length})
+        </button>
+        <button 
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'stocks'}
           className={`mf-tab-btn ${activeTab === 'stocks' ? 'active' : ''}`}
           onClick={() => setActiveTab('stocks')}
         >
-          <TrendingUp size={14} /> Underlying Stock Exposure ({underlying_stocks.length})
+          <TrendingUp size={14} aria-hidden="true" /> Underlying Stock Exposure ({underlying_stocks.length})
         </button>
         <button 
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'sectors'}
           className={`mf-tab-btn ${activeTab === 'sectors' ? 'active' : ''}`}
           onClick={() => setActiveTab('sectors')}
         >
-          <PieChart size={14} /> Underlying Sector Mix ({underlying_sectors.length})
+          <PieChart size={14} aria-hidden="true" /> Underlying Sector Mix ({underlying_sectors.length})
         </button>
         <button 
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'observations'}
           className={`mf-tab-btn ${activeTab === 'observations' ? 'active' : ''}`}
           onClick={() => setActiveTab('observations')}
         >
-          <Sparkles size={14} /> AI Diagnostic Observations ({observations.length})
+          <Sparkles size={14} aria-hidden="true" /> Diagnostic Observations ({observations.length})
         </button>
       </div>
 
@@ -212,15 +231,15 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '6px' }}>
                           <span className="pair-pct mono" style={{ 
-                            color: isHigh ? 'var(--loss-red)' : (isModerate ? 'var(--accent-amber)' : 'var(--profit-green)'),
+                            color: isHigh ? 'var(--loss-red)' : (isModerate ? 'var(--color-accent-2)' : 'var(--profit-green)'),
                             fontWeight: 800,
                             fontSize: '15px'
                           }}>
                             {pair.overlap_pct}% Overlap
                           </span>
                           <span className="badge" style={{ 
-                            fontSize: '9.5px',
-                            background: isHigh ? 'rgba(239, 68, 68, 0.15)' : 'rgba(255,255,255,0.05)',
+                            fontSize: '11px',
+                            background: isHigh ? 'rgba(239, 68, 68, 0.15)' : 'var(--color-shade)',
                             color: isHigh ? 'var(--loss-red)' : 'var(--text-muted)'
                           }}>
                             {pair.common_stocks_count} Shared Stocks
@@ -230,12 +249,12 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                         <div className="pair-fund-names">
                           <div className="p-name">
                             <span>{pair.fund_a_name}</span>
-                            {pair.fund_a_symbol && <span className="mono" style={{ fontSize: '10px', color: 'var(--accent-amber)', marginLeft: '6px', background: 'rgba(255,159,28,0.1)', padding: '1px 4px', borderRadius: '3px' }}>{pair.fund_a_symbol}</span>}
+                            {pair.fund_a_symbol && <span className="mono" style={{ fontSize: '11px', color: 'var(--color-accent-2)', marginLeft: '6px', background: 'oklch(83% 0.095 62 / 0.1)', padding: '1px 5px', borderRadius: '3px' }}>{pair.fund_a_symbol}</span>}
                           </div>
                           <div className="p-divider">⟷</div>
                           <div className="p-name">
                             <span>{pair.fund_b_name}</span>
-                            {pair.fund_b_symbol && <span className="mono" style={{ fontSize: '10px', color: 'var(--accent-amber)', marginLeft: '6px', background: 'rgba(255,159,28,0.1)', padding: '1px 4px', borderRadius: '3px' }}>{pair.fund_b_symbol}</span>}
+                            {pair.fund_b_symbol && <span className="mono" style={{ fontSize: '11px', color: 'var(--color-accent-2)', marginLeft: '6px', background: 'oklch(83% 0.095 62 / 0.1)', padding: '1px 5px', borderRadius: '3px' }}>{pair.fund_b_symbol}</span>}
                           </div>
                         </div>
                       </div>
@@ -250,22 +269,22 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                   <div className="inspector-panel">
                     <div className="inspector-header">
                       <div>
-                        <div style={{ fontSize: '11px', color: 'var(--accent-amber)', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 700 }}>
+                        <div style={{ fontSize: '11px', color: 'var(--color-accent-2)', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 700 }}>
                           Pairwise Portfolio Deep Dive
                         </div>
                         <h4 style={{ color: 'var(--text-primary)', marginTop: '4px', fontSize: '14.5px', lineHeight: 1.4 }}>
                           <span>{selectedPair.fund_a_name}</span>
-                          {selectedPair.fund_a_symbol && <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-amber)', marginLeft: '6px', background: 'rgba(255,159,28,0.1)', padding: '1px 5px', borderRadius: '4px' }}>{selectedPair.fund_a_symbol}</span>}
-                          <span style={{ color: 'var(--accent-cyan)', margin: '0 8px' }}>vs</span>
+                          {selectedPair.fund_a_symbol && <span className="mono" style={{ fontSize: '11px', color: 'var(--color-accent-2)', marginLeft: '6px', background: 'oklch(83% 0.095 62 / 0.1)', padding: '1px 5px', borderRadius: '4px' }}>{selectedPair.fund_a_symbol}</span>}
+                          <span style={{ color: 'var(--color-accent)', margin: '0 8px' }}>vs</span>
                           <span>{selectedPair.fund_b_name}</span>
-                          {selectedPair.fund_b_symbol && <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-amber)', marginLeft: '6px', background: 'rgba(255,159,28,0.1)', padding: '1px 5px', borderRadius: '4px' }}>{selectedPair.fund_b_symbol}</span>}
+                          {selectedPair.fund_b_symbol && <span className="mono" style={{ fontSize: '11px', color: 'var(--color-accent-2)', marginLeft: '6px', background: 'oklch(83% 0.095 62 / 0.1)', padding: '1px 5px', borderRadius: '4px' }}>{selectedPair.fund_b_symbol}</span>}
                         </h4>
                       </div>
                       <div className="inspector-score mono">
                         <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Overlap:</span>
                         <strong style={{ 
                           fontSize: '18px',
-                          color: selectedPair.overlap_pct > 40 ? 'var(--loss-red)' : 'var(--accent-amber)'
+                          color: selectedPair.overlap_pct > 40 ? 'var(--loss-red)' : 'var(--color-accent-2)'
                         }}>
                           {selectedPair.overlap_pct}%
                         </strong>
@@ -314,14 +333,14 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                                 <tr key={i}>
                                   <td>
                                     <strong style={{ color: 'var(--text-primary)' }}>{sh.name}</strong>
-                                    <div className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>{sh.symbol}</div>
+                                    <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{sh.symbol}</div>
                                   </td>
                                   <td>
-                                    <span className="badge" style={{ fontSize: '10px' }}>{sh.sector}</span>
+                                    <span className="badge" style={{ fontSize: '11px' }}>{sh.sector}</span>
                                   </td>
                                   <td className="mono right-align">{sh.weight_fund_a}%</td>
                                   <td className="mono right-align">{sh.weight_fund_b}%</td>
-                                  <td className="mono right-align" style={{ color: 'var(--accent-cyan)', fontWeight: 700 }}>
+                                  <td className="mono right-align" style={{ color: 'var(--color-accent)', fontWeight: 700 }}>
                                     {sh.overlap_weight}%
                                   </td>
                                 </tr>
@@ -343,6 +362,45 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
         </div>
       )}
 
+      {/* ── TAB: HOLDING SCHEME PROFILES ── */}
+      {activeTab === 'funds' && (
+        <div className="mf-tab-content">
+          <div className="scheme-profiles-grid">
+            {funds.map((fund: any) => (
+              <div key={fund.id || fund.symbol} className="scheme-profile-card">
+                <div className="scheme-profile-head">
+                  <div>
+                    <h4 className="scheme-profile-title">{fund.name}</h4>
+                    <div className="scheme-profile-isin mono">{fund.symbol} · {fund.broker || 'PORTFOLIO'}</div>
+                  </div>
+                  <span className="scheme-profile-category">{fund.category}</span>
+                </div>
+
+                <div className="scheme-profile-metrics">
+                  <div>
+                    <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Corpus Value: </span>
+                    <span className="scheme-profile-val mono">{formatCurrency(fund.value)}</span>
+                  </div>
+                  <div className="scheme-profile-weight mono">{fund.weight_pct}% of MF Corpus</div>
+                </div>
+
+                <div className="scheme-top-holdings-block">
+                  <div className="scheme-top-holdings-title">Top Underlying Stock Holdings ({fund.holdings?.length || 0})</div>
+                  <div className="scheme-holdings-chips">
+                    {(fund.holdings || []).map((h: any, hIdx: number) => (
+                      <div key={hIdx} className="scheme-holding-pill" title={`${h.name || h.symbol} (${h.sector || ''})`}>
+                        <span className="stk-sym">{h.symbol}</span>
+                        <span className="stk-wt mono">{h.weight}%</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* ── TAB 2: UNDERLYING STOCK EXPOSURE BREAKDOWN ── */}
       {activeTab === 'stocks' && (
         <div className="mf-tab-content">
@@ -355,19 +413,20 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                 onChange={(e) => setStockSearch(e.target.value)}
                 className="table-filter-input"
                 style={{
-                  background: 'rgba(255,255,255,0.04)',
-                  border: '1px solid var(--border-subtle)',
+                  background: 'var(--color-paper-2)',
+                  border: '1px solid var(--border-color)',
                   borderRadius: '6px',
-                  padding: '6px 12px',
-                  color: '#fff',
+                  padding: '7px 12px',
+                  color: 'var(--text-primary)',
                   fontSize: '12px',
-                  width: '240px'
+                  width: '260px'
                 }}
               />
               <button 
+                type="button"
                 onClick={() => setShowDirectOnly(!showDirectOnly)}
                 className={`btn-secondary ${showDirectOnly ? 'active' : ''}`}
-                style={{ fontSize: '11px', padding: '6px 10px', borderColor: showDirectOnly ? 'var(--accent-amber)' : 'inherit' }}
+                style={{ fontSize: '11px', padding: '6px 10px', borderColor: showDirectOnly ? 'var(--color-accent-2)' : 'inherit' }}
               >
                 <Filter size={12} /> {showDirectOnly ? 'Showing Direct Equity Overlaps' : 'Filter Direct Overlaps'}
               </button>
@@ -384,7 +443,7 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                 <tr>
                   <th>Stock Constituent</th>
                   <th>Industry / Sector</th>
-                  <th className="right-align">Holding Schemes</th>
+                  <th>Holding Scheme Details</th>
                   <th className="right-align">Effective MF Value</th>
                   <th className="right-align">Weight in MF Corpus</th>
                   <th className="right-align">Direct Equity Value</th>
@@ -392,58 +451,90 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                 </tr>
               </thead>
               <tbody>
-                {filteredStocks.map((stock: any, idx: number) => (
-                  <tr key={stock.symbol || idx}>
-                    <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <div>
-                          <strong style={{ color: 'var(--text-primary)' }}>{stock.name}</strong>
-                          <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{stock.symbol}</div>
+                {filteredStocks.map((stock: any, idx: number) => {
+                  const isExpanded = !!expandedStockSchemes[stock.symbol];
+                  const holdingFunds = stock.holding_funds || [];
+                  const visibleSchemes = isExpanded ? holdingFunds : holdingFunds.slice(0, 2);
+
+                  return (
+                    <tr key={stock.symbol || idx}>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <div>
+                            <strong style={{ color: 'var(--text-primary)' }}>{stock.name}</strong>
+                            <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{stock.symbol}</div>
+                          </div>
+                          {stock.has_direct_overlap && (
+                            <span className="badge" style={{ background: 'oklch(83% 0.095 62 / 0.14)', color: 'var(--color-accent-2)', borderColor: 'var(--color-accent-2)', fontSize: '11px' }} title="Also held in Direct Equity Demat portfolio">
+                              Direct + MF
+                            </span>
+                          )}
                         </div>
-                        {stock.has_direct_overlap && (
-                          <span className="badge" style={{ background: 'rgba(255, 159, 28, 0.15)', color: 'var(--accent-amber)', borderColor: 'var(--accent-amber)', fontSize: '9px' }} title="Also held in Direct Equity Demat portfolio">
-                            Direct + MF
-                          </span>
+                      </td>
+                      <td>
+                        <span className="badge" style={{ fontSize: '11px' }}>{stock.sector}</span>
+                      </td>
+                      <td className="scheme-details-cell">
+                        {holdingFunds.length === 0 ? (
+                          <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>—</span>
+                        ) : (
+                          <div className="scheme-chips-container">
+                            {visibleSchemes.map((hf: any, sIdx: number) => (
+                              <div key={sIdx} className="scheme-detail-chip">
+                                <span className="scheme-chip-name" title={hf.fund_name}>{hf.fund_name}</span>
+                                <div className="scheme-chip-meta">
+                                  <span className="scheme-chip-weight mono">{hf.fund_weight}%</span>
+                                  <span className="scheme-chip-amt mono">({formatCurrency(hf.allocated_value)})</span>
+                                </div>
+                              </div>
+                            ))}
+                            {holdingFunds.length > 2 && (
+                              <button
+                                type="button"
+                                className="scheme-more-toggle-btn"
+                                onClick={() => {
+                                  setExpandedStockSchemes(prev => ({
+                                    ...prev,
+                                    [stock.symbol]: !prev[stock.symbol]
+                                  }));
+                                }}
+                              >
+                                {isExpanded ? 'Show less ▴' : `+${holdingFunds.length - 2} more schemes ▾`}
+                              </button>
+                            )}
+                          </div>
                         )}
-                      </div>
-                    </td>
-                    <td>
-                      <span className="badge" style={{ fontSize: '10px' }}>{stock.sector}</span>
-                    </td>
-                    <td className="mono right-align">
-                      <span title={stock.holding_funds.map((hf: any) => `${hf.fund_name} (${hf.fund_weight}%)`).join('\n')}>
-                        {stock.fund_count} {stock.fund_count === 1 ? 'fund' : 'funds'}
-                      </span>
-                    </td>
-                    <td className="mono right-align" style={{ fontWeight: 700 }}>
-                      {formatCurrency(stock.mf_exposure_val)}
-                    </td>
-                    <td className="right-align" style={{ width: '150px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px' }}>
-                        <div className="progress-bg" style={{ width: '60px', height: '6px', background: 'rgba(255,255,255,0.08)', borderRadius: '3px', overflow: 'hidden' }}>
-                          <div 
-                            className="progress-fill" 
-                            style={{ 
-                              width: `${Math.min(100, stock.mf_weight_pct * 8)}%`, 
-                              height: '100%', 
-                              background: stock.mf_weight_pct > 6 ? 'var(--accent-amber)' : 'var(--accent-cyan)' 
-                            }} 
-                          />
+                      </td>
+                      <td className="mono right-align" style={{ fontWeight: 700 }}>
+                        {formatCurrency(stock.mf_exposure_val)}
+                      </td>
+                      <td className="right-align" style={{ width: '150px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px' }}>
+                          <div className="progress-bg" style={{ width: '60px', height: '6px', background: 'var(--color-shade)', borderRadius: '3px', overflow: 'hidden' }}>
+                            <div 
+                              className="progress-fill" 
+                              style={{ 
+                                width: `${Math.min(100, stock.mf_weight_pct * 8)}%`, 
+                                height: '100%', 
+                                background: stock.mf_weight_pct > 6 ? 'var(--color-accent-2)' : 'var(--color-accent)' 
+                              }} 
+                            />
+                          </div>
+                          <span className="mono" style={{ fontSize: '11px', fontWeight: 600 }}>{stock.mf_weight_pct}%</span>
                         </div>
-                        <span className="mono" style={{ fontSize: '11px', fontWeight: 600 }}>{stock.mf_weight_pct}%</span>
-                      </div>
-                    </td>
-                    <td className="mono right-align" style={{ color: stock.direct_stock_val > 0 ? 'var(--accent-amber)' : 'var(--text-muted)' }}>
-                      {stock.direct_stock_val > 0 ? formatCurrency(stock.direct_stock_val) : '—'}
-                    </td>
-                    <td className="mono right-align" style={{ 
-                      color: stock.has_direct_overlap ? 'var(--accent-cyan)' : 'var(--text-primary)',
-                      fontWeight: stock.has_direct_overlap ? 800 : 500
-                    }}>
-                      {formatCurrency(stock.combined_total_val)}
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="mono right-align" style={{ color: stock.direct_stock_val > 0 ? 'var(--color-accent-2)' : 'var(--text-muted)' }}>
+                        {stock.direct_stock_val > 0 ? formatCurrency(stock.direct_stock_val) : '—'}
+                      </td>
+                      <td className="mono right-align" style={{ 
+                        color: stock.has_direct_overlap ? 'var(--color-accent)' : 'var(--text-primary)',
+                        fontWeight: stock.has_direct_overlap ? 800 : 500
+                      }}>
+                        {formatCurrency(stock.combined_total_val)}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -457,20 +548,20 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
             {underlying_sectors.map((sec: any, idx: number) => {
               const isOverweight = sec.weight_pct > 25.0;
               return (
-                <div key={idx} className="sector-box glass-card">
+                <div key={idx} className="sector-box">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
                     <span style={{ fontWeight: 700, fontSize: '13px', color: 'var(--text-primary)' }}>
                       {sec.sector}
                     </span>
                     {isOverweight && (
-                      <span className="badge" style={{ fontSize: '9px', background: 'rgba(245, 158, 11, 0.15)', color: 'var(--accent-amber)' }}>
+                      <span className="badge" style={{ fontSize: '11px', background: 'oklch(83% 0.095 62 / 0.14)', color: 'var(--color-accent-2)' }}>
                         Overweight
                       </span>
                     )}
                   </div>
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '8px' }}>
-                    <div className="mono" style={{ fontSize: '16px', fontWeight: 800, color: isOverweight ? 'var(--accent-amber)' : 'var(--accent-cyan)' }}>
+                    <div className="mono" style={{ fontSize: '16px', fontWeight: 800, color: isOverweight ? 'var(--color-accent-2)' : 'var(--color-accent)' }}>
                       {sec.weight_pct}%
                     </div>
                     <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
@@ -478,13 +569,13 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                     </div>
                   </div>
 
-                  <div className="progress-bg" style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.06)', borderRadius: '3px', overflow: 'hidden' }}>
+                  <div className="progress-bg" style={{ width: '100%', height: '6px', background: 'var(--color-shade)', borderRadius: '3px', overflow: 'hidden' }}>
                     <div 
                       className="progress-fill" 
                       style={{ 
                         width: `${Math.min(100, sec.weight_pct * 2.5)}%`, 
                         height: '100%', 
-                        background: isOverweight ? 'var(--accent-amber)' : 'var(--accent-cyan)' 
+                        background: isOverweight ? 'var(--color-accent-2)' : 'var(--color-accent)' 
                       }} 
                     />
                   </div>
@@ -514,15 +605,15 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                     <div className="obs-card-header">
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         {isCrit && <ShieldAlert size={16} color="var(--loss-red)" />}
-                        {isWarn && <AlertTriangle size={16} color="var(--accent-amber)" />}
+                        {isWarn && <AlertTriangle size={16} color="var(--color-accent-2)" />}
                         {isPos && <CheckCircle2 size={16} color="var(--profit-green)" />}
-                        {!isCrit && !isWarn && !isPos && <Info size={16} color="var(--accent-cyan)" />}
+                        {!isCrit && !isWarn && !isPos && <Info size={16} color="var(--color-accent)" />}
                         <span className="obs-title">{obs.title}</span>
                       </div>
                       <span className="badge" style={{ 
-                        fontSize: '9px',
-                        background: isCrit ? 'rgba(239, 68, 68, 0.15)' : (isWarn ? 'rgba(245, 158, 11, 0.15)' : 'rgba(16, 185, 129, 0.15)'),
-                        color: isCrit ? 'var(--loss-red)' : (isWarn ? 'var(--accent-amber)' : 'var(--profit-green)')
+                        fontSize: '11px',
+                        background: isCrit ? 'rgba(239, 68, 68, 0.15)' : (isWarn ? 'oklch(83% 0.095 62 / 0.15)' : 'rgba(16, 185, 129, 0.15)'),
+                        color: isCrit ? 'var(--loss-red)' : (isWarn ? 'var(--color-accent-2)' : 'var(--profit-green)')
                       }}>
                         {obs.severity}
                       </span>
@@ -542,14 +633,14 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
 
             {optimization_suggestions && optimization_suggestions.length > 0 && (
               <div style={{ marginTop: '24px' }}>
-                <div style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--accent-amber)', marginBottom: '12px', fontWeight: 700 }}>
+                <div style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--color-accent-2)', marginBottom: '12px', fontWeight: 700 }}>
                   Recommended Folio Optimization Steps
                 </div>
 
                 <div className="suggestions-list">
                   {optimization_suggestions.map((sug: any, i: number) => (
-                    <div key={i} className="sug-item glass-card">
-                      <Sparkles size={16} color="var(--accent-cyan)" style={{ flexShrink: 0, marginTop: '2px' }} />
+                    <div key={i} className="sug-item">
+                      <Sparkles size={16} color="var(--color-accent)" style={{ flexShrink: 0, marginTop: '2px' }} />
                       <div>
                         <div style={{ fontWeight: 700, fontSize: '13px', color: 'var(--text-primary)', marginBottom: '2px' }}>
                           {sug.action.replace('_', ' ')}: {sug.fund_a} ⟷ {sug.fund_b}

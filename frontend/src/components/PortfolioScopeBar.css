@@ -35,29 +35,29 @@
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background-color var(--dur-micro, 120ms) var(--ease-standard, ease), color var(--dur-micro, 120ms) var(--ease-standard, ease);
   white-space: nowrap;
   user-select: none;
 }
 
 .scope-btn:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--color-shade, rgba(255, 255, 255, 0.04));
 }
 
 .scope-btn.active.consolidated {
-  background: linear-gradient(135deg, rgba(0, 245, 212, 0.18) 0%, rgba(255, 159, 28, 0.15) 100%);
-  color: var(--accent-cyan);
-  border: 1px solid rgba(0, 245, 212, 0.35);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  background: oklch(77% 0.10 274 / 0.14);
+  color: var(--color-accent, #9ba1ff);
+  border: 1px solid oklch(77% 0.10 274 / 0.32);
+  box-shadow: none;
   font-weight: 700;
 }
 
 .scope-btn.active.individual {
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.22) 0%, rgba(168, 85, 247, 0.18) 100%);
-  color: #a5b4fc;
-  border: 1px solid rgba(99, 102, 241, 0.4);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  background: oklch(83% 0.095 62 / 0.14);
+  color: var(--color-accent-2, #f59e0b);
+  border: 1px solid oklch(83% 0.095 62 / 0.32);
+  box-shadow: none;
   font-weight: 700;
 }
 
@@ -308,7 +308,7 @@
   }
   .scope-btn {
     padding: 3px 6px;
-    font-size: 10px;
+    font-size: 11px;
     gap: 3px;
   }
   .scope-btn span:not(.scope-badge-count) {

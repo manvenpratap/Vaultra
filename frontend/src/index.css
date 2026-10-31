@@ -377,7 +377,6 @@ a:hover { opacity: 0.8; }
   overflow-x: hidden;
   margin-left: 260px;
   width: calc(100% - 260px);
-  transition: margin-left var(--transition-slow), width var(--transition-slow);
   scroll-behavior: smooth;
 }
 

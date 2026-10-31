@@ -203,14 +203,14 @@ export function WealthDashboard({ onSwitchToRebalance, onSwitchToAllocationEdito
         <div className="glass-card" style={{ padding: '24px', marginBottom: '24px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
             <div>
-              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <ShieldCheck size={18} color="var(--accent-cyan)" /> Multi-Vault Strategy & Health Matrix
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '8px', fontFamily: 'var(--font-display)' }}>
+                <ShieldCheck size={18} color="var(--color-accent)" /> Multi-Vault Strategy &amp; Health Matrix
               </h3>
               <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>
                 Each account operates under its own isolated profile, risk parameters, and rebalancing plan without strategy dilution.
               </p>
             </div>
-            <span className="mono" style={{ fontSize: '12px', color: 'var(--accent-cyan)', fontWeight: 700 }}>
+            <span className="mono" style={{ fontSize: '12px', color: 'var(--color-accent)', fontWeight: 700 }}>
               {data.account_strategies.length} Connected Vaults
             </span>
           </div>
@@ -218,31 +218,31 @@ export function WealthDashboard({ onSwitchToRebalance, onSwitchToAllocationEdito
           <div style={{ overflowX: 'auto' }}>
             <table className="vault-matrix-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
               <thead>
-                <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                  <th style={{ padding: '10px 14px', textAlign: 'left' }}>Vault / Account</th>
-                  <th style={{ padding: '10px 14px', textAlign: 'left' }}>Assigned Strategy</th>
-                  <th style={{ padding: '10px 14px', textAlign: 'left' }}>Horizon & Risk</th>
-                  <th style={{ padding: '10px 14px', textAlign: 'right' }}>Portfolio Value</th>
-                  <th style={{ padding: '10px 14px', textAlign: 'center' }}>Health Score</th>
-                  <th style={{ padding: '10px 14px', textAlign: 'center' }}>Drift Status</th>
-                  <th style={{ padding: '10px 14px', textAlign: 'right' }}>Action</th>
+                <tr style={{ borderBottom: '1px solid var(--border-color)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  <th style={{ padding: '10px 14px', textAlign: 'left', fontSize: '11px', fontWeight: 600 }}>Vault / Account</th>
+                  <th style={{ padding: '10px 14px', textAlign: 'left', fontSize: '11px', fontWeight: 600 }}>Assigned Strategy</th>
+                  <th style={{ padding: '10px 14px', textAlign: 'left', fontSize: '11px', fontWeight: 600 }}>Horizon &amp; Risk</th>
+                  <th style={{ padding: '10px 14px', textAlign: 'right', fontSize: '11px', fontWeight: 600 }}>Portfolio Value</th>
+                  <th style={{ padding: '10px 14px', textAlign: 'center', fontSize: '11px', fontWeight: 600 }}>Health Score</th>
+                  <th style={{ padding: '10px 14px', textAlign: 'center', fontSize: '11px', fontWeight: 600 }}>Drift Status</th>
+                  <th style={{ padding: '10px 14px', textAlign: 'right', fontSize: '11px', fontWeight: 600 }}>Action</th>
                 </tr>
               </thead>
               <tbody>
                 {data.account_strategies.map((ast: any) => (
-                  <tr key={ast.account_id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                  <tr key={ast.account_id} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
                     <td style={{ padding: '12px 14px' }}>
-                      <strong>{ast.label}</strong>
+                      <strong style={{ color: 'var(--text-primary)' }}>{ast.label}</strong>
                       <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                         {ast.broker.toUpperCase()} · {ast.user_id}
                       </div>
                     </td>
                     <td style={{ padding: '12px 14px' }}>
-                      <span style={{ color: 'var(--accent-cyan)', fontWeight: 700 }}>{ast.strategy_name}</span>
+                      <span style={{ color: 'var(--color-accent)', fontWeight: 700 }}>{ast.strategy_name}</span>
                       <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Goal: {ast.goal.replace(/_/g, ' ')}</div>
                     </td>
                     <td style={{ padding: '12px 14px' }}>
-                      <span style={{ fontSize: '12px', color: 'var(--accent-amber)' }}>{ast.horizon}</span>
+                      <span style={{ fontSize: '12px', color: 'var(--color-accent-2)' }}>{ast.horizon}</span>
                       <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{ast.risk_tolerance}</div>
                     </td>
                     <td style={{ padding: '12px 14px', textAlign: 'right' }} className="mono">
@@ -250,25 +250,27 @@ export function WealthDashboard({ onSwitchToRebalance, onSwitchToAllocationEdito
                     </td>
                     <td style={{ padding: '12px 14px', textAlign: 'center' }}>
                       <span className="mono" style={{ 
-                        padding: '2px 8px', 
+                        padding: '3px 8px', 
                         borderRadius: '6px', 
                         fontWeight: 800,
-                        background: ast.wealth_score >= 70 ? 'rgba(0,230,118,0.15)' : 'rgba(255,171,0,0.15)',
-                        color: ast.wealth_score >= 70 ? '#00e676' : 'var(--accent-amber)'
+                        fontSize: '11px',
+                        background: ast.wealth_score >= 70 ? 'rgba(16, 185, 129, 0.15)' : 'oklch(83% 0.095 62 / 0.15)',
+                        color: ast.wealth_score >= 70 ? 'var(--profit-green)' : 'var(--color-accent-2)'
                       }}>
                         {ast.wealth_score}/100
                       </span>
                     </td>
                     <td style={{ padding: '12px 14px', textAlign: 'center' }}>
-                      <span className={`badge badge-${ast.drift_status === 'ALIGNED' ? 'success' : ast.drift_status === 'CRITICAL_DRIFT' ? 'danger' : 'warning'}`}>
+                      <span className={`badge badge-${ast.drift_status === 'ALIGNED' ? 'success' : ast.drift_status === 'CRITICAL_DRIFT' ? 'danger' : 'warning'}`} style={{ fontSize: '11px' }}>
                         {ast.drift_status.replace(/_/g, ' ')} ({ast.max_drift_pct > 0 ? `±${ast.max_drift_pct}%` : '0%'})
                       </span>
                     </td>
                     <td style={{ padding: '12px 14px', textAlign: 'right' }}>
                       <button 
+                        type="button"
                         className="btn-secondary" 
                         onClick={() => handleAccountChange(ast.account_id)}
-                        style={{ padding: '4px 10px', fontSize: '11px', fontWeight: 700 }}
+                        style={{ padding: '4px 10px', fontSize: '11px', fontWeight: 600 }}
                       >
                         Inspect Vault
                       </button>
@@ -334,13 +336,15 @@ export function WealthDashboard({ onSwitchToRebalance, onSwitchToAllocationEdito
         {driftAnalysis.map((d: any) => (
           <div key={d.name} className={`drift-card severity-${d.severity}`}>
             <div className="drift-header">
-              <strong>{d.name}</strong>
-              <span className={`badge badge-${d.severity === 'ALIGNED' ? 'success' : d.severity === 'CRITICAL' ? 'danger' : 'warning'}`}>{d.severity}</span>
+              <strong style={{ color: 'var(--text-primary)' }}>{d.name}</strong>
+              <span className={`badge badge-${d.severity === 'ALIGNED' ? 'success' : d.severity === 'CRITICAL' ? 'danger' : 'warning'}`} style={{ fontSize: '11px' }}>
+                {d.severity}
+              </span>
             </div>
             <div className="drift-bar-container">
                <div className="drift-bar" style={{ 
                  width: `${Math.min(Math.abs(d.drift) * 5, 100)}%`, 
-                 backgroundColor: d.severity === 'ALIGNED' ? '#00e676' : d.severity === 'CRITICAL' ? '#ff1744' : 'var(--accent-amber)',
+                 backgroundColor: d.severity === 'ALIGNED' ? 'var(--profit-green)' : d.severity === 'CRITICAL' ? 'var(--loss-red)' : 'var(--color-accent-2)',
                  left: d.drift < 0 ? `calc(50% - ${Math.min(Math.abs(d.drift) * 5, 50)}%)` : '50%'
                }}></div>
             </div>
@@ -348,7 +352,7 @@ export function WealthDashboard({ onSwitchToRebalance, onSwitchToAllocationEdito
               Target {d.target}% → Actual {d.actual}%<br/>
               Drift: {d.drift > 0 ? '+' : ''}{d.drift}%
             </div>
-            <div style={{ marginTop: '8px', fontSize: '12px', fontWeight: 700, color: d.direction === 'ALIGNED' ? '#00e676' : 'var(--text-primary)' }}>
+            <div style={{ marginTop: '8px', fontSize: '12px', fontWeight: 700, color: d.direction === 'ALIGNED' ? 'var(--profit-green)' : 'var(--text-primary)' }}>
               {d.direction === 'OVERWEIGHT' ? <ArrowUpRight size={14} style={{verticalAlign:'middle'}}/> : d.direction === 'UNDERWEIGHT' ? <ArrowDownRight size={14} style={{verticalAlign:'middle'}}/> : <CheckCircle2 size={14} style={{verticalAlign:'middle'}}/>} {d.direction}
             </div>
           </div>

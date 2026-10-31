@@ -262,8 +262,6 @@ export function Dashboard() {
           }}
           className="pnl-chart-clickable"
           title="Click to see top gainers, losers, and open positions"
-          onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 12px 40px color-mix(in srgb, var(--profit-green) 12%, transparent), 0 0 0 1px color-mix(in srgb, var(--profit-green) 20%, transparent)')}
-          onMouseLeave={e => (e.currentTarget.style.boxShadow = 'none')}
         >
           <PnLChart data={chartData} labels={chartLabels} />
         </div>

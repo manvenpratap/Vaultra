@@ -234,22 +234,23 @@ export function AICommand() {
       {/* Header */}
       <header className="ai-header">
         <div>
-          <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '18px', margin: 0 }}>
-            <Sparkles color="var(--accent-cyan)" size={18} /> Wealth Intelligence Engine
+          <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '20px', fontWeight: 800, margin: 0, fontFamily: 'var(--font-display)' }}>
+            <Sparkles color="var(--color-accent)" size={20} /> Wealth Intelligence Engine
           </h2>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '3px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '5px' }}>
             {profile?.completed && (
               <span style={{
-                padding: '2px 8px', borderRadius: '12px', fontSize: '10px', fontWeight: 700,
-                background: 'rgba(0,245,212,0.1)', border: '1px solid rgba(0,245,212,0.3)', color: 'var(--accent-cyan)'
+                padding: '3px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 700,
+                background: 'oklch(77% 0.10 274 / 0.12)', border: '1px solid oklch(77% 0.10 274 / 0.28)', color: 'var(--color-accent)'
               }}>
                 🎯 {profile.risk_tolerance} · {profile.horizon}
               </span>
             )}
             <button
+              type="button"
               onClick={() => setShowWizard(true)}
               className="btn-secondary"
-              style={{ fontSize: '10px', padding: '2px 8px', minHeight: '22px', display: 'flex', alignItems: 'center' }}
+              style={{ fontSize: '11px', padding: '3px 10px', minHeight: '26px', display: 'flex', alignItems: 'center' }}
             >
               Edit Profile
             </button>
@@ -386,7 +387,7 @@ export function AICommand() {
       )}
 
       {/* Tabs */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.08)', marginBottom: '24px', flexWrap: 'wrap', gap: '10px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color)', marginBottom: '24px', flexWrap: 'wrap', gap: '10px' }}>
         <div className="mobile-scroll-tabs" style={{ gap: '4px' }}>
           <button
             onClick={() => setFilterTab('wealth')}
@@ -394,8 +395,8 @@ export function AICommand() {
               padding: '12px 16px',
               background: 'transparent',
               border: 'none',
-              borderBottom: filterTab === 'wealth' ? '2px solid var(--accent-cyan)' : '2px solid transparent',
-              color: filterTab === 'wealth' ? 'var(--accent-cyan)' : 'var(--text-secondary)',
+              borderBottom: filterTab === 'wealth' ? '2px solid var(--color-accent)' : '2px solid transparent',
+              color: filterTab === 'wealth' ? 'var(--color-accent)' : 'var(--text-secondary)',
               cursor: 'pointer',
               fontWeight: filterTab === 'wealth' ? 700 : 400,
               fontSize: '13px',
@@ -414,8 +415,8 @@ export function AICommand() {
               padding: '12px 16px',
               background: 'transparent',
               border: 'none',
-              borderBottom: filterTab === 'rebalance' ? '2px solid var(--accent-cyan)' : '2px solid transparent',
-              color: filterTab === 'rebalance' ? 'var(--accent-cyan)' : 'var(--text-secondary)',
+              borderBottom: filterTab === 'rebalance' ? '2px solid var(--color-accent)' : '2px solid transparent',
+              color: filterTab === 'rebalance' ? 'var(--color-accent)' : 'var(--text-secondary)',
               cursor: 'pointer',
               fontWeight: filterTab === 'rebalance' ? 700 : 400,
               fontSize: '13px',
@@ -434,8 +435,8 @@ export function AICommand() {
               padding: '12px 16px',
               background: 'transparent',
               border: 'none',
-              borderBottom: filterTab === 'active' ? '2px solid var(--accent-cyan)' : '2px solid transparent',
-              color: filterTab === 'active' ? 'var(--accent-cyan)' : 'var(--text-secondary)',
+              borderBottom: filterTab === 'active' ? '2px solid var(--color-accent)' : '2px solid transparent',
+              color: filterTab === 'active' ? 'var(--color-accent)' : 'var(--text-secondary)',
               cursor: 'pointer',
               fontWeight: filterTab === 'active' ? 700 : 400,
               fontSize: '13px',
@@ -451,8 +452,8 @@ export function AICommand() {
               padding: '12px 16px',
               background: 'transparent',
               border: 'none',
-              borderBottom: filterTab === 'news' ? '2px solid var(--accent-cyan)' : '2px solid transparent',
-              color: filterTab === 'news' ? 'var(--accent-cyan)' : 'var(--text-secondary)',
+              borderBottom: filterTab === 'news' ? '2px solid var(--color-accent)' : '2px solid transparent',
+              color: filterTab === 'news' ? 'var(--color-accent)' : 'var(--text-secondary)',
               cursor: 'pointer',
               fontWeight: filterTab === 'news' ? 700 : 400,
               fontSize: '13px',
@@ -463,7 +464,7 @@ export function AICommand() {
               flexShrink: 0
             }}
           >
-            📰 Market News & Rebalance
+            📰 Market News &amp; Rebalance
           </button>
           <button
             onClick={() => setFilterTab('history')}
@@ -471,8 +472,8 @@ export function AICommand() {
               padding: '12px 16px',
               background: 'transparent',
               border: 'none',
-              borderBottom: filterTab === 'history' ? '2px solid var(--accent-cyan)' : '2px solid transparent',
-              color: filterTab === 'history' ? 'var(--accent-cyan)' : 'var(--text-secondary)',
+              borderBottom: filterTab === 'history' ? '2px solid var(--color-accent)' : '2px solid transparent',
+              color: filterTab === 'history' ? 'var(--color-accent)' : 'var(--text-secondary)',
               cursor: 'pointer',
               fontWeight: filterTab === 'history' ? 700 : 400,
               fontSize: '13px',
@@ -816,20 +817,22 @@ export function AICommand() {
         </div>
       )}
 
-      {/* Long-Term Disclaimer (Moved to bottom) */}
+      {/* Long-Term Disclaimer */}
       <div style={{
-        padding: '12px 20px', marginTop: 'auto',
-        background: 'linear-gradient(45deg, rgba(0,245,212,0.02), rgba(0,245,212,0.08), rgba(0,245,212,0.02))',
-        backgroundSize: '200% 200%',
-        animation: 'gradientMove 3s ease infinite',
-        border: '1px solid rgba(0,245,212,0.12)',
-        borderRadius: '8px',
-        fontSize: '11px', color: 'var(--text-muted)',
-        display: 'flex', alignItems: 'center', gap: '8px'
+        padding: '12px 18px', 
+        marginTop: 'auto',
+        background: 'var(--color-paper-2)',
+        border: '1px solid var(--border-color)',
+        borderRadius: 'var(--radius-inner, 8px)',
+        fontSize: '11px', 
+        color: 'var(--text-muted)',
+        display: 'flex', 
+        alignItems: 'center', 
+        gap: '8px'
       }}>
-        <Sparkles size={12} color="var(--accent-cyan)" />
-        All AI suggestions are aligned to your personal investment profile and long-term horizon. Not financial advice.
-        {profile?.completed && <span style={{ color: 'var(--accent-cyan)', fontWeight: 600 }}>Profile: {profile.goal?.replace(/_/g, ' ')} · {profile.horizon}</span>}
+        <Sparkles size={13} color="var(--color-accent)" />
+        <span>All AI suggestions are aligned to your personal investment profile and long-term horizon. Not financial advice.</span>
+        {profile?.completed && <span style={{ color: 'var(--color-accent)', fontWeight: 600 }}>Profile: {profile.goal?.replace(/_/g, ' ')} · {profile.horizon}</span>}
       </div>
     </div>
   );

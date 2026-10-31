@@ -101,15 +101,14 @@
 .drift-card {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
-  padding: 20px;
-  border-top-width: 2px;
+  border-radius: var(--radius-inner, 8px);
+  padding: 18px 20px;
+  transition: border-color var(--dur-micro, 120ms) var(--ease-standard, ease);
 }
 
-.drift-card.severity-ALIGNED { border-top-color: var(--profit-green); }
-.drift-card.severity-MINOR { border-top-color: var(--accent-amber); }
-.drift-card.severity-MODERATE { border-top-color: var(--accent-amber); }
-.drift-card.severity-CRITICAL { border-top-color: var(--loss-red); }
+.drift-card:hover {
+  border-color: var(--color-rule, rgba(255, 255, 255, 0.16));
+}
 
 .drift-header {
   display: flex;
