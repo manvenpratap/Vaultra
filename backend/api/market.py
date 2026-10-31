@@ -1,7 +1,9 @@
 """Market Data API providing live quotes, historical data, fundamental & technical analytics, and master polling toggle controls."""
 from __future__ import annotations
 import asyncio
+import math
 import requests
+from typing import Any
 from fastapi import APIRouter, Request
 from pydantic import BaseModel
 import datetime
@@ -184,6 +186,31 @@ async def get_quotes(symbols: str, request: Request):
 
     return {s.upper(): result.get(s.upper(), QUOTE_CACHE.get(s.upper(), {})) for s in sym_list}
 
+def sanitize_json_values(obj: Any) -> Any:
+    """Recursively converts NaN, Infinity, and numpy datatypes to JSON-compliant values."""
+    if isinstance(obj, (float, np.floating)):
+        if math.isnan(obj) or math.isinf(obj):
+            return None
+        return float(obj)
+    elif isinstance(obj, (int, np.integer)):
+        return int(obj)
+    elif isinstance(obj, dict):
+        return {str(k): sanitize_json_values(v) for k, v in obj.items()}
+    elif isinstance(obj, (list, tuple)):
+        return [sanitize_json_values(v) for v in obj]
+    return obj
+
+def _safe_float(val: Any, round_digits: int = 2) -> Optional[float]:
+    if val is None:
+        return None
+    try:
+        f = float(val)
+        if math.isnan(f) or math.isinf(f):
+            return None
+        return round(f, round_digits)
+    except (ValueError, TypeError):
+        return None
+
 @router.get("/instrument/{symbol}/analytics")
 async def get_instrument_analytics(symbol: str):
     clean_sym = clean_symbol(symbol)
@@ -201,18 +228,20 @@ async def get_instrument_analytics(symbol: str):
     industry = info.get("industry") or "NSE Listed Instrument"
     
     market_cap_raw = info.get("marketCap")
-    market_cap_cr = round(market_cap_raw / 1e7, 2) if market_cap_raw else None
+    market_cap_cr = _safe_float(market_cap_raw / 1e7) if market_cap_raw else None
     
-    pe_ratio = round(info.get("trailingPE"), 2) if info.get("trailingPE") else None
-    forward_pe = round(info.get("forwardPE"), 2) if info.get("forwardPE") else None
-    pb_ratio = round(info.get("priceToBook"), 2) if info.get("priceToBook") else None
-    dividend_yield = round(info.get("dividendYield", 0) * 100, 2) if info.get("dividendYield") else None
-    debt_to_equity = round(info.get("debtToEquity"), 2) if info.get("debtToEquity") else None
-    roe = round(info.get("returnOnEquity", 0) * 100, 2) if info.get("returnOnEquity") else None
-    eps = round(info.get("trailingEps"), 2) if info.get("trailingEps") else None
-    book_value = round(info.get("bookValue"), 2) if info.get("bookValue") else None
-    fifty_two_high = round(info.get("fiftyTwoWeekHigh"), 2) if info.get("fiftyTwoWeekHigh") else None
-    fifty_two_low = round(info.get("fiftyTwoWeekLow"), 2) if info.get("fiftyTwoWeekLow") else None
+    pe_ratio = _safe_float(info.get("trailingPE"))
+    forward_pe = _safe_float(info.get("forwardPE"))
+    pb_ratio = _safe_float(info.get("priceToBook"))
+    div_raw = info.get("dividendYield")
+    dividend_yield = _safe_float(div_raw * 100) if div_raw else None
+    debt_to_equity = _safe_float(info.get("debtToEquity"))
+    roe_raw = info.get("returnOnEquity")
+    roe = _safe_float(roe_raw * 100) if roe_raw else None
+    eps = _safe_float(info.get("trailingEps"))
+    book_value = _safe_float(info.get("bookValue"))
+    fifty_two_high = _safe_float(info.get("fiftyTwoWeekHigh"))
+    fifty_two_low = _safe_float(info.get("fiftyTwoWeekLow"))
 
     # 2. Historical & Technical Computation (1 Year OHLC for Advanced Indicators)
     ohlc_history = []
@@ -221,6 +250,13 @@ async def get_instrument_analytics(symbol: str):
     try:
         df = ticker.history(period="1y")
         if not df.empty:
+            df = df.dropna(subset=["Close"]).copy()
+        if not df.empty:
+            df["Open"] = df["Open"].fillna(df["Close"])
+            df["High"] = df["High"].fillna(df["Close"])
+            df["Low"] = df["Low"].fillna(df["Close"])
+            df["Volume"] = df["Volume"].fillna(0)
+
             df["SMA20"] = df["Close"].rolling(window=20).mean()
             df["SMA50"] = df["Close"].rolling(window=50).mean()
             df["SMA100"] = df["Close"].rolling(window=100).mean()
@@ -233,34 +269,35 @@ async def get_instrument_analytics(symbol: str):
             delta = df["Close"].diff()
             gain = (delta.where(delta > 0, 0)).rolling(window=14).mean()
             loss = (-delta.where(delta < 0, 0)).rolling(window=14).mean()
-            rs = gain / loss
+            rs = gain / (loss + 1e-9)
             df["RSI"] = 100 - (100 / (1 + rs))
 
             last_row = df.iloc[-1]
-            ltp = round(float(last_row["Close"]), 2)
-            prev_close = round(float(df["Close"].iloc[-2]), 2) if len(df) > 1 else ltp
-            change_pct = round(((ltp - prev_close) / prev_close * 100), 2) if prev_close > 0 else 0.0
+            ltp = _safe_float(last_row["Close"]) or 0.0
+            prev_close_raw = df["Close"].iloc[-2] if len(df) > 1 else ltp
+            prev_close = _safe_float(prev_close_raw) or ltp
+            change_pct = _safe_float(((ltp - prev_close) / prev_close * 100)) if prev_close > 0 else 0.0
 
-            rsi_val = round(float(last_row["RSI"]), 2) if not pd.isna(last_row["RSI"]) else 50.0
-            sma20_val = round(float(last_row["SMA20"]), 2) if not pd.isna(last_row["SMA20"]) else ltp
-            sma50_val = round(float(last_row["SMA50"]), 2) if not pd.isna(last_row["SMA50"]) else ltp
-            sma100_val = round(float(last_row["SMA100"]), 2) if not pd.isna(last_row["SMA100"]) else ltp
-            sma200_val = round(float(last_row["SMA200"]), 2) if not pd.isna(last_row["SMA200"]) else ltp
-            ema9_val = round(float(last_row["EMA9"]), 2) if not pd.isna(last_row["EMA9"]) else ltp
-            ema20_val = round(float(last_row["EMA20"]), 2) if not pd.isna(last_row["EMA20"]) else ltp
-            ema50_val = round(float(last_row["EMA50"]), 2) if not pd.isna(last_row["EMA50"]) else ltp
-            ema200_val = round(float(last_row["EMA200"]), 2) if not pd.isna(last_row["EMA200"]) else ltp
+            rsi_val = _safe_float(last_row["RSI"]) if not pd.isna(last_row["RSI"]) else 50.0
+            sma20_val = _safe_float(last_row["SMA20"]) or ltp
+            sma50_val = _safe_float(last_row["SMA50"]) or ltp
+            sma100_val = _safe_float(last_row["SMA100"]) or ltp
+            sma200_val = _safe_float(last_row["SMA200"]) or ltp
+            ema9_val = _safe_float(last_row["EMA9"]) or ltp
+            ema20_val = _safe_float(last_row["EMA20"]) or ltp
+            ema50_val = _safe_float(last_row["EMA50"]) or ltp
+            ema200_val = _safe_float(last_row["EMA200"]) or ltp
 
-            day_high = round(float(last_row["High"]), 2)
-            day_low = round(float(last_row["Low"]), 2)
-            volume = int(last_row["Volume"])
+            day_high = _safe_float(last_row["High"]) or ltp
+            day_low = _safe_float(last_row["Low"]) or ltp
+            volume = int(last_row["Volume"]) if not pd.isna(last_row["Volume"]) else 0
 
             # Pivot Points Calculation
-            pivot = round((day_high + day_low + ltp) / 3, 2)
-            r1 = round((2 * pivot) - day_low, 2)
-            s1 = round((2 * pivot) - day_high, 2)
-            r2 = round(pivot + (day_high - day_low), 2)
-            s2 = round(pivot - (day_high - day_low), 2)
+            pivot = _safe_float((day_high + day_low + ltp) / 3) or ltp
+            r1 = _safe_float((2 * pivot) - day_low) or ltp
+            s1 = _safe_float((2 * pivot) - day_high) or ltp
+            r2 = _safe_float(pivot + (day_high - day_low)) or ltp
+            s2 = _safe_float(pivot - (day_high - day_low)) or ltp
 
             # Sentiment Tag
             if rsi_val > 70:
@@ -307,18 +344,23 @@ async def get_instrument_analytics(symbol: str):
             # Format full OHLC history for charts (up to 252 daily candles)
             for idx, row in df.iterrows():
                 dt_str = idx.strftime("%Y-%m-%d") if hasattr(idx, 'strftime') else str(idx)[:10]
+                c_val = _safe_float(row["Close"]) or 0.0
+                o_val = _safe_float(row["Open"]) or c_val
+                h_val = _safe_float(row["High"]) or c_val
+                l_val = _safe_float(row["Low"]) or c_val
+                v_val = int(row["Volume"]) if not pd.isna(row["Volume"]) else 0
                 ohlc_history.append({
                     "date": dt_str,
-                    "open": round(float(row["Open"]), 2),
-                    "high": round(float(row["High"]), 2),
-                    "low": round(float(row["Low"]), 2),
-                    "close": round(float(row["Close"]), 2),
-                    "volume": int(row["Volume"])
+                    "open": o_val,
+                    "high": h_val,
+                    "low": l_val,
+                    "close": c_val,
+                    "volume": v_val
                 })
     except Exception as e:
         logger.error(f"Error computing technicals for {symbol}: {e}")
 
-    return {
+    res = {
         "symbol": symbol.upper(),
         "clean_symbol": clean_sym,
         "company_name": long_name,
@@ -340,13 +382,14 @@ async def get_instrument_analytics(symbol: str):
         "technicals": technicals,
         "ohlc_history": ohlc_history
     }
+    return sanitize_json_values(res)
 
 @router.get("/history/{symbol}")
 async def get_history(symbol: str, from_date: datetime.date, to_date: datetime.date):
     df = await hist_service.get_stock_history(symbol, from_date, to_date)
     if df.empty:
         return []
-    return df.to_dict(orient="records")
+    return sanitize_json_values(df.to_dict(orient="records"))
 
 @router.get("/indicators/{symbol}")
 async def get_indicators(symbol: str):
@@ -357,7 +400,7 @@ async def get_indicators(symbol: str):
         return {"symbol": symbol, "indicators": {}}
     df = feature_engine.compute_indicators(df)
     signals = feature_engine.get_latest_signals(df)
-    return {"symbol": symbol, "indicators": signals}
+    return sanitize_json_values({"symbol": symbol, "indicators": signals})
 
 
 # ── Kite-native market data endpoints ────────────────────────────────────────
