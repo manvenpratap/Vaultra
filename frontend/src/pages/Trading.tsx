@@ -535,7 +535,19 @@ export function Trading() {
                   </button>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <button
+                    type="button"
+                    className="btn-dock-expand"
+                    onClick={() => {
+                      setQuickTradeSymbol(tradeSymbol);
+                      setQuickTradePrice(currentLtp);
+                      setIsQuickTradeOpen(true);
+                    }}
+                    title="Open Order Router in Full-Width Modal"
+                  >
+                    <Maximize2 size={12} /> Full Width Modal
+                  </button>
                   <button
                     type="button"
                     className="btn-panic-cancel"
@@ -618,14 +630,28 @@ export function Trading() {
                     <FileText size={14} /> Audit Trail ({executionLogs.length})
                   </button>
                 </div>
-                <button
-                  type="button"
-                  className="btn-panic-cancel"
-                  onClick={() => setShowPanicModal(true)}
-                  title="Emergency Panic Switch: Cancel all open/pending orders across all connected vaults"
-                >
-                  <AlertOctagon size={13} /> Cancel All Orders
-                </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <button
+                    type="button"
+                    className="btn-dock-expand"
+                    onClick={() => {
+                      setQuickTradeSymbol(tradeSymbol);
+                      setQuickTradePrice(currentLtp);
+                      setIsQuickTradeOpen(true);
+                    }}
+                    title="Open Order Router in Full-Width Modal"
+                  >
+                    <Maximize2 size={12} /> Full Width Modal
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-panic-cancel"
+                    onClick={() => setShowPanicModal(true)}
+                    title="Emergency Panic Switch: Cancel all open/pending orders across all connected vaults"
+                  >
+                    <AlertOctagon size={13} /> Cancel All Orders
+                  </button>
+                </div>
               </div>
               <div className="dock-body">
                 {renderDockBody()}

@@ -135,222 +135,254 @@ export function QuickTradeDrawer({
       <div className="quick-trade-drawer" onClick={e => e.stopPropagation()}>
         {/* Header */}
         <div className="drawer-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div style={{ background: 'rgba(255, 159, 28, 0.15)', padding: '8px', borderRadius: '8px', color: 'var(--accent-amber)' }}>
-              <Zap size={18} />
+              <Zap size={20} />
             </div>
             <div>
-              <h3 style={{ fontSize: '16px', fontWeight: '800', margin: 0 }}>QUICK TRADE EXECUTION</h3>
-              <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>Multi-Broker Execution Router</span>
-
+              <h3 style={{ fontSize: '17px', fontWeight: '800', margin: 0, letterSpacing: '-0.2px' }}>MULTI-BROKER ORDER ROUTER</h3>
+              <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>Institutional Multi-Vault Pro-Rata Execution Engine</span>
             </div>
           </div>
-          <button className="icon-btn" onClick={onClose} title="Close Drawer">
-            <X size={18} />
-          </button>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+            {symbol && (
+              <div className="drawer-header-quote-pill mono">
+                <span style={{ color: 'var(--accent-amber)', fontWeight: 800 }}>{symbol}</span>
+                <span style={{ color: 'var(--text-primary)', fontWeight: 700 }}>{formatCurrency(estPrice || price || 0)}</span>
+                <span style={{ color: 'var(--accent-cyan)', fontSize: '11px', fontWeight: 700 }}>
+                  EST: {formatCurrency(estTotalValue)}
+                </span>
+              </div>
+            )}
+            <button className="icon-btn" onClick={onClose} title="Close Order Router" aria-label="Close">
+              <X size={20} />
+            </button>
+          </div>
         </div>
 
         {/* Status Alert */}
         {statusMsg && (
-          <div className="badge badge-success" style={{ margin: '16px 20px 0 20px', padding: '12px', borderRadius: '8px', display: 'flex', gap: '8px' }}>
+          <div className="badge badge-success" style={{ margin: '16px 36px 0 36px', padding: '12px', borderRadius: '8px', display: 'flex', gap: '8px' }}>
             <ShieldCheck size={16} />
             <span>{statusMsg}</span>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="drawer-body">
-          {/* BUY / SELL Toggle */}
-          <div className="tx-toggle-group">
-            <button
-              type="button"
-              className={`tx-btn buy ${txType === 'BUY' ? 'active' : ''}`}
-              onClick={() => setTxType('BUY')}
-            >
-              <ArrowUpRight size={16} /> BUY
-            </button>
-            <button
-              type="button"
-              className={`tx-btn sell ${txType === 'SELL' ? 'active' : ''}`}
-              onClick={() => setTxType('SELL')}
-            >
-              <ArrowDownRight size={16} /> SELL
-            </button>
-          </div>
-
-          {/* Product Type (CNC vs MIS) */}
-          <div className="form-field">
-            <label className="field-label mono">PRODUCT TYPE</label>
-            <div style={{ display: 'flex', gap: '10px' }}>
+          {/* Left Column: Order Parameters */}
+          <div className="drawer-col-left">
+            {/* BUY / SELL Toggle */}
+            <div className="tx-toggle-group">
               <button
                 type="button"
-                className={product === 'CNC' ? 'btn-primary' : 'btn-secondary'}
-                style={{ flex: 1, padding: '8px', fontSize: '12px' }}
-                onClick={() => setProduct('CNC')}
+                className={`tx-btn buy ${txType === 'BUY' ? 'active' : ''}`}
+                onClick={() => setTxType('BUY')}
               >
-                CNC (Delivery)
+                <ArrowUpRight size={16} /> BUY
               </button>
               <button
                 type="button"
-                className={product === 'MIS' ? 'btn-primary' : 'btn-secondary'}
-                style={{ flex: 1, padding: '8px', fontSize: '12px' }}
-                onClick={() => setProduct('MIS')}
+                className={`tx-btn sell ${txType === 'SELL' ? 'active' : ''}`}
+                onClick={() => setTxType('SELL')}
               >
-                MIS (Intraday)
+                <ArrowDownRight size={16} /> SELL
               </button>
             </div>
-          </div>
 
-          {product === 'MIS' && (
-            <div className="intraday-advisory-pill">
-              <Clock size={13} style={{ flexShrink: 0 }} />
-              <span>Intraday Advisory: MIS positions auto square-off at 3:15 PM IST. Unclosed orders liquidated by broker.</span>
-            </div>
-          )}
-
-          {/* Symbol */}
-          <div className="form-field">
-            <label className="field-label mono">STOCK SYMBOL (NSE)</label>
-            <input
-              type="text"
-              className="mono"
-              value={symbol}
-              onChange={e => setSymbol(e.target.value.toUpperCase())}
-              placeholder="e.g. RELIANCE, TCS, INFY"
-              required
-            />
-          </div>
-
-          {/* Quantity Slider */}
-          <div className="form-field">
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-              <label className="field-label mono">TOTAL QUANTITY</label>
-              <span className="mono" style={{ fontWeight: '800', color: 'var(--accent-amber)' }}>{qty} Shares</span>
-            </div>
-            <input
-              type="range"
-              min="1"
-              max="1000"
-              step="5"
-              value={qty}
-              onChange={e => setQty(Number(e.target.value))}
-              style={{ accentColor: 'var(--accent-amber)', cursor: 'pointer' }}
-            />
-            <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
-              {[10, 50, 100, 250, 500].map(val => (
-                <button
-                  key={val}
-                  type="button"
-                  className="btn-secondary"
-                  style={{ padding: '4px 8px', fontSize: '11px', flex: 1 }}
-                  onClick={() => setQty(val)}
-                >
-                  {val}
-                </button>
-              ))}
-            </div>
-            {qtyError && (
-              <FormValidationBadge
-                message={qtyError.msg}
-                level="error"
-                quickFix={qtyError.fix}
-              />
-            )}
-          </div>
-
-          {/* Order Type */}
-          <div className="form-field">
-            <label className="field-label mono">ORDER TYPE</label>
-            <div style={{ display: 'flex', gap: '10px' }}>
-              <button
-                type="button"
-                className={orderType === 'MARKET' ? 'btn-primary' : 'btn-secondary'}
-                style={{ flex: 1, padding: '8px' }}
-                onClick={() => setOrderType('MARKET')}
-              >
-                MARKET
-              </button>
-              <button
-                type="button"
-                className={orderType === 'LIMIT' ? 'btn-primary' : 'btn-secondary'}
-                style={{ flex: 1, padding: '8px' }}
-                onClick={() => setOrderType('LIMIT')}
-              >
-                LIMIT
-              </button>
-            </div>
-          </div>
-
-          {orderType === 'LIMIT' && (
+            {/* Product Type (CNC vs MIS) */}
             <div className="form-field">
-              <label className="field-label mono">LIMIT PRICE (₹)</label>
+              <label className="field-label mono">PRODUCT TYPE</label>
+              <div style={{ display: 'flex', gap: '10px' }}>
+                <button
+                  type="button"
+                  className={product === 'CNC' ? 'btn-primary' : 'btn-secondary'}
+                  style={{ flex: 1, padding: '8px', fontSize: '12px' }}
+                  onClick={() => setProduct('CNC')}
+                >
+                  CNC (Delivery)
+                </button>
+                <button
+                  type="button"
+                  className={product === 'MIS' ? 'btn-primary' : 'btn-secondary'}
+                  style={{ flex: 1, padding: '8px', fontSize: '12px' }}
+                  onClick={() => setProduct('MIS')}
+                >
+                  MIS (Intraday)
+                </button>
+              </div>
+            </div>
+
+            {product === 'MIS' && (
+              <div className="intraday-advisory-pill">
+                <Clock size={13} style={{ flexShrink: 0 }} />
+                <span>Intraday Advisory: MIS positions auto square-off at 3:15 PM IST. Unclosed orders liquidated by broker.</span>
+              </div>
+            )}
+
+            {/* Symbol */}
+            <div className="form-field">
+              <label className="field-label mono">STOCK SYMBOL (NSE)</label>
               <input
-                type="number"
-                step="0.05"
+                type="text"
                 className="mono"
-                value={price}
-                onChange={e => setPrice(Number(e.target.value))}
+                value={symbol}
+                onChange={e => setSymbol(e.target.value.toUpperCase())}
+                placeholder="e.g. RELIANCE, TCS, INFY"
                 required
               />
             </div>
-          )}
 
-          {/* Target Account Selector */}
-          <div className="form-field">
-            <label className="field-label mono">TARGET ACCOUNTS</label>
-            <select
-              value={selectedAccount}
-              onChange={e => setSelectedAccount(e.target.value)}
-              className="mono"
-            >
-              <option value="ALL">⚡ ALL CONNECTED ACCOUNTS ({connectedAccounts.length})</option>
-              {connectedAccounts.map(acc => (
-                <option key={acc.id} value={acc.id}>
-                  {acc.label} ({acc.broker.toUpperCase()} - {acc.userId}) [{(acc.allocationWeight * 100).toFixed(0)}%]
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Multi-Account Order Split Preview (Hamilton Algorithm) */}
-          <div className="split-preview-card">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: '700', color: 'var(--text-secondary)' }}>
-                <Layers size={13} color="var(--accent-amber)" />
-                <span>HAMILTON PRO-RATA ORDER SPLIT</span>
+            {/* Quantity Slider */}
+            <div className="form-field">
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
+                <label className="field-label mono">TOTAL QUANTITY</label>
+                <span className="mono" style={{ fontWeight: '800', color: 'var(--accent-amber)' }}>{qty} Shares</span>
               </div>
-              <span className="mono" style={{ fontSize: '10px', color: 'var(--accent-cyan)', fontWeight: 700 }}>
-                {proRataAllocations.reduce((sum, a) => sum + a.qty, 0)} / {qty} SHARES
-              </span>
-            </div>
-            {activeAccounts.length === 0 ? (
-              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>No connected accounts active.</div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                {proRataAllocations.map(alloc => (
-                  <div key={alloc.accountId} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11.5px', padding: '5px 8px', background: 'var(--bg-surface)', borderRadius: '6px', border: '1px solid var(--border-subtle)' }}>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <span className={`badge badge-outline mono`} style={{ fontSize: '8.5px', padding: '1px 4px' }}>{alloc.broker.toUpperCase()}</span>
-                      <strong style={{ color: 'var(--text-primary)' }}>{alloc.label}</strong>
-                      <span className="mono" style={{ fontSize: '9.5px', color: 'var(--text-muted)' }}>({(alloc.weight * 100).toFixed(0)}%)</span>
-                    </span>
-                    <span className="mono" style={{ fontWeight: '700', color: 'var(--accent-cyan)' }}>
-                      {alloc.qty} Shares <span style={{ color: 'var(--text-muted)', fontWeight: 'normal' }}>({formatCurrency(alloc.estValue)})</span>
-                    </span>
-                  </div>
+              <input
+                type="range"
+                min="1"
+                max="1000"
+                step="5"
+                value={qty}
+                onChange={e => setQty(Number(e.target.value))}
+                style={{ accentColor: 'var(--accent-amber)', cursor: 'pointer' }}
+              />
+              <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+                {[10, 50, 100, 250, 500].map(val => (
+                  <button
+                    key={val}
+                    type="button"
+                    className="btn-secondary"
+                    style={{ padding: '4px 8px', fontSize: '11px', flex: 1 }}
+                    onClick={() => setQty(val)}
+                  >
+                    {val}
+                  </button>
                 ))}
+              </div>
+              {qtyError && (
+                <FormValidationBadge
+                  message={qtyError.msg}
+                  level="error"
+                  quickFix={qtyError.fix}
+                />
+              )}
+            </div>
+
+            {/* Order Type */}
+            <div className="form-field">
+              <label className="field-label mono">ORDER TYPE</label>
+              <div style={{ display: 'flex', gap: '10px' }}>
+                <button
+                  type="button"
+                  className={orderType === 'MARKET' ? 'btn-primary' : 'btn-secondary'}
+                  style={{ flex: 1, padding: '8px' }}
+                  onClick={() => setOrderType('MARKET')}
+                >
+                  MARKET
+                </button>
+                <button
+                  type="button"
+                  className={orderType === 'LIMIT' ? 'btn-primary' : 'btn-secondary'}
+                  style={{ flex: 1, padding: '8px' }}
+                  onClick={() => setOrderType('LIMIT')}
+                >
+                  LIMIT
+                </button>
+              </div>
+            </div>
+
+            {orderType === 'LIMIT' && (
+              <div className="form-field">
+                <label className="field-label mono">LIMIT PRICE (₹)</label>
+                <input
+                  type="number"
+                  step="0.05"
+                  className="mono"
+                  value={price}
+                  onChange={e => setPrice(Number(e.target.value))}
+                  required
+                />
               </div>
             )}
           </div>
 
-          {/* Submit */}
-          <button
-            type="submit"
-            className="btn-primary"
-            disabled={isSubmitting || activeAccounts.length === 0}
-            style={{ width: '100%', padding: '14px', marginTop: '12px' }}
-          >
-            {isSubmitting ? 'DISPATCHING ORDERS...' : `EXECUTE ${txType} ORDER NOW`}
-          </button>
+          {/* Right Column: Multi-Account Split & Execution */}
+          <div className="drawer-col-right">
+            {/* Target Account Selector */}
+            <div className="form-field">
+              <label className="field-label mono">TARGET ACCOUNTS</label>
+              <select
+                value={selectedAccount}
+                onChange={e => setSelectedAccount(e.target.value)}
+                className="mono"
+              >
+                <option value="ALL">⚡ ALL CONNECTED ACCOUNTS ({connectedAccounts.length})</option>
+                {connectedAccounts.map(acc => (
+                  <option key={acc.id} value={acc.id}>
+                    {acc.label} ({acc.broker.toUpperCase()} - {acc.userId}) [{(acc.allocationWeight * 100).toFixed(0)}%]
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Multi-Account Order Split Preview (Hamilton Algorithm) */}
+            <div className="split-preview-card">
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: '700', color: 'var(--text-secondary)' }}>
+                  <Layers size={13} color="var(--accent-amber)" />
+                  <span>HAMILTON PRO-RATA ORDER SPLIT</span>
+                </div>
+                <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-cyan)', fontWeight: 700 }}>
+                  {proRataAllocations.reduce((sum, a) => sum + a.qty, 0)} / {qty} SHARES
+                </span>
+              </div>
+              {activeAccounts.length === 0 ? (
+                <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>No connected accounts active.</div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  {proRataAllocations.map(alloc => (
+                    <div key={alloc.accountId} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11.5px', padding: '6px 10px', background: 'var(--bg-surface)', borderRadius: '6px', border: '1px solid var(--border-subtle)' }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span className={`badge badge-outline mono`} style={{ fontSize: '11px', padding: '1px 5px' }}>{alloc.broker.toUpperCase()}</span>
+                        <strong style={{ color: 'var(--text-primary)' }}>{alloc.label}</strong>
+                        <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>({(alloc.weight * 100).toFixed(0)}%)</span>
+                      </span>
+                      <span className="mono" style={{ fontWeight: '700', color: 'var(--accent-cyan)' }}>
+                        {alloc.qty} Shares <span style={{ color: 'var(--text-muted)', fontWeight: 'normal' }}>({formatCurrency(alloc.estValue)})</span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Execution Telemetry Summary */}
+            <div className="drawer-telemetry-banner">
+              <div className="dtb-item">
+                <span className="dtb-label mono">TOTAL CAPITAL REQUIRED</span>
+                <span className="dtb-val mono">{formatCurrency(estTotalValue)}</span>
+              </div>
+              <div className="dtb-item">
+                <span className="dtb-label mono">TARGET VAULTS</span>
+                <span className="dtb-val mono">{activeAccounts.length} Connected</span>
+              </div>
+              <div className="dtb-item">
+                <span className="dtb-label mono">EXECUTION ACTION</span>
+                <span className={`dtb-badge ${txType.toLowerCase()}`}>{txType} · {product}</span>
+              </div>
+            </div>
+
+            {/* Submit */}
+            <button
+              type="submit"
+              className={`btn-primary full-exec-btn ${txType === 'BUY' ? 'btn-buy' : 'btn-sell'}`}
+              disabled={isSubmitting || activeAccounts.length === 0}
+            >
+              {isSubmitting ? 'DISPATCHING ORDERS ACROSS BROKERS...' : `EXECUTE ${txType} ORDER ACROSS ALL VAULTS`}
+            </button>
+          </div>
         </form>
 
         {/* High-Value / Multi-Account Safety Confirmation Modal */}
@@ -375,17 +407,17 @@ export function QuickTradeDrawer({
               <div className="safety-modal-body">
                 <div className="safety-stat-banner">
                   <div>
-                    <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '2px' }}>Total Capital</div>
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '2px' }}>Total Capital</div>
                     <div className="mono bold" style={{ fontSize: '16px', color: 'var(--text-primary)' }}>{formatCurrency(estTotalValue)}</div>
                   </div>
                   <div>
-                    <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '2px' }}>Action &amp; Product</div>
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '2px' }}>Action &amp; Product</div>
                     <span className={`badge ${txType === 'BUY' ? 'badge-success' : 'badge-danger'}`} style={{ fontWeight: 800 }}>
                       {txType} · {product}
                     </span>
                   </div>
                   <div>
-                    <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '2px' }}>Symbol</div>
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '2px' }}>Symbol</div>
                     <span className="mono bold" style={{ fontSize: '14px', color: 'var(--accent-cyan)' }}>{symbol}</span>
                   </div>
                 </div>

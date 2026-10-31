@@ -1270,8 +1270,8 @@
 
 .charges-modal-dialog {
   width: 100%;
-  max-width: 480px;
-  max-height: min(640px, calc(100vh - 36px));
+  max-width: min(96vw, 920px);
+  max-height: min(720px, calc(100vh - 36px));
   display: flex;
   flex-direction: column;
   background: var(--color-paper, #0d1527);
@@ -1503,7 +1503,7 @@
   border: 1px solid var(--border-subtle);
   border-top: 2px solid var(--accent-amber);
   border-radius: 14px;
-  width: 520px;
+  width: min(96vw, 980px);
   max-width: 100%;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
   padding: 24px;
