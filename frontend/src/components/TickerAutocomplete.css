@@ -98,7 +98,8 @@
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
-  right: 0;
+  width: max(100%, 390px);
+  max-width: 520px;
   background-color: #0b1329;
   border: 1px solid var(--glass-border-bright, rgba(255, 255, 255, 0.22));
   border-radius: var(--radius-card, 12px);

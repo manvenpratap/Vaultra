@@ -96,6 +96,17 @@
   letter-spacing: 0.04em;
 }
 
+.symbol-config-group .tac-input-wrapper {
+  height: 40px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  box-sizing: border-box;
+}
+
+.symbol-config-group .tac-dropdown {
+  z-index: 100;
+}
+
 .config-input, .config-select {
   height: 40px;
   padding: 8px 12px;

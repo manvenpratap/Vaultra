@@ -1,13 +1,16 @@
 import { useState, useEffect } from 'react';
 import { runBacktest, BacktestRunRequest, fetchHoldings } from '../utils/api';
-import { Play, Search, Sparkles, TrendingUp, BarChart2, ShieldCheck, ArrowRight } from 'lucide-react';
+import { Play, Sparkles, TrendingUp, BarChart2, ShieldCheck, ArrowRight } from 'lucide-react';
+import { TickerAutocomplete } from '../components/TickerAutocomplete';
 import { ErrorState, LoadingState, EmptyState } from '../components/common/StateView';
 import './Backtest.css';
 
 export function Backtest() {
   // Config state
   const [symbol, setSymbol] = useState("NIFTY 50");
-  const [quickSymbols, setQuickSymbols] = useState<string[]>(["NIFTY 50", "BANKNIFTY"]);
+  const [quickSymbols, setQuickSymbols] = useState<string[]>([
+    "NIFTY 50", "BANKNIFTY", "NIFTY26NOVFUT", "BANKNIFTY26NOVFUT", "RELIANCE"
+  ]);
   const [strategyType, setStrategyType] = useState("sma_cross");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
@@ -38,7 +41,7 @@ export function Backtest() {
           const syms = data.map((h: any) => h.symbol || h.tradingsymbol).filter(Boolean);
           if (syms.length > 0) {
             setSymbol(syms[0]);
-            setQuickSymbols(Array.from(new Set([...syms.slice(0, 10), "NIFTY 50", "BANKNIFTY"])));
+            setQuickSymbols(Array.from(new Set([...syms.slice(0, 8), "NIFTY 50", "BANKNIFTY", "NIFTY26NOVFUT", "BANKNIFTY26NOVFUT"])));
           }
         }
       })
@@ -132,18 +135,16 @@ export function Backtest() {
       <div className="backtest-config-card">
         {/* Primary Settings Grid */}
         <div className="config-grid-primary">
-          <div className="config-group">
-            <label>TRADINGSYMBOL / INDEX</label>
-            <div className="symbol-input-wrapper">
-              <Search size={14} className="symbol-input-icon" />
-              <input 
-                type="text" 
-                value={symbol} 
-                onChange={(e) => setSymbol(e.target.value.toUpperCase())}
-                className="config-input symbol-input" 
-                placeholder="e.g. RELIANCE, NIFTY 50"
-              />
-            </div>
+          <div className="config-group symbol-config-group">
+            <label>TRADINGSYMBOL / INDEX / F&O</label>
+            <TickerAutocomplete
+              id="backtest-symbol-input"
+              value={symbol}
+              onChange={(val) => setSymbol(val)}
+              onSelect={(sym) => setSymbol(sym)}
+              placeholder="Search ticker, future, or index (e.g. RELIANCE, NIFTY FUT)..."
+              size="normal"
+            />
           </div>
 
           <div className="config-group">
