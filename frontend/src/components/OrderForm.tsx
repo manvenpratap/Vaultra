@@ -92,9 +92,20 @@ export function OrderForm({
     }
   }, [initialPrice]);
 
-  // Global hotkeys for Buy/Sell toggling (only when not typing in text/number inputs)
+  // Global hotkeys for Buy/Sell toggling & Cmd+Enter Execution Dispatch
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // 1. Hands-on-keyboard execution: Cmd+Enter / Ctrl+Enter submits order from anywhere
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        const submitBtn = document.querySelector<HTMLButtonElement>('.execute-order-btn:not(:disabled)');
+        if (submitBtn) {
+          submitBtn.click();
+        }
+        return;
+      }
+
+      // 2. Buy/Sell hotkeys [B] and [S] (only when not typing in inputs)
       const activeTag = document.activeElement?.tagName.toLowerCase();
       if (activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select') return;
 
@@ -485,7 +496,7 @@ export function OrderForm({
           {/* Quantity with Precision Stepper */}
           <div className="form-group">
             <div className="form-group-label">
-              <span>Quantity</span>
+              <span>Quantity <span className="label-sub-hint">(Basket Total)</span></span>
               <span className="label-val mono">
                 Est. {formatCurrency(estTotalValue)}
               </span>
@@ -841,11 +852,30 @@ export function OrderForm({
             </>
           ) : (
             <>
-              <Zap size={15} />
-              <span>Execute {txType} {qty} shares ({formatCurrency(estTotalValue)})</span>
+              <div className="eob-main">
+                <Zap size={15} />
+                <span>Execute {txType} {qty} shares ({formatCurrency(estTotalValue)})</span>
+              </div>
+              <span className="mono eob-key-hint" title="Press ⌘+Enter (or Ctrl+Enter) to execute">
+                ⌘↵
+              </span>
             </>
           )}
         </button>
+
+        {targetAccounts.length === 0 && (
+          <FormValidationBadge
+            message="No broker vaults armed. Select at least one account to route orders."
+            level="warning"
+            quickFix={{
+              label: "Arm all vaults",
+              onApply: () => {
+                setIsAllAccounts(true);
+                setSelectedAccounts(activeAccounts.map(a => a.id));
+              }
+            }}
+          />
+        )}
 
         {marginWarning && (
           <FormValidationBadge

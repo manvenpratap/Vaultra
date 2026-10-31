@@ -54,9 +54,9 @@
 }
 
 .oht-exchange {
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
-  padding: 2px 6px;
+  padding: 2px 7px;
   background: rgba(0, 245, 212, 0.1);
   color: var(--accent-cyan);
   border-radius: 4px;
@@ -83,7 +83,7 @@
 }
 
 .oht-guard-tag {
-  font-size: 10px !important;
+  font-size: 11px !important;
   padding: 2px 7px !important;
   display: inline-flex !important;
   align-items: center !important;
@@ -121,7 +121,7 @@
 }
 
 .chips-label {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-muted);
   font-weight: 700;
   flex-shrink: 0;
@@ -138,8 +138,8 @@
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
   border-radius: 6px;
-  padding: 3px 8px;
-  font-size: 10.5px;
+  padding: 3px 9px;
+  font-size: 11px;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
@@ -253,8 +253,15 @@
 }
 
 .label-sub {
-  font-size: 9.5px;
+  font-size: 11px;
   color: var(--text-muted);
+}
+
+.label-sub-hint {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-left: 4px;
 }
 
 .label-val {
@@ -759,10 +766,10 @@
 }
 
 .tc-title {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--text-muted);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -773,12 +780,12 @@
 }
 
 .tc-badge {
-  font-size: 9px;
-  padding: 1px 4px;
+  font-size: 11px;
+  padding: 1px 5px;
 }
 
 .tc-link {
-  font-size: 9.5px;
+  font-size: 11px;
   color: var(--accent-cyan);
   text-decoration: underline;
 }
@@ -797,7 +804,7 @@
 }
 
 .tc-breakeven {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--accent-amber);
   margin-left: 6px;
@@ -812,38 +819,56 @@
   font-family: var(--font-display, inherit);
   font-size: 14px;
   font-weight: 800;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.3px;
   cursor: pointer;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  padding: 0 18px;
   gap: 10px;
   transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
   min-height: 48px;
 }
 
+.eob-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.eob-key-hint {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 7px;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 4px;
+  color: rgba(255, 255, 255, 0.95);
+  letter-spacing: 0.5px;
+}
+
 .execute-order-btn.buy {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
   color: #ffffff;
-  box-shadow: 0 4px 18px rgba(16, 185, 129, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(16, 185, 129, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 .execute-order-btn.buy:hover:not(:disabled) {
   transform: translateY(-1px);
-  filter: brightness(1.08);
-  box-shadow: 0 6px 24px rgba(16, 185, 129, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  filter: brightness(1.06);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4), 0 2px 6px rgba(16, 185, 129, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 .execute-order-btn.sell {
-  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
   color: #ffffff;
-  box-shadow: 0 4px 18px rgba(239, 68, 68, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(239, 68, 68, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 .execute-order-btn.sell:hover:not(:disabled) {
   transform: translateY(-1px);
-  filter: brightness(1.08);
-  box-shadow: 0 6px 24px rgba(239, 68, 68, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  filter: brightness(1.06);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4), 0 2px 6px rgba(239, 68, 68, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 .execute-order-btn:disabled {
@@ -939,12 +964,12 @@
 }
 
 .quick-lot-chip {
-  padding: 2px 7px;
+  padding: 3px 8px;
   border-radius: 5px;
   border: 1px solid var(--color-rule-subtle, rgba(255, 255, 255, 0.08));
   background: var(--color-paper, rgba(0, 0, 0, 0.25));
   color: var(--color-muted, #94a3b8);
-  font-size: 10.5px;
+  font-size: 11px;
   cursor: pointer;
   transition: background var(--dur-micro) var(--ease-standard), color var(--dur-micro) var(--ease-standard), border-color var(--dur-micro) var(--ease-standard);
 }
@@ -1117,6 +1142,8 @@
 
 .vault-table-wrapper {
   overflow-x: auto;
+  max-height: 160px;
+  overflow-y: auto;
   margin-top: 4px;
 }
 
