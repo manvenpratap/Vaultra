@@ -62,8 +62,6 @@ export function QuickTradeDrawer({
     }
   }, [initialPrice, isOpen]);
 
-  if (!isOpen) return null;
-
   const connectedAccounts = accounts.filter(a => a.status === 'connected');
   const activeAccounts = selectedAccount === 'ALL' 
     ? connectedAccounts 
@@ -72,10 +70,12 @@ export function QuickTradeDrawer({
   const estPrice = orderType === 'LIMIT' && price > 0 ? price : (initialPrice > 0 ? initialPrice : 1000);
   const estTotalValue = qty * estPrice;
 
-  // Hamilton Pro-Rata Share Allocations (Zero Lost Shares)
+  // Hamilton Pro-Rata Share Allocations (Zero Lost Shares) - Hook must be called unconditionally before early return
   const proRataAllocations: SplitResult[] = useMemo(() => {
     return calculateProRataSplit(qty, activeAccounts, estPrice);
   }, [qty, activeAccounts, estPrice]);
+
+  if (!isOpen) return null;
 
   const executeOrder = async () => {
     setIsSubmitting(true);
