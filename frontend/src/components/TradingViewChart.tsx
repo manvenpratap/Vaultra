@@ -777,7 +777,7 @@ export function TradingViewChart({
         {/* Active Indicators Pills Legend */}
         <div className="active-indicators-pills">
           {indicatorsConfig.sma20 && <span className="ind-pill" style={{ color: '#ffab00' }}>● SMA 20</span>}
-          {indicatorsConfig.sma50 && <span className="ind-pill" style={{ color: '#0066ff' }}>● SMA 50</span>}
+          {indicatorsConfig.sma50 && <span className="ind-pill" style={{ color: '#60a5fa' }}>● SMA 50</span>}
           {indicatorsConfig.sma200 && <span className="ind-pill" style={{ color: '#ff2a6d' }}>● SMA 200</span>}
           {indicatorsConfig.ema9 && <span className="ind-pill" style={{ color: '#00f5d4' }}>● EMA 9</span>}
           {indicatorsConfig.ema21 && <span className="ind-pill" style={{ color: '#facc15' }}>● EMA 21</span>}

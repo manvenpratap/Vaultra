@@ -81,10 +81,13 @@ export function MarketDepthMatrix({ symbol, currentPrice }: MarketDepthMatrixPro
           </div>
 
           {bids.map((bid, i) => {
-            const fillPct = (bid.qty / (totalBidQty || 1)) * 100;
+            const fillPct = Math.round((bid.qty / (totalBidQty || 1)) * 100);
             return (
-              <div key={i} className="depth-row">
-                <div className="depth-bar-fill-bid" style={{ width: `${fillPct}%` }}></div>
+              <div 
+                key={i} 
+                className="depth-row"
+                style={{ background: `linear-gradient(to left, rgba(0, 245, 212, 0.12) ${fillPct}%, transparent ${fillPct}%)` }}
+              >
                 <div className="depth-content">
                   <span style={{ color: 'var(--text-muted)' }}>{bid.ordersCount}</span>
                   <span style={{ color: 'var(--text-primary)', fontWeight: '700' }}>{bid.qty.toLocaleString()}</span>
@@ -104,10 +107,13 @@ export function MarketDepthMatrix({ symbol, currentPrice }: MarketDepthMatrixPro
           </div>
 
           {asks.map((ask, i) => {
-            const fillPct = (ask.qty / (totalAskQty || 1)) * 100;
+            const fillPct = Math.round((ask.qty / (totalAskQty || 1)) * 100);
             return (
-              <div key={i} className="depth-row">
-                <div className="depth-bar-fill-ask" style={{ width: `${fillPct}%` }}></div>
+              <div 
+                key={i} 
+                className="depth-row"
+                style={{ background: `linear-gradient(to right, rgba(255, 82, 82, 0.12) ${fillPct}%, transparent ${fillPct}%)` }}
+              >
                 <div className="depth-content">
                   <span style={{ color: 'var(--accent-rose)', fontWeight: '700' }}>{formatCurrency(ask.price)}</span>
                   <span style={{ color: 'var(--text-primary)', fontWeight: '700' }}>{ask.qty.toLocaleString()}</span>

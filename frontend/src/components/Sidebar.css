@@ -145,7 +145,7 @@
 
 .sidebar-section-header {
   padding: 6px 12px 4px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -175,7 +175,7 @@
 }
 
 .nav-scope-tag {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
   padding: 1px 5px;
   border-radius: 4px;
@@ -272,7 +272,7 @@
   filter: drop-shadow(0 0 4px rgba(255, 159, 28, 0.5));
 }
 
-/* Active glow dot */
+/* Active dot */
 .nav-item.active::before {
   content: '';
   position: absolute;
@@ -281,7 +281,6 @@
   height: 5px;
   border-radius: 50%;
   background: var(--accent-amber);
-  box-shadow: 0 0 8px var(--accent-amber);
 }
 
 .sidebar.collapsed .nav-item.active::before {
@@ -346,7 +345,7 @@
 
 .status-title {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.8px;
   color: var(--text-primary);
@@ -355,7 +354,7 @@
 
 .status-sub {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 11px;
   color: var(--text-muted);
   letter-spacing: 0.8px;
   text-transform: uppercase;
@@ -370,13 +369,12 @@
 
 .status-dot.connected {
   background: var(--profit-green);
-  box-shadow: 0 0 10px var(--profit-glow), 0 0 20px var(--profit-glow);
-  animation: pulse-ring-green 2.5s ease-in-out infinite;
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 .status-dot.disconnected {
   background: var(--loss-red);
-  box-shadow: 0 0 10px var(--loss-glow);
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 /* ── Light Theme ─────────────────────────────────────────────────────────── */

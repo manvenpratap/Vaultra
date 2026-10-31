@@ -28,13 +28,13 @@
 
   /* ── Financial Semantic Signals (Uncluttered) ─────────────────────────── */
   --profit-green:        #10b981;
-  --loss-red:            #f43f5e;
+  --loss-red:            #fb7185;
 
   /* ── Smoked Glass Surface with Lit Top Edge ──────────────────────────── */
   --glass:               oklch(22% 0.018 268 / 0.65);
   --glass-blur:          20px;
   --glass-hi:            inset 0 1px 0 oklch(100% 0 0 / 0.10), inset 0 0 0 1px oklch(100% 0 0 / 0.06);
-  --shadow-card:         0 1px 0 oklch(100% 0 0 / 0.06) inset, 0 32px 64px -24px oklch(8% 0.02 268 / 0.7);
+  --shadow-card:         0 1px 0 oklch(100% 0 0 / 0.06) inset, 0 8px 24px -4px rgba(0, 0, 0, 0.35);
   --shadow-dropdown:     0 12px 32px -8px oklch(8% 0.02 268 / 0.8), 0 0 0 1px oklch(100% 0 0 / 0.08);
 
   /* ── App Screen Typography ────────────────────────────────────────────── */

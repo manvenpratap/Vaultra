@@ -69,7 +69,7 @@ export function VaultraLogo({ size = 28, className = '', showText = false }: Vau
           <span className="logo-text" style={{ fontSize: '18px', fontWeight: '900', letterSpacing: '1.5px', color: 'var(--text-primary)', lineHeight: 1 }}>
             VAULTRA
           </span>
-          <span className="logo-sub mono" style={{ fontSize: '9px', color: 'var(--accent-cyan)', letterSpacing: '1px', marginTop: '3px' }}>
+          <span className="logo-sub mono" style={{ fontSize: '11px', color: 'var(--accent-cyan)', letterSpacing: '1px', marginTop: '3px' }}>
             FAMILY WEALTH ENGINE
           </span>
         </div>

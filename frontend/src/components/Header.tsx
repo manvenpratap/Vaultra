@@ -163,7 +163,7 @@ export function Header() {
 
           {/* Live Clock */}
           <div className="clock mono">
-            {time.toLocaleTimeString('en-IN', { hour12: false })} <span style={{ fontSize: '9px', opacity: 0.7 }}>IST</span>
+            {time.toLocaleTimeString('en-IN', { hour12: false })} <span style={{ fontSize: '11px', opacity: 0.8 }}>IST</span>
           </div>
 
           {/* Notification Icon */}

@@ -13,6 +13,14 @@
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
 }
 
+.dock-body .order-form-container {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 14px 16px;
+}
+
 .order-form-container.action-buy {
   border-color: rgba(16, 185, 129, 0.45);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(16, 185, 129, 0.2);
@@ -21,6 +29,12 @@
 .order-form-container.action-sell {
   border-color: rgba(239, 68, 68, 0.45);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(239, 68, 68, 0.2);
+}
+
+.dock-body .order-form-container.action-buy,
+.dock-body .order-form-container.action-sell {
+  border: none;
+  box-shadow: none;
 }
 
 /* ── Header Toolbar ── */
@@ -170,7 +184,6 @@
   display: flex;
   gap: 6px;
   background: rgba(0, 0, 0, 0.25);
-  border: 1px solid var(--border-subtle);
   border-radius: 10px;
   padding: 3px;
 }
@@ -200,25 +213,25 @@
 }
 
 .tx-toggle-btn.buy:hover {
-  color: #10b981;
+  color: #34d399;
   background: rgba(16, 185, 129, 0.06);
 }
 
 .tx-toggle-btn.buy.active {
   background: linear-gradient(135deg, rgba(16, 185, 129, 0.25) 0%, rgba(5, 150, 105, 0.4) 100%);
-  color: #10b981;
+  color: #34d399;
   border-color: rgba(16, 185, 129, 0.6);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }
 
 .tx-toggle-btn.sell:hover {
-  color: #ef4444;
+  color: #fca5a5;
   background: rgba(239, 68, 68, 0.06);
 }
 
 .tx-toggle-btn.sell.active {
   background: linear-gradient(135deg, rgba(239, 68, 68, 0.25) 0%, rgba(220, 38, 38, 0.4) 100%);
-  color: #ef4444;
+  color: #fca5a5;
   border-color: rgba(239, 68, 68, 0.6);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }
@@ -848,27 +861,27 @@
 }
 
 .execute-order-btn.buy {
-  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  background: linear-gradient(135deg, #047857 0%, #065f46 100%);
   color: #ffffff;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(16, 185, 129, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 .execute-order-btn.buy:hover:not(:disabled) {
   transform: translateY(-1px);
   filter: brightness(1.06);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4), 0 2px 6px rgba(16, 185, 129, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 .execute-order-btn.sell {
-  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+  background: linear-gradient(135deg, #b91c1c 0%, #991b1b 100%);
   color: #ffffff;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(239, 68, 68, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 .execute-order-btn.sell:hover:not(:disabled) {
   transform: translateY(-1px);
   filter: brightness(1.06);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4), 0 2px 6px rgba(239, 68, 68, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 .execute-order-btn:disabled {
@@ -1008,10 +1021,12 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 12px 14px;
-  background: var(--color-paper, #0b1329);
-  border: 1px solid var(--color-rule-subtle, rgba(255, 255, 255, 0.08));
-  border-radius: var(--radius-inner, 10px);
+  padding: 12px 0;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
 }
 
 .vaults-section-header {
@@ -1207,10 +1222,11 @@
 
 /* ── Telemetry Twin Cells ── */
 .telemetry-cell {
-  padding: 12px 14px;
-  background: var(--color-paper, #0b1329);
-  border: 1px solid var(--color-rule-subtle, rgba(255, 255, 255, 0.08));
-  border-radius: var(--radius-inner, 10px);
+  padding: 8px 12px;
+  background: transparent;
+  border: none;
+  border-left: 2px solid var(--border-subtle);
+  border-radius: 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -1218,12 +1234,12 @@
 
 .telemetry-cell.charges {
   cursor: pointer;
-  transition: border-color var(--dur-micro) var(--ease-standard), background var(--dur-micro) var(--ease-standard);
+  transition: border-color var(--dur-micro) var(--ease-standard);
 }
 
 .telemetry-cell.charges:hover {
-  border-color: var(--color-accent-2, rgba(245, 158, 11, 0.4));
-  background: oklch(21% 0.02 268 / 0.9);
+  border-left-color: var(--accent-amber);
+  background: transparent;
 }
 
 .telemetry-cell:focus-visible {
@@ -1231,7 +1247,7 @@
 }
 
 .tc-sub {
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--color-muted, #94a3b8);
   margin-top: 2px;
 }

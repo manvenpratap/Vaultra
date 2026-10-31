@@ -390,7 +390,7 @@ export function OrderForm({
   }, [effectiveMargin, totalAvailableMargin, effectivePrice, product]);
 
   return (
-    <div className={`glass-card order-form-container action-${txType.toLowerCase()}`}>
+    <div className={`order-form-container action-${txType.toLowerCase()}`}>
       {/* ── Top Header Toolbar ── */}
       <div className="order-header-toolbar">
         <div className="oht-left">

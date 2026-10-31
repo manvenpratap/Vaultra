@@ -28,7 +28,7 @@
 
   --profit-green:        #10b981;
   --profit-glow:         rgba(16, 185, 129, 0.25);
-  --loss-red:            #f43f5e;
+  --loss-red:            #fb7185;
   --loss-glow:           rgba(244, 63, 94, 0.25);
 
   --text-primary:        var(--color-ink);
@@ -348,12 +348,10 @@ a:hover { opacity: 0.8; }
 /* ── Profit / Loss Semantics ─────────────────────────────────────────────── */
 .profit {
   color: var(--profit-green) !important;
-  text-shadow: 0 0 10px var(--profit-glow);
 }
 
 .loss {
   color: var(--loss-red) !important;
-  text-shadow: 0 0 10px var(--loss-glow);
 }
 
 .neutral {
@@ -838,7 +836,7 @@ a:hover { opacity: 0.8; }
   padding: 10px 20px;
   cursor: pointer;
   transition: all var(--transition-fast);
-  box-shadow: 0 4px 16px rgba(255, 159, 28, 0.28);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -858,7 +856,7 @@ a:hover { opacity: 0.8; }
 
 .btn-primary:hover {
   transform: translateY(-1px);
-  box-shadow: 0 6px 24px rgba(255, 159, 28, 0.45);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
   filter: brightness(1.08);
 }
 
@@ -1946,11 +1944,11 @@ input[type="radio"] {
   font-style: italic;
 }
 
-/* Glow helpers */
-.glow-cyan   { text-shadow: 0 0 12px var(--profit-glow); color: var(--accent-cyan); }
-.glow-amber  { text-shadow: 0 0 12px rgba(255,159,28,0.4); color: var(--accent-amber); }
-.glow-green  { text-shadow: 0 0 12px var(--profit-glow); color: var(--profit-green); }
-.glow-red    { text-shadow: 0 0 12px var(--loss-glow); color: var(--loss-red); }
+/* Glow helpers (Clean Semantics) */
+.glow-cyan   { color: var(--accent-cyan); }
+.glow-amber  { color: var(--accent-amber); }
+.glow-green  { color: var(--profit-green); }
+.glow-red    { color: var(--loss-red); }
 
 @keyframes gradientMove {
   0% { background-position: 0% 50%; }
