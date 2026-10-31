@@ -198,15 +198,80 @@
   letter-spacing: 0.06em;
 }
 
-/* ── Asset Allocation Donut Matrix ── */
+/* ── Asset Allocation Donut Matrix (Quantum Orbit & Cross-Vault Heat Matrix) ── */
+.fa-donut-card {
+  position: relative;
+  overflow: hidden;
+  transition: all var(--dur-standard, 0.25s) var(--ease-standard, ease);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+}
+
+.fa-donut-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent-amber), var(--accent-lime), transparent);
+  opacity: 0.6;
+}
+
+.fa-card-header-flex {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.fa-view-toggle {
+  display: inline-flex;
+  align-items: center;
+  background: color-mix(in srgb, var(--text-primary) 3.5%, transparent);
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.fa-view-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: all var(--dur-fast, 0.15s) ease;
+}
+
+.fa-view-toggle-btn:hover {
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+}
+
+.fa-view-toggle-btn.active {
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--accent-amber) 16%, var(--bg-card));
+  border: 1px solid color-mix(in srgb, var(--accent-amber) 40%, transparent);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
 .fa-donut-grid {
   display: grid;
-  grid-template-columns: 240px 1fr;
-  gap: 28px;
+  grid-template-columns: 210px 1fr;
+  gap: 20px;
   align-items: center;
 }
 
-@media (max-width: 820px) {
+@media (max-width: 860px) {
   .fa-donut-grid {
     grid-template-columns: 1fr;
     justify-items: center;
@@ -215,11 +280,12 @@
 
 .fa-donut-svg-wrapper {
   position: relative;
-  width: 220px;
-  height: 220px;
+  width: 210px;
+  height: 210px;
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .fa-donut-center {
@@ -230,98 +296,339 @@
   justify-content: center;
   text-align: center;
   pointer-events: none;
+  width: 140px;
 }
 
 .fa-donut-center-title {
-  font-size: 11px;
+  font-size: 9.5px;
   font-weight: 700;
   color: var(--text-muted);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.08em;
+  margin-bottom: 2px;
 }
 
 .fa-donut-center-val {
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 800;
   color: var(--text-primary);
-  margin: 2px 0;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 
-.fa-donut-center-pct {
-  font-size: 13px;
+.fa-donut-center-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
   font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-top: 4px;
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+  border: 1px solid var(--border-subtle);
+}
+
+.fa-donut-center-sub {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-top: 3px;
+  white-space: nowrap;
 }
 
 .fa-donut-slice {
   cursor: pointer;
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease, stroke-width 0.2s ease;
+  transition: stroke-width 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease, filter 0.25s ease;
   transform-origin: center;
 }
 
 .fa-donut-slice:hover {
-  opacity: 1;
   stroke-width: 24 !important;
-  filter: drop-shadow(0 0 8px currentColor);
+  opacity: 1 !important;
+  filter: drop-shadow(0 0 10px currentColor);
 }
 
-.fa-allocation-legend {
+/* ── Asset Telemetry Rows (Legend) ── */
+.fa-telemetry-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
 }
 
-.fa-legend-row {
+.fa-telemetry-row {
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 10px 14px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--text-primary) 2.5%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--text-primary) 2%, transparent);
   border: 1px solid var(--border-subtle);
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.fa-telemetry-row:hover,
+.fa-telemetry-row.highlighted {
+  background: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
+  border-color: var(--glass-border-bright);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.fa-telemetry-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.fa-telemetry-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.fa-telemetry-icon-box {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.fa-telemetry-count-pill {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+}
+
+.fa-telemetry-val-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+}
+
+.fa-telemetry-val {
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.fa-telemetry-pct {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.fa-telemetry-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.fa-drift-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.fa-drift-chip.overweight {
+  color: var(--accent-lime);
+  background: color-mix(in srgb, var(--accent-lime) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-lime) 25%, transparent);
+}
+
+.fa-drift-chip.underweight {
+  color: var(--accent-amber);
+  background: color-mix(in srgb, var(--accent-amber) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-amber) 25%, transparent);
+}
+
+.fa-drift-chip.aligned {
+  color: var(--profit-green);
+  background: color-mix(in srgb, var(--profit-green) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--profit-green) 25%, transparent);
+}
+
+/* Micro Stacked Vault Bar */
+.fa-vault-micro-bar {
+  display: flex;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  margin-top: 2px;
+}
+
+.fa-vault-micro-seg {
+  height: 100%;
+  transition: width 0.4s ease;
+}
+
+.fa-vault-contributors-preview {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.fa-vault-dot-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.fa-vault-dot-indicator {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+
+/* ── Cross-Vault Capital Heat Matrix Table ── */
+.fa-matrix-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--text-primary) 1.5%, transparent);
+}
+
+.fa-matrix-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 12px;
+}
+
+.fa-matrix-table th {
+  padding: 10px 14px;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--text-primary) 3%, transparent);
+  white-space: nowrap;
+}
+
+.fa-matrix-table td {
+  padding: 11px 14px;
+  border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 3%, transparent);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.fa-matrix-row:hover {
+  background: color-mix(in srgb, var(--text-primary) 4.5%, transparent);
+}
+
+.fa-matrix-row.totals {
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  font-weight: 700;
+  border-top: 1px solid var(--glass-border-bright);
+}
+
+.fa-matrix-vault-col {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fa-matrix-vault-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.fa-matrix-cell-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fa-matrix-cell-val {
+  font-weight: 700;
+  font-size: 12.5px;
+}
+
+.fa-matrix-cell-sub {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.fa-matrix-scope-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
-.fa-legend-row:hover, .fa-legend-row.highlighted {
-  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
-  border-color: var(--glass-border-bright);
+.fa-matrix-scope-btn:hover {
+  color: var(--accent-cyan);
+  border-color: var(--accent-cyan);
+  background: color-mix(in srgb, var(--accent-cyan) 12%, transparent);
 }
 
-.fa-legend-header {
+/* ── Drift Footer ── */
+.fa-donut-footer {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 13px;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
-.fa-legend-title-group {
+.fa-drift-alert-banner {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-weight: 700;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  max-width: 500px;
 }
 
-.fa-legend-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.fa-progress-bar-bg {
-  width: 100%;
-  height: 7px;
-  border-radius: 100px;
-  background: rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-  position: relative;
-}
-
-.fa-progress-bar-fill {
-  height: 100%;
-  border-radius: 100px;
-  transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+.fa-donut-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 /* ── Vault Capital Horizon Stacked Bars ── */

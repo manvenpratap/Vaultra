@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { 
   Layers, 
   PieChart, 
@@ -9,7 +9,12 @@ import {
   Activity, 
   AlertTriangle, 
   ArrowRight,
-  Sparkles
+  Sparkles,
+  CircleDot,
+  Grid,
+  Wallet,
+  CheckCircle2,
+  ArrowUpRight
 } from 'lucide-react';
 import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
 import { fetchWealthDashboard } from '../utils/api';
@@ -29,6 +34,7 @@ export function FamilyWealthAnalyzer({
   onSwitchToAllocationEditor
 }: FamilyWealthAnalyzerProps) {
   const [activeSection, setActiveSection] = useState<'overview' | 'allocation' | 'vaults' | 'sectors' | 'holdings'>('overview');
+  const [donutViewMode, setDonutViewMode] = useState<'orbit' | 'matrix'>('orbit');
   const [hoveredSlice, setHoveredSlice] = useState<'stocks' | 'mf' | 'cash' | null>(null);
   const [wealthDashboardData, setWealthDashboardData] = useState<any>(null);
 
@@ -60,20 +66,65 @@ export function FamilyWealthAnalyzer({
   const mfVal = alloc.mutual_funds || 0;
   const cashVal = alloc.cash || 0;
 
-  const stocksPct = Math.round((stocksVal / totalValue) * 100) || 0;
-  const mfPct = Math.round((mfVal / totalValue) * 100) || 0;
-  const cashPct = Math.max(0, 100 - stocksPct - mfPct);
+  const stocksPct = totalValue > 0 ? (stocksVal / totalValue) * 100 : 0;
+  const mfPct = totalValue > 0 ? (mfVal / totalValue) * 100 : 0;
+  const cashPct = totalValue > 0 ? (cashVal / totalValue) * 100 : 0;
 
-  // SVG Polar Donut math
-  const radius = 74;
-  const circumference = 2 * Math.PI * radius;
-  const stocksDash = (stocksPct / 100) * circumference;
-  const mfDash = (mfPct / 100) * circumference;
-  const cashDash = (cashPct / 100) * circumference;
+  // Target allocations and drift metrics
+  const targetAlloc = wealthDashboardData?.target_allocation?.allocation || { equity: 50.0, mutual_fund: 45.0, cash: 5.0 };
+  const targetEquity = Number(targetAlloc.equity ?? targetAlloc.stocks ?? 50.0);
+  const targetMF = Number(targetAlloc.mutual_fund ?? targetAlloc.mutual_funds ?? 45.0);
+  const targetCash = Number(targetAlloc.cash ?? 5.0);
+
+  const equityDrift = Number((stocksPct - targetEquity).toFixed(1));
+  const mfDrift = Number((mfPct - targetMF).toFixed(1));
+  const cashDrift = Number((cashPct - targetCash).toFixed(1));
+
+  const maxDrift = Math.max(Math.abs(equityDrift), Math.abs(mfDrift), Math.abs(cashDrift));
+  const hasSignificantDrift = maxDrift >= 4.0;
+
+  // SVG Polar Donut math (240x240 viewbox, center 120, 120)
+  const donutRadius = 76;
+  const circumference = 2 * Math.PI * donutRadius;
+  const sliceGap = 3.6; // Clean laser-cut gap
+
+  const stocksArc = stocksPct > 0 ? Math.max(4, (stocksPct / 100) * circumference - sliceGap) : 0;
+  const mfArc = mfPct > 0 ? Math.max(4, (mfPct / 100) * circumference - sliceGap) : 0;
+  const cashArc = cashPct > 0 ? Math.max(4, (cashPct / 100) * circumference - sliceGap) : 0;
 
   const stocksOffset = 0;
-  const mfOffset = -stocksDash;
-  const cashOffset = -(stocksDash + mfDash);
+  const mfOffset = -((stocksPct / 100) * circumference);
+  const cashOffset = -(((stocksPct + mfPct) / 100) * circumference);
+
+  // Accounts list & vault distribution decomposition
+  const accounts = analyzerData.accounts_breakdown || [];
+
+  const vaultDistribution = useMemo(() => {
+    const palette = ['var(--accent-cyan, #38bdf8)', 'var(--accent-violet, #a78bfa)', 'var(--accent-amber, #f59e0b)', 'var(--accent-rose, #f43f5e)', '#10b981'];
+    return {
+      stocks: accounts.map((a: any, i: number) => ({
+        id: a.account_id,
+        label: a.label || a.user_id,
+        val: a.stock_value || 0,
+        sharePct: stocksVal > 0 ? ((a.stock_value || 0) / stocksVal) * 100 : 0,
+        color: palette[i % palette.length]
+      })).filter((v: any) => v.val > 0),
+      mf: accounts.map((a: any, i: number) => ({
+        id: a.account_id,
+        label: a.label || a.user_id,
+        val: a.mf_value || 0,
+        sharePct: mfVal > 0 ? ((a.mf_value || 0) / mfVal) * 100 : 0,
+        color: palette[i % palette.length]
+      })).filter((v: any) => v.val > 0),
+      cash: accounts.map((a: any, i: number) => ({
+        id: a.account_id,
+        label: a.label || a.user_id,
+        val: a.cash_balance || 0,
+        sharePct: cashVal > 0 ? ((a.cash_balance || 0) / cashVal) * 100 : 0,
+        color: palette[i % palette.length]
+      })).filter((v: any) => v.val > 0)
+    };
+  }, [accounts, stocksVal, mfVal, cashVal]);
 
   // Health Score
   const healthScore = wealthDashboardData?.wealth_score || (totalPnlPct > 10 ? 86 : totalPnlPct > 0 ? 74 : 52);
@@ -82,8 +133,7 @@ export function FamilyWealthAnalyzer({
   const healthColor = healthScore >= 75 ? 'var(--profit-green, #10b981)' : healthScore >= 50 ? 'var(--accent-amber, #ffab00)' : 'var(--loss-red, #ff2a6d)';
   const healthRating = healthScore >= 75 ? 'Optimal Health' : healthScore >= 50 ? 'Moderate Drift' : 'Elevated Risk';
 
-  // Accounts list
-  const accounts = analyzerData.accounts_breakdown || [];
+  // Accounts list metrics
   const totalSipCommitment = accounts.reduce((sum: number, acc: any) => sum + (acc.sip_commitment || 0), 0);
   const sectors = (analyzerData.sector_breakdown || []).slice(0, 8);
   const topHoldings = (analyzerData.top_holdings || []).slice(0, 8);
@@ -194,168 +244,520 @@ export function FamilyWealthAnalyzer({
 
       {/* ── SECTION: EXECUTIVE BRIEF (COMBINED GRAPHS) ── */}
       {(activeSection === 'overview' || activeSection === 'allocation') && (
-        <div className="grid grid-cols-2" style={{ gap: '20px' }}>
-          {/* Interactive Donut Matrix */}
-          <div className="glass-card stat-card-amber" style={{ padding: '22px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+        <div className={`grid ${donutViewMode === 'matrix' ? 'grid-cols-1' : 'grid-cols-2'}`} style={{ gap: '20px' }}>
+          {/* Interactive Donut Matrix Card */}
+          <div className="glass-card stat-card-amber fa-donut-card" style={{ padding: '22px' }}>
+            <div className="fa-card-header-flex">
               <div>
-                <span className="section-tag">Capital Allocation</span>
+                <span className="section-tag">Capital Allocation Telemetry</span>
                 <h3 className="section-title">Asset Allocation Donut Matrix</h3>
               </div>
-              <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                Hover slices for breakdown
-              </span>
+              <div className="fa-view-toggle">
+                <button
+                  type="button"
+                  className={`fa-view-toggle-btn ${donutViewMode === 'orbit' ? 'active' : ''}`}
+                  onClick={() => setDonutViewMode('orbit')}
+                >
+                  <CircleDot size={12} />
+                  Radial Orbit
+                </button>
+                <button
+                  type="button"
+                  className={`fa-view-toggle-btn ${donutViewMode === 'matrix' ? 'active' : ''}`}
+                  onClick={() => setDonutViewMode('matrix')}
+                >
+                  <Grid size={12} />
+                  Vault Heat Matrix
+                </button>
+              </div>
             </div>
 
-            <div className="fa-donut-grid">
-              <div className="fa-donut-svg-wrapper">
-                <svg width="220" height="220" viewBox="0 0 220 220">
-                  <circle cx="110" cy="110" r={radius} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="18" />
-                  
-                  {/* Stocks Slice */}
-                  {stocksPct > 0 && (
-                    <circle 
-                      cx="110" cy="110" r={radius} 
-                      fill="none" 
-                      stroke="var(--accent-amber)" 
-                      strokeWidth={hoveredSlice === 'stocks' ? 24 : 18}
-                      strokeDasharray={`${stocksDash} ${circumference}`}
-                      strokeDashoffset={stocksOffset}
-                      className="fa-donut-slice"
-                      style={{ transform: 'rotate(-90deg)', opacity: hoveredSlice && hoveredSlice !== 'stocks' ? 0.45 : 1 }}
-                      onMouseEnter={() => setHoveredSlice('stocks')}
-                      onMouseLeave={() => setHoveredSlice(null)}
-                    />
-                  )}
+            {donutViewMode === 'orbit' ? (
+              <div className="fa-donut-grid">
+                {/* SVG Concentric HUD */}
+                <div className="fa-donut-svg-wrapper">
+                  <svg width="240" height="240" viewBox="0 0 240 240">
+                    <defs>
+                      <radialGradient id="donutCenterGlow" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stopColor={
+                          hoveredSlice === 'stocks' ? 'var(--accent-amber)' :
+                          hoveredSlice === 'mf' ? 'var(--accent-lime)' :
+                          hoveredSlice === 'cash' ? 'var(--accent-cyan)' :
+                          'rgba(255, 255, 255, 0.15)'
+                        } stopOpacity={hoveredSlice ? "0.14" : "0.03"} />
+                        <stop offset="100%" stopColor="transparent" stopOpacity="0" />
+                      </radialGradient>
+                      <filter id="sliceGlow" x="-20%" y="-20%" width="140%" height="140%">
+                        <feGaussianBlur stdDeviation="3" result="blur" />
+                        <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                      </filter>
+                    </defs>
 
-                  {/* Mutual Funds Slice */}
-                  {mfPct > 0 && (
-                    <circle 
-                      cx="110" cy="110" r={radius} 
-                      fill="none" 
-                      stroke="var(--accent-lime)" 
-                      strokeWidth={hoveredSlice === 'mf' ? 24 : 18}
-                      strokeDasharray={`${mfDash} ${circumference}`}
-                      strokeDashoffset={mfOffset}
-                      className="fa-donut-slice"
-                      style={{ transform: 'rotate(-90deg)', opacity: hoveredSlice && hoveredSlice !== 'mf' ? 0.45 : 1 }}
-                      onMouseEnter={() => setHoveredSlice('mf')}
-                      onMouseLeave={() => setHoveredSlice(null)}
-                    />
-                  )}
+                    {/* Ambient Glow Center */}
+                    <circle cx="120" cy="120" r="62" fill="url(#donutCenterGlow)" />
 
-                  {/* Cash Slice */}
-                  {cashPct > 0 && (
-                    <circle 
-                      cx="110" cy="110" r={radius} 
-                      fill="none" 
-                      stroke="var(--accent-cyan)" 
-                      strokeWidth={hoveredSlice === 'cash' ? 24 : 18}
-                      strokeDasharray={`${cashDash} ${circumference}`}
-                      strokeDashoffset={cashOffset}
-                      className="fa-donut-slice"
-                      style={{ transform: 'rotate(-90deg)', opacity: hoveredSlice && hoveredSlice !== 'cash' ? 0.45 : 1 }}
-                      onMouseEnter={() => setHoveredSlice('cash')}
-                      onMouseLeave={() => setHoveredSlice(null)}
-                    />
-                  )}
-                </svg>
+                    {/* Outer Reference Orbit (Radius 92) */}
+                    <circle cx="120" cy="120" r="92" fill="none" stroke="rgba(255, 255, 255, 0.05)" strokeWidth="1" strokeDasharray="3 4" />
 
-                {/* Central Dynamic Callout */}
-                <div className="fa-donut-center">
-                  <span className="fa-donut-center-title">
-                    {hoveredSlice === 'stocks' ? 'Direct Equities' : hoveredSlice === 'mf' ? 'Mutual Funds' : hoveredSlice === 'cash' ? 'Cash Reserves' : 'Total Net Worth'}
-                  </span>
-                  <span className="mono fa-donut-center-val">
-                    {hoveredSlice === 'stocks' ? formatCurrency(stocksVal) : hoveredSlice === 'mf' ? formatCurrency(mfVal) : hoveredSlice === 'cash' ? formatCurrency(cashVal) : formatCurrency(totalValue)}
-                  </span>
-                  <span className="mono fa-donut-center-pct" style={{ color: hoveredSlice === 'stocks' ? 'var(--accent-amber)' : hoveredSlice === 'mf' ? 'var(--accent-lime)' : hoveredSlice === 'cash' ? 'var(--accent-cyan)' : 'var(--text-primary)' }}>
-                    {hoveredSlice === 'stocks' ? `${stocksPct}% of Portfolio` : hoveredSlice === 'mf' ? `${mfPct}% of Portfolio` : hoveredSlice === 'cash' ? `${cashPct}% of Portfolio` : '100% Asset Scope'}
-                  </span>
+                    {/* Inner Reference Ring (Radius 58) */}
+                    <circle cx="120" cy="120" r="58" fill="none" stroke="rgba(255, 255, 255, 0.06)" strokeWidth="1.5" />
+
+                    {/* Base Donut Track (Radius 76) */}
+                    <circle cx="120" cy="120" r={donutRadius} fill="none" stroke="rgba(255, 255, 255, 0.04)" strokeWidth="18" />
+
+                    {/* Direct Equities Slice */}
+                    {stocksPct > 0 && (
+                      <circle 
+                        cx="120" cy="120" r={donutRadius} 
+                        fill="none" 
+                        stroke="var(--accent-amber)" 
+                        strokeWidth={hoveredSlice === 'stocks' ? 24 : 18}
+                        strokeDasharray={`${stocksArc} ${circumference}`}
+                        strokeDashoffset={stocksOffset}
+                        strokeLinecap="butt"
+                        className="fa-donut-slice"
+                        style={{ 
+                          transform: 'rotate(-90deg)', 
+                          transformOrigin: '120px 120px',
+                          opacity: hoveredSlice && hoveredSlice !== 'stocks' ? 0.35 : 1,
+                          filter: hoveredSlice === 'stocks' ? 'url(#sliceGlow)' : undefined
+                        }}
+                        onMouseEnter={() => setHoveredSlice('stocks')}
+                        onMouseLeave={() => setHoveredSlice(null)}
+                      />
+                    )}
+
+                    {/* Mutual Funds Slice */}
+                    {mfPct > 0 && (
+                      <circle 
+                        cx="120" cy="120" r={donutRadius} 
+                        fill="none" 
+                        stroke="var(--accent-lime)" 
+                        strokeWidth={hoveredSlice === 'mf' ? 24 : 18}
+                        strokeDasharray={`${mfArc} ${circumference}`}
+                        strokeDashoffset={mfOffset}
+                        strokeLinecap="butt"
+                        className="fa-donut-slice"
+                        style={{ 
+                          transform: 'rotate(-90deg)', 
+                          transformOrigin: '120px 120px',
+                          opacity: hoveredSlice && hoveredSlice !== 'mf' ? 0.35 : 1,
+                          filter: hoveredSlice === 'mf' ? 'url(#sliceGlow)' : undefined
+                        }}
+                        onMouseEnter={() => setHoveredSlice('mf')}
+                        onMouseLeave={() => setHoveredSlice(null)}
+                      />
+                    )}
+
+                    {/* Cash Reserves Slice */}
+                    {cashPct > 0 && (
+                      <circle 
+                        cx="120" cy="120" r={donutRadius} 
+                        fill="none" 
+                        stroke="var(--accent-cyan)" 
+                        strokeWidth={hoveredSlice === 'cash' ? 24 : 18}
+                        strokeDasharray={`${cashArc} ${circumference}`}
+                        strokeDashoffset={cashOffset}
+                        strokeLinecap="butt"
+                        className="fa-donut-slice"
+                        style={{ 
+                          transform: 'rotate(-90deg)', 
+                          transformOrigin: '120px 120px',
+                          opacity: hoveredSlice && hoveredSlice !== 'cash' ? 0.35 : 1,
+                          filter: hoveredSlice === 'cash' ? 'url(#sliceGlow)' : undefined
+                        }}
+                        onMouseEnter={() => setHoveredSlice('cash')}
+                        onMouseLeave={() => setHoveredSlice(null)}
+                      />
+                    )}
+                  </svg>
+
+                  {/* Central Dynamic Telemetry Core */}
+                  <div className="fa-donut-center">
+                    <span className="fa-donut-center-title">
+                      {hoveredSlice === 'stocks' ? 'Direct Equities' : 
+                       hoveredSlice === 'mf' ? 'Mutual Funds' : 
+                       hoveredSlice === 'cash' ? 'Cash Buffer' : 
+                       'Net Assets'}
+                    </span>
+                    <span className="mono fa-donut-center-val">
+                      {hoveredSlice === 'stocks' ? formatCurrency(stocksVal) : 
+                       hoveredSlice === 'mf' ? formatCurrency(mfVal) : 
+                       hoveredSlice === 'cash' ? formatCurrency(cashVal) : 
+                       formatCurrency(totalValue)}
+                    </span>
+                    <div className="fa-donut-center-badge" style={{
+                      borderColor: hoveredSlice === 'stocks' ? 'var(--accent-amber)' : hoveredSlice === 'mf' ? 'var(--accent-lime)' : hoveredSlice === 'cash' ? 'var(--accent-cyan)' : 'var(--border-subtle)',
+                      color: hoveredSlice === 'stocks' ? 'var(--accent-amber)' : hoveredSlice === 'mf' ? 'var(--accent-lime)' : hoveredSlice === 'cash' ? 'var(--accent-cyan)' : 'var(--text-primary)'
+                    }}>
+                      <span className="mono">
+                        {hoveredSlice === 'stocks' ? `${stocksPct.toFixed(1)}%` : 
+                         hoveredSlice === 'mf' ? `${mfPct.toFixed(1)}%` : 
+                         hoveredSlice === 'cash' ? `${cashPct.toFixed(1)}%` : 
+                         '100% Total'}
+                      </span>
+                      {hoveredSlice && (
+                        <span style={{ fontSize: '9.5px', opacity: 0.85 }}>
+                          ({(hoveredSlice === 'stocks' ? equityDrift : hoveredSlice === 'mf' ? mfDrift : cashDrift) > 0 ? '+' : ''}
+                           {(hoveredSlice === 'stocks' ? equityDrift : hoveredSlice === 'mf' ? mfDrift : cashDrift).toFixed(1)}% drift)
+                        </span>
+                      )}
+                    </div>
+                    <span className="fa-donut-center-sub">
+                      {hoveredSlice === 'stocks' ? `${vaultDistribution.stocks.length} contributing vaults` : 
+                       hoveredSlice === 'mf' ? `${vaultDistribution.mf.length} contributing vaults` : 
+                       hoveredSlice === 'cash' ? 'Liquid execution capital' : 
+                       `${accounts.length} Family Vaults Connected`}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Interactive Legend & Breakdown List */}
+                <div className="fa-telemetry-list">
+                  {/* Mutual Funds Item */}
+                  <div 
+                    className={`fa-telemetry-row ${hoveredSlice === 'mf' ? 'highlighted' : ''}`}
+                    onMouseEnter={() => setHoveredSlice('mf')}
+                    onMouseLeave={() => setHoveredSlice(null)}
+                  >
+                    <div className="fa-telemetry-top">
+                      <div className="fa-telemetry-title-group">
+                        <div className="fa-telemetry-icon-box" style={{ background: 'color-mix(in srgb, var(--accent-lime) 15%, transparent)', color: 'var(--accent-lime)' }}>
+                          <PieChart size={13} />
+                        </div>
+                        <span>Mutual Funds</span>
+                        <span className="fa-telemetry-count-pill">
+                          {accounts.reduce((s: number, a: any) => s + (a.mf_holdings_count || 0), 0)} schemes
+                        </span>
+                      </div>
+                      <div className="fa-telemetry-val-group">
+                        <span className="mono fa-telemetry-val" style={{ color: 'var(--accent-lime)' }}>
+                          {formatCurrency(mfVal)}
+                        </span>
+                        <span className="mono fa-telemetry-pct">
+                          {mfPct.toFixed(1)}%
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="fa-telemetry-meta">
+                      <span>Target: <strong className="mono">{targetMF.toFixed(1)}%</strong></span>
+                      <span className={`fa-drift-chip ${mfDrift > 3 ? 'overweight' : mfDrift < -3 ? 'underweight' : 'aligned'}`}>
+                        {mfDrift > 0 ? `+${mfDrift.toFixed(1)}% Overweight` : mfDrift < 0 ? `${mfDrift.toFixed(1)}% Underweight` : 'Aligned'}
+                      </span>
+                    </div>
+
+                    {/* Vault Split Micro-bar */}
+                    <div className="fa-vault-micro-bar">
+                      {vaultDistribution.mf.map((v: any) => (
+                        <div 
+                          key={v.id} 
+                          className="fa-vault-micro-seg" 
+                          style={{ width: `${v.sharePct}%`, background: v.color }} 
+                          title={`${v.label}: ${formatCurrency(v.val)} (${v.sharePct.toFixed(1)}%)`}
+                        />
+                      ))}
+                    </div>
+                    <div className="fa-vault-contributors-preview">
+                      <span>Vault split:</span>
+                      {vaultDistribution.mf.slice(0, 3).map((v: any) => (
+                        <span key={v.id} className="fa-vault-dot-preview">
+                          <span className="fa-vault-dot-indicator" style={{ background: v.color }} />
+                          {v.label} {v.sharePct.toFixed(0)}%
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Direct Equities Item */}
+                  <div 
+                    className={`fa-telemetry-row ${hoveredSlice === 'stocks' ? 'highlighted' : ''}`}
+                    onMouseEnter={() => setHoveredSlice('stocks')}
+                    onMouseLeave={() => setHoveredSlice(null)}
+                  >
+                    <div className="fa-telemetry-top">
+                      <div className="fa-telemetry-title-group">
+                        <div className="fa-telemetry-icon-box" style={{ background: 'color-mix(in srgb, var(--accent-amber) 15%, transparent)', color: 'var(--accent-amber)' }}>
+                          <TrendingUp size={13} />
+                        </div>
+                        <span>Direct Equities</span>
+                        <span className="fa-telemetry-count-pill">
+                          {accounts.reduce((s: number, a: any) => s + (a.stock_holdings_count || 0), 0)} stocks
+                        </span>
+                      </div>
+                      <div className="fa-telemetry-val-group">
+                        <span className="mono fa-telemetry-val" style={{ color: 'var(--accent-amber)' }}>
+                          {formatCurrency(stocksVal)}
+                        </span>
+                        <span className="mono fa-telemetry-pct">
+                          {stocksPct.toFixed(1)}%
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="fa-telemetry-meta">
+                      <span>Target: <strong className="mono">{targetEquity.toFixed(1)}%</strong></span>
+                      <span className={`fa-drift-chip ${equityDrift > 3 ? 'overweight' : equityDrift < -3 ? 'underweight' : 'aligned'}`}>
+                        {equityDrift > 0 ? `+${equityDrift.toFixed(1)}% Overweight` : equityDrift < 0 ? `${equityDrift.toFixed(1)}% Underweight` : 'Aligned'}
+                      </span>
+                    </div>
+
+                    {/* Vault Split Micro-bar */}
+                    <div className="fa-vault-micro-bar">
+                      {vaultDistribution.stocks.map((v: any) => (
+                        <div 
+                          key={v.id} 
+                          className="fa-vault-micro-seg" 
+                          style={{ width: `${v.sharePct}%`, background: v.color }} 
+                          title={`${v.label}: ${formatCurrency(v.val)} (${v.sharePct.toFixed(1)}%)`}
+                        />
+                      ))}
+                    </div>
+                    <div className="fa-vault-contributors-preview">
+                      <span>Vault split:</span>
+                      {vaultDistribution.stocks.slice(0, 3).map((v: any) => (
+                        <span key={v.id} className="fa-vault-dot-preview">
+                          <span className="fa-vault-dot-indicator" style={{ background: v.color }} />
+                          {v.label} {v.sharePct.toFixed(0)}%
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Cash Buffer Item */}
+                  <div 
+                    className={`fa-telemetry-row ${hoveredSlice === 'cash' ? 'highlighted' : ''}`}
+                    onMouseEnter={() => setHoveredSlice('cash')}
+                    onMouseLeave={() => setHoveredSlice(null)}
+                  >
+                    <div className="fa-telemetry-top">
+                      <div className="fa-telemetry-title-group">
+                        <div className="fa-telemetry-icon-box" style={{ background: 'color-mix(in srgb, var(--accent-cyan) 15%, transparent)', color: 'var(--accent-cyan)' }}>
+                          <Wallet size={13} />
+                        </div>
+                        <span>Cash Reserves</span>
+                        <span className="fa-telemetry-count-pill">Liquid</span>
+                      </div>
+                      <div className="fa-telemetry-val-group">
+                        <span className="mono fa-telemetry-val" style={{ color: 'var(--accent-cyan)' }}>
+                          {formatCurrency(cashVal)}
+                        </span>
+                        <span className="mono fa-telemetry-pct">
+                          {cashPct.toFixed(1)}%
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="fa-telemetry-meta">
+                      <span>Target: <strong className="mono">{targetCash.toFixed(1)}%</strong></span>
+                      <span className="fa-drift-chip aligned">
+                        {cashDrift >= 0 ? `+${cashDrift.toFixed(1)}%` : `${cashDrift.toFixed(1)}%`} Buffer
+                      </span>
+                    </div>
+
+                    {/* Vault Split Micro-bar */}
+                    <div className="fa-vault-micro-bar">
+                      {vaultDistribution.cash.map((v: any) => (
+                        <div 
+                          key={v.id} 
+                          className="fa-vault-micro-seg" 
+                          style={{ width: `${v.sharePct}%`, background: v.color }} 
+                          title={`${v.label}: ${formatCurrency(v.val)} (${v.sharePct.toFixed(1)}%)`}
+                        />
+                      ))}
+                    </div>
+                    <div className="fa-vault-contributors-preview">
+                      <span>Vault split:</span>
+                      {vaultDistribution.cash.slice(0, 2).map((v: any) => (
+                        <span key={v.id} className="fa-vault-dot-preview">
+                          <span className="fa-vault-dot-indicator" style={{ background: v.color }} />
+                          {v.label} {v.sharePct.toFixed(0)}%
+                        </span>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               </div>
+            ) : (
+              /* Cross-Vault Heat Matrix Mode */
+              <div className="fa-matrix-table-wrapper">
+                <table className="fa-matrix-table">
+                  <thead>
+                    <tr>
+                      <th>Family Vault</th>
+                      <th>Direct Equities</th>
+                      <th>Mutual Funds</th>
+                      <th>Cash Reserves</th>
+                      <th>Vault Net Worth</th>
+                      <th>Family Share</th>
+                      <th style={{ textAlign: 'center' }}>Scope Focus</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {accounts.map((acc: any, idx: number) => {
+                      const accTotal = acc.total_account_value || ((acc.stock_value || 0) + (acc.mf_value || 0) + (acc.cash_balance || 0)) || 1;
+                      const accEqPct = (((acc.stock_value || 0) / accTotal) * 100).toFixed(1);
+                      const accMfPct = (((acc.mf_value || 0) / accTotal) * 100).toFixed(1);
+                      const accCashPct = (((acc.cash_balance || 0) / accTotal) * 100).toFixed(1);
+                      const palette = ['#38bdf8', '#a78bfa', '#f59e0b', '#f43f5e', '#10b981'];
+                      const vColor = palette[idx % palette.length];
 
-              {/* Allocation Legend with Drift Indicators */}
-              <div className="fa-allocation-legend">
-                <div 
-                  className={`fa-legend-row ${hoveredSlice === 'mf' ? 'highlighted' : ''}`}
-                  onMouseEnter={() => setHoveredSlice('mf')}
-                  onMouseLeave={() => setHoveredSlice(null)}
-                >
-                  <div className="fa-legend-header">
-                    <span className="fa-legend-title-group">
-                      <span className="fa-legend-dot" style={{ background: 'var(--accent-lime)' }} />
-                      Mutual Funds
-                    </span>
-                    <span className="mono" style={{ fontWeight: 800, color: 'var(--accent-lime)' }}>
-                      {formatCurrency(mfVal)} ({mfPct}%)
-                    </span>
-                  </div>
-                  <div className="fa-progress-bar-bg">
-                    <div className="fa-progress-bar-fill" style={{ width: `${mfPct}%`, background: 'var(--accent-lime)' }} />
-                  </div>
-                </div>
+                      return (
+                        <tr key={acc.account_id} className="fa-matrix-row">
+                          <td>
+                            <div className="fa-matrix-vault-col">
+                              <div className="fa-matrix-vault-avatar" style={{ background: vColor }}>
+                                {(acc.label || acc.user_id || 'V')[0].toUpperCase()}
+                              </div>
+                              <div>
+                                <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
+                                  {acc.label || acc.user_id}
+                                </div>
+                                <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
+                                  {acc.broker} · {acc.user_id}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                          <td>
+                            <div className="fa-matrix-cell-stack">
+                              <span className="mono fa-matrix-cell-val" style={{ color: (acc.stock_value || 0) > 0 ? 'var(--accent-amber)' : 'var(--text-muted)' }}>
+                                {formatCurrency(acc.stock_value || 0)}
+                              </span>
+                              <span className="mono fa-matrix-cell-sub">
+                                {accEqPct}% ({acc.stock_holdings_count || 0} stocks)
+                              </span>
+                            </div>
+                          </td>
+                          <td>
+                            <div className="fa-matrix-cell-stack">
+                              <span className="mono fa-matrix-cell-val" style={{ color: (acc.mf_value || 0) > 0 ? 'var(--accent-lime)' : 'var(--text-muted)' }}>
+                                {formatCurrency(acc.mf_value || 0)}
+                              </span>
+                              <span className="mono fa-matrix-cell-sub">
+                                {accMfPct}% ({acc.mf_holdings_count || 0} schemes)
+                              </span>
+                            </div>
+                          </td>
+                          <td>
+                            <div className="fa-matrix-cell-stack">
+                              <span className="mono fa-matrix-cell-val" style={{ color: (acc.cash_balance || 0) > 0 ? 'var(--accent-cyan)' : 'var(--text-muted)' }}>
+                                {formatCurrency(acc.cash_balance || 0)}
+                              </span>
+                              <span className="mono fa-matrix-cell-sub">
+                                {accCashPct}%
+                              </span>
+                            </div>
+                          </td>
+                          <td>
+                            <div className="fa-matrix-cell-stack">
+                              <span className="mono fa-matrix-cell-val" style={{ color: 'var(--text-primary)' }}>
+                                {formatCurrency(accTotal)}
+                              </span>
+                              <span className="mono fa-matrix-cell-sub" style={{ color: getPnlClass(acc.total_account_pnl || 0) }}>
+                                {acc.total_account_pnl !== undefined ? `${acc.total_account_pnl >= 0 ? '+' : ''}${formatCurrency(acc.total_account_pnl)}` : ''}
+                              </span>
+                            </div>
+                          </td>
+                          <td>
+                            <span className="mono" style={{ fontWeight: 800, color: vColor }}>
+                              {(acc.share_of_family_wealth_pct || ((accTotal / totalValue) * 100)).toFixed(1)}%
+                            </span>
+                          </td>
+                          <td style={{ textAlign: 'center' }}>
+                            {onSelectAccountScope && (
+                              <button
+                                type="button"
+                                className="fa-matrix-scope-btn"
+                                onClick={() => onSelectAccountScope(acc.account_id)}
+                                title={`Focus portfolio view on ${acc.label || acc.user_id}`}
+                              >
+                                Focus <ArrowUpRight size={11} />
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {/* Totals Row */}
+                    <tr className="fa-matrix-row totals">
+                      <td>
+                        <strong style={{ color: 'var(--text-primary)' }}>Total Family Assets</strong>
+                      </td>
+                      <td>
+                        <span className="mono" style={{ color: 'var(--accent-amber)', fontWeight: 800 }}>
+                          {formatCurrency(stocksVal)} ({stocksPct.toFixed(1)}%)
+                        </span>
+                      </td>
+                      <td>
+                        <span className="mono" style={{ color: 'var(--accent-lime)', fontWeight: 800 }}>
+                          {formatCurrency(mfVal)} ({mfPct.toFixed(1)}%)
+                        </span>
+                      </td>
+                      <td>
+                        <span className="mono" style={{ color: 'var(--accent-cyan)', fontWeight: 800 }}>
+                          {formatCurrency(cashVal)} ({cashPct.toFixed(1)}%)
+                        </span>
+                      </td>
+                      <td>
+                        <span className="mono" style={{ color: 'var(--text-primary)', fontWeight: 800 }}>
+                          {formatCurrency(totalValue)}
+                        </span>
+                      </td>
+                      <td>
+                        <span className="mono" style={{ fontWeight: 800 }}>100.0%</span>
+                      </td>
+                      <td style={{ textAlign: 'center' }}>
+                        <span className="badge badge-success" style={{ fontSize: '9.5px' }}>4 VAULTS</span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            )}
 
-                <div 
-                  className={`fa-legend-row ${hoveredSlice === 'stocks' ? 'highlighted' : ''}`}
-                  onMouseEnter={() => setHoveredSlice('stocks')}
-                  onMouseLeave={() => setHoveredSlice(null)}
-                >
-                  <div className="fa-legend-header">
-                    <span className="fa-legend-title-group">
-                      <span className="fa-legend-dot" style={{ background: 'var(--accent-amber)' }} />
-                      Direct Equities
-                    </span>
-                    <span className="mono" style={{ fontWeight: 800, color: 'var(--accent-amber)' }}>
-                      {formatCurrency(stocksVal)} ({stocksPct}%)
-                    </span>
-                  </div>
-                  <div className="fa-progress-bar-bg">
-                    <div className="fa-progress-bar-fill" style={{ width: `${stocksPct}%`, background: 'var(--accent-amber)' }} />
-                  </div>
-                </div>
-
-                <div 
-                  className={`fa-legend-row ${hoveredSlice === 'cash' ? 'highlighted' : ''}`}
-                  onMouseEnter={() => setHoveredSlice('cash')}
-                  onMouseLeave={() => setHoveredSlice(null)}
-                >
-                  <div className="fa-legend-header">
-                    <span className="fa-legend-title-group">
-                      <span className="fa-legend-dot" style={{ background: 'var(--accent-cyan)' }} />
-                      Available Cash Balance
-                    </span>
-                    <span className="mono" style={{ fontWeight: 800, color: 'var(--accent-cyan)' }}>
-                      {formatCurrency(cashVal)} ({cashPct}%)
-                    </span>
-                  </div>
-                  <div className="fa-progress-bar-bg">
-                    <div className="fa-progress-bar-fill" style={{ width: `${cashPct}%`, background: 'var(--accent-cyan)' }} />
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', gap: '8px', marginTop: '6px' }}>
-                  {onSwitchToRebalance && (
-                    <button 
-                      type="button" 
-                      className="btn-primary" 
-                      onClick={() => onSwitchToRebalance('ALL')}
-                      style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', fontSize: '12px', padding: '8px 12px' }}
-                    >
-                      <Sparkles size={13} /> AI Rebalance
-                    </button>
+            {/* Drift Alert & Action Footer */}
+            <div className="fa-donut-footer">
+              <div className="fa-drift-alert-banner">
+                {hasSignificantDrift ? (
+                  <AlertTriangle size={14} color="var(--accent-amber)" style={{ flexShrink: 0 }} />
+                ) : (
+                  <CheckCircle2 size={14} color="var(--profit-green)" style={{ flexShrink: 0 }} />
+                )}
+                <span>
+                  {hasSignificantDrift ? (
+                    <>
+                      <strong>Allocation Drift Notice:</strong> Mutual Funds are <strong>+{mfDrift.toFixed(1)}% overweight</strong> (target {targetMF.toFixed(1)}%), while Equities are <strong>{equityDrift.toFixed(1)}% underweight</strong>. Rebalancing can capture paper gains and realign exposure.
+                    </>
+                  ) : (
+                    <>
+                      <strong>Target Allocation Aligned:</strong> Asset classes are within target thresholds ({targetEquity.toFixed(0)}% Equities · {targetMF.toFixed(0)}% MFs · {targetCash.toFixed(0)}% Cash).
+                    </>
                   )}
-                  {onSwitchToAllocationEditor && (
-                    <button 
-                      type="button" 
-                      className="btn-secondary" 
-                      onClick={() => onSwitchToAllocationEditor('ALL')}
-                      style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', fontSize: '12px', padding: '8px 12px' }}
-                    >
-                      <SlidersHorizontal size={13} /> Edit Targets
-                    </button>
-                  )}
-                </div>
+                </span>
+              </div>
+
+              <div className="fa-donut-actions">
+                {onSwitchToRebalance && (
+                  <button 
+                    type="button" 
+                    className="btn-primary" 
+                    onClick={() => onSwitchToRebalance('ALL')}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '11.5px', padding: '7px 12px' }}
+                  >
+                    <Sparkles size={12} /> AI Rebalance
+                  </button>
+                )}
+                {onSwitchToAllocationEditor && (
+                  <button 
+                    type="button" 
+                    className="btn-secondary" 
+                    onClick={() => onSwitchToAllocationEditor('ALL')}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '11.5px', padding: '7px 12px' }}
+                  >
+                    <SlidersHorizontal size={12} /> Edit Targets
+                  </button>
+                )}
               </div>
             </div>
           </div>
