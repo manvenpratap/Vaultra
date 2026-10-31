@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import math
 import requests
-from typing import Any
+from typing import Any, Optional
 from fastapi import APIRouter, Request
 from pydantic import BaseModel
 import datetime
