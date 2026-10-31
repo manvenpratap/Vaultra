@@ -3,7 +3,12 @@ import {
   AlertTriangle, 
   Info,
   AlertCircle,
-  X
+  X,
+  Search,
+  SlidersHorizontal,
+  ChevronDown,
+  ChevronUp,
+  ArrowUpRight
 } from 'lucide-react';
 import { 
   Chart as ChartJS, 
@@ -17,7 +22,11 @@ import {
   Filler
 } from 'chart.js';
 import { fetchDeepRiskProfile, fetchRiskTrajectory } from '../utils/api';
-import { getMonthlySipEquivalent, getFrequencySuffix } from '../utils/formatters';
+import { 
+  formatCurrency, 
+  getMonthlySipEquivalent, 
+  getFrequencySuffix 
+} from '../utils/formatters';
 import { MFOverlapAnalyzer } from '../components/MFOverlapAnalyzer';
 import { GrowthTrajectoryChart } from '../components/GrowthTrajectoryChart';
 import './RiskCenter.css';
@@ -52,7 +61,11 @@ interface Alert {
 interface SectorRisk {
   name: string;
   weight: number;
+  value: number;
+  stocksCount: number;
+  riskLevel: 'HIGH' | 'MEDIUM' | 'LOW';
   color: string;
+  stocks: any[];
 }
 
 interface SipProjection {
@@ -130,11 +143,14 @@ export function RiskCenter() {
           message: a.message
         })) : [];
 
-        const sectorsArray = p.sector_breakdown ? p.sector_breakdown.map((s: any) => ({
+        const sectorsArray: SectorRisk[] = p.sector_breakdown ? p.sector_breakdown.map((s: any) => ({
           name: s.sector,
           weight: s.pct,
-          value: s.value,
-          color: s.risk_level === 'HIGH' ? 'var(--loss-red)' : (s.risk_level === 'MEDIUM' ? 'var(--accent-amber)' : 'var(--profit-green)')
+          value: s.value || 0,
+          stocksCount: (s.stocks || []).length,
+          riskLevel: s.risk_level || 'LOW',
+          color: s.risk_level === 'HIGH' ? 'var(--loss-red)' : (s.risk_level === 'MEDIUM' ? 'var(--color-accent-2)' : 'var(--profit-green)'),
+          stocks: s.stocks || []
         })) : [];
 
         const sipProjArray = trajRes?.sip_projections ? trajRes.sip_projections.map((sp: any) => ({
@@ -364,15 +380,101 @@ export function RiskCenter() {
         <div 
           className="sectors-card clickable-risk-card"
           onClick={() => setActiveDrawer({ type: 'sectors_detail', title: 'Sector Exposure & Concentration Matrix', data: rawProfileData })}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setActiveDrawer({ type: 'sectors_detail', title: 'Sector Exposure & Concentration Matrix', data: rawProfileData });
+            }
+          }}
         >
-          <h3>Sector Risk Breakdown</h3>
-          <div className="sectors-grid">
-            {riskProfile.sectors.map((sector: SectorRisk) => (
-              <div key={sector.name} className="sector-card" style={{ backgroundColor: sector.color }}>
-                <span>{sector.name}</span>
-                <span>{sector.weight}%</span>
-              </div>
+          <div className="sectors-card-header">
+            <div className="sectors-card-title-group">
+              <span className="sectors-radar-tag">Portfolio Allocation Radar</span>
+              <h3 className="sectors-card-title">Sector Risk Breakdown</h3>
+              <p className="sectors-card-subtitle">
+                {riskProfile.sectors.length} sectors tracked · Max: {riskProfile.sectors[0]?.name || 'N/A'} ({riskProfile.sectors[0]?.weight || 0}%)
+              </p>
+            </div>
+            <button 
+              type="button" 
+              className="sectors-inspect-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                setActiveDrawer({ type: 'sectors_detail', title: 'Sector Exposure & Concentration Matrix', data: rawProfileData });
+              }}
+              aria-label="Inspect sector concentration matrix"
+            >
+              <span>Inspect Matrix</span>
+              <ArrowUpRight size={13} aria-hidden="true" />
+            </button>
+          </div>
+
+          {/* Allocation Spectrum Bar */}
+          <div className="sectors-spectrum-bar" role="img" aria-label="Sector allocation distribution">
+            {riskProfile.sectors.slice(0, 8).map((sector: SectorRisk, idx: number) => (
+              <div 
+                key={sector.name} 
+                className={`spectrum-segment tier-${sector.riskLevel.toLowerCase()}`}
+                style={{ 
+                  width: `${Math.max(sector.weight, 4)}%`,
+                  opacity: Math.max(0.45, 1 - (idx * 0.08))
+                }}
+                title={`${sector.name}: ${sector.weight}% (${formatCurrency(sector.value)})`}
+              />
             ))}
+          </div>
+
+          {/* Ranked List of Top Sectors */}
+          <div className="sectors-ranked-list">
+            {riskProfile.sectors.slice(0, 6).map((sector: SectorRisk, idx: number) => {
+              const isHigh = sector.riskLevel === 'HIGH';
+              const isMedium = sector.riskLevel === 'MEDIUM';
+              const tierClass = isHigh ? 'tier-high' : isMedium ? 'tier-medium' : 'tier-low';
+              const tierLabel = isHigh ? 'High Risk (>25%)' : isMedium ? 'Moderate (10–25%)' : 'Balanced (<10%)';
+
+              return (
+                <div key={sector.name} className="sector-ranked-row">
+                  <div className="sector-row-left">
+                    <span className="sector-rank-index">0{idx + 1}</span>
+                    <div className="sector-info-stack">
+                      <div className="sector-name-row">
+                        <span className="sector-name-label">{sector.name}</span>
+                        <span className="sector-stocks-pill">{sector.stocksCount} {sector.stocksCount === 1 ? 'stock' : 'stocks'}</span>
+                      </div>
+                      <div className="sector-progress-track">
+                        <div 
+                          className={`sector-progress-fill ${tierClass}`}
+                          style={{ width: `${Math.min(sector.weight * 3, 100)}%` }} 
+                        />
+                        <div className="sector-safe-cap-line" title="25% concentration ceiling" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="sector-row-right">
+                    <div className="sector-val-stack">
+                      <span className="sector-val-inr mono">{formatCurrency(sector.value)}</span>
+                      <span className="sector-weight-pct mono">{sector.weight.toFixed(2)}%</span>
+                    </div>
+                    <span className={`sector-risk-badge ${tierClass}`}>{tierLabel}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Footer overview */}
+          <div className="sectors-card-footer">
+            <span className="sectors-footer-summary">
+              {riskProfile.sectors.length > 6 
+                ? `+${riskProfile.sectors.length - 6} more sectors (${formatCurrency(riskProfile.sectors.slice(6).reduce((acc: number, s: SectorRisk) => acc + s.value, 0))}) accounting for ${riskProfile.sectors.slice(6).reduce((acc: number, s: SectorRisk) => acc + s.weight, 0).toFixed(2)}% AUM` 
+                : 'All sectors within regulatory safety thresholds'}
+            </span>
+            <span className="sectors-footer-action">
+              View All {riskProfile.sectors.length} Sectors &amp; Constituents →
+            </span>
           </div>
         </div>
 
@@ -451,7 +553,7 @@ function RiskDetailDrawer({
         <div style={{ height: 3, background: `linear-gradient(90deg, ${accentColor}, transparent)`, flexShrink: 0 }} />
         
         {/* Header */}
-        <div style={{ padding: '20px 32px', borderBottom: '1px solid rgba(255,255,255,0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexShrink: 0 }}>
+        <div className="risk-drawer-header">
           <div style={{ minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
               <span style={{ fontSize: 10, fontFamily: 'var(--font-mono, monospace)', color: accentColor, letterSpacing: 1.2, textTransform: 'uppercase' }}>RISK ENGINE INSPECTION</span>
@@ -464,13 +566,14 @@ function RiskDetailDrawer({
             style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'var(--text-muted)', cursor: 'pointer', padding: '6px 8px', borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.15s ease', flexShrink: 0 }}
             onMouseOver={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.1)'; e.currentTarget.style.color = '#fff'; }}
             onMouseOut={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; e.currentTarget.style.color = 'var(--text-muted)'; }}
+            aria-label="Close drawer"
           >
             <X size={18} />
           </button>
         </div>
 
         {/* Panel Body */}
-        <div style={{ padding: '28px 32px', flex: 1, overflowY: 'auto' }}>
+        <div className="risk-drawer-body">
           {type === 'score_detail' && <ScoreDetailPanel data={data} />}
           {type === 'hhi_detail' && <HHIDetailPanel data={data} />}
           {type === 'cagr_detail' && <CAGRDetailPanel data={data} />}
@@ -484,7 +587,7 @@ function RiskDetailDrawer({
         </div>
 
         {/* Footer */}
-        <div style={{ padding: '14px 32px', borderTop: '1px solid rgba(255,255,255,0.07)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.25)', flexShrink: 0 }}>
+        <div className="risk-drawer-footer">
           <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Press <kbd style={{ padding: '2px 6px', background: 'rgba(255,255,255,0.08)', borderRadius: 4, fontSize: 10 }}>ESC</kbd> to close</span>
           <button className="btn-secondary" onClick={onClose} style={{ fontSize: 12, padding: '6px 16px' }}>Close Inspection</button>
         </div>
@@ -1133,49 +1236,324 @@ function AlertsDetailPanel({ data }: { data: any }) {
 }
 
 function SectorsDetailPanel({ data }: { data: any }) {
-  const sectors = data?.sector_breakdown || [];
+  const sectors: any[] = data?.sector_breakdown || [];
+  const [searchTerm, setSearchTerm] = useState('');
+  const [riskFilter, setRiskFilter] = useState<'ALL' | 'HIGH' | 'MEDIUM' | 'LOW'>('ALL');
+  const [sortBy, setSortBy] = useState<'capital_desc' | 'pct_desc' | 'stocks_desc' | 'alpha'>('capital_desc');
+  const [expandedSectors, setExpandedSectors] = useState<Record<string, boolean>>({});
+
+  const toggleSectorExpand = (sectorName: string) => {
+    setExpandedSectors(prev => ({
+      ...prev,
+      [sectorName]: !prev[sectorName]
+    }));
+  };
+
+  // Executive KPI Computations
+  const totalSectors = sectors.length;
+  const totalValue = sectors.reduce((acc: number, s: any) => acc + (s.value || 0), 0);
+  const totalStocks = sectors.reduce((acc: number, s: any) => acc + (s.stocks?.length || 0), 0);
+  const sortedByVal = [...sectors].sort((a, b) => (b.value || 0) - (a.value || 0));
+  const topSector = sortedByVal[0];
+  const maxPct = topSector ? topSector.pct : 0;
+  
+  const highRiskCount = sectors.filter((s: any) => s.risk_level === 'HIGH').length;
+  const medRiskCount = sectors.filter((s: any) => s.risk_level === 'MEDIUM').length;
+  const lowRiskCount = sectors.filter((s: any) => s.risk_level === 'LOW').length;
+
+  const top3Sectors = sortedByVal.slice(0, 3);
+  const top3Pct = top3Sectors.reduce((acc: number, s: any) => acc + (s.pct || 0), 0);
+  const top3Val = top3Sectors.reduce((acc: number, s: any) => acc + (s.value || 0), 0);
+
+  // Filter & Search Logic
+  const filteredSectors = sectors.filter((s: any) => {
+    if (riskFilter !== 'ALL' && s.risk_level !== riskFilter) {
+      return false;
+    }
+    if (searchTerm.trim()) {
+      const q = searchTerm.toLowerCase();
+      const matchSector = s.sector.toLowerCase().includes(q);
+      const matchStock = (s.stocks || []).some((stk: any) => 
+        (stk.symbol || '').toLowerCase().includes(q) || (stk.name || '').toLowerCase().includes(q)
+      );
+      return matchSector || matchStock;
+    }
+    return true;
+  });
+
+  // Sorting
+  filteredSectors.sort((a: any, b: any) => {
+    if (sortBy === 'capital_desc') return (b.value || 0) - (a.value || 0);
+    if (sortBy === 'pct_desc') return (b.pct || 0) - (a.pct || 0);
+    if (sortBy === 'stocks_desc') return ((b.stocks || []).length) - ((a.stocks || []).length);
+    if (sortBy === 'alpha') return a.sector.localeCompare(b.sector);
+    return 0;
+  });
+
   return (
-    <div>
-      <h4 style={{ color: 'var(--text-primary)', marginBottom: 14, fontSize: 15 }}>Sector Exposure & Constituent Instruments Matrix</h4>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 14 }}>
-        {sectors.map((s: any) => {
-          const riskColor = s.risk_level === 'HIGH' ? 'var(--loss-red)' : s.risk_level === 'MEDIUM' ? 'var(--accent-amber)' : 'var(--profit-green)';
-          return (
-            <div key={s.sector} style={{ background: 'var(--bg-card)', padding: '18px 22px', borderRadius: 14, border: '1px solid var(--border-color)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                <div>
-                  <h4 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: 'var(--text-primary)' }}>{s.sector}</h4>
-                  <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
-                    Value: <strong className="mono" style={{ color: 'var(--text-primary)' }}>₹{s.value.toLocaleString('en-IN')}</strong> · Share: <strong className="mono" style={{ color: 'var(--accent-cyan)' }}>{s.pct}%</strong>
+    <div className="sectors-detail-container">
+      {/* 1. Executive KPI Deck */}
+      <div className="sectors-kpi-deck">
+        <div className="sectors-kpi-card">
+          <div className="kpi-header">
+            <span className="kpi-title">Active Tracked Sectors</span>
+            <span className="kpi-badge kpi-badge-neutral">{totalSectors} Categories</span>
+          </div>
+          <div className="kpi-value mono">{formatCurrency(totalValue)}</div>
+          <div className="kpi-subtext">
+            <span>Portfolio allocation across {totalStocks} equity instruments</span>
+          </div>
+        </div>
+
+        <div className="sectors-kpi-card">
+          <div className="kpi-header">
+            <span className="kpi-title">Maximum Sector Weight</span>
+            <span className={`kpi-badge ${maxPct >= 25 ? 'kpi-badge-high' : maxPct >= 10 ? 'kpi-badge-medium' : 'kpi-badge-low'}`}>
+              {maxPct >= 25 ? 'Concentration Warning' : 'Within Safe Cap'}
+            </span>
+          </div>
+          <div className="kpi-value mono">
+            {maxPct.toFixed(2)}%
+            <span className="kpi-unit">AUM</span>
+          </div>
+          <div className="kpi-subtext">
+            <strong>{topSector?.sector || 'None'}</strong> · {(25 - maxPct).toFixed(1)}% headroom below 25% guideline
+          </div>
+        </div>
+
+        <div className="sectors-kpi-card">
+          <div className="kpi-header">
+            <span className="kpi-title">Top 3 Concentration</span>
+            <span className="kpi-badge kpi-badge-accent">
+              {top3Pct.toFixed(1)}% Combined
+            </span>
+          </div>
+          <div className="kpi-value mono">{formatCurrency(top3Val)}</div>
+          <div className="kpi-subtext">
+            {top3Sectors.map((s: any) => s.sector).join(', ')}
+          </div>
+        </div>
+      </div>
+
+      {/* 2. Interactive Control Bar */}
+      <div className="sectors-controls-bar">
+        <div className="sectors-search-wrap">
+          <Search size={15} className="sectors-search-icon" aria-hidden="true" />
+          <input
+            type="text"
+            className="sectors-search-input"
+            placeholder="Search sector (e.g. Pharma) or constituent symbol (e.g. RAMCOSYS, GUFICBIO)..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+          {searchTerm && (
+            <button 
+              type="button" 
+              className="sectors-search-clear" 
+              onClick={() => setSearchTerm('')}
+              aria-label="Clear search"
+            >
+              <X size={13} />
+            </button>
+          )}
+        </div>
+
+        <div className="sectors-filters-group">
+          <div className="sectors-filter-pills" role="tablist" aria-label="Filter by risk tier">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={riskFilter === 'ALL'}
+              className={`filter-pill ${riskFilter === 'ALL' ? 'active' : ''}`}
+              onClick={() => setRiskFilter('ALL')}
+            >
+              All ({sectors.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={riskFilter === 'LOW'}
+              className={`filter-pill tier-low ${riskFilter === 'LOW' ? 'active' : ''}`}
+              onClick={() => setRiskFilter('LOW')}
+            >
+              Low &lt;10% ({lowRiskCount})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={riskFilter === 'MEDIUM'}
+              className={`filter-pill tier-medium ${riskFilter === 'MEDIUM' ? 'active' : ''}`}
+              onClick={() => setRiskFilter('MEDIUM')}
+            >
+              Moderate 10–25% ({medRiskCount})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={riskFilter === 'HIGH'}
+              className={`filter-pill tier-high ${riskFilter === 'HIGH' ? 'active' : ''}`}
+              onClick={() => setRiskFilter('HIGH')}
+            >
+              High &gt;25% ({highRiskCount})
+            </button>
+          </div>
+
+          <div className="sectors-sort-wrap">
+            <SlidersHorizontal size={13} className="sort-icon" aria-hidden="true" />
+            <select
+              className="sectors-sort-select"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as any)}
+              aria-label="Sort sectors"
+            >
+              <option value="capital_desc">Sort: Capital (High → Low)</option>
+              <option value="pct_desc">Sort: Allocation % (High → Low)</option>
+              <option value="stocks_desc">Sort: Stock Count (Most → Least)</option>
+              <option value="alpha">Sort: Alphabetical (A → Z)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {/* 3. Constituent Matrix Grid */}
+      {filteredSectors.length === 0 ? (
+        <div className="sectors-empty-state">
+          <Info size={28} className="empty-icon" />
+          <p className="empty-title">No sectors match your criteria</p>
+          <p className="empty-desc">Try resetting your search query or switching risk tier filters.</p>
+          <button 
+            type="button" 
+            className="empty-reset-btn"
+            onClick={() => { setSearchTerm(''); setRiskFilter('ALL'); }}
+          >
+            Reset All Filters
+          </button>
+        </div>
+      ) : (
+        <div className="sectors-matrix-grid">
+          {filteredSectors.map((s: any) => {
+            const riskTier = s.risk_level || 'LOW';
+            const tierClass = riskTier === 'HIGH' ? 'tier-high' : riskTier === 'MEDIUM' ? 'tier-medium' : 'tier-low';
+            const tierLabel = riskTier === 'HIGH' ? 'Overweight Risk (>25%)' : riskTier === 'MEDIUM' ? 'Moderate Exposure (10–25%)' : 'Balanced (<10%)';
+            const stocks = s.stocks || [];
+            const hasQueryMatch = !!searchTerm && stocks.some((stk: any) => 
+              (stk.symbol || '').toLowerCase().includes(searchTerm.toLowerCase()) || 
+              (stk.name || '').toLowerCase().includes(searchTerm.toLowerCase())
+            );
+            const isExpanded = !!expandedSectors[s.sector] || hasQueryMatch;
+            const displayedStocks = isExpanded ? stocks : stocks.slice(0, 3);
+            const remainingCount = stocks.length - displayedStocks.length;
+
+            return (
+              <div key={s.sector} className="sector-matrix-card">
+                {/* Sector Header */}
+                <div className="sector-matrix-header">
+                  <div className="sector-matrix-title-stack">
+                    <div className="sector-title-row">
+                      <h4 className="sector-matrix-title">{s.sector}</h4>
+                      <span className="sector-count-tag">{stocks.length} {stocks.length === 1 ? 'Holding' : 'Holdings'}</span>
+                    </div>
+                    <div className="sector-matrix-val-row">
+                      <span className="matrix-capital-val mono">{formatCurrency(s.value)}</span>
+                      <span className="matrix-share-pct mono">{s.pct.toFixed(2)}% AUM</span>
+                    </div>
+                  </div>
+                  <span className={`sector-matrix-risk-badge ${tierClass}`}>
+                    {tierLabel}
+                  </span>
+                </div>
+
+                {/* Progress Bar & Benchmark Guidance */}
+                <div className="sector-matrix-bar-stack">
+                  <div className="sector-matrix-progress-track">
+                    <div 
+                      className={`sector-matrix-progress-fill ${tierClass}`}
+                      style={{ width: `${Math.min(s.pct * 4, 100)}%` }}
+                    />
+                    <div className="sector-matrix-cap-marker" title="25% safe single-sector ceiling" />
+                  </div>
+                  <div className="sector-matrix-bar-caption">
+                    <span>{s.pct.toFixed(2)}% of total portfolio</span>
+                    <span className="mono">Cap: 25.00% · {Math.max(0, 25 - s.pct).toFixed(2)}% headroom</span>
                   </div>
                 </div>
-                <span style={{ fontSize: 10, fontWeight: 700, padding: '3px 10px', borderRadius: 6, background: `${riskColor}18`, color: riskColor, border: `1px solid ${riskColor}44` }}>
-                  {s.risk_level} RISK
-                </span>
-              </div>
 
-              {/* Weight Progress Bar */}
-              <div style={{ height: 5, background: 'var(--border-subtle)', borderRadius: 3, marginBottom: 12 }}>
-                <div style={{ height: '100%', width: `${Math.min(s.pct, 100)}%`, background: riskColor, borderRadius: 3, transition: 'width 0.3s ease' }} />
-              </div>
+                {/* Constituent Holdings Section */}
+                <div className="sector-constituents-block">
+                  <div className="sector-constituents-head">
+                    <span className="constituents-label">Constituent Instruments</span>
+                    <span className="constituents-meta mono">{stocks.length} tracked</span>
+                  </div>
 
-              {/* Constituent Stocks */}
-              {s.stocks && s.stocks.length > 0 ? (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                  {s.stocks.map((stk: any) => (
-                    <div key={stk.symbol} style={{ background: 'rgba(0,0,0,0.3)', padding: '5px 10px', borderRadius: 6, border: '1px solid rgba(255,255,255,0.08)', fontSize: 11 }}>
-                      <span style={{ fontWeight: 800, color: 'var(--accent-cyan)', marginRight: 5 }}>{stk.symbol}</span>
-                      <span className="mono" style={{ color: 'var(--text-secondary)' }}>₹{stk.current_value.toLocaleString('en-IN')} ({stk.weight_pct}%)</span>
+                  {stocks.length === 0 ? (
+                    <div className="sector-no-stocks-note">
+                      Broad index or composite mutual fund sector allocation
                     </div>
-                  ))}
+                  ) : (
+                    <div className="sector-stocks-list">
+                      {displayedStocks.map((stk: any) => {
+                        const pnlVal = stk.pnl || 0;
+                        const pnlPct = stk.pnl_pct || 0;
+                        const isProfitable = pnlVal >= 0;
+                        const pnlSign = isProfitable ? '+' : '';
+                        const pnlCls = isProfitable ? 'profit' : 'loss';
+                        const sectorContributionPct = s.value > 0 ? ((stk.current_value / s.value) * 100).toFixed(1) : '0';
+
+                        return (
+                          <div key={stk.symbol} className="constituent-instrument-row">
+                            <div className="inst-identity-col">
+                              <span className="inst-symbol mono">{stk.symbol}</span>
+                              <span className="inst-qty mono">
+                                {stk.qty} shs @ {formatCurrency(stk.avg_price)}
+                              </span>
+                            </div>
+
+                            <div className="inst-valuation-col">
+                              <span className="inst-value mono">{formatCurrency(stk.current_value)}</span>
+                              <span className="inst-weight-sub mono">
+                                {sectorContributionPct}% sector · {stk.weight_pct}% AUM
+                              </span>
+                            </div>
+
+                            <div className={`inst-pnl-col mono ${pnlCls}`}>
+                              <span className="inst-pnl-amount">
+                                {pnlSign}{formatCurrency(pnlVal)}
+                              </span>
+                              <span className="inst-pnl-pct">
+                                {pnlSign}{pnlPct.toFixed(2)}%
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+
+                      {stocks.length > 3 && (
+                        <button
+                          type="button"
+                          className="sector-expand-btn"
+                          onClick={() => toggleSectorExpand(s.sector)}
+                        >
+                          {isExpanded ? (
+                            <>
+                              <ChevronUp size={13} aria-hidden="true" />
+                              <span>Show Top 3 Holdings Only</span>
+                            </>
+                          ) : (
+                            <>
+                              <ChevronDown size={13} aria-hidden="true" />
+                              <span>View All {stocks.length} Instruments (+{remainingCount} more)</span>
+                            </>
+                          )}
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
-              ) : (
-                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Broad market sector allocation</div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
