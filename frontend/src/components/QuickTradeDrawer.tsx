@@ -135,30 +135,30 @@ export function QuickTradeDrawer({
       <div className="quick-trade-drawer" onClick={e => e.stopPropagation()}>
         {/* Header */}
         <div className="drawer-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div style={{ background: 'rgba(255, 159, 28, 0.15)', padding: '8px', borderRadius: '8px', color: 'var(--accent-amber)' }}>
-              <Zap size={20} />
-            </div>
-            <div>
-              <h3 style={{ fontSize: '17px', fontWeight: '800', margin: 0, letterSpacing: '-0.2px' }}>MULTI-BROKER ORDER ROUTER</h3>
-              <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>Institutional Multi-Vault Pro-Rata Execution Engine</span>
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-            {symbol && (
-              <div className="drawer-header-quote-pill mono">
-                <span style={{ color: 'var(--accent-amber)', fontWeight: 800 }}>{symbol}</span>
-                <span style={{ color: 'var(--text-primary)', fontWeight: 700 }}>{formatCurrency(estPrice || price || 0)}</span>
-                <span style={{ color: 'var(--accent-cyan)', fontSize: '11px', fontWeight: 700 }}>
-                  EST: {formatCurrency(estTotalValue)}
-                </span>
+          <div className="drawer-header-top-row">
+            <div className="drawer-header-left">
+              <div className="drawer-header-icon">
+                <Zap size={18} />
               </div>
-            )}
-            <button className="icon-btn" onClick={onClose} title="Close Order Router" aria-label="Close">
-              <X size={20} />
+              <div>
+                <h3 className="drawer-header-title">Order Router</h3>
+                <span className="drawer-header-sub">Multi-vault pro-rata execution</span>
+              </div>
+            </div>
+            <button className="icon-btn drawer-close-btn" onClick={onClose} title="Close Order Router" aria-label="Close">
+              <X size={18} />
             </button>
           </div>
+
+          {symbol && (
+            <div className="drawer-header-quote-pill mono">
+              <span className="quote-symbol">{symbol}</span>
+              <span className="quote-price">{formatCurrency(estPrice || price || 0)}</span>
+              <span className="quote-est">
+                EST: {formatCurrency(estTotalValue)}
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Status Alert */}
@@ -192,12 +192,12 @@ export function QuickTradeDrawer({
 
             {/* Product Type (CNC vs MIS) */}
             <div className="form-field">
-              <label className="field-label mono">PRODUCT TYPE</label>
+              <label className="field-label">Product type</label>
               <div style={{ display: 'flex', gap: '10px' }}>
                 <button
                   type="button"
                   className={product === 'CNC' ? 'btn-primary' : 'btn-secondary'}
-                  style={{ flex: 1, padding: '8px', fontSize: '12px' }}
+                  style={{ flex: 1, padding: '10px', fontSize: '13px', minHeight: '44px' }}
                   onClick={() => setProduct('CNC')}
                 >
                   CNC (Delivery)
@@ -205,7 +205,7 @@ export function QuickTradeDrawer({
                 <button
                   type="button"
                   className={product === 'MIS' ? 'btn-primary' : 'btn-secondary'}
-                  style={{ flex: 1, padding: '8px', fontSize: '12px' }}
+                  style={{ flex: 1, padding: '10px', fontSize: '13px', minHeight: '44px' }}
                   onClick={() => setProduct('MIS')}
                 >
                   MIS (Intraday)
@@ -222,7 +222,7 @@ export function QuickTradeDrawer({
 
             {/* Symbol */}
             <div className="form-field">
-              <label className="field-label mono">STOCK SYMBOL (NSE)</label>
+              <label className="field-label">Stock symbol (NSE)</label>
               <input
                 type="text"
                 className="mono"
@@ -236,7 +236,7 @@ export function QuickTradeDrawer({
             {/* Quantity Slider */}
             <div className="form-field">
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                <label className="field-label mono">TOTAL QUANTITY</label>
+                <label className="field-label">Total quantity</label>
                 <span className="mono" style={{ fontWeight: '800', color: 'var(--accent-amber)' }}>{qty} Shares</span>
               </div>
               <input
@@ -254,7 +254,7 @@ export function QuickTradeDrawer({
                     key={val}
                     type="button"
                     className="btn-secondary"
-                    style={{ padding: '4px 8px', fontSize: '11px', flex: 1 }}
+                    style={{ padding: '8px 10px', fontSize: '12px', flex: 1, minHeight: '36px' }}
                     onClick={() => setQty(val)}
                   >
                     {val}
@@ -312,13 +312,13 @@ export function QuickTradeDrawer({
           <div className="drawer-col-right">
             {/* Target Account Selector */}
             <div className="form-field">
-              <label className="field-label mono">TARGET ACCOUNTS</label>
+              <label className="field-label">Target vaults</label>
               <select
                 value={selectedAccount}
                 onChange={e => setSelectedAccount(e.target.value)}
                 className="mono"
               >
-                <option value="ALL">⚡ ALL CONNECTED ACCOUNTS ({connectedAccounts.length})</option>
+                <option value="ALL">All Connected Vaults ({connectedAccounts.length})</option>
                 {connectedAccounts.map(acc => (
                   <option key={acc.id} value={acc.id}>
                     {acc.label} ({acc.broker.toUpperCase()} - {acc.userId}) [{(acc.allocationWeight * 100).toFixed(0)}%]
@@ -332,10 +332,10 @@ export function QuickTradeDrawer({
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: '700', color: 'var(--text-secondary)' }}>
                   <Layers size={13} color="var(--accent-amber)" />
-                  <span>HAMILTON PRO-RATA ORDER SPLIT</span>
+                  <span>Hamilton pro-rata split</span>
                 </div>
                 <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-cyan)', fontWeight: 700 }}>
-                  {proRataAllocations.reduce((sum, a) => sum + a.qty, 0)} / {qty} SHARES
+                  {proRataAllocations.reduce((sum, a) => sum + a.qty, 0)} / {qty} Shares
                 </span>
               </div>
               {activeAccounts.length === 0 ? (
@@ -361,15 +361,15 @@ export function QuickTradeDrawer({
             {/* Execution Telemetry Summary */}
             <div className="drawer-telemetry-banner">
               <div className="dtb-item">
-                <span className="dtb-label mono">TOTAL CAPITAL REQUIRED</span>
+                <span className="dtb-label">Total capital required</span>
                 <span className="dtb-val mono">{formatCurrency(estTotalValue)}</span>
               </div>
               <div className="dtb-item">
-                <span className="dtb-label mono">TARGET VAULTS</span>
+                <span className="dtb-label">Target vaults</span>
                 <span className="dtb-val mono">{activeAccounts.length} Connected</span>
               </div>
               <div className="dtb-item">
-                <span className="dtb-label mono">EXECUTION ACTION</span>
+                <span className="dtb-label">Execution action</span>
                 <span className={`dtb-badge ${txType.toLowerCase()}`}>{txType} · {product}</span>
               </div>
             </div>
@@ -380,7 +380,7 @@ export function QuickTradeDrawer({
               className={`btn-primary full-exec-btn ${txType === 'BUY' ? 'btn-buy' : 'btn-sell'}`}
               disabled={isSubmitting || activeAccounts.length === 0}
             >
-              {isSubmitting ? 'DISPATCHING ORDERS ACROSS BROKERS...' : `EXECUTE ${txType} ORDER ACROSS ALL VAULTS`}
+              {isSubmitting ? 'Dispatching orders across brokers...' : `Execute ${txType} order across all vaults`}
             </button>
           </div>
         </form>

@@ -1,4 +1,5 @@
-/* MobileTabBar.css — Hallmark Touch-First Native Mobile Tab Navigation */
+/* Hallmark · redesign: full · genre: modern-minimal · theme: dusk · shape: app screen · v2.0.0 */
+/* Critique: Native touch-first mobile tab bar and extended drawer with safe-area insets and instantaneous focus rings. */
 
 .mobile-tab-bar {
   display: none;
@@ -51,8 +52,18 @@
     transform: scale(0.93);
   }
 
+  .mobile-tab-item:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+  }
+
+  .mobile-tab-item:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
   .mobile-tab-item .tab-icon {
-    transition: color var(--dur-micro, 120ms) var(--ease-standard), filter var(--dur-micro, 120ms) var(--ease-standard);
+    transition: color var(--dur-micro, 120ms) var(--ease-standard);
   }
 
   .mobile-tab-item .tab-label {
@@ -62,23 +73,23 @@
   }
 
   .mobile-tab-item.active {
-    color: var(--color-accent, #70d6ff);
+    color: var(--color-ink, #f8fafc);
   }
 
   .mobile-tab-item.active .tab-icon {
     color: var(--color-accent, #70d6ff);
-    filter: drop-shadow(0 0 8px color-mix(in srgb, var(--color-accent, #70d6ff) 40%, transparent));
+    filter: none;
   }
 
   .mobile-tab-item.active::after {
     content: '';
     position: absolute;
-    top: 4px;
-    width: 16px;
-    height: 3px;
+    top: 0;
+    width: 20px;
+    height: 2px;
     background: var(--color-accent, #70d6ff);
     border-radius: 999px;
-    box-shadow: 0 0 6px var(--color-accent, #70d6ff);
+    box-shadow: none;
   }
 
   /* ── Bottom Sheet Drawer ──────────────────────────────────────────────── */
@@ -130,14 +141,6 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-  }
-
-  .sheet-tag {
-    font-family: var(--font-mono, monospace);
-    font-size: 9.5px;
-    font-weight: 700;
-    color: var(--color-accent, #70d6ff);
-    letter-spacing: 0.8px;
   }
 
   .sheet-title {
@@ -261,13 +264,22 @@
 
   .sheet-select {
     padding: 8px 10px;
-    background: rgba(0, 0, 0, 0.3);
+    background: rgba(0, 0, 0, 0.35);
     border: 1px solid var(--color-rule, rgba(255, 255, 255, 0.12));
     border-radius: 8px;
     color: var(--color-ink, #f1f5f9);
-    font-family: var(--font-mono, monospace);
-    font-size: 11px;
-    font-weight: 700;
+    font-family: var(--font-body, inherit);
+    font-size: 12px;
+    font-weight: 600;
+    width: 100%;
+    min-height: 40px;
+    box-sizing: border-box;
+    cursor: pointer;
+  }
+
+  .sheet-select:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
   }
 
   .sheet-pill-btn {
@@ -276,15 +288,25 @@
     justify-content: center;
     gap: 6px;
     padding: 8px 10px;
-    background: rgba(0, 0, 0, 0.3);
+    background: rgba(0, 0, 0, 0.35);
     border: 1px solid var(--color-rule, rgba(255, 255, 255, 0.12));
     border-radius: 8px;
     color: var(--color-accent-2, #ff9f1c);
-    font-family: var(--font-mono, monospace);
-    font-size: 11px;
+    font-family: var(--font-body, inherit);
+    font-size: 11.5px;
     font-weight: 700;
     cursor: pointer;
-    min-height: 36px;
+    min-height: 40px;
+    transition: background-color var(--dur-micro, 120ms) var(--ease-standard);
+  }
+
+  .sheet-pill-btn:active {
+    transform: scale(0.97);
+  }
+
+  .sheet-pill-btn:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
   }
 
   .sheet-quicktrade-cta {
@@ -300,15 +322,21 @@
     border-radius: 12px;
     font-family: var(--font-display, inherit);
     font-size: 14px;
-    font-weight: 800;
+    font-weight: 700;
     cursor: pointer;
-    margin-top: 4px;
-    box-shadow: 0 4px 16px color-mix(in srgb, var(--color-accent, #70d6ff) 35%, transparent);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
     min-height: 48px;
+    white-space: nowrap;
+    transition: background-color var(--dur-micro, 120ms) var(--ease-standard), transform var(--dur-micro, 120ms) var(--ease-standard);
   }
 
   .sheet-quicktrade-cta:active {
     transform: scale(0.98);
+  }
+
+  .sheet-quicktrade-cta:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
   }
 
   @keyframes sheetFadeIn {
@@ -434,4 +462,15 @@
   background: #2563eb;
   color: #ffffff;
   box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-sheet-backdrop,
+  .mobile-sheet-content,
+  .mobile-tab-item,
+  .mobile-tab-item .tab-icon,
+  .sheet-quicktrade-cta {
+    animation: none !important;
+    transition: none !important;
+  }
 }

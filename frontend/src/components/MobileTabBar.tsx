@@ -134,7 +134,6 @@ export function MobileTabBar({ onQuickTrade }: MobileTabBarProps) {
             {/* Sheet Header */}
             <div className="sheet-header">
               <div className="sheet-title-group">
-                <span className="sheet-tag">VAULTRA WORKSTATION</span>
                 <h3 className="sheet-title">Extended Navigation</h3>
               </div>
               <button 
@@ -149,9 +148,9 @@ export function MobileTabBar({ onQuickTrade }: MobileTabBarProps) {
 
             {/* Active Scope Pill */}
             <div className="sheet-scope-pill">
-              <span className="sheet-scope-label">ACTIVE SCOPE:</span>
+              <span className="sheet-scope-label">Active scope:</span>
               <span className="sheet-scope-val">
-                {scope === 'consolidated' ? '🌐 Family Consolidated (5 Accounts)' : `👤 Vault: ${activeAccount?.label || selectedAccountId}`}
+                {scope === 'consolidated' ? 'Family Consolidated (5 Vaults)' : `Vault: ${activeAccount?.label || selectedAccountId}`}
               </span>
             </div>
 
@@ -204,7 +203,7 @@ export function MobileTabBar({ onQuickTrade }: MobileTabBarProps) {
                 className={({ isActive }) => `sheet-nav-card ${isActive ? 'active' : ''}`}
                 onClick={() => setIsMoreOpen(false)}
               >
-                <div className="sheet-card-icon" style={{ color: '#60a5fa' }}>
+                <div className="sheet-card-icon" style={{ color: 'var(--color-accent)' }}>
                   <Activity size={20} />
                 </div>
                 <div className="sheet-card-info">
@@ -241,11 +240,11 @@ export function MobileTabBar({ onQuickTrade }: MobileTabBarProps) {
                   onChange={(e) => setTheme(e.target.value as ThemeMode)}
                   className="sheet-select"
                 >
-                  <option value="dusk">DUSK (RECOMMENDED)</option>
-                  <option value="cyberpunk">CYBERPUNK</option>
-                  <option value="bloomberg">BLOOMBERG</option>
-                  <option value="zen">ZEN SLATE</option>
-                  <option value="light">SOLAR LIGHT</option>
+                  <option value="dusk">Dusk (Default)</option>
+                  <option value="cyberpunk">Cyberpunk</option>
+                  <option value="bloomberg">Bloomberg</option>
+                  <option value="zen">Zen Slate</option>
+                  <option value="light">Solar Light</option>
                 </select>
               </div>
 

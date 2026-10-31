@@ -1,3 +1,6 @@
+/* Hallmark · redesign: full · genre: modern-minimal · theme: dusk · shape: app screen · v2.0.0 */
+/* Critique: Responsive multi-broker order router modal with pro-rata split telemetry and touch-first controls. */
+
 .drawer-overlay {
   position: fixed;
   inset: 0;
@@ -38,6 +41,70 @@
   box-sizing: border-box;
 }
 
+.drawer-header-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.drawer-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.drawer-header-icon {
+  background: rgba(255, 159, 28, 0.15);
+  padding: 8px;
+  border-radius: 8px;
+  color: var(--accent-amber);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.drawer-header-title {
+  font-family: var(--font-display, inherit);
+  font-size: 17px;
+  font-weight: 800;
+  margin: 0;
+  letter-spacing: -0.2px;
+  color: var(--text-primary);
+}
+
+.drawer-header-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 500;
+  display: block;
+}
+
+.drawer-close-btn {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+  border-radius: 8px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color var(--dur-micro, 120ms);
+}
+
+.drawer-close-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-primary);
+}
+
+.drawer-close-btn:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
 .drawer-header-quote-pill {
   display: inline-flex;
   align-items: center;
@@ -47,6 +114,22 @@
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
   font-size: 12px;
+}
+
+.quote-symbol {
+  color: var(--accent-amber);
+  font-weight: 800;
+}
+
+.quote-price {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.quote-est {
+  color: var(--accent-cyan);
+  font-size: 11px;
+  font-weight: 700;
 }
 
 .drawer-body {
@@ -249,5 +332,52 @@
   .drawer-telemetry-banner {
     grid-template-columns: 1fr;
     gap: 8px;
+  }
+}
+
+@media (max-width: 600px) {
+  .drawer-header {
+    padding: 12px 16px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .drawer-header-top-row {
+    width: 100%;
+  }
+
+  .drawer-header-quote-pill {
+    width: 100%;
+    justify-content: space-between;
+    box-sizing: border-box;
+    padding: 6px 12px;
+    font-size: 11px;
+    border-radius: 6px;
+  }
+
+  .drawer-body {
+    padding: 16px 14px calc(24px + var(--safe-bottom, 0px));
+    gap: 14px;
+  }
+
+  .tx-btn {
+    padding: 12px 8px;
+    min-height: 44px;
+  }
+
+  .full-exec-btn {
+    min-height: 48px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer-overlay,
+  .quick-trade-drawer,
+  .tx-btn,
+  .drawer-close-btn,
+  .full-exec-btn {
+    animation: none !important;
+    transition: none !important;
   }
 }

@@ -115,6 +115,18 @@ export function Portfolio() {
   const totalMfPnl = mfHoldings.reduce((sum, m) => sum + (m.pnl || 0), 0);
   const mfPnlPct = totalMfInvested > 0 ? (totalMfPnl / totalMfInvested) * 100 : 0;
 
+  const totalEquityInvested = holdings.reduce((s, h) => s + (h.qty * (h.avgPrice || (h as any).avg_price || 0)), 0);
+  const totalEquityValue = holdings.reduce((s, h) => s + (h.qty * (h.currentPrice || (h as any).current_price || 0)), 0);
+  const totalEquityPnl = totalEquityValue - totalEquityInvested;
+  const equityPnlPct = totalEquityInvested > 0 ? (totalEquityPnl / totalEquityInvested) * 100 : 0;
+
+  const totalPortfolioValue = summary?.totalValue || (totalEquityValue + totalMfValue);
+  const totalPortfolioInvested = summary?.totalInvested || (totalEquityInvested + totalMfInvested);
+  const totalPortfolioPnl = summary?.totalPnl !== undefined ? summary.totalPnl : (totalPortfolioValue - totalPortfolioInvested);
+  const portfolioPnlPct = totalPortfolioInvested > 0 ? (totalPortfolioPnl / totalPortfolioInvested) * 100 : 0;
+  const equityWeightPct = totalPortfolioValue > 0 ? (totalEquityValue / totalPortfolioValue) * 100 : 0;
+  const mfWeightPct = totalPortfolioValue > 0 ? (totalMfValue / totalPortfolioValue) * 100 : 0;
+
   const overallSipCommitment = useMemo(() => calculateSipCommitment(sips), [sips]);
 
   const selectedAccountLabel = scope === 'consolidated' 
@@ -362,30 +374,75 @@ export function Portfolio() {
       {/* Sleek Scope Ribbon */}
       <ScopeIndicatorBanner />
 
-      {/* Portfolio Summary Header Bar — Responsive 4-col desktop, 2x2 grid mobile */}
-      <div className="glass-card stat-card-cyan portfolio-summary-bar">
-        <div className="summary-stat-cell">
-          <div className="summary-stat-label">CONSOLIDATED VALUE</div>
-          <div className="mono summary-stat-value" style={{ color: 'var(--text-primary)' }}>
-            {formatCurrency(summary?.totalValue)}
+      {/* Portfolio Summary Header Bar — Institutional 4-Pillar Executive Metrics Deck */}
+      <div className="portfolio-summary-bar">
+        {/* Pillar 1: Consolidated Portfolio Value */}
+        <div className="summary-pillar-card">
+          <div className="pillar-header">
+            <span className="pillar-title">Consolidated Portfolio</span>
+            <span className="pillar-badge">Total Net Assets</span>
+          </div>
+          <div className="mono pillar-primary-val">
+            {formatCurrency(totalPortfolioValue)}
+          </div>
+          <div className="pillar-sub-row">
+            <span className="pillar-sub-label">Invested Capital</span>
+            <span className="mono pillar-sub-val">{formatCurrency(totalPortfolioInvested)}</span>
           </div>
         </div>
-        <div className="summary-stat-cell">
-          <div className="summary-stat-label">AGGREGATED P&amp;L</div>
-          <div className={`mono summary-stat-value ${getPnlClass(summary?.totalPnl)}`}>
-            {formatCurrency(summary?.totalPnl)}
+
+        {/* Pillar 2: Aggregated Net Return */}
+        <div className="summary-pillar-card">
+          <div className="pillar-header">
+            <span className="pillar-title">Aggregated Net Return</span>
+            <span className={`pillar-return-pill mono bold ${getPnlClass(totalPortfolioPnl)}`}>
+              {formatPercent(portfolioPnlPct)}
+            </span>
+          </div>
+          <div className={`mono pillar-primary-val ${getPnlClass(totalPortfolioPnl)}`}>
+            {totalPortfolioPnl >= 0 ? '+' : ''}{formatCurrency(totalPortfolioPnl)}
+          </div>
+          <div className="pillar-sub-row">
+            <span className="pillar-sub-label">Total Return</span>
+            <span className="pillar-sub-val" style={{ color: 'var(--text-muted)' }}>Realized &amp; Unrealized</span>
           </div>
         </div>
-        <div className="summary-stat-cell">
-          <div className="summary-stat-label">EQUITY STOCKS ({holdings.length})</div>
-          <div className="mono summary-stat-value" style={{ color: 'var(--accent-amber)' }}>
-            {formatCurrency(holdings.reduce((s, h) => s + (h.qty * h.currentPrice), 0))}
+
+        {/* Pillar 3: Direct Equities */}
+        <div className="summary-pillar-card">
+          <div className="pillar-header">
+            <span className="pillar-title">Direct Equities</span>
+            <span className="pillar-badge equity-badge">
+              {holdings.length} Stocks · {equityWeightPct.toFixed(1)}%
+            </span>
+          </div>
+          <div className="mono pillar-primary-val" style={{ color: 'var(--accent-amber)' }}>
+            {formatCurrency(totalEquityValue)}
+          </div>
+          <div className="pillar-sub-row">
+            <span className="pillar-sub-label">Inv {formatCurrency(totalEquityInvested)}</span>
+            <span className={`mono pillar-sub-val bold ${getPnlClass(totalEquityPnl)}`}>
+              {formatPercent(equityPnlPct)}
+            </span>
           </div>
         </div>
-        <div className="summary-stat-cell">
-          <div className="summary-stat-label">MUTUAL FUNDS ({mfHoldings.length})</div>
-          <div className="mono summary-stat-value" style={{ color: 'var(--accent-lime)' }}>
+
+        {/* Pillar 4: Mutual Funds & SIPs */}
+        <div className="summary-pillar-card">
+          <div className="pillar-header">
+            <span className="pillar-title">Mutual Funds &amp; SIPs</span>
+            <span className="pillar-badge mf-badge">
+              {mfHoldings.length} Funds · {mfWeightPct.toFixed(1)}%
+            </span>
+          </div>
+          <div className="mono pillar-primary-val" style={{ color: 'var(--accent-lime)' }}>
             {formatCurrency(totalMfValue)}
+          </div>
+          <div className="pillar-sub-row">
+            <span className="pillar-sub-label">Inv {formatCurrency(totalMfInvested)}</span>
+            <span className={`mono pillar-sub-val bold ${getPnlClass(totalMfPnl)}`}>
+              {formatPercent(mfPnlPct)}
+            </span>
           </div>
         </div>
       </div>

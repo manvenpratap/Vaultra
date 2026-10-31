@@ -58,7 +58,21 @@ export function Header() {
     }
   };
 
-  const getPageTitle = () => {
+  const getPageTitle = (compact = false) => {
+    if (compact) {
+      switch (location.pathname) {
+        case '/': return 'Dashboard';
+        case '/accounts': return 'Vaults';
+        case '/trading': return 'Terminal';
+        case '/portfolio': return 'Portfolio';
+        case '/risk': return 'Risk';
+        case '/ai': return 'AI Engine';
+        case '/backtest': return 'Backtest';
+        case '/reports': return 'Reports';
+        case '/settings': return 'Settings';
+        default: return 'Vaultra';
+      }
+    }
     switch (location.pathname) {
       case '/': return 'Dashboard';
       case '/accounts': return 'Account Vaults';
@@ -104,7 +118,10 @@ export function Header() {
           >
             <Menu size={18} />
           </button>
-          <h2 className="header-page-title">{getPageTitle()}</h2>
+          <h2 className="header-page-title">
+            <span className="title-full">{getPageTitle(false)}</span>
+            <span className="title-short">{getPageTitle(true)}</span>
+          </h2>
           <div className="header-scope-wrapper">
             <PortfolioScopeBar />
           </div>
@@ -119,10 +136,15 @@ export function Header() {
               title={sessionHealth.has_lost_session ? `${sessionHealth.lost_sessions_count} Broker Session Lost!` : `${sessionHealth.active_sessions}/${sessionHealth.total_accounts} Broker Accounts Connected`}
             >
               <div className={`status-dot ${sessionHealth.has_lost_session ? 'lost' : 'connected'}`} />
-              <span>
+              <span className="session-text-full">
                 {sessionHealth.has_lost_session 
                   ? `LOST (${sessionHealth.lost_sessions_count})` 
                   : `${sessionHealth.active_sessions}/${sessionHealth.total_accounts} LIVE`}
+              </span>
+              <span className="session-text-short">
+                {sessionHealth.has_lost_session 
+                  ? `!${sessionHealth.lost_sessions_count}` 
+                  : `${sessionHealth.active_sessions}/${sessionHealth.total_accounts}`}
               </span>
             </div>
           )}

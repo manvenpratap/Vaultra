@@ -245,7 +245,7 @@ export function Dashboard() {
         </ClickableCard>
       </div>
 
-      {/* Middle Row: PnL Chart & Risk Gauge — both clickable */}
+      {/* Middle Row: PnL Chart & Risk Gauge — both clickable with matched 100% height */}
       <div className="dashboard-analytics-grid">
         {/* PnL Chart — clickable */}
         <div
@@ -255,6 +255,10 @@ export function Dashboard() {
             borderRadius: 16,
             transition: 'all 0.22s ease',
             position: 'relative',
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            boxSizing: 'border-box'
           }}
           className="pnl-chart-clickable"
           title="Click to see top gainers, losers, and open positions"
@@ -265,7 +269,9 @@ export function Dashboard() {
         </div>
 
         {/* Risk Gauge — clickable */}
-        <RiskGauge onOpenDetails={() => openDrawer('risk_gauge')} />
+        <div style={{ height: '100%', display: 'flex', flexDirection: 'column', boxSizing: 'border-box' }}>
+          <RiskGauge onOpenDetails={() => openDrawer('risk_gauge')} />
+        </div>
       </div>
 
       {/* Section 3 Header */}

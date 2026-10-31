@@ -40,12 +40,17 @@
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
-  transition: all 0.15s ease;
+  transition: background-color var(--dur-micro, 120ms) var(--ease-standard), transform var(--dur-micro, 120ms) var(--ease-standard);
 }
 
 .mobile-hamburger-btn:active {
   transform: scale(0.94);
   background: var(--bg-card-hover);
+}
+
+.mobile-hamburger-btn:focus-visible {
+  outline: 2px solid var(--color-focus, var(--accent-cyan));
+  outline-offset: 2px;
 }
 
 .header-page-title {
@@ -73,6 +78,13 @@
   margin-left: auto;
 }
 
+.title-short {
+  display: none;
+}
+.session-text-short {
+  display: none;
+}
+
 /* Session Health Pill */
 .session-health-pill {
   display: inline-flex;
@@ -87,15 +99,15 @@
 }
 
 .session-health-pill.connected {
-  background: rgba(0, 245, 212, 0.1);
-  border: 1px solid rgba(0, 245, 212, 0.3);
-  color: var(--accent-cyan);
+  background: color-mix(in srgb, var(--profit-green, #10b981) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--profit-green, #10b981) 30%, transparent);
+  color: var(--profit-green, #10b981);
 }
 
 .session-health-pill.lost {
-  background: rgba(255, 23, 68, 0.15);
-  border: 1px solid rgba(255, 23, 68, 0.4);
-  color: #ff1744;
+  background: color-mix(in srgb, var(--loss-red, #fb7185) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--loss-red, #fb7185) 35%, transparent);
+  color: var(--loss-red, #fb7185);
 }
 
 .status-dot {
@@ -105,12 +117,12 @@
 }
 
 .status-dot.connected {
-  background: #00f5d4;
+  background: var(--profit-green, #10b981);
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 .status-dot.lost {
-  background: #ff1744;
+  background: var(--loss-red, #fb7185);
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
@@ -286,20 +298,43 @@
     gap: 8px;
   }
 
-  .mobile-hamburger-btn {
-    display: flex !important;
+  .header-left {
+    flex: 1;
+    min-width: 0;
+    gap: 8px;
   }
 
-.header-page-title {
-    font-size: 14px;
-    max-width: 120px;
+  .mobile-hamburger-btn {
+    display: flex !important;
+    width: 34px;
+    height: 34px;
+  }
+
+  .header-page-title {
+    font-size: 15px;
+    letter-spacing: -0.2px;
+    white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .title-full {
+    display: none;
+  }
+  .title-short {
+    display: inline;
   }
 
   .header-scope-wrapper {
-    max-width: 140px;
+    flex-shrink: 0;
+  }
+
+  .header-right {
+    flex-shrink: 0;
+    gap: 6px;
+    margin-left: auto;
   }
 
   /* Desktop-only pills hidden in mobile top bar (accessible via More bottom sheet) */
@@ -311,13 +346,37 @@
   }
 
   .session-health-pill {
-    padding: 3px 6px;
-    font-size: 9.5px;
+    padding: 4px 6px;
+    font-size: 10px;
+    height: 34px;
+    box-sizing: border-box;
+  }
+
+  .session-text-full {
+    display: none;
+  }
+  .session-text-short {
+    display: inline;
+  }
+
+  .header-notif-btn {
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .header-quicktrade-btn {
-    padding: 6px 8px;
-    font-size: 11px;
+    padding: 0;
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
   }
 
   .header-quicktrade-btn span {

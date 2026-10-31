@@ -76,3 +76,4 @@ backend/data/*.csv
 ~$*.pptx
 
 graphify-out/
+.hallmark/

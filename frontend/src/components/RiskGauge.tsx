@@ -58,10 +58,11 @@ export function RiskGauge({ score: propScore, accountId, onOpenDetails }: RiskGa
         }}
         title="Click to view detailed Risk Factor Matrix"
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: '16px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: '14px' }}>
           <div>
-            <span className="section-tag">Risk Guard</span>
-            <h3 className="section-title" style={{ fontSize: '16px', margin: 0 }}>Portfolio Risk Index</h3>
+            <h3 className="section-title" style={{ fontSize: '15px', fontWeight: '700', margin: 0, color: 'var(--text-primary)' }}>
+              Portfolio Risk Index
+            </h3>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span className="badge badge-warning" style={{ fontSize: '10px' }}>

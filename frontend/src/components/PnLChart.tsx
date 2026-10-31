@@ -197,7 +197,7 @@ export function PnLChart({ data, labels }: PnLChartProps) {
   const isLoading = !data || data.length === 0 || (data.length === 2 && data[0] === 0 && data[1] === 0);
 
   return (
-    <div className="glass-card stat-card-cyan" style={{ height: '330px', padding: '18px 22px', display: 'flex', flexDirection: 'column' }}>
+    <div className="glass-card stat-card-cyan" style={{ height: '100%', minHeight: '348px', padding: '18px 22px', display: 'flex', flexDirection: 'column', boxSizing: 'border-box' }}>
       {/* Header with Title and Timeframe Switcher */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
         <div>

@@ -547,7 +547,7 @@ export function PortfolioTable({
               <span className="mono" style={{ fontSize: '11px', opacity: 0.9, marginLeft: '4px' }}>
                 · {formatCurrency(totalPortfolioValue)}
                 <span className={getPnlClass(totalPortfolioPnl)} style={{ marginLeft: '4px', fontWeight: 600 }}>
-                  ({totalPortfolioPnl >= 0 ? '+' : ''}{formatPercent(totalPortfolioInvested > 0 ? (totalPortfolioPnl / totalPortfolioInvested) * 100 : 0)})
+                  ({formatPercent(totalPortfolioInvested > 0 ? (totalPortfolioPnl / totalPortfolioInvested) * 100 : 0)})
                 </span>
               </span>
             ) : null}
@@ -644,19 +644,19 @@ export function PortfolioTable({
               {groupBy === 'symbol' && <th style={{ width: '38px', padding: '0 8px' }}></th>}
               <th onClick={() => handleSort('symbol')} className="sortable">
                 <div className="th-content">
-                  <span>Instrument / Symbol</span>
+                  <span>Instrument</span>
                   {sortCol === 'symbol' && <ArrowUpDown size={11} className="sort-icon-active" />}
                 </div>
               </th>
               <th onClick={() => handleSort('qty')} className="sortable right-align">
                 <div className="th-content right-align">
-                  <span>Qty &amp; Avg Buy</span>
+                  <span>Quantity &amp; Avg</span>
                   {sortCol === 'qty' && <ArrowUpDown size={11} className="sort-icon-active" />}
                 </div>
               </th>
               <th onClick={() => handleSort('currentPrice')} className="sortable right-align">
                 <div className="th-content right-align">
-                  <span>LTP</span>
+                  <span>LTP &amp; Spread</span>
                   {sortCol === 'currentPrice' && <ArrowUpDown size={11} className="sort-icon-active" />}
                 </div>
               </th>
@@ -666,7 +666,7 @@ export function PortfolioTable({
                   {sortCol === 'currentValue' && <ArrowUpDown size={11} className="sort-icon-active" />}
                 </div>
               </th>
-              <th onClick={() => handleSort('weight')} className="sortable right-align" style={{ minWidth: '95px' }}>
+              <th onClick={() => handleSort('weight')} className="sortable right-align" style={{ minWidth: '76px' }}>
                 <div className="th-content right-align">
                   <span>Weight</span>
                   {sortCol === 'weight' && <ArrowUpDown size={11} className="sort-icon-active" />}
@@ -679,14 +679,14 @@ export function PortfolioTable({
                 </div>
               </th>
               {isHoldings && (
-                <th style={{ minWidth: '136px' }}>
+                <th style={{ minWidth: '115px' }}>
                   <div className="th-content">
                     <Sparkles size={11} color="var(--accent-cyan)" />
                     <span>AI Conviction</span>
                   </div>
                 </th>
               )}
-              <th className="right-align" style={{ minWidth: '110px' }}>
+              <th className="right-align" style={{ minWidth: '95px' }}>
                 Quick Trade
               </th>
             </tr>
@@ -739,7 +739,7 @@ export function PortfolioTable({
                       className={`account-group-header-row ${isCollapsed ? 'is-collapsed' : 'is-expanded'}`}
                       onClick={() => toggleGroupCollapse(accId)}
                     >
-                      <td colSpan={isHoldings ? 8 : 8}>
+                      <td colSpan={isHoldings ? 8 : 7}>
                         <div className="account-group-header-content">
                           <div className="account-group-left">
                             <button 
@@ -751,7 +751,7 @@ export function PortfolioTable({
                             </button>
 
                             <div className="account-vault-badge">
-                              <User size={12} className="account-vault-icon" />
+                              <span className="account-avatar-mini">{getAccountLabel(accId).charAt(0)}</span>
                               <span className="account-vault-label">{getAccountLabel(accId)}</span>
                               <span className="broker-tag">{brokerName}</span>
                             </div>
@@ -761,28 +761,28 @@ export function PortfolioTable({
                             </span>
 
                             <span className="vault-weight-badge" title={`${acctWeight.toFixed(1)}% of total consolidated family portfolio`}>
-                              {acctWeight.toFixed(1)}% Portfolio
+                              {acctWeight.toFixed(1)}% Allocation
                             </span>
                           </div>
 
                           <div className="account-group-right">
-                            <div className="header-metric">
-                              <span className="metric-label">Invested</span>
-                              <span className="metric-val mono">{formatCurrency(acctInvested)}</span>
+                            <div className="vault-metric-chip">
+                              <span className="metric-chip-label">Invested</span>
+                              <span className="metric-chip-val mono">{formatCurrency(acctInvested)}</span>
                             </div>
-                            <div className="header-metric">
-                              <span className="metric-label">Valuation</span>
-                              <span className="metric-val mono bold">{formatCurrency(acctValue)}</span>
+                            <div className="vault-metric-chip">
+                              <span className="metric-chip-label">Valuation</span>
+                              <span className="metric-chip-val mono bold">{formatCurrency(acctValue)}</span>
                             </div>
-                            <div className="header-metric">
-                              <span className="metric-label">Net Return</span>
-                              <span className={`pnl-pill mono bold ${getPnlClass(acctPnl)}`}>
+                            <div className={`vault-metric-chip pnl-chip ${getPnlClass(acctPnl)}`}>
+                              <span className="metric-chip-label">Net Return</span>
+                              <span className="metric-chip-val mono bold">
                                 {acctPnl >= 0 ? '+' : ''}{formatCurrency(acctPnl)} ({formatPercent(acctPnlPct)})
                               </span>
                             </div>
-                            <div className="collapse-action-hint">
-                              {isCollapsed ? 'Click to expand' : 'Click to collapse'}
-                            </div>
+                            <span className="vault-toggle-pill">
+                              {isCollapsed ? 'Expand' : 'Collapse'}
+                            </span>
                           </div>
                         </div>
                       </td>
@@ -872,7 +872,7 @@ export function PortfolioTable({
                               {itemPnl >= 0 ? '+' : ''}{formatCurrency(itemPnl)}
                             </div>
                             <div className={`mono bold ${getPnlClass(itemPnl)}`} style={{ fontSize: '10.5px', opacity: 0.9 }}>
-                              {itemPnlPct >= 0 ? '+' : ''}{formatPercent(itemPnlPct)}
+                              {formatPercent(itemPnlPct)}
                             </div>
                           </td>
 
@@ -1045,7 +1045,7 @@ export function PortfolioTable({
                           {group.pnl >= 0 ? '+' : ''}{formatCurrency(group.pnl)}
                         </div>
                         <div className={`mono bold ${getPnlClass(group.pnl)}`} style={{ fontSize: '10.5px', opacity: 0.9 }}>
-                          {group.pnlPct >= 0 ? '+' : ''}{formatPercent(group.pnlPct)}
+                          {formatPercent(group.pnlPct)}
                         </div>
                       </td>
 
@@ -1226,7 +1226,7 @@ export function PortfolioTable({
                             <div className="mobile-card-ltp-block">
                               <span className="mobile-card-ltp mono">{formatCurrency(itemCur)}</span>
                               <span className={`mobile-card-pct mono bold ${getPnlClass(itemPnlPct)}`}>
-                                {itemPnlPct >= 0 ? '+' : ''}{formatPercent(itemPnlPct)}
+                                {formatPercent(itemPnlPct)}
                               </span>
                             </div>
                           </div>
@@ -1325,7 +1325,7 @@ export function PortfolioTable({
                   <div className="mobile-card-ltp-block">
                     <span className="mobile-card-ltp mono">{formatCurrency(group.currentPrice)}</span>
                     <span className={`mobile-card-pct mono bold ${getPnlClass(group.pnlPct)}`}>
-                      {group.pnlPct >= 0 ? '+' : ''}{formatPercent(group.pnlPct)}
+                      {formatPercent(group.pnlPct)}
                     </span>
                   </div>
                 </div>
