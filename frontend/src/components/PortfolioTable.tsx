@@ -69,7 +69,7 @@ function AIRecommendationPill({ symbol }: { symbol: string }) {
     );
   }
 
-  if (status === 'error' || !rec) {
+  if (status === 'error' || !rec || rec.status === 'unavailable' || rec.status === 'error') {
     return <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>—</span>;
   }
 

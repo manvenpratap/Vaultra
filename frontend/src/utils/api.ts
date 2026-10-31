@@ -191,6 +191,7 @@ export async function apiFetch<T>(
   }
 
   const fetchPromise = (async () => {
+    let isServerReachable = false;
     try {
       const base = getApiBase();
       const signal = options.signal || (typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(8000) : undefined);
@@ -203,6 +204,10 @@ export async function apiFetch<T>(
         ...options,
       });
       
+      // If we received an HTTP response from the server, the backend is reachable
+      isServerReachable = true;
+      markLocalBackendHealthy();
+
       if (!res.ok) {
         const errorText = await res.text();
         let errorMsg = `HTTP Error ${res.status}`;
@@ -216,7 +221,6 @@ export async function apiFetch<T>(
       }
       
       const data = await res.json();
-      markLocalBackendHealthy();
       if (isGet && cacheTtlMs > 0) {
         API_CACHE.set(cacheKey, {
           data,
@@ -226,7 +230,10 @@ export async function apiFetch<T>(
       }
       return data;
     } catch (error) {
-      markLocalBackendUnreachable();
+      // Only mark backend offline on genuine network connectivity failures (refused, dropped, aborted)
+      if (!isServerReachable) {
+        markLocalBackendUnreachable();
+      }
       if (fallback !== undefined) {
         return fallback;
       }
@@ -737,13 +744,13 @@ export async function fetchDirectInternetAnalytics(symbol: string): Promise<any>
       ]
     });
     if (!json || !Array.isArray(json.data) || json.data.length === 0) {
-      throw new Error(`No internet data for ${cleanSym}`);
+      return null;
     }
 
     const item = json.data[0];
     const d = item.d || [];
     const ltp = Number(d[1] || 0);
-    if (ltp <= 0) throw new Error(`Invalid LTP for ${cleanSym}`);
+    if (ltp <= 0) return null;
 
     const open = Number(d[2] || ltp);
     const dayHigh = Number(d[3] || ltp);
@@ -870,7 +877,7 @@ export async function fetchDirectInternetAnalytics(symbol: string): Promise<any>
       ohlc_history: ohlc
     };
   } catch (err) {
-    console.warn(`[DirectMarketData] Failed internet analytics for ${cleanSym}:`, err);
+    console.debug(`[DirectMarketData] Failed internet analytics for ${cleanSym}:`, err);
     return null;
   }
 }

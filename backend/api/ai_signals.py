@@ -54,8 +54,18 @@ async def get_signals(request: Request):
 async def analyze_symbol(symbol: str):
     """Trigger on-demand deep AI technical analysis for any requested symbol."""
     res = await ai_engine.analyze_symbol(symbol)
-    if res.get("status") == "error":
-        raise HTTPException(status_code=400, detail=res.get("message"))
+    if res.get("status") in ("error", "unavailable"):
+        return {
+            "ticket_id": f"SIG-{symbol.upper()}",
+            "symbol": symbol.upper(),
+            "exchange": "NSE",
+            "category": "MONITOR",
+            "action": "HOLD",
+            "confidence": 0.0,
+            "score": 50.0,
+            "status": "unavailable",
+            "message": res.get("message", f"Insufficient historical data for {symbol}")
+        }
     return res
 
 
