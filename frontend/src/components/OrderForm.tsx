@@ -8,7 +8,7 @@ import { calculateProRataSplit, SplitResult } from '../utils/orderSplit';
 import { 
   Zap, Info, CheckCircle2, AlertTriangle, Layers, 
   Receipt, X, Clock, ShieldAlert, Plus, Minus, ArrowUpRight, 
-  ArrowDownRight, RefreshCw, ShieldCheck
+  ArrowDownRight, RefreshCw, ShieldCheck, ChevronDown, ChevronUp
 } from 'lucide-react';
 import { InstrumentDetailsModal } from './InstrumentDetailsModal';
 import { FormValidationBadge, SuccessStateModal, SessionExpiredModal } from './common/StateView';
@@ -49,6 +49,7 @@ export function OrderForm({
   const [chargesNote, setChargesNote] = useState<any | null>(null);
   const [showChargesModal, setShowChargesModal] = useState(false);
   const [marginLoading, setMarginLoading] = useState(false);
+  const [isVaultsExpanded, setIsVaultsExpanded] = useState(false);
 
   // ── 10 States Architecture Additions ───────────────────────────────────────
   // State 8: Session Expired & Draft Preservation
@@ -109,17 +110,18 @@ export function OrderForm({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Escape key listener for Charges Breakdown modal
+  // Escape key listener for Charges Breakdown & Safety modals
   useEffect(() => {
-    if (!showChargesModal) return;
+    if (!showChargesModal && !showSafetyConfirm) return;
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setShowChargesModal(false);
+        if (showChargesModal) setShowChargesModal(false);
+        if (showSafetyConfirm) setShowSafetyConfirm(false);
       }
     };
     window.addEventListener('keydown', handleEscape);
     return () => window.removeEventListener('keydown', handleEscape);
-  }, [showChargesModal]);
+  }, [showChargesModal, showSafetyConfirm]);
 
   // Connected Active Accounts
   const activeAccounts = accounts.filter(a => a.status === 'connected');
@@ -411,11 +413,19 @@ export function OrderForm({
         </div>
       </div>
 
-      {/* ── Quick Symbol Suggestion Chips ── */}
+      {/* ── Quick Symbol Suggestion Chips (Equities Only) ── */}
       <div className="symbol-chips-strip">
         <span className="chips-label">Popular:</span>
         <div className="chips-scroll">
-          {availableSymbols.slice(0, 7).map(sym => (
+          {Array.from(new Set([
+            ...availableSymbols.filter(s => {
+              const u = s.toUpperCase();
+              return !u.startsWith('NIFTY') && !u.startsWith('BANKNIFTY') && !u.startsWith('FINNIFTY') && !u.startsWith('SENSEX') && !u.startsWith('MIDCP');
+            }),
+            ...DEFAULT_POPULAR_CHIPS
+          ]))
+            .slice(0, 7)
+            .map(sym => (
             <button
               key={sym}
               type="button"
@@ -707,42 +717,66 @@ export function OrderForm({
             </div>
           )}
 
-          {/* Pro-Rata Allocation Table */}
+          {/* Pro-Rata Allocation Summary Pill (Accordion) */}
           {targetAccounts.length > 0 && qty > 0 && (
-            <div className="vault-table-wrapper">
-              <table className="vault-table">
-                <thead>
-                  <tr>
-                    <th>Vault account</th>
-                    <th style={{ textAlign: 'center' }}>Weight</th>
-                    <th style={{ textAlign: 'right' }}>Shares</th>
-                    <th style={{ textAlign: 'right' }}>Est. value</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {proRataAllocations.map(alloc => (
-                    <tr key={alloc.accountId}>
-                      <td>
-                        <div className="vault-cell-account">
-                          <span className={`broker-tag ${alloc.broker.toLowerCase()}`}>
-                            {alloc.broker.toUpperCase()}
-                          </span>
-                          <span className="vault-name">{alloc.label}</span>
-                        </div>
-                      </td>
-                      <td style={{ textAlign: 'center' }} className="mono text-muted">
-                        {(alloc.weight * 100).toFixed(1)}%
-                      </td>
-                      <td style={{ textAlign: 'right' }} className="mono bold">
-                        {alloc.qty} <span className="text-muted" style={{ fontWeight: 400, fontSize: '11px' }}>shares</span>
-                      </td>
-                      <td style={{ textAlign: 'right' }} className="mono text-secondary">
-                        {formatCurrency(alloc.estValue)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="vaults-accordion-wrapper">
+              <button
+                type="button"
+                className="vaults-accordion-toggle"
+                onClick={() => setIsVaultsExpanded(!isVaultsExpanded)}
+                aria-expanded={isVaultsExpanded}
+                title={isVaultsExpanded ? "Collapse vault allocation details" : "Expand vault allocation details"}
+              >
+                <div className="vat-left">
+                  <span className="mono vat-badge">{targetAccounts.length} Vaults Armed</span>
+                  <span className="mono vat-weights">
+                    {targetAccounts.map(a => `${a.broker.toUpperCase()} ${(a.allocationWeight * 100).toFixed(0)}%`).join(' · ')}
+                  </span>
+                </div>
+                <div className="vat-right mono">
+                  <span className="vat-shares">{qty} shares total</span>
+                  {isVaultsExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                </div>
+              </button>
+
+              {/* Expandable Pro-Rata Allocation Table */}
+              {isVaultsExpanded && (
+                <div className="vault-table-wrapper animated-fade-in">
+                  <table className="vault-table">
+                    <thead>
+                      <tr>
+                        <th>Vault account</th>
+                        <th style={{ textAlign: 'center' }}>Weight</th>
+                        <th style={{ textAlign: 'right' }}>Shares</th>
+                        <th style={{ textAlign: 'right' }}>Est. value</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {proRataAllocations.map(alloc => (
+                        <tr key={alloc.accountId}>
+                          <td>
+                            <div className="vault-cell-account">
+                              <span className={`broker-tag ${alloc.broker.toLowerCase()}`}>
+                                {alloc.broker.toUpperCase()}
+                              </span>
+                              <span className="vault-name">{alloc.label}</span>
+                            </div>
+                          </td>
+                          <td style={{ textAlign: 'center' }} className="mono text-muted">
+                            {(alloc.weight * 100).toFixed(1)}%
+                          </td>
+                          <td style={{ textAlign: 'right' }} className="mono bold">
+                            {alloc.qty} <span className="text-muted" style={{ fontWeight: 400, fontSize: '11px' }}>shares</span>
+                          </td>
+                          <td style={{ textAlign: 'right' }} className="mono text-secondary">
+                            {formatCurrency(alloc.estValue)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           )}
         </div>

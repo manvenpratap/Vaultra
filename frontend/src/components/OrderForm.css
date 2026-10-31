@@ -3,21 +3,24 @@
 /* Theme: Hallmark Dusk & Pure Day Light Support                             */
 
 .order-form-container {
-  padding: 20px 24px;
+  padding: 16px 20px;
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card, 12px);
   position: relative;
+  overflow-x: hidden;
   transition: border-color var(--dur-micro) var(--ease-standard), box-shadow var(--dur-micro) var(--ease-standard);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
 }
 
 .order-form-container.action-buy {
-  border-top: 2px solid #10b981;
+  border-color: rgba(16, 185, 129, 0.45);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(16, 185, 129, 0.2);
 }
 
 .order-form-container.action-sell {
-  border-top: 2px solid #ef4444;
+  border-color: rgba(239, 68, 68, 0.45);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(239, 68, 68, 0.2);
 }
 
 /* ── Header Toolbar ── */
@@ -191,9 +194,9 @@
 }
 
 .tx-toggle-btn .key-hint {
-  font-size: 10px;
-  opacity: 0.6;
-  font-weight: 500;
+  font-size: 11px;
+  opacity: 0.85;
+  font-weight: 600;
 }
 
 .tx-toggle-btn.buy:hover {
@@ -205,7 +208,7 @@
   background: linear-gradient(135deg, rgba(16, 185, 129, 0.25) 0%, rgba(5, 150, 105, 0.4) 100%);
   color: #10b981;
   border-color: rgba(16, 185, 129, 0.6);
-  box-shadow: 0 2px 12px rgba(16, 185, 129, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }
 
 .tx-toggle-btn.sell:hover {
@@ -217,17 +220,17 @@
   background: linear-gradient(135deg, rgba(239, 68, 68, 0.25) 0%, rgba(220, 38, 38, 0.4) 100%);
   color: #ef4444;
   border-color: rgba(239, 68, 68, 0.6);
-  box-shadow: 0 2px 12px rgba(239, 68, 68, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }
 
 /* ── Form Grids & Groups ── */
 .form-grid {
   display: grid;
-  gap: 14px;
+  gap: 10px;
 }
 
 .form-grid.grid-cols-2 {
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
 .form-grid.grid-cols-3 {
@@ -1003,9 +1006,20 @@
   color: var(--color-ink, #f8fafc);
 }
 
-.vaults-toggle-label input[type="checkbox"] {
-  accent-color: var(--color-accent, #6366f1);
+.vaults-toggle-label input[type="checkbox"],
+.custom-account-chip input[type="checkbox"] {
+  appearance: auto !important;
+  -webkit-appearance: checkbox !important;
+  width: 16px !important;
+  height: 16px !important;
+  min-height: 16px !important;
+  max-width: 16px !important;
+  max-height: 16px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  accent-color: var(--accent-cyan, #06b6d4) !important;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .vth-text {
@@ -1015,12 +1029,90 @@
 }
 
 .vaults-count-badge {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--color-muted, #94a3b8);
   background: rgba(255, 255, 255, 0.05);
   padding: 2px 7px;
   border-radius: 4px;
   border: 1px solid var(--color-rule-subtle, rgba(255, 255, 255, 0.06));
+}
+
+/* ── Interactive Pro-Rata Accordion Toggle ── */
+.vaults-accordion-wrapper {
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vaults-accordion-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radius-sm, 6px);
+  color: var(--text-primary, #f8fafc);
+  font-family: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.vaults-accordion-toggle:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.vat-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.vat-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--accent-cyan, #06b6d4);
+  background: rgba(6, 182, 212, 0.12);
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+
+.vat-weights {
+  font-size: 11px;
+  color: var(--text-secondary, #94a3b8);
+}
+
+.vat-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-muted, #64748b);
+  font-size: 11px;
+}
+
+.vat-shares {
+  font-weight: 600;
+  color: var(--text-primary, #f8fafc);
+}
+
+.animated-fade-in {
+  animation: fadeInDown 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes fadeInDown {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .vault-table-wrapper {
