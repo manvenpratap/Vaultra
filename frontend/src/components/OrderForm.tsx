@@ -396,7 +396,19 @@ export function OrderForm({
         <div className="oht-left">
           <div className="oht-ticker-badge">
             <span className="mono oht-symbol">{symbol}</span>
-            <span className="oht-exchange mono">NSE · EQ</span>
+            <span className="oht-exchange mono">
+              {symbol.startsWith('BSE:') 
+                ? 'BSE · A' 
+                : symbol.startsWith('NFO:') || symbol.endsWith('FUT') 
+                  ? 'NFO · FUT' 
+                  : symbol.endsWith('CE') || symbol.endsWith('PE') 
+                    ? 'NFO · OPT' 
+                    : ['NIFTY 50', 'BANKNIFTY', 'FINNIFTY', 'MIDCPNIFTY'].includes(symbol) 
+                      ? 'NSE · INDEX' 
+                      : symbol === 'SENSEX' 
+                        ? 'BSE · INDEX' 
+                        : 'NSE · EQ'}
+            </span>
           </div>
 
           {initialPrice && initialPrice > 0 && (
@@ -424,24 +436,36 @@ export function OrderForm({
         </div>
       </div>
 
-      {/* ── Quick Symbol Suggestion Chips (Equities Only) ── */}
+      {/* ── Quick Symbol Suggestion Chips (Equities & Derivatives) ── */}
       <div className="symbol-chips-strip">
-        <span className="chips-label">Popular:</span>
+        <span className="chips-label">{product === 'NRML' ? 'F&O Hot:' : 'Popular:'}</span>
         <div className="chips-scroll">
-          {Array.from(new Set([
-            ...availableSymbols.filter(s => {
-              const u = s.toUpperCase();
-              return !u.startsWith('NIFTY') && !u.startsWith('BANKNIFTY') && !u.startsWith('FINNIFTY') && !u.startsWith('SENSEX') && !u.startsWith('MIDCP');
-            }),
-            ...DEFAULT_POPULAR_CHIPS
-          ]))
+          {(product === 'NRML'
+            ? ['NIFTY26NOVFUT', 'BANKNIFTY26NOVFUT', 'FINNIFTY26NOVFUT', 'RELIANCE26NOVFUT', 'NIFTY26N0323050CE', 'NIFTY26N0323050PE']
+            : Array.from(new Set([
+                ...availableSymbols.filter(s => {
+                  const u = s.toUpperCase();
+                  return !u.startsWith('NIFTY') && !u.startsWith('BANKNIFTY') && !u.startsWith('FINNIFTY') && !u.startsWith('SENSEX') && !u.startsWith('MIDCP') && !u.endsWith('FUT') && !u.endsWith('CE') && !u.endsWith('PE');
+                }),
+                ...DEFAULT_POPULAR_CHIPS
+              ]))
+          )
             .slice(0, 7)
             .map(sym => (
             <button
               key={sym}
               type="button"
               className={`symbol-chip mono ${sym.toUpperCase() === symbol.toUpperCase() ? 'active' : ''}`}
-              onClick={() => setSymbol(sym.toUpperCase())}
+              onClick={() => {
+                const clean = sym.toUpperCase();
+                setSymbol(clean);
+                if (clean.endsWith('FUT') || clean.endsWith('CE') || clean.endsWith('PE')) {
+                  setProduct('NRML');
+                  if (clean.startsWith('NIFTY')) setQty(65);
+                  else if (clean.startsWith('BANKNIFTY')) setQty(30);
+                  else if (clean.startsWith('FINNIFTY')) setQty(60);
+                }
+              }}
             >
               {sym}
             </button>
@@ -486,10 +510,17 @@ export function OrderForm({
               id="order-symbol-input"
               value={symbol}
               onChange={val => setSymbol(val)}
-              onSelect={sym => {
+              onSelect={(sym, item) => {
                 setSymbol(sym);
+                if (item?.exchange === 'NFO' || item?.series === 'FUT' || item?.series === 'CE' || item?.series === 'PE') {
+                  setProduct('NRML');
+                  const lot = item.lot_size || item.lotSize;
+                  if (lot && lot > 1) {
+                    setQty(lot);
+                  }
+                }
               }}
-              placeholder="Search ticker or company (e.g. RELIANCE)..."
+              placeholder="Search ticker, future, or option (e.g. RELIANCE, NIFTY FUT)..."
             />
           </div>
 

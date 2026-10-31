@@ -59,6 +59,65 @@ export function getFallbackQuote(symbol: string): Quote {
   if (FALLBACK_MARKET_QUOTES[upper]) {
     return { ...FALLBACK_MARKET_QUOTES[upper] };
   }
+
+  // Intelligent derivatives pricing anchor (Futures & Options)
+  const cleanU = upper.replace(/^NFO:/, '');
+  const isFut = cleanU.endsWith('FUT');
+  const isCe = cleanU.endsWith('CE');
+  const isPe = cleanU.endsWith('PE');
+
+  if (isFut || isCe || isPe) {
+    let spot = 23053.10;
+    let chg = 0.51;
+    if (cleanU.includes('BANKNIFTY')) {
+      spot = 54686.95;
+      chg = -0.41;
+    } else if (cleanU.includes('FINNIFTY')) {
+      spot = 24780.00;
+      chg = 0.35;
+    } else if (cleanU.includes('MIDCP')) {
+      spot = 12650.00;
+      chg = 0.62;
+    } else if (cleanU.includes('RELIANCE')) {
+      spot = 1335.00;
+      chg = 0.65;
+    }
+
+    if (isFut) {
+      const ltp = Math.round((spot * 1.0028) * 100) / 100;
+      return {
+        symbol: upper,
+        ltp,
+        open: Math.round(ltp * 0.998 * 100) / 100,
+        high: Math.round(ltp * 1.004 * 100) / 100,
+        low: Math.round(ltp * 0.995 * 100) / 100,
+        close: Math.round((ltp / (1 + chg / 100)) * 100) / 100,
+        volume: 420000,
+        changePct: chg
+      };
+    }
+
+    // Option contracts
+    const m = cleanU.match(/(\d{4,6})(CE|PE)$/);
+    const strike = m ? Number(m[1]) : spot;
+    const intrinsic = isCe ? Math.max(0, spot - strike) : Math.max(0, strike - spot);
+    const diffPct = Math.abs(spot - strike) / spot;
+    const timeVal = Math.max(18.5, Math.round((0.012 * spot) * Math.exp(-Math.min(diffPct * 18, 5)) * 100) / 100);
+    const ltp = Math.round((intrinsic + timeVal) * 100) / 100;
+    const optChg = Math.round(chg * (isCe ? 2.2 : -2.2) * 100) / 100;
+
+    return {
+      symbol: upper,
+      ltp,
+      open: Math.round(ltp * 0.96 * 100) / 100,
+      high: Math.round(ltp * 1.08 * 100) / 100,
+      low: Math.round(ltp * 0.92 * 100) / 100,
+      close: Math.round((ltp / (1 + optChg / 100)) * 100) / 100,
+      volume: 1200000,
+      changePct: optChg
+    };
+  }
+
   let hash = 0;
   for (let i = 0; i < symbol.length; i++) hash = (hash * 31 + symbol.charCodeAt(i)) % 10000;
   const base = 500 + (hash % 2000);
@@ -994,8 +1053,12 @@ export const fetchInstrumentAnalytics = async (symbol: string): Promise<any> => 
 export interface MasterInstrument {
   symbol: string;
   name: string;
-  exchange: 'NSE' | 'BSE' | string;
+  exchange: 'NSE' | 'BSE' | 'NFO' | string;
   series?: string;
+  lot_size?: number;
+  lotSize?: number;
+  expiry?: string;
+  strike?: number;
 }
 
 export const searchMasterInstruments = async (query: string, limit = 20): Promise<MasterInstrument[]> => {

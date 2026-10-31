@@ -32,11 +32,14 @@ function loadMasterInstruments(callback: (items: MasterInstrument[]) => void) {
     isFetchingMaster = true;
     fetch('/data/instruments.json')
       .then(res => res.json())
-      .then((data: Array<{ s: string; n: string; e: string }>) => {
+      .then((data: Array<{ s: string; n: string; e: string; t?: string; l?: number }>) => {
         cachedInstruments = data.map(d => ({
           symbol: d.s,
           name: d.n,
-          exchange: d.e
+          exchange: d.e,
+          series: d.t,
+          lot_size: d.l,
+          lotSize: d.l
         }));
         listeners.forEach(cb => cb(cachedInstruments!));
         listeners.length = 0;
@@ -81,8 +84,12 @@ export function TickerAutocomplete({
     if (!cleanQ) return [];
 
     // Strip exchange prefix for matching if present
-    const cleanNoPrefix = cleanQ.replace(/^(NSE|BSE):/, '');
-    const hasNoPfx = cleanNoPrefix.length > 0;
+    const cleanNoPrefix = cleanQ.replace(/^(NSE|BSE|NFO):/, '');
+    const tokens = cleanNoPrefix.split(/\s+/).filter(Boolean);
+    if (tokens.length === 0) return [];
+
+    const cleanCompact = tokens.join('');
+    const hasMultipleTokens = tokens.length > 1;
 
     // Score & filter items
     const matches: Array<{ item: MasterInstrument; score: number }> = [];
@@ -90,23 +97,37 @@ export function TickerAutocomplete({
     for (const inst of instruments) {
       const sym = inst.symbol.toUpperCase();
       const name = inst.name.toUpperCase();
-      const symNoPrefix = sym.replace(/^(NSE|BSE):/, '');
+      const symNoPrefix = sym.replace(/^(NSE|BSE|NFO):/, '');
 
-      if (sym === cleanQ || (hasNoPfx && symNoPrefix === cleanNoPrefix)) {
-        matches.push({ item: inst, score: 1 });
-      } else if (sym.startsWith(cleanQ) || (hasNoPfx && symNoPrefix.startsWith(cleanNoPrefix))) {
-        matches.push({ item: inst, score: 2 });
-      } else if (sym.includes(cleanQ) || (hasNoPfx && symNoPrefix.includes(cleanNoPrefix))) {
-        matches.push({ item: inst, score: 3 });
-      } else if (name.startsWith(cleanQ) || (hasNoPfx && name.startsWith(cleanNoPrefix))) {
-        matches.push({ item: inst, score: 4 });
-      } else if (name.includes(cleanQ) || (hasNoPfx && name.includes(cleanNoPrefix))) {
-        matches.push({ item: inst, score: 5 });
+      if (!hasMultipleTokens) {
+        if (sym === cleanQ || symNoPrefix === cleanNoPrefix) {
+          matches.push({ item: inst, score: 1 });
+        } else if (sym.startsWith(cleanQ) || symNoPrefix.startsWith(cleanNoPrefix)) {
+          matches.push({ item: inst, score: 2 });
+        } else if (sym.includes(cleanQ) || symNoPrefix.includes(cleanNoPrefix)) {
+          matches.push({ item: inst, score: 3 });
+        } else if (name.startsWith(cleanQ) || name.startsWith(cleanNoPrefix)) {
+          matches.push({ item: inst, score: 4 });
+        } else if (name.includes(cleanQ) || name.includes(cleanNoPrefix)) {
+          matches.push({ item: inst, score: 5 });
+        }
+      } else {
+        // Multi-token: all words must be found across symbol or name
+        const allMatch = tokens.every(tok => symNoPrefix.includes(tok) || name.includes(tok));
+        if (allMatch) {
+          let score = 5;
+          if (symNoPrefix === cleanCompact) score = 1;
+          else if (symNoPrefix.startsWith(cleanCompact)) score = 2;
+          else if (symNoPrefix.includes(cleanCompact)) score = 3;
+          else if (name.startsWith(tokens[0])) score = 4;
+          matches.push({ item: inst, score });
+        }
       }
     }
 
     matches.sort((a, b) => {
       if (a.score !== b.score) return a.score - b.score;
+      if (a.item.expiry && b.item.expiry) return a.item.expiry.localeCompare(b.item.expiry);
       return a.item.symbol.length - b.item.symbol.length;
     });
 
@@ -267,6 +288,11 @@ export function TickerAutocomplete({
           ) : (
             filteredItems.map((item, idx) => {
               const isBse = item.exchange === 'BSE' || item.symbol.startsWith('BSE:');
+              const isNfo = item.exchange === 'NFO' || item.symbol.startsWith('NFO:') || item.series === 'FUT' || item.series === 'CE' || item.series === 'PE';
+              const exchangeLabel = isNfo ? 'NFO' : isBse ? 'BSE' : 'NSE';
+              const exchangeClass = isNfo ? 'nfo' : isBse ? 'bse' : 'nse';
+              const lotSize = item.lot_size || item.lotSize;
+
               return (
                 <div
                   key={`${item.exchange}-${item.symbol}`}
@@ -277,8 +303,8 @@ export function TickerAutocomplete({
                   aria-selected={idx === activeIndex}
                 >
                   <div className="tac-item-left">
-                    <span className={`tac-exchange-pill ${isBse ? 'bse' : 'nse'}`}>
-                      {isBse ? 'BSE' : 'NSE'}
+                    <span className={`tac-exchange-pill ${exchangeClass}`}>
+                      {exchangeLabel}
                     </span>
                     <span className="tac-symbol">
                       {highlightMatch(item.symbol, cleanQ)}
@@ -287,11 +313,18 @@ export function TickerAutocomplete({
                       {highlightMatch(item.name, cleanQ)}
                     </span>
                   </div>
-                  {item.series && item.series !== 'EQ' && (
-                    <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
-                      {item.series}
-                    </span>
-                  )}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    {lotSize && lotSize > 1 && (
+                      <span className="mono" style={{ fontSize: '9.5px', color: 'var(--accent-amber)', background: 'color-mix(in srgb, var(--accent-amber) 12%, transparent)', padding: '1px 5px', borderRadius: '3px' }}>
+                        Lot: {lotSize}
+                      </span>
+                    )}
+                    {item.series && item.series !== 'EQ' && (
+                      <span className="mono" style={{ fontSize: '10px', color: isNfo ? 'var(--accent-purple, #ba68c8)' : 'var(--text-muted)', fontWeight: isNfo ? 700 : 500 }}>
+                        {item.series}
+                      </span>
+                    )}
+                  </div>
                 </div>
               );
             })

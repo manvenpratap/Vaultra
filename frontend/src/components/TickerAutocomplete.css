@@ -198,6 +198,12 @@
   border: 1px solid color-mix(in srgb, var(--accent-amber, #ffab00) 30%, transparent);
 }
 
+.tac-exchange-pill.nfo {
+  background: color-mix(in srgb, var(--accent-purple, #ba68c8) 18%, transparent);
+  color: var(--accent-purple, #ba68c8);
+  border: 1px solid color-mix(in srgb, var(--accent-purple, #ba68c8) 35%, transparent);
+}
+
 /* Match Highlighting */
 .t-match {
   background: color-mix(in srgb, var(--accent-cyan, #00f5d4) 25%, transparent);

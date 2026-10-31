@@ -68,6 +68,7 @@ logs/
 *.db
 *.sqlite3
 *.sqlite
+backend/data/*.csv
 
 # Microsoft Office Temp / Lock Files
 ~$*.docx

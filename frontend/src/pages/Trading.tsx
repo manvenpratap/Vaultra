@@ -51,14 +51,22 @@ const DEFAULT_POPULAR_EQUITIES = [
   'ULTRACEMCO', 'ASIANPAINT', 'BEL', 'HAL', 'ZOMATO', 'IRFC', 'BSE', 'CDSL'
 ];
 
+const DEFAULT_HOT_DERIVATIVES = [
+  'NIFTY26NOVFUT', 'BANKNIFTY26NOVFUT', 'FINNIFTY26NOVFUT', 
+  'RELIANCE26NOVFUT', 'NIFTY26N0323050CE', 'NIFTY26N0323050PE'
+];
+
 export function Trading() {
   const [tradeSymbol, setTradeSymbol] = useState<string>('NIFTY 50');
   const [availableSymbols, setAvailableSymbols] = useState<string[]>([
     ...DEFAULT_BENCHMARKS,
+    ...DEFAULT_HOT_DERIVATIVES,
     ...DEFAULT_POPULAR_EQUITIES
   ]);
   const [holdingSymbols, setHoldingSymbols] = useState<string[]>([]);
-  const [tickerSymbols, setTickerSymbols] = useState<string[]>(['NIFTY 50', 'BANKNIFTY']);
+  const [tickerSymbols, setTickerSymbols] = useState<string[]>([
+    'NIFTY 50', 'BANKNIFTY', 'NIFTY26NOVFUT', 'BANKNIFTY26NOVFUT'
+  ]);
   const { quotes } = useMarketData(tickerSymbols);
   const [isQuickTradeOpen, setIsQuickTradeOpen] = useState(false);
   const [ohlcHistory, setOhlcHistory] = useState<any[]>([]);
@@ -164,13 +172,14 @@ export function Trading() {
 
       const combined = Array.from(new Set([
         ...DEFAULT_BENCHMARKS,
+        ...DEFAULT_HOT_DERIVATIVES,
         ...syms,
         ...wlSyms,
         ...DEFAULT_POPULAR_EQUITIES
       ]));
 
       setAvailableSymbols(combined);
-      setTickerSymbols(Array.from(new Set([tradeSymbol, ...DEFAULT_BENCHMARKS, ...syms])));
+      setTickerSymbols(Array.from(new Set([tradeSymbol, ...DEFAULT_BENCHMARKS, 'NIFTY26NOVFUT', 'BANKNIFTY26NOVFUT', ...syms])));
       
       if (syms.length > 0 && (!tradeSymbol || tradeSymbol === 'NIFTY 50')) {
         setTradeSymbol(syms[0]);

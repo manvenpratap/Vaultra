@@ -139,7 +139,7 @@ export function TradingViewChart({
   // Symbol Picker Search & State
   const [isSymbolDropdownOpen, setIsSymbolDropdownOpen] = useState(false);
   const [symbolSearchQuery, setSymbolSearchQuery] = useState('');
-  const [symbolCategory, setSymbolCategory] = useState<'ALL' | 'HOLDINGS' | 'INDICES'>('ALL');
+  const [symbolCategory, setSymbolCategory] = useState<'ALL' | 'HOLDINGS' | 'INDICES' | 'FNO'>('ALL');
   const symbolDropdownRef = useRef<HTMLDivElement>(null);
 
   // Close dropdown on click outside
@@ -540,8 +540,14 @@ export function TradingViewChart({
 
   const activeIndicatorCount = Object.values(indicatorsConfig).filter(Boolean).length;
 
+  const isFno = (sym: string) => {
+    const s = sym.toUpperCase();
+    return s.startsWith('NFO:') || s.endsWith('FUT') || s.endsWith('CE') || s.endsWith('PE');
+  };
+
   const isIndex = (sym: string) => {
     const s = sym.toUpperCase();
+    if (isFno(s)) return false;
     return s.startsWith('NIFTY') || s.startsWith('BANKNIFTY') || s.startsWith('SENSEX') || s.startsWith('FINNIFTY') || s.startsWith('MIDCPNIFTY');
   };
 
@@ -556,6 +562,7 @@ export function TradingViewChart({
       const sUpper = s.toUpperCase();
       if (symbolCategory === 'HOLDINGS' && !isHolding(sUpper)) return false;
       if (symbolCategory === 'INDICES' && !isIndex(sUpper)) return false;
+      if (symbolCategory === 'FNO' && !isFno(sUpper)) return false;
       if (trimmedSearch && !sUpper.includes(trimmedSearch)) return false;
       return true;
     });
@@ -604,7 +611,7 @@ export function TradingViewChart({
                     value={symbolSearchQuery}
                     onChange={val => setSymbolSearchQuery(val)}
                     onSelect={sym => handleSelectSymbol(sym)}
-                    placeholder="Search 2,600+ symbols (e.g. RELIANCE, TATA)..."
+                    placeholder="Search symbols & F&O contracts (e.g. RELIANCE, NIFTY FUT)..."
                     autoFocus
                     size="compact"
                   />
@@ -633,6 +640,13 @@ export function TradingViewChart({
                   >
                     Indices ({availableSymbols.filter(isIndex).length})
                   </button>
+                  <button 
+                    type="button" 
+                    className={`cat-chip ${symbolCategory === 'FNO' ? 'active' : ''}`}
+                    onClick={() => setSymbolCategory('FNO')}
+                  >
+                    F&O ({availableSymbols.filter(isFno).length})
+                  </button>
                 </div>
 
                 {/* Options List */}
@@ -655,6 +669,7 @@ export function TradingViewChart({
                     const symUpper = sym.toUpperCase();
                     const isHold = isHolding(symUpper);
                     const isIdx = isIndex(symUpper);
+                    const isDerivative = isFno(symUpper);
 
                     return (
                       <div
@@ -667,6 +682,18 @@ export function TradingViewChart({
                           <span className="mono" style={{ fontWeight: 700 }}>{sym}</span>
                           {isHold && <span className="sym-badge holding">HOLDING</span>}
                           {isIdx && <span className="sym-badge index">INDEX</span>}
+                          {isDerivative && (
+                            <span 
+                              className="sym-badge fno mono" 
+                              style={{ 
+                                background: 'color-mix(in srgb, var(--accent-purple, #ba68c8) 18%, transparent)', 
+                                color: 'var(--accent-purple, #ba68c8)',
+                                border: '1px solid color-mix(in srgb, var(--accent-purple, #ba68c8) 30%, transparent)' 
+                              }}
+                            >
+                              F&O
+                            </span>
+                          )}
                         </div>
                         {sym === symbol && <span className="current-dot">●</span>}
                       </div>
