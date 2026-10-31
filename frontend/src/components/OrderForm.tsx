@@ -11,6 +11,7 @@ import {
   ArrowDownRight, Search, RefreshCw, ShieldCheck
 } from 'lucide-react';
 import { InstrumentDetailsModal } from './InstrumentDetailsModal';
+import { FormValidationBadge, SuccessStateModal, SessionExpiredModal } from './common/StateView';
 import './OrderForm.css';
 
 export interface OrderFormProps {
@@ -47,6 +48,34 @@ export function OrderForm({
   const [chargesNote, setChargesNote] = useState<any | null>(null);
   const [showChargesModal, setShowChargesModal] = useState(false);
   const [marginLoading, setMarginLoading] = useState(false);
+
+  // ── 10 States Architecture Additions ───────────────────────────────────────
+  // State 8: Session Expired & Draft Preservation
+  const [sessionExpiredState, setSessionExpiredState] = useState<{
+    isOpen: boolean;
+    accountId: string;
+    draft: any;
+  }>({ isOpen: false, accountId: '', draft: null });
+
+  // State 10: Celebratory Success Modal
+  const [successModalData, setSuccessModalData] = useState<any | null>(null);
+
+  // Auto-save in-flight draft to local vault memory
+  useEffect(() => {
+    if (symbol && qty > 0) {
+      try {
+        localStorage.setItem('vaultra_order_draft', JSON.stringify({
+          symbol,
+          qty,
+          price,
+          orderType,
+          product,
+          txType,
+          timestamp: new Date().toISOString()
+        }));
+      } catch (e) {}
+    }
+  }, [symbol, qty, price, orderType, product, txType]);
 
   // Sync initial symbol & price if changed externally
   useEffect(() => {
@@ -209,6 +238,21 @@ export function OrderForm({
         message: res.message || 'Multi-broker order dispatched successfully'
       };
 
+      // State 10: Open Celebratory Success Modal
+      setSuccessModalData({
+        orderId: executionRecord.id,
+        symbol: symbol.toUpperCase(),
+        quantity: Number(qty),
+        price: effectivePrice,
+        transactionType: txType,
+        product,
+        accountsExecutedCount: targetAccounts.length,
+        totalDeployedValue: estTotalValue
+      });
+
+      // Clear local storage draft since trade was committed
+      try { localStorage.removeItem('vaultra_order_draft'); } catch (e) {}
+
       setToast({ 
         msg: `Order ${executionRecord.id} executed successfully across ${executionRecord.accountsCount} vaults (${qty} shares of ${symbol})`, 
         type: 'success' 
@@ -218,7 +262,17 @@ export function OrderForm({
         onOrderExecuted(executionRecord);
       }
     } catch (err: any) {
-      setToast({ msg: err.message || 'Order execution failed across broker endpoints', type: 'error' });
+      const errMsg = err?.message || '';
+      // State 8: Detect broker session expiration and auto-preserve draft
+      if (errMsg.includes('401') || errMsg.toLowerCase().includes('session') || errMsg.toLowerCase().includes('token') || errMsg.toLowerCase().includes('unauthorized')) {
+        setSessionExpiredState({
+          isOpen: true,
+          accountId: targetAccounts[0]?.id || 'zerodha_primary',
+          draft: { symbol: symbol.toUpperCase(), qty, price: effectivePrice, orderType, product }
+        });
+      } else {
+        setToast({ msg: errMsg || 'Order execution failed across broker endpoints', type: 'error' });
+      }
     } finally {
       setLoading(false);
       setTimeout(() => setToast(null), 5000);
@@ -270,6 +324,44 @@ export function OrderForm({
   const effectiveMargin = requiredMargin !== null 
     ? requiredMargin 
     : Math.round(estTotalValue * (product === 'CNC' ? 1.0 : (product === 'MIS' ? 0.20 : 0.25)) * 100) / 100;
+
+  // ── State 9: Real-time Field Validations ──────────────────────────────────
+  const qtyError = useMemo(() => {
+    if (qty <= 0) return { msg: 'Quantity must be at least 1 unit', fix: { label: 'Set to 1', onApply: () => setQty(1) } };
+    if (qty > 50000) return { msg: 'Exceeds SEBI single order freeze limit (50,000 shares)', fix: { label: 'Slice to 50,000', onApply: () => setQty(50000) } };
+    return null;
+  }, [qty]);
+
+  const priceWarning = useMemo(() => {
+    if (orderType === 'LIMIT' || orderType === 'SL') {
+      if (price <= 0) return { msg: 'Limit price must be greater than zero', fix: { label: 'Snap to LTP', onApply: handleSnapToLTP }, level: 'error' as const };
+      if (initialPrice && initialPrice > 0 && price > initialPrice * 1.2) {
+        return { msg: `Price is 20%+ above live LTP (near upper circuit ₹${(initialPrice * 1.2).toFixed(1)})`, level: 'warning' as const };
+      }
+      if (initialPrice && initialPrice > 0 && price < initialPrice * 0.8) {
+        return { msg: `Price is 20%+ below live LTP (near lower circuit ₹${(initialPrice * 0.8).toFixed(1)})`, level: 'warning' as const };
+      }
+    }
+    return null;
+  }, [orderType, price, initialPrice]);
+
+  const totalAvailableMargin = useMemo(() => {
+    return targetAccounts.reduce((sum, a) => sum + (Number((a as any).marginAvailable) || Number((a as any).margin_available) || 100000), 0);
+  }, [targetAccounts]);
+
+  const marginWarning = useMemo(() => {
+    if (effectiveMargin > totalAvailableMargin && totalAvailableMargin > 0) {
+      const affordableQty = Math.max(1, Math.floor(totalAvailableMargin / (effectivePrice * (product === 'CNC' ? 1.0 : (product === 'MIS' ? 0.2 : 0.25)))));
+      return {
+        msg: `Margin shortfall: Required ₹${Math.round(effectiveMargin).toLocaleString('en-IN')} exceeds available ₹${Math.round(totalAvailableMargin).toLocaleString('en-IN')}`,
+        fix: {
+          label: `Fit to margin (${affordableQty} qty)`,
+          onApply: () => setQty(affordableQty)
+        }
+      };
+    }
+    return null;
+  }, [effectiveMargin, totalAvailableMargin, effectivePrice, product]);
 
   return (
     <div className={`glass-card order-form-container action-${txType.toLowerCase()}`}>
@@ -412,6 +504,13 @@ export function OrderForm({
                 <Plus size={14} />
               </button>
             </div>
+            {qtyError && (
+              <FormValidationBadge
+                message={qtyError.msg}
+                level="error"
+                quickFix={qtyError.fix}
+              />
+            )}
           </div>
         </div>
 
@@ -523,6 +622,13 @@ export function OrderForm({
                   <button type="button" onClick={() => handleStepPrice(-0.50)} className="price-mini-step">-0.5</button>
                 </div>
               </div>
+            )}
+            {priceWarning && (
+              <FormValidationBadge
+                message={priceWarning.msg}
+                level={priceWarning.level}
+                quickFix={(priceWarning as any).fix}
+              />
             )}
           </div>
         </div>
@@ -692,6 +798,14 @@ export function OrderForm({
             </>
           )}
         </button>
+
+        {marginWarning && (
+          <FormValidationBadge
+            message={marginWarning.msg}
+            level="warning"
+            quickFix={marginWarning.fix}
+          />
+        )}
 
         {/* Real-time Order Placement Toast */}
         {toast && (
@@ -863,6 +977,47 @@ export function OrderForm({
         </div>,
         document.body
       )}
+
+      {/* ── State 10: Celebratory Multi-Broker Success Receipt Modal ── */}
+      {successModalData && (
+        <SuccessStateModal
+          isOpen={true}
+          orderId={successModalData.orderId}
+          symbol={successModalData.symbol}
+          quantity={successModalData.quantity}
+          price={successModalData.price}
+          transactionType={successModalData.transactionType}
+          product={successModalData.product}
+          accountsExecutedCount={successModalData.accountsExecutedCount}
+          totalDeployedValue={successModalData.totalDeployedValue}
+          onViewOrders={() => {
+            setSuccessModalData(null);
+            window.location.href = '/portfolio#open_orders';
+          }}
+          onSetGTT={() => {
+            setSuccessModalData(null);
+            window.location.href = '/trading';
+          }}
+          onViewTrajectory={() => {
+            setSuccessModalData(null);
+            window.location.href = '/risk';
+          }}
+          onNewTrade={() => setSuccessModalData(null)}
+          onClose={() => setSuccessModalData(null)}
+        />
+      )}
+
+      {/* ── State 8: Session Expired Modal with Draft Preservation ── */}
+      <SessionExpiredModal
+        isOpen={sessionExpiredState.isOpen}
+        accountId={sessionExpiredState.accountId}
+        savedDraftSummary={sessionExpiredState.draft}
+        onReauthenticate={() => {
+          setSessionExpiredState(prev => ({ ...prev, isOpen: false }));
+          window.location.href = '/accounts';
+        }}
+        onDismiss={() => setSessionExpiredState(prev => ({ ...prev, isOpen: false }))}
+      />
     </div>
   );
 }

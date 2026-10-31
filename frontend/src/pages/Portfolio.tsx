@@ -6,6 +6,7 @@ import { AssetAllocationDonutChart } from '../components/AssetAllocationDonutCha
 import { SectorDistributionChart } from '../components/SectorDistributionChart';
 import { AccountComparisonChart } from '../components/AccountComparisonChart';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
+import { EmptyState, NoSearchResults } from '../components/common/StateView';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { fetchHoldings, fetchMFHoldings, fetchPositions, fetchPortfolioSummary, fetchPortfolioAnalyzer, fetchSips, fetchOpenOrders, placeMFOrder, placeMFSIP, cancelMFSIP, modifyMFSIP, cancelOrder } from '../utils/api';
 import { Holding, MFHolding, Position, PortfolioSummary, Account, SIPItem, OpenOrder } from '../types';
@@ -1395,8 +1396,29 @@ export function Portfolio() {
               <tbody>
                 {filteredOrders.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="empty-state">
-                      {ordersFilter ? `No pending orders match "${ordersFilter}".` : `No pending open orders found for ${selectedAccountLabel}.`}
+                    <td colSpan={9} style={{ padding: '24px 16px' }}>
+                      {ordersFilter ? (
+                        <NoSearchResults
+                          query={ordersFilter}
+                          onSelectSuggestion={(s) => setOrdersFilter(s)}
+                          onClear={() => setOrdersFilter('')}
+                        />
+                      ) : (
+                        <EmptyState
+                          compact
+                          badge="ORDER_BOOK_CLEAR"
+                          title="No Pending Open Orders"
+                          description={`All broker execution queues are clear for ${selectedAccountLabel}. All limit and trigger orders have either executed or squared off.`}
+                          primaryAction={{
+                            label: "Launch Order Ticket",
+                            onClick: () => { window.location.href = '/trading'; }
+                          }}
+                          suggestions={[
+                            { label: 'Place Pro-Rata Trade', onClick: () => setTradeModal({ isOpen: true, symbol: 'RELIANCE', side: 'BUY', price: 0 }) },
+                            { label: 'Inspect Open Positions', onClick: () => setActiveTab('positions') }
+                          ]}
+                        />
+                      )}
                     </td>
                   </tr>
                 ) : (

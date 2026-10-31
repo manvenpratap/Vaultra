@@ -8,6 +8,7 @@ import { MultiChartGrid } from '../components/MultiChartGrid';
 import { MarketDepthMatrix } from '../components/MarketDepthMatrix';
 import { MarketTicker } from '../components/MarketTicker';
 import { GTTManager } from '../components/GTTManager';
+import { EmptyState } from '../components/common/StateView';
 import { useMarketData } from '../hooks/useMarketData';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 import { fetchInstrumentAnalytics, fetchHoldings, fetchWatchlists, apiFetch, cancelAllOrders } from '../utils/api';
@@ -280,8 +281,21 @@ export function Trading() {
         <tbody>
           {executionLogs.length === 0 ? (
             <tr>
-              <td colSpan={8} style={{ textAlign: 'center', padding: '28px', color: 'var(--text-muted)' }}>
-                No execution orders recorded yet today. Use Order Router to deploy orders across vaults.
+              <td colSpan={8} style={{ padding: '24px 16px' }}>
+                <EmptyState
+                  compact
+                  badge="AUDIT_QUEUE_CLEAR"
+                  title="No Orders Dispatched Today"
+                  description="All multi-broker execution queues are clear. Use the Order Router dock to deploy pro-rata baskets across accounts."
+                  primaryAction={{
+                    label: "Open Order Router",
+                    onClick: () => setActiveDockTab('order_form')
+                  }}
+                  suggestions={[
+                    { label: 'Inspect Watchlist', onClick: () => setIsRightPanelOpen(true) },
+                    { label: 'Check GTT Orders', onClick: () => setActiveDockTab('gtt') }
+                  ]}
+                />
               </td>
             </tr>
           ) : (

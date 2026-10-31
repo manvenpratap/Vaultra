@@ -10,6 +10,7 @@ import {
 import { Quote } from '../types';
 import { formatCurrency, formatPercent } from '../utils/formatters';
 import { InstrumentDetailsModal } from './InstrumentDetailsModal';
+import { EmptyState, NoSearchResults } from './common/StateView';
 import './WatchlistManager.css';
 
 interface Watchlist {
@@ -101,9 +102,9 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
     }
   };
 
-  const handleAddSymbol = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const sym = addSymbolInput.trim().toUpperCase();
+  const handleAddSymbol = async (e?: React.FormEvent, symOverride?: string) => {
+    if (e) e.preventDefault();
+    const sym = (symOverride || addSymbolInput).trim().toUpperCase();
     if (!sym || !activeWatchlist || activeWatchlist.is_auto) return;
     try {
       await addSymbolToWatchlist(activeWatchlist.id, sym);
@@ -357,17 +358,29 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
       {/* ── Symbol List Grid ── */}
       <div className="wl-symbols-list">
         {processedSymbols.length === 0 ? (
-          <div className="wl-empty-state">
-            <Search size={24} style={{ opacity: 0.3, marginBottom: '8px' }} />
-            <div>
-              {filterQuery 
-                ? `No symbols matching "${filterQuery}"`
-                : 'No symbols in this watchlist yet.'}
-            </div>
-            {activeWatchlist && !activeWatchlist.is_auto && !filterQuery && (
-              <div className="wl-empty-hint">Use the quick add bar above to add your favorite stocks.</div>
-            )}
-          </div>
+          filterQuery ? (
+            <NoSearchResults
+              query={filterQuery}
+              onSelectSuggestion={(sym) => {
+                setFilterQuery('');
+                handleAddSymbol(undefined, sym);
+              }}
+              onClear={() => setFilterQuery('')}
+            />
+          ) : (
+            <EmptyState
+              compact
+              badge="WATCHLIST_IDLE"
+              title="Watchlist Empty"
+              description="Assemble your high-conviction monitoring universe across NSE equities, indices, and derivatives."
+              suggestions={activeWatchlist && !activeWatchlist.is_auto ? [
+                { label: 'Add RELIANCE', onClick: () => handleAddSymbol(undefined, 'RELIANCE') },
+                { label: 'Add HDFCBANK', onClick: () => handleAddSymbol(undefined, 'HDFCBANK') },
+                { label: 'Add INFY', onClick: () => handleAddSymbol(undefined, 'INFY') },
+                { label: 'Add TATAMOTORS', onClick: () => handleAddSymbol(undefined, 'TATAMOTORS') }
+              ] : undefined}
+            />
+          )
         ) : (
           processedSymbols.map(sym => {
             const q = quotes[sym.toUpperCase()];

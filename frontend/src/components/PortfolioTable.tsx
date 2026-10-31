@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { InstrumentDetailsModal } from './InstrumentDetailsModal';
 import { convertPosition, analyzeSymbolAI } from '../utils/api';
+import { EmptyState, NoSearchResults } from './common/StateView';
 import './PortfolioTable.css';
 
 interface PortfolioTableProps {
@@ -693,8 +694,31 @@ export function PortfolioTable({
           <tbody>
             {data.length === 0 ? (
               <tr>
-                <td colSpan={isHoldings ? (groupBy === 'symbol' ? 9 : 8) : 8} className="empty-state">
-                  No {isHoldings ? 'stock holdings' : 'open positions'} found in this portfolio view.
+                <td colSpan={isHoldings ? (groupBy === 'symbol' ? 9 : 8) : 8} style={{ padding: '24px 16px' }}>
+                  {filter ? (
+                    <NoSearchResults
+                      query={filter}
+                      onSelectSuggestion={(s) => setFilter(s)}
+                      onClear={() => setFilter('')}
+                    />
+                  ) : (
+                    <EmptyState
+                      compact
+                      badge={isHoldings ? "EQUITY_LEDGER_EMPTY" : "POSITIONS_LEDGER_EMPTY"}
+                      title={isHoldings ? "No Equity Holdings Found" : "No Open Day Positions"}
+                      description={isHoldings 
+                        ? "Your connected broker accounts hold zero active equities in this scope. Route your first pro-rata execution or trigger an AI market scan to identify accumulation opportunities."
+                        : "All intraday positions have squared off. No active open risk exposed across your broker vaults."}
+                      primaryAction={isHoldings ? {
+                        label: "Scan Market with AI",
+                        onClick: () => { window.location.href = '/ai'; }
+                      } : undefined}
+                      suggestions={[
+                        { label: 'Place Pro-Rata Order', onClick: () => onQuickTrade ? onQuickTrade('RELIANCE', 'BUY', 0) : window.location.href = '/trading' },
+                        { label: 'Inspect Broker Vaults', onClick: () => { window.location.href = '/accounts'; } }
+                      ]}
+                    />
+                  )}
                 </td>
               </tr>
             ) : groupBy === 'account' ? (

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { runBacktest, BacktestRunRequest, fetchHoldings } from '../utils/api';
 import { Play, Search, Sparkles, TrendingUp, BarChart2, ShieldCheck, ArrowRight } from 'lucide-react';
+import { ErrorState, LoadingState, EmptyState } from '../components/common/StateView';
 import './Backtest.css';
 
 export function Backtest() {
@@ -313,9 +314,48 @@ export function Backtest() {
       </div>
 
       {errorMsg && (
-        <div className="glass-card" style={{ padding: '16px 20px', marginBottom: '24px', background: 'rgba(255, 23, 68, 0.1)', border: '1px solid rgba(255, 23, 68, 0.3)', color: '#ff1744' }}>
-          <strong>Backtest Error:</strong> {errorMsg}
-        </div>
+        <ErrorState
+          title="Backtest Simulation Failed"
+          message={errorMsg}
+          errorCode="ERR_BACKTEST_ENGINE"
+          remediation="Verify that the instrument symbol is actively traded and has sufficient OHLC historical candles for your selected date range."
+          onRetry={executeBacktest}
+          secondaryAction={{
+            label: "Reset to Benchmark",
+            onClick: () => { setSymbol('NIFTY 50'); setStrategyType('sma_cross'); setErrorMsg(''); }
+          }}
+        />
+      )}
+
+      {loading && (
+        <LoadingState
+          title="Executing Multi-Year Quantitative Simulation"
+          telemetrySteps={[
+            'Fetching historical daily & intraday candle matrices…',
+            'Simulating entry rules, slippage, and stop-loss triggers…',
+            'Factoring in STT, exchange turnover, and SEBI charges…',
+            'Calculating Sharpe ratio, maximum drawdown, and Alpha vs Buy & Hold…'
+          ]}
+          estimatedDurationMs={2600}
+        />
+      )}
+
+      {!result && !loading && !errorMsg && (
+        <EmptyState
+          badge="QUANT_ENGINE_ARMED"
+          title="Run Historical Backtest Simulation"
+          description="Evaluate algorithmic trading strategies across years of real NSE OHLC market data with exact transaction slippage and broker commissions."
+          primaryAction={{
+            label: `Simulate ${strategyType.toUpperCase().replace('_', ' ')} on ${symbol}`,
+            onClick: executeBacktest,
+            icon: <Play size={14} />
+          }}
+          suggestions={[
+            { label: 'SMA Cross on NIFTY 50', onClick: () => { setSymbol('NIFTY 50'); setStrategyType('sma_cross'); } },
+            { label: 'RSI Mean Reversion on RELIANCE', onClick: () => { setSymbol('RELIANCE'); setStrategyType('rsi_reversal'); } },
+            { label: 'Supertrend on BANKNIFTY', onClick: () => { setSymbol('BANKNIFTY'); setStrategyType('supertrend'); } }
+          ]}
+        />
       )}
 
       {result && (

@@ -5,6 +5,7 @@ import { useAccounts } from '../hooks/useAccounts';
 import { placeOrder, fetchHoldings } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
 import { calculateProRataSplit, SplitResult } from '../utils/orderSplit';
+import { FormValidationBadge, SuccessStateModal } from './common/StateView';
 import './QuickTradeDrawer.css';
 
 interface QuickTradeDrawerProps {
@@ -33,6 +34,12 @@ export function QuickTradeDrawer({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSafetyConfirm, setShowSafetyConfirm] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [successModalData, setSuccessModalData] = useState<any | null>(null);
+
+  const qtyError = useMemo(() => {
+    if (qty <= 0) return { msg: 'Quantity must be at least 1 unit', fix: { label: 'Set to 1', onApply: () => setQty(1) } };
+    return null;
+  }, [qty]);
 
   useEffect(() => {
     if (initialSymbol) {
@@ -92,6 +99,16 @@ export function QuickTradeDrawer({
         accounts: selectedAccount === 'ALL' ? 'ALL' : [selectedAccount]
       });
       setStatusMsg(`Success! ${txType} ${product} order placed for ${qty} ${symbol}.`);
+      setSuccessModalData({
+        orderId: `ORD-${Date.now().toString().slice(-6)}`,
+        symbol,
+        quantity: qty,
+        price: estPrice,
+        transactionType: txType,
+        product,
+        accountsExecutedCount: activeAccounts.length,
+        totalDeployedValue: estTotalValue
+      });
       setTimeout(() => {
         setIsSubmitting(false);
       }, 500);
@@ -231,6 +248,13 @@ export function QuickTradeDrawer({
                 </button>
               ))}
             </div>
+            {qtyError && (
+              <FormValidationBadge
+                message={qtyError.msg}
+                level="error"
+                quickFix={qtyError.fix}
+              />
+            )}
           </div>
 
           {/* Order Type */}
@@ -398,6 +422,41 @@ export function QuickTradeDrawer({
               </div>
             </div>
           </div>
+        )}
+
+        {/* ── State 10: Celebratory Success State Modal ── */}
+        {successModalData && (
+          <SuccessStateModal
+            isOpen={true}
+            orderId={successModalData.orderId}
+            symbol={successModalData.symbol}
+            quantity={successModalData.quantity}
+            price={successModalData.price}
+            transactionType={successModalData.transactionType}
+            product={successModalData.product}
+            accountsExecutedCount={successModalData.accountsExecutedCount}
+            totalDeployedValue={successModalData.totalDeployedValue}
+            onViewOrders={() => {
+              setSuccessModalData(null);
+              onClose();
+              window.location.href = '/portfolio#open_orders';
+            }}
+            onSetGTT={() => {
+              setSuccessModalData(null);
+              onClose();
+              window.location.href = '/trading';
+            }}
+            onViewTrajectory={() => {
+              setSuccessModalData(null);
+              onClose();
+              window.location.href = '/risk';
+            }}
+            onNewTrade={() => setSuccessModalData(null)}
+            onClose={() => {
+              setSuccessModalData(null);
+              onClose();
+            }}
+          />
         )}
       </div>
     </div>

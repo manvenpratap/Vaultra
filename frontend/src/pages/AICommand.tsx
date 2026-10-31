@@ -28,6 +28,7 @@ import { useProfile } from '../context/ProfileContext';
 import { WealthDashboard } from '../components/WealthDashboard';
 import { RebalancePlanner } from '../components/RebalancePlanner';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
+import { EmptyState, LoadingState, NoSearchResults } from '../components/common/StateView';
 
 export function AICommand() {
   const { profile, setShowWizard } = useProfile();
@@ -613,7 +614,18 @@ export function AICommand() {
             </div>
           </div>
 
-          {loading && <div style={{ padding: '60px', textAlign: 'center', color: 'var(--text-muted)' }}>Scanning AI Signal Engine...</div>}
+          {loading && (
+            <LoadingState
+              title="Executing AI Multi-Account Signal Scanner"
+              telemetrySteps={[
+                'Ingesting consolidated Zerodha holdings and live tick prices…',
+                'Evaluating multi-factor technical indicators (RSI, ADX, SMA, BB)…',
+                'Synthesizing investment profile goals and risk tolerance…',
+                'Formulating portfolio rebalancing and derivatives hedging signals…'
+              ]}
+              estimatedDurationMs={2400}
+            />
+          )}
 
           {!loading && filteredActiveSignals.length > 0 ? (
             <div className="signal-cards-grid">
@@ -703,22 +715,36 @@ export function AICommand() {
             </div>
           ) : (
             !loading && (
-              <div className="glass-card" style={{ padding: '60px', textAlign: 'center' }}>
-                <Sparkles size={36} color="var(--accent-amber)" style={{ marginBottom: 12 }} />
-                <h3 style={{ margin: 0, color: 'var(--text-primary)' }}>
-                  {isFiltered ? 'No Active Signals Match Selected Filters' : 'No Active AI Signals Triggered'}
-                </h3>
-                <p style={{ color: 'var(--text-muted)', fontSize: 13, marginTop: 6 }}>
-                  {isFiltered 
-                    ? `None of the ${activeSignals.length} active signals match your current search/filter selection.` 
-                    : 'Click Scan Market or Scan Portfolio & Hedging to scan liquid shares.'}
-                </p>
-                {isFiltered && (
-                  <button className="btn-secondary" onClick={resetSignalFilters} style={{ marginTop: 16, padding: '8px 20px', fontWeight: 700 }}>
-                    Reset All Filters
-                  </button>
-                )}
-              </div>
+              isFiltered ? (
+                <NoSearchResults
+                  query={activeSignalSearch || actionFilter}
+                  onSelectSuggestion={(s) => {
+                    setActiveSignalSearch(s);
+                    setActionFilter('ALL');
+                  }}
+                  onClear={resetSignalFilters}
+                />
+              ) : (
+                <EmptyState
+                  badge="AI_SCANNER_IDLE"
+                  title="No Active AI Signals in Queue"
+                  description="Deploy autonomous algorithmic scanners to analyze portfolio holdings or scan liquid benchmark universes for high-conviction setups."
+                  primaryAction={{
+                    label: "Scan Portfolio & Hedging",
+                    onClick: handlePortfolioScan,
+                    icon: <Sparkles size={14} />
+                  }}
+                  secondaryAction={{
+                    label: "Scan Nifty 50 Universe",
+                    onClick: () => handleScan('NIFTY50')
+                  }}
+                  suggestions={[
+                    { label: 'Scan Banking Universe', onClick: () => handleScan('BANKING') },
+                    { label: 'Scan IT Bellwethers', onClick: () => handleScan('IT') },
+                    { label: 'Scan Auto Leaders', onClick: () => handleScan('AUTO') }
+                  ]}
+                />
+              )
             )
           )}
 

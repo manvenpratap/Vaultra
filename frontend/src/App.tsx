@@ -7,6 +7,7 @@ import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
 import { SessionMonitorBanner } from './components/SessionMonitorBanner';
 import { InvestmentProfileWizard } from './components/InvestmentProfileWizard';
+import { NoInternetBanner } from './components/common/StateView';
 
 import { Dashboard } from './pages/Dashboard';
 import { Accounts } from './pages/Accounts';
@@ -38,6 +39,7 @@ function AppInner() {
       <div className="app-layout">
         <Sidebar />
         <div className="main-content">
+          <NoInternetBanner />
           <SessionMonitorBanner />
           <Header />
           <Routes>
