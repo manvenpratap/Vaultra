@@ -4,11 +4,12 @@ import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters'
 import { 
   ChevronDown, ChevronUp, ChevronRight, Search, Info, RefreshCw, Sparkles, 
   TrendingUp, TrendingDown, Minus, Loader2, AlignJustify, LayoutList, 
-  GanttChart, Users, User, Tag, ChevronsDownUp, ChevronsUpDown, X, ArrowUpDown
+  GanttChart, Users, Tag, ChevronsDownUp, ChevronsUpDown, X, ArrowUpDown
 } from 'lucide-react';
 import { InstrumentDetailsModal } from './InstrumentDetailsModal';
 import { convertPosition, analyzeSymbolAI } from '../utils/api';
 import { EmptyState, NoSearchResults } from './common/StateView';
+import { BrokerLogo } from './BrokerLogo';
 import './PortfolioTable.css';
 
 interface PortfolioTableProps {
@@ -223,12 +224,12 @@ export function PortfolioTable({
 
   const getAccountLabel = (accId: string) => {
     const found = accounts.find(a => a.id === accId || (a as any).account_id === accId || a.userId === accId);
-    return found ? `${found.label} · ${found.broker.toUpperCase()} (${found.userId})` : accId;
+    return found ? `${found.label} (${found.userId})` : accId;
   };
 
   const getAccountBroker = (accId: string) => {
     const found = accounts.find(a => a.id === accId || (a as any).account_id === accId || a.userId === accId);
-    return found?.broker ? found.broker.toUpperCase() : 'VAULT';
+    return found?.broker ? found.broker.toLowerCase() : 'zerodha';
   };
 
   const handleConvert = async (item: any) => {
@@ -753,7 +754,7 @@ export function PortfolioTable({
                             <div className="account-vault-badge">
                               <span className="account-avatar-mini">{getAccountLabel(accId).charAt(0)}</span>
                               <span className="account-vault-label">{getAccountLabel(accId)}</span>
-                              <span className="broker-tag">{brokerName}</span>
+                              <BrokerLogo broker={brokerName} size="sm" />
                             </div>
 
                             <span className="group-items-badge">
@@ -1102,8 +1103,9 @@ export function PortfolioTable({
                           <td></td>
                           <td>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', paddingLeft: '8px' }}>
-                              <span className="account-badge">
-                                {getAccountLabel(itemAcc)}
+                              <span className="account-badge" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                                <BrokerLogo broker={getAccountBroker(itemAcc)} size="xs" />
+                                <span>{getAccountLabel(itemAcc)}</span>
                               </span>
                               <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
                                 ({itemWeightInHolding.toFixed(0)}% of holding)
@@ -1176,7 +1178,7 @@ export function PortfolioTable({
                     </span>
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <User size={12} color="var(--accent-amber)" />
+                        <BrokerLogo broker={getAccountBroker(accId)} size="xs" />
                         <span className="mobile-account-title">{getAccountLabel(accId)}</span>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '10px', color: 'var(--text-muted)' }}>
@@ -1377,7 +1379,10 @@ export function PortfolioTable({
                       const itAcc = it.accountId ?? it.account_id ?? it.broker ?? 'broker';
                       return (
                         <div key={idx} className="mobile-vault-breakdown-row">
-                          <span className="breakdown-vault-name">{getAccountLabel(itAcc)}</span>
+                          <span className="breakdown-vault-name" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                            <BrokerLogo broker={getAccountBroker(itAcc)} size="xs" />
+                            <span>{getAccountLabel(itAcc)}</span>
+                          </span>
                           <span className="mono">{itQty} @ {formatCurrency(itAvg)}</span>
                           <span className={`mono bold ${getPnlClass(itPnl)}`}>{formatCurrency(itPnl)}</span>
                         </div>

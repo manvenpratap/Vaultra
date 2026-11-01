@@ -25,3 +25,10 @@
 - **GST**: 18% on (Brokerage + Exchange Txn Charges + SEBI Charges).
 - **SEBI Turnover Charge**: ₹10 per crore (0.0001%).
 - **Stamp Duty**: Buy side only (Delivery: 0.015%, Intraday: 0.003%, F&O: 0.002% - 0.003%).
+
+## Broker Logo Design & Online Asset CDN Architecture
+- **Zerodha Online Mark**: `https://kite.zerodha.com/static/images/kite-logo.svg` (official dual-tone red/orange geometric kite) with Google Favicon CDN (`https://www.google.com/s2/favicons?domain=zerodha.com&sz=128`) fallback.
+- **Upstox Online Mark**: `https://assets.upstox.com/content/assets/images/logos/UPSTOX/UPSTOX.png` & `https://assets.upstox.com/website/images/upstox-new-logo.svg` with Google Favicon CDN fallback.
+- **Component**: `<BrokerLogo />` with Hallmark Dusk glass badge pills (`.broker-logo-badge`), inline SVG fallback vectors, and native accessibility `title` / `aria-label` tags.
+- **Table Integration**: Replaced raw text strings ("ZERODHA" / "UPSTOX") across Holdings, Positions, Mutual Funds, SIPs, Orders, Pro-rata Execution Split, Strategy Matrix, Cross-Vault Matrix, GTT Manager, and Tax-Loss tables.
+

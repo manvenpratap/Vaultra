@@ -276,3 +276,4 @@ async def get_portfolio_hedge_wizard(
         },
         "top_beta_contributors": sorted(stock_betas, key=lambda x: x["value"], reverse=True)[:6]
     }
+

@@ -10,6 +10,7 @@ import {
 } from '../utils/api';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
+import { BrokerLogo } from '../components/BrokerLogo';
 import { Info, RefreshCw, ShieldAlert } from 'lucide-react';
 import { formatCurrency } from '../utils/formatters';
 
@@ -773,9 +774,10 @@ export function Reports() {
                     return (
                       <div key={idx} className="glass-card" style={{ padding: '24px' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-                          <h4 style={{ margin: 0, fontSize: 16, color: 'var(--text-primary)', fontWeight: 700 }}>
-                            {(m.broker || 'BROKER').toUpperCase()} Vault
-                          </h4>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <BrokerLogo broker={m.broker} size="sm" />
+                            <span style={{ fontSize: 15, color: 'var(--text-primary)', fontWeight: 700 }}>Vault</span>
+                          </div>
                           <span className="mono" style={{ fontSize: 11, color: 'var(--accent-cyan)', background: 'rgba(0,245,212,0.1)', padding: '2px 8px', borderRadius: '4px' }}>
                             {m.account_id || m.accountId || 'UNKNOWN'}
                           </span>
@@ -912,6 +914,7 @@ export function Reports() {
                         <td style={{ padding: '14px 10px' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                             <span className="mono bold" style={{ color: 'var(--text-primary)' }}>{opp.symbol}</span>
+                            <BrokerLogo broker={opp.broker || (String(opp.account_id).toLowerCase().includes('upstox') ? 'upstox' : 'zerodha')} size="xs" />
                             <span className="mono" style={{ fontSize: '10.5px', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.05)', padding: '1px 6px', borderRadius: '3px' }}>
                               {opp.account_id}
                             </span>

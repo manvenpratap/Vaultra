@@ -1,6 +1,7 @@
 import { Account, MarginInfo } from '../types';
 import { RefreshCw, Edit3, Trash2, Key, Lock } from 'lucide-react';
 import { formatCurrency } from '../utils/formatters';
+import { BrokerLogo } from './BrokerLogo';
 import './AccountCard.css';
 
 interface AccountCardProps {
@@ -13,7 +14,6 @@ interface AccountCardProps {
 
 export function AccountCard({ account, margin, onReconnect, onEdit, onDelete }: AccountCardProps) {
   const isZerodha = account.broker.toUpperCase() === 'ZERODHA';
-  const brokerBadgeClass = isZerodha ? 'badge-zerodha' : 'badge-upstox';
   const isConnected = account.status === 'connected';
 
   // Get initial for colorful avatar
@@ -46,9 +46,7 @@ export function AccountCard({ account, margin, onReconnect, onEdit, onDelete }: 
             <span className="account-userid mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{account.userId || account.id}</span>
           </div>
         </div>
-        <div className={`badge ${brokerBadgeClass}`}>
-          {account.broker.toUpperCase()}
-        </div>
+        <BrokerLogo broker={account.broker} size="sm" />
       </div>
 
       <div className="account-status-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>

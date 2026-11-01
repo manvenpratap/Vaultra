@@ -26,6 +26,7 @@ import {
   AlertTriangle,
   Sliders
 } from 'lucide-react';
+import { BrokerLogo } from './BrokerLogo';
 import './WealthDashboard.css';
 
 interface RebalancePlannerProps {
@@ -730,7 +731,17 @@ export function RebalancePlanner({ initialAccountId = 'ALL' }: RebalancePlannerP
                       </span>
                     </td>
                     <td style={{ padding: '10px 12px', fontSize: '12px', color: 'var(--text-muted)' }}>
-                      {a.account || a.account_id || 'AUTO'}
+                      {(() => {
+                        const accKey = a.account || a.account_id;
+                        const found = accounts.find(acc => acc.id === accKey || acc.userId === accKey);
+                        if (!found) return accKey || 'AUTO';
+                        return (
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                            <BrokerLogo broker={found.broker} size="xs" />
+                            <span>{found.label}</span>
+                          </div>
+                        );
+                      })()}
                     </td>
                   </tr>
                 ))}

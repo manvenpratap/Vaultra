@@ -10,6 +10,7 @@ import {
   replicateGTTAcrossVaults
 } from '../utils/api';
 import { Account } from '../types';
+import { BrokerLogo } from './BrokerLogo';
 
 export function GTTManager() {
   const [gttOrders, setGttOrders] = useState<any[]>([]);
@@ -439,7 +440,18 @@ export function GTTManager() {
                     <td>
                       <span className={`badge ${badgeClass}`} style={{ fontSize: '10px' }}>{gtt.status}</span>
                     </td>
-                    <td className="mono" style={{ fontSize: '11px' }}>{gtt.account_id}</td>
+                    <td className="mono" style={{ fontSize: '11px' }}>
+                      {(() => {
+                        const foundAcc = accounts.find(a => a.id === gtt.account_id || a.userId === gtt.account_id);
+                        const bkr = foundAcc?.broker || (String(gtt.account_id).toLowerCase().includes('upstox') ? 'upstox' : 'zerodha');
+                        return (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <BrokerLogo broker={bkr} size="xs" />
+                            <span>{foundAcc?.label || gtt.account_id}</span>
+                          </div>
+                        );
+                      })()}
+                    </td>
                     <td>
                       <div style={{ display: 'flex', gap: '8px' }}>
                         <button className="btn-secondary" style={{ padding: '4px 8px' }} title="Edit (Disabled in UI for now)">

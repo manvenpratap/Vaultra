@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Account } from '../types';
 import { X, Eye, EyeOff, Key, Lock, User, Percent, Tag, CheckCircle2, AlertTriangle, RefreshCw } from 'lucide-react';
 import { testAccountCredentials } from '../utils/api';
+import { BrokerLogo } from './BrokerLogo';
 import './AccountModal.css';
 
 interface AccountModalProps {
@@ -207,15 +208,19 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                 type="button"
                 className={`broker-tab zerodha ${broker === 'zerodha' ? 'active' : ''}`}
                 onClick={() => setBroker('zerodha')}
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
               >
-                Zerodha (Kite Web API)
+                <BrokerLogo broker="zerodha" size="xs" />
+                <span>Zerodha (Kite Web API)</span>
               </button>
               <button
                 type="button"
                 className={`broker-tab upstox ${broker === 'upstox' ? 'active' : ''}`}
                 onClick={() => setBroker('upstox')}
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
               >
-                Upstox (Official Developer API)
+                <BrokerLogo broker="upstox" size="xs" />
+                <span>Upstox (Official Developer API)</span>
               </button>
             </div>
           </div>

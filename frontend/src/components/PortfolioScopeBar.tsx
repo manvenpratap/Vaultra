@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Globe, User, ChevronDown, Check } from 'lucide-react';
+import { BrokerLogo } from './BrokerLogo';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import './PortfolioScopeBar.css';
 
@@ -114,9 +115,7 @@ export function PortfolioScopeBar() {
                 <div className="account-option-left">
                   <span className="account-option-name">{acc.label}</span>
                   <span className="account-option-sub">
-                    <span className={`account-broker-tag ${broker}`}>
-                      {broker.toUpperCase()}
-                    </span>
+                    <BrokerLogo broker={broker} size="xs" />
                     <span className="mono">{acc.userId}</span>
                   </span>
                 </div>

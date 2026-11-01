@@ -12,6 +12,7 @@ import {
 } from '../utils/api';
 import { formatCurrency, formatPercent, getPnlClass, calculateSipCommitment } from '../utils/formatters';
 import { PortfolioSummary, Holding, MFHolding, SIPItem, OpenOrder, Position, Account, MarginInfo } from '../types';
+import { BrokerLogo } from './BrokerLogo';
 
 export type DrawerType =
   | 'asset_value'
@@ -296,7 +297,10 @@ function ActiveVaultsPanel({ accounts, margins }: { accounts: Account[]; margins
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
               <div>
                 <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>{acc.label}</div>
-                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{acc.broker.toUpperCase()} · {acc.userId}</div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
+                  <BrokerLogo broker={acc.broker} size="xs" />
+                  <span className="mono">{acc.userId}</span>
+                </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 700, color: isConnected ? 'var(--profit-green)' : 'var(--loss-red)' }}>
                 <div style={{ width: 8, height: 8, borderRadius: '50%', background: isConnected ? 'var(--profit-green)' : 'var(--loss-red)' }} />
@@ -541,7 +545,10 @@ function AccountDetailPanel({ account, margin }: { account: Account; margin?: Ma
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div>
             <div style={{ fontSize: 20, fontWeight: 800, color: 'var(--text-primary)' }}>{account.label}</div>
-            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>{account.broker.toUpperCase()} · {account.userId}</div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px', marginTop: 4 }}>
+              <BrokerLogo broker={account.broker} size="xs" />
+              <span className="mono">{account.userId}</span>
+            </div>
           </div>
           <div style={{ fontSize: 11, fontWeight: 700, color: account.status === 'connected' ? 'var(--profit-green)' : 'var(--loss-red)', display: 'flex', alignItems: 'center', gap: 6 }}>
             <div style={{ width: 8, height: 8, borderRadius: '50%', background: account.status === 'connected' ? 'var(--profit-green)' : 'var(--loss-red)' }} />

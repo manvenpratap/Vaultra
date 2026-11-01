@@ -6,13 +6,14 @@ import { FamilyWealthAnalyzer } from '../components/FamilyWealthAnalyzer';
 import { AuctionYieldScanner } from '../components/AuctionYieldScanner';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 import { EmptyState, NoSearchResults } from '../components/common/StateView';
+import { BrokerLogo } from '../components/BrokerLogo';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { fetchHoldings, fetchMFHoldings, fetchPositions, fetchPortfolioSummary, fetchPortfolioAnalyzer, fetchSips, fetchOpenOrders, placeMFOrder, placeMFSIP, cancelMFSIP, modifyMFSIP, cancelOrder } from '../utils/api';
 import { Holding, MFHolding, Position, PortfolioSummary, Account, SIPItem, OpenOrder } from '../types';
 import { formatCurrency, formatPercent, getPnlClass, calculateSipCommitment, getMonthlySipEquivalent } from '../utils/formatters';
 import { 
   Layers, Activity, PieChart, BarChart3, Calendar, Clock, Plus, 
-  RefreshCw, X, Play, Pause, AlignJustify, LayoutList, GanttChart, User,
+  RefreshCw, X, Play, Pause, AlignJustify, LayoutList, GanttChart,
   Search, ChevronRight, ChevronsDownUp, ChevronsUpDown, ArrowUpDown, Gavel
 } from 'lucide-react';
 
@@ -366,12 +367,12 @@ export function Portfolio() {
 
   const getAccountBroker = (accId: string) => {
     const found = accounts.find((a: Account) => a.id === accId || (a as any).account_id === accId || a.userId === accId);
-    return found?.broker ? found.broker.toUpperCase() : 'VAULT';
+    return found?.broker ? found.broker.toLowerCase() : 'zerodha';
   };
 
   const getAccountLabel = (accId: string) => {
     const found = accounts.find((a: Account) => a.id === accId || (a as any).account_id === accId || a.userId === accId);
-    return found ? `${found.label} · ${found.broker.toUpperCase()} (${found.userId})` : accId;
+    return found ? `${found.label} (${found.userId})` : accId;
   };
 
   return (
@@ -697,7 +698,7 @@ export function Portfolio() {
                                 <div className="account-vault-badge">
                                   <span className="account-avatar-mini">{getAccountLabel(accId).charAt(0)}</span>
                                   <span className="account-vault-label">{getAccountLabel(accId)}</span>
-                                  <span className="broker-tag">{brokerName}</span>
+                                  <BrokerLogo broker={brokerName} size="sm" />
                                 </div>
 
                                 <span className="group-items-badge">
@@ -834,7 +835,7 @@ export function Portfolio() {
                         </span>
                         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <User size={12} color="var(--accent-amber)" />
+                            <BrokerLogo broker={getAccountBroker(accId)} size="xs" />
                             <span className="mobile-account-title">{getAccountLabel(accId)}</span>
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '10px', color: 'var(--text-muted)' }}>
@@ -1111,7 +1112,7 @@ export function Portfolio() {
                                 <div className="account-vault-badge">
                                   <span className="account-avatar-mini">{getAccountLabel(accId).charAt(0)}</span>
                                   <span className="account-vault-label">{getAccountLabel(accId)}</span>
-                                  <span className="broker-tag">{brokerName}</span>
+                                  <BrokerLogo broker={brokerName} size="sm" />
                                 </div>
 
                                 <span className="group-items-badge">
@@ -1182,9 +1183,7 @@ export function Portfolio() {
                               </td>
                               <td>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                  <span className="badge badge-success" style={{ fontSize: '10px' }}>
-                                    {(sip.broker || 'ZERODHA').toUpperCase()}
-                                  </span>
+                                  <BrokerLogo broker={sip.broker || 'ZERODHA'} size="xs" />
                                   <button 
                                     className="btn-secondary" 
                                     style={{ padding: '2px 6px', fontSize: '10px' }}
@@ -1261,7 +1260,7 @@ export function Portfolio() {
                         </span>
                         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <User size={12} color="var(--accent-amber)" />
+                            <BrokerLogo broker={getAccountBroker(accId)} size="xs" />
                             <span className="mobile-account-title">{getAccountLabel(accId)}</span>
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '10px', color: 'var(--text-muted)' }}>
@@ -1341,9 +1340,7 @@ export function Portfolio() {
                               </div>
 
                               <div className="mobile-card-footer">
-                                <span className="badge badge-secondary" style={{ fontSize: '10px' }}>
-                                  {(sip.broker || 'ZERODHA').toUpperCase()}
-                                </span>
+                                <BrokerLogo broker={sip.broker || 'ZERODHA'} size="xs" />
                                 <div className="mobile-card-actions">
                                   <button
                                     type="button"
@@ -1533,7 +1530,7 @@ export function Portfolio() {
                                 <div className="account-vault-badge">
                                   <span className="account-avatar-mini">{getAccountLabel(accId).charAt(0)}</span>
                                   <span className="account-vault-label">{getAccountLabel(accId)}</span>
-                                  <span className="broker-tag">{brokerName}</span>
+                                  <BrokerLogo broker={brokerName} size="sm" />
                                 </div>
 
                                 <span className="group-items-badge">
@@ -1593,9 +1590,7 @@ export function Portfolio() {
                               </td>
                               <td>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                  <span className="badge badge-success" style={{ fontSize: '10px' }}>
-                                    {(ord.broker || 'ZERODHA').toUpperCase()}
-                                  </span>
+                                  <BrokerLogo broker={ord.broker || 'ZERODHA'} size="xs" />
                                   <button
                                     className="btn-secondary"
                                     style={{ padding: '2px 6px', fontSize: '10px', color: 'var(--accent-rose)', borderColor: 'var(--accent-rose)' }}
@@ -1661,7 +1656,7 @@ export function Portfolio() {
                         </span>
                         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <User size={12} color="var(--accent-amber)" />
+                            <BrokerLogo broker={getAccountBroker(accId)} size="xs" />
                             <span className="mobile-account-title">{getAccountLabel(accId)}</span>
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '10px', color: 'var(--text-muted)' }}>
@@ -1734,9 +1729,7 @@ export function Portfolio() {
                               </div>
 
                               <div className="mobile-card-footer">
-                                <span className="badge badge-secondary" style={{ fontSize: '10px' }}>
-                                  {(ord.broker || 'ZERODHA').toUpperCase()}
-                                </span>
+                                <BrokerLogo broker={ord.broker || 'ZERODHA'} size="xs" />
                                 <div className="mobile-card-actions">
                                   <button
                                     type="button"

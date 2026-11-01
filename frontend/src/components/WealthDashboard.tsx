@@ -14,6 +14,7 @@ import {
   RefreshCw,
   Edit3
 } from 'lucide-react';
+import { BrokerLogo } from './BrokerLogo';
 import './WealthDashboard.css';
 
 interface WealthDashboardProps {
@@ -233,8 +234,9 @@ export function WealthDashboard({ onSwitchToRebalance, onSwitchToAllocationEdito
                   <tr key={ast.account_id} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
                     <td style={{ padding: '12px 14px' }}>
                       <strong style={{ color: 'var(--text-primary)' }}>{ast.label}</strong>
-                      <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                        {ast.broker.toUpperCase()} · {ast.user_id}
+                      <div style={{ fontSize: '11px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
+                        <BrokerLogo broker={ast.broker} size="xs" />
+                        <span className="mono">{ast.user_id}</span>
                       </div>
                     </td>
                     <td style={{ padding: '12px 14px' }}>

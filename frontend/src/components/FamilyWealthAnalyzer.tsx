@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
 import { fetchWealthDashboard } from '../utils/api';
+import { BrokerLogo } from './BrokerLogo';
 import './FamilyWealthAnalyzer.css';
 
 interface FamilyWealthAnalyzerProps {
@@ -613,8 +614,9 @@ export function FamilyWealthAnalyzer({
                                 <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
                                   {acc.label || acc.user_id}
                                 </div>
-                                <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
-                                  {acc.broker} · {acc.user_id}
+                                <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '5px', marginTop: '2px' }}>
+                                  <BrokerLogo broker={acc.broker} size="xs" />
+                                  <span className="mono">{acc.user_id}</span>
                                 </div>
                               </div>
                             </div>
@@ -827,15 +829,12 @@ export function FamilyWealthAnalyzer({
               const sPct = Math.round(((acc.stock_value || 0) / accTotal) * 100);
               const mPct = Math.round(((acc.mf_value || 0) / accTotal) * 100);
               const cPct = Math.max(0, 100 - sPct - mPct);
-              const isZerodha = acc.broker.toLowerCase() === 'zerodha';
 
               return (
                 <div key={acc.account_id} className="fa-vault-card">
                   <div className="fa-vault-header-row">
                     <div className="fa-vault-info">
-                      <span className={`fa-broker-pill ${isZerodha ? 'zerodha' : 'upstox'}`}>
-                        {acc.broker}
-                      </span>
+                      <BrokerLogo broker={acc.broker} size="sm" />
                       <div>
                         <div className="fa-vault-name">{acc.label}</div>
                         <div className="mono fa-vault-user">{acc.user_id} · Weight: {(acc.allocation_weight * 100).toFixed(0)}%</div>

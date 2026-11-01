@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { AccountCard } from '../components/AccountCard';
 import { AccountModal } from '../components/AccountModal';
+import { BrokerLogo } from '../components/BrokerLogo';
 import { useAccounts } from '../hooks/useAccounts';
 import { Account } from '../types';
 import { formatCurrency } from '../utils/formatters';
@@ -476,11 +477,9 @@ export function Accounts() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <div style={{ width: '12px', height: '12px', backgroundColor: color, borderRadius: '50%', flexShrink: 0 }}></div>
-                      <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <span style={{ fontWeight: '700', fontSize: '14px', color: 'var(--text-primary)' }}>{acc.label}</span>
-                        <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)', marginLeft: '6px' }}>
-                          {acc.broker.toUpperCase()}
-                        </span>
+                        <BrokerLogo broker={acc.broker} size="xs" />
                       </div>
                     </div>
 

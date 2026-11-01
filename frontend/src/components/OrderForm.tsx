@@ -13,6 +13,7 @@ import {
 import { InstrumentDetailsModal } from './InstrumentDetailsModal';
 import { FormValidationBadge, SuccessStateModal, SessionExpiredModal } from './common/StateView';
 import { TickerAutocomplete } from './TickerAutocomplete';
+import { BrokerLogo } from './BrokerLogo';
 import './OrderForm.css';
 
 export interface OrderFormProps {
@@ -766,7 +767,10 @@ export function OrderForm({
                     />
                     <div className="chip-content">
                       <span className="chip-label">{acc.label}</span>
-                      <span className="mono chip-broker">{acc.broker.toUpperCase()} · {(acc.allocationWeight * 100).toFixed(0)}%</span>
+                      <span className="mono chip-broker" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                        <BrokerLogo broker={acc.broker} size="xs" />
+                        <span>{(acc.allocationWeight * 100).toFixed(0)}%</span>
+                      </span>
                     </div>
                   </label>
                 );
@@ -812,10 +816,8 @@ export function OrderForm({
                       {proRataAllocations.map(alloc => (
                         <tr key={alloc.accountId}>
                           <td>
-                            <div className="vault-cell-account">
-                              <span className={`broker-tag ${alloc.broker.toLowerCase()}`}>
-                                {alloc.broker.toUpperCase()}
-                              </span>
+                            <div className="vault-cell-account" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                              <BrokerLogo broker={alloc.broker} size="xs" />
                               <span className="vault-name">{alloc.label}</span>
                             </div>
                           </td>
@@ -1094,7 +1096,10 @@ export function OrderForm({
                 <div className="safety-breakdown-table">
                   {proRataAllocations.map(alloc => (
                     <div key={alloc.accountId} className="safety-breakdown-row mono">
-                      <span style={{ fontWeight: 600 }}>{alloc.label} ({alloc.broker.toUpperCase()})</span>
+                      <span style={{ fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                        <BrokerLogo broker={alloc.broker} size="xs" />
+                        <span>{alloc.label}</span>
+                      </span>
                       <span className="mono">{Math.round(alloc.weight * 100)}%</span>
                       <span className="mono bold" style={{ color: 'var(--accent-cyan)' }}>{alloc.qty} shares</span>
                       <span className="mono">{formatCurrency(alloc.estValue)}</span>

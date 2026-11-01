@@ -1,0 +1,128 @@
+/* BrokerLogo.css — Hallmark Dusk Compliant Broker Brand Badges */
+
+.broker-logo-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  vertical-align: middle;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+  user-select: none;
+  line-height: 1;
+}
+
+.broker-logo-badge:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+/* Zerodha Specific Accents */
+.broker-logo-badge.broker-zerodha {
+  border-color: rgba(246, 70, 26, 0.22);
+  background: rgba(246, 70, 26, 0.06);
+}
+
+.broker-logo-badge.broker-zerodha:hover {
+  border-color: rgba(246, 70, 26, 0.4);
+  background: rgba(246, 70, 26, 0.1);
+}
+
+/* Upstox Specific Accents */
+.broker-logo-badge.broker-upstox {
+  border-color: rgba(147, 51, 234, 0.25);
+  background: rgba(147, 51, 234, 0.08);
+}
+
+.broker-logo-badge.broker-upstox:hover {
+  border-color: rgba(147, 51, 234, 0.45);
+  background: rgba(147, 51, 234, 0.12);
+}
+
+/* Angel One & Groww */
+.broker-logo-badge.broker-angelone {
+  border-color: rgba(239, 68, 68, 0.22);
+  background: rgba(239, 68, 68, 0.06);
+}
+
+.broker-logo-badge.broker-groww {
+  border-color: rgba(16, 185, 129, 0.22);
+  background: rgba(16, 185, 129, 0.06);
+}
+
+/* Size Variants */
+.broker-logo-badge.size-xs {
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.broker-logo-badge.size-sm {
+  padding: 2px 6px;
+  border-radius: 5px;
+}
+
+.broker-logo-badge.size-md {
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.broker-logo-badge.size-lg {
+  padding: 4px 10px;
+  border-radius: 8px;
+}
+
+/* Pure Icon Wrap */
+.broker-logo-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  line-height: 1;
+}
+
+.broker-logo-img {
+  display: block;
+  flex-shrink: 0;
+  border-radius: 3px;
+}
+
+.broker-svg-vector {
+  display: block;
+  flex-shrink: 0;
+}
+
+.broker-fallback-initial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  font-weight: 700;
+  font-size: 11px;
+  background: var(--border-subtle);
+  color: var(--text-primary);
+}
+
+.broker-logo-text {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  letter-spacing: 0.02em;
+}
+
+/* Light Mode Overrides */
+[data-theme="light"] .broker-logo-badge {
+  background: rgba(0, 0, 0, 0.03);
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+[data-theme="light"] .broker-logo-badge.broker-zerodha {
+  background: rgba(246, 70, 26, 0.08);
+  border-color: rgba(246, 70, 26, 0.25);
+}
+
+[data-theme="light"] .broker-logo-badge.broker-upstox {
+  background: rgba(84, 32, 135, 0.08);
+  border-color: rgba(84, 32, 135, 0.25);
+}
