@@ -13,7 +13,13 @@ A multi-broker, multi-login trader workstation for managing multiple Zerodha and
   - **Zerodha**: Captures `enctoken` session via reverse-engineered web login and TOTP (using `jugaad-trader` pattern), saving ₹2,000/month in Kite Connect fees.
   - **Upstox**: Uses official free Developer API v2/v3 + `upstox-totp` for automated daily login.
   - **Free SEBI Margin & Virtual Contract Note**: Real-time margin estimation (span, exposure, VAR) and full regulatory tax breakdown (brokerage, STT, exchange charges, stamp duty, SEBI turnover fees, GST, and breakeven point) calculated locally at zero API cost.
-  - **Kite GTT & Mutual Funds**: Native GTT trigger simulator and Zerodha Coin mutual funds SIP / Lumpsum order router.
+  - **Iceberg Auto-Slice Execution**: High-volume family basket orders automatically sliced into randomized sub-lots with configurable legs and price variance thresholds to prevent market impact and slippage.
+  - **Sub-Second Live Portfolio MTM Streaming**: Continuous real-time portfolio MTM telemetry and unrealized net P&L calculation streamed via WebSocket directly into the navigation header.
+  - **Automated Tax-Loss Harvesting Engine (FY25/26 Budget Ready)**: Identifies tax-loss harvesting opportunities under latest Union Budget rules (STCG flat 20%, LTCG 12.5% above ₹1.25L) with correlated proxy asset pairs (e.g., HDFCBANK ↔ ICICIBANK) to prevent wash-sale drag.
+  - **Dynamic Trailing Stop-Loss GTT Engine & Multi-Vault Replicator**: Ratchets GTT stop-loss triggers upward as market prices advance and offers 1-click proportional replication of GTT rules across all family vaults.
+  - **Mutual Fund "Buy-the-Dip" Smart SIP & 1-Click Overlap Remediation**: Intelligently scales SIP installments during market dips (>2% pullback from 52W high) and consolidates redundant overlapping schemes (>35% portfolio overlap).
+  - **Institutional Derivatives Analytics & Portfolio Beta Hedging**: Real-time Nifty/BankNifty/FinNifty Put-Call Ratio (PCR), Max Pain strike calculation, F&O Open Interest Buildup matrix, and an automated portfolio beta hedging wizard calculating delta-neutral hedge instruments.
+  - **Exchange Short-Delivery Auction Market Opportunity Scanner**: Scans NSE/BSE auction markets for short-delivery settlement penalties offering 15–20% annualized yield arbitrage on pre-existing family holdings.
 - **Dynamic Holdings-Based Allocation & Consolidated Rebalancing**: Account percentage allocations are dynamically derived from real-time portfolio holdings (`(stock_value + mf_value) / family_holdings * 100`) rather than arbitrary hardcoded values. When rebalancing family accounts together, target allocations are fully modifiable via interactive sliders, number inputs, and presets ("Match Holdings", "Equalize") with live drift indicators and consolidated capital realignment.
 - **Proportional Order Dispatch**: Orders can be dispatched proportionally across family accounts based on holdings weights or custom rebalancing target allocations concurrently via ThreadPoolExecutor.
 - **Unified Real-time Market Ticker**: Aggregates WebSocket market streams from Zerodha and Upstox into a single pooled WebSocket connection.
@@ -102,6 +108,10 @@ MultiTrader/
 │       ├── portfolio.py
 │       ├── market.py
 │       ├── ai_signals.py
+│       ├── derivatives.py           # Institutional F&O analytics & portfolio beta hedging
+│       ├── gtt.py                   # Dynamic trailing GTT & multi-vault replicator
+│       ├── mf.py                    # Mutual Fund Smart SIP dip engine & scheme consolidation
+│       ├── reports.py               # FY25/26 Tax-Loss harvesting engine & P&L statements
 │       └── websocket.py
 │
 ├── frontend/

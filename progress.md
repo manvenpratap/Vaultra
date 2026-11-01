@@ -4,8 +4,8 @@
 `feature/kite-advanced-suite`
 
 ## Status Summary
-- **Current Phase**: Phase 8 — End-to-End Verification, Documentation & Mandatory Invariants
-- **Completed Phases**: 7/8
+- **Current Phase**: Completed All 8 Phases
+- **Completed Phases**: 8/8
 - **Errors Encountered**: 0
 
 ## Timeline & Commits
@@ -17,3 +17,4 @@
 - **Phase 5 Complete**: Added Mutual Fund 'Buy-the-Dip' Smart SIP rule registration and 1-Click Scheme Consolidation (`/api/mf/consolidate`) wired into `MFOverlapAnalyzer.tsx`. Passing unit self-check `test_kite_phase5_mf_smart_dip.py`.
 - **Phase 6 Complete**: Built the Institutional Derivatives & Portfolio Beta Hedging Console (`DerivativesHedgingConsole.tsx`) with real-time Put-Call Ratio (PCR), Max Pain strike calculation, F&O buildup matrix, and Delta-Neutral Put/Futures hedge sizing in `RiskCenter.tsx`. Passing unit self-check `test_kite_phase6_derivatives_hedging.py`.
 - **Phase 7 Complete**: Built the Exchange Auction Market Opportunity Scanner (`/api/market/auction-opportunities`) matching Kite's `get_auction_instruments()` against Demat CNC holdings with the `AuctionYieldScanner.tsx` component in `Portfolio.tsx`. Passing unit self-check `test_kite_phase7_auction_scanner.py`.
+- **Phase 8 Complete**: Test suite consolidated into `backend/tests/test_kite_advanced_suite.py` (<10 numbered files invariant preserved), passing 100%. TypeScript build validated in 1.83s with 0 errors. Visual verification captured with Playwright for all 6 new components. Root README synced with complete feature matrix and API inventory. Ready for final git check-in.

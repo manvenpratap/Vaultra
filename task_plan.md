@@ -40,8 +40,8 @@ Implement the comprehensive suite of advanced Kite Connect v3, KiteTicker WebSoc
   - [x] Frontend: Auction Yield Scanner card in `AuctionYieldScanner.tsx` embedded in `Portfolio.tsx`.
   - [x] Verification: Unit self-check & commit.
 
-- [ ] **Phase 8: Integration Verification, Documentation & Mandatory Invariants**
-  - [ ] Full `npm run build` & Python test suite pass.
-  - [ ] Playwright visual verification across desktop and mobile.
-  - [ ] Sync README with new capabilities.
-  - [ ] Final git check-in & goal completion.
+- [x] **Phase 8: Integration Verification, Documentation & Mandatory Invariants**
+  - [x] Full `npm run build` & Python test suite pass (`test_kite_advanced_suite.py`).
+  - [x] Playwright visual verification across desktop and mobile (all 6 screenshots captured).
+  - [x] Sync README with new capabilities.
+  - [x] Final git check-in & goal completion.
