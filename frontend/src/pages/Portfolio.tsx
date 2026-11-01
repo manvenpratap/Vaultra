@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { PortfolioTable } from '../components/PortfolioTable';
 import '../components/PortfolioTable.css';
 import { QuickTradeDrawer } from '../components/QuickTradeDrawer';
@@ -8,6 +8,7 @@ import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 import { EmptyState, NoSearchResults } from '../components/common/StateView';
 import { BrokerLogo } from '../components/BrokerLogo';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
+import { useAppModal } from '../context/AppModalContext';
 import { fetchHoldings, fetchMFHoldings, fetchPositions, fetchPortfolioSummary, fetchPortfolioAnalyzer, fetchSips, fetchOpenOrders, placeMFOrder, placeMFSIP, cancelMFSIP, modifyMFSIP, cancelOrder } from '../utils/api';
 import { Holding, MFHolding, Position, PortfolioSummary, Account, SIPItem, OpenOrder } from '../types';
 import { formatCurrency, formatPercent, getPnlClass, calculateSipCommitment, getMonthlySipEquivalent } from '../utils/formatters';
@@ -26,59 +27,13 @@ export function Portfolio() {
     setIndividualScope,
   } = usePortfolioScope();
 
+  const { showSuccess, showError, showConfirm } = useAppModal();
+
   const [mfModalState, setMfModalState] = useState<{ isOpen: boolean; mode: 'buy' | 'redeem' | 'sip'; symbol?: string; accountId?: string } | null>(null);
   const [tradeModal, setTradeModal] = useState<{ isOpen: boolean; symbol: string; side: 'BUY' | 'SELL'; price: number }>({ isOpen: false, symbol: 'NIFTY 50', side: 'BUY', price: 0 });
   const [mfForm, setMfForm] = useState({ symbol: '', amount: 1000, qty: 0, type: 'amount', freq: 'monthly', date: 1, accountId: '' });
   const [mfLoading, setMfLoading] = useState(false);
 
-  const handleMfSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setMfLoading(true);
-    try {
-      if (mfModalState?.mode === 'sip') {
-        await placeMFSIP({
-          account_id: mfForm.accountId,
-          tradingsymbol: mfForm.symbol.toUpperCase(),
-          amount: mfForm.amount,
-          frequency: mfForm.freq,
-          instalment_day: mfForm.date
-        });
-        alert('SIP Placed Successfully');
-      } else {
-        await placeMFOrder({
-          account_id: mfForm.accountId,
-          tradingsymbol: mfForm.symbol.toUpperCase(),
-          transaction_type: mfModalState?.mode === 'buy' ? 'BUY' : 'SELL',
-          ...(mfForm.type === 'amount' ? { amount: mfForm.amount } : { quantity: mfForm.qty })
-        });
-        alert(`Mutual Fund ${mfModalState?.mode === 'buy' ? 'Buy' : 'Redeem'} Order Placed Successfully`);
-      }
-      setMfModalState(null);
-    } catch (err: any) {
-      alert(err.message || 'Action failed');
-    } finally {
-      setMfLoading(false);
-    }
-  };
-
-  const handleCancelSip = async (sipId: string, accId: string) => {
-    if (!confirm('Are you sure you want to cancel this SIP?')) return;
-    try {
-      await cancelMFSIP(sipId, accId);
-      alert('SIP Cancelled');
-    } catch(err:any) {
-      alert(err.message);
-    }
-  };
-
-  const handlePauseSip = async (sipId: string, accId: string, currentStatus: string) => {
-    try {
-      await modifyMFSIP({ account_id: accId, sip_id: sipId, status: currentStatus === 'ACTIVE' ? 'paused' : 'active' });
-      alert(`SIP ${currentStatus === 'ACTIVE' ? 'Paused' : 'Resumed'}`);
-    } catch(err:any) {
-      alert(err.message);
-    }
-  };
   const [activeTab, setActiveTab] = useState<'holdings' | 'mf' | 'sips' | 'positions' | 'open_orders' | 'analyzer' | 'auctions'>(() => {
     if (typeof window !== 'undefined' && window.location.hash) {
       const h = window.location.hash.replace(/^#/, '').toLowerCase();
@@ -97,20 +52,181 @@ export function Portfolio() {
   const [summary, setSummary] = useState<PortfolioSummary | null>(null);
   const [analyzerData, setAnalyzerData] = useState<any>(null);
 
+  const loadData = useCallback(async (refresh: boolean = false) => {
+    try {
+      const [h, mf, s, p, o, sum] = await Promise.all([
+        fetchHoldings(selectedAccountId),
+        fetchMFHoldings(selectedAccountId),
+        fetchSips(selectedAccountId, refresh),
+        fetchPositions(selectedAccountId),
+        fetchOpenOrders(selectedAccountId),
+        fetchPortfolioSummary(selectedAccountId),
+      ]);
+      setHoldings(h);
+      setMfHoldings(mf);
+      setSips(s);
+      setPositions(p);
+      setOpenOrders(o);
+      setSummary(sum);
+    } catch (err: any) {
+      console.warn('[Portfolio] Data load notice:', err?.message || err);
+    }
+  }, [selectedAccountId]);
+
   useEffect(() => {
     fetchPortfolioAnalyzer().then(setAnalyzerData).catch(err => console.warn('[Portfolio] Analyzer notice:', err?.message || err));
   }, []);
 
   useEffect(() => {
-    Promise.all([
-      fetchHoldings(selectedAccountId).then(setHoldings),
-      fetchMFHoldings(selectedAccountId).then(setMfHoldings),
-      fetchSips(selectedAccountId).then(setSips),
-      fetchPositions(selectedAccountId).then(setPositions),
-      fetchOpenOrders(selectedAccountId).then(setOpenOrders),
-      fetchPortfolioSummary(selectedAccountId).then(setSummary),
-    ]).catch(err => console.warn('[Portfolio] Data load notice:', err?.message || err));
-  }, [selectedAccountId]);
+    loadData(false);
+  }, [loadData]);
+
+  const handleMfSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMfLoading(true);
+    try {
+      if (mfModalState?.mode === 'sip') {
+        await placeMFSIP({
+          account_id: mfForm.accountId,
+          tradingsymbol: mfForm.symbol.toUpperCase(),
+          amount: mfForm.amount,
+          frequency: mfForm.freq,
+          instalment_day: mfForm.date
+        });
+        setMfModalState(null);
+        await loadData(true);
+        showSuccess({
+          title: 'SIP Registered Successfully',
+          badge: 'MUTUAL_FUND_SIP // CREATED',
+          message: `Systematic Investment Plan for ${mfForm.symbol.toUpperCase()} has been registered.`,
+          receipt: [
+            { label: 'SCHEME', value: mfForm.symbol.toUpperCase() },
+            { label: 'AMOUNT', value: `₹${mfForm.amount.toLocaleString('en-IN')}` },
+            { label: 'FREQUENCY', value: mfForm.freq.toUpperCase() },
+            { label: 'INSTALLMENT DAY', value: `${mfForm.date}th of month` },
+            { label: 'VAULT ACCOUNT', value: mfForm.accountId },
+          ]
+        });
+      } else {
+        const mode = mfModalState?.mode === 'buy' ? 'BUY' : 'REDEEM';
+        await placeMFOrder({
+          account_id: mfForm.accountId,
+          tradingsymbol: mfForm.symbol.toUpperCase(),
+          transaction_type: mfModalState?.mode === 'buy' ? 'BUY' : 'SELL',
+          ...(mfForm.type === 'amount' ? { amount: mfForm.amount } : { quantity: mfForm.qty })
+        });
+        setMfModalState(null);
+        await loadData(true);
+        showSuccess({
+          title: `Mutual Fund ${mode === 'BUY' ? 'Purchase' : 'Redemption'} Executed`,
+          badge: `MUTUAL_FUND // ${mode}`,
+          message: `${mode === 'BUY' ? 'Purchase' : 'Redemption'} order for ${mfForm.symbol.toUpperCase()} placed successfully.`,
+          receipt: [
+            { label: 'SCHEME', value: mfForm.symbol.toUpperCase() },
+            { label: 'TRANSACTION', value: mode },
+            { label: 'VALUE / QTY', value: mfForm.type === 'amount' ? `₹${mfForm.amount.toLocaleString('en-IN')}` : `${mfForm.qty} units` },
+            { label: 'VAULT ACCOUNT', value: mfForm.accountId },
+          ]
+        });
+      }
+    } catch (err: any) {
+      showError({
+        title: 'Mutual Fund Order Failed',
+        badge: 'MUTUAL_FUND // ORDER_ERROR',
+        message: err.message || 'Broker could not process this transaction.'
+      });
+    } finally {
+      setMfLoading(false);
+    }
+  };
+
+  const handleCancelSip = (sipId: string, accId: string, fundName?: string) => {
+    showConfirm({
+      title: 'Cancel Recurring SIP Commitment?',
+      badge: 'SIP_CANCELLATION // CONFIRMATION',
+      message: `Are you sure you want to cancel the active SIP for ${fundName || sipId}? This will terminate future scheduled debits for this scheme across vault ${accId}.`,
+      confirmLabel: 'Confirm & Cancel SIP',
+      cancelLabel: 'Keep Active',
+      danger: true,
+      onConfirm: async () => {
+        try {
+          await cancelMFSIP(sipId, accId);
+          // Instant optimistic removal
+          setSips(prev => prev.filter(s => (s.sip_id || (s as any).sipId) !== sipId));
+          loadData(true);
+          showSuccess({
+            title: 'SIP Cancelled Successfully',
+            badge: 'SIP_CANCELLATION // EXECUTED',
+            message: `The SIP commitment for ${fundName || sipId} has been cancelled. No further debits will occur.`,
+            receipt: [
+              { label: 'SIP ID', value: sipId },
+              { label: 'SCHEME', value: fundName || sipId },
+              { label: 'STATUS', value: 'CANCELLED' },
+              { label: 'VAULT ACCOUNT', value: accId },
+            ]
+          });
+        } catch (err: any) {
+          showError({
+            title: 'Failed to Cancel SIP',
+            badge: 'SIP_CANCELLATION // ERROR',
+            message: err.message || 'Broker rejected SIP cancellation request.'
+          });
+        }
+      }
+    });
+  };
+
+  const handlePauseSip = async (sipId: string, accId: string, currentStatus: string, fundName?: string) => {
+    const isCurrentlyActive = (currentStatus || '').toUpperCase() === 'ACTIVE';
+    const nextStatus = isCurrentlyActive ? 'PAUSED' : 'ACTIVE';
+
+    // 1. Instant optimistic state update
+    setSips(prev => prev.map(s => {
+      const id = s.sip_id || (s as any).sipId;
+      if (id === sipId) {
+        return { ...s, status: nextStatus };
+      }
+      return s;
+    }));
+
+    try {
+      await modifyMFSIP({ 
+        account_id: accId, 
+        sip_id: sipId, 
+        status: isCurrentlyActive ? 'paused' : 'active' 
+      });
+
+      // 2. Refetch in background with cache invalidation
+      loadData(true);
+
+      // 3. Integrated celebratory modal
+      showSuccess({
+        title: `SIP ${nextStatus === 'PAUSED' ? 'Paused' : 'Resumed'} Successfully`,
+        badge: `SIP_SCHEDULE // ${nextStatus}`,
+        message: `Recurring monthly investment commitment has been ${nextStatus.toLowerCase()}.`,
+        receipt: [
+          { label: 'SIP ID', value: sipId },
+          { label: 'SCHEME', value: fundName || sipId },
+          { label: 'NEW STATUS', value: nextStatus },
+          { label: 'VAULT ACCOUNT', value: accId },
+        ]
+      });
+    } catch (err: any) {
+      // Rollback on error
+      setSips(prev => prev.map(s => {
+        const id = s.sip_id || (s as any).sipId;
+        if (id === sipId) {
+          return { ...s, status: currentStatus };
+        }
+        return s;
+      }));
+      showError({
+        title: `Failed to ${isCurrentlyActive ? 'Pause' : 'Resume'} SIP`,
+        badge: 'SIP_SCHEDULE // ERROR',
+        message: err.message || 'Broker could not modify SIP status.'
+      });
+    }
+  };
 
   const totalMfInvested = mfHoldings.reduce((sum, m) => sum + (m.invested_amount || m.investedAmount || 0), 0);
   const totalMfValue = mfHoldings.reduce((sum, m) => sum + (m.current_value || m.currentValue || 0), 0);
@@ -355,14 +471,39 @@ export function Portfolio() {
     }
   };
 
-  const handleCancelOrder = async (orderId: string, accId: string) => {
-    if (!confirm(`Cancel order #${orderId}?`)) return;
-    try {
-      await cancelOrder(orderId, accId);
-      setOpenOrders(prev => prev.filter(o => (o.order_id || (o as any).orderId) !== orderId));
-    } catch (err: any) {
-      alert(`Failed to cancel order: ${err?.message || err}`);
-    }
+  const handleCancelOrder = (orderId: string, accId: string, tradingsymbol?: string) => {
+    showConfirm({
+      title: `Cancel Open Order #${orderId}?`,
+      badge: 'ORDER_MANAGEMENT // CANCEL',
+      message: `Are you sure you want to cancel open order #${orderId}${tradingsymbol ? ` for ${tradingsymbol}` : ''}? Once cancelled, it will not be executed on the exchange.`,
+      confirmLabel: 'Confirm & Cancel Order',
+      cancelLabel: 'Keep Order Open',
+      danger: true,
+      onConfirm: async () => {
+        try {
+          await cancelOrder(orderId, accId);
+          setOpenOrders(prev => prev.filter(o => (o.order_id || (o as any).orderId) !== orderId));
+          loadData(true);
+          showSuccess({
+            title: 'Order Cancelled on Exchange',
+            badge: 'ORDER // CANCELLED',
+            message: `Open order #${orderId} was cancelled successfully.`,
+            receipt: [
+              { label: 'ORDER ID', value: orderId },
+              { label: 'SYMBOL', value: tradingsymbol || 'N/A' },
+              { label: 'STATUS', value: 'CANCELLED' },
+              { label: 'VAULT ACCOUNT', value: accId },
+            ]
+          });
+        } catch (err: any) {
+          showError({
+            title: 'Failed to Cancel Order',
+            badge: 'ORDER // CANCEL_FAILED',
+            message: err?.message || String(err)
+          });
+        }
+      }
+    });
   };
 
   const getAccountBroker = (accId: string) => {
@@ -1186,18 +1327,18 @@ export function Portfolio() {
                                   <BrokerLogo broker={sip.broker || 'ZERODHA'} size="xs" />
                                   <button 
                                     className="btn-secondary" 
-                                    style={{ padding: '2px 6px', fontSize: '10px' }}
+                                    style={{ padding: '2px 8px', fontSize: '11px' }}
                                     title={sip.status === 'ACTIVE' ? "Pause SIP" : "Resume SIP"}
-                                    onClick={() => handlePauseSip(sip.sip_id || (sip as any).sipId || '', sip.account_id || (sip as any).accountId || '', sip.status)}
+                                    onClick={() => handlePauseSip(sip.sip_id || (sip as any).sipId || '', sip.account_id || (sip as any).accountId || '', sip.status, sip.fund_name || sip.tradingsymbol)}
                                   >
                                     {sip.status === 'ACTIVE' ? <Pause size={12} color="var(--accent-amber)" /> : <Play size={12} color="var(--accent-cyan)" />}
                                     <span style={{ marginLeft: '4px' }}>{sip.status === 'ACTIVE' ? 'Pause' : 'Resume'}</span>
                                   </button>
                                   <button 
                                     className="btn-secondary" 
-                                    style={{ padding: '2px 6px', fontSize: '10px' }}
+                                    style={{ padding: '2px 8px', fontSize: '11px' }}
                                     title="Cancel SIP"
-                                    onClick={() => handleCancelSip(sip.sip_id || (sip as any).sipId || '', sip.account_id || (sip as any).accountId || '')}
+                                    onClick={() => handleCancelSip(sip.sip_id || (sip as any).sipId || '', sip.account_id || (sip as any).accountId || '', sip.fund_name || sip.tradingsymbol)}
                                   >
                                     <X size={12} color="var(--accent-rose)" />
                                     <span style={{ marginLeft: '4px', color: 'var(--accent-rose)' }}>Cancel</span>
@@ -1346,14 +1487,14 @@ export function Portfolio() {
                                     type="button"
                                     className="mobile-action-btn"
                                     style={{ borderColor: sip.status === 'ACTIVE' ? 'var(--accent-amber)' : 'var(--accent-cyan)', color: sip.status === 'ACTIVE' ? 'var(--accent-amber)' : 'var(--accent-cyan)' }}
-                                    onClick={() => handlePauseSip(sip.sip_id || (sip as any).sipId || '', sip.account_id || (sip as any).accountId || '', sip.status)}
+                                    onClick={() => handlePauseSip(sip.sip_id || (sip as any).sipId || '', sip.account_id || (sip as any).accountId || '', sip.status, sip.fund_name || sip.tradingsymbol)}
                                   >
                                     {sip.status === 'ACTIVE' ? 'PAUSE' : 'RESUME'}
                                   </button>
                                   <button
                                     type="button"
                                     className="mobile-action-btn sell"
-                                    onClick={() => handleCancelSip(sip.sip_id || (sip as any).sipId || '', sip.account_id || (sip as any).accountId || '')}
+                                    onClick={() => handleCancelSip(sip.sip_id || (sip as any).sipId || '', sip.account_id || (sip as any).accountId || '', sip.fund_name || sip.tradingsymbol)}
                                   >
                                     CANCEL
                                   </button>
@@ -1593,9 +1734,9 @@ export function Portfolio() {
                                   <BrokerLogo broker={ord.broker || 'ZERODHA'} size="xs" />
                                   <button
                                     className="btn-secondary"
-                                    style={{ padding: '2px 6px', fontSize: '10px', color: 'var(--accent-rose)', borderColor: 'var(--accent-rose)' }}
+                                    style={{ padding: '2px 8px', fontSize: '11px', color: 'var(--accent-rose)', borderColor: 'var(--accent-rose)' }}
                                     title="Cancel Order"
-                                    onClick={() => handleCancelOrder(ord.order_id || (ord as any).orderId, ord.account_id || (ord as any).accountId || accId)}
+                                    onClick={() => handleCancelOrder(ord.order_id || (ord as any).orderId, ord.account_id || (ord as any).accountId || accId, ord.symbol || (ord as any).tradingsymbol)}
                                   >
                                     <X size={12} color="var(--accent-rose)" />
                                     <span style={{ marginLeft: '4px' }}>Cancel</span>
@@ -1734,7 +1875,7 @@ export function Portfolio() {
                                   <button
                                     type="button"
                                     className="mobile-action-btn sell"
-                                    onClick={() => handleCancelOrder(ord.order_id || (ord as any).orderId, ord.account_id || (ord as any).accountId || accId)}
+                                    onClick={() => handleCancelOrder(ord.order_id || (ord as any).orderId, ord.account_id || (ord as any).accountId || accId, ord.symbol || (ord as any).tradingsymbol)}
                                   >
                                     CANCEL ORDER
                                   </button>

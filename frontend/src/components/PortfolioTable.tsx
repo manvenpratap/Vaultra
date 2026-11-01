@@ -10,6 +10,7 @@ import { InstrumentDetailsModal } from './InstrumentDetailsModal';
 import { convertPosition, analyzeSymbolAI } from '../utils/api';
 import { EmptyState, NoSearchResults } from './common/StateView';
 import { BrokerLogo } from './BrokerLogo';
+import { useAppModal } from '../context/AppModalContext';
 import './PortfolioTable.css';
 
 interface PortfolioTableProps {
@@ -210,6 +211,7 @@ export function PortfolioTable({
   accounts = [], 
   selectedAccountId: _selectedAccountId = 'ALL' 
 }: PortfolioTableProps) {
+  const { showSuccess, showError } = useAppModal();
   const [density, setDensity] = useState<'compact' | 'default' | 'comfortable'>('default');
   const [groupBy, setGroupBy] = useState<'account' | 'symbol'>('account');
   const [converting, setConverting] = useState<string | null>(null);
@@ -233,22 +235,41 @@ export function PortfolioTable({
   };
 
   const handleConvert = async (item: any) => {
+    const accId = item.accountId ?? item.account_id;
+    const sym = item.symbol || item.tradingsymbol;
+    const qty = Math.abs(item.qty ?? item.total_qty ?? 0);
+
     try {
       setConverting(item.symbol);
       await convertPosition({
-        account_id: item.accountId ?? item.account_id,
+        account_id: accId,
         exchange: item.exchange || 'NSE',
-        tradingsymbol: item.symbol,
+        tradingsymbol: sym,
         transaction_type: item.transaction_type || (item.qty > 0 ? 'BUY' : 'SELL'),
         position_type: 'day',
-        quantity: Math.abs(item.qty ?? item.total_qty ?? 0),
+        quantity: qty,
         old_product: 'MIS',
         new_product: 'CNC'
       });
       if (onRefresh) onRefresh();
-      alert('Position converted successfully');
+      showSuccess({
+        title: 'Position Converted Successfully',
+        badge: 'POSITION_CONVERT // VERIFIED',
+        message: `${sym} intraday position converted to CNC delivery holding.`,
+        receipt: [
+          { label: 'SYMBOL', value: sym },
+          { label: 'QUANTITY', value: `${qty} Units` },
+          { label: 'FROM PRODUCT', value: 'MIS (Intraday)' },
+          { label: 'TO PRODUCT', value: 'CNC (Delivery)' },
+          { label: 'VAULT ACCOUNT', value: accId },
+        ]
+      });
     } catch (err: any) {
-      alert(`Conversion failed: ${err.message}`);
+      showError({
+        title: 'Position Conversion Failed',
+        badge: 'POSITION_CONVERT // ERROR',
+        message: err.message || 'Broker could not convert position product.'
+      });
     } finally {
       setConverting(null);
     }

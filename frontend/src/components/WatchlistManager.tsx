@@ -12,6 +12,7 @@ import { formatCurrency, formatPercent } from '../utils/formatters';
 import { InstrumentDetailsModal } from './InstrumentDetailsModal';
 import { EmptyState, NoSearchResults } from './common/StateView';
 import { TickerAutocomplete } from './TickerAutocomplete';
+import { useAppModal } from '../context/AppModalContext';
 import './WatchlistManager.css';
 
 interface Watchlist {
@@ -30,6 +31,7 @@ interface WatchlistManagerProps {
 type SortMode = 'default' | 'gainers' | 'losers' | 'az' | 'price';
 
 export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistManagerProps) {
+  const { showConfirm, showSuccess, showError } = useAppModal();
   const [watchlists, setWatchlists] = useState<Watchlist[]>([]);
   const [activeWatchlistId, setActiveWatchlistId] = useState<string>('auto_holdings');
   const [quotes, setQuotes] = useState<Record<string, Quote>>({});
@@ -126,16 +128,34 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
     }
   };
 
-  const handleDeleteWatchlist = async (id: string) => {
-    if (confirm('Are you sure you want to delete this watchlist?')) {
-      try {
-        await deleteWatchlist(id);
-        await loadWatchlists();
-        setActiveWatchlistId('auto_holdings');
-      } catch (err) {
-        console.error('Failed deleting watchlist:', err);
+  const handleDeleteWatchlist = (id: string) => {
+    const target = watchlists.find(w => w.id === id);
+    showConfirm({
+      title: `Delete Watchlist "${target?.name || id}"?`,
+      badge: 'WATCHLIST // DELETE',
+      message: `Are you sure you want to remove the watchlist "${target?.name || id}"? This will delete all tracking configurations for this list.`,
+      confirmLabel: 'Delete Watchlist',
+      cancelLabel: 'Keep Watchlist',
+      danger: true,
+      onConfirm: async () => {
+        try {
+          await deleteWatchlist(id);
+          await loadWatchlists();
+          setActiveWatchlistId('auto_holdings');
+          showSuccess({
+            title: 'Watchlist Deleted',
+            badge: 'WATCHLIST // DELETED',
+            message: `Watchlist "${target?.name || id}" was removed successfully.`
+          });
+        } catch (err: any) {
+          showError({
+            title: 'Failed to Delete Watchlist',
+            badge: 'WATCHLIST // ERROR',
+            message: err.message || 'Could not delete watchlist from server.'
+          });
+        }
       }
-    }
+    });
   };
 
   // Filter and Sort Symbols

@@ -4,6 +4,7 @@ import { Account } from '../types';
 import { X, Eye, EyeOff, Key, Lock, User, Percent, Tag, CheckCircle2, AlertTriangle, RefreshCw } from 'lucide-react';
 import { testAccountCredentials } from '../utils/api';
 import { BrokerLogo } from './BrokerLogo';
+import { useAppModal } from '../context/AppModalContext';
 import './AccountModal.css';
 
 interface AccountModalProps {
@@ -14,6 +15,7 @@ interface AccountModalProps {
 }
 
 export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: AccountModalProps) {
+  const { showSuccess, showError } = useAppModal();
   const [broker, setBroker] = useState<'zerodha' | 'upstox'>('zerodha');
   const [label, setLabel] = useState('');
   const [userId, setUserId] = useState('');
@@ -81,11 +83,19 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
 
   const handleTestCredentials = async () => {
     if (!userId.trim() || !password.trim()) {
-      alert('Please enter your Client ID and Password / Access Token to test.');
+      showError({
+        title: 'Missing Required Credentials',
+        badge: 'AUTH_TEST // VALIDATION',
+        message: 'Please enter your Client ID and Password / Access Token to perform authentication test.'
+      });
       return;
     }
     if (broker === 'zerodha' && !totpSecret.trim()) {
-      alert('Please enter your 2FA TOTP Secret Key for Zerodha testing.');
+      showError({
+        title: 'Missing 2FA TOTP Key',
+        badge: 'AUTH_TEST // 2FA_REQUIRED',
+        message: 'Please enter your 2FA TOTP Secret Key for automated Zerodha login verification.'
+      });
       return;
     }
 
@@ -120,11 +130,19 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
     e.preventDefault();
 
     if (!userId.trim() || !label.trim()) {
-      alert('Please fill in all required credential fields.');
+      showError({
+        title: 'Missing Required Fields',
+        badge: 'ACCOUNT // VALIDATION',
+        message: 'Please fill in all required credential fields (Client ID and Account Label).'
+      });
       return;
     }
     if (!accountToEdit && (!password.trim() || (broker === 'zerodha' && !totpSecret.trim()))) {
-      alert('Please fill in all required credential fields.');
+      showError({
+        title: 'Incomplete Credentials',
+        badge: 'ACCOUNT // VALIDATION',
+        message: 'Please provide both password and 2FA TOTP secret key for new accounts.'
+      });
       return;
     }
 
@@ -149,7 +167,11 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
         });
         if (!success) {
           setIsTesting(false);
-          alert(`Authentication Test Failed:\n\n${res.message}\n\nPlease check your credentials and try again.`);
+          showError({
+            title: 'Authentication Test Failed',
+            badge: 'BROKER_AUTH // FAILED',
+            message: `${res.message || 'Authentication failed'}. Please check your credentials and try again.`
+          });
           return;
         }
         verified = true;
@@ -157,7 +179,11 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
         setIsTesting(false);
         const errMsg = err?.message || 'Connection test failed. Check server connection.';
         setTestResult({ success: false, message: errMsg });
-        alert(`Authentication Test Failed:\n\n${errMsg}`);
+        showError({
+          title: 'Authentication Test Failed',
+          badge: 'BROKER_AUTH // ERROR',
+          message: `${errMsg}`
+        });
         return;
       } finally {
         setIsTesting(false);
@@ -178,7 +204,11 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
       onClose();
     } catch (err) {
       console.error(err);
-      alert('Failed to save account credentials.');
+      showError({
+        title: 'Save Account Failed',
+        badge: 'VAULT // SAVE_ERROR',
+        message: 'Failed to save account credentials to secure storage.'
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -395,7 +425,11 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                           type="button"
                           onClick={() => {
                             navigator.clipboard.writeText(extractedIp);
-                            alert(`Copied ${extractedIp} to clipboard! Paste it into your Upstox Developer App console.`);
+                            showSuccess({
+                              title: 'IP Address Copied',
+                              badge: 'NETWORK // CLIPBOARD',
+                              message: `Copied ${extractedIp} to clipboard. You can paste it into your Upstox Developer App console.`
+                            });
                           }}
                           style={{
                             background: 'var(--accent-amber)',

@@ -30,9 +30,11 @@ import { RebalancePlanner } from '../components/RebalancePlanner';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 import { EmptyState, LoadingState, NoSearchResults } from '../components/common/StateView';
 import { TickerAutocomplete } from '../components/TickerAutocomplete';
+import { useAppModal } from '../context/AppModalContext';
 
 export function AICommand() {
   const { profile, setShowWizard } = useProfile();
+  const { showConfirm, showSuccess, showError } = useAppModal();
   const [activeSignals, setActiveSignals] = useState<any[]>([]);
   const [history, setHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -149,18 +151,38 @@ export function AICommand() {
     }
   };
 
-  const handleClearHistory = async () => {
-    if (!window.confirm('Are you sure you want to clear all decision audit history?')) return;
-    setActionNotice(null);
-    try {
-      const res = await clearAIHistory();
-      if (res && res.status === 'success') {
-        setActionNotice({ type: 'success', text: `Cleared ${res.cleared_count || 0} audit history logs.` });
-        loadSignals();
+  const handleClearHistory = () => {
+    showConfirm({
+      title: 'Clear Decision Audit History?',
+      badge: 'AI_AUDIT // PURGE',
+      message: 'Are you sure you want to clear all decision audit history? All past signal logs, approval stamps, and rejection records will be permanently purged.',
+      confirmLabel: 'Clear History',
+      cancelLabel: 'Keep History',
+      danger: true,
+      onConfirm: async () => {
+        setActionNotice(null);
+        try {
+          const res = await clearAIHistory();
+          if (res && res.status === 'success') {
+            const count = res.cleared_count || 0;
+            setActionNotice({ type: 'success', text: `Cleared ${count} audit history logs.` });
+            loadSignals();
+            showSuccess({
+              title: 'Decision Audit History Cleared',
+              badge: 'AI_AUDIT // PURGED',
+              message: `Successfully cleared ${count} historical audit decision records.`
+            });
+          }
+        } catch (err: any) {
+          setActionNotice({ type: 'error', text: err.message || 'Failed to clear history' });
+          showError({
+            title: 'Failed to Clear Audit History',
+            badge: 'AI_AUDIT // ERROR',
+            message: err.message || 'Server error while clearing audit history logs.'
+          });
+        }
       }
-    } catch (err: any) {
-      setActionNotice({ type: 'error', text: err.message || 'Failed to clear history' });
-    }
+    });
   };
 
   const getCategoryBadge = (category: string) => {

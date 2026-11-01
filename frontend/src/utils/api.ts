@@ -466,9 +466,12 @@ export const fetchPositions = (accountId?: string) => {
   return apiFetch<Position[]>(`/portfolio/positions${query}`, {}, []);
 };
 
-export const fetchSips = (accountId?: string) => {
-  const query = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
-  return apiFetch<SIPItem[]>(`/portfolio/sips${query}`, {}, []);
+export const fetchSips = (accountId?: string, refresh: boolean = false) => {
+  const params = new URLSearchParams();
+  if (accountId && accountId !== 'ALL') params.append('account_id', accountId);
+  if (refresh) params.append('refresh', 'true');
+  const qs = params.toString() ? `?${params.toString()}` : '';
+  return apiFetch<SIPItem[]>(`/portfolio/sips${qs}`, {}, []);
 };
 
 export const fetchOpenOrders = (accountId?: string) => {

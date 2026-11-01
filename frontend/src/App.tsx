@@ -3,6 +3,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import { ProfileProvider, useProfile } from './context/ProfileContext';
 import { PortfolioScopeProvider } from './context/PortfolioScopeContext';
 import { MobileNavProvider } from './context/MobileNavContext';
+import { AppModalProvider } from './context/AppModalContext';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
 import { SessionMonitorBanner } from './components/SessionMonitorBanner';
@@ -67,9 +68,11 @@ function App() {
       <ProfileProvider>
         <PortfolioScopeProvider>
           <MobileNavProvider>
-            <Router>
-              <AppInner />
-            </Router>
+            <AppModalProvider>
+              <Router>
+                <AppInner />
+              </Router>
+            </AppModalProvider>
           </MobileNavProvider>
         </PortfolioScopeProvider>
       </ProfileProvider>

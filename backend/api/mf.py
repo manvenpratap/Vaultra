@@ -216,6 +216,10 @@ async def get_mf_orders(request: Request, account_id: Optional[str] = Query(None
 @router.post("/order/place")
 async def place_mf_order(payload: MFOrderPlaceRequest, request: Request):
     """Place a lumpsum buy or redemption order for Mutual Fund."""
+    pm = getattr(request.app.state, "portfolio_manager", None)
+    if pm:
+        pm.invalidate_cache()
+
     broker = _get_zerodha_broker(request, payload.account_id)
     if broker and hasattr(broker, "kite") and broker.kite and getattr(broker, "is_authenticated", False):
         try:
@@ -252,6 +256,10 @@ async def place_mf_order(payload: MFOrderPlaceRequest, request: Request):
 @router.delete("/order/{order_id}")
 async def cancel_mf_order(order_id: str, account_id: str, request: Request):
     """Cancel a pending Mutual Fund order."""
+    pm = getattr(request.app.state, "portfolio_manager", None)
+    if pm:
+        pm.invalidate_cache()
+
     broker = _get_zerodha_broker(request, account_id)
     if broker and hasattr(broker, "kite") and broker.kite and getattr(broker, "is_authenticated", False):
         try:
@@ -268,6 +276,10 @@ async def cancel_mf_order(order_id: str, account_id: str, request: Request):
 @router.post("/sip/place")
 async def place_mf_sip(payload: MFSIPPlaceRequest, request: Request):
     """Create a new Systematic Investment Plan (SIP)."""
+    pm = getattr(request.app.state, "portfolio_manager", None)
+    if pm:
+        pm.invalidate_cache()
+
     broker = _get_zerodha_broker(request, payload.account_id)
     if broker and hasattr(broker, "kite") and broker.kite and getattr(broker, "is_authenticated", False):
         try:
@@ -305,6 +317,10 @@ async def place_mf_sip(payload: MFSIPPlaceRequest, request: Request):
 @router.put("/sip/modify")
 async def modify_mf_sip(payload: MFSIPModifyRequest, request: Request):
     """Modify an existing SIP commitment (amount, day, status active/paused)."""
+    pm = getattr(request.app.state, "portfolio_manager", None)
+    if pm:
+        pm.invalidate_cache()
+
     broker = _get_zerodha_broker(request, payload.account_id)
     if broker and hasattr(broker, "kite") and broker.kite and getattr(broker, "is_authenticated", False):
         try:
@@ -315,7 +331,7 @@ async def modify_mf_sip(payload: MFSIPModifyRequest, request: Request):
                 frequency=payload.frequency,
                 instalment_day=payload.instalment_day,
                 instalments=payload.instalments,
-                status=payload.status
+                status=payload.status.lower() if payload.status else None
             )
             return {"status": "success", "data": res}
         except Exception as e:
@@ -329,7 +345,7 @@ async def modify_mf_sip(payload: MFSIPModifyRequest, request: Request):
         if payload.instalment_day is not None:
             sip["instalment_day"] = payload.instalment_day
         if payload.status is not None:
-            sip["status"] = payload.status
+            sip["status"] = payload.status.upper()
         return {"status": "success", "data": sip}
     return {"status": "success", "message": f"SIP {payload.sip_id} modified"}
 
@@ -337,6 +353,10 @@ async def modify_mf_sip(payload: MFSIPModifyRequest, request: Request):
 @router.delete("/sip/{sip_id}")
 async def cancel_mf_sip(sip_id: str, account_id: str, request: Request):
     """Pause or cancel an active SIP."""
+    pm = getattr(request.app.state, "portfolio_manager", None)
+    if pm:
+        pm.invalidate_cache()
+
     broker = _get_zerodha_broker(request, account_id)
     if broker and hasattr(broker, "kite") and broker.kite and getattr(broker, "is_authenticated", False):
         try:

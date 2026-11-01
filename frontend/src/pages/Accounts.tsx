@@ -3,6 +3,7 @@ import { AccountCard } from '../components/AccountCard';
 import { AccountModal } from '../components/AccountModal';
 import { BrokerLogo } from '../components/BrokerLogo';
 import { useAccounts } from '../hooks/useAccounts';
+import { useAppModal } from '../context/AppModalContext';
 import { Account } from '../types';
 import { formatCurrency } from '../utils/formatters';
 import { apiFetch } from '../utils/api';
@@ -29,6 +30,7 @@ const PALETTE = ['#00d4ff', '#7c4dff', '#00e676', '#ffab00', '#ff5252', '#e91e63
 
 export function Accounts() {
   const { accounts, margins, reconnect, saveAccount, deleteAccount, updateWeights, reconnectAll } = useAccounts();
+  const { showSuccess, showError, showConfirm } = useAppModal();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingAccount, setEditingAccount] = useState<Account | null>(null);
   const [isReconnectingAll, setIsReconnectingAll] = useState(false);
@@ -115,16 +117,32 @@ export function Accounts() {
     setIsModalOpen(true);
   };
 
-  const handleDeleteAccount = async (id: string) => {
+  const handleDeleteAccount = (id: string) => {
     const acc = accounts.find(a => a.id === id);
-    if (window.confirm(`Are you sure you want to remove ${acc?.label || id}?`)) {
-      try {
-        await deleteAccount(id);
-        showToast(`Account ${acc?.label || id} deleted.`);
-      } catch (err) {
-        alert('Failed to delete account.');
+    showConfirm({
+      title: `Remove Account ${acc?.label || id}?`,
+      badge: 'VAULT_SECURITY // UNLINK',
+      message: `Are you sure you want to remove ${acc?.label || id} (${acc?.broker.toUpperCase()} - ${acc?.userId})? Local credentials will be deleted from your secure vault.`,
+      confirmLabel: 'Remove Account',
+      cancelLabel: 'Keep Account',
+      danger: true,
+      onConfirm: async () => {
+        try {
+          await deleteAccount(id);
+          showSuccess({
+            title: 'Account Removed',
+            badge: 'VAULT // UNLINKED',
+            message: `Account ${acc?.label || id} was unlinked and deleted successfully.`
+          });
+        } catch (err) {
+          showError({
+            title: 'Failed to Remove Account',
+            badge: 'VAULT // DELETE_ERROR',
+            message: 'An error occurred while deleting account credentials.'
+          });
+        }
       }
-    }
+    });
   };
 
   const handleSaveAccount = async (accountData: any) => {
@@ -136,9 +154,17 @@ export function Accounts() {
     setIsReconnectingAll(true);
     try {
       await reconnectAll();
-      showToast('All family broker accounts reconnected!');
+      showSuccess({
+        title: 'All Vault Accounts Reconnected',
+        badge: 'BROKER_LINK // ACTIVE',
+        message: 'Active sessions refreshed across all connected Zerodha and Upstox family vaults.'
+      });
     } catch (err) {
-      alert('Failed to reconnect accounts.');
+      showError({
+        title: 'Reconnection Failed',
+        badge: 'BROKER_LINK // ERROR',
+        message: 'Failed to reconnect one or more broker accounts. Please verify active credentials.'
+      });
     } finally {
       setIsReconnectingAll(false);
     }
@@ -183,7 +209,11 @@ export function Accounts() {
 
   const handleSaveRebalanceTargets = async () => {
     if (!isTargetSumValid) {
-      alert(`Target allocations sum to ${totalTargetSum.toFixed(1)}%. They must equal 100% to save.`);
+      showError({
+        title: 'Target Allocations Invalid',
+        badge: 'REBALANCE // VALIDATION_ERROR',
+        message: `Target allocations currently sum to ${totalTargetSum.toFixed(1)}%. They must equal exactly 100.0% before saving.`
+      });
       return;
     }
     setIsSavingTargets(true);
@@ -193,9 +223,17 @@ export function Accounts() {
         weightsMap[accId] = Number((pct / 100).toFixed(4));
       });
       await updateWeights(weightsMap);
-      showToast('Consolidated rebalancing target allocations saved successfully!');
+      showSuccess({
+        title: 'Rebalancing Allocations Saved',
+        badge: 'REBALANCE // SAVED',
+        message: 'Family vault rebalancing target weights have been saved successfully.'
+      });
     } catch (err: any) {
-      alert('Failed to save rebalancing weights.');
+      showError({
+        title: 'Failed to Save Allocations',
+        badge: 'REBALANCE // ERROR',
+        message: 'Could not persist target rebalancing allocations to server.'
+      });
     } finally {
       setIsSavingTargets(false);
     }
