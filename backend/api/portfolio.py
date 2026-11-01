@@ -83,13 +83,14 @@ async def get_risk_trajectory(request: Request, account_id: Optional[str] = None
 async def get_mf_overlap(request: Request, account_id: Optional[str] = None, refresh: bool = False):
     from orchestrator.mf_overlap_engine import MFOverlapEngine
     pm = request.app.state.portfolio_manager
-    mf_holdings, holdings = await asyncio.gather(
+    mf_holdings, holdings, sips = await asyncio.gather(
         pm.get_consolidated_mf_holdings(account_id, force_refresh=refresh),
         pm.get_consolidated_holdings(account_id, force_refresh=refresh),
+        pm.get_consolidated_sips(account_id, force_refresh=refresh),
     )
     
     engine = MFOverlapEngine()
-    return engine.analyze_overlap(mf_holdings, holdings)
+    return engine.analyze_overlap(mf_holdings, holdings, sips=sips)
 
 @router.get("/analyzer")
 async def get_analyzer(request: Request, refresh: bool = False):

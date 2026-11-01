@@ -3,7 +3,7 @@ import {
   Layers, AlertTriangle, PieChart, Sparkles, 
   CheckCircle2, TrendingUp,
   Info, RefreshCw, Filter, ShieldAlert,
-  Briefcase, Zap
+  Briefcase, Zap, Clock
 } from 'lucide-react';
 import { fetchMFOverlapAnalysis, consolidateSchemes } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
@@ -98,9 +98,14 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
 
   const getRatingBadge = (rating: string) => {
     switch (rating) {
+      case 'CONCURRENT_SIP_DUPLICATION':
+        return { text: 'DUAL SIP DUPLICATION', color: 'var(--loss-red)', bg: 'rgba(251, 113, 133, 0.12)', border: 'rgba(251, 113, 133, 0.28)' };
+      case 'PASSIVE_PORTFOLIO_OVERLAP':
+        return { text: 'PASSIVE OVERLAP (NO DUAL SIP)', color: 'var(--accent-cyan)', bg: 'rgba(6, 182, 212, 0.12)', border: 'rgba(6, 182, 212, 0.28)' };
       case 'HIGH_DUPLICATION':
         return { text: 'HIGH DUPLICATION', color: 'var(--loss-red)', bg: 'rgba(251, 113, 133, 0.12)', border: 'rgba(251, 113, 133, 0.28)' };
       case 'MODERATE_OVERLAP':
+      case 'MODERATE_SIP_OVERLAP':
         return { text: 'MODERATE OVERLAP', color: 'var(--color-accent-2)', bg: 'rgba(245, 158, 11, 0.12)', border: 'rgba(245, 158, 11, 0.28)' };
       default:
         return { text: 'OPTIMAL DIVERSIFICATION', color: 'var(--profit-green)', bg: 'rgba(16, 185, 129, 0.12)', border: 'rgba(16, 185, 129, 0.28)' };
@@ -130,7 +135,7 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
             MF Overlap &amp; Underlying Composition Analyzer
           </h3>
           <p className="mf-header-desc">
-            Analyzes underlying stock holdings across all mutual funds to uncover duplication, cross-asset concentration, and redundant fee drag.
+            Analyzes underlying stock holdings across all mutual funds to uncover duplication, cross-asset concentration, and active SIP cash-flow drag.
           </p>
         </div>
 
@@ -154,19 +159,25 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
           </div>
 
           <div className="mf-kpi-box">
+            <div className="kpi-label">Active SIP Discipline</div>
+            <div className="kpi-val mono" style={{ 
+              color: (data.concurrent_sip_conflicts_count ?? 0) > 0 ? 'var(--loss-red)' : 'var(--profit-green)' 
+            }}>
+              {(data.concurrent_sip_conflicts_count ?? 0) > 0 
+                ? `${data.concurrent_sip_conflicts_count} Dual Inflows`
+                : 'Clean Inflows'}
+            </div>
+            <div className="kpi-sub">
+              {data.active_sips_funds_count ?? 0} active SIPs · {data.legacy_funds_count ?? 0} legacy
+            </div>
+          </div>
+
+          <div className="mf-kpi-box">
             <div className="kpi-label">Underlying Stocks</div>
             <div className="kpi-val mono" style={{ color: 'var(--text-primary)' }}>
               {unique_stocks_count}
             </div>
-            <div className="kpi-sub">Across all active folios</div>
-          </div>
-
-          <div className="mf-kpi-box">
-            <div className="kpi-label">Top 3 Concentration</div>
-            <div className="kpi-val mono" style={{ color: 'var(--color-accent-2)' }}>
-              {underlying_stocks.slice(0, 3).reduce((sum: number, s: any) => sum + s.mf_weight_pct, 0).toFixed(1)}%
-            </div>
-            <div className="kpi-sub">Mega-cap corpus share</div>
+            <div className="kpi-sub">Across all connected folios</div>
           </div>
         </div>
       </div>
@@ -245,8 +256,8 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                 <div className="pairs-container">
                   {overlappingPairs.map((pair: any, idx: number) => {
                     const isSelected = selectedPair && selectedPair.fund_a_id === pair.fund_a_id && selectedPair.fund_b_id === pair.fund_b_id;
-                    const isHigh = pair.overlap_pct > 40;
-                    const isModerate = pair.overlap_pct > 20 && !isHigh;
+                    const isConcurrent = Boolean(pair.is_concurrent_sip);
+                    const isSingleSip = pair.inflow_classification === 'SINGLE_ACTIVE_SIP';
 
                     return (
                       <div 
@@ -256,32 +267,64 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '6px' }}>
                           <span className="pair-pct mono" style={{ 
-                            color: isHigh ? 'var(--loss-red)' : (isModerate ? 'var(--color-accent-2)' : 'var(--profit-green)'),
+                            color: isConcurrent 
+                              ? (pair.overlap_pct > 40 ? 'var(--loss-red)' : 'var(--color-accent-2)')
+                              : (pair.overlap_pct > 40 ? 'var(--color-accent-2)' : 'var(--text-primary)'),
                             fontWeight: 800,
                             fontSize: '15px'
                           }}>
                             {pair.overlap_pct}% Overlap
                           </span>
-                          <span className="badge" style={{ 
-                            fontSize: '11px',
-                            background: isHigh ? 'rgba(239, 68, 68, 0.15)' : 'var(--color-shade)',
-                            color: isHigh ? 'var(--loss-red)' : 'var(--text-muted)'
-                          }}>
-                            {pair.common_stocks_count} Shared Stocks
-                          </span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                            {isConcurrent ? (
+                              <span className="badge badge-sip-concurrent" title={pair.inflow_summary}>
+                                <Zap size={10} /> Dual Active SIPs
+                              </span>
+                            ) : isSingleSip ? (
+                              <span className="badge badge-sip-single" title={pair.inflow_summary}>
+                                <CheckCircle2 size={10} /> 1 Active SIP · Legacy
+                              </span>
+                            ) : (
+                              <span className="badge badge-sip-passive" title={pair.inflow_summary}>
+                                <Clock size={10} /> Passive Holdings
+                              </span>
+                            )}
+                            <span className="badge" style={{ 
+                              fontSize: '11px',
+                              background: 'var(--color-shade)',
+                              color: 'var(--text-muted)'
+                            }}>
+                              {pair.common_stocks_count} Shared
+                            </span>
+                          </div>
                         </div>
 
                         <div className="pair-fund-names">
                           <div className="p-name">
                             <span>{pair.fund_a_name}</span>
-                            {pair.fund_a_symbol && <span className="mono" style={{ fontSize: '11px', color: 'var(--color-accent-2)', marginLeft: '6px', background: 'oklch(83% 0.095 62 / 0.1)', padding: '1px 5px', borderRadius: '3px' }}>{pair.fund_a_symbol}</span>}
+                            {pair.fund_a_has_sip && (
+                              <span className="mono" style={{ fontSize: '10px', color: 'var(--profit-green)', marginLeft: '6px', background: 'rgba(16, 185, 129, 0.1)', padding: '1px 5px', borderRadius: '3px' }}>
+                                SIP ₹{Math.round(pair.fund_a_sip_commitment || 0).toLocaleString()}/mo
+                              </span>
+                            )}
                           </div>
                           <div className="p-divider">⟷</div>
                           <div className="p-name">
                             <span>{pair.fund_b_name}</span>
-                            {pair.fund_b_symbol && <span className="mono" style={{ fontSize: '11px', color: 'var(--color-accent-2)', marginLeft: '6px', background: 'oklch(83% 0.095 62 / 0.1)', padding: '1px 5px', borderRadius: '3px' }}>{pair.fund_b_symbol}</span>}
+                            {pair.fund_b_has_sip && (
+                              <span className="mono" style={{ fontSize: '10px', color: 'var(--profit-green)', marginLeft: '6px', background: 'rgba(16, 185, 129, 0.1)', padding: '1px 5px', borderRadius: '3px' }}>
+                                SIP ₹{Math.round(pair.fund_b_sip_commitment || 0).toLocaleString()}/mo
+                              </span>
+                            )}
                           </div>
                         </div>
+
+                        {pair.inflow_summary && (
+                          <div className="pair-inflow-note">
+                            {isConcurrent ? <AlertTriangle size={11} color="var(--loss-red)" style={{ flexShrink: 0 }} /> : <Info size={11} color="var(--accent-cyan)" style={{ flexShrink: 0 }} />}
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pair.inflow_summary}</span>
+                          </div>
+                        )}
                       </div>
                     );
                   })}
@@ -309,18 +352,23 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                         <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Overlap:</span>
                         <strong style={{ 
                           fontSize: '18px',
-                          color: selectedPair.overlap_pct > 40 ? 'var(--loss-red)' : 'var(--color-accent-2)'
+                          color: selectedPair.is_concurrent_sip && selectedPair.overlap_pct > 40 
+                            ? 'var(--loss-red)' 
+                            : 'var(--color-accent-2)'
                         }}>
                           {selectedPair.overlap_pct}%
                         </strong>
                       </div>
                     </div>
 
-                    {selectedPair.overlap_pct > 35 && (
+                    {/* Smart Context-Aware Inflow & Overlap Guidance */}
+                    {selectedPair.is_concurrent_sip ? (
                       <div className="overlap-alert-banner">
                         <AlertTriangle size={16} color="var(--loss-red)" style={{ flexShrink: 0, marginTop: '2px' }} />
                         <div style={{ fontSize: '12px', color: 'var(--text-secondary)', flex: 1 }}>
-                          <strong>Redundant Expense Ratio Warning:</strong> These two funds share high constituent overlap ({selectedPair.common_stocks_count} stocks). You may be paying double management fees for essentially the same underlying market portfolio.
+                          <strong style={{ color: 'var(--loss-red)' }}>Active Concurrent SIP Inflow Warning:</strong>{' '}
+                          You have active recurring SIP commitments running simultaneously in both funds ({selectedPair.inflow_summary}).
+                          With {selectedPair.overlap_pct}% constituent overlap across {selectedPair.common_stocks_count} common stocks, fresh capital is actively duplicating stock exposure and paying dual ongoing management fee drag on new investments.
                           <div style={{ marginTop: '10px', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                             <button 
                               type="button"
@@ -330,7 +378,36 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                               disabled={isConsolidating}
                             >
                               <Zap size={13} />
-                              <span>{isConsolidating ? 'Routing Consolidation Orders…' : `1-Click Consolidate: Merge into ${selectedPair.fund_a_name.split(' ')[0]}`}</span>
+                              <span>{isConsolidating ? 'Routing Consolidation Orders…' : `1-Click Consolidate: Redirect SIPs into ${selectedPair.fund_a_name.split(' - ')[0]}`}</span>
+                            </button>
+                            {consolidationResult && (
+                              <span className="mono" style={{ fontSize: '11px', color: 'var(--profit-green)', fontWeight: 600 }}>
+                                ✓ {consolidationResult}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="overlap-passive-banner">
+                        <Info size={16} color="var(--accent-cyan)" style={{ flexShrink: 0, marginTop: '2px' }} />
+                        <div style={{ fontSize: '12px', color: 'var(--text-secondary)', flex: 1 }}>
+                          <strong style={{ color: 'var(--accent-cyan)' }}>Passive Portfolio Overlap · Clean Inflow Discipline:</strong>{' '}
+                          These two funds share {selectedPair.overlap_pct}% constituent overlap ({selectedPair.common_stocks_count} common stocks). However, you are <strong>not investing in both concurrently</strong>. {selectedPair.inflow_summary}
+                          <div style={{ marginTop: '5px', color: 'var(--text-muted)', fontSize: '11.5px', lineHeight: 1.45 }}>
+                            Management fees (TER) are only deducted from each fund's existing AUM balance — you are <em>not paying duplicate fees on incoming capital</em>. No immediate rebalancing is required unless you wish to consolidate legacy units for administrative convenience.
+                          </div>
+                          <div style={{ marginTop: '10px', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                            <button 
+                              type="button"
+                              className="btn-secondary"
+                              style={{ fontSize: '11px', padding: '5px 12px', display: 'inline-flex', alignItems: 'center', gap: '5px', fontWeight: 600 }}
+                              onClick={() => handleConsolidate(selectedPair)}
+                              disabled={isConsolidating}
+                              title="Consolidate legacy units into primary fund"
+                            >
+                              <Layers size={12} />
+                              <span>{isConsolidating ? 'Routing Orders…' : `Consolidate Legacy Units into ${selectedPair.fund_a_name.split(' - ')[0]}`}</span>
                             </button>
                             {consolidationResult && (
                               <span className="mono" style={{ fontSize: '11px', color: 'var(--profit-green)', fontWeight: 600 }}>

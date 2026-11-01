@@ -13,6 +13,7 @@ Calculates:
 from __future__ import annotations
 import math
 import logging
+import re
 from typing import Dict, Any, List, Optional, Tuple, Set
 
 logger = logging.getLogger(__name__)
@@ -207,18 +208,43 @@ def _resolve_fund_constituents(fund_name: str) -> Tuple[str, List[Dict[str, Any]
         return "Large Cap / Multi Asset", DEFAULT_CATEGORY_TEMPLATES["large"]
 
 
+def _match_sip_to_fund(sip: Dict[str, Any], fund_profile: Dict[str, Any]) -> bool:
+    """Matches a SIP record to a fund profile by ISIN, symbol, or normalized scheme name."""
+    sip_sym = str(sip.get("tradingsymbol") or sip.get("trading_symbol") or sip.get("symbol") or sip.get("isin") or "").strip().upper()
+    sip_name = str(sip.get("fund") or sip.get("fund_name") or sip.get("fundName") or "").strip().lower()
+    
+    fund_sym = str(fund_profile.get("symbol") or fund_profile.get("tradingsymbol") or fund_profile.get("isin") or "").strip().upper()
+    fund_name = str(fund_profile.get("name") or "").strip().lower()
+    
+    # 1. Exact ISIN / symbol match (e.g. INF204KB12Z0)
+    if sip_sym and fund_sym and (sip_sym == fund_sym or sip_sym in fund_sym or fund_sym in sip_sym):
+        return True
+    if sip_sym and (sip_sym in fund_name.upper() or fund_name.upper() in sip_sym):
+        return True
+        
+    # 2. Scheme name match (cleaned of non-alphanumeric characters)
+    if sip_name and fund_name:
+        clean_sip_name = re.sub(r'[^a-z0-9]', '', sip_name)
+        clean_fund_name = re.sub(r'[^a-z0-9]', '', fund_name)
+        if clean_sip_name and clean_fund_name and (clean_sip_name in clean_fund_name or clean_fund_name in clean_sip_name):
+            return True
+            
+    return False
+
+
 class MFOverlapEngine:
     """Core analytical engine for mutual fund overlap and underlying composition."""
 
     def analyze_overlap(
         self,
         mf_holdings: List[Dict[str, Any]],
-        stock_holdings: Optional[List[Dict[str, Any]]] = None
+        stock_holdings: Optional[List[Dict[str, Any]]] = None,
+        sips: Optional[List[Dict[str, Any]]] = None
     ) -> Dict[str, Any]:
         """
-        Execute in-depth mutual fund overlap analysis.
+        Execute in-depth mutual fund overlap analysis factoring active SIP cash flows.
         Returns pairwise matrix, underlying stock breakdown, combined equity exposure,
-        portfolio overlap index, and AI diagnostic observations.
+        portfolio overlap index, concurrent SIP validation, and AI diagnostic observations.
         """
         if not mf_holdings:
             return {
@@ -226,6 +252,9 @@ class MFOverlapEngine:
                 "pairwise_matrix": [],
                 "overlap_index": 0,
                 "overlap_rating": "OPTIMAL",
+                "concurrent_sip_conflicts_count": 0,
+                "active_sips_funds_count": 0,
+                "legacy_funds_count": 0,
                 "underlying_stocks": [],
                 "underlying_sectors": [],
                 "observations": [],
@@ -278,9 +307,41 @@ class MFOverlapEngine:
                 "holdings": top_holdings
             })
 
+        # Enrich fund profiles with active and total SIP details
+        sips_list = sips or []
+        for fp in fund_profiles:
+            matching_sips = [s for s in sips_list if _match_sip_to_fund(s, fp)]
+            active_sips = [s for s in matching_sips if str(s.get("status") or "").upper() == "ACTIVE"]
+            
+            fp["has_active_sip"] = len(active_sips) > 0
+            fp["active_sip_count"] = len(active_sips)
+            fp["total_sip_count"] = len(matching_sips)
+            
+            # Compute monthly equivalent commitment
+            monthly_sip_val = 0.0
+            for s in active_sips:
+                inst = float(s.get("installment_amount") or s.get("installmentAmount") or 0.0)
+                freq = str(s.get("frequency") or "MONTHLY").upper().strip()
+                if "WEEK" in freq:
+                    monthly_sip_val += inst * (52.0 / 12.0)
+                elif "FORTNIGHT" in freq:
+                    monthly_sip_val += inst * 2.0
+                elif "QUARTER" in freq:
+                    monthly_sip_val += inst / 3.0
+                else:
+                    monthly_sip_val += inst
+            
+            fp["monthly_sip_commitment"] = round(monthly_sip_val, 2)
+            if active_sips:
+                fp["sip_status"] = "ACTIVE"
+            elif matching_sips:
+                fp["sip_status"] = "PAUSED"
+            else:
+                fp["sip_status"] = "LEGACY_HOLDING"
+
         n_funds = len(fund_profiles)
 
-        # 2. Compute Pairwise Overlap Matrix
+        # 2. Compute Pairwise Overlap Matrix with Active SIP Validation
         # Overlap(A, B) = sum_{s in A cap B} min(weight_A(s), weight_B(s)) / sum(weights_A) * 100
         pairwise_matrix: List[Dict[str, Any]] = []
         pairwise_overlap_scores: List[float] = []
@@ -322,25 +383,62 @@ class MFOverlapEngine:
 
                 pairwise_overlap_scores.append(overlap_pct)
 
-                # Only include overlapping pairs (>0% overlap) in the comparison matrix
+                has_sip_1 = f1.get("has_active_sip", False)
+                has_sip_2 = f2.get("has_active_sip", False)
+                is_concurrent = has_sip_1 and has_sip_2
+
+                clean_a = f1["name"].split(" - ")[0]
+                clean_b = f2["name"].split(" - ")[0]
+
+                if is_concurrent:
+                    inflow_class = "CONCURRENT_ACTIVE_SIP"
+                    inflow_summary = (
+                        f"Active recurring SIPs running in both funds: ₹{f1['monthly_sip_commitment']:,.0f}/mo ({clean_a}) + "
+                        f"₹{f2['monthly_sip_commitment']:,.0f}/mo ({clean_b})"
+                    )
+                    # Only genuine concurrent active SIP inflows produce WARNING or CRITICAL alerts
+                    severity = "CRITICAL" if overlap_pct > 40 else ("WARNING" if overlap_pct > 20 else "LOW")
+                elif has_sip_1 or has_sip_2:
+                    inflow_class = "SINGLE_ACTIVE_SIP"
+                    active_fund = f1 if has_sip_1 else f2
+                    legacy_fund = f2 if has_sip_1 else f1
+                    inflow_summary = (
+                        f"Active SIP directed into {active_fund['name'].split(' - ')[0]} (₹{active_fund['monthly_sip_commitment']:,.0f}/mo). "
+                        f"{legacy_fund['name'].split(' - ')[0]} is a legacy holding with ₹0 ongoing SIP commitments."
+                    )
+                    # Informative only! Never alarming when investor stopped investing in the old fund!
+                    severity = "INFO"
+                else:
+                    inflow_class = "PASSIVE_HOLDINGS"
+                    inflow_summary = "Both schemes are held passively as legacy investments (no active ongoing SIP commitments)."
+                    severity = "NEUTRAL"
+
+                # Include overlapping pairs (>0% overlap) in the comparison matrix
                 if overlap_pct > 0.0 or len(common_symbols) > 0:
                     pairwise_matrix.append({
                         "fund_a_id": f1["id"],
                         "fund_a_name": f1["name"],
                         "fund_a_symbol": f1.get("symbol", ""),
+                        "fund_a_has_sip": has_sip_1,
+                        "fund_a_sip_commitment": f1.get("monthly_sip_commitment", 0.0),
                         "fund_b_id": f2["id"],
                         "fund_b_name": f2["name"],
                         "fund_b_symbol": f2.get("symbol", ""),
+                        "fund_b_has_sip": has_sip_2,
+                        "fund_b_sip_commitment": f2.get("monthly_sip_commitment", 0.0),
                         "overlap_pct": overlap_pct,
                         "common_stocks_count": len(common_symbols),
                         "total_stocks_a": len(f1["holdings"]),
                         "total_stocks_b": len(f2["holdings"]),
                         "shared_holdings": shared_holdings,
-                        "severity": "HIGH" if overlap_pct > 40 else ("MODERATE" if overlap_pct > 20 else "LOW")
+                        "is_concurrent_sip": is_concurrent,
+                        "inflow_classification": inflow_class,
+                        "inflow_summary": inflow_summary,
+                        "severity": severity
                     })
 
-        # Sort pairwise matrix by highest overlap percentage first
-        pairwise_matrix.sort(key=lambda x: x["overlap_pct"], reverse=True)
+        # Sort pairwise matrix: prioritize actionable concurrent active SIP duplicates first, then by overlap %
+        pairwise_matrix.sort(key=lambda x: (1 if x["is_concurrent_sip"] else 0, x["overlap_pct"]), reverse=True)
 
         # 3. Aggregate Underlying Stock Exposure
         stock_aggregate: Dict[str, Dict[str, Any]] = {}
@@ -416,14 +514,22 @@ class MFOverlapEngine:
             })
         underlying_sectors.sort(key=lambda x: x["weight_pct"], reverse=True)
 
-        # 5. Portfolio Overlap Index (0 - 100)
+        # 5. Portfolio Overlap Index (0 - 100) & SIP Inflow Conflict Analysis
         avg_overlap = (sum(pairwise_overlap_scores) / len(pairwise_overlap_scores)) if pairwise_overlap_scores else 0.0
         overlap_index = round(avg_overlap, 1)
 
-        if overlap_index > 45:
-            overlap_rating = "HIGH_DUPLICATION"
-        elif overlap_index > 25:
-            overlap_rating = "MODERATE_OVERLAP"
+        concurrent_sip_conflicts = [p for p in pairwise_matrix if p["is_concurrent_sip"] and p["overlap_pct"] >= 30.0]
+        concurrent_conflicts_count = len(concurrent_sip_conflicts)
+        active_sips_funds_count = len([f for f in fund_profiles if f.get("has_active_sip")])
+        legacy_funds_count = len(fund_profiles) - active_sips_funds_count
+
+        if concurrent_conflicts_count > 0:
+            overlap_rating = "CONCURRENT_SIP_DUPLICATION" if avg_overlap > 35 else "MODERATE_SIP_OVERLAP"
+        elif avg_overlap > 45:
+            # High legacy overlap from previous funds, but clean ongoing SIP discipline!
+            overlap_rating = "PASSIVE_PORTFOLIO_OVERLAP"
+        elif avg_overlap > 25:
+            overlap_rating = "MODERATE_DIVERSIFICATION"
         else:
             overlap_rating = "OPTIMAL_DIVERSIFICATION"
 
@@ -431,25 +537,52 @@ class MFOverlapEngine:
         observations: List[Dict[str, Any]] = []
         suggestions: List[Dict[str, Any]] = []
 
-        # High Overlap Pairs
-        high_pairs = [p for p in pairwise_matrix if p["overlap_pct"] >= 35.0]
-        for hp in high_pairs:
+        # Only raise alarming duplicate fee alerts when BOTH funds have active ongoing SIP commitments!
+        for cp in concurrent_sip_conflicts:
+            clean_a = cp["fund_a_name"].split(" - ")[0]
+            clean_b = cp["fund_b_name"].split(" - ")[0]
             observations.append({
-                "id": f"obs_overlap_{hp['fund_a_id']}_{hp['fund_b_id']}",
-                "severity": "CRITICAL" if hp["overlap_pct"] > 50 else "WARNING",
-                "category": "FUND_DUPLICATION",
-                "title": f"High Duplication: {hp['fund_a_name']} ⟷ {hp['fund_b_name']}",
+                "id": f"obs_concurrent_sip_{cp['fund_a_id']}_{cp['fund_b_id']}",
+                "severity": "CRITICAL" if cp["overlap_pct"] > 50 else "WARNING",
+                "category": "CONCURRENT_SIP_DUPLICATION",
+                "title": f"Dual Active SIP Drag: {clean_a} ⟷ {clean_b}",
                 "message": (
-                    f"These two funds share a {hp['overlap_pct']}% portfolio overlap with {hp['common_stocks_count']} "
-                    f"identical constituents. Holding both leads to double Total Expense Ratio (TER) fee drag without providing incremental diversification."
+                    f"You have active recurring SIP commitments running simultaneously in both funds ({cp['inflow_summary']}). "
+                    f"Because these schemes share a {cp['overlap_pct']}% portfolio overlap ({cp['common_stocks_count']} identical stocks), "
+                    f"fresh capital is actively duplicating stock exposure and paying dual ongoing management fee drag on new investments."
                 ),
-                "shared_top": [h["name"] for h in hp["shared_holdings"][:4]]
+                "is_concurrent_sip": True,
+                "shared_top": [h["name"] for h in cp["shared_holdings"][:4]]
             })
             suggestions.append({
-                "action": "CONSOLIDATE_SCHEMES",
-                "fund_a": hp["fund_a_name"],
-                "fund_b": hp["fund_b_name"],
-                "recommendation": f"Consider merging future SIP flows from {hp['fund_b_name']} into {hp['fund_a_name']} to eliminate duplicate AMC fees."
+                "action": "CONSOLIDATE_ACTIVE_SIPS",
+                "fund_a": cp["fund_a_name"],
+                "fund_b": cp["fund_b_name"],
+                "recommendation": f"Redirect future SIP flows from {clean_b} into {clean_a} to eliminate duplicate accumulation drag."
+            })
+
+        # For passive/legacy overlaps, surface informative, non-alarming observations (severity: INFO, never CRITICAL/WARNING)
+        passive_high_pairs = [p for p in pairwise_matrix if not p["is_concurrent_sip"] and p["overlap_pct"] >= 45.0]
+        for pp in passive_high_pairs[:3]:
+            clean_a = pp["fund_a_name"].split(" - ")[0]
+            clean_b = pp["fund_b_name"].split(" - ")[0]
+            active_info = (
+                f"Active SIP is focused in {clean_a}."
+                if pp.get("fund_a_has_sip")
+                else (f"Active SIP is focused in {clean_b}." if pp.get("fund_b_has_sip") else "Neither fund has an ongoing SIP commitment.")
+            )
+            observations.append({
+                "id": f"obs_passive_{pp['fund_a_id']}_{pp['fund_b_id']}",
+                "severity": "INFO",
+                "category": "PASSIVE_OVERLAP",
+                "title": f"Passive Holding Overlap: {clean_a} ⟷ {clean_b}",
+                "message": (
+                    f"These schemes share {pp['overlap_pct']}% constituent overlap ({pp['common_stocks_count']} common stocks). "
+                    f"However, no dual cash-flow friction is occurring because {active_info} "
+                    f"Management fees (TER) are only deducted from your existing fund balance, not duplicated on new investments."
+                ),
+                "is_concurrent_sip": False,
+                "shared_top": [h["name"] for h in pp["shared_holdings"][:4]]
             })
 
         # Top Stock Hidden Concentration
@@ -523,6 +656,9 @@ class MFOverlapEngine:
             "pairwise_matrix": pairwise_matrix,
             "overlap_index": overlap_index,
             "overlap_rating": overlap_rating,
+            "concurrent_sip_conflicts_count": concurrent_conflicts_count,
+            "active_sips_funds_count": active_sips_funds_count,
+            "legacy_funds_count": legacy_funds_count,
             "underlying_stocks": underlying_stock_list,
             "underlying_sectors": underlying_sectors,
             "observations": observations,

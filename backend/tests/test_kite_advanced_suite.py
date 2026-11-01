@@ -120,6 +120,7 @@ def test_phase4_trailing_gtt():
 
 # ── Phase 5: Smart SIP & Scheme Consolidation ────────────────────────────────
 from api.mf import _SMART_SIP_RULES
+from orchestrator.mf_overlap_engine import MFOverlapEngine
 
 def test_phase5_smart_sip():
     rule_id = "SMART-SUITE-01"
@@ -132,7 +133,34 @@ def test_phase5_smart_sip():
         "is_active": True
     }
     assert rule_id in _SMART_SIP_RULES
-    print("✓ Phase 5: Buy-the-dip Smart SIP engine verified")
+
+    # Enhanced Overlapping Fund Pairs Active SIP Validation
+    engine = MFOverlapEngine()
+    mf_holdings = [
+        {"fund_name": "Parag Parikh Flexi Cap Fund", "tradingsymbol": "INF209K01157", "current_value": 100000},
+        {"fund_name": "Mirae Asset Large Cap Fund", "tradingsymbol": "INF769K01100", "current_value": 100000},
+        {"fund_name": "Legacy ELSS Fund", "tradingsymbol": "INF205K01NT8", "current_value": 80000}
+    ]
+    # Parag Parikh and Mirae Asset have active SIPs; Legacy ELSS has NO active SIP
+    sips = [
+        {"tradingsymbol": "INF209K01157", "fund_name": "Parag Parikh Flexi Cap Fund", "status": "ACTIVE", "installment_amount": 5000, "frequency": "MONTHLY"},
+        {"tradingsymbol": "INF769K01100", "fund_name": "Mirae Asset Large Cap Fund", "status": "ACTIVE", "installment_amount": 5000, "frequency": "MONTHLY"}
+    ]
+    res = engine.analyze_overlap(mf_holdings, sips=sips)
+    assert "concurrent_sip_conflicts_count" in res
+    assert res["active_sips_funds_count"] == 2
+    assert res["legacy_funds_count"] == 1
+
+    # Verify active pair is concurrent
+    pair_active = next(p for p in res["pairwise_matrix"] if "Parag" in p["fund_a_name"] and "Mirae" in p["fund_b_name"])
+    assert pair_active["is_concurrent_sip"] is True
+
+    # Verify legacy pair has NO false critical alerts (severity is INFO/NEUTRAL, is_concurrent_sip is False)
+    pair_legacy = next(p for p in res["pairwise_matrix"] if "Legacy" in p["fund_b_name"])
+    assert pair_legacy["is_concurrent_sip"] is False
+    assert pair_legacy["severity"] in ("INFO", "NEUTRAL")
+
+    print("✓ Phase 5: Buy-the-dip Smart SIP & Overlap Active Inflow engine verified")
 
 
 # ── Phase 6: F&O Open Interest & Portfolio Beta Hedging ──────────────────────
