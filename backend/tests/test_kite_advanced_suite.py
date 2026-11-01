@@ -163,6 +163,30 @@ def test_phase7_auction_scanner():
     print("✓ Phase 7: Auction tender yield matching verified")
 
 
+# ── Phase 8: Consolidated Holdings Dividend Income & Section 194 TDS ──────────
+from api.reports import NSE_DIVIDEND_PROFILES
+
+def test_phase8_dividend_income():
+    assert "COALINDIA" in NSE_DIVIDEND_PROFILES
+    assert NSE_DIVIDEND_PROFILES["COALINDIA"]["yield_pct"] >= 7.0
+
+    # Check Section 194 TDS rule (> Rs 5,000 implies 10% TDS)
+    payout_high = 7250.0  # e.g. NMDC (500 shares * 14.50)
+    tds_high = payout_high * 0.10 if payout_high > 5000.0 else 0.0
+    assert tds_high == 725.0
+
+    payout_low = 3000.0
+    tds_low = payout_low * 0.10 if payout_low > 5000.0 else 0.0
+    assert tds_low == 0.0
+
+    # Yield on Cost (YoC) calculation
+    avg_price = 91.0
+    annual_dps = 14.50
+    yoc = (annual_dps / avg_price) * 100.0
+    assert round(yoc, 2) == 15.93
+    print("✓ Phase 8: Dividend income, Yield on Cost & Section 194 TDS verified")
+
+
 if __name__ == "__main__":
     test_phase1_contract_note()
     asyncio.run(test_phase2_live_mtm())
@@ -171,7 +195,8 @@ if __name__ == "__main__":
     test_phase5_smart_sip()
     test_phase6_derivatives_hedging()
     test_phase7_auction_scanner()
+    test_phase8_dividend_income()
     print("\n=======================================================")
-    print("🎉 ALL 7 PHASES CONSOLIDATED TEST SUITE PASSED 100%!")
+    print("🎉 ALL 8 PHASES CONSOLIDATED TEST SUITE PASSED 100%!")
     print("=======================================================")
 

@@ -219,3 +219,67 @@ export interface TradeSignal {
   rationale: string;
   status: 'pending' | 'approved' | 'rejected' | 'executed';
 }
+
+export interface HoldingDividend {
+  symbol: string;
+  company_name: string;
+  account_id: string;
+  broker: string;
+  quantity: number;
+  avg_price: number;
+  current_price: number;
+  invested_value: number;
+  current_value: number;
+  annual_dps: number;
+  dividend_yield_pct: number;
+  yield_on_cost_pct: number;
+  projected_annual_income: number;
+  quarterly_payout_est: number;
+  monthly_payout_est: number;
+  payout_frequency: string;
+  last_ex_date: string;
+  next_expected_date: string;
+  tds_applicable: boolean;
+  tds_amount_est: number;
+}
+
+export interface DividendSummary {
+  total_annual_dividend_income: number;
+  portfolio_yield_pct: number;
+  portfolio_yield_on_cost_pct: number;
+  monthly_run_rate: number;
+  quarterly_run_rate: number;
+  total_portfolio_value: number;
+  total_invested_value: number;
+  total_holdings_count: number;
+  dividend_paying_stocks_count: number;
+  nifty50_benchmark_yield: number;
+  yield_spread_over_benchmark: number;
+  total_estimated_tds: number;
+  net_dividend_post_tds: number;
+}
+
+export interface MonthlyDividendSchedule {
+  month: string;
+  projected_amount: number;
+  contributing_stocks: string[];
+}
+
+export interface DividendTimelineEvent {
+  date: string;
+  symbol: string;
+  dps: number;
+  total_payout: number;
+  status: 'PAID' | 'UPCOMING';
+  type: string;
+  account_id: string;
+  broker: string;
+}
+
+export interface DividendReportResponse {
+  status: string;
+  summary: DividendSummary;
+  holdings: HoldingDividend[];
+  monthly_schedule: MonthlyDividendSchedule[];
+  timeline: DividendTimelineEvent[];
+}

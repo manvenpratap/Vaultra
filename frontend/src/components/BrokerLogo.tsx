@@ -178,3 +178,4 @@ export const BrokerLogo: React.FC<BrokerLogoProps> = ({
 };
 
 export default BrokerLogo;
+

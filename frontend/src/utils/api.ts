@@ -1186,6 +1186,11 @@ export const fetchTaxLossHarvesting = (accountId?: string) => {
   return apiFetch<any>(`/reports/tax-harvesting${params}`, {}, null);
 };
 
+export const fetchDividendIncome = (accountId?: string) => {
+  const params = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
+  return apiFetch<any>(`/reports/dividends${params}`, {}, null);
+};
+
 // GTT APIs
 export const fetchGTTOrders = () => apiFetch<any[]>('/gtt/', {}, []);
 

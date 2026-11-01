@@ -6,12 +6,13 @@ import {
   fetchFundBalance, 
   fetchTodayTrades,
   fetchMargins,
-  fetchTaxLossHarvesting
+  fetchTaxLossHarvesting,
+  fetchDividendIncome
 } from '../utils/api';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 import { BrokerLogo } from '../components/BrokerLogo';
-import { Info, RefreshCw, ShieldAlert } from 'lucide-react';
+import { Info, RefreshCw, ShieldAlert, Coins } from 'lucide-react';
 import { formatCurrency } from '../utils/formatters';
 
 export function Reports() {
@@ -23,7 +24,7 @@ export function Reports() {
     setIndividualScope,
   } = usePortfolioScope();
 
-  const [activeTab, setActiveTab] = useState<'pnl' | 'tradebook' | 'ledger' | 'today' | 'funds' | 'harvesting'>('pnl');
+  const [activeTab, setActiveTab] = useState<'pnl' | 'tradebook' | 'ledger' | 'today' | 'funds' | 'harvesting' | 'dividends'>('pnl');
   
   // Filters
   const [fromDate, setFromDate] = useState<string>('');
@@ -38,6 +39,7 @@ export function Reports() {
   const [fundData, setFundData] = useState<any>(null);
   const [marginsData, setMarginsData] = useState<any[]>([]);
   const [harvestingData, setHarvestingData] = useState<any>(null);
+  const [dividendData, setDividendData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
 
   // Sorting and Search
@@ -84,6 +86,9 @@ export function Reports() {
       } else if (activeTab === 'harvesting') {
         const data = await fetchTaxLossHarvesting(selectedAccountId);
         setHarvestingData(data);
+      } else if (activeTab === 'dividends') {
+        const data = await fetchDividendIncome(selectedAccountId);
+        setDividendData(data);
       }
     } catch (err) {
       console.warn('Notice loading report data:', err);
@@ -134,7 +139,7 @@ export function Reports() {
       {/* Filter Bar */}
       <div className="glass-card reports-filter-bar" style={{ padding: '8px 14px', marginBottom: '12px', display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-          <label style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontWeight: 600 }}>FROM:</label>
+          <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>FROM:</label>
           <input 
             type="date" 
             value={fromDate} 
@@ -144,7 +149,7 @@ export function Reports() {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-          <label style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontWeight: 600 }}>TO:</label>
+          <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>TO:</label>
           <input 
             type="date" 
             value={toDate} 
@@ -154,7 +159,7 @@ export function Reports() {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-          <label style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontWeight: 600 }}>VAULT:</label>
+          <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>VAULT:</label>
           <select 
             value={selectedAccountId} 
             onChange={(e) => {
@@ -187,7 +192,7 @@ export function Reports() {
 
         {(activeTab === 'pnl' || activeTab === 'tradebook') && (
           <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-            <label style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontWeight: 600 }}>SEGMENT:</label>
+            <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>SEGMENT:</label>
             <select 
               value={segment} 
               onChange={(e) => setSegment(e.target.value)}
@@ -221,6 +226,7 @@ export function Reports() {
           { id: 'ledger', label: 'Account Ledger' },
           { id: 'today', label: 'Today\'s Trades' },
           { id: 'funds', label: 'Fund & Margin Balance' },
+          { id: 'dividends', label: 'Dividend Income Studio' },
           { id: 'harvesting', label: 'Tax-Loss Harvesting Studio (FY25)' }
         ].map(tab => (
           <button
@@ -409,7 +415,7 @@ export function Reports() {
                     <div className="mobile-card-row-top">
                       <div className="mobile-card-symbol-block">
                         <span className="mobile-card-symbol">{row.tradingsymbol}</span>
-                        <span className={row.tx_type === 'BUY' ? 'badge-success' : 'badge-danger'} style={{ padding: '2px 8px', borderRadius: '4px', fontSize: '10px', fontWeight: 800 }}>
+                        <span className={row.tx_type === 'BUY' ? 'badge-success' : 'badge-danger'} style={{ padding: '2px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: 800 }}>
                           {row.tx_type}
                         </span>
                         <span className="mobile-card-tag">{row.exchange} · {row.product}</span>
@@ -431,7 +437,7 @@ export function Reports() {
                       </div>
                       <div>
                         <span className="card-metric-label">Trade ID</span>
-                        <div className="card-metric-value mono" style={{ fontSize: '10px', opacity: 0.8 }}>{row.trade_id}</div>
+                        <div className="card-metric-value mono" style={{ fontSize: '11px', opacity: 0.8 }}>{row.trade_id}</div>
                       </div>
                     </div>
                   </div>
@@ -566,14 +572,14 @@ export function Reports() {
                               {row.particulars || row.remarks}
                             </div>
                             {row.voucher_no && (
-                              <span style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+                              <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
                                 {row.voucher_no}
                               </span>
                             )}
                           </td>
                           <td style={{ padding: '12px 16px', whiteSpace: 'nowrap' }}>
                             <span style={{ 
-                              fontSize: '10.5px', 
+                              fontSize: '11px', 
                               padding: '2px 7px', 
                               borderRadius: '4px', 
                               background: 'color-mix(in srgb, var(--accent-cyan) 10%, transparent)',
@@ -586,7 +592,7 @@ export function Reports() {
                           </td>
                           <td style={{ padding: '12px 16px', whiteSpace: 'nowrap' }}>
                             <span style={{ 
-                              fontSize: '10.5px', 
+                              fontSize: '11px', 
                               padding: '2px 7px', 
                               borderRadius: '4px', 
                               background: 'color-mix(in srgb, var(--accent-amber) 10%, transparent)',
@@ -629,13 +635,13 @@ export function Reports() {
                             {row.particulars || row.remarks}
                           </div>
                           <div style={{ display: 'flex', gap: '6px', alignItems: 'center', marginTop: '4px' }}>
-                            <span className="mono" style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
+                            <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                               {row.date || row.posting_date}
                             </span>
-                            <span style={{ fontSize: '9.5px', padding: '1px 5px', borderRadius: '3px', background: 'var(--bg-secondary)', color: 'var(--accent-cyan)' }}>
+                            <span style={{ fontSize: '11px', padding: '1px 5px', borderRadius: '3px', background: 'var(--bg-secondary)', color: 'var(--accent-cyan)' }}>
                               {row.voucher_type || 'General'}
                             </span>
-                            <span style={{ fontSize: '9.5px', padding: '1px 5px', borderRadius: '3px', background: 'var(--bg-secondary)', color: 'var(--accent-amber)' }}>
+                            <span style={{ fontSize: '11px', padding: '1px 5px', borderRadius: '3px', background: 'var(--bg-secondary)', color: 'var(--accent-amber)' }}>
                               {row.client_id || 'VAULT'}
                             </span>
                           </div>
@@ -706,7 +712,7 @@ export function Reports() {
                   <div className="mobile-card-row-top">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <span style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)' }}>{row.tradingsymbol}</span>
-                      <span className={row.transaction_type === 'BUY' ? 'badge-success' : 'badge-danger'} style={{ padding: '2px 6px', borderRadius: '4px', fontSize: '10px', fontWeight: 800 }}>
+                      <span className={row.transaction_type === 'BUY' ? 'badge-success' : 'badge-danger'} style={{ padding: '2px 6px', borderRadius: '4px', fontSize: '11px', fontWeight: 800 }}>
                         {row.transaction_type}
                       </span>
                     </div>
@@ -716,16 +722,16 @@ export function Reports() {
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', fontSize: '11px', paddingTop: '6px', borderTop: '1px solid var(--glass-border)' }}>
                     <div>
-                      <div style={{ color: 'var(--text-muted)', fontSize: '10px' }}>QTY</div>
+                      <div style={{ color: 'var(--text-muted)', fontSize: '11px' }}>QTY</div>
                       <div className="mono" style={{ fontWeight: 700 }}>{row.quantity}</div>
                     </div>
                     <div>
-                      <div style={{ color: 'var(--text-muted)', fontSize: '10px' }}>PRODUCT</div>
+                      <div style={{ color: 'var(--text-muted)', fontSize: '11px' }}>PRODUCT</div>
                       <div style={{ fontWeight: 600 }}>{row.product}</div>
                     </div>
                     <div>
-                      <div style={{ color: 'var(--text-muted)', fontSize: '10px' }}>TIME</div>
-                      <div className="mono" style={{ fontSize: '10px' }}>{row.exchange_timestamp ? new Date(row.exchange_timestamp).toLocaleTimeString() : '-'}</div>
+                      <div style={{ color: 'var(--text-muted)', fontSize: '11px' }}>TIME</div>
+                      <div className="mono" style={{ fontSize: '11px' }}>{row.exchange_timestamp ? new Date(row.exchange_timestamp).toLocaleTimeString() : '-'}</div>
                     </div>
                   </div>
                 </div>
@@ -915,7 +921,7 @@ export function Reports() {
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                             <span className="mono bold" style={{ color: 'var(--text-primary)' }}>{opp.symbol}</span>
                             <BrokerLogo broker={opp.broker || (String(opp.account_id).toLowerCase().includes('upstox') ? 'upstox' : 'zerodha')} size="xs" />
-                            <span className="mono" style={{ fontSize: '10.5px', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.05)', padding: '1px 6px', borderRadius: '3px' }}>
+                            <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.05)', padding: '1px 6px', borderRadius: '3px' }}>
                               {opp.account_id}
                             </span>
                           </div>
@@ -956,6 +962,294 @@ export function Reports() {
                 </table>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* ── Tab: Dividend Income Studio ── */}
+        {activeTab === 'dividends' && (
+          <div className="animated-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+            {/* Studio Header Card */}
+            <div className="glass-card" style={{ padding: '24px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px' }}>
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
+                    <span style={{ 
+                      display: 'inline-flex', 
+                      alignItems: 'center', 
+                      justifyContent: 'center', 
+                      width: '32px', 
+                      height: '32px', 
+                      borderRadius: '8px', 
+                      background: 'rgba(16, 185, 129, 0.15)', 
+                      color: 'var(--profit-green, #10b981)' 
+                    }}>
+                      <Coins size={18} />
+                    </span>
+                    <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                      Holdings Dividend Income &amp; Cashflow Studio
+                    </h2>
+                  </div>
+                  <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-secondary)', maxWidth: '750px', lineHeight: 1.5 }}>
+                    Passive cashflow tracking, weighted dividend yields, yield on cost (YoC), Section 194 TDS implications, and projected 12-month dividend distribution schedule across all family vaults.
+                  </p>
+                </div>
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                  <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.05)', padding: '4px 10px', borderRadius: '6px' }}>
+                    FY 2024-25 / 2025-26
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Top-Line Telemetry KPI Grid */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
+              {/* 1. Annual Projected Dividends */}
+              <div className="glass-card" style={{ padding: '20px', borderLeft: '3px solid var(--profit-green, #10b981)' }}>
+                <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px' }}>
+                  Projected Annual Dividend
+                </div>
+                <div className="mono bold" style={{ fontSize: '24px', color: 'var(--profit-green, #10b981)', marginBottom: '4px' }}>
+                  {formatCurrency(dividendData?.summary?.total_annual_dividend_income ?? 0)}
+                </div>
+                <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
+                  {dividendData?.summary?.dividend_paying_stocks_count ?? 0} of {dividendData?.summary?.total_holdings_count ?? 0} stocks paying dividends
+                </div>
+              </div>
+
+              {/* 2. Monthly Cashflow Run-Rate */}
+              <div className="glass-card" style={{ padding: '20px', borderLeft: '3px solid var(--accent-cyan, #00f5d4)' }}>
+                <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px' }}>
+                  Monthly Run-Rate Inflow
+                </div>
+                <div className="mono bold" style={{ fontSize: '24px', color: 'var(--accent-cyan, #00f5d4)', marginBottom: '4px' }}>
+                  {formatCurrency(dividendData?.summary?.monthly_run_rate ?? 0)} <span style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-muted)' }}>/ mo</span>
+                </div>
+                <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
+                  Quarterly run-rate: <span className="mono bold">{formatCurrency(dividendData?.summary?.quarterly_run_rate ?? 0)}</span>
+                </div>
+              </div>
+
+              {/* 3. Portfolio Dividend Yield & Benchmark Spread */}
+              <div className="glass-card" style={{ padding: '20px', borderLeft: '3px solid var(--accent-amber, #f59e0b)' }}>
+                <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px' }}>
+                  Portfolio Dividend Yield
+                </div>
+                <div className="mono bold" style={{ fontSize: '24px', color: 'var(--accent-amber, #f59e0b)', marginBottom: '4px' }}>
+                  {dividendData?.summary?.portfolio_yield_pct ?? 0}%
+                </div>
+                <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
+                  <span className="mono bold" style={{ color: 'var(--profit-green, #10b981)' }}>
+                    +{(dividendData?.summary?.yield_spread_over_benchmark ?? 0)}%
+                  </span> vs Nifty 50 avg ({dividendData?.summary?.nifty50_benchmark_yield ?? 1.22}%)
+                </div>
+              </div>
+
+              {/* 4. Yield on Cost (YoC) & Net After TDS */}
+              <div className="glass-card" style={{ padding: '20px', borderLeft: '3px solid #a855f7' }}>
+                <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px' }}>
+                  Yield on Cost (YoC)
+                </div>
+                <div className="mono bold" style={{ fontSize: '24px', color: '#c084fc', marginBottom: '4px' }}>
+                  {dividendData?.summary?.portfolio_yield_on_cost_pct ?? 0}%
+                </div>
+                <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
+                  Net post-TDS: <span className="mono bold">{formatCurrency(dividendData?.summary?.net_dividend_post_tds ?? 0)}</span> (Est. TDS: {formatCurrency(dividendData?.summary?.total_estimated_tds ?? 0)})
+                </div>
+              </div>
+            </div>
+
+            {/* 12-Month Inflow Distribution Schedule */}
+            {dividendData?.monthly_schedule && (
+              <div className="glass-card" style={{ padding: '24px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                      12-Month Projected Dividend Distribution Schedule
+                    </h3>
+                    <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                      Estimated dividend payouts mapped across Indian financial year quarters (Q1–Q4) based on corporate announcement history.
+                    </p>
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)', gap: '8px', alignItems: 'flex-end', height: '140px', padding: '10px 0' }}>
+                  {dividendData.monthly_schedule.map((m: any, idx: number) => {
+                    const maxAmt = Math.max(...dividendData.monthly_schedule.map((s: any) => s.projected_amount || 1), 1000);
+                    const heightPct = Math.max(8, Math.round(((m.projected_amount || 0) / maxAmt) * 100));
+                    const hasAmount = m.projected_amount > 0;
+
+                    return (
+                      <div key={idx} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%', justifyContent: 'flex-end', gap: '6px' }}>
+                        <span className="mono" style={{ fontSize: '11px', color: hasAmount ? 'var(--accent-cyan)' : 'var(--text-muted)' }}>
+                          {hasAmount ? `₹${Math.round(m.projected_amount / 1000)}k` : '—'}
+                        </span>
+                        <div style={{
+                          width: '100%',
+                          height: `${heightPct}%`,
+                          background: hasAmount ? 'linear-gradient(180deg, var(--accent-cyan, #00f5d4) 0%, rgba(0, 245, 212, 0.25) 100%)' : 'rgba(255,255,255,0.04)',
+                          borderRadius: '4px 4px 2px 2px',
+                          border: hasAmount ? '1px solid var(--accent-cyan)' : '1px solid rgba(255,255,255,0.06)',
+                          transition: 'height 0.3s ease'
+                        }} title={`${m.month}: ₹${m.projected_amount.toLocaleString('en-IN')} (${(m.contributing_stocks || []).join(', ')})`} />
+                        <span className="mono bold" style={{ fontSize: '11px', color: hasAmount ? 'var(--text-primary)' : 'var(--text-muted)' }}>
+                          {m.month}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Holdings Dividend Breakdown Table */}
+            <div className="glass-card" style={{ padding: '24px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                    Per-Holding Dividend Yield &amp; Cashflow Breakdown
+                  </h3>
+                  <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                    Detailed annual cashflow generation, dividend per share (DPS), yield on cost, and Section 194 TDS tracking.
+                  </p>
+                </div>
+              </div>
+
+              <div className="table-responsive">
+                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                  <thead>
+                    <tr style={{ borderBottom: '1px solid var(--glass-border-bright)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>
+                      <th style={{ padding: '12px 10px' }}>Stock / Company</th>
+                      <th style={{ padding: '12px 10px' }}>Vault Account</th>
+                      <th style={{ padding: '12px 10px', textAlign: 'right' }}>Shares</th>
+                      <th style={{ padding: '12px 10px', textAlign: 'right' }}>Holding Value</th>
+                      <th style={{ padding: '12px 10px', textAlign: 'right' }}>Annual DPS</th>
+                      <th style={{ padding: '12px 10px', textAlign: 'center' }}>Yield %</th>
+                      <th style={{ padding: '12px 10px', textAlign: 'center' }}>Yield on Cost</th>
+                      <th style={{ padding: '12px 10px', textAlign: 'right' }}>Projected Inflow</th>
+                      <th style={{ padding: '12px 10px', textAlign: 'center' }}>Frequency</th>
+                      <th style={{ padding: '12px 10px', textAlign: 'center' }}>Next Ex-Date</th>
+                      <th style={{ padding: '12px 10px', textAlign: 'center' }}>TDS Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(dividendData?.holdings || []).map((h: any, idx: number) => (
+                      <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', fontSize: '13px' }}>
+                        <td style={{ padding: '12px 10px' }}>
+                          <div style={{ display: 'flex', flexDirection: 'column' }}>
+                            <span className="mono bold" style={{ color: 'var(--text-primary)' }}>{h.symbol}</span>
+                            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{h.company_name}</span>
+                          </div>
+                        </td>
+                        <td style={{ padding: '12px 10px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <BrokerLogo broker={h.broker} size="xs" />
+                            <span className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{h.account_id}</span>
+                          </div>
+                        </td>
+                        <td className="mono right-align" style={{ padding: '12px 10px', textAlign: 'right' }}>
+                          {h.quantity}
+                        </td>
+                        <td className="mono right-align" style={{ padding: '12px 10px', textAlign: 'right' }}>
+                          {formatCurrency(h.current_value)}
+                        </td>
+                        <td className="mono right-align" style={{ padding: '12px 10px', textAlign: 'right', fontWeight: 600 }}>
+                          ₹{h.annual_dps.toFixed(2)}
+                        </td>
+                        <td style={{ padding: '12px 10px', textAlign: 'center' }}>
+                          <span className="mono bold" style={{ 
+                            fontSize: '11px', 
+                            padding: '2px 6px', 
+                            borderRadius: '4px',
+                            background: h.dividend_yield_pct >= 4.0 ? 'rgba(16, 185, 129, 0.15)' : 'rgba(255,255,255,0.05)',
+                            color: h.dividend_yield_pct >= 4.0 ? 'var(--profit-green)' : 'var(--text-primary)'
+                          }}>
+                            {h.dividend_yield_pct.toFixed(2)}%
+                          </span>
+                        </td>
+                        <td style={{ padding: '12px 10px', textAlign: 'center' }}>
+                          <span className="mono bold" style={{ 
+                            fontSize: '11px', 
+                            color: h.yield_on_cost_pct >= 5.0 ? 'var(--accent-amber)' : 'var(--text-secondary)'
+                          }}>
+                            {h.yield_on_cost_pct.toFixed(2)}%
+                          </span>
+                        </td>
+                        <td className="mono right-align" style={{ padding: '12px 10px', textAlign: 'right', fontWeight: 700, color: 'var(--profit-green, #10b981)' }}>
+                          +{formatCurrency(h.projected_annual_income)}
+                        </td>
+                        <td style={{ padding: '12px 10px', textAlign: 'center' }}>
+                          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{h.payout_frequency}</span>
+                        </td>
+                        <td className="mono" style={{ padding: '12px 10px', textAlign: 'center', fontSize: '11.5px', color: 'var(--accent-cyan)' }}>
+                          {h.next_expected_date}
+                        </td>
+                        <td style={{ padding: '12px 10px', textAlign: 'center' }}>
+                          <span className="mono" style={{ 
+                            fontSize: '11px', 
+                            padding: '2px 6px', 
+                            borderRadius: '4px',
+                            background: h.tds_applicable ? 'rgba(245, 158, 11, 0.12)' : 'rgba(16, 185, 129, 0.12)',
+                            color: h.tds_applicable ? 'var(--accent-amber)' : 'var(--profit-green)'
+                          }}>
+                            {h.tds_applicable ? '10% TDS (>₹5k)' : 'TDS Exempt'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Dividend Corporate Action History & Timeline */}
+            {dividendData?.timeline && dividendData.timeline.length > 0 && (
+              <div className="glass-card" style={{ padding: '24px' }}>
+                <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '16px' }}>
+                  Corporate Dividend Announcement Ledger
+                </h3>
+                <div className="table-responsive">
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                    <thead>
+                      <tr style={{ borderBottom: '1px solid var(--glass-border-bright)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>
+                        <th style={{ padding: '10px' }}>Ex-Date</th>
+                        <th style={{ padding: '10px' }}>Symbol</th>
+                        <th style={{ padding: '10px' }}>Vault</th>
+                        <th style={{ padding: '10px', textAlign: 'right' }}>DPS</th>
+                        <th style={{ padding: '10px', textAlign: 'right' }}>Est. Total Credit</th>
+                        <th style={{ padding: '10px', textAlign: 'center' }}>Type</th>
+                        <th style={{ padding: '10px', textAlign: 'center' }}>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {dividendData.timeline.map((evt: any, i: number) => (
+                        <tr key={i} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)', fontSize: '12.5px' }}>
+                          <td className="mono" style={{ padding: '10px' }}>{evt.date}</td>
+                          <td className="mono bold" style={{ padding: '10px' }}>{evt.symbol}</td>
+                          <td style={{ padding: '10px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <BrokerLogo broker={evt.broker} size="xs" />
+                              <span className="mono" style={{ fontSize: '11px' }}>{evt.account_id}</span>
+                            </div>
+                          </td>
+                          <td className="mono right-align" style={{ padding: '10px', textAlign: 'right' }}>₹{evt.dps.toFixed(2)}</td>
+                          <td className="mono right-align bold" style={{ padding: '10px', textAlign: 'right', color: 'var(--profit-green)' }}>
+                            +{formatCurrency(evt.total_payout)}
+                          </td>
+                          <td style={{ padding: '10px', textAlign: 'center' }}>
+                            <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{evt.type}</span>
+                          </td>
+                          <td style={{ padding: '10px', textAlign: 'center' }}>
+                            <span className={`badge badge-${evt.status === 'PAID' ? 'success' : 'warning'}`} style={{ fontSize: '11px' }}>
+                              {evt.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </div>
         )}
 

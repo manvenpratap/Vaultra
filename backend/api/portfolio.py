@@ -150,3 +150,10 @@ async def convert_position(request: Request, payload: PositionConvertRequest):
         )
         return {"status": "success" if res else "failed", "converted": res}
     raise HTTPException(status_code=400, detail="Broker does not support position conversion")
+
+@router.get("/dividends")
+async def get_portfolio_dividends(request: Request, account_id: Optional[str] = None):
+    """Retrieve consolidated portfolio dividend income and yield metrics."""
+    from api.reports import get_holdings_dividend_income
+    return await get_holdings_dividend_income(request, account_id=account_id)
+
