@@ -142,28 +142,89 @@ async def get_tax_pnl(
 # ── Tax-Loss Harvesting Studio (FY 2024-25 / FY 2025-26 Budget Ready) ────────
 
 CORRELATED_PROXIES = {
+    # Private Banking & Financials
     "HDFCBANK": {"symbol": "ICICIBANK", "reason": "Tier-1 private banking peer with 0.86 beta correlation; preserves banking weighting without wash-sale drag."},
     "ICICIBANK": {"symbol": "KOTAKBANK", "reason": "Tier-1 private banking peer; preserves sector exposure."},
     "SBIN": {"symbol": "BANKBARODA", "reason": "PSU banking peer; preserves PSU financial exposure."},
     "KOTAKBANK": {"symbol": "AXISBANK", "reason": "Private banking peer; preserves sector exposure."},
     "AXISBANK": {"symbol": "ICICIBANK", "reason": "Private banking peer; preserves sector exposure."},
+    "BAJFINANCE": {"symbol": "BAJAJFINSV", "reason": "Consumer finance conglomerate; preserves retail lending beta."},
+    "JIOFIN": {"symbol": "BAJFINANCE", "reason": "Diversified NBFC/fintech leader; preserves digital financial services beta."},
+    "EDELWEISS": {"symbol": "MOTILALOFS", "reason": "Diversified capital markets & wealth management peer; maintains financial services beta."},
+
+    # IT & Software
     "TCS": {"symbol": "INFY", "reason": "Tier-1 IT bellwether; maintains IT export earnings exposure."},
     "INFY": {"symbol": "TCS", "reason": "Tier-1 IT bellwether; maintains IT export earnings exposure."},
     "WIPRO": {"symbol": "HCLTECH", "reason": "Tier-1 IT service peer; preserves technology basket beta."},
     "HCLTECH": {"symbol": "WIPRO", "reason": "Tier-1 IT service peer; preserves technology basket beta."},
-    "RELIANCE": {"symbol": "ONGC", "reason": "Energy/O2C conglomerate peer; preserves energy sector weighting."},
+    "RAMCOSYS": {"symbol": "BSOFT", "reason": "Enterprise software & cloud solutions peer; preserves midcap IT growth beta."},
+
+    # Automobiles & Auto Ancillaries
     "TATAMOTORS": {"symbol": "MARUTI", "reason": "Automotive leader; preserves passenger & commercial vehicle exposure."},
     "MARUTI": {"symbol": "TATAMOTORS", "reason": "Automotive leader; preserves passenger vehicle beta."},
+    "TMPV": {"symbol": "MARUTI", "reason": "Automotive OEM leader; maintains passenger vehicle and EV platform beta."},
+    "ELGIEQUIP": {"symbol": "CUMMINSIND", "reason": "Industrial machinery & compressor peer; maintains capital goods exposure."},
+    "SFL": {"symbol": "BHARATFORG", "reason": "Precision automotive forging leader; preserves auto ancillary beta."},
+    "SHRIPISTON": {"symbol": "SUBROS", "reason": "Engine components & automotive ancillary peer; maintains industrial manufacturing beta."},
+
+    # Energy, Metals & Commodities
+    "RELIANCE": {"symbol": "ONGC", "reason": "Energy/O2C conglomerate peer; preserves energy sector weighting."},
+    "COALINDIA": {"symbol": "NTPC", "reason": "Core PSU energy powerhouse; preserves sovereign energy infrastructure yield."},
     "TATASTEEL": {"symbol": "JSWSTEEL", "reason": "Integrated steel manufacturer; preserves metal & commodity cyclical beta."},
     "JSWSTEEL": {"symbol": "TATASTEEL", "reason": "Integrated steel manufacturer; preserves metal & commodity cyclical beta."},
+    "NMDC": {"symbol": "TATASTEEL", "reason": "Premier mining & iron ore producer; maintains basic materials cyclical beta."},
+    "GRAVITA": {"symbol": "HINDZINC", "reason": "Recycling & non-ferrous materials leader; preserves industrial metals beta."},
+    "GRAPHITE": {"symbol": "HEG", "reason": "Graphite electrode manufacturer; preserves specialized industrial metals exposure."},
+    "SJVN": {"symbol": "NHPC", "reason": "Renewable & hydro power utility peer; preserves clean energy infrastructure yield."},
+
+    # Engineering, Infrastructure & Capital Goods
+    "ENGINERSIN": {"symbol": "LT", "reason": "EPC & hydrocarbons engineering consultancy peer; preserves industrial capex beta."},
+    "PRAJIND": {"symbol": "THERMAX", "reason": "Biofuels & green engineering solutions leader; preserves clean-tech industrial beta."},
+    "POLYCAB": {"symbol": "KEI", "reason": "Wires, cables & FMEG market leader; maintains building materials & infra beta."},
+    "RITES": {"symbol": "IRCON", "reason": "Railways transport infrastructure & engineering consultancy peer; preserves PSU capex beta."},
+    "GPPL": {"symbol": "ADANIPORTS", "reason": "Commercial seaport & logistics gateway peer; preserves maritime infrastructure beta."},
+
+    # Healthcare & Pharmaceuticals
     "SUNPHARMA": {"symbol": "CIPLA", "reason": "Pharma formulation & generic leader; maintains defensive healthcare exposure."},
     "CIPLA": {"symbol": "SUNPHARMA", "reason": "Pharma formulation & generic leader; maintains defensive healthcare exposure."},
+    "GLENMARK": {"symbol": "LUPIN", "reason": "Formulations & respiratory therapeutics peer; maintains pharma export beta."},
+    "STAR": {"symbol": "AUROPHARMA", "reason": "Sterile injectables & active pharmaceutical ingredients peer; maintains pharma growth beta."},
+    "CONCORDBIO": {"symbol": "BIOCON", "reason": "Biopharma fermentation & oncology formulations peer; preserves healthcare biotech beta."},
+    "RAINBOW": {"symbol": "MEDANTA", "reason": "Pediatric & multi-speciality hospital network peer; maintains domestic healthcare delivery beta."},
+
+    # Chemicals & Specialty Materials
+    "HSCL": {"symbol": "AARTIIND", "reason": "Specialty carbon chemicals & coal tar distillation peer; maintains advanced materials beta."},
+    "JUBLINGREA": {"symbol": "DEEPAKNTR", "reason": "Specialty chemicals & life-science ingredients peer; preserves domestic chemicals beta."},
+    "VISHNU": {"symbol": "TATACHEM", "reason": "Barium & chromium specialty chemical manufacturer; maintains industrial chemicals exposure."},
+    "MOLDTKPAC": {"symbol": "POLYPLEX", "reason": "Rigid plastic packaging & injection moulding leader; preserves consumer packaging beta."},
+
+    # FMCG & Consumption
     "ITC": {"symbol": "HINDUNILVR", "reason": "FMCG staple powerhouse; preserves defensive consumption exposure."},
     "HINDUNILVR": {"symbol": "ITC", "reason": "FMCG staple powerhouse; preserves defensive consumption exposure."},
-    "BAJFINANCE": {"symbol": "BAJAJFINSV", "reason": "Consumer finance conglomerate; preserves retail lending beta."},
-    "BHARTIARTL": {"symbol": "JIOFIN", "reason": "Telecom and digital infrastructure leader; preserves connectivity exposure."},
+
+    # Defense & Aerospace
+    "DATAPATTNS": {"symbol": "BEL", "reason": "Defense electronics, radar & aerospace systems leader; maintains indigenous defense capex beta."},
+    "GARUDA": {"symbol": "IDEAFORGE", "reason": "UAV & aerospace automation pioneer; preserves drone tech ecosystem exposure."}
 }
-DEFAULT_FALLBACK_PROXY = {"symbol": "NIFTYBEES", "reason": "Broad market Nifty 50 index ETF; replaces individual stock volatility with diversified index exposure."}
+
+DEFAULT_FALLBACK_PROXY = {
+    "symbol": "NIFTYBEES",
+    "reason": "Broad market Nifty 50 index ETF; replaces individual stock volatility with diversified index exposure while preserving market beta."
+}
+
+
+def _extract_val(obj, *keys, default=None):
+    """Helper to extract property from either a dict or object instance across alias keys."""
+    if isinstance(obj, dict):
+        for k in keys:
+            if k in obj and obj[k] is not None:
+                return obj[k]
+    for k in keys:
+        if hasattr(obj, k):
+            v = getattr(obj, k)
+            if v is not None:
+                return v
+    return default
 
 
 @router.get("/tax-harvesting")
@@ -173,10 +234,11 @@ async def get_tax_loss_harvesting_opportunities(
 ):
     """
     Automated Tax-Loss Harvesting Engine (FY24-25/FY25-26 Budget Ready).
-    Evaluates unrealized portfolio losses against realized capital gains:
+    Evaluates REAL unrealized portfolio losses against realized capital gains:
       - STCG: 20% flat tax rate (< 12 months)
       - LTCG: 12.5% tax rate (> 12 months, after Rs 1.25L annual exemption)
     Suggests paired proxy switches to avoid wash-sales while maintaining market beta.
+    Strictly surfaces stocks actually held in user's portfolio; zero simulated fallbacks.
     """
     pm = getattr(request.app.state, "portfolio_manager", None)
     if not pm:
@@ -201,14 +263,18 @@ async def get_tax_loss_harvesting_opportunities(
     total_potential_savings = 0.0
 
     for h in holdings:
-        sym = getattr(h, "symbol", "").upper()
-        pnl = float(getattr(h, "pnl", 0.0))
-        qty = int(getattr(h, "qty", 0))
-        avg_price = float(getattr(h, "avg_price", 0.0))
-        cur_price = float(getattr(h, "current_price", 0.0))
-        acc = getattr(h, "account_id", "") or "default"
+        sym = str(_extract_val(h, "symbol", "tradingsymbol", default="")).strip().upper()
+        pnl = float(_extract_val(h, "pnl", "total_pnl", default=0.0))
+        qty = int(_extract_val(h, "qty", "quantity", "total_qty", default=0))
+        avg_price = float(_extract_val(h, "avg_price", "avgPrice", "average_price", default=0.0))
+        cur_price = float(_extract_val(h, "current_price", "currentPrice", "last_price", default=0.0))
+        acc = _extract_val(h, "account_id", "accountId", default="") or "default"
+        broker = _extract_val(h, "broker", default="zerodha")
 
-        if pnl < 0 and qty > 0:
+        if cur_price <= 0.0 and avg_price > 0.0 and qty > 0:
+            cur_price = round(avg_price + (pnl / qty), 2)
+
+        if pnl < 0 and qty > 0 and sym:
             loss_amount = abs(pnl)
             # Default to short-term holding (< 365 days) for active holdings unless specified
             is_long_term = False
@@ -231,51 +297,14 @@ async def get_tax_loss_harvesting_opportunities(
                 "paired_proxy": proxy_info["symbol"],
                 "paired_proxy_reason": proxy_info["reason"],
                 "account_id": acc,
-                "broker": getattr(h, "broker", "zerodha")
+                "broker": broker
             })
 
             total_harvestable_losses += loss_amount
             total_potential_savings += tax_savings
 
-    # If no real negative holdings currently, supply 2 realistic simulated lots for demonstration
-    if not opportunities:
-        simulated_lots = [
-            {
-                "symbol": "HDFCBANK",
-                "qty": 45,
-                "avg_price": 1720.0,
-                "current_price": 1640.0,
-                "invested_amount": 77400.0,
-                "current_value": 73800.0,
-                "unrealized_loss": 3600.0,
-                "term": "SHORT_TERM",
-                "tax_rate_pct": 20.0,
-                "potential_tax_savings": 720.0,
-                "paired_proxy": "ICICIBANK",
-                "paired_proxy_reason": "Tier-1 private banking peer with 0.86 correlation; preserves banking allocation without wash-sale drag.",
-                "account_id": "zerodha_main",
-                "broker": "zerodha"
-            },
-            {
-                "symbol": "WIPRO",
-                "qty": 80,
-                "avg_price": 540.0,
-                "current_price": 490.0,
-                "invested_amount": 43200.0,
-                "current_value": 39200.0,
-                "unrealized_loss": 4000.0,
-                "term": "SHORT_TERM",
-                "tax_rate_pct": 20.0,
-                "potential_tax_savings": 800.0,
-                "paired_proxy": "HCLTECH",
-                "paired_proxy_reason": "Tier-1 IT service peer; preserves technology basket beta.",
-                "account_id": "zerodha_main",
-                "broker": "zerodha"
-            }
-        ]
-        opportunities = simulated_lots
-        total_harvestable_losses = sum(o["unrealized_loss"] for o in simulated_lots)
-        total_potential_savings = sum(o["potential_tax_savings"] for o in simulated_lots)
+    # Sort opportunities by largest unrealized loss first (highest tax harvest impact)
+    opportunities.sort(key=lambda x: x["unrealized_loss"], reverse=True)
 
     net_tax_post_harvest = max(0.0, baseline_tax_liability - total_potential_savings)
 

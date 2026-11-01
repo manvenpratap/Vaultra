@@ -12,7 +12,7 @@ import {
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 import { BrokerLogo } from '../components/BrokerLogo';
-import { Info, RefreshCw, ShieldAlert, Coins } from 'lucide-react';
+import { Info, RefreshCw, ShieldAlert, Coins, CheckCircle2 } from 'lucide-react';
 import { formatCurrency } from '../utils/formatters';
 
 export function Reports() {
@@ -901,66 +901,76 @@ export function Reports() {
                 </div>
               </div>
 
-              <div className="table-responsive">
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-                  <thead>
-                    <tr style={{ borderBottom: '1px solid var(--glass-border-bright)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>
-                      <th style={{ padding: '12px 10px' }}>Holding / Vault</th>
-                      <th style={{ padding: '12px 10px', textAlign: 'right' }}>Shares</th>
-                      <th style={{ padding: '12px 10px', textAlign: 'right' }}>Current Value</th>
-                      <th style={{ padding: '12px 10px', textAlign: 'right' }}>Unrealized Loss</th>
-                      <th style={{ padding: '12px 10px', textAlign: 'center' }}>Tax Category</th>
-                      <th style={{ padding: '12px 10px', textAlign: 'right' }}>Potential Savings</th>
-                      <th style={{ padding: '12px 10px' }}>Wash-Sale Paired Proxy</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(harvestingData?.opportunities || []).map((opp: any, idx: number) => (
-                      <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', fontSize: '13px' }}>
-                        <td style={{ padding: '14px 10px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <span className="mono bold" style={{ color: 'var(--text-primary)' }}>{opp.symbol}</span>
-                            <BrokerLogo broker={opp.broker || (String(opp.account_id).toLowerCase().includes('upstox') ? 'upstox' : 'zerodha')} size="xs" />
-                            <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.05)', padding: '1px 6px', borderRadius: '3px' }}>
-                              {opp.account_id}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="mono" style={{ padding: '14px 10px', textAlign: 'right' }}>
-                          {opp.qty}
-                        </td>
-                        <td className="mono" style={{ padding: '14px 10px', textAlign: 'right' }}>
-                          {formatCurrency(opp.current_value)}
-                        </td>
-                        <td className="mono" style={{ padding: '14px 10px', textAlign: 'right', color: 'var(--loss-red)', fontWeight: 700 }}>
-                          -{formatCurrency(opp.unrealized_loss)}
-                        </td>
-                        <td style={{ padding: '14px 10px', textAlign: 'center' }}>
-                          <span className="mono" style={{ fontSize: '11px', background: opp.term === 'SHORT_TERM' ? 'rgba(59,130,246,0.12)' : 'rgba(168,85,247,0.12)', color: opp.term === 'SHORT_TERM' ? 'var(--accent-blue, #60a5fa)' : 'var(--accent-purple, #c084fc)', padding: '3px 8px', borderRadius: '4px', fontWeight: 700 }}>
-                            {opp.term === 'SHORT_TERM' ? 'STCG · 20%' : 'LTCG · 12.5%'}
-                          </span>
-                        </td>
-                        <td className="mono" style={{ padding: '14px 10px', textAlign: 'right', color: 'var(--profit-green)', fontWeight: 800 }}>
-                          +{formatCurrency(opp.potential_tax_savings)}
-                        </td>
-                        <td style={{ padding: '14px 10px' }}>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Switch to:</span>
-                              <span className="mono bold" style={{ color: 'var(--accent-cyan)', background: 'rgba(0,245,212,0.1)', padding: '2px 6px', borderRadius: '3px' }}>
-                                {opp.paired_proxy}
+              {(harvestingData?.opportunities || []).length === 0 ? (
+                <div style={{ padding: '40px 20px', textAlign: 'center', background: 'rgba(16, 185, 129, 0.04)', borderRadius: '12px', border: '1px solid rgba(16, 185, 129, 0.15)', margin: '12px 0' }}>
+                  <CheckCircle2 size={36} color="var(--profit-green)" style={{ margin: '0 auto 12px' }} />
+                  <h4 style={{ color: 'var(--text-primary)', marginBottom: '6px', fontSize: '15px' }}>Zero Harvestable Loss Lots Detected</h4>
+                  <p style={{ color: 'var(--text-secondary)', fontSize: '13px', maxWidth: '520px', margin: '0 auto', lineHeight: 1.5 }}>
+                    All active equity holdings in this vault or scope are currently trading at unrealized gains. No tax-loss harvesting sales are recommended at this time.
+                  </p>
+                </div>
+              ) : (
+                <div className="table-responsive">
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                    <thead>
+                      <tr style={{ borderBottom: '1px solid var(--glass-border-bright)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>
+                        <th style={{ padding: '12px 10px' }}>Holding / Vault</th>
+                        <th style={{ padding: '12px 10px', textAlign: 'right' }}>Shares</th>
+                        <th style={{ padding: '12px 10px', textAlign: 'right' }}>Current Value</th>
+                        <th style={{ padding: '12px 10px', textAlign: 'right' }}>Unrealized Loss</th>
+                        <th style={{ padding: '12px 10px', textAlign: 'center' }}>Tax Category</th>
+                        <th style={{ padding: '12px 10px', textAlign: 'right' }}>Potential Savings</th>
+                        <th style={{ padding: '12px 10px' }}>Wash-Sale Paired Proxy</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(harvestingData?.opportunities || []).map((opp: any, idx: number) => (
+                        <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', fontSize: '13px' }}>
+                          <td style={{ padding: '14px 10px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                              <span className="mono bold" style={{ color: 'var(--text-primary)' }}>{opp.symbol}</span>
+                              <BrokerLogo broker={opp.broker || (String(opp.account_id).toLowerCase().includes('upstox') ? 'upstox' : 'zerodha')} size="xs" />
+                              <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.05)', padding: '1px 6px', borderRadius: '3px' }}>
+                                {opp.account_id}
                               </span>
                             </div>
-                            <span style={{ fontSize: '11px', color: 'var(--text-secondary)', maxWidth: '320px', lineHeight: 1.3 }}>
-                              {opp.paired_proxy_reason}
+                          </td>
+                          <td className="mono" style={{ padding: '14px 10px', textAlign: 'right' }}>
+                            {opp.qty}
+                          </td>
+                          <td className="mono" style={{ padding: '14px 10px', textAlign: 'right' }}>
+                            {formatCurrency(opp.current_value)}
+                          </td>
+                          <td className="mono" style={{ padding: '14px 10px', textAlign: 'right', color: 'var(--loss-red)', fontWeight: 700 }}>
+                            -{formatCurrency(opp.unrealized_loss)}
+                          </td>
+                          <td style={{ padding: '14px 10px', textAlign: 'center' }}>
+                            <span className="mono" style={{ fontSize: '11px', background: opp.term === 'SHORT_TERM' ? 'rgba(59,130,246,0.12)' : 'rgba(168,85,247,0.12)', color: opp.term === 'SHORT_TERM' ? 'var(--accent-blue, #60a5fa)' : 'var(--accent-purple, #c084fc)', padding: '3px 8px', borderRadius: '4px', fontWeight: 700 }}>
+                              {opp.term === 'SHORT_TERM' ? 'STCG · 20%' : 'LTCG · 12.5%'}
                             </span>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                          </td>
+                          <td className="mono" style={{ padding: '14px 10px', textAlign: 'right', color: 'var(--profit-green)', fontWeight: 800 }}>
+                            +{formatCurrency(opp.potential_tax_savings)}
+                          </td>
+                          <td style={{ padding: '14px 10px' }}>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Switch to:</span>
+                                <span className="mono bold" style={{ color: 'var(--accent-cyan)', background: 'rgba(0,245,212,0.1)', padding: '2px 6px', borderRadius: '3px' }}>
+                                  {opp.paired_proxy}
+                                </span>
+                              </div>
+                              <span style={{ fontSize: '11px', color: 'var(--text-secondary)', maxWidth: '320px', lineHeight: 1.3 }}>
+                                {opp.paired_proxy_reason}
+                              </span>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
         )}

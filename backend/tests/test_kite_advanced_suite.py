@@ -90,6 +90,21 @@ def test_phase3_tax_harvesting():
     ltcg_savings = loss * 0.125 # 12.5% LTCG
     assert stcg_savings == 10000.0
     assert ltcg_savings == 6250.0
+
+    # Test real holdings lot extraction logic
+    from api.reports import _extract_val
+    sample_dict_holding = {
+        "symbol": "RAMCOSYS",
+        "qty": 345,
+        "avg_price": 570.29,
+        "current_price": 501.50,
+        "pnl": -23733.15,
+        "account_id": "zerodha_LV5439"
+    }
+    assert _extract_val(sample_dict_holding, "symbol", "tradingsymbol") == "RAMCOSYS"
+    assert _extract_val(sample_dict_holding, "pnl", "total_pnl") == -23733.15
+    assert _extract_val(sample_dict_holding, "qty", "quantity") == 345
+
     print("✓ Phase 3: Tax-loss harvesting STCG/LTCG budget logic verified")
 
 
