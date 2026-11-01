@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Account } from '../types';
-import { X, Eye, EyeOff, Key, Lock, User, Percent, Tag, CheckCircle2, AlertTriangle, RefreshCw } from 'lucide-react';
+import { X, Eye, EyeOff, Key, Lock, User, Percent, Tag, CheckCircle2, AlertTriangle, RefreshCw, Copy, MapPin, FlaskConical } from 'lucide-react';
 import { testAccountCredentials } from '../utils/api';
 import { BrokerLogo } from './BrokerLogo';
 import { useAppModal } from '../context/AppModalContext';
@@ -314,7 +314,9 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                 <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '8px', background: 'rgba(255,159,28,0.08)', border: '1px solid rgba(255,159,28,0.25)', borderRadius: '10px', padding: '10px 14px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', paddingBottom: '8px', borderBottom: '1px solid rgba(255,159,28,0.15)' }}>
                     <div>
-                      <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>📍 Your Public IP for Upstox Console: </span>
+                      <span style={{ color: 'var(--text-muted)', fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                        <MapPin size={12} color="var(--accent-amber)" /> Your Public IP for Upstox Console:
+                      </span>{' '}
                       <code style={{ color: 'var(--accent-cyan)', fontWeight: 'bold', fontSize: '12px' }}>{publicIp || 'Fetching...'}</code>
                     </div>
                     {publicIp && (
@@ -339,15 +341,17 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                           gap: '4px'
                         }}
                       >
-                        {copiedIp ? '✓ Copied IP!' : '📋 Copy IP'}
+                        {copiedIp ? '✓ Copied IP!' : <><Copy size={11} /> Copy IP</>}
                       </button>
                     )}
                   </div>
-                  <div style={{ color: 'var(--accent-amber)', fontWeight: 600, marginBottom: '2px' }}>🔑 How to connect Upstox:</div>
+                  <div style={{ color: 'var(--accent-amber)', fontWeight: 600, marginBottom: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <Key size={13} /> How to connect Upstox:
+                  </div>
                   <ol style={{ paddingLeft: '16px', margin: '2px 0 0 0', lineHeight: 1.5 }}>
                     <li>Open <a href="https://upstox.com/developer/" target="_blank" rel="noreferrer" style={{ color: 'var(--accent-cyan)', textDecoration: 'underline' }}>upstox.com/developer</a> and go to <strong>My Apps → Static IPs</strong>.</li>
                     <li>Paste your Public IP (<code style={{ color: 'var(--accent-cyan)' }}>{publicIp}</code>) into <strong>Primary IP</strong> and click Save.</li>
-                    <li>Generate your <strong>OAuth Access Token</strong>, paste it above, and click <strong>🧪 Test Connection</strong>.</li>
+                    <li>Generate your <strong>OAuth Access Token</strong>, paste it above, and click <strong>Test Connection</strong>.</li>
                   </ol>
                 </div>
               )}
@@ -445,7 +449,8 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                             gap: '4px'
                           }}
                         >
-                          📋 Copy IP ({extractedIp}) to Clipboard
+                          <Copy size={11} />
+                          <span>Copy IP ({extractedIp}) to Clipboard</span>
                         </button>
                       </div>
                     );
@@ -489,7 +494,7 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
               disabled={isTesting || isSubmitting}
               style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-amber)', borderColor: 'rgba(255,159,28,0.3)', padding: '10px 16px' }}
             >
-              {isTesting ? <RefreshCw size={14} className="spin" /> : '🧪'}
+              {isTesting ? <RefreshCw size={14} className="spin" /> : <FlaskConical size={14} />}
               <span>{isTesting ? 'Testing Credentials...' : 'Test Connection'}</span>
             </button>
 
@@ -514,7 +519,7 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                   : isTesting
                   ? 'Authenticating...'
                   : testResult?.success
-                  ? '✅ Save Verified Credentials'
+                  ? 'Save Verified Credentials'
                   : 'Save Credentials & Connect'}
               </button>
             </div>

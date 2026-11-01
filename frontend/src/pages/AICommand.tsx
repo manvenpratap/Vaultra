@@ -19,7 +19,8 @@ import {
   Scale,
   Trash2,
   Target,
-  AlertTriangle
+  AlertTriangle,
+  Newspaper
 } from 'lucide-react';
 import '../components/AISignalCard.css';
 
@@ -263,9 +264,11 @@ export function AICommand() {
             {profile?.completed && (
               <span style={{
                 padding: '3px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 700,
-                background: 'oklch(77% 0.10 274 / 0.12)', border: '1px solid oklch(77% 0.10 274 / 0.28)', color: 'var(--color-accent)'
+                background: 'oklch(77% 0.10 274 / 0.12)', border: '1px solid oklch(77% 0.10 274 / 0.28)', color: 'var(--color-accent)',
+                display: 'inline-flex', alignItems: 'center', gap: '4px'
               }}>
-                🎯 {profile.risk_tolerance} · {profile.horizon}
+                <Target size={12} />
+                <span>{profile.risk_tolerance} · {profile.horizon}</span>
               </span>
             )}
             <button
@@ -486,7 +489,8 @@ export function AICommand() {
               flexShrink: 0
             }}
           >
-            📰 Market News &amp; Rebalance
+            <Newspaper size={14} color="var(--accent-cyan)" />
+            <span>Market News &amp; Rebalance</span>
           </button>
           <button
             onClick={() => setFilterTab('history')}
@@ -579,12 +583,12 @@ export function AICommand() {
                   style={{ padding: '8px 12px', borderRadius: '6px', background: 'var(--bg-dark)', color: 'var(--text-primary)', border: '1px solid var(--border-color)', fontSize: '12px', outline: 'none' }}
                 >
                   <option value="ALL">All Actions</option>
-                  <option value="STRONG_BUY">🟢 Strong Buy Only</option>
-                  <option value="BUY">🟢 Any Buy (Strong Buy & Buy)</option>
-                  <option value="STRONG_SELL">🔴 Strong Sell Only</option>
-                  <option value="SELL">🔴 Any Sell / Exit</option>
-                  <option value="HEDGE">🟣 Derivatives Hedge</option>
-                  <option value="REBALANCE">🟡 Portfolio Rebalance</option>
+                  <option value="STRONG_BUY">Strong Buy Only</option>
+                  <option value="BUY">Any Buy (Strong Buy & Buy)</option>
+                  <option value="STRONG_SELL">Strong Sell Only</option>
+                  <option value="SELL">Any Sell / Exit</option>
+                  <option value="HEDGE">Derivatives Hedge</option>
+                  <option value="REBALANCE">Portfolio Rebalance</option>
                 </select>
               </div>
 

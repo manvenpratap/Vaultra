@@ -42,39 +42,51 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
-  gap: 12px;
+  margin-bottom: 8px;
+  gap: 10px;
+  width: 100%;
   flex-wrap: wrap;
 }
 
 .oht-left {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
   flex-wrap: wrap;
 }
 
-.oht-ticker-badge {
-  display: inline-flex;
+.oht-search-wrap {
+  width: 220px;
+  min-width: 160px;
+  max-width: 260px;
+  flex-shrink: 0;
+}
+
+.oht-ticker-meta {
+  display: flex;
   align-items: center;
   gap: 6px;
+  flex-wrap: nowrap;
 }
 
 .oht-symbol {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 800;
   color: var(--text-primary);
   letter-spacing: -0.2px;
 }
 
 .oht-exchange {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
-  padding: 2px 7px;
+  padding: 2px 6px;
   background: rgba(0, 245, 212, 0.1);
   color: var(--accent-cyan);
   border-radius: 4px;
   border: 1px solid rgba(0, 245, 212, 0.25);
+  white-space: nowrap;
 }
 
 .oht-ltp-pill {
@@ -83,9 +95,10 @@
   gap: 4px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--border-subtle);
-  border-radius: 6px;
-  padding: 2px 8px;
+  border-radius: 5px;
+  padding: 2px 7px;
   font-size: 11px;
+  white-space: nowrap;
 }
 
 .oht-ltp-label {
@@ -97,8 +110,8 @@
 }
 
 .oht-guard-tag {
-  font-size: 11px !important;
-  padding: 2px 7px !important;
+  font-size: 10.5px !important;
+  padding: 2px 6px !important;
   display: inline-flex !important;
   align-items: center !important;
   gap: 4px !important;
@@ -108,24 +121,26 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .oht-analytics-btn {
-  font-size: 11.5px !important;
-  padding: 4px 10px !important;
+  font-size: 11px !important;
+  padding: 3px 8px !important;
   display: inline-flex !important;
   align-items: center !important;
-  gap: 5px !important;
-  border-radius: 6px !important;
+  gap: 4px !important;
+  border-radius: 5px !important;
+  white-space: nowrap !important;
 }
 
 /* ── Symbol Suggestion Chips Strip ── */
 .symbol-chips-strip {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 16px;
-  padding: 4px 0;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding: 0;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -135,7 +150,7 @@
 }
 
 .chips-label {
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--text-muted);
   font-weight: 700;
   flex-shrink: 0;
@@ -144,16 +159,16 @@
 .chips-scroll {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
 }
 
 .symbol-chip {
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
-  border-radius: 6px;
-  padding: 3px 9px;
-  font-size: 11px;
+  border-radius: 5px;
+  padding: 2px 7px;
+  font-size: 10.5px;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
@@ -176,64 +191,65 @@
 .order-form-body {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 9px;
 }
 
 /* ── Tactile Buy / Sell Segmented Switcher ── */
 .tx-toggle-tactile {
-  display: flex;
-  gap: 6px;
-  background: rgba(0, 0, 0, 0.25);
-  border-radius: 10px;
-  padding: 3px;
+  display: inline-flex;
+  gap: 3px;
+  background: rgba(0, 0, 0, 0.28);
+  border-radius: 7px;
+  padding: 2px;
+  border: 1px solid var(--border-subtle);
 }
 
 .tx-toggle-btn {
-  flex: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 10px 14px;
-  border-radius: 7px;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 5px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 11.5px;
   font-weight: 800;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.3px;
   cursor: pointer;
-  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  white-space: nowrap;
 }
 
 .tx-toggle-btn .key-hint {
-  font-size: 11px;
+  font-size: 10px;
   opacity: 0.85;
   font-weight: 600;
 }
 
 .tx-toggle-btn.buy:hover {
   color: #34d399;
-  background: rgba(16, 185, 129, 0.06);
+  background: rgba(16, 185, 129, 0.08);
 }
 
 .tx-toggle-btn.buy.active {
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.25) 0%, rgba(5, 150, 105, 0.4) 100%);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.28) 0%, rgba(5, 150, 105, 0.45) 100%);
   color: #34d399;
   border-color: rgba(16, 185, 129, 0.6);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }
 
 .tx-toggle-btn.sell:hover {
   color: #fca5a5;
-  background: rgba(239, 68, 68, 0.06);
+  background: rgba(239, 68, 68, 0.08);
 }
 
 .tx-toggle-btn.sell.active {
-  background: linear-gradient(135deg, rgba(239, 68, 68, 0.25) 0%, rgba(220, 38, 38, 0.4) 100%);
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.28) 0%, rgba(220, 38, 38, 0.45) 100%);
   color: #fca5a5;
   border-color: rgba(239, 68, 68, 0.6);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }
 
 /* ── Form Grids & Groups ── */
@@ -826,21 +842,20 @@
 /* ── Execute Action Button ── */
 .execute-order-btn {
   width: 100%;
-  padding: 14px 20px;
-  border-radius: 10px;
+  border-radius: 8px;
   border: none;
   font-family: var(--font-display, inherit);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 800;
   letter-spacing: 0.3px;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 18px;
+  padding: 0 16px;
   gap: 10px;
   transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
-  min-height: 48px;
+  min-height: 40px;
 }
 
 .eob-main {
@@ -1003,7 +1018,44 @@
   outline: 2px solid var(--color-focus, #818cf8);
 }
 
-/* ── Market Fill Indicator ── */
+/* ── Market Fill Card & Indicator ── */
+.market-fill-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100%;
+}
+
+.market-fill-inner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: rgba(0, 245, 212, 0.05);
+  border: 1px solid rgba(0, 245, 212, 0.2);
+  border-radius: 8px;
+  flex: 1;
+  min-height: 38px;
+  box-sizing: border-box;
+}
+
+.mfi-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.mfi-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-cyan);
+}
+
+.mfi-desc {
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
 .market-fill-indicator {
   display: flex;
   align-items: center;
@@ -1020,8 +1072,8 @@
 .vaults-allocation-section {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px 0;
+  gap: 6px;
+  padding: 8px 0;
   background: transparent;
   border: none;
   border-top: 1px solid var(--border-subtle);
@@ -1050,14 +1102,53 @@
 .custom-account-chip input[type="checkbox"] {
   appearance: auto !important;
   -webkit-appearance: checkbox !important;
-  width: 16px !important;
-  height: 16px !important;
-  min-height: 16px !important;
-  max-width: 16px !important;
-  max-height: 16px !important;
+  width: 14px !important;
+  height: 14px !important;
+  min-height: 14px !important;
+  max-width: 14px !important;
+  max-height: 14px !important;
   margin: 0 !important;
   padding: 0 !important;
   accent-color: var(--accent-cyan, #06b6d4) !important;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* ── Autoslice Iceberg Toggle Chip ── */
+.autoslice-toggle-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+
+.autoslice-toggle-chip:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--border-medium, rgba(255, 255, 255, 0.18));
+}
+
+.autoslice-toggle-chip.active {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.4);
+}
+
+.autoslice-toggle-chip input[type="checkbox"] {
+  appearance: auto !important;
+  -webkit-appearance: checkbox !important;
+  width: 13px !important;
+  height: 13px !important;
+  min-height: 13px !important;
+  max-width: 13px !important;
+  max-height: 13px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  accent-color: var(--profit-green, #10b981) !important;
   cursor: pointer;
   flex-shrink: 0;
 }

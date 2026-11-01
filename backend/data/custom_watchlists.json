@@ -1,7 +1,7 @@
 [
   {
     "id": "wl_custom_1",
-    "name": "\ud83d\udd25 Primary Watchlist",
+    "name": "Primary Watchlist",
     "is_auto": false,
     "description": "High conviction personal watch list",
     "symbols": [
@@ -15,7 +15,7 @@
   },
   {
     "id": "wl_custom_tech",
-    "name": "\u26a1 Tech & Growth",
+    "name": "Tech & Growth",
     "is_auto": false,
     "description": "Indian IT titans & growth tech equities",
     "symbols": [
@@ -29,7 +29,7 @@
   },
   {
     "id": "wl_custom_banking",
-    "name": "\ud83c\udfe6 Banking & Financials",
+    "name": "Banking & Financials",
     "is_auto": false,
     "description": "Tier-1 private & public banking leaders",
     "symbols": [

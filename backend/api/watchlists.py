@@ -28,21 +28,21 @@ def get_default_custom_watchlists(holding_symbols: List[str]) -> List[Dict[str, 
     return [
         {
             "id": "wl_custom_1",
-            "name": "🔥 Primary Watchlist",
+            "name": "Primary Watchlist",
             "is_auto": False,
             "description": "High conviction personal watch list",
             "symbols": top_symbols
         },
         {
             "id": "wl_custom_tech",
-            "name": "⚡ Tech & Growth",
+            "name": "Tech & Growth",
             "is_auto": False,
             "description": "Indian IT titans & growth tech equities",
             "symbols": ["TCS", "INFY", "WIPRO", "HCLTECH", "TECHM", "LTIM"]
         },
         {
             "id": "wl_custom_banking",
-            "name": "🏦 Banking & Financials",
+            "name": "Banking & Financials",
             "is_auto": False,
             "description": "Tier-1 private & public banking leaders",
             "symbols": ["HDFCBANK", "ICICIBANK", "SBIN", "KOTAKBANK", "AXISBANK", "BAJFINANCE"]
@@ -82,7 +82,7 @@ async def get_all_watchlists(request: Request):
     # 1. Automatic: Live Family Holdings
     auto_holdings = {
         "id": "auto_holdings",
-        "name": "🛡️ Family Holdings",
+        "name": "Family Holdings",
         "is_auto": True,
         "description": "Automatically synced from all connected family broker accounts",
         "symbols": list(dict.fromkeys(holding_symbols))
@@ -91,7 +91,7 @@ async def get_all_watchlists(request: Request):
     # 2. Automatic: Market Benchmark Indices
     auto_indices = {
         "id": "auto_indices",
-        "name": "📊 Index Benchmarks",
+        "name": "Index Benchmarks",
         "is_auto": True,
         "description": "NSE & BSE benchmark market indices",
         "symbols": ["NIFTY 50", "BANKNIFTY", "NIFTY IT", "NIFTY AUTO", "NIFTY PHARMA", "NIFTY FMCG"]

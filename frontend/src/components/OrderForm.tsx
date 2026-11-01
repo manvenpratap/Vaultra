@@ -8,7 +8,8 @@ import { calculateProRataSplit, SplitResult } from '../utils/orderSplit';
 import { 
   Zap, Info, CheckCircle2, AlertTriangle, Layers, 
   Receipt, X, Clock, ShieldAlert, Plus, Minus, ArrowUpRight, 
-  ArrowDownRight, RefreshCw, ShieldCheck, ChevronDown, ChevronUp
+  ArrowDownRight, RefreshCw, ChevronDown, ChevronUp,
+  SplitSquareVertical
 } from 'lucide-react';
 import { InstrumentDetailsModal } from './InstrumentDetailsModal';
 import { FormValidationBadge, SuccessStateModal, SessionExpiredModal } from './common/StateView';
@@ -394,11 +395,30 @@ export function OrderForm({
 
   return (
     <div className={`order-form-container action-${txType.toLowerCase()}`}>
-      {/* ── Top Header Toolbar ── */}
+      {/* ── Top Header Toolbar: Unified Symbol Command & Buy/Sell Segmented Switcher ── */}
       <div className="order-header-toolbar">
         <div className="oht-left">
-          <div className="oht-ticker-badge">
-            <span className="mono oht-symbol">{symbol}</span>
+          <div className="oht-search-wrap">
+            <TickerAutocomplete
+              id="order-symbol-input"
+              value={symbol}
+              onChange={val => setSymbol(val)}
+              onSelect={(sym, item) => {
+                setSymbol(sym);
+                if (item?.exchange === 'NFO' || item?.series === 'FUT' || item?.series === 'CE' || item?.series === 'PE') {
+                  setProduct('NRML');
+                  const lot = item.lot_size || item.lotSize;
+                  if (lot && lot > 1) {
+                    setQty(lot);
+                  }
+                }
+              }}
+              placeholder="Search ticker, future, or option..."
+              size="compact"
+            />
+          </div>
+
+          <div className="oht-ticker-meta">
             <span className="oht-exchange mono">
               {symbol.startsWith('BSE:') 
                 ? 'BSE · A' 
@@ -412,30 +432,49 @@ export function OrderForm({
                         ? 'BSE · INDEX' 
                         : 'NSE · EQ'}
             </span>
+
+            {initialPrice && initialPrice > 0 && (
+              <div className="oht-ltp-pill mono">
+                <span className="oht-ltp-label">LTP:</span>
+                <strong className="oht-ltp-val">{formatCurrency(initialPrice)}</strong>
+              </div>
+            )}
+
+            <button
+              type="button"
+              className="btn-secondary oht-analytics-btn"
+              onClick={() => setSelectedAnalyticsSymbol(symbol)}
+              title={`Inspect fundamentals and technical ratings for ${symbol}`}
+            >
+              <Info size={12} color="var(--accent-cyan)" />
+              <span>Analytics</span>
+            </button>
           </div>
-
-          {initialPrice && initialPrice > 0 && (
-            <div className="oht-ltp-pill mono">
-              <span className="oht-ltp-label">LTP:</span>
-              <strong className="oht-ltp-val">{formatCurrency(initialPrice)}</strong>
-            </div>
-          )}
-
-          <span className="badge badge-success oht-guard-tag">
-            <ShieldCheck size={11} /> Pro-Rata Armed
-          </span>
         </div>
 
         <div className="oht-right">
-          <button
-            type="button"
-            className="btn-secondary oht-analytics-btn"
-            onClick={() => setSelectedAnalyticsSymbol(symbol)}
-            title={`Inspect fundamentals and technical ratings for ${symbol}`}
-          >
-            <Info size={13} color="var(--accent-cyan)" />
-            <span>Analytics</span>
-          </button>
+          <div className="tx-toggle-tactile">
+            <button 
+              type="button" 
+              className={`tx-toggle-btn buy ${txType === 'BUY' ? 'active' : ''}`}
+              onClick={() => setTxType('BUY')}
+              aria-pressed={txType === 'BUY'}
+            >
+              <ArrowUpRight size={14} />
+              <span>Buy</span>
+              <span className="mono key-hint">[B]</span>
+            </button>
+            <button 
+              type="button" 
+              className={`tx-toggle-btn sell ${txType === 'SELL' ? 'active' : ''}`}
+              onClick={() => setTxType('SELL')}
+              aria-pressed={txType === 'SELL'}
+            >
+              <ArrowDownRight size={14} />
+              <span>Sell</span>
+              <span className="mono key-hint">[S]</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -477,56 +516,8 @@ export function OrderForm({
       </div>
 
       <form onSubmit={handleSubmit} className="order-form-body">
-        {/* ── High-Craft BUY / SELL Segmented Switcher ── */}
-        <div className="tx-toggle-tactile">
-          <button 
-            type="button" 
-            className={`tx-toggle-btn buy ${txType === 'BUY' ? 'active' : ''}`}
-            onClick={() => setTxType('BUY')}
-            aria-pressed={txType === 'BUY'}
-          >
-            <ArrowUpRight size={15} />
-            <span>Buy</span>
-            <span className="mono key-hint">[B]</span>
-          </button>
-          <button 
-            type="button" 
-            className={`tx-toggle-btn sell ${txType === 'SELL' ? 'active' : ''}`}
-            onClick={() => setTxType('SELL')}
-            aria-pressed={txType === 'SELL'}
-          >
-            <ArrowDownRight size={15} />
-            <span>Sell</span>
-            <span className="mono key-hint">[S]</span>
-          </button>
-        </div>
-
-        {/* ── Symbol & Quantity Row ── */}
+        {/* ── Form Row 1: Quantity & Price / Market Execution ── */}
         <div className="form-grid grid-cols-2">
-          {/* Symbol Input */}
-          <div className="form-group">
-            <label className="form-group-label" htmlFor="order-symbol-input">
-              <span>Symbol</span>
-              <span className="label-sub mono">NSE / BSE</span>
-            </label>
-            <TickerAutocomplete
-              id="order-symbol-input"
-              value={symbol}
-              onChange={val => setSymbol(val)}
-              onSelect={(sym, item) => {
-                setSymbol(sym);
-                if (item?.exchange === 'NFO' || item?.series === 'FUT' || item?.series === 'CE' || item?.series === 'PE') {
-                  setProduct('NRML');
-                  const lot = item.lot_size || item.lotSize;
-                  if (lot && lot > 1) {
-                    setQty(lot);
-                  }
-                }
-              }}
-              placeholder="Search ticker, future, or option (e.g. RELIANCE, NIFTY FUT)..."
-            />
-          </div>
-
           {/* Quantity with Precision Stepper */}
           <div className="form-group">
             <div className="form-group-label">
@@ -567,7 +558,7 @@ export function OrderForm({
             </div>
 
             {/* Quick lots chips strip directly under Quantity */}
-            <div className="quick-lots-strip">
+            <div className="quick-lots-strip compact">
               {[10, 25, 50, 100, 250, 500].map(val => (
                 <button
                   key={val}
@@ -597,9 +588,70 @@ export function OrderForm({
               />
             )}
           </div>
+
+          {/* Price / Market Execution Column */}
+          <div className="form-group">
+            {orderType === 'MARKET' || orderType === 'SL-M' ? (
+              <div className="market-fill-card">
+                <div className="form-group-label">
+                  <span>Execution Type</span>
+                  <span className="label-val mono text-profit">
+                    LTP: {formatCurrency(effectivePrice)}
+                  </span>
+                </div>
+                <div className="market-fill-inner">
+                  <Zap size={14} color="var(--accent-cyan)" />
+                  <div className="mfi-text">
+                    <span className="mfi-title">Market Execution</span>
+                    <span className="mfi-desc">Order fills at best exchange LTP (~{formatCurrency(effectivePrice)})</span>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="limit-price-card">
+                <div className="form-group-label">
+                  <span>Limit price (₹)</span>
+                  {initialPrice && initialPrice > 0 && (
+                    <button 
+                      type="button" 
+                      className="snap-ltp-link mono" 
+                      onClick={handleSnapToLTP}
+                      title="Snap price to current live market LTP"
+                    >
+                      Snap to LTP ({formatCurrency(initialPrice)})
+                    </button>
+                  )}
+                </div>
+
+                <div className="price-input-wrapper">
+                  <input 
+                    type="number" 
+                    step="0.05"
+                    value={price} 
+                    onChange={e => setPrice(Number(e.target.value))} 
+                    className="mono price-input-field"
+                    placeholder="0.00"
+                    required
+                  />
+                  <div className="price-stepper-btns">
+                    <button type="button" onClick={() => handleStepPrice(0.50)} className="price-mini-step mono">+0.50</button>
+                    <button type="button" onClick={() => handleStepPrice(-0.50)} className="price-mini-step mono">-0.50</button>
+                  </div>
+                </div>
+
+                {priceWarning && (
+                  <FormValidationBadge
+                    message={priceWarning.msg}
+                    level={priceWarning.level}
+                    quickFix={(priceWarning as any).fix}
+                  />
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* ── Order Parameters: Product & Order Type Segmented Controls ── */}
+        {/* ── Form Row 2: Product & Order Type Segmented Controls ── */}
         <div className="form-grid grid-cols-2">
           {/* Product Segmented Control */}
           <div className="form-group">
@@ -640,57 +692,6 @@ export function OrderForm({
           </div>
         </div>
 
-        {/* Limit Price Field when Limit or SL */}
-        {(orderType === 'LIMIT' || orderType === 'SL') && (
-          <div className="form-group">
-            <div className="form-group-label">
-              <span>Limit price (₹)</span>
-              {initialPrice && initialPrice > 0 && (
-                <button 
-                  type="button" 
-                  className="snap-ltp-link mono" 
-                  onClick={handleSnapToLTP}
-                  title="Snap price to current live market LTP"
-                >
-                  Snap to LTP ({formatCurrency(initialPrice)})
-                </button>
-              )}
-            </div>
-
-            <div className="price-input-wrapper">
-              <input 
-                type="number" 
-                step="0.05"
-                value={price} 
-                onChange={e => setPrice(Number(e.target.value))} 
-                className="mono price-input-field"
-                placeholder="0.00"
-                required
-              />
-              <div className="price-stepper-btns">
-                <button type="button" onClick={() => handleStepPrice(0.50)} className="price-mini-step mono">+0.50</button>
-                <button type="button" onClick={() => handleStepPrice(-0.50)} className="price-mini-step mono">-0.50</button>
-              </div>
-            </div>
-
-            {priceWarning && (
-              <FormValidationBadge
-                message={priceWarning.msg}
-                level={priceWarning.level}
-                quickFix={(priceWarning as any).fix}
-              />
-            )}
-          </div>
-        )}
-
-        {/* Market Fill indicator when Market or SL-M */}
-        {(orderType === 'MARKET' || orderType === 'SL-M') && (
-          <div className="market-fill-indicator">
-            <Zap size={13} color="var(--color-accent)" />
-            <span>Market execution: Order will fill instantly at best exchange LTP (~{formatCurrency(effectivePrice)})</span>
-          </div>
-        )}
-
         {/* Intraday Advisory Banner */}
         {product === 'MIS' && (
           <div className="intraday-advisory-pill">
@@ -717,7 +718,7 @@ export function OrderForm({
           </div>
         )}
 
-        {/* ── Multi-Vault Allocation Section ── */}
+        {/* ── Form Row 3: Multi-Vault Allocation & Iceberg Section ── */}
         <div className="vaults-allocation-section">
           <div className="vaults-section-header">
             <label className="vaults-toggle-label">
@@ -727,18 +728,19 @@ export function OrderForm({
                 onChange={e => setIsAllAccounts(e.target.checked)} 
               />
               <span className="vth-text">
-                <Layers size={13} />
+                <Layers size={13} color="var(--accent-cyan)" />
                 <span>Auto-split pro-rata across all connected vaults</span>
               </span>
             </label>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <label className="autoslice-toggle-chip" title="Kite Iceberg Order: automatically splits high-volume lots into micro-slices to reduce market impact and slippage">
+              <label className={`autoslice-toggle-chip ${autoSlice ? 'active' : ''}`} title="Kite Iceberg Order: automatically splits high-volume lots into micro-slices to reduce market impact and slippage">
                 <input 
                   type="checkbox" 
                   checked={autoSlice} 
                   onChange={e => setAutoSlice(e.target.checked)} 
                 />
+                <SplitSquareVertical size={12} color={autoSlice ? 'var(--profit-green)' : 'var(--text-muted)'} />
                 <span className="mono" style={{ fontSize: '11px', color: autoSlice ? 'var(--profit-green)' : 'var(--text-secondary)' }}>
                   Iceberg Slice (Kite)
                 </span>

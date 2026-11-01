@@ -1,7 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import { 
   Plus, Trash2, TrendingUp, TrendingDown, Search, Zap, X, Info, 
-  Sparkles, RefreshCw
+  Sparkles, RefreshCw, ShieldCheck, BarChart3, Flame, Cpu, 
+  Landmark, Bookmark, ArrowUpRight, ArrowDownRight 
 } from 'lucide-react';
 import { 
   fetchWatchlists, createWatchlist, addSymbolToWatchlist, 
@@ -29,6 +30,33 @@ interface WatchlistManagerProps {
 }
 
 type SortMode = 'default' | 'gainers' | 'losers' | 'az' | 'price';
+
+// Strip unicode emojis from string for clean typography
+const cleanWatchlistName = (name: string): string => {
+  if (!name) return '';
+  return name.replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F600}-\u{1F64F}\u{1F680}-\u{1F6FF}]/gu, '').trim();
+};
+
+const getWatchlistIcon = (w: Watchlist) => {
+  const lowerId = w.id.toLowerCase();
+  const lowerName = (w.name || '').toLowerCase();
+  if (lowerId === 'auto_holdings' || lowerName.includes('holding')) {
+    return <ShieldCheck size={12} color="var(--accent-cyan)" />;
+  }
+  if (lowerId === 'auto_indices' || lowerName.includes('index') || lowerName.includes('benchmark')) {
+    return <BarChart3 size={12} color="var(--accent-amber)" />;
+  }
+  if (lowerName.includes('primary')) {
+    return <Flame size={12} color="var(--loss-red)" />;
+  }
+  if (lowerName.includes('tech') || lowerName.includes('growth')) {
+    return <Cpu size={12} color="var(--accent-cyan)" />;
+  }
+  if (lowerName.includes('bank') || lowerName.includes('financial')) {
+    return <Landmark size={12} color="var(--profit-green)" />;
+  }
+  return <Bookmark size={12} color="var(--text-secondary)" />;
+};
 
 export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistManagerProps) {
   const { showConfirm, showSuccess, showError } = useAppModal();
@@ -241,20 +269,31 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
         </div>
 
         {/* ── Watchlist Tabs / Switcher ── */}
-        <div className="wl-tabs-container">
+        <div 
+          className="wl-tabs-container"
+          onWheel={(e) => {
+            if (e.deltaY !== 0) {
+              e.currentTarget.scrollLeft += e.deltaY;
+            }
+          }}
+        >
           <div className="wl-tabs-scroll">
             {watchlists.map(w => {
               const isActive = w.id === activeWatchlistId;
+              const displayName = cleanWatchlistName(w.name);
               return (
                 <button
                   key={w.id}
                   className={`wl-tab-btn ${isActive ? 'active' : ''}`}
-                  onClick={() => {
+                  onClick={(e) => {
                     setActiveWatchlistId(w.id);
                     setFilterQuery('');
+                    e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
                   }}
+                  title={displayName}
                 >
-                  <span className="wl-tab-name">{w.name}</span>
+                  <span className="wl-tab-icon">{getWatchlistIcon(w)}</span>
+                  <span className="wl-tab-name">{displayName}</span>
                   <span className="wl-tab-count mono">{w.symbols.length}</span>
                 </button>
               );
@@ -357,10 +396,16 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
         <div className="wl-stat-divider" />
         <div className="wl-stat-item">
           <span className="wl-stat-label">Adv / Dec</span>
-          <span className="wl-stat-val mono">
-            <span className="text-profit">🟢 {stats.gainers}</span>
-            <span style={{ margin: '0 4px', opacity: 0.4 }}>/</span>
-            <span className="text-loss">🔴 {stats.losers}</span>
+          <span className="wl-stat-val mono wl-adv-dec-group">
+            <span className="wl-stat-pill profit" title={`${stats.gainers} Advancing Symbols`}>
+              <ArrowUpRight size={11} />
+              <span>{stats.gainers}</span>
+            </span>
+            <span className="wl-stat-slash">/</span>
+            <span className="wl-stat-pill loss" title={`${stats.losers} Declining Symbols`}>
+              <ArrowDownRight size={11} />
+              <span>{stats.losers}</span>
+            </span>
           </span>
         </div>
         <div className="wl-stat-divider" />

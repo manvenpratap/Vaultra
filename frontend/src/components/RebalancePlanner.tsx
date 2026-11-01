@@ -337,7 +337,7 @@ export function RebalancePlanner({ initialAccountId = 'ALL' }: RebalancePlannerP
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
               <Zap size={18} color="var(--accent-cyan)" />
-              <strong style={{ color: 'var(--accent-cyan)', fontSize: '14px' }}>⚡ Tactical Rebalancing (Direct Capital Realignment)</strong>
+              <strong style={{ color: 'var(--accent-cyan)', fontSize: '14px' }}>Tactical Rebalancing (Direct Capital Realignment)</strong>
             </div>
             <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
               Immediately realigns buckets by trimming concentrated / technically weak holdings (&gt;15% cap or &lt;200 SMA) and deploying excess cash into high-conviction AI picks.

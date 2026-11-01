@@ -1106,21 +1106,21 @@ export const fetchWatchlists = async (): Promise<{watchlists: any[]}> => {
     watchlists: [
       {
         id: 'auto_indices',
-        name: '📊 Index Benchmarks',
+        name: 'Index Benchmarks',
         is_auto: true,
         description: 'NSE & BSE benchmark market indices',
         symbols: ['NIFTY 50', 'BANKNIFTY', 'FINNIFTY', 'NIFTY IT', 'SENSEX']
       },
       {
         id: 'wl_custom_tech',
-        name: '⚡ Tech & Growth',
+        name: 'Tech & Growth',
         is_auto: false,
         description: 'Indian IT titans & growth tech equities',
         symbols: ['TCS', 'INFY', 'WIPRO', 'HCLTECH', 'TECHM', 'LTIM']
       },
       {
         id: 'wl_custom_banking',
-        name: '🏦 Banking & Financials',
+        name: 'Banking & Financials',
         is_auto: false,
         description: 'Tier-1 private & public banking leaders',
         symbols: ['HDFCBANK', 'ICICIBANK', 'SBIN', 'KOTAKBANK', 'AXISBANK', 'BAJFINANCE']

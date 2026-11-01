@@ -85,14 +85,27 @@
   max-width: 100%;
   box-sizing: border-box;
   overflow-x: auto;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
   scroll-behavior: smooth;
-  padding-bottom: 2px;
+  padding-bottom: 4px;
 }
 
 .wl-tabs-container::-webkit-scrollbar {
-  display: none;
+  height: 3px;
+}
+
+.wl-tabs-container::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.wl-tabs-container::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 3px;
+}
+
+.wl-tabs-container::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
 }
 
 .wl-tabs-scroll {
@@ -114,8 +127,8 @@
 .wl-tab-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
+  gap: 5px;
+  padding: 4px 8px;
   border-radius: 6px;
   border: 1px solid transparent;
   background: transparent;
@@ -128,9 +141,19 @@
   flex-shrink: 0;
 }
 
+.wl-tab-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
 .wl-tab-name {
   white-space: nowrap;
   font-weight: 700;
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .wl-tab-btn:hover {
@@ -350,6 +373,34 @@
 .wl-stat-val {
   font-weight: 700;
   color: var(--text-primary);
+}
+
+.wl-adv-dec-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.wl-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.wl-stat-pill.profit {
+  color: var(--profit-green, #10b981);
+}
+
+.wl-stat-pill.loss {
+  color: var(--loss-red, #ef4444);
+}
+
+.wl-stat-slash {
+  opacity: 0.35;
+  font-size: 10px;
 }
 
 .wl-stat-divider {

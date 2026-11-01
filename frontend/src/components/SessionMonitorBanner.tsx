@@ -113,7 +113,7 @@ export function SessionMonitorBanner() {
           </div>
           <div>
             <div style={{ fontSize: '13px', fontWeight: 800, letterSpacing: '0.3px', textTransform: 'uppercase', color: '#ffb703' }}>
-              ⚡ UPSTOX SEBI STATIC IP MISMATCH DETECTED ({ipSession.label} · {ipSession.user_id})
+              UPSTOX SEBI STATIC IP MISMATCH DETECTED ({ipSession.label} · {ipSession.user_id})
             </div>
             <div style={{ fontSize: '12px', color: 'var(--text-primary)', marginTop: '2px' }}>
               Your broadband IP changed to <strong style={{ color: 'var(--accent-cyan)' }}>{pubIp}</strong>. Upstox security policy requires updating your developer app whitelist.
@@ -275,7 +275,7 @@ export function SessionMonitorBanner() {
           }}
         >
           <RefreshCw size={14} className={reconnecting ? 'spin' : ''} />
-          {reconnecting ? 'Reconnecting...' : '⚡ Auto-Reconnect Sessions'}
+          <span>{reconnecting ? 'Reconnecting...' : 'Auto-Reconnect Sessions'}</span>
         </button>
 
         <button

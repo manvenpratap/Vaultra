@@ -8,7 +8,10 @@ import {
   Zap, 
   RotateCw,
   BookmarkCheck,
-  AlertTriangle
+  AlertTriangle,
+  Target,
+  Flame,
+  X
 } from 'lucide-react';
 
 import { fetchMarketNews, executeNewsRebalanceAction } from '../utils/api';
@@ -254,23 +257,26 @@ export function MarketNewsFeed() {
         <button
           className={`tf-btn ${filterMode === 'holdings_only' ? 'active' : ''}`}
           onClick={() => setFilterMode('holdings_only')}
-          style={{ padding: '6px 14px', fontSize: '12px' }}
+          style={{ padding: '6px 14px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
         >
-          🎯 My Holdings Impact ({holdingNews.length})
+          <Target size={13} color="var(--accent-cyan)" />
+          <span>My Holdings Impact ({holdingNews.length})</span>
         </button>
         <button
           className={`tf-btn ${filterMode === 'suggestions_only' ? 'active' : ''}`}
           onClick={() => setFilterMode('suggestions_only')}
-          style={{ padding: '6px 14px', fontSize: '12px' }}
+          style={{ padding: '6px 14px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
         >
-          ✨ AI Rebalance Signals ({suggestions.length})
+          <Sparkles size={13} color="var(--accent-amber)" />
+          <span>AI Rebalance Signals ({suggestions.length})</span>
         </button>
         <button
           className={`tf-btn ${filterMode === 'high_impact' ? 'active' : ''}`}
           onClick={() => setFilterMode('high_impact')}
-          style={{ padding: '6px 14px', fontSize: '12px' }}
+          style={{ padding: '6px 14px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
         >
-          🔥 High Market Impact
+          <Flame size={13} color="var(--loss-red)" />
+          <span>High Market Impact</span>
         </button>
       </div>
 
@@ -374,7 +380,7 @@ export function MarketNewsFeed() {
                 <span className="section-tag">{selectedNews.source} • Verified Intelligence</span>
                 <h3 style={{ margin: '4px 0 0 0', fontSize: '18px', fontWeight: 800 }}>{selectedNews.title}</h3>
               </div>
-              <button className="icon-btn" onClick={() => setSelectedNews(null)}>✕</button>
+              <button className="icon-btn" onClick={() => setSelectedNews(null)} aria-label="Close News Modal"><X size={14} /></button>
             </div>
 
             <div style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '20px' }}>

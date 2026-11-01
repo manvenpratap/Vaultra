@@ -188,8 +188,9 @@ export function WealthDashboard({ onSwitchToRebalance, onSwitchToAllocationEdito
             </div>
 
             <div style={{ display: 'flex', gap: '10px' }}>
-              <button className="btn-primary" onClick={() => onSwitchToRebalance(selectedAccount)} style={{ padding: '8px 18px', fontSize: '13px', fontWeight: 700 }}>
-                ⚡ Rebalance This Vault
+              <button className="btn-primary" onClick={() => onSwitchToRebalance(selectedAccount)} style={{ padding: '8px 18px', fontSize: '13px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                <RefreshCw size={14} />
+                <span>Rebalance This Vault</span>
               </button>
               <button className="btn-secondary" onClick={() => onSwitchToAllocationEditor(selectedAccount)} style={{ padding: '8px 14px', fontSize: '13px' }}>
                 <SlidersHorizontal size={14} /> Target Asset Split

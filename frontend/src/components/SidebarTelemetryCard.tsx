@@ -193,3 +193,4 @@ export function SidebarTelemetryCard({ isCollapsed = false }: SidebarTelemetryCa
     </div>
   );
 }
+
