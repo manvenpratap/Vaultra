@@ -1,6 +1,9 @@
 import { useState, useEffect } from 'react';
-import { runBacktest, BacktestRunRequest, fetchHoldings } from '../utils/api';
-import { Play, Sparkles, TrendingUp, BarChart2, ShieldCheck, ArrowRight } from 'lucide-react';
+import { runBacktest, compareStrategies, BacktestRunRequest, fetchHoldings } from '../utils/api';
+import { 
+  Play, Sparkles, ArrowRight,
+  Shuffle, Layers, Activity, AlertTriangle, CheckCircle2, SplitSquareVertical
+} from 'lucide-react';
 import { TickerAutocomplete } from '../components/TickerAutocomplete';
 import { ErrorState, LoadingState, EmptyState } from '../components/common/StateView';
 import './Backtest.css';
@@ -18,7 +21,7 @@ export function Backtest() {
   const [stopLossPct, setStopLossPct] = useState<number | "">(5);
   const [targetPct, setTargetPct] = useState<number | "">(10);
   const [slippagePct, setSlippagePct] = useState(0.05);
-  const [brokerage, setBrokerage] = useState(20);
+  const [brokerage] = useState(20);
   
   // Dynamic Strategy Parameters
   const [paramFast, setParamFast] = useState(20);
@@ -30,8 +33,12 @@ export function Backtest() {
   const [result, setResult] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
-  const [activeTab, setActiveTab] = useState<'overview' | 'trades' | 'monthly'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'monte_carlo' | 'walk_forward' | 'compare' | 'trades' | 'monthly'>('overview');
   const [tradeSearch, setTradeSearch] = useState('');
+
+  // Multi-Strategy Comparison State
+  const [comparisonData, setComparisonData] = useState<any>(null);
+  const [comparingLoading, setComparingLoading] = useState(false);
 
   // Fetch real holdings for quick symbols chip selection
   useEffect(() => {
@@ -66,6 +73,8 @@ export function Backtest() {
     else if (stId === 'macd') { setParamFast(12); setParamSlow(26); }
     else if (stId === 'bollinger') { setParamFast(20); setParamSlow(2); }
     else if (stId === 'supertrend') { setParamFast(10); setParamSlow(3); }
+    else if (stId === 'donchian') { setParamFast(20); setParamSlow(10); }
+    else if (stId === 'dual_momentum') { setParamFast(63); setParamSlow(0); }
   };
 
   const executeBacktest = async () => {
@@ -91,7 +100,10 @@ export function Backtest() {
           overbought: paramRsiOverbought,
           signal_period: 9,
           multiplier: paramSlow,
-          std_dev: paramSlow
+          std_dev: paramSlow,
+          entry_period: paramFast,
+          exit_period: paramSlow,
+          lookback: paramFast
         }
       };
 
@@ -103,6 +115,25 @@ export function Backtest() {
       setErrorMsg(err.message || "Failed to execute backtest simulation");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleRunComparison = async () => {
+    setComparingLoading(true);
+    try {
+      const compRes = await compareStrategies({
+        symbol,
+        from_date: fromDate,
+        to_date: toDate,
+        initial_capital: capital
+      });
+      if (compRes?.status === 'success') {
+        setComparisonData(compRes);
+      }
+    } catch (err) {
+      console.error("Strategy comparison failed:", err);
+    } finally {
+      setComparingLoading(false);
     }
   };
 
@@ -118,17 +149,38 @@ export function Backtest() {
   const monthlyMatrix = result?.monthly_matrix || [];
   const equityCurve = result?.equity_curve || [];
   const benchmarkCurve = result?.benchmark_curve || [];
+  const monteCarlo = result?.monte_carlo || {};
+  const walkForward = result?.walk_forward || {};
 
   return (
     <div className="backtest-container">
       <header className="backtest-header">
         <div>
           <h1>Strategy Backtest Engine</h1>
-          <span className="backtest-header-sub">Quantitative historical simulation & risk-adjusted performance engine</span>
+          <span className="backtest-header-sub">
+            Quantitative historical simulation with zero look-ahead bias, Monte Carlo robustness & walk-forward validation
+          </span>
         </div>
-        <button className="btn-primary" onClick={executeBacktest} disabled={loading} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 24px', fontWeight: 700 }}>
-          <Play size={16} fill="currentColor" /> {loading ? 'Simulating...' : 'Run Backtest'}
-        </button>
+        <div style={{ display: 'flex', gap: '10px' }}>
+          <button 
+            type="button"
+            className="btn-secondary" 
+            onClick={() => { setActiveTab('compare'); handleRunComparison(); }} 
+            disabled={comparingLoading}
+            style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '10px 16px', fontWeight: 600 }}
+          >
+            <Layers size={15} color="var(--accent-cyan)" />
+            {comparingLoading ? 'Ranking...' : 'Compare 8 Strategies'}
+          </button>
+          <button 
+            className="btn-primary" 
+            onClick={executeBacktest} 
+            disabled={loading} 
+            style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 24px', fontWeight: 700 }}
+          >
+            <Play size={16} fill="currentColor" /> {loading ? 'Simulating...' : 'Run Backtest'}
+          </button>
+        </div>
       </header>
 
       {/* Configuration Panel */}
@@ -160,6 +212,8 @@ export function Backtest() {
               <option value="macd">MACD Signal Line Crossover (12/26/9)</option>
               <option value="bollinger">Bollinger Bands Reversion (20, 2.0)</option>
               <option value="supertrend">Supertrend ATR Breakout (10, 3.0)</option>
+              <option value="donchian">Donchian Channel Breakout (Turtle 20/10)</option>
+              <option value="dual_momentum">Dual Momentum (Relative Strength vs Nifty)</option>
             </select>
           </div>
 
@@ -269,6 +323,33 @@ export function Backtest() {
             </>
           )}
 
+          {strategyType === 'donchian' && (
+            <>
+              <div className="config-group">
+                <label>ENTRY CHANNEL HIGH ({paramFast} BARS)</label>
+                <input 
+                  type="range" 
+                  min="10" 
+                  max="55" 
+                  value={paramFast} 
+                  onChange={(e) => setParamFast(Number(e.target.value))}
+                  style={{ accentColor: 'var(--accent-cyan)' }}
+                />
+              </div>
+              <div className="config-group">
+                <label>EXIT CHANNEL LOW ({paramSlow} BARS)</label>
+                <input 
+                  type="range" 
+                  min="5" 
+                  max="30" 
+                  value={paramSlow} 
+                  onChange={(e) => setParamSlow(Number(e.target.value))}
+                  style={{ accentColor: 'var(--accent-cyan)' }}
+                />
+              </div>
+            </>
+          )}
+
           <div className="config-group">
             <label>STOP LOSS (%)</label>
             <input 
@@ -303,12 +384,13 @@ export function Backtest() {
           </div>
 
           <div className="config-group">
-            <label>BROKERAGE / TRADE (₹)</label>
+            <label>INDIAN STATUTORY TAXES + BROKERAGE</label>
             <input 
-              type="number" 
-              value={brokerage} 
-              onChange={(e) => setBrokerage(Number(e.target.value))}
-              className="config-input mono" 
+              type="text" 
+              disabled
+              value="STT (0.1%) + GST + ₹20 Flat"
+              className="config-input mono"
+              style={{ opacity: 0.8 }}
             />
           </div>
         </div>
@@ -330,12 +412,12 @@ export function Backtest() {
 
       {loading && (
         <LoadingState
-          title="Executing Multi-Year Quantitative Simulation"
+          title="Executing Quantitative Simulation Suite"
           telemetrySteps={[
-            'Fetching historical daily & intraday candle matrices…',
-            'Simulating entry rules, slippage, and stop-loss triggers…',
-            'Factoring in STT, exchange turnover, and SEBI charges…',
-            'Calculating Sharpe ratio, maximum drawdown, and Alpha vs Buy & Hold…'
+            'Loading historical daily & intraday candle matrices…',
+            'Applying point-in-time signal shifting (next bar Open execution)…',
+            'Computing Indian statutory STT, exchange charges, and SEBI fees…',
+            'Running 1,000 Monte Carlo bootstrap iterations & Walk-Forward split…'
           ]}
           estimatedDurationMs={2600}
         />
@@ -345,7 +427,7 @@ export function Backtest() {
         <EmptyState
           badge="QUANT_ENGINE_ARMED"
           title="Run Historical Backtest Simulation"
-          description="Evaluate algorithmic trading strategies across years of real NSE OHLC market data with exact transaction slippage and broker commissions."
+          description="Evaluate algorithmic trading strategies across years of real NSE OHLC market data with exact transaction slippage, Indian statutory taxes, and Monte Carlo robustness testing."
           primaryAction={{
             label: `Simulate ${strategyType.toUpperCase().replace('_', ' ')} on ${symbol}`,
             onClick: executeBacktest,
@@ -353,7 +435,7 @@ export function Backtest() {
           }}
           suggestions={[
             { label: 'SMA Cross on NIFTY 50', onClick: () => { setSymbol('NIFTY 50'); setStrategyType('sma_cross'); } },
-            { label: 'RSI Mean Reversion on RELIANCE', onClick: () => { setSymbol('RELIANCE'); setStrategyType('rsi_reversal'); } },
+            { label: 'Donchian Turtle on RELIANCE', onClick: () => { setSymbol('RELIANCE'); setStrategyType('donchian'); } },
             { label: 'Supertrend on BANKNIFTY', onClick: () => { setSymbol('BANKNIFTY'); setStrategyType('supertrend'); } }
           ]}
         />
@@ -361,7 +443,7 @@ export function Backtest() {
 
       {result && (
         <>
-          {/* KPI Summary Cards Grid */}
+          {/* Institutional KPI Summary Grid */}
           <div className="kpi-grid">
             <div className="glass-card kpi-card">
               <span className="kpi-title">Strategy Net Profit</span>
@@ -386,47 +468,78 @@ export function Backtest() {
             </div>
 
             <div className="glass-card kpi-card">
-              <span className="kpi-title">Win Rate & Trades</span>
-              <div className="kpi-value mono" style={{ color: 'var(--accent-amber)' }}>
-                {metrics.win_rate}%
-              </div>
-              <div className="kpi-sub" style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Total Trades: <strong className="mono">{metrics.total_trades}</strong> ({metrics.win_count}W / {metrics.loss_count}L)</span>
-                <span>Profit Factor: <strong className="mono">{metrics.profit_factor}</strong></span>
-              </div>
-            </div>
-
-            <div className="glass-card kpi-card">
-              <span className="kpi-title">Max Drawdown</span>
-              <div className="kpi-value mono" style={{ color: 'var(--loss-red)' }}>
-                -{metrics.max_drawdown_pct}%
+              <span className="kpi-title">Calmar & Sharpe Ratios</span>
+              <div className="kpi-value mono" style={{ color: (metrics.calmar_ratio || 0) >= 1 ? 'var(--profit-green)' : 'var(--accent-amber)' }}>
+                {metrics.calmar_ratio} <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Calmar</span>
               </div>
               <div className="kpi-sub" style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span>Sharpe: <strong className="mono">{metrics.sharpe_ratio}</strong></span>
                 <span>Sortino: <strong className="mono">{metrics.sortino_ratio}</strong></span>
               </div>
             </div>
+
+            <div className="glass-card kpi-card">
+              <span className="kpi-title">Max Drawdown & Tail Risk</span>
+              <div className="kpi-value mono" style={{ color: 'var(--loss-red)' }}>
+                -{metrics.max_drawdown_pct}%
+              </div>
+              <div className="kpi-sub" style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span>Recovery: <strong className="mono">{metrics.max_dd_duration_days} days</strong></span>
+                <span>VaR 95%: <strong className="mono">-{metrics.var_95_pct}%</strong></span>
+              </div>
+            </div>
+
+            <div className="glass-card kpi-card">
+              <span className="kpi-title">Win Rate & Expectancy</span>
+              <div className="kpi-value mono" style={{ color: 'var(--accent-amber)' }}>
+                {metrics.win_rate}%
+              </div>
+              <div className="kpi-sub" style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span>Trades: <strong className="mono">{metrics.total_trades}</strong> ({metrics.win_count}W / {metrics.loss_count}L)</span>
+                <span>Profit Factor: <strong className="mono">{metrics.profit_factor}</strong></span>
+              </div>
+            </div>
+
+            <div className="glass-card kpi-card">
+              <span className="kpi-title">Statutory Fees & Kelly</span>
+              <div className="kpi-value mono" style={{ color: 'var(--text-primary)' }}>
+                ₹{(metrics.total_statutory_fees || 0).toLocaleString('en-IN')}
+              </div>
+              <div className="kpi-sub" style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span>STT + GST + Brokerage</span>
+                <span>Kelly Bet: <strong className="mono">{metrics.kelly_pct}%</strong></span>
+              </div>
+            </div>
           </div>
 
           {/* Navigation Tabs */}
-          <div style={{ display: 'flex', borderBottom: '1px solid rgba(255,255,255,0.08)', marginBottom: '24px', gap: '8px' }}>
+          <div style={{ display: 'flex', borderBottom: '1px solid rgba(255,255,255,0.08)', marginBottom: '24px', gap: '8px', overflowX: 'auto' }}>
             {[
               { id: 'overview', label: 'Equity Curve & Benchmark' },
+              { id: 'monte_carlo', label: `Monte Carlo Robustness (1,000 Iter)` },
+              { id: 'walk_forward', label: 'Walk-Forward Validation (70/30)' },
+              { id: 'compare', label: 'Strategy Compare Leaderboard' },
               { id: 'trades', label: `Executed Trades Log (${tradeLog.length})` },
               { id: 'monthly', label: 'Monthly Returns Heatmap' }
             ].map(tab => (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
+                onClick={() => {
+                  setActiveTab(tab.id as any);
+                  if (tab.id === 'compare' && !comparisonData) {
+                    handleRunComparison();
+                  }
+                }}
                 style={{
-                  padding: '12px 20px',
+                  padding: '12px 18px',
                   background: 'transparent',
                   border: 'none',
-                  borderBottom: activeTab === tab.id ? '2px solid var(--accent-amber)' : '2px solid transparent',
-                  color: activeTab === tab.id ? 'var(--accent-amber)' : 'var(--text-secondary)',
+                  borderBottom: activeTab === tab.id ? '2px solid var(--accent-cyan)' : '2px solid transparent',
+                  color: activeTab === tab.id ? 'var(--accent-cyan)' : 'var(--text-secondary)',
                   cursor: 'pointer',
-                  fontWeight: activeTab === tab.id ? 700 : 400,
-                  fontSize: '14px'
+                  fontWeight: activeTab === tab.id ? 700 : 500,
+                  fontSize: '13px',
+                  whiteSpace: 'nowrap'
                 }}
               >
                 {tab.label}
@@ -434,13 +547,15 @@ export function Backtest() {
             ))}
           </div>
 
-          {/* TAB 1: Equity Curve Chart */}
+          {/* TAB 1: Equity Curve & Drawdown Chart */}
           {activeTab === 'overview' && (
             <div className="glass-card chart-container">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
                 <div>
                   <h3 style={{ margin: 0, fontSize: '16px', color: 'var(--text-primary)' }}>Portfolio Valuation Growth vs Benchmark</h3>
-                  <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Simulated Strategy Growth (Amber) vs Buy & Hold NIFTY 50 (Cyan)</span>
+                  <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                    Zero Look-Ahead Execution (Next Bar Open) · Indian Delivery Taxes Included
+                  </span>
                 </div>
                 <div style={{ display: 'flex', gap: '16px', fontSize: '12px' }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-amber)' }}>● Strategy Portfolio</span>
@@ -503,18 +618,296 @@ export function Backtest() {
             </div>
           )}
 
-          {/* TAB 2: Executed Trade Log Table */}
+          {/* TAB 2: Monte Carlo Simulation (1,000 Iterations) */}
+          {activeTab === 'monte_carlo' && (
+            <div className="glass-card" style={{ padding: '24px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '16px', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Shuffle size={18} color="var(--accent-cyan)" />
+                    Monte Carlo Robustness Engine (1,000 Bootstrap Resamplings)
+                  </h3>
+                  <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                    Randomizes trade execution order 1,000 times to uncover tail drawdowns and horizon loss probabilities
+                  </span>
+                </div>
+                <span className="badge badge-info mono" style={{ fontSize: '11px' }}>
+                  N = {monteCarlo.simulations_count || 1000} SIMULATIONS
+                </span>
+              </div>
+
+              {/* Monte Carlo Stats Grid */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '14px', marginBottom: '24px' }}>
+                <div className="glass-card" style={{ padding: '16px' }}>
+                  <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Expected Max Drawdown</span>
+                  <div className="mono" style={{ fontSize: '20px', fontWeight: 800, color: 'var(--accent-amber)', marginTop: '4px' }}>
+                    {monteCarlo.expected_max_dd}%
+                  </div>
+                  <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Median: {monteCarlo.median_max_dd}%</span>
+                </div>
+
+                <div className="glass-card" style={{ padding: '16px' }}>
+                  <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Worst 95% Confidence DD</span>
+                  <div className="mono" style={{ fontSize: '20px', fontWeight: 800, color: 'var(--loss-red)', marginTop: '4px' }}>
+                    -{monteCarlo.worst_95pct_dd}%
+                  </div>
+                  <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>5% tail risk scenario</span>
+                </div>
+
+                <div className="glass-card" style={{ padding: '16px' }}>
+                  <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>1-Year Loss Probability</span>
+                  <div className="mono" style={{ fontSize: '20px', fontWeight: 800, color: (monteCarlo.prob_loss_1y || 0) < 20 ? 'var(--profit-green)' : 'var(--accent-amber)', marginTop: '4px' }}>
+                    {monteCarlo.prob_loss_1y}%
+                  </div>
+                  <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Risk of net negative year</span>
+                </div>
+
+                <div className="glass-card" style={{ padding: '16px' }}>
+                  <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>90% Confidence Return Range</span>
+                  <div className="mono" style={{ fontSize: '16px', fontWeight: 800, color: 'var(--text-primary)', marginTop: '6px' }}>
+                    {monteCarlo.confidence_intervals?.p5_return}% to +{monteCarlo.confidence_intervals?.p95_return}%
+                  </div>
+                  <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Median: +{monteCarlo.confidence_intervals?.median_return}%</span>
+                </div>
+              </div>
+
+              {/* Loss Probability across Holding Horizons Table */}
+              <div style={{ marginBottom: '24px' }}>
+                <h4 style={{ margin: '0 0 10px 0', fontSize: '14px', color: 'var(--text-primary)' }}>
+                  Probability of Loss across Investment Horizons
+                </h4>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px' }}>
+                  {[
+                    { label: '1 Month (4 Trades)', prob: monteCarlo.prob_loss_1m },
+                    { label: '3 Months (12 Trades)', prob: monteCarlo.prob_loss_3m },
+                    { label: '6 Months (24 Trades)', prob: monteCarlo.prob_loss_6m },
+                    { label: '1 Full Year (Annual)', prob: monteCarlo.prob_loss_1y }
+                  ].map((h, i) => (
+                    <div key={i} className="glass-card" style={{ padding: '14px', textAlign: 'center' }}>
+                      <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginBottom: '4px' }}>{h.label}</div>
+                      <div className="mono" style={{ fontSize: '18px', fontWeight: 800, color: (h.prob || 0) < 25 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                        {h.prob}%
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Sample Simulated Paths Visualizer */}
+              {monteCarlo.sample_paths?.length > 0 && (
+                <div>
+                  <h4 style={{ margin: '0 0 8px 0', fontSize: '14px', color: 'var(--text-primary)' }}>
+                    Sample Simulated Random Equity Trajectories (10 Resampled Runs)
+                  </h4>
+                  <div style={{ width: '100%', height: '220px', background: 'rgba(0,0,0,0.2)', borderRadius: '8px', padding: '12px', boxSizing: 'border-box' }}>
+                    <svg width="100%" height="100%" viewBox="0 0 1000 200" preserveAspectRatio="none">
+                      {monteCarlo.sample_paths.map((path: number[], pIdx: number) => {
+                        const minP = Math.min(...path) * 0.95;
+                        const maxP = Math.max(...path) * 1.05;
+                        const rangeP = maxP - minP || 1;
+                        const pts = path.map((val, idx) => {
+                          const x = (idx / (path.length - 1)) * 1000;
+                          const y = 200 - (((val - minP) / rangeP) * 200);
+                          return `${x},${y}`;
+                        }).join(' ');
+                        return (
+                          <polyline
+                            key={pIdx}
+                            fill="none"
+                            stroke={pIdx === 0 ? 'var(--accent-cyan)' : 'rgba(255, 171, 0, 0.35)'}
+                            strokeWidth={pIdx === 0 ? "2" : "1"}
+                            points={pts}
+                          />
+                        );
+                      })}
+                    </svg>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 3: Walk-Forward Validation (70/30 Split) */}
+          {activeTab === 'walk_forward' && (
+            <div className="glass-card" style={{ padding: '24px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '16px', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <SplitSquareVertical size={18} color="var(--accent-amber)" />
+                    Walk-Forward Out-of-Sample Validation (70/30 Split)
+                  </h3>
+                  <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                    Trains parameters on first 70% of history and rigorously evaluates robustness on untouched 30% out-of-sample data
+                  </span>
+                </div>
+
+                <span className={`badge ${walkForward.verdict === 'ROBUST' ? 'badge-success' : walkForward.verdict === 'MODERATE' ? 'badge-warning' : 'badge-danger'} mono`} style={{ fontSize: '12px', padding: '6px 12px' }}>
+                  {walkForward.verdict}
+                </span>
+              </div>
+
+              {/* WFO Metric Cards */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', marginBottom: '24px' }}>
+                <div className="glass-card" style={{ padding: '18px' }}>
+                  <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Walk-Forward Efficiency (WFE)</span>
+                  <div className="mono" style={{ fontSize: '24px', fontWeight: 800, color: (walkForward.wfe_ratio || 0) >= 60 ? 'var(--profit-green)' : 'var(--accent-amber)', marginTop: '6px' }}>
+                    {walkForward.wfe_ratio}%
+                  </div>
+                  <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Target threshold: &gt;55% for robust systems</span>
+                </div>
+
+                <div className="glass-card" style={{ padding: '18px' }}>
+                  <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>In-Sample CAGR (Training 70%)</span>
+                  <div className="mono" style={{ fontSize: '24px', fontWeight: 800, color: 'var(--accent-cyan)', marginTop: '6px' }}>
+                    {walkForward.train_cagr}%
+                  </div>
+                  <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Period: {walkForward.train_period}</span>
+                </div>
+
+                <div className="glass-card" style={{ padding: '18px' }}>
+                  <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Out-of-Sample CAGR (Test 30%)</span>
+                  <div className="mono" style={{ fontSize: '24px', fontWeight: 800, color: (walkForward.test_cagr || 0) >= 0 ? 'var(--profit-green)' : 'var(--loss-red)', marginTop: '6px' }}>
+                    {walkForward.test_cagr}%
+                  </div>
+                  <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Period: {walkForward.test_period}</span>
+                </div>
+              </div>
+
+              {/* Verdict Explanation Box */}
+              <div className="glass-card" style={{ padding: '18px', background: 'rgba(255, 255, 255, 0.02)', borderLeft: `4px solid ${walkForward.verdict === 'ROBUST' ? 'var(--profit-green)' : walkForward.verdict === 'MODERATE' ? 'var(--accent-amber)' : 'var(--loss-red)'}` }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+                  {walkForward.verdict === 'ROBUST' ? (
+                    <CheckCircle2 size={16} color="var(--profit-green)" />
+                  ) : (
+                    <AlertTriangle size={16} color="var(--accent-amber)" />
+                  )}
+                  <strong style={{ fontSize: '14px', color: 'var(--text-primary)' }}>
+                    Robustness Diagnostic: {walkForward.verdict}
+                  </strong>
+                </div>
+                <p style={{ margin: 0, fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                  {walkForward.description}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 4: Multi-Strategy Compare Leaderboard */}
+          {activeTab === 'compare' && (
+            <div className="glass-card" style={{ padding: '24px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '16px', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Layers size={18} color="var(--accent-cyan)" />
+                    Multi-Strategy Comparative Leaderboard on {symbol}
+                  </h3>
+                  <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                    Evaluates all 8 technical & momentum strategies side-by-side with identical slippage & Indian delivery costs
+                  </span>
+                </div>
+                <button 
+                  type="button" 
+                  className="btn-secondary" 
+                  onClick={handleRunComparison} 
+                  disabled={comparingLoading}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', padding: '6px 14px' }}
+                >
+                  <Activity size={13} /> {comparingLoading ? 'Re-evaluating...' : 'Refresh Leaderboard'}
+                </button>
+              </div>
+
+              {comparingLoading ? (
+                <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
+                  Running side-by-side backtest across 8 quantitative models on {symbol}…
+                </div>
+              ) : comparisonData?.leaderboard?.length > 0 ? (
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                    <thead>
+                      <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>
+                        <th style={{ padding: '12px 14px' }}>Rank</th>
+                        <th style={{ padding: '12px 14px' }}>Strategy</th>
+                        <th style={{ padding: '12px 14px', textAlign: 'right' }}>Total Return</th>
+                        <th style={{ padding: '12px 14px', textAlign: 'right' }}>CAGR</th>
+                        <th style={{ padding: '12px 14px', textAlign: 'right' }}>Calmar</th>
+                        <th style={{ padding: '12px 14px', textAlign: 'right' }}>Sharpe</th>
+                        <th style={{ padding: '12px 14px', textAlign: 'right' }}>Max DD</th>
+                        <th style={{ padding: '12px 14px', textAlign: 'right' }}>Win Rate</th>
+                        <th style={{ padding: '12px 14px', textAlign: 'center' }}>Robustness</th>
+                        <th style={{ padding: '12px 14px', textAlign: 'center' }}>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {comparisonData.leaderboard.map((row: any, rIdx: number) => (
+                        <tr key={rIdx} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+                          <td style={{ padding: '12px 14px' }} className="mono bold">#{rIdx + 1}</td>
+                          <td style={{ padding: '12px 14px' }}>
+                            <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{row.strategy_name}</div>
+                            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{row.total_trades} trades</div>
+                          </td>
+                          <td style={{ padding: '12px 14px', textAlign: 'right' }} className={`mono ${row.total_return_pct >= 0 ? 'text-success' : 'text-danger'}`}>
+                            {row.total_return_pct >= 0 ? '+' : ''}{row.total_return_pct}%
+                          </td>
+                          <td style={{ padding: '12px 14px', textAlign: 'right' }} className="mono bold">
+                            {row.cagr}%
+                          </td>
+                          <td style={{ padding: '12px 14px', textAlign: 'right', color: row.calmar_ratio >= 1 ? 'var(--profit-green)' : 'var(--accent-amber)' }} className="mono bold">
+                            {row.calmar_ratio}
+                          </td>
+                          <td style={{ padding: '12px 14px', textAlign: 'right' }} className="mono">
+                            {row.sharpe_ratio}
+                          </td>
+                          <td style={{ padding: '12px 14px', textAlign: 'right' }} className="mono text-danger">
+                            -{row.max_drawdown_pct}%
+                          </td>
+                          <td style={{ padding: '12px 14px', textAlign: 'right' }} className="mono">
+                            {row.win_rate}%
+                          </td>
+                          <td style={{ padding: '12px 14px', textAlign: 'center' }}>
+                            <span className={`badge ${row.robustness === 'ROBUST' ? 'badge-success' : row.robustness === 'MODERATE' ? 'badge-warning' : 'badge-danger'} mono`} style={{ fontSize: '10px' }}>
+                              {row.robustness}
+                            </span>
+                          </td>
+                          <td style={{ padding: '12px 14px', textAlign: 'center' }}>
+                            <button
+                              type="button"
+                              className="btn-secondary"
+                              onClick={() => {
+                                handleStrategyChange(row.strategy_id);
+                                executeBacktest();
+                              }}
+                              style={{ padding: '4px 10px', fontSize: '11px' }}
+                            >
+                              Load
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
+                  Click "Refresh Leaderboard" above to benchmark all strategies on {symbol}.
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 5: Executed Trade Log Table */}
           {activeTab === 'trades' && (
             <div className="glass-card" style={{ padding: 0, overflow: 'hidden' }}>
-              <div style={{ padding: '16px 20px', borderBottom: '1px solid rgba(255,255,255,0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ padding: '16px 20px', borderBottom: '1px solid rgba(255,255,255,0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
                 <input 
                   type="text" 
-                  placeholder="Search Trade Log..." 
+                  placeholder="Search Trade Log (date, reason)..." 
                   value={tradeSearch}
                   onChange={(e) => setTradeSearch(e.target.value)}
                   style={{ padding: '8px 12px', borderRadius: '6px', background: 'var(--bg-dark)', color: 'var(--text-primary)', border: '1px solid var(--border-color)', width: '260px', outline: 'none' }}
                 />
-                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Showing {tradeLog.length} simulated trades</span>
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                  Showing {tradeLog.length} simulated trades · Next-Bar Open Execution
+                </span>
               </div>
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
@@ -523,10 +916,10 @@ export function Backtest() {
                       <th style={{ padding: '14px 16px' }}>Trade ID</th>
                       <th style={{ padding: '14px 16px' }}>Entry Date</th>
                       <th style={{ padding: '14px 16px' }}>Exit Date</th>
-                      <th style={{ padding: '14px 16px' }}>Side</th>
                       <th style={{ padding: '14px 16px' }}>Qty</th>
-                      <th style={{ padding: '14px 16px' }}>Entry Price</th>
-                      <th style={{ padding: '14px 16px' }}>Exit Price</th>
+                      <th style={{ padding: '14px 16px' }}>Entry</th>
+                      <th style={{ padding: '14px 16px' }}>Exit</th>
+                      <th style={{ padding: '14px 16px', textAlign: 'right' }}>STT/Fees (₹)</th>
                       <th style={{ padding: '14px 16px', textAlign: 'right' }}>Net P&L (₹)</th>
                       <th style={{ padding: '14px 16px', textAlign: 'right' }}>Return %</th>
                       <th style={{ padding: '14px 16px' }}>Exit Trigger</th>
@@ -541,14 +934,12 @@ export function Backtest() {
                           <td style={{ padding: '14px 16px', fontSize: '12px', color: 'var(--text-muted)' }} className="mono">{t.trade_id}</td>
                           <td style={{ padding: '14px 16px', fontSize: '12px' }}>{t.entry_date}</td>
                           <td style={{ padding: '14px 16px', fontSize: '12px' }}>{t.exit_date}</td>
-                          <td style={{ padding: '14px 16px' }}>
-                            <span className="badge-success" style={{ padding: '2px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: 700 }}>
-                              {t.side}
-                            </span>
-                          </td>
                           <td style={{ padding: '14px 16px' }} className="mono">{t.qty}</td>
                           <td style={{ padding: '14px 16px' }} className="mono">₹{t.entry_price?.toFixed(2)}</td>
                           <td style={{ padding: '14px 16px' }} className="mono">₹{t.exit_price?.toFixed(2)}</td>
+                          <td style={{ padding: '14px 16px', textAlign: 'right' }} className="mono text-muted">
+                            ₹{t.statutory_fees || 40}
+                          </td>
                           <td style={{ padding: '14px 16px', textAlign: 'right' }} className={`mono ${t.pnl >= 0 ? 'text-success' : 'text-danger'}`}>
                             {t.pnl >= 0 ? '+' : ''}₹{t.pnl?.toFixed(2)}
                           </td>
@@ -571,7 +962,7 @@ export function Backtest() {
             </div>
           )}
 
-          {/* TAB 3: Monthly Returns Heatmap */}
+          {/* TAB 6: Monthly Returns Heatmap */}
           {activeTab === 'monthly' && (
             <div className="glass-card" style={{ padding: '24px' }}>
               <h3 style={{ margin: 0, fontSize: '16px', color: 'var(--text-primary)', marginBottom: '8px' }}>Monthly Returns Heatmap Matrix</h3>
@@ -617,40 +1008,73 @@ export function Backtest() {
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
-            {/* Preset 1: Nifty 50 Golden Cross */}
+            {/* Preset 1: Donchian Turtle Trend */}
             <div 
               className="glass-card"
               onClick={() => {
                 setSymbol("NIFTY 50");
-                setStrategyType("sma_cross");
+                setStrategyType("donchian");
                 setParamFast(20);
-                setParamSlow(50);
-                setStopLossPct(5);
+                setParamSlow(10);
+                setStopLossPct(4);
                 setTargetPct(15);
               }}
               style={{ padding: '20px', cursor: 'pointer', border: '1px solid rgba(0, 245, 212, 0.25)', transition: 'all 0.2s ease', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
             >
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                  <span className="badge badge-success" style={{ fontSize: '10px' }}>TREND FOLLOWING</span>
+                  <span className="badge badge-success" style={{ fontSize: '10px' }}>TURTLE SYSTEM</span>
                   <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-cyan)', fontWeight: 700 }}>NIFTY 50</span>
                 </div>
                 <h4 style={{ margin: '0 0 6px 0', fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)' }}>
-                  SMA Golden Cross (20/50)
+                  Donchian Channel Breakout (20/10)
                 </h4>
                 <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                  Long-term structural trend-riding strategy. Buys when the 20-day SMA crosses above the 50-day SMA, capturing major index bull runs with a 5% trailing safety rail.
+                  Legendary Turtle Trend system: enters on 20-day high breakout, trails stop along 10-day low channel.
                 </p>
               </div>
               <div style={{ marginTop: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--border-subtle)', paddingTop: '12px' }}>
-                <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Target: +15% · SL: -5%</span>
+                <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Target: +15% · SL: -4%</span>
                 <span style={{ fontSize: '12px', color: 'var(--accent-cyan)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                   Load Strategy <ArrowRight size={13} />
                 </span>
               </div>
             </div>
 
-            {/* Preset 2: BankNifty Fast Momentum */}
+            {/* Preset 2: Nifty 50 Golden Cross */}
+            <div 
+              className="glass-card"
+              onClick={() => {
+                setSymbol("RELIANCE");
+                setStrategyType("sma_cross");
+                setParamFast(20);
+                setParamSlow(50);
+                setStopLossPct(5);
+                setTargetPct(15);
+              }}
+              style={{ padding: '20px', cursor: 'pointer', border: '1px solid rgba(255, 159, 28, 0.25)', transition: 'all 0.2s ease', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
+            >
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                  <span className="badge badge-warning" style={{ fontSize: '10px' }}>TREND FOLLOWING</span>
+                  <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-amber)', fontWeight: 700 }}>RELIANCE</span>
+                </div>
+                <h4 style={{ margin: '0 0 6px 0', fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                  SMA Golden Cross (20/50)
+                </h4>
+                <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                  Long-term structural trend-riding system. Buys when the 20-day SMA crosses above the 50-day SMA.
+                </p>
+              </div>
+              <div style={{ marginTop: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--border-subtle)', paddingTop: '12px' }}>
+                <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Target: +15% · SL: -5%</span>
+                <span style={{ fontSize: '12px', color: 'var(--accent-amber)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                  Load Strategy <ArrowRight size={13} />
+                </span>
+              </div>
+            </div>
+
+            {/* Preset 3: BankNifty Fast Momentum */}
             <div 
               className="glass-card"
               onClick={() => {
@@ -661,56 +1085,22 @@ export function Backtest() {
                 setStopLossPct(4);
                 setTargetPct(10);
               }}
-              style={{ padding: '20px', cursor: 'pointer', border: '1px solid rgba(255, 159, 28, 0.25)', transition: 'all 0.2s ease', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
+              style={{ padding: '20px', cursor: 'pointer', border: '1px solid rgba(139, 92, 246, 0.25)', transition: 'all 0.2s ease', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
             >
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                  <span className="badge badge-warning" style={{ fontSize: '10px' }}>HIGH BETA MOMENTUM</span>
-                  <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-amber)', fontWeight: 700 }}>BANKNIFTY</span>
+                  <span className="badge badge-info" style={{ fontSize: '10px' }}>HIGH BETA MOMENTUM</span>
+                  <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-violet)', fontWeight: 700 }}>BANKNIFTY</span>
                 </div>
                 <h4 style={{ margin: '0 0 6px 0', fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)' }}>
                   Fast EMA Crossover (9/21)
                 </h4>
                 <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                  High-responsiveness exponential moving average system tailored for high-volatility financial sector swings. Rapid entries on momentum expansion.
+                  High-responsiveness exponential moving average system tailored for financial sector swings.
                 </p>
               </div>
               <div style={{ marginTop: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--border-subtle)', paddingTop: '12px' }}>
                 <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Target: +10% · SL: -4%</span>
-                <span style={{ fontSize: '12px', color: 'var(--accent-amber)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                  Load Strategy <ArrowRight size={13} />
-                </span>
-              </div>
-            </div>
-
-            {/* Preset 3: Bluechip RSI Mean Reversion */}
-            <div 
-              className="glass-card"
-              onClick={() => {
-                setSymbol("RELIANCE");
-                setStrategyType("rsi");
-                setParamFast(14);
-                setParamRsiOversold(30);
-                setParamRsiOverbought(70);
-                setStopLossPct(5);
-                setTargetPct(12);
-              }}
-              style={{ padding: '20px', cursor: 'pointer', border: '1px solid rgba(139, 92, 246, 0.25)', transition: 'all 0.2s ease', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
-            >
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                  <span className="badge badge-info" style={{ fontSize: '10px' }}>MEAN REVERSION</span>
-                  <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-violet)', fontWeight: 700 }}>RELIANCE</span>
-                </div>
-                <h4 style={{ margin: '0 0 6px 0', fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)' }}>
-                  RSI Dip Accumulator (14, 30/70)
-                </h4>
-                <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                  Accumulates premier bluechips when 14-period RSI drops below 30 (extreme fear) and books systematic profits as RSI rebounds above 70 into overbought expansion.
-                </p>
-              </div>
-              <div style={{ marginTop: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--border-subtle)', paddingTop: '12px' }}>
-                <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Target: +12% · SL: -5%</span>
                 <span style={{ fontSize: '12px', color: 'var(--accent-violet)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                   Load Strategy <ArrowRight size={13} />
                 </span>
@@ -739,7 +1129,7 @@ export function Backtest() {
                   Supertrend ATR Filter (10, 3.0)
                 </h4>
                 <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                  Adaptive Average True Range breakout engine. Flips to long position as soon as closing price pierces the upper ATR resistance band.
+                  Adaptive Average True Range breakout engine with dynamic volatility trailing stops.
                 </p>
               </div>
               <div style={{ marginTop: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--border-subtle)', paddingTop: '12px' }}>
@@ -747,39 +1137,6 @@ export function Backtest() {
                 <span style={{ fontSize: '12px', color: '#38bdf8', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                   Load Strategy <ArrowRight size={13} />
                 </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Quantitative Metrics Guide Banner */}
-          <div className="glass-card" style={{ padding: '22px 28px', background: 'rgba(255, 255, 255, 0.02)', border: '1px solid var(--border-color)', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '20px' }}>
-            <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-              <TrendingUp size={20} color="var(--profit-green)" style={{ flexShrink: 0, marginTop: '2px' }} />
-              <div>
-                <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>Alpha vs Buy & Hold</div>
-                <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)', marginTop: '2px', lineHeight: 1.5 }}>
-                  Measures strategy excess return above passive benchmark holding after factoring in slippage and transaction brokerage costs.
-                </div>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-              <BarChart2 size={20} color="var(--accent-amber)" style={{ flexShrink: 0, marginTop: '2px' }} />
-              <div>
-                <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>Sharpe & Profit Factor</div>
-                <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)', marginTop: '2px', lineHeight: 1.5 }}>
-                  Risk-adjusted efficiency ratios quantifying average gain per unit of portfolio volatility and gross wins over gross losses.
-                </div>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-              <ShieldCheck size={20} color="var(--accent-cyan)" style={{ flexShrink: 0, marginTop: '2px' }} />
-              <div>
-                <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>Maximum Drawdown Peak</div>
-                <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)', marginTop: '2px', lineHeight: 1.5 }}>
-                  Largest peak-to-trough capital decline during the backtest window, defining maximum capital at risk during stress events.
-                </div>
               </div>
             </div>
           </div>

@@ -1400,6 +1400,17 @@ export interface BacktestRunRequest {
 export const runBacktest = (req: BacktestRunRequest) =>
   apiFetch<any>('/backtest/run', { method: 'POST', body: JSON.stringify(req) }, null);
 
+export interface StrategyCompareRequest {
+  symbol: string;
+  from_date?: string;
+  to_date?: string;
+  initial_capital?: number;
+  strategy_types?: string[];
+}
+
+export const compareStrategies = (req: StrategyCompareRequest) =>
+  apiFetch<any>('/backtest/compare', { method: 'POST', body: JSON.stringify(req) }, null);
+
 export const fetchBacktestPresets = () =>
   apiFetch<{ strategies: any[] }>('/backtest/preset-strategies', {}, { strategies: [] });
 

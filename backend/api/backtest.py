@@ -2,12 +2,13 @@
 backend/api/backtest.py — Strategy Backtesting REST API.
 
 Provides endpoints to run quantitative backtests, query preset strategies,
-and return metrics, equity curve series, trade logs, and monthly matrices.
+execute multi-strategy comparisons, and return institutional metrics,
+equity curves, Monte Carlo resamplings, and walk-forward evaluations.
 """
 from __future__ import annotations
 
 import logging
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, List
 from pydantic import BaseModel, Field
 from fastapi import APIRouter, HTTPException
 
@@ -21,7 +22,7 @@ backtest_engine = BacktestEngine()
 
 class BacktestRunRequest(BaseModel):
     symbol: str = Field("RELIANCE", description="NSE Tradingsymbol or Index (e.g. RELIANCE, TCS, NIFTY 50)")
-    strategy_type: str = Field("sma_cross", description="sma_cross, ema_cross, rsi, macd, bollinger, supertrend")
+    strategy_type: str = Field("sma_cross", description="sma_cross, ema_cross, rsi, macd, bollinger, supertrend, donchian, dual_momentum")
     from_date: Optional[str] = Field(None, description="Start date YYYY-MM-DD")
     to_date: Optional[str] = Field(None, description="End date YYYY-MM-DD")
     initial_capital: float = Field(100000.0, description="Initial investment capital in INR")
@@ -33,9 +34,17 @@ class BacktestRunRequest(BaseModel):
     params: Dict[str, Any] = Field(default_factory=dict, description="Strategy-specific indicator parameters")
 
 
+class CompareRequest(BaseModel):
+    symbol: str = Field("RELIANCE", description="NSE Tradingsymbol or Index")
+    from_date: Optional[str] = Field(None, description="Start date YYYY-MM-DD")
+    to_date: Optional[str] = Field(None, description="End date YYYY-MM-DD")
+    initial_capital: float = Field(100000.0, description="Initial investment capital in INR")
+    strategy_types: Optional[List[str]] = Field(None, description="List of strategy IDs to compare")
+
+
 @router.post("/run")
 async def run_backtest(req: BacktestRunRequest):
-    """Executes quantitative strategy backtest simulation on historical OHLCV candles."""
+    """Executes quantitative strategy backtest simulation on historical OHLCV candles with Zero Look-Ahead Bias."""
     try:
         res = await backtest_engine.run_backtest(
             symbol=req.symbol,
@@ -58,6 +67,23 @@ async def run_backtest(req: BacktestRunRequest):
     except Exception as e:
         logger.error(f"Backtest execution error: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Backtest execution failed: {str(e)}")
+
+
+@router.post("/compare")
+async def compare_strategies_endpoint(req: CompareRequest):
+    """Executes multi-strategy comparison on the same ticker and returns side-by-side leaderboard."""
+    try:
+        res = await backtest_engine.compare_strategies(
+            symbol=req.symbol,
+            from_date=req.from_date,
+            to_date=req.to_date,
+            initial_capital=req.initial_capital,
+            strategy_types=req.strategy_types
+        )
+        return res
+    except Exception as e:
+        logger.error(f"Strategy compare error: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Strategy comparison failed: {str(e)}")
 
 
 @router.get("/preset-strategies")
@@ -97,9 +123,21 @@ async def get_preset_strategies():
             },
             {
                 "id": "supertrend",
-                "name": "Supertrend Breakout",
-                "description": "ATR-based trend trailing strategy that holds positions as long as trend direction remains intact.",
+                "name": "Supertrend ATR Breakout",
+                "description": "Adaptive ATR volatility trailing channel that maintains position while trend structure holds.",
                 "default_params": {"period": 10, "multiplier": 3.0}
+            },
+            {
+                "id": "donchian",
+                "name": "Donchian Channel Breakout (Turtle)",
+                "description": "Legendary Turtle Trend system: enters on 20-day high breakout, exits on 10-day low violation.",
+                "default_params": {"entry_period": 20, "exit_period": 10}
+            },
+            {
+                "id": "dual_momentum",
+                "name": "Dual Momentum (Relative Strength)",
+                "description": "Invests only when asset exhibits positive absolute momentum and outpaces the Nifty 50 benchmark.",
+                "default_params": {"lookback": 63}
             }
         ]
     }
