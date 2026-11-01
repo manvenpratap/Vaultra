@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef } from 'react';
+import { useState, useMemo, useRef, useCallback } from 'react';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -12,7 +12,14 @@ import {
 } from 'chart.js';
 import { Line } from 'react-chartjs-2';
 import { useTheme } from '../context/ThemeContext';
-import { TrendingUp, ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import { 
+  TrendingUp, 
+  Layers, 
+  ShieldCheck, 
+  ArrowUpRight, 
+  ArrowDownRight, 
+  Maximize2 
+} from 'lucide-react';
 import { formatCurrency } from '../utils/formatters';
 import './PnLChart.css';
 
@@ -27,14 +34,27 @@ ChartJS.register(
   Legend
 );
 
-export type PnLTimeframe = '1M' | '6M' | '1Y' | '3Y' | '5Y' | 'MAX';
+export type PnLTimeframe = '1M' | '6M' | '1Y' | '3Y' | 'ALL';
+export type PnLViewMode = 'total' | 'split' | 'alpha';
 
-interface PnLChartProps {
-  data: number[];
-  labels: string[];
+export interface PnLPoint {
+  month?: number;
+  date: string;
+  total: number;
+  equity?: number;
+  mutual_fund?: number;
+  invested?: number;
 }
 
-export function PnLChart({ data, labels }: PnLChartProps) {
+interface PnLChartProps {
+  data?: number[];
+  labels?: string[];
+  history?: PnLPoint[];
+  summary?: any;
+  onOpenDetails?: () => void;
+}
+
+export function PnLChart({ data = [], labels = [], history = [], summary, onOpenDetails }: PnLChartProps) {
   const chartRef = useRef<ChartJS<"line">>(null);
   const { theme } = useTheme();
   const isLight = theme === 'light';
@@ -42,115 +62,344 @@ export function PnLChart({ data, labels }: PnLChartProps) {
   const isZen = theme === 'zen';
 
   const [timeframe, setTimeframe] = useState<PnLTimeframe>('1Y');
+  const [viewMode, setViewMode] = useState<PnLViewMode>('total');
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
-  // Filter or interpolate data based on selected timeframe
-  const { filteredData, filteredLabels, periodMetrics } = useMemo(() => {
-    if (!data || data.length === 0) {
-      return { filteredData: [], filteredLabels: [], periodMetrics: { gain: 0, gainPct: 0, high: 0, low: 0 } };
+  // Normalize points into unified PnLPoint array
+  const allPoints: PnLPoint[] = useMemo(() => {
+    if (history && history.length > 0) {
+      return history.map(h => ({
+        date: h.date || '',
+        month: h.month,
+        total: Number(h.total) || 0,
+        equity: Number(h.equity) || 0,
+        mutual_fund: Number(h.mutual_fund) || 0,
+        invested: Number(h.invested) || 0
+      }));
     }
 
-    const totalPoints = data.length;
-    let sliceCount = totalPoints;
+    if (data && data.length > 0) {
+      return data.map((val, idx) => ({
+        date: labels[idx] || `Point ${idx + 1}`,
+        total: Number(val) || 0,
+        equity: Number(val) * 0.45,
+        mutual_fund: Number(val) * 0.55,
+        invested: Number(val) * 0.85
+      }));
+    }
+
+    return [];
+  }, [history, data, labels]);
+
+  // Filter data based on selected timeframe
+  const filteredPoints = useMemo(() => {
+    if (allPoints.length === 0) return [];
+
+    const totalPts = allPoints.length;
+    let sliceCount = totalPts;
 
     switch (timeframe) {
       case '1M':
-        sliceCount = Math.min(totalPoints, Math.max(2, Math.round(totalPoints * 0.15)));
+        sliceCount = Math.min(totalPts, Math.max(3, Math.round(totalPts * 0.15)));
         break;
       case '6M':
-        sliceCount = Math.min(totalPoints, Math.max(4, Math.round(totalPoints * 0.35)));
+        sliceCount = Math.min(totalPts, Math.max(6, Math.round(totalPts * 0.35)));
         break;
       case '1Y':
-        sliceCount = Math.min(totalPoints, Math.max(6, Math.round(totalPoints * 0.6)));
+        sliceCount = Math.min(totalPts, Math.max(12, Math.round(totalPts * 0.60)));
         break;
       case '3Y':
-        sliceCount = Math.min(totalPoints, Math.max(12, Math.round(totalPoints * 0.85)));
+        sliceCount = Math.min(totalPts, Math.max(24, Math.round(totalPts * 0.85)));
         break;
-      case '5Y':
-      case 'MAX':
+      case 'ALL':
       default:
-        sliceCount = totalPoints;
+        sliceCount = totalPts;
         break;
     }
 
-    const sData = data.slice(Math.max(0, totalPoints - sliceCount));
-    const sLabels = labels.slice(Math.max(0, labels.length - sliceCount));
+    return allPoints.slice(Math.max(0, totalPts - sliceCount));
+  }, [allPoints, timeframe]);
 
-    const startVal = sData[0] || 0;
-    const endVal = sData[sData.length - 1] || startVal;
-    const gain = endVal - startVal;
+  // Telemetry Metrics calculation
+  const metrics = useMemo(() => {
+    if (filteredPoints.length === 0) {
+      return {
+        startVal: 0,
+        currentVal: 0,
+        gain: 0,
+        gainPct: 0,
+        high: 0,
+        highDate: '',
+        low: 0,
+        lowDate: '',
+        investedBasis: 0,
+        unrealizedAlpha: 0,
+        cagr: 0,
+        startDate: '',
+        endDate: ''
+      };
+    }
+
+    const startPt = filteredPoints[0];
+    const endPt = filteredPoints[filteredPoints.length - 1];
+    const startVal = startPt.total;
+    const currentVal = endPt.total;
+    const gain = currentVal - startVal;
     const gainPct = startVal > 0 ? (gain / startVal) * 100 : 0;
-    const high = Math.max(...sData);
-    const low = Math.min(...sData);
+
+    let high = -Infinity;
+    let highDate = '';
+    let low = Infinity;
+    let lowDate = '';
+
+    filteredPoints.forEach(pt => {
+      if (pt.total > high) {
+        high = pt.total;
+        highDate = pt.date;
+      }
+      if (pt.total < low) {
+        low = pt.total;
+        lowDate = pt.date;
+      }
+    });
+
+    const investedBasis = endPt.invested || (summary?.totalInvested) || (currentVal * 0.85);
+    const unrealizedAlpha = currentVal - investedBasis;
+
+    // Approximate CAGR for timeframes >= 1Y
+    let cagr = 0;
+    const years = timeframe === '1Y' ? 1 : timeframe === '3Y' ? 3 : timeframe === 'ALL' ? (filteredPoints.length / 12) : 0;
+    if (years >= 1 && startVal > 0 && currentVal > 0) {
+      cagr = (Math.pow(currentVal / startVal, 1 / years) - 1) * 100;
+    }
+
+    const formatDateStr = (dStr: string) => {
+      if (!dStr) return '';
+      try {
+        const d = new Date(dStr);
+        if (isNaN(d.getTime())) return dStr;
+        return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      } catch {
+        return dStr;
+      }
+    };
 
     return {
-      filteredData: sData,
-      filteredLabels: sLabels,
-      periodMetrics: { gain, gainPct, high, low }
+      startVal,
+      currentVal,
+      gain,
+      gainPct,
+      high: high === -Infinity ? currentVal : high,
+      highDate: formatDateStr(highDate),
+      low: low === Infinity ? currentVal : low,
+      lowDate: formatDateStr(lowDate),
+      investedBasis,
+      unrealizedAlpha,
+      cagr,
+      startDate: formatDateStr(startPt.date),
+      endDate: formatDateStr(endPt.date)
     };
-  }, [data, labels, timeframe]);
+  }, [filteredPoints, timeframe, summary]);
 
+  // Active point for HUD display (either hovered or the end point)
+  const activePt: PnLPoint | null = useMemo(() => {
+    if (filteredPoints.length === 0) return null;
+    if (hoveredIndex !== null && filteredPoints[hoveredIndex]) {
+      return filteredPoints[hoveredIndex];
+    }
+    return filteredPoints[filteredPoints.length - 1];
+  }, [filteredPoints, hoveredIndex]);
+
+  // Active delta compared to timeframe start
+  const activeDelta = useMemo(() => {
+    if (!activePt || filteredPoints.length === 0) return { val: 0, pct: 0, isPos: true };
+    const base = filteredPoints[0].total;
+    const diff = activePt.total - base;
+    const pct = base > 0 ? (diff / base) * 100 : 0;
+    return { val: diff, pct, isPos: diff >= 0 };
+  }, [activePt, filteredPoints]);
+
+  // Theme-aware palette colors
   const primaryColor = isLight ? '#2563eb' : isBloomberg ? '#ffb703' : isZen ? '#6366f1' : '#9ba1ff';
+  const secondaryColor = isLight ? '#059669' : '#10b981'; // Direct Equities
+  const benchmarkColor = isLight ? '#94a3b8' : '#64748b'; // Cost Basis
 
-  const chartData = {
-    labels: filteredLabels,
-    datasets: [
+  // Chart Labels
+  const chartLabels = useMemo(() => {
+    return filteredPoints.map(p => {
+      if (!p.date) return `M${p.month || ''}`;
+      try {
+        const d = new Date(p.date);
+        if (isNaN(d.getTime())) return p.date;
+        return d.toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
+      } catch {
+        return p.date;
+      }
+    });
+  }, [filteredPoints]);
+
+  // Build Chart.js datasets based on view mode
+  const datasets = useMemo(() => {
+    if (filteredPoints.length === 0) return [];
+
+    if (viewMode === 'split') {
+      // Direct Equities vs Mutual Funds
+      return [
+        {
+          label: 'Direct Equities',
+          data: filteredPoints.map(p => p.equity || 0),
+          borderColor: secondaryColor,
+          borderWidth: 2.2,
+          backgroundColor: (context: any) => {
+            const ctx = context.chart.ctx;
+            const grad = ctx.createLinearGradient(0, 0, 0, 260);
+            grad.addColorStop(0, 'rgba(16, 185, 129, 0.20)');
+            grad.addColorStop(0.7, 'rgba(16, 185, 129, 0.02)');
+            grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+            return grad;
+          },
+          fill: true,
+          pointRadius: (ctx: any) => (ctx.dataIndex === filteredPoints.length - 1 ? 5 : 0),
+          pointHoverRadius: 6,
+          pointBackgroundColor: secondaryColor,
+          pointBorderColor: '#ffffff',
+          pointBorderWidth: 2,
+          tension: 0.35,
+          order: 2
+        },
+        {
+          label: 'Mutual Funds',
+          data: filteredPoints.map(p => p.mutual_fund || 0),
+          borderColor: primaryColor,
+          borderWidth: 2.2,
+          backgroundColor: (context: any) => {
+            const ctx = context.chart.ctx;
+            const grad = ctx.createLinearGradient(0, 0, 0, 260);
+            grad.addColorStop(0, 'rgba(155, 161, 255, 0.20)');
+            grad.addColorStop(0.7, 'rgba(155, 161, 255, 0.02)');
+            grad.addColorStop(1, 'rgba(155, 161, 255, 0)');
+            return grad;
+          },
+          fill: true,
+          pointRadius: (ctx: any) => (ctx.dataIndex === filteredPoints.length - 1 ? 5 : 0),
+          pointHoverRadius: 6,
+          pointBackgroundColor: primaryColor,
+          pointBorderColor: '#ffffff',
+          pointBorderWidth: 2,
+          tension: 0.35,
+          order: 1
+        }
+      ];
+    }
+
+    if (viewMode === 'alpha') {
+      // Valuation vs Cost Basis Benchmark
+      return [
+        {
+          label: 'Consolidated Valuation',
+          data: filteredPoints.map(p => p.total),
+          borderColor: primaryColor,
+          borderWidth: 2.5,
+          backgroundColor: (context: any) => {
+            const ctx = context.chart.ctx;
+            const grad = ctx.createLinearGradient(0, 0, 0, 260);
+            grad.addColorStop(0, 'rgba(155, 161, 255, 0.25)');
+            grad.addColorStop(0.7, 'rgba(155, 161, 255, 0.04)');
+            grad.addColorStop(1, 'rgba(155, 161, 255, 0)');
+            return grad;
+          },
+          fill: '+1', // Fill down to dataset index 1 (Cost basis)
+          pointRadius: (ctx: any) => (ctx.dataIndex === filteredPoints.length - 1 ? 5 : 0),
+          pointHoverRadius: 6,
+          pointBackgroundColor: primaryColor,
+          pointBorderColor: '#ffffff',
+          pointBorderWidth: 2,
+          tension: 0.35,
+          order: 1
+        },
+        {
+          label: 'Cost Basis (Capital Invested)',
+          data: filteredPoints.map(p => p.invested || 0),
+          borderColor: benchmarkColor,
+          borderWidth: 1.8,
+          borderDash: [5, 4],
+          backgroundColor: 'transparent',
+          fill: false,
+          pointRadius: 0,
+          pointHoverRadius: 5,
+          pointBackgroundColor: benchmarkColor,
+          tension: 0.2,
+          order: 2
+        }
+      ];
+    }
+
+    // Default: Total Valuation
+    return [
       {
-        fill: true,
-        label: 'Consolidated Asset Growth',
-        data: filteredData,
+        label: 'Consolidated Valuation',
+        data: filteredPoints.map(p => p.total),
         borderColor: primaryColor,
         borderWidth: 2.5,
         backgroundColor: (context: any) => {
           const ctx = context.chart.ctx;
-          const gradient = ctx.createLinearGradient(0, 0, 0, 260);
-          if (isLight) {
-            gradient.addColorStop(0, 'rgba(37, 99, 235, 0.22)');
-            gradient.addColorStop(0.7, 'rgba(37, 99, 235, 0.03)');
-            gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
-          } else if (isBloomberg) {
-            gradient.addColorStop(0, 'rgba(255, 183, 3, 0.25)');
-            gradient.addColorStop(0.7, 'rgba(255, 183, 3, 0.04)');
-            gradient.addColorStop(1, 'rgba(8, 10, 14, 0)');
-          } else if (isZen) {
-            gradient.addColorStop(0, 'rgba(99, 102, 241, 0.25)');
-            gradient.addColorStop(0.7, 'rgba(99, 102, 241, 0.04)');
-            gradient.addColorStop(1, 'rgba(7, 12, 26, 0)');
-          } else {
-            gradient.addColorStop(0, 'rgba(155, 161, 255, 0.22)');
-            gradient.addColorStop(0.7, 'rgba(155, 161, 255, 0.03)');
-            gradient.addColorStop(1, 'rgba(18, 22, 32, 0)');
-          }
-          return gradient;
+          const grad = ctx.createLinearGradient(0, 0, 0, 260);
+          grad.addColorStop(0, isLight ? 'rgba(37, 99, 235, 0.22)' : 'rgba(155, 161, 255, 0.24)');
+          grad.addColorStop(0.7, isLight ? 'rgba(37, 99, 235, 0.03)' : 'rgba(155, 161, 255, 0.04)');
+          grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          return grad;
         },
-        pointRadius: 0,
+        fill: true,
+        pointRadius: (ctx: any) => (ctx.dataIndex === filteredPoints.length - 1 ? 5 : 0),
         pointHoverRadius: 6,
         pointBackgroundColor: primaryColor,
         pointBorderColor: '#ffffff',
         pointBorderWidth: 2,
         tension: 0.35,
-      },
-    ],
-  };
+        order: 1
+      }
+    ];
+  }, [filteredPoints, viewMode, primaryColor, secondaryColor, benchmarkColor, isLight]);
 
-  const options = {
+  // Chart configuration options
+  const options = useMemo(() => ({
     responsive: true,
     maintainAspectRatio: false,
+    animation: {
+      duration: 400,
+      easing: 'easeOutQuart' as const
+    },
     plugins: {
       legend: {
-        display: false,
+        display: false
       },
       tooltip: {
         mode: 'index' as const,
         intersect: false,
-        backgroundColor: isLight ? 'rgba(255, 255, 255, 0.98)' : 'rgba(20, 24, 34, 0.96)',
+        backgroundColor: isLight ? 'rgba(255, 255, 255, 0.98)' : 'rgba(15, 18, 26, 0.96)',
         titleColor: isLight ? '#0f172a' : '#cbd5e1',
-        bodyColor: primaryColor,
+        titleFont: { family: 'JetBrains Mono, monospace', size: 11, weight: 'bold' as const },
+        bodyColor: isLight ? '#334155' : '#f1f5f9',
+        bodyFont: { family: 'JetBrains Mono, monospace', size: 11 },
         borderColor: isLight ? 'rgba(37, 99, 235, 0.25)' : 'rgba(255, 255, 255, 0.12)',
         borderWidth: 1,
         padding: 12,
         boxPadding: 6,
         usePointStyle: true,
         callbacks: {
+          title: function(items: any[]) {
+            if (!items.length) return '';
+            const idx = items[0].dataIndex;
+            const pt = filteredPoints[idx];
+            if (!pt) return items[0].label;
+            try {
+              const d = new Date(pt.date);
+              if (isNaN(d.getTime())) return pt.date;
+              return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            } catch {
+              return pt.date;
+            }
+          },
           label: function(context: any) {
             let label = context.dataset.label || '';
             if (label) label += ': ';
@@ -160,24 +409,24 @@ export function PnLChart({ data, labels }: PnLChartProps) {
             return label;
           }
         }
-      },
+      }
     },
     scales: {
       x: {
         grid: {
           display: false,
-          drawBorder: false,
+          drawBorder: false
         },
         ticks: {
           color: isLight ? '#64748b' : '#8f9ba8',
           font: { family: isBloomberg ? 'IBM Plex Mono, monospace' : 'JetBrains Mono, monospace', size: 11 },
-          maxTicksLimit: 7,
+          maxTicksLimit: 7
         }
       },
       y: {
         grid: {
-          color: isLight ? 'rgba(15, 23, 42, 0.06)' : 'rgba(255, 255, 255, 0.05)',
-          drawBorder: false,
+          color: isLight ? 'rgba(15, 23, 42, 0.05)' : 'rgba(255, 255, 255, 0.05)',
+          drawBorder: false
         },
         ticks: {
           color: isLight ? '#64748b' : '#8f9ba8',
@@ -189,81 +438,238 @@ export function PnLChart({ data, labels }: PnLChartProps) {
             return `₹${num.toLocaleString('en-IN')}`;
           }
         }
-      },
+      }
+    },
+    onHover: (_evt: any, elements: any[]) => {
+      if (elements && elements.length > 0) {
+        setHoveredIndex(elements[0].index);
+      } else {
+        setHoveredIndex(null);
+      }
     },
     interaction: {
-      mode: 'nearest' as const,
+      mode: 'index' as const,
       axis: 'x' as const,
-      intersect: false,
-    },
-  };
+      intersect: false
+    }
+  }), [isLight, isBloomberg, filteredPoints]);
 
-  const isLoading = !data || data.length === 0 || (data.length === 2 && data[0] === 0 && data[1] === 0);
-  const isPositive = periodMetrics.gain >= 0;
+  const isLoading = allPoints.length === 0;
+
+  const formatDateDisplay = useCallback((dateStr: string) => {
+    if (!dateStr) return '';
+    try {
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return dateStr;
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    } catch {
+      return dateStr;
+    }
+  }, []);
 
   return (
     <div className="valuation-growth-card">
-      {/* Header with Title and Timeframe Switcher */}
+      {/* ── Top Bar: Title, Context Tag & View Switchers ── */}
       <div className="valuation-card-header">
         <div className="valuation-title-group">
           <div className="valuation-title-row">
-            <TrendingUp size={16} className="valuation-chart-icon" aria-hidden="true" />
+            <span className="valuation-icon-badge" aria-hidden="true">
+              <TrendingUp size={15} />
+            </span>
             <h3 className="valuation-card-title">
               Consolidated Asset Valuation Growth
             </h3>
           </div>
-          <div className="valuation-metrics-row">
-            <span className="valuation-return-tag">
-              {timeframe} Delta:{' '}
-              <strong className={`valuation-return-value ${isPositive ? 'profit' : 'loss'}`}>
-                {isPositive ? <ArrowUpRight size={13} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 2 }} aria-hidden="true" /> : <ArrowDownRight size={13} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 2 }} aria-hidden="true" />}
-                {isPositive ? '+' : ''}{formatCurrency(periodMetrics.gain)} ({isPositive ? '+' : ''}{periodMetrics.gainPct.toFixed(2)}%)
-              </strong>
-            </span>
-            {periodMetrics.high > 0 && (
-              <span className="valuation-watermark-pill">
-                Range: ₹{(periodMetrics.low / 100000).toFixed(1)}L – ₹{(periodMetrics.high / 100000).toFixed(1)}L
-              </span>
-            )}
-          </div>
+          <p className="valuation-card-subtitle">
+            Cross-vault compounding equity and mutual fund valuation curve
+          </p>
         </div>
 
-        {/* Timeframe Switcher Buttons */}
-        <div 
-          className="valuation-timeframe-switch"
-          role="tablist"
-          aria-label="Valuation growth timeframes"
-          onClick={e => e.stopPropagation()}
-        >
-          {(['1M', '6M', '1Y', '3Y', '5Y', 'MAX'] as PnLTimeframe[]).map(tf => {
-            const isActive = timeframe === tf;
-            return (
-              <button
-                key={tf}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                className={`timeframe-pill-btn ${isActive ? 'active' : ''}`}
-                onClick={() => setTimeframe(tf)}
-              >
-                {tf}
-              </button>
-            );
-          })}
+        {/* View Mode & Timeframe Controls */}
+        <div className="valuation-controls-row" onClick={e => e.stopPropagation()}>
+          {/* View Mode Selector */}
+          <div className="valuation-mode-switch" role="tablist" aria-label="Valuation perspective">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'total'}
+              className={`mode-pill-btn ${viewMode === 'total' ? 'active' : ''}`}
+              onClick={() => setViewMode('total')}
+              title="Consolidated total portfolio valuation"
+            >
+              <TrendingUp size={11} aria-hidden="true" /> Consolidated
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'split'}
+              className={`mode-pill-btn ${viewMode === 'split' ? 'active' : ''}`}
+              onClick={() => setViewMode('split')}
+              title="Split direct equities vs mutual funds"
+            >
+              <Layers size={11} aria-hidden="true" /> Asset Split
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'alpha'}
+              className={`mode-pill-btn ${viewMode === 'alpha' ? 'active' : ''}`}
+              onClick={() => setViewMode('alpha')}
+              title="Valuation vs invested capital spread"
+            >
+              <ShieldCheck size={11} aria-hidden="true" /> Alpha Spread
+            </button>
+          </div>
+
+          {/* Timeframe Selector */}
+          <div className="valuation-timeframe-switch" role="tablist" aria-label="Timeframe intervals">
+            {(['1M', '6M', '1Y', '3Y', 'ALL'] as PnLTimeframe[]).map(tf => {
+              const isActive = timeframe === tf;
+              return (
+                <button
+                  key={tf}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  className={`timeframe-pill-btn ${isActive ? 'active' : ''}`}
+                  onClick={() => setTimeframe(tf)}
+                >
+                  {tf}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      {/* Chart Canvas */}
-      <div className="valuation-chart-canvas-wrap">
+      {/* ── Interactive Telemetry HUD Strip ── */}
+      <div className="valuation-hud-strip">
+        {/* Metric 1: Valuation at Inspected Point */}
+        <div className="hud-metric-tile">
+          <div className="hud-tile-label">
+            {hoveredIndex !== null ? 'Inspected Point' : 'Live Portfolio Valuation'}
+          </div>
+          <div className="hud-tile-value mono">
+            {formatCurrency(activePt ? activePt.total : metrics.currentVal)}
+          </div>
+          <div className="hud-tile-subtext">
+            {activePt?.date ? formatDateDisplay(activePt.date) : (metrics.endDate || 'Current NAV')}
+          </div>
+        </div>
+
+        {/* Metric 2: Period Delta */}
+        <div className="hud-metric-tile">
+          <div className="hud-tile-label">
+            {timeframe} Trajectory Return
+          </div>
+          <div className={`hud-tile-value mono ${activeDelta.isPos ? 'profit' : 'loss'}`}>
+            {activeDelta.isPos ? (
+              <ArrowUpRight size={15} style={{ display: 'inline', verticalAlign: 'text-bottom' }} aria-hidden="true" />
+            ) : (
+              <ArrowDownRight size={15} style={{ display: 'inline', verticalAlign: 'text-bottom' }} aria-hidden="true" />
+            )}
+            {activeDelta.isPos ? '+' : ''}{formatCurrency(activeDelta.val)}
+          </div>
+          <div className={`hud-tile-subtext ${activeDelta.isPos ? 'profit' : 'loss'}`}>
+            {activeDelta.isPos ? '+' : ''}{activeDelta.pct.toFixed(2)}% over period
+          </div>
+        </div>
+
+        {/* Metric 3: Unrealized Wealth Creation (Alpha) */}
+        <div className="hud-metric-tile hide-mobile">
+          <div className="hud-tile-label">Unrealized Capital Wealth</div>
+          <div className="hud-tile-value mono" style={{ color: 'var(--color-accent-2)' }}>
+            +{formatCurrency(metrics.unrealizedAlpha)}
+          </div>
+          <div className="hud-tile-subtext mono">
+            Invested Basis: {formatCurrency(metrics.investedBasis)}
+          </div>
+        </div>
+
+        {/* Metric 4: Watermark Band & Peak */}
+        <div className="hud-metric-tile hide-mobile">
+          <div className="hud-tile-label">Trajectory Range &amp; Peak</div>
+          <div className="hud-tile-value mono" style={{ color: 'var(--text-secondary)' }}>
+            ₹{(metrics.low / 100000).toFixed(1)}L – ₹{(metrics.high / 100000).toFixed(1)}L
+          </div>
+          <div className="hud-tile-subtext">
+            {metrics.cagr > 0 ? (
+              <span style={{ color: 'var(--color-accent)' }}>{metrics.cagr.toFixed(1)}% p.a. CAGR</span>
+            ) : (
+              <span>Peak: ₹{(metrics.high / 100000).toFixed(1)}L ({metrics.highDate})</span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* ── Chart Canvas Stage ── */}
+      <div 
+        className="valuation-chart-canvas-wrap"
+        onMouseLeave={() => setHoveredIndex(null)}
+      >
         {isLoading ? (
           <div className="valuation-chart-loading">
-            Loading asset valuation stream…
+            <div className="skeleton-line-placeholder" />
+            <span>Assembling consolidated multi-vault valuation stream…</span>
           </div>
         ) : (
-          <Line ref={chartRef} options={options} data={chartData} />
+          <Line 
+            ref={chartRef} 
+            options={options} 
+            data={{ labels: chartLabels, datasets }} 
+          />
+        )}
+      </div>
+
+      {/* ── Footer Micro-Bar: Legend & Details Shortcut ── */}
+      <div className="valuation-footer-strip">
+        <div className="valuation-legend-group">
+          {viewMode === 'total' && (
+            <div className="legend-chip">
+              <span className="legend-dot total" />
+              <span className="legend-txt">Combined Multi-Vault Net Worth</span>
+            </div>
+          )}
+          {viewMode === 'split' && (
+            <>
+              <div className="legend-chip">
+                <span className="legend-dot equity" />
+                <span className="legend-txt">Direct Equities ({activePt ? ((activePt.equity || 0) / Math.max(activePt.total, 1) * 100).toFixed(1) : 0}%)</span>
+              </div>
+              <div className="legend-chip">
+                <span className="legend-dot mf" />
+                <span className="legend-txt">Mutual Funds ({activePt ? ((activePt.mutual_fund || 0) / Math.max(activePt.total, 1) * 100).toFixed(1) : 0}%)</span>
+              </div>
+            </>
+          )}
+          {viewMode === 'alpha' && (
+            <>
+              <div className="legend-chip">
+                <span className="legend-dot total" />
+                <span className="legend-txt">Mark-to-Market Valuation</span>
+              </div>
+              <div className="legend-chip">
+                <span className="legend-dot cost" />
+                <span className="legend-txt">Cumulative Invested Cost</span>
+              </div>
+            </>
+          )}
+        </div>
+
+        {onOpenDetails && (
+          <button
+            type="button"
+            className="valuation-details-btn"
+            onClick={e => {
+              e.stopPropagation();
+              onOpenDetails();
+            }}
+            title="Inspect individual open positions, gainers, and asset breakdown"
+          >
+            Inspect Holdings &amp; Gainers <Maximize2 size={12} aria-hidden="true" />
+          </button>
         )}
       </div>
     </div>
   );
 }
-

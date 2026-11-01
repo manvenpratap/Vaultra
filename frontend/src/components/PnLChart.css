@@ -1,33 +1,41 @@
-/* Hallmark · component: pnl-chart · genre: modern-minimal · theme: dusk · v2.0.0 */
+/* Hallmark · component: pnl-chart · genre: institutional-wealth · theme: dusk · v2.1.0 */
 
 .valuation-growth-card {
   height: 100%;
-  min-height: 348px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-card);
-  padding: 20px 24px;
+  min-height: 420px;
+  background: var(--color-paper, rgba(15, 23, 42, 0.95));
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  border-top: 1px solid oklch(77% 0.10 274 / 0.35);
+  border-radius: var(--radius-card, 14px);
+  padding: 18px 22px 14px;
   display: flex;
   flex-direction: column;
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-card, 0 4px 16px rgba(0, 0, 0, 0.25));
   box-sizing: border-box;
   position: relative;
   overflow: hidden;
+  transition: border-color var(--dur-micro, 120ms) var(--ease-standard, ease);
 }
 
+.valuation-growth-card:hover {
+  border-color: var(--color-rule, rgba(255, 255, 255, 0.16));
+}
+
+/* ── Top Header ── */
 .valuation-card-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: 16px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
   flex-wrap: wrap;
 }
 
 .valuation-title-group {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
+  min-width: 240px;
 }
 
 .valuation-title-row {
@@ -36,94 +44,199 @@
   gap: 8px;
 }
 
-.valuation-chart-icon {
-  color: var(--color-accent);
+.valuation-icon-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: oklch(77% 0.10 274 / 0.14);
+  color: var(--color-accent, #9ba1ff);
+  border: 1px solid oklch(77% 0.10 274 / 0.28);
+  flex-shrink: 0;
 }
 
 .valuation-card-title {
   margin: 0;
   font-size: 16px;
   font-weight: 700;
-  color: var(--text-primary);
-  font-family: var(--font-display);
+  color: var(--text-primary, #f1f5f9);
+  font-family: var(--font-display, "Wix Madefor Display", sans-serif);
   letter-spacing: -0.01em;
 }
 
-.valuation-metrics-row {
+.valuation-card-subtitle {
+  margin: 0;
+  font-size: 11px;
+  color: var(--text-muted, #94a3b8);
+  line-height: 1.4;
+}
+
+/* Controls Row */
+.valuation-controls-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  font-size: 12px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
-.valuation-return-tag {
-  color: var(--text-secondary);
+/* View Mode Switcher Pills */
+.valuation-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  background: var(--color-paper-2, rgba(255, 255, 255, 0.03));
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
 }
 
-.valuation-return-value {
-  font-family: var(--font-mono);
-  font-weight: 700;
-}
-
-.valuation-return-value.profit {
-  color: var(--profit-green);
-}
-
-.valuation-return-value.loss {
-  color: var(--loss-red);
-}
-
-.valuation-watermark-pill {
+.mode-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
   font-size: 11px;
-  font-family: var(--font-mono);
-  color: var(--text-muted);
-  background: var(--color-shade);
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border-subtle);
-}
-
-/* Timeframe Selector */
-.valuation-timeframe-switch {
-  display: flex;
-  background: var(--color-shade);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-inner);
-  padding: 3px;
-  gap: 3px;
-}
-
-.timeframe-pill-btn {
-  padding: 4px 10px;
-  font-size: 11px;
-  font-weight: 700;
-  font-family: var(--font-mono);
+  font-weight: 600;
   border-radius: 6px;
   border: none;
   background: transparent;
-  color: var(--text-muted);
+  color: var(--text-muted, #94a3b8);
   cursor: pointer;
-  transition: background-color var(--dur-micro) var(--ease-standard), color var(--dur-micro) var(--ease-standard);
+  white-space: nowrap;
+  user-select: none;
+  transition: background-color var(--dur-micro, 120ms) var(--ease-standard, ease),
+              color var(--dur-micro, 120ms) var(--ease-standard, ease);
 }
 
-.timeframe-pill-btn:hover {
-  color: var(--text-primary);
-  background: oklch(25% 0.017 268 / 0.5);
+.mode-pill-btn:hover {
+  color: var(--text-primary, #f1f5f9);
+  background: var(--color-shade, rgba(255, 255, 255, 0.04));
 }
 
-.timeframe-pill-btn.active {
-  background: var(--color-accent);
-  color: var(--color-shade);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+.mode-pill-btn.active {
+  background: oklch(77% 0.10 274 / 0.18);
+  color: var(--color-accent, #9ba1ff);
+  font-weight: 700;
 }
 
-.timeframe-pill-btn:focus-visible {
-  outline: 2px solid var(--color-focus);
+.mode-pill-btn:active {
+  transform: scale(0.98);
+}
+
+.mode-pill-btn:focus-visible {
+  outline: 2px solid var(--color-focus, #9ba1ff);
   outline-offset: 1px;
 }
 
-/* Chart Canvas Container */
+/* Timeframe Selector Pills */
+.valuation-timeframe-switch {
+  display: inline-flex;
+  align-items: center;
+  background: var(--color-paper-2, rgba(255, 255, 255, 0.03));
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.timeframe-pill-btn {
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: var(--font-mono, "JetBrains Mono", monospace);
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted, #94a3b8);
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  transition: background-color var(--dur-micro, 120ms) var(--ease-standard, ease),
+              color var(--dur-micro, 120ms) var(--ease-standard, ease);
+}
+
+.timeframe-pill-btn:hover {
+  color: var(--text-primary, #f1f5f9);
+  background: var(--color-shade, rgba(255, 255, 255, 0.04));
+}
+
+.timeframe-pill-btn.active {
+  background: var(--color-accent, #9ba1ff);
+  color: var(--color-paper, #0a0d14);
+  font-weight: 800;
+}
+
+.timeframe-pill-btn:active {
+  transform: scale(0.98);
+}
+
+.timeframe-pill-btn:focus-visible {
+  outline: 2px solid var(--color-focus, #9ba1ff);
+  outline-offset: 1px;
+}
+
+/* ── Interactive Telemetry HUD Strip ── */
+.valuation-hud-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  background: var(--color-paper-2, rgba(255, 255, 255, 0.025));
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
+  border-radius: var(--radius-inner, 8px);
+}
+
+.hud-metric-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hud-tile-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted, #94a3b8);
+  letter-spacing: 0.02em;
+}
+
+.hud-tile-value {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-primary, #f1f5f9);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.hud-tile-value.profit {
+  color: var(--profit-green, #10b981);
+}
+
+.hud-tile-value.loss {
+  color: var(--loss-red, #fb7185);
+}
+
+.hud-tile-subtext {
+  font-size: 11px;
+  color: var(--text-muted, #94a3b8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-tile-subtext.profit {
+  color: var(--profit-green, #10b981);
+  font-weight: 600;
+}
+
+.hud-tile-subtext.loss {
+  color: var(--loss-red, #fb7185);
+  font-weight: 600;
+}
+
+/* ── Chart Canvas Stage ── */
 .valuation-chart-canvas-wrap {
   flex: 1;
   min-height: 230px;
@@ -134,31 +247,158 @@
 .valuation-chart-loading {
   height: 100%;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: var(--text-muted);
-  font-size: 13px;
+  gap: 10px;
+  color: var(--text-muted, #94a3b8);
+  font-size: 12px;
+}
+
+.skeleton-line-placeholder {
+  width: 70%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--color-accent, #9ba1ff), transparent);
+  border-radius: 1px;
+  opacity: 0.6;
+}
+
+/* ── Footer Strip: Legend & Action Shortcut ── */
+.valuation-footer-strip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.05));
+  font-size: 11px;
+  flex-wrap: wrap;
+}
+
+.valuation-legend-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary, #94a3b8);
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.legend-dot.total {
+  background: var(--color-accent, #9ba1ff);
+  box-shadow: 0 0 6px oklch(77% 0.10 274 / 0.5);
+}
+
+.legend-dot.equity {
+  background: var(--profit-green, #10b981);
+}
+
+.legend-dot.mf {
+  background: var(--color-accent, #9ba1ff);
+}
+
+.legend-dot.cost {
+  background: var(--text-muted, #64748b);
+  border-radius: 2px;
+}
+
+.legend-txt {
+  font-size: 11px;
+}
+
+.valuation-details-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: transparent;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-accent, #9ba1ff);
+  cursor: pointer;
+  transition: background-color var(--dur-micro, 120ms) var(--ease-standard, ease),
+              border-color var(--dur-micro, 120ms) var(--ease-standard, ease);
+}
+
+.valuation-details-btn:hover {
+  background: oklch(77% 0.10 274 / 0.12);
+  border-color: var(--color-accent, #9ba1ff);
+}
+
+.valuation-details-btn:active {
+  transform: scale(0.98);
+}
+
+.valuation-details-btn:focus-visible {
+  outline: 2px solid var(--color-focus, #9ba1ff);
+  outline-offset: 1px;
+}
+
+/* ── Mobile Viewport Adaptations ── */
+@media (max-width: 900px) {
+  .valuation-hud-strip {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .hide-mobile {
+    display: none;
+  }
 }
 
 @media (max-width: 768px) {
   .valuation-growth-card {
-    padding: 16px;
+    padding: 14px 16px 12px;
+    min-height: 380px;
   }
 
   .valuation-card-header {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
     gap: 10px;
   }
 
+  .valuation-controls-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .valuation-mode-switch,
   .valuation-timeframe-switch {
     width: 100%;
     justify-content: space-between;
   }
 
+  .mode-pill-btn,
   .timeframe-pill-btn {
     flex: 1;
     text-align: center;
+    justify-content: center;
     padding: 5px 4px;
+    font-size: 11px;
+  }
+
+  .valuation-hud-strip {
+    grid-template-columns: 1fr 1fr;
+    padding: 8px 10px;
+  }
+
+  .hud-tile-value {
+    font-size: 14px;
   }
 }

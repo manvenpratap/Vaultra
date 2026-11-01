@@ -70,6 +70,7 @@ export function Dashboard() {
   const [analyzerData, setAnalyzerData] = useState<any | null>(null);
   const [trajectoryData, setTrajectoryData] = useState<number[]>([]);
   const [trajectoryLabels, setTrajectoryLabels] = useState<string[]>([]);
+  const [trajectoryHistory, setTrajectoryHistory] = useState<any[]>([]);
 
   const dynamicSymbols = (summary as any)?.holdings?.map((h: any) => h.symbol || h.tradingsymbol).filter(Boolean) || [];
   const tickerSymbols = dynamicSymbols.length > 0 
@@ -90,6 +91,7 @@ export function Dashboard() {
       fetchPortfolioAnalyzer().then(setAnalyzerData),
       fetchRiskTrajectory(selectedAccountId).then((trajRes: any) => {
         if (trajRes && trajRes.history && trajRes.history.length > 0) {
+          setTrajectoryHistory(trajRes.history);
           const labels = trajRes.history.map((h: any) => {
             if (!h.date) return `M${h.month}`;
             try {
@@ -249,11 +251,8 @@ export function Dashboard() {
       <div className="dashboard-analytics-grid">
         {/* PnL Chart — clickable */}
         <div
-          onClick={() => openDrawer('pnl_chart')}
           style={{
-            cursor: 'pointer',
             borderRadius: 16,
-            transition: 'all 0.22s ease',
             position: 'relative',
             height: '100%',
             display: 'flex',
@@ -261,9 +260,14 @@ export function Dashboard() {
             boxSizing: 'border-box'
           }}
           className="pnl-chart-clickable"
-          title="Click to see top gainers, losers, and open positions"
         >
-          <PnLChart data={chartData} labels={chartLabels} />
+          <PnLChart 
+            data={chartData} 
+            labels={chartLabels} 
+            history={trajectoryHistory}
+            summary={summary}
+            onOpenDetails={() => openDrawer('pnl_chart')}
+          />
         </div>
 
         {/* Risk Gauge — clickable */}
