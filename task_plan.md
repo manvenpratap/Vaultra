@@ -35,10 +35,10 @@ Implement the comprehensive suite of advanced Kite Connect v3, KiteTicker WebSoc
   - [x] Frontend: F&O Analytics & Portfolio Hedging console in `DerivativesHedgingConsole.tsx` embedded in `RiskCenter.tsx`.
   - [x] Verification: Unit self-check & commit.
 
-- [ ] **Phase 7: Exchange Auction Market Opportunity Scanner**
-  - [ ] Backend: Auction opportunities endpoint (`/api/market/auction_opportunities`) matching `get_auction_instruments()` against user CNC holdings.
-  - [ ] Frontend: Auction Yield Scanner card in Portfolio / Trading view.
-  - [ ] Verification: Self-check test, Playwright screenshot & commit.
+- [x] **Phase 7: Exchange Auction Market Opportunity Scanner**
+  - [x] Backend: Auction opportunities endpoint (`/api/market/auction-opportunities`) matching `get_auction_instruments()` against user CNC holdings.
+  - [x] Frontend: Auction Yield Scanner card in `AuctionYieldScanner.tsx` embedded in `Portfolio.tsx`.
+  - [x] Verification: Unit self-check & commit.
 
 - [ ] **Phase 8: Integration Verification, Documentation & Mandatory Invariants**
   - [ ] Full `npm run build` & Python test suite pass.

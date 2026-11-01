@@ -3,6 +3,7 @@ import { PortfolioTable } from '../components/PortfolioTable';
 import '../components/PortfolioTable.css';
 import { QuickTradeDrawer } from '../components/QuickTradeDrawer';
 import { FamilyWealthAnalyzer } from '../components/FamilyWealthAnalyzer';
+import { AuctionYieldScanner } from '../components/AuctionYieldScanner';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 import { EmptyState, NoSearchResults } from '../components/common/StateView';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
@@ -12,7 +13,7 @@ import { formatCurrency, formatPercent, getPnlClass, calculateSipCommitment, get
 import { 
   Layers, Activity, PieChart, BarChart3, Calendar, Clock, Plus, 
   RefreshCw, X, Play, Pause, AlignJustify, LayoutList, GanttChart, User,
-  Search, ChevronRight, ChevronsDownUp, ChevronsUpDown, ArrowUpDown
+  Search, ChevronRight, ChevronsDownUp, ChevronsUpDown, ArrowUpDown, Gavel
 } from 'lucide-react';
 
 export function Portfolio() {
@@ -77,10 +78,10 @@ export function Portfolio() {
       alert(err.message);
     }
   };
-  const [activeTab, setActiveTab] = useState<'holdings' | 'mf' | 'sips' | 'positions' | 'open_orders' | 'analyzer'>(() => {
+  const [activeTab, setActiveTab] = useState<'holdings' | 'mf' | 'sips' | 'positions' | 'open_orders' | 'analyzer' | 'auctions'>(() => {
     if (typeof window !== 'undefined' && window.location.hash) {
       const h = window.location.hash.replace(/^#/, '').toLowerCase();
-      if (['holdings', 'mf', 'sips', 'positions', 'open_orders', 'analyzer'].includes(h)) {
+      if (['holdings', 'mf', 'sips', 'positions', 'open_orders', 'analyzer', 'auctions'].includes(h)) {
         return h as any;
       }
     }
@@ -495,17 +496,27 @@ export function Portfolio() {
         >
           <BarChart3 size={16} color="var(--accent-amber)" /> Visual Charts &amp; Family Analyzer
         </button>
+        <button 
+          className={activeTab === 'auctions' ? 'btn-primary' : 'btn-secondary'}
+          onClick={() => setActiveTab('auctions')}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap', flexShrink: 0 }}
+        >
+          <Gavel size={16} color="var(--accent-amber)" /> Auction Market Scanner
+        </button>
       </div>
 
       {/* Tab 1: Equity Holdings */}
       {activeTab === 'holdings' && (
-        <PortfolioTable 
-          data={holdings} 
-          type="holdings" 
-          accounts={accounts} 
-          selectedAccountId={selectedAccountId} 
-          onQuickTrade={(sym, side, px) => setTradeModal({ isOpen: true, symbol: sym, side: side || 'BUY', price: px || 0 })}
-        />
+        <>
+          <PortfolioTable 
+            data={holdings} 
+            type="holdings" 
+            accounts={accounts} 
+            selectedAccountId={selectedAccountId} 
+            onQuickTrade={(sym, side, px) => setTradeModal({ isOpen: true, symbol: sym, side: side || 'BUY', price: px || 0 })}
+          />
+          <AuctionYieldScanner accountId={selectedAccountId} />
+        </>
       )}
 
       {/* Tab 2: Mutual Funds */}
@@ -1764,6 +1775,11 @@ export function Portfolio() {
             window.location.href = `/ai?tab=rebalance&account_id=${accId || 'ALL'}&mode=targets`;
           }}
         />
+      )}
+
+      {/* Tab 7: Exchange Auction Market Yield Scanner (Kite v3) */}
+      {activeTab === 'auctions' && (
+        <AuctionYieldScanner accountId={selectedAccountId} />
       )}
       {/* MF Modal */}
       {mfModalState?.isOpen && (

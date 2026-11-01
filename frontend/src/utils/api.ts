@@ -1331,6 +1331,12 @@ export const fetchPortfolioHedgeWizard = (accountId?: string, hedgeTargetPct: nu
   return apiFetch<any>(`/derivatives/hedge-wizard${query}`, {}, null);
 };
 
+// Exchange Auction Opportunities API
+export const fetchAuctionOpportunities = (accountId?: string) => {
+  const query = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
+  return apiFetch<any>(`/market/auction-opportunities${query}`, {}, null);
+};
+
 // Pre-trade Margin Calculation & Virtual Contract Note (Kite v3)
 export const fetchOrderMargins = (orders: any[], accountId: string = 'ALL') =>
   apiFetch<any>('/market/kite/order-margins', {

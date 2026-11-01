@@ -596,6 +596,15 @@ class ZerodhaClient(BrokerClient):
             logger.error(f"Error fetching virtual contract note: {e}")
             return []
 
+    async def get_auction_instruments(self) -> List[Dict[str, Any]]:
+        """Retrieve instruments available for exchange auction trading from Kite."""
+        try:
+            res = await self._execute_kite("get_auction_instruments")
+            return res or []
+        except Exception as e:
+            logger.debug(f"Kite auction instruments info for {self.account_id}: {e}")
+            return []
+
     # ── Console (Backoffice) APIs ─────────────────────────────────────────────
 
     async def get_pnl_report(
