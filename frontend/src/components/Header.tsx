@@ -3,14 +3,13 @@ import { useLocation } from 'react-router-dom';
 import { 
   Bell, 
   Zap, 
-  Palette,
   Menu
 } from 'lucide-react';
 import { QuickTradeDrawer } from './QuickTradeDrawer';
 import { NotificationDrawer } from './NotificationDrawer';
 import { PortfolioScopeBar } from './PortfolioScopeBar';
+import { HeaderThemeDropdown } from './HeaderThemeDropdown';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
-import { useTheme, ThemeMode } from '../context/ThemeContext';
 import { useMobileNav } from '../context/MobileNavContext';
 import './Header.css';
 
@@ -20,7 +19,6 @@ export function Header() {
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState<number>(1);
   const location = useLocation();
-  const { theme, setTheme } = useTheme();
   const { scope, activeAccount, selectedAccountId } = usePortfolioScope();
   const { openSidebar } = useMobileNav();
 
@@ -83,22 +81,8 @@ export function Header() {
 
         {/* Right Section: Curated Controls & Actions (Telemetry moved to Sidebar bottom station) */}
         <div className="header-right">
-          {/* Theme Selector */}
-          <div className="header-theme-selector">
-            <Palette size={13} color="var(--accent-cyan)" />
-            <select
-              value={theme}
-              onChange={(e) => setTheme(e.target.value as ThemeMode)}
-              className="theme-select-dropdown mono"
-              title="Select Visual Experience Theme"
-            >
-              <option value="dusk">HALLMARK DUSK</option>
-              <option value="cyberpunk">CYBERPUNK</option>
-              <option value="bloomberg">BLOOMBERG</option>
-              <option value="zen">ZEN SLATE</option>
-              <option value="light">SOLAR LIGHT</option>
-            </select>
-          </div>
+          {/* Enhanced Theme Selector with Font & Color Previews */}
+          <HeaderThemeDropdown />
 
           {/* Live Clock */}
           <div className="clock mono">
