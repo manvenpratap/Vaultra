@@ -15,8 +15,10 @@ import { formatCurrency, formatPercent, getPnlClass, calculateSipCommitment, get
 import { 
   Layers, Activity, PieChart, BarChart3, Calendar, Clock, Plus, 
   RefreshCw, X, Play, Pause, AlignJustify, LayoutList, GanttChart,
-  Search, ChevronRight, ChevronsDownUp, ChevronsUpDown, ArrowUpDown, Gavel
+  Search, ChevronRight, ChevronsDownUp, ChevronsUpDown, ArrowUpDown, Gavel,
+  ArrowRight, TrendingUp, Sliders, FileSpreadsheet, Terminal, Wallet, Percent
 } from 'lucide-react';
+import './Portfolio.css';
 
 export function Portfolio() {
   const {
@@ -246,6 +248,16 @@ export function Portfolio() {
   const mfWeightPct = totalPortfolioValue > 0 ? (totalMfValue / totalPortfolioValue) * 100 : 0;
 
   const overallSipCommitment = useMemo(() => calculateSipCommitment(sips), [sips]);
+
+  const topHoldings = useMemo(() => {
+    return [...holdings]
+      .sort((a, b) => {
+        const valA = a.qty * (a.currentPrice || (a as any).current_price || 0);
+        const valB = b.qty * (b.currentPrice || (b as any).current_price || 0);
+        return valB - valA;
+      })
+      .slice(0, 3);
+  }, [holdings]);
 
   const selectedAccountLabel = scope === 'consolidated' 
     ? 'CONSOLIDATED (ALL FAMILY ACCOUNTS)' 
@@ -517,135 +529,338 @@ export function Portfolio() {
   };
 
   return (
-    <div className="page-container">
+    <main className="portfolio-page-shell overflow-x-hidden w-full max-w-full">
       {/* Sleek Scope Ribbon */}
       <ScopeIndicatorBanner />
 
-      {/* Portfolio Summary Header Bar — Institutional 4-Pillar Executive Metrics Deck */}
-      <div className="portfolio-summary-bar">
-        {/* Pillar 1: Consolidated Portfolio Value */}
-        <div className="summary-pillar-card">
-          <div className="pillar-header">
-            <span className="pillar-title">Consolidated Portfolio</span>
-            <span className="pillar-badge">Total Net Assets</span>
+      {/* ──────────────────────────────────────────────────────────────────
+          AIDA STEP 1: ATTENTION — CINEMATIC CENTER HERO
+          Ultra-wide max-w-6xl container with strictly 2-line H1
+          ────────────────────────────────────────────────────────────────── */}
+      <section className="portfolio-hero-section">
+        <div className="portfolio-hero-ambient-glow" />
+        <div className="portfolio-hero-container">
+          <div className="portfolio-hero-category">
+            <Activity size={13} /> Multi-Asset Capital Horizon
           </div>
-          <div className="mono pillar-primary-val">
-            {formatCurrency(totalPortfolioValue)}
+
+          <h1 className="portfolio-hero-title">
+            Multi-Asset Wealth Architecture
+            <span className="portfolio-hero-pill-img" aria-label="portfolio visual telemetry" />
+            <span className="portfolio-hero-title-accent">Institutional Holdings Terminal</span>
+          </h1>
+
+          <p className="portfolio-hero-subtitle">
+            Synchronized equity holdings, active mutual fund SIP run-rates, and sector exposure across all connected family vaults.
+          </p>
+
+          <div className="portfolio-hero-actions">
+            <button 
+              className="portfolio-btn-hero-primary"
+              onClick={() => setActiveTab('analyzer')}
+            >
+              <BarChart3 size={16} /> Explore Asset Breakdown
+            </button>
+            <a href="/accounts" className="portfolio-btn-hero-secondary">
+              <Layers size={16} /> Equalize Multi-Vault Weights
+            </a>
           </div>
-          <div className="pillar-sub-row">
-            <span className="pillar-sub-label">Invested Capital</span>
-            <span className="mono pillar-sub-val">{formatCurrency(totalPortfolioInvested)}</span>
+
+          {/* Ambient Live Telemetry Strip */}
+          <div className="portfolio-hero-telemetry-bar">
+            <div className="portfolio-telemetry-item">
+              <span className="portfolio-telemetry-label">Net Asset Value</span>
+              <span className="portfolio-telemetry-value">
+                {formatCurrency(totalPortfolioValue)}
+              </span>
+            </div>
+            <div className="portfolio-telemetry-item">
+              <span className="portfolio-telemetry-label">Aggregated Return</span>
+              <span className={`portfolio-telemetry-value ${getPnlClass(totalPortfolioPnl)}`}>
+                {formatPercent(portfolioPnlPct)}
+              </span>
+            </div>
+            <div className="portfolio-telemetry-item">
+              <span className="portfolio-telemetry-label">Equity / Fund Ratio</span>
+              <span className="portfolio-telemetry-value">
+                {equityWeightPct.toFixed(0)}% / {mfWeightPct.toFixed(0)}%
+              </span>
+            </div>
+            <div className="portfolio-telemetry-item">
+              <span className="portfolio-telemetry-label">Scope Protocol</span>
+              <span className="portfolio-telemetry-value" style={{ color: 'var(--accent-violet)' }}>
+                {scope === 'consolidated' ? 'Consolidated All Vaults' : activeAccount?.label || selectedAccountId}
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ──────────────────────────────────────────────────────────────────
+          AIDA STEP 2: INTEREST — MATHEMATICALLY GAPLESS BENTO GRID
+          12 Columns x 3 Rows = 36 Units. grid-auto-flow: dense. Zero dead cells.
+          ────────────────────────────────────────────────────────────────── */}
+      <section className="portfolio-bento-section">
+        <div className="portfolio-section-header">
+          <div>
+            <span className="portfolio-section-badge">Capital Allocation &amp; Proportions</span>
+            <h2 className="portfolio-section-heading">Asset Telemetry Grid</h2>
+            <p className="portfolio-section-desc">Real-time asset class distribution, top concentration exposures, and net valuation metrics.</p>
           </div>
         </div>
 
-        {/* Pillar 2: Aggregated Net Return */}
-        <div className="summary-pillar-card">
-          <div className="pillar-header">
-            <span className="pillar-title">Aggregated Net Return</span>
-            <span className={`pillar-return-pill mono bold ${getPnlClass(totalPortfolioPnl)}`}>
-              {formatPercent(portfolioPnlPct)}
-            </span>
+        <div className="portfolio-bento-grid">
+          {/* Cell 1: Asset Allocation Radar & Proportions (7 cols x 2 rows = 14 units) */}
+          <div className="portfolio-cell-allocation">
+            <div className="portfolio-bento-card" onClick={() => setActiveTab('analyzer')}>
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span className="mono" style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
+                    Asset Class Weighting
+                  </span>
+                  <span className="mono" style={{ fontSize: '10px', color: 'var(--accent-violet)', fontWeight: 700 }}>
+                    ANALYZE CHARTS →
+                  </span>
+                </div>
+                <div className="portfolio-alloc-box">
+                  <div className="portfolio-alloc-bar-track">
+                    <div 
+                      className="portfolio-alloc-bar-equity" 
+                      style={{ width: `${Math.max(4, Math.min(96, equityWeightPct))}%` }} 
+                      title={`Equities: ${equityWeightPct.toFixed(1)}%`}
+                    />
+                    <div 
+                      className="portfolio-alloc-bar-mf" 
+                      style={{ width: `${Math.max(4, Math.min(96, mfWeightPct))}%` }} 
+                      title={`Mutual Funds: ${mfWeightPct.toFixed(1)}%`}
+                    />
+                  </div>
+
+                  <div className="portfolio-alloc-legend">
+                    <div className="portfolio-legend-item">
+                      <div className="portfolio-legend-header">
+                        <span className="portfolio-legend-dot" style={{ background: 'var(--accent-amber)' }} />
+                        <span>Direct Equities ({holdings.length})</span>
+                      </div>
+                      <div className="portfolio-legend-val" style={{ color: 'var(--accent-amber)' }}>
+                        {formatCurrency(totalEquityValue)}
+                      </div>
+                      <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                        {equityWeightPct.toFixed(1)}% of net portfolio
+                      </span>
+                    </div>
+
+                    <div className="portfolio-legend-item">
+                      <div className="portfolio-legend-header">
+                        <span className="portfolio-legend-dot" style={{ background: 'var(--profit-green)' }} />
+                        <span>Mutual Funds ({mfHoldings.length})</span>
+                      </div>
+                      <div className="portfolio-legend-val" style={{ color: 'var(--profit-green)' }}>
+                        {formatCurrency(totalMfValue)}
+                      </div>
+                      <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                        {mfWeightPct.toFixed(1)}% of net portfolio
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px', paddingTop: '12px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Invested: {formatCurrency(totalPortfolioInvested)}</span>
+                <span className={`mono bold ${getPnlClass(totalPortfolioPnl)}`} style={{ fontSize: '12px' }}>
+                  {totalPortfolioPnl >= 0 ? '+' : ''}{formatCurrency(totalPortfolioPnl)} ({formatPercent(portfolioPnlPct)})
+                </span>
+              </div>
+            </div>
           </div>
-          <div className={`mono pillar-primary-val ${getPnlClass(totalPortfolioPnl)}`}>
-            {totalPortfolioPnl >= 0 ? '+' : ''}{formatCurrency(totalPortfolioPnl)}
+
+          {/* Cell 2: Top Asset Concentration Deck (5 cols x 2 rows = 10 units) */}
+          <div className="portfolio-cell-exposure">
+            <div className="portfolio-bento-card" onClick={() => setActiveTab('holdings')}>
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span className="mono" style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
+                    Top Holdings Concentration
+                  </span>
+                  <span className="mono" style={{ fontSize: '10px', color: 'var(--accent-violet)', fontWeight: 700 }}>
+                    ALL STOCKS →
+                  </span>
+                </div>
+
+                <div className="portfolio-exposure-list">
+                  {topHoldings.length > 0 ? (
+                    topHoldings.map((h, i) => {
+                      const val = h.qty * (h.currentPrice || (h as any).current_price || 0);
+                      const sharePct = totalPortfolioValue > 0 ? (val / totalPortfolioValue) * 100 : 0;
+                      return (
+                        <div key={h.symbol || i} className="portfolio-exposure-row">
+                          <div>
+                            <div className="portfolio-exposure-sym">{h.symbol}</div>
+                            <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                              {h.qty} shares · {formatCurrency(h.currentPrice || (h as any).current_price || 0)}
+                            </div>
+                          </div>
+                          <div style={{ textAlign: 'right' }}>
+                            <div className="portfolio-exposure-weight">{sharePct.toFixed(1)}%</div>
+                            <div className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+                              {formatCurrency(val)}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <div style={{ padding: '24px 0', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
+                      No stock positions in current scope.
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                  Total {holdings.length} stocks · {mfHoldings.length} funds held
+                </span>
+              </div>
+            </div>
           </div>
-          <div className="pillar-sub-row">
-            <span className="pillar-sub-label">Total Return</span>
-            <span className="pillar-sub-val" style={{ color: 'var(--text-muted)' }}>Realized &amp; Unrealized</span>
+
+          {/* Cell 3: Consolidated Portfolio Pillar (3 cols x 1 row = 3 units) */}
+          <div className="portfolio-cell-metric-1">
+            <div className="portfolio-bento-card" onClick={() => setActiveTab('holdings')}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                <span className="mono" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Consolidated Portfolio</span>
+                <Wallet size={14} color="var(--accent-violet)" />
+              </div>
+              <div className="mono" style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.15, marginBottom: '6px' }}>
+                {formatCurrency(totalPortfolioValue)}
+              </div>
+              <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                Invested: {formatCurrency(totalPortfolioInvested)}
+              </div>
+            </div>
+          </div>
+
+          {/* Cell 4: Aggregated Net Return Pillar (3 cols x 1 row = 3 units) */}
+          <div className="portfolio-cell-metric-2">
+            <div className="portfolio-bento-card" onClick={() => setActiveTab('analyzer')}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                <span className="mono" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Net Return P&amp;L</span>
+                <Percent size={14} color={totalPortfolioPnl >= 0 ? 'var(--profit-green)' : 'var(--loss-red)'} />
+              </div>
+              <div className={`mono ${getPnlClass(totalPortfolioPnl)}`} style={{ fontSize: '20px', fontWeight: 800, lineHeight: 1.15, marginBottom: '6px' }}>
+                {totalPortfolioPnl >= 0 ? '+' : ''}{formatCurrency(totalPortfolioPnl)}
+              </div>
+              <div className={`mono bold ${getPnlClass(totalPortfolioPnl)}`} style={{ fontSize: '11px' }}>
+                {formatPercent(portfolioPnlPct)} Lifetime
+              </div>
+            </div>
+          </div>
+
+          {/* Cell 5: Direct Equities Pillar (3 cols x 1 row = 3 units) */}
+          <div className="portfolio-cell-metric-3">
+            <div className="portfolio-bento-card" onClick={() => setActiveTab('holdings')}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                <span className="mono" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Direct Equities</span>
+                <Layers size={14} color="var(--accent-amber)" />
+              </div>
+              <div className="mono" style={{ fontSize: '20px', fontWeight: 800, color: 'var(--accent-amber)', lineHeight: 1.15, marginBottom: '6px' }}>
+                {formatCurrency(totalEquityValue)}
+              </div>
+              <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                {holdings.length} Stocks ({formatPercent(equityPnlPct)}) · {equityWeightPct.toFixed(1)}% Weight
+              </div>
+            </div>
+          </div>
+
+          {/* Cell 6: Mutual Funds & SIPs Pillar (3 cols x 1 row = 3 units) */}
+          <div className="portfolio-cell-metric-4">
+            <div className="portfolio-bento-card" onClick={() => setActiveTab('mf')}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                <span className="mono" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Mutual Funds &amp; SIPs</span>
+                <PieChart size={14} color="var(--profit-green)" />
+              </div>
+              <div className="mono" style={{ fontSize: '20px', fontWeight: 800, color: 'var(--profit-green)', lineHeight: 1.15, marginBottom: '6px' }}>
+                {formatCurrency(totalMfValue)}
+              </div>
+              <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                {mfHoldings.length} Funds · {sips.length} Active SIPs
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ──────────────────────────────────────────────────────────────────
+          AIDA STEP 3: DESIRE — INTERACTIVE MULTI-ASSET TABS & ANALYSIS
+          Segmented glass tab bar with badge counts and smooth active states
+          ────────────────────────────────────────────────────────────────── */}
+      <section className="portfolio-tabs-section">
+        <div className="portfolio-section-header" style={{ marginBottom: '14px' }}>
+          <div>
+            <span className="portfolio-section-badge">Asset Sub-Systems</span>
+            <h2 className="portfolio-section-heading">Detailed Holdings &amp; Exposure</h2>
           </div>
         </div>
 
-        {/* Pillar 3: Direct Equities */}
-        <div className="summary-pillar-card">
-          <div className="pillar-header">
-            <span className="pillar-title">Direct Equities</span>
-            <span className="pillar-badge equity-badge">
-              {holdings.length} Stocks · {equityWeightPct.toFixed(1)}%
-            </span>
-          </div>
-          <div className="mono pillar-primary-val" style={{ color: 'var(--accent-amber)' }}>
-            {formatCurrency(totalEquityValue)}
-          </div>
-          <div className="pillar-sub-row">
-            <span className="pillar-sub-label">Inv {formatCurrency(totalEquityInvested)}</span>
-            <span className={`mono pillar-sub-val bold ${getPnlClass(totalEquityPnl)}`}>
-              {formatPercent(equityPnlPct)}
-            </span>
-          </div>
+        <div className="portfolio-tab-bar">
+          <button 
+            className={`portfolio-tab-btn ${activeTab === 'holdings' ? 'active' : ''}`}
+            onClick={() => setActiveTab('holdings')}
+          >
+            <Layers size={15} /> 
+            <span>Equity Holdings</span>
+            <span className="portfolio-tab-count-pill">{holdings.length}</span>
+          </button>
+          <button 
+            className={`portfolio-tab-btn ${activeTab === 'mf' ? 'active' : ''}`}
+            onClick={() => setActiveTab('mf')}
+          >
+            <PieChart size={15} /> 
+            <span>Mutual Funds</span>
+            <span className="portfolio-tab-count-pill">{mfHoldings.length}</span>
+          </button>
+          <button 
+            className={`portfolio-tab-btn ${activeTab === 'sips' ? 'active' : ''}`}
+            onClick={() => setActiveTab('sips')}
+          >
+            <Calendar size={15} /> 
+            <span>Active SIPs</span>
+            <span className="portfolio-tab-count-pill">{sips.length}</span>
+          </button>
+          <button 
+            className={`portfolio-tab-btn ${activeTab === 'positions' ? 'active' : ''}`}
+            onClick={() => setActiveTab('positions')}
+          >
+            <Activity size={15} /> 
+            <span>Open Positions</span>
+            <span className="portfolio-tab-count-pill">{positions.length}</span>
+          </button>
+          <button 
+            className={`portfolio-tab-btn ${activeTab === 'open_orders' ? 'active' : ''}`}
+            onClick={() => setActiveTab('open_orders')}
+          >
+            <Clock size={15} /> 
+            <span>Open Orders</span>
+            <span className="portfolio-tab-count-pill">{openOrders.length}</span>
+          </button>
+          <button 
+            className={`portfolio-tab-btn ${activeTab === 'analyzer' ? 'active' : ''}`}
+            onClick={() => setActiveTab('analyzer')}
+          >
+            <BarChart3 size={15} /> 
+            <span>Charts &amp; Analyzer</span>
+          </button>
+          <button 
+            className={`portfolio-tab-btn ${activeTab === 'auctions' ? 'active' : ''}`}
+            onClick={() => setActiveTab('auctions')}
+          >
+            <Gavel size={15} /> 
+            <span>Auction Yield Scanner</span>
+          </button>
         </div>
-
-        {/* Pillar 4: Mutual Funds & SIPs */}
-        <div className="summary-pillar-card">
-          <div className="pillar-header">
-            <span className="pillar-title">Mutual Funds &amp; SIPs</span>
-            <span className="pillar-badge mf-badge">
-              {mfHoldings.length} Funds · {mfWeightPct.toFixed(1)}%
-            </span>
-          </div>
-          <div className="mono pillar-primary-val" style={{ color: 'var(--accent-lime)' }}>
-            {formatCurrency(totalMfValue)}
-          </div>
-          <div className="pillar-sub-row">
-            <span className="pillar-sub-label">Inv {formatCurrency(totalMfInvested)}</span>
-            <span className={`mono pillar-sub-val bold ${getPnlClass(totalMfPnl)}`}>
-              {formatPercent(mfPnlPct)}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Navigation Tabs */}
-      <div className="mobile-scroll-tabs" style={{ gap: '10px', marginBottom: '4px' }}>
-        <button 
-          className={activeTab === 'holdings' ? 'btn-primary' : 'btn-secondary'}
-          onClick={() => setActiveTab('holdings')}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap', flexShrink: 0 }}
-        >
-          <Layers size={16} /> Equity Holdings ({holdings.length})
-        </button>
-        <button 
-          className={activeTab === 'mf' ? 'btn-primary' : 'btn-secondary'}
-          onClick={() => setActiveTab('mf')}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap', flexShrink: 0 }}
-        >
-          <PieChart size={16} /> Mutual Funds ({mfHoldings.length})
-        </button>
-        <button 
-          className={activeTab === 'sips' ? 'btn-primary' : 'btn-secondary'}
-          onClick={() => setActiveTab('sips')}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap', flexShrink: 0 }}
-        >
-          <Calendar size={16} color="var(--accent-cyan)" /> Active SIPs ({sips.length})
-        </button>
-        <button 
-          className={activeTab === 'positions' ? 'btn-primary' : 'btn-secondary'}
-          onClick={() => setActiveTab('positions')}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap', flexShrink: 0 }}
-        >
-          <Activity size={16} /> Open Positions ({positions.length})
-        </button>
-        <button 
-          className={activeTab === 'open_orders' ? 'btn-primary' : 'btn-secondary'}
-          onClick={() => setActiveTab('open_orders')}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap', flexShrink: 0 }}
-        >
-          <Clock size={16} color="var(--accent-amber)" /> Open Orders ({openOrders.length})
-        </button>
-        <button 
-          className={activeTab === 'analyzer' ? 'btn-primary' : 'btn-secondary'}
-          onClick={() => setActiveTab('analyzer')}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap', flexShrink: 0 }}
-        >
-          <BarChart3 size={16} color="var(--accent-amber)" /> Visual Charts &amp; Family Analyzer
-        </button>
-        <button 
-          className={activeTab === 'auctions' ? 'btn-primary' : 'btn-secondary'}
-          onClick={() => setActiveTab('auctions')}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap', flexShrink: 0 }}
-        >
-          <Gavel size={16} color="var(--accent-amber)" /> Auction Market Scanner
-        </button>
-      </div>
+      </section>
 
       {/* Tab 1: Equity Holdings */}
       {activeTab === 'holdings' && (
@@ -2017,6 +2232,82 @@ export function Portfolio() {
         </div>
       )}
 
+      {/* ──────────────────────────────────────────────────────────────────
+          AIDA STEP 4: ACTION — STRATEGIC OPERATIONS LAUNCHPAD
+          High-contrast action cards leading to execution hubs
+          ────────────────────────────────────────────────────────────────── */}
+      <section className="portfolio-action-launchpad">
+        <div className="portfolio-section-header" style={{ marginBottom: 0 }}>
+          <div>
+            <span className="portfolio-section-badge">Strategic Operations</span>
+            <h2 className="portfolio-section-heading">Portfolio Command Hub</h2>
+            <p className="portfolio-section-desc">Quick-launch multi-vault rebalancing, tax-loss harvesting, or algorithmic strategy validation.</p>
+          </div>
+        </div>
+
+        <div className="portfolio-launchpad-grid">
+          <a href="/accounts" className="portfolio-action-card">
+            <div>
+              <div className="portfolio-action-card-title">
+                <span>Multi-Vault Rebalancing</span>
+                <Sliders size={16} color="var(--accent-amber)" />
+              </div>
+              <div className="portfolio-action-card-desc">
+                Equalize or calibrate capital weightings across all 4 family vaults with 1-click execution.
+              </div>
+            </div>
+            <div className="portfolio-action-card-arrow" style={{ color: 'var(--accent-amber)' }}>
+              Configure Weights <ArrowRight size={13} />
+            </div>
+          </a>
+
+          <a href="/reports" className="portfolio-action-card">
+            <div>
+              <div className="portfolio-action-card-title">
+                <span>Tax &amp; Harvesting Suite</span>
+                <FileSpreadsheet size={16} color="var(--profit-green)" />
+              </div>
+              <div className="portfolio-action-card-desc">
+                Institutional STCG / LTCG schedules, tax harvesting engine, and dividend backoffice.
+              </div>
+            </div>
+            <div className="portfolio-action-card-arrow" style={{ color: 'var(--profit-green)' }}>
+              View Tax Reports <ArrowRight size={13} />
+            </div>
+          </a>
+
+          <a href="/backtest" className="portfolio-action-card">
+            <div>
+              <div className="portfolio-action-card-title">
+                <span>Strategy Backtesting</span>
+                <TrendingUp size={16} color="var(--accent-violet)" />
+              </div>
+              <div className="portfolio-action-card-desc">
+                VectorBT quant testing with Walk-Forward analysis and Monte Carlo parameter sweeps.
+              </div>
+            </div>
+            <div className="portfolio-action-card-arrow" style={{ color: 'var(--accent-violet)' }}>
+              Run Quant Engine <ArrowRight size={13} />
+            </div>
+          </a>
+
+          <a href="/trading" className="portfolio-action-card">
+            <div>
+              <div className="portfolio-action-card-title">
+                <span>Kite Terminal Suite</span>
+                <Terminal size={16} color="var(--accent-cyan)" />
+              </div>
+              <div className="portfolio-action-card-desc">
+                Integrated trading console with real-time order routing and live order book execution.
+              </div>
+            </div>
+            <div className="portfolio-action-card-arrow" style={{ color: 'var(--accent-cyan)' }}>
+              Launch Terminal <ArrowRight size={13} />
+            </div>
+          </a>
+        </div>
+      </section>
+
       {/* Quick Trade Portal Drawer */}
       <QuickTradeDrawer
         isOpen={tradeModal.isOpen}
@@ -2025,6 +2316,6 @@ export function Portfolio() {
         initialTxType={tradeModal.side}
         initialPrice={tradeModal.price}
       />
-    </div>
+    </main>
   );
 }
