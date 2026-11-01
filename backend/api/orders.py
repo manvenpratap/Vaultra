@@ -1,6 +1,6 @@
 """Orders API supporting basket order execution and active open orders."""
 from __future__ import annotations
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, HTTPException
 from pydantic import BaseModel
 from typing import List, Union, Optional
 
@@ -50,25 +50,47 @@ async def get_open_orders(request: Request, account_id: Optional[str] = None):
 
 @router.delete("/{order_id}")
 async def cancel_order(order_id: str, account_id: str, request: Request):
-    return {"status": "cancelled", "order_id": order_id, "account_id": account_id}
+    orchestrator = getattr(request.app.state, "orchestrator", None)
+    if not orchestrator:
+        raise HTTPException(status_code=500, detail="Orchestrator not available")
+    client = orchestrator.get_client(account_id)
+    if not client:
+        raise HTTPException(status_code=404, detail=f"Account {account_id} not found")
+    if hasattr(client, "cancel_order"):
+        try:
+            res = await client.cancel_order(order_id)
+            pm = getattr(request.app.state, "portfolio_manager", None)
+            if pm:
+                pm.invalidate_cache()
+            return {"status": "cancelled", "order_id": order_id, "account_id": account_id, "result": res}
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"Broker order cancellation failed: {e}")
+    raise HTTPException(status_code=400, detail="Broker client does not support order cancellation")
 
 @router.post("/cancel_all")
 async def cancel_all_orders(request: Request):
     """Emergency bulk cancel all open limit and stop-loss orders across all vaults."""
     pm = getattr(request.app.state, "portfolio_manager", None)
-    cancelled = []
-    if pm:
+    orchestrator = getattr(request.app.state, "orchestrator", None)
+    cancelled, errors = [], []
+    if pm and orchestrator:
         try:
-            open_orders = await pm.get_consolidated_open_orders()
+            open_orders = await pm.get_consolidated_open_orders(force_refresh=True)
             for o in open_orders:
                 oid = o.get("order_id") if isinstance(o, dict) else getattr(o, "order_id", None)
                 aid = o.get("account_id") if isinstance(o, dict) else getattr(o, "account_id", None)
-                if oid:
-                    cancelled.append({"order_id": oid, "account_id": aid})
+                if oid and aid:
+                    client = orchestrator.get_client(aid)
+                    if client and hasattr(client, "cancel_order"):
+                        try:
+                            await client.cancel_order(oid)
+                            cancelled.append({"order_id": oid, "account_id": aid})
+                        except Exception as e:
+                            errors.append({"order_id": oid, "account_id": aid, "error": str(e)})
             pm.invalidate_cache()
-        except Exception:
-            pass
-    return {"status": "success", "count": len(cancelled), "cancelled": cancelled}
+        except Exception as e:
+            errors.append({"error": str(e)})
+    return {"status": "success", "count": len(cancelled), "cancelled": cancelled, "errors": errors}
 
 
 @router.post("/postback/zerodha")

@@ -57,22 +57,23 @@ def calculate_indian_statutory_costs(
     - Stamp Duty: 0.015% on buy side only
     - GST: 18% on (Brokerage + Exchange Charge + SEBI Fee)
     """
-    brokerage = min(brokerage_fixed, turnover * 0.0003) if brokerage_fixed > 0 else 0.0
-    stt = turnover * 0.001
-    exchange_txn = turnover * 0.0000297
-    sebi_fee = turnover * 0.000001
-    stamp_duty = turnover * 0.00015 if side == "BUY" else 0.0
-    gst = (brokerage + exchange_txn + sebi_fee) * 0.18
-    total = brokerage + stt + exchange_txn + sebi_fee + stamp_duty + gst
+    brokerage = min(brokerage_fixed, round(turnover * 0.0003, 2)) if brokerage_fixed > 0 else 0.0
+    # Statutory rule: STT on equity delivery is rounded to nearest integer Rupee
+    stt = float(round(turnover * 0.001))
+    exchange_txn = round(turnover * 0.0000297, 2)
+    sebi_fee = round(turnover * 0.000001, 2)
+    stamp_duty = round(turnover * 0.00015, 2) if side == "BUY" else 0.0
+    gst = round((brokerage + exchange_txn + sebi_fee) * 0.18, 2)
+    total = round(brokerage + stt + exchange_txn + sebi_fee + stamp_duty + gst, 2)
 
     return {
-        "brokerage": round(brokerage, 2),
-        "stt": round(stt, 2),
-        "exchange_txn": round(exchange_txn, 2),
-        "sebi": round(sebi_fee, 2),
-        "stamp_duty": round(stamp_duty, 2),
-        "gst": round(gst, 2),
-        "total": round(total, 2)
+        "brokerage": brokerage,
+        "stt": stt,
+        "exchange_txn": exchange_txn,
+        "sebi": sebi_fee,
+        "stamp_duty": stamp_duty,
+        "gst": gst,
+        "total": total
     }
 
 
@@ -276,9 +277,10 @@ class BacktestEngine:
             lookback = int(params.get("lookback", 63))
             df["stock_mom"] = close.pct_change(periods=lookback)
             if bm_df is not None and not bm_df.empty:
-                merged_bm = pd.merge(df[["DATE"]], bm_df[["DATE", "CLOSE"]], on="DATE", how="left").ffill().bfill()
-                bm_close = merged_bm["CLOSE_y"] if "CLOSE_y" in merged_bm else merged_bm["CLOSE"]
-                df["bm_mom"] = bm_close.pct_change(periods=lookback)
+                # Forward-fill only without .bfill() to prevent temporal look-ahead leakage
+                merged_bm = pd.merge(df[["DATE"]], bm_df[["DATE", "CLOSE"]], on="DATE", how="left").ffill()
+                bm_close = merged_bm["CLOSE_y"].fillna(0.0) if "CLOSE_y" in merged_bm else merged_bm["CLOSE"].fillna(0.0)
+                df["bm_mom"] = bm_close.pct_change(periods=lookback).fillna(0.0)
             else:
                 df["bm_mom"] = 0.0
 
@@ -292,16 +294,19 @@ class BacktestEngine:
 
     def _exrem(self, buy_series: pd.Series, sell_series: pd.Series) -> pd.Series:
         """
-        Suppresses redundant consecutive Buy or Sell signals.
+        Suppresses redundant consecutive Buy or Sell signals via fast numpy booleans.
         Returns a Series of 1 (Buy), -1 (Sell), and 0 (Hold).
         """
-        signals = np.zeros(len(buy_series), dtype=int)
+        b_arr = buy_series.to_numpy(dtype=bool)
+        s_arr = sell_series.to_numpy(dtype=bool)
+        n = len(b_arr)
+        signals = np.zeros(n, dtype=np.int8)
         in_pos = False
-        for i in range(len(buy_series)):
-            if buy_series.iloc[i] and not in_pos:
+        for i in range(n):
+            if b_arr[i] and not in_pos:
                 signals[i] = 1
                 in_pos = True
-            elif sell_series.iloc[i] and in_pos:
+            elif s_arr[i] and in_pos:
                 signals[i] = -1
                 in_pos = False
         return pd.Series(signals, index=buy_series.index)
@@ -353,7 +358,9 @@ class BacktestEngine:
             if pending_order == "BUY" and not in_position:
                 alloc_cash = cash * (position_size_pct / 100.0)
                 entry_exec_price = open_price * (1.0 + slippage_factor)
-                qty = int(alloc_cash // entry_exec_price)
+                # Budget statutory taxes & fees buffer (~0.15% + brokerage) to avoid zero-margin cash shortfalls
+                est_fee_rate = 0.0015
+                qty = int((alloc_cash / (1.0 + est_fee_rate)) // entry_exec_price)
 
                 if qty > 0:
                     turnover = qty * entry_exec_price
@@ -409,7 +416,9 @@ class BacktestEngine:
                 if stop_loss_pct and stop_loss_pct > 0:
                     sl_level = entry_price * (1.0 - (stop_loss_pct / 100.0))
                     if low_price <= sl_level:
-                        intraday_exit_price = sl_level * (1.0 - slippage_factor)
+                        # Realistic Gap-Down Execution: if market opened below stop-loss, execute at open_price or lower
+                        effective_exit = min(open_price, sl_level)
+                        intraday_exit_price = effective_exit * (1.0 - slippage_factor)
                         intraday_exit_reason = "STOP_LOSS"
 
                 # Take profit target check
@@ -759,11 +768,10 @@ class BacktestEngine:
             }
 
         split_idx = int(n * 0.70)
-        train_df = df.iloc[:split_idx].copy()
-        test_df = df.iloc[split_idx:].copy()
-
-        train_signals = self._generate_signals(train_df, strategy_type, params, bm_df=bm_df)
-        test_signals = self._generate_signals(test_df, strategy_type, params, bm_df=bm_df)
+        # Compute signals continuously across the full history to preserve indicator warmup across boundaries
+        full_signals = self._generate_signals(df, strategy_type, params, bm_df=bm_df)
+        train_signals = full_signals.iloc[:split_idx].copy()
+        test_signals = full_signals.iloc[split_idx:].copy()
 
         train_tl, train_eq = self._simulate_trading(
             df=train_signals,
@@ -813,8 +821,8 @@ class BacktestEngine:
             desc = "High curve-fitting risk: Strategy performance degraded significantly in out-of-sample data."
 
         return {
-            "train_period": f"{train_df['DATE'].iloc[0]} to {train_df['DATE'].iloc[-1]}",
-            "test_period": f"{test_df['DATE'].iloc[0]} to {test_df['DATE'].iloc[-1]}",
+            "train_period": f"{train_signals['DATE'].iloc[0]} to {train_signals['DATE'].iloc[-1]}",
+            "test_period": f"{test_signals['DATE'].iloc[0]} to {test_signals['DATE'].iloc[-1]}",
             "train_cagr": round(train_cagr, 2),
             "test_cagr": round(test_cagr, 2),
             "wfe_ratio": round(wfe_ratio, 1),

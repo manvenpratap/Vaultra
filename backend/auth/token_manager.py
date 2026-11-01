@@ -49,7 +49,7 @@ class TokenManager:
                 "allocation_weight": client.config.allocation_weight,
                 "has_password": bool(client.config.password),
                 "has_totp": bool(client.config.totp_secret),
-                "totp_masked": client.config.totp_secret[:4] + "****" if client.config.totp_secret else "Not Configured"
+                "totp_masked": "Configured (Protected)" if client.config.totp_secret else "Not Configured"
             }
             for client in self.clients.values()
         ]

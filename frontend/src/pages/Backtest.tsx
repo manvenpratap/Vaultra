@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { runBacktest, compareStrategies, BacktestRunRequest, fetchHoldings } from '../utils/api';
 import { 
   Play, Sparkles, ArrowRight,
@@ -108,7 +108,9 @@ export function Backtest() {
       };
 
       const data = await runBacktest(req);
-      if (data) {
+      if (data?.error) {
+        setErrorMsg(data.error);
+      } else if (data) {
         setResult(data);
       }
     } catch (err: any) {
@@ -151,6 +153,38 @@ export function Backtest() {
   const benchmarkCurve = result?.benchmark_curve || [];
   const monteCarlo = result?.monte_carlo || {};
   const walkForward = result?.walk_forward || {};
+
+  // Downsample to max 200 points and memoize SVG points string to maintain 60fps GPU rasterization
+  const { benchmarkSvgPoints, strategySvgPoints } = useMemo(() => {
+    if (equityCurve.length < 2) return { benchmarkSvgPoints: '', strategySvgPoints: '' };
+    const allVals = [
+      ...equityCurve.map((d: any) => d.portfolio_value),
+      ...benchmarkCurve.map((d: any) => d.benchmark_value)
+    ];
+    const minV = Math.min(...allVals) * 0.95;
+    const maxV = Math.max(...allVals) * 1.05;
+    const range = maxV - minV || 1;
+
+    const downsample = (arr: any[], maxPts = 200) => {
+      if (arr.length <= maxPts) return arr;
+      const step = (arr.length - 1) / (maxPts - 1);
+      return Array.from({ length: maxPts }, (_, i) => arr[Math.round(i * step)]);
+    };
+
+    const toSvg = (arr: any[], key: string) => {
+      const sampled = downsample(arr, 200);
+      return sampled.map((pt, idx) => {
+        const x = (idx / (sampled.length - 1)) * 1000;
+        const y = 300 - (((pt[key] - minV) / range) * 300);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+    };
+
+    return {
+      benchmarkSvgPoints: benchmarkCurve.length > 0 ? toSvg(benchmarkCurve, 'benchmark_value') : '',
+      strategySvgPoints: toSvg(equityCurve, 'portfolio_value')
+    };
+  }, [equityCurve, benchmarkCurve]);
 
   return (
     <div className="backtest-container">
@@ -572,46 +606,26 @@ export function Backtest() {
                       <line key={y} x1="0" y1={y} x2="1000" y2={y} stroke="rgba(255,255,255,0.05)" strokeDasharray="4 4" />
                     ))}
 
-                    {(() => {
-                      const allVals = [
-                        ...equityCurve.map((d: any) => d.portfolio_value),
-                        ...benchmarkCurve.map((d: any) => d.benchmark_value)
-                      ];
-                      const minV = Math.min(...allVals) * 0.95;
-                      const maxV = Math.max(...allVals) * 1.05;
-                      const range = maxV - minV || 1;
+                    {/* Benchmark Line */}
+                    {benchmarkSvgPoints && (
+                      <polyline
+                        fill="none"
+                        stroke="var(--accent-cyan)"
+                        strokeWidth="2"
+                        opacity="0.8"
+                        points={benchmarkSvgPoints}
+                      />
+                    )}
 
-                      const getPoints = (arr: any[], key: string) => {
-                        return arr.map((pt, idx) => {
-                          const x = (idx / (arr.length - 1)) * 1000;
-                          const y = 300 - (((pt[key] - minV) / range) * 300);
-                          return `${x},${y}`;
-                        }).join(' ');
-                      };
-
-                      return (
-                        <>
-                          {/* Benchmark Line */}
-                          {benchmarkCurve.length > 0 && (
-                            <polyline
-                              fill="none"
-                              stroke="var(--accent-cyan)"
-                              strokeWidth="2"
-                              opacity="0.8"
-                              points={getPoints(benchmarkCurve, 'benchmark_value')}
-                            />
-                          )}
-
-                          {/* Strategy Line */}
-                          <polyline
-                            fill="none"
-                            stroke="var(--accent-amber)"
-                            strokeWidth="3"
-                            points={getPoints(equityCurve, 'portfolio_value')}
-                          />
-                        </>
-                      );
-                    })()}
+                    {/* Strategy Line */}
+                    {strategySvgPoints && (
+                      <polyline
+                        fill="none"
+                        stroke="var(--accent-amber)"
+                        strokeWidth="3"
+                        points={strategySvgPoints}
+                      />
+                    )}
                   </svg>
                 </div>
               )}

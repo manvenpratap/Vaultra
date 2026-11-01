@@ -2,7 +2,7 @@
 from __future__ import annotations
 import asyncio
 from typing import Optional
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, HTTPException
 from pydantic import BaseModel
 
 router = APIRouter(prefix="/api/portfolio", tags=["Portfolio"])

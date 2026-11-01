@@ -1,0 +1,44 @@
+"""
+Consolidated MultiTrader Test Suite Runner
+Executes all 6 domain test suites and reports aggregate exit status.
+"""
+import sys
+import os
+import subprocess
+
+SUITES = [
+    ("Kite Advanced Suite (8 Phases)", "backend/tests/test_kite_advanced_suite.py"),
+    ("Institutional Backtesting Engine", "backend/tests/test_backtest_institutional_engine.py"),
+    ("Hamilton Order Distribution", "backend/tests/test_order_split_hamilton.py"),
+    ("Holdings Rebalancing & Drift", "backend/tests/test_holdings_allocation_rebalance.py"),
+    ("Investor Profiles & Margins", "backend/tests/test_profile_and_margins.py"),
+    ("Zerodha Auto-Reauthentication", "backend/tests/test_zerodha_autoreauth.py"),
+]
+
+def main():
+    py_exec = sys.executable
+    root_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
+    print("\n=======================================================")
+    print("🚀 RUNNING MULTITRADER CONSOLIDATED TEST SUITES")
+    print("=======================================================\n")
+    
+    passed = 0
+    failed = 0
+    for name, rel_path in SUITES:
+        full_path = os.path.join(root_dir, rel_path)
+        print(f"▶ Running: {name} ({rel_path})...")
+        res = subprocess.run([py_exec, full_path], cwd=root_dir)
+        if res.returncode == 0:
+            print(f"  ✓ {name} PASSED\n")
+            passed += 1
+        else:
+            print(f"  ✗ {name} FAILED (exit code {res.returncode})\n")
+            failed += 1
+
+    print("=======================================================")
+    print(f"TEST RUN SUMMARY: {passed} PASSED, {failed} FAILED across {len(SUITES)} suites")
+    print("=======================================================\n")
+    sys.exit(0 if failed == 0 else 1)
+
+if __name__ == "__main__":
+    main()

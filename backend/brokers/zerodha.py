@@ -208,6 +208,17 @@ class ZerodhaClient(BrokerClient):
             logger.error(f"Error placing Zerodha order for {self.account_id}: {e}")
             return OrderResponse(order_id="", status="REJECTED", message=str(e))
 
+    async def cancel_order(self, order_id: str, variety: str = "regular", parent_order_id: Optional[str] = None) -> bool:
+        try:
+            if not self.config.dev_mode:
+                res = await self._execute_kite("cancel_order", variety=variety, order_id=order_id, parent_order_id=parent_order_id)
+                return bool(res)
+            logger.info(f"[DEV MODE] Cancelled Zerodha order {order_id} on {self.account_id}")
+            return True
+        except Exception as e:
+            logger.error(f"Error cancelling Zerodha order {order_id} on {self.account_id}: {e}")
+            raise
+
     async def get_holdings(self) -> List[Holding]:
         try:
             raw_holdings = await self._execute_kite("holdings")

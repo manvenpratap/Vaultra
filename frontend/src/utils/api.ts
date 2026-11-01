@@ -296,8 +296,8 @@ export async function apiFetch<T>(
       if (fallback !== undefined) {
         return fallback;
       }
-      console.warn(`[Vaultra API] Request to ${endpoint} failed, no fallback provided:`, error);
-      return null as any;
+      console.warn(`[Vaultra API] Request to ${endpoint} failed, propagating error:`, error);
+      throw error;
     } finally {
       IN_FLIGHT_REQUESTS.delete(cacheKey);
     }
@@ -1398,7 +1398,7 @@ export interface BacktestRunRequest {
 }
 
 export const runBacktest = (req: BacktestRunRequest) =>
-  apiFetch<any>('/backtest/run', { method: 'POST', body: JSON.stringify(req) }, null);
+  apiFetch<any>('/backtest/run', { method: 'POST', body: JSON.stringify(req) });
 
 export interface StrategyCompareRequest {
   symbol: string;
@@ -1409,7 +1409,7 @@ export interface StrategyCompareRequest {
 }
 
 export const compareStrategies = (req: StrategyCompareRequest) =>
-  apiFetch<any>('/backtest/compare', { method: 'POST', body: JSON.stringify(req) }, null);
+  apiFetch<any>('/backtest/compare', { method: 'POST', body: JSON.stringify(req) });
 
 export const fetchBacktestPresets = () =>
   apiFetch<{ strategies: any[] }>('/backtest/preset-strategies', {}, { strategies: [] });

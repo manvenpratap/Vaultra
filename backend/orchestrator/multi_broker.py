@@ -1,13 +1,17 @@
 """MultiBrokerOrchestrator class."""
 from __future__ import annotations
 import asyncio
+import logging
 from concurrent.futures import ThreadPoolExecutor
-from typing import List, Tuple
+from typing import List, Tuple, Optional
 from brokers.base import BrokerClient, OrderResponse, Order, MFHolding
+
+logger = logging.getLogger(__name__)
 
 class MultiBrokerOrchestrator:
     def __init__(self, token_manager):
         self.token_manager = token_manager
+        self.dispatch_lock = asyncio.Lock()
         self.executor = ThreadPoolExecutor(max_workers=10)
 
     @property
@@ -31,40 +35,53 @@ class MultiBrokerOrchestrator:
         return None
 
     async def execute_order_basket(self, symbol: str, total_qty: int, tx_type: str, order_type: str = 'MARKET', product: str = 'CNC', **kwargs) -> List[OrderResponse]:
-        authenticated_clients = [c for c in self.clients if c.is_authenticated]
-        if not authenticated_clients:
-            raise ValueError("No authenticated brokers available")
+        async with self.dispatch_lock:
+            authenticated_clients = [c for c in self.clients if c.is_authenticated]
+            if not authenticated_clients:
+                raise ValueError("No authenticated brokers available")
 
-        total_weight = sum(c.config.allocation_weight for c in authenticated_clients)
-        
-        # Hamilton (largest remainder) allocation algorithm to guarantee 0 lost shares
-        exact_allocations = []
-        for client in authenticated_clients:
-            norm_weight = (client.config.allocation_weight / total_weight) if total_weight > 0 else (1.0 / len(authenticated_clients))
-            exact_qty = total_qty * norm_weight
-            base_qty = int(exact_qty)
-            remainder = exact_qty - base_qty
-            exact_allocations.append({
-                "client": client,
-                "base_qty": base_qty,
-                "remainder": remainder
-            })
+            total_weight = sum(c.config.allocation_weight for c in authenticated_clients)
+            
+            # Hamilton (largest remainder) allocation algorithm to guarantee 0 lost shares
+            exact_allocations = []
+            for client in authenticated_clients:
+                norm_weight = (client.config.allocation_weight / total_weight) if total_weight > 0 else (1.0 / len(authenticated_clients))
+                exact_qty = total_qty * norm_weight
+                base_qty = int(exact_qty)
+                remainder = exact_qty - base_qty
+                exact_allocations.append({
+                    "client": client,
+                    "base_qty": base_qty,
+                    "remainder": remainder
+                })
 
-        assigned_sum = sum(item["base_qty"] for item in exact_allocations)
-        unassigned = total_qty - assigned_sum
+            assigned_sum = sum(item["base_qty"] for item in exact_allocations)
+            unassigned = total_qty - assigned_sum
 
-        # Distribute remaining shares to accounts with largest remainders
-        exact_allocations.sort(key=lambda x: x["remainder"], reverse=True)
-        for i in range(unassigned):
-            exact_allocations[i % len(exact_allocations)]["base_qty"] += 1
+            # Distribute remaining shares to accounts with largest remainders
+            exact_allocations.sort(key=lambda x: x["remainder"], reverse=True)
+            for i in range(unassigned):
+                exact_allocations[i % len(exact_allocations)]["base_qty"] += 1
 
-        tasks = []
-        for item in exact_allocations:
-            qty = item["base_qty"]
-            if qty > 0:
-                tasks.append(item["client"].place_order(symbol, qty, tx_type, order_type, product, **kwargs))
-        
-        return await asyncio.gather(*tasks)
+            tasks = []
+            planned = []
+            for item in exact_allocations:
+                qty = item["base_qty"]
+                if qty > 0:
+                    tasks.append(item["client"].place_order(symbol, qty, tx_type, order_type, product, **kwargs))
+                    planned.append((item["client"].account_id, qty))
+            
+            results = await asyncio.gather(*tasks, return_exceptions=True)
+            responses: List[OrderResponse] = []
+            for (acc_id, qty), res in zip(planned, results):
+                if isinstance(res, Exception):
+                    logger.error(f"Order placement failed on {acc_id} for {qty} {symbol}: {res}")
+                    responses.append(OrderResponse(order_id="", status="REJECTED", message=f"Order failed on {acc_id}: {res}"))
+                elif isinstance(res, OrderResponse):
+                    responses.append(res)
+                else:
+                    responses.append(OrderResponse(order_id=str(res), status="COMPLETE", message="Order executed"))
+            return responses
 
     async def get_consolidated_order_book(self) -> List[Order]:
         tasks = [client.get_order_book() for client in self.clients if client.is_authenticated]

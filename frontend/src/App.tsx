@@ -1,3 +1,4 @@
+import { useState, lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { ProfileProvider, useProfile } from './context/ProfileContext';
@@ -9,21 +10,22 @@ import { Header } from './components/Header';
 import { SessionMonitorBanner } from './components/SessionMonitorBanner';
 import { InvestmentProfileWizard } from './components/InvestmentProfileWizard';
 import { NoInternetBanner } from './components/common/StateView';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 
-import { Dashboard } from './pages/Dashboard';
-import { Accounts } from './pages/Accounts';
-import { Trading } from './pages/Trading';
-import { Portfolio } from './pages/Portfolio';
-import { AICommand } from './pages/AICommand';
-import { Backtest } from './pages/Backtest';
-import { RiskCenter } from './pages/RiskCenter';
-import { Reports } from './pages/Reports';
-import { Settings } from './pages/Settings';
+// Route-level code-splitting to minimize initial bundle size
+const Dashboard = lazy(() => import('./pages/Dashboard').then(m => ({ default: m.Dashboard })));
+const Accounts = lazy(() => import('./pages/Accounts').then(m => ({ default: m.Accounts })));
+const Trading = lazy(() => import('./pages/Trading').then(m => ({ default: m.Trading })));
+const Portfolio = lazy(() => import('./pages/Portfolio').then(m => ({ default: m.Portfolio })));
+const AICommand = lazy(() => import('./pages/AICommand').then(m => ({ default: m.AICommand })));
+const Backtest = lazy(() => import('./pages/Backtest').then(m => ({ default: m.Backtest })));
+const RiskCenter = lazy(() => import('./pages/RiskCenter').then(m => ({ default: m.RiskCenter })));
+const Reports = lazy(() => import('./pages/Reports').then(m => ({ default: m.Reports })));
+const Settings = lazy(() => import('./pages/Settings').then(m => ({ default: m.Settings })));
+
 import './index.css';
-
 import { MobileTabBar } from './components/MobileTabBar';
 import { QuickTradeDrawer } from './components/QuickTradeDrawer';
-import { useState } from 'react';
 
 function AppInner() {
   const { showWizard, setProfile, setShowWizard } = useProfile();
@@ -43,17 +45,25 @@ function AppInner() {
           <NoInternetBanner />
           <SessionMonitorBanner />
           <Header />
-          <Routes>
-            <Route path="/" element={<Dashboard />} />
-            <Route path="/accounts" element={<Accounts />} />
-            <Route path="/trading" element={<Trading />} />
-            <Route path="/portfolio" element={<Portfolio />} />
-            <Route path="/risk" element={<RiskCenter />} />
-            <Route path="/ai" element={<AICommand />} />
-            <Route path="/backtest" element={<Backtest />} />
-            <Route path="/reports" element={<Reports />} />
-            <Route path="/settings" element={<Settings />} />
-          </Routes>
+          <ErrorBoundary>
+            <Suspense fallback={
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '320px', color: 'var(--text-muted)' }}>
+                <span className="mono" style={{ fontSize: '12px', letterSpacing: '0.05em' }}>LOADING MODULE…</span>
+              </div>
+            }>
+              <Routes>
+                <Route path="/" element={<Dashboard />} />
+                <Route path="/accounts" element={<Accounts />} />
+                <Route path="/trading" element={<Trading />} />
+                <Route path="/portfolio" element={<Portfolio />} />
+                <Route path="/risk" element={<RiskCenter />} />
+                <Route path="/ai" element={<AICommand />} />
+                <Route path="/backtest" element={<Backtest />} />
+                <Route path="/reports" element={<Reports />} />
+                <Route path="/settings" element={<Settings />} />
+              </Routes>
+            </Suspense>
+          </ErrorBoundary>
         </div>
         <MobileTabBar onQuickTrade={() => setIsQuickTradeOpen(true)} />
       </div>

@@ -116,7 +116,7 @@
   border: 1px solid var(--border-color);
   font-size: 13px;
   outline: none;
-  transition: all 0.2s;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
   box-sizing: border-box;
   width: 100%;
 }
@@ -162,7 +162,7 @@
   color: var(--text-secondary);
   cursor: pointer;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .symbol-chip:hover {
@@ -249,9 +249,9 @@
   text-transform: uppercase;
 }
 
-.reason-target { background: rgba(0, 230, 118, 0.15); color: #00e676; }
-.reason-sl { background: rgba(255, 23, 68, 0.15); color: #ff1744; }
-.reason-signal { background: rgba(0, 229, 255, 0.15); color: #00e5ff; }
+.reason-target { background: rgba(16, 185, 129, 0.15); color: var(--profit-green); }
+.reason-sl { background: rgba(251, 113, 133, 0.15); color: var(--loss-red); }
+.reason-signal { background: rgba(56, 189, 248, 0.15); color: var(--accent-cyan); }
 
 /* ── Light Theme Overrides ─────────────────────────────────────── */
 [data-theme="light"] .backtest-config-card {

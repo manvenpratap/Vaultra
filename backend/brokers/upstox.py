@@ -277,10 +277,15 @@ class UpstoxClient(BrokerClient):
     async def test_connection(self) -> tuple[bool, str]:
         return await asyncio.to_thread(self._test_upstox_connection_sync)
 
-    async def place_order(self, symbol: str, qty: int, tx_type: str, order_type: str, product: str, price: float = 0.0, trigger_price: float = 0.0) -> OrderResponse:
+    async def place_order(self, symbol: str, qty: int, tx_type: str, order_type: str, product: str, price: float = 0.0, trigger_price: float = 0.0, **kwargs) -> OrderResponse:
         logger.info(f"Placing {tx_type} order for {qty} {symbol} on {self.account_id}")
         await asyncio.sleep(0.1)
         return OrderResponse(order_id=f"u_{self.account_id[:4]}_{qty}", status="SUCCESS", message="Order placed successfully")
+
+    async def cancel_order(self, order_id: str, **kwargs) -> bool:
+        logger.info(f"Cancelling Upstox order {order_id} on {self.account_id}")
+        await asyncio.sleep(0.05)
+        return True
 
     def _fetch_upstox_mf_holdings_sync(self) -> List[MFHolding]:
         token = self.clean_token
