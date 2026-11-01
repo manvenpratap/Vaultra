@@ -1294,6 +1294,34 @@ export const modifyMFSIP = (req: {
 export const cancelMFSIP = (sipId: string, accountId: string) =>
   apiFetch<any>(`/mf/sip/${sipId}?account_id=${accountId}`, { method: 'DELETE' });
 
+// Smart SIP & Overlap Remediation APIs
+export const fetchSmartSIPRules = () =>
+  apiFetch<any>('/mf/smart-sip/rules', {}, { count: 0, rules: [] });
+
+export const registerSmartSIPRule = (rule: {
+  rule_id?: string;
+  tradingsymbol: string;
+  fund_name: string;
+  dip_threshold_pct?: number;
+  dip_lumpsum_amount: number;
+  monthly_cap_amount?: number;
+  account_id?: string;
+}) => apiFetch<any>('/mf/smart-sip/register', { method: 'POST', body: JSON.stringify(rule) });
+
+export const deleteSmartSIPRule = (ruleId: string) =>
+  apiFetch<any>(`/mf/smart-sip/${ruleId}`, { method: 'DELETE' });
+
+export const consolidateSchemes = (req: {
+  source_fund_symbol: string;
+  target_fund_symbol: string;
+  source_fund_name?: string;
+  target_fund_name?: string;
+  redeem_all?: boolean;
+  redeem_amount?: number;
+  redirect_sip?: boolean;
+  account_id?: string;
+}) => apiFetch<any>('/mf/consolidate', { method: 'POST', body: JSON.stringify(req) });
+
 // Pre-trade Margin Calculation & Virtual Contract Note (Kite v3)
 export const fetchOrderMargins = (orders: any[], accountId: string = 'ALL') =>
   apiFetch<any>('/market/kite/order-margins', {

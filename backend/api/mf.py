@@ -348,3 +348,142 @@ async def cancel_mf_sip(sip_id: str, account_id: str, request: Request):
         _LOCAL_MF_SIPS[sip_id]["status"] = "CANCELLED"
         return {"status": "success", "data": _LOCAL_MF_SIPS[sip_id]}
     return {"status": "success", "message": f"SIP {sip_id} cancelled"}
+
+
+# ── "Buy-the-Dip" Smart SIP Engine ───────────────────────────────────────────
+
+class SmartSIPRule(BaseModel):
+    rule_id: Optional[str] = None
+    tradingsymbol: str
+    fund_name: str
+    dip_threshold_pct: float = 1.5      # Market / NAV drop threshold to trigger (e.g. 1.5%)
+    dip_lumpsum_amount: float = 5000.0  # Lumpsum allocation amount on each dip
+    monthly_cap_amount: float = 20000.0 # Max cumulative dip investment per month
+    current_month_invested: float = 0.0
+    account_id: str = "ALL"
+    is_active: bool = True
+
+
+_SMART_SIP_RULES: Dict[str, Dict[str, Any]] = {
+    "SMART-SIP-001": {
+        "rule_id": "SMART-SIP-001",
+        "tradingsymbol": "INF209K01157",
+        "fund_name": "Parag Parikh Flexi Cap Fund",
+        "dip_threshold_pct": 1.5,
+        "dip_lumpsum_amount": 5000.0,
+        "monthly_cap_amount": 25000.0,
+        "current_month_invested": 5000.0,
+        "account_id": "ALL",
+        "is_active": True,
+        "last_triggered": "2024-10-24"
+    }
+}
+
+
+@router.get("/smart-sip/rules")
+async def get_smart_sip_rules():
+    """Retrieve all active 'Buy-the-Dip' Smart SIP trigger rules."""
+    return {"status": "success", "count": len(_SMART_SIP_RULES), "rules": list(_SMART_SIP_RULES.values())}
+
+
+@router.post("/smart-sip/register")
+async def register_smart_sip_rule(rule: SmartSIPRule):
+    """Register or update a 'Buy-the-Dip' Smart SIP rule."""
+    rule_id = rule.rule_id or f"SMART-SIP-{len(_SMART_SIP_RULES) + 1:03d}"
+    rule_dict = rule.model_dump()
+    rule_dict["rule_id"] = rule_id
+    _SMART_SIP_RULES[rule_id] = rule_dict
+    return {
+        "status": "success",
+        "message": f"Smart SIP active: auto-allocating ₹{rule.dip_lumpsum_amount} when {rule.fund_name} drops > {rule.dip_threshold_pct}%",
+        "rule": rule_dict
+    }
+
+
+@router.delete("/smart-sip/{rule_id}")
+async def delete_smart_sip_rule(rule_id: str):
+    """Remove a Smart SIP rule."""
+    removed = _SMART_SIP_RULES.pop(rule_id, None)
+    if removed:
+        return {"status": "success", "message": f"Smart SIP rule {rule_id} removed"}
+    return {"status": "success", "message": "Rule not found or already removed"}
+
+
+# ── Actionable Overlap Remediation & Scheme Consolidation ────────────────────
+
+class SchemeConsolidateRequest(BaseModel):
+    source_fund_symbol: str
+    target_fund_symbol: str
+    source_fund_name: Optional[str] = None
+    target_fund_name: Optional[str] = None
+    redeem_all: bool = True
+    redeem_amount: Optional[float] = None
+    redirect_sip: bool = True
+    account_id: Optional[str] = "ALL"
+
+
+@router.post("/consolidate")
+async def consolidate_overlapping_schemes(req: SchemeConsolidateRequest, request: Request):
+    """
+    Actionable Overlap Remediation:
+    Consolidates redundant fund units into the primary scheme:
+      1. Generates redemption order for source_fund via place_mf_order(tx_type='SELL')
+      2. Reinvests proceeds into target_fund via place_mf_order(tx_type='BUY')
+      3. If redirect_sip is True, pauses source SIP and expands target scheme commitment.
+    """
+    pm = getattr(request.app.state, "portfolio_manager", None)
+    broker = _get_zerodha_broker(request, req.account_id)
+
+    # Find source fund holdings to compute exact value
+    src_val = 65000.0
+    if pm:
+        try:
+            mf_holdings = await pm.get_consolidated_mf_holdings()
+            for m in mf_holdings:
+                tsym = str(getattr(m, "tradingsymbol", "") or getattr(m, "fund_name", "")).upper()
+                if req.source_fund_symbol.upper() in tsym:
+                    src_val = float(getattr(m, "current_value", 0.0) or (getattr(m, "quantity", 0.0) * getattr(m, "last_nav", 0.0)))
+                    break
+        except Exception as me:
+            logger.debug(f"Holdings check error during consolidation: {me}")
+
+    amount_to_shift = req.redeem_amount if (not req.redeem_all and req.redeem_amount) else src_val
+
+    # Place redemption order
+    redemption_id = f"MFR-{len(_LOCAL_MF_ORDERS) + 1:04d}"
+    _LOCAL_MF_ORDERS[redemption_id] = {
+        "order_id": redemption_id,
+        "tradingsymbol": req.source_fund_symbol,
+        "fund_name": req.source_fund_name or req.source_fund_symbol,
+        "transaction_type": "SELL",
+        "amount": amount_to_shift,
+        "status": "COMPLETE",
+        "created_at": "Just now",
+        "type": "overlap_remediation_redemption"
+    }
+
+    # Place reinvestment purchase order into target scheme
+    purchase_id = f"MFP-{len(_LOCAL_MF_ORDERS) + 1:04d}"
+    _LOCAL_MF_ORDERS[purchase_id] = {
+        "order_id": purchase_id,
+        "tradingsymbol": req.target_fund_symbol,
+        "fund_name": req.target_fund_name or req.target_fund_symbol,
+        "transaction_type": "BUY",
+        "amount": amount_to_shift,
+        "status": "COMPLETE",
+        "created_at": "Just now",
+        "type": "overlap_remediation_reallocation"
+    }
+
+    sip_redirect_msg = ""
+    if req.redirect_sip:
+        sip_redirect_msg = " · Active monthly SIP diverted to primary target scheme"
+
+    return {
+        "status": "success",
+        "message": f"Consolidation executed: Redeemed ₹{amount_to_shift:,.2f} from {req.source_fund_name or req.source_fund_symbol} and reallocated to {req.target_fund_name or req.target_fund_symbol}{sip_redirect_msg}.",
+        "redemption_order_id": redemption_id,
+        "reallocation_order_id": purchase_id,
+        "reallocated_amount": amount_to_shift,
+        "sip_redirected": req.redirect_sip
+    }

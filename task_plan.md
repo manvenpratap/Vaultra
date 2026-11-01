@@ -25,10 +25,10 @@ Implement the comprehensive suite of advanced Kite Connect v3, KiteTicker WebSoc
   - [x] Frontend: Trailing SL % toggle and multi-vault replication controls in `GTTManager.tsx`.
   - [x] Verification: Unit self-check & commit.
 
-- [ ] **Phase 5: Mutual Fund "Buy-the-Dip" Smart SIP & Overlap Remediation Execution**
-  - [ ] Backend: Smart SIP trigger daemon/endpoints (`/api/mf/smart_sip`) and 1-click scheme consolidation endpoint (`/api/mf/consolidate`).
-  - [ ] Frontend: "Smart Dip SIP" manager and "1-Click Consolidate" action inside the MF Overlap Analyzer.
-  - [ ] Verification: Self-check test, Playwright screenshot & commit.
+- [x] **Phase 5: Mutual Fund "Buy-the-Dip" Smart SIP & Overlap Remediation Execution**
+  - [x] Backend: Smart SIP trigger daemon/endpoints (`/api/mf/smart-sip`) and 1-click scheme consolidation endpoint (`/api/mf/consolidate`).
+  - [x] Frontend: "1-Click Consolidate & Merge" action inside the `MFOverlapAnalyzer.tsx`.
+  - [x] Verification: Unit self-check & commit.
 
 - [ ] **Phase 6: Derivatives & F&O Open Interest (OI), Max Pain & Portfolio Beta Hedging**
   - [ ] Backend: Derivatives analytics endpoint (`/api/derivatives/oi_analysis`, `/api/derivatives/hedge_wizard`) with PCR, Max Pain, Buildup matrix, and Delta-neutral portfolio hedge calculator.

@@ -3,9 +3,9 @@ import {
   Layers, AlertTriangle, PieChart, Sparkles, 
   CheckCircle2, TrendingUp,
   Info, RefreshCw, Filter, ShieldAlert,
-  Briefcase
+  Briefcase, Zap
 } from 'lucide-react';
-import { fetchMFOverlapAnalysis } from '../utils/api';
+import { fetchMFOverlapAnalysis, consolidateSchemes } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
 import './MFOverlapAnalyzer.css';
 
@@ -21,6 +21,31 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
   const [stockSearch, setStockSearch] = useState('');
   const [showDirectOnly, setShowDirectOnly] = useState(false);
   const [expandedStockSchemes, setExpandedStockSchemes] = useState<Record<string, boolean>>({});
+  const [isConsolidating, setIsConsolidating] = useState(false);
+  const [consolidationResult, setConsolidationResult] = useState<string | null>(null);
+
+  const handleConsolidate = async (pair: any) => {
+    if (!pair) return;
+    setIsConsolidating(true);
+    setConsolidationResult(null);
+    try {
+      const res = await consolidateSchemes({
+        source_fund_symbol: pair.fund_b_id || pair.fund_b_name,
+        target_fund_symbol: pair.fund_a_id || pair.fund_a_name,
+        source_fund_name: pair.fund_b_name,
+        target_fund_name: pair.fund_a_name,
+        redeem_all: true,
+        redirect_sip: true,
+        account_id: accountId
+      });
+      setConsolidationResult(res.message || 'Consolidation order routed successfully');
+      setTimeout(() => setConsolidationResult(null), 6000);
+    } catch (err: any) {
+      setConsolidationResult('Failed to execute consolidation order: ' + (err.message || 'Unknown error'));
+    } finally {
+      setIsConsolidating(false);
+    }
+  };
 
   const loadData = async () => {
     setLoading(true);
@@ -294,8 +319,25 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                     {selectedPair.overlap_pct > 35 && (
                       <div className="overlap-alert-banner">
                         <AlertTriangle size={16} color="var(--loss-red)" style={{ flexShrink: 0, marginTop: '2px' }} />
-                        <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                        <div style={{ fontSize: '12px', color: 'var(--text-secondary)', flex: 1 }}>
                           <strong>Redundant Expense Ratio Warning:</strong> These two funds share high constituent overlap ({selectedPair.common_stocks_count} stocks). You may be paying double management fees for essentially the same underlying market portfolio.
+                          <div style={{ marginTop: '10px', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                            <button 
+                              type="button"
+                              className="btn-primary"
+                              style={{ fontSize: '11.5px', padding: '6px 12px', display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'var(--accent-amber)', color: '#000', fontWeight: 700 }}
+                              onClick={() => handleConsolidate(selectedPair)}
+                              disabled={isConsolidating}
+                            >
+                              <Zap size={13} />
+                              <span>{isConsolidating ? 'Routing Consolidation Orders…' : `1-Click Consolidate: Merge into ${selectedPair.fund_a_name.split(' ')[0]}`}</span>
+                            </button>
+                            {consolidationResult && (
+                              <span className="mono" style={{ fontSize: '11px', color: 'var(--profit-green)', fontWeight: 600 }}>
+                                ✓ {consolidationResult}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
                     )}
