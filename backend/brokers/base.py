@@ -314,7 +314,7 @@ class BrokerClient(ABC):
         pass
 
     @abstractmethod
-    async def place_order(self, symbol: str, qty: int, tx_type: str, order_type: str, product: str, price: float = 0.0, trigger_price: float = 0.0) -> OrderResponse:
+    async def place_order(self, symbol: str, qty: int, tx_type: str, order_type: str, product: str, price: float = 0.0, trigger_price: float = 0.0, **kwargs) -> OrderResponse:
         pass
 
     @abstractmethod

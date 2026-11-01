@@ -50,6 +50,7 @@ export function OrderForm({
   const [showChargesModal, setShowChargesModal] = useState(false);
   const [marginLoading, setMarginLoading] = useState(false);
   const [isVaultsExpanded, setIsVaultsExpanded] = useState(false);
+  const [autoSlice, setAutoSlice] = useState(false);
 
   // ── 10 States Architecture Additions ───────────────────────────────────────
   // State 8: Session Expired & Draft Preservation
@@ -245,7 +246,8 @@ export function OrderForm({
       product,
       price: orderType === 'LIMIT' || orderType === 'SL' ? Number(price) : undefined,
       triggerPrice: orderType === 'SL' || orderType === 'SL-M' ? Number(triggerPrice) : undefined,
-      accounts: isAllAccounts ? 'ALL' : selectedAccounts
+      accounts: isAllAccounts ? 'ALL' : selectedAccounts,
+      autoslice: autoSlice
     };
 
     try {
@@ -729,9 +731,22 @@ export function OrderForm({
               </span>
             </label>
 
-            <span className="vaults-count-badge mono">
-              {targetAccounts.length} vaults armed
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <label className="autoslice-toggle-chip" title="Kite Iceberg Order: automatically splits high-volume lots into micro-slices to reduce market impact and slippage">
+                <input 
+                  type="checkbox" 
+                  checked={autoSlice} 
+                  onChange={e => setAutoSlice(e.target.checked)} 
+                />
+                <span className="mono" style={{ fontSize: '11px', color: autoSlice ? 'var(--profit-green)' : 'var(--text-secondary)' }}>
+                  Iceberg Slice (Kite)
+                </span>
+              </label>
+
+              <span className="vaults-count-badge mono">
+                {targetAccounts.length} vaults armed
+              </span>
+            </div>
           </div>
           
           {/* Custom Vault Selection */}

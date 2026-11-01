@@ -30,7 +30,7 @@ class MultiBrokerOrchestrator:
                 return client
         return None
 
-    async def execute_order_basket(self, symbol: str, total_qty: int, tx_type: str, order_type: str = 'MARKET', product: str = 'CNC') -> List[OrderResponse]:
+    async def execute_order_basket(self, symbol: str, total_qty: int, tx_type: str, order_type: str = 'MARKET', product: str = 'CNC', **kwargs) -> List[OrderResponse]:
         authenticated_clients = [c for c in self.clients if c.is_authenticated]
         if not authenticated_clients:
             raise ValueError("No authenticated brokers available")
@@ -62,7 +62,7 @@ class MultiBrokerOrchestrator:
         for item in exact_allocations:
             qty = item["base_qty"]
             if qty > 0:
-                tasks.append(item["client"].place_order(symbol, qty, tx_type, order_type, product))
+                tasks.append(item["client"].place_order(symbol, qty, tx_type, order_type, product, **kwargs))
         
         return await asyncio.gather(*tasks)
 

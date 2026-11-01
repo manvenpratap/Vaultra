@@ -156,7 +156,8 @@ class ZerodhaClient(BrokerClient):
         order_type: str,
         product: str,
         price: float = 0.0,
-        trigger_price: float = 0.0
+        trigger_price: float = 0.0,
+        **kwargs
     ) -> OrderResponse:
         if not self.is_authenticated and not (self.config.user_id and getattr(self.config, "password", "") and getattr(self.config, "totp_secret", "")):
             return OrderResponse(order_id="", status="REJECTED", message="Account unauthenticated")
@@ -168,6 +169,21 @@ class ZerodhaClient(BrokerClient):
                 tx = "BUY" if tx_type.upper() == "BUY" else "SELL"
                 ot = "MARKET" if order_type.upper() == "MARKET" else "LIMIT"
                 prod = "CNC" if product.upper() == "CNC" else "MIS"
+
+                if kwargs.get("autoslice", False) and hasattr(self.kite, "place_autoslice_order"):
+                    order_id = await self._execute_kite(
+                        "place_autoslice_order",
+                        variety=variety,
+                        exchange=exchange,
+                        tradingsymbol=symbol.upper(),
+                        transaction_type=tx,
+                        quantity=qty,
+                        product=prod,
+                        order_type=ot,
+                        price=price if order_type.upper() == "LIMIT" else None,
+                        trigger_price=trigger_price if trigger_price > 0 else None
+                    )
+                    return OrderResponse(order_id=str(order_id), status="COMPLETE", message="Auto-sliced order executed successfully")
 
                 order_id = await self._execute_kite(
                     "place_order",

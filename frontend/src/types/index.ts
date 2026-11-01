@@ -206,6 +206,7 @@ export interface OrderRequest {
   price?: number;
   triggerPrice?: number;
   accounts: string[] | 'ALL';
+  autoslice?: boolean;
 }
 
 export interface TradeSignal {

@@ -9,21 +9,32 @@ router = APIRouter(prefix="/api/orders", tags=["Orders"])
 class OrderRequest(BaseModel):
     symbol: str
     quantity: int
-    transaction_type: str
-    order_type: str = "MARKET"
+    transaction_type: Optional[str] = None
+    transactionType: Optional[str] = None
+    order_type: Optional[str] = None
+    orderType: Optional[str] = None
     product: str = "CNC"
     accounts: Union[List[str], str] = "ALL"
+    autoslice: Optional[bool] = False
+    price: Optional[float] = 0.0
+    trigger_price: Optional[float] = 0.0
 
 @router.post("/place")
 async def place_order(order: OrderRequest, request: Request):
     orchestrator = request.app.state.orchestrator
+    tx = (order.transaction_type or order.transactionType or "BUY").upper()
+    ot = (order.order_type or order.orderType or "MARKET").upper()
     responses = await orchestrator.execute_order_basket(
         symbol=order.symbol,
         total_qty=order.quantity,
-        tx_type=order.transaction_type,
-        order_type=order.order_type,
-        product=order.product
+        tx_type=tx,
+        order_type=ot,
+        product=order.product,
+        price=order.price or 0.0,
+        trigger_price=order.trigger_price or 0.0,
+        autoslice=bool(order.autoslice)
     )
+    return {"status": "dispatched", "responses": [r.__dict__ for r in responses]}
     return {"status": "dispatched", "responses": [r.__dict__ for r in responses]}
 
 @router.get("/")
