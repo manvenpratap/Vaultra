@@ -1,0 +1,509 @@
+/* Hallmark · component: reports-tax · genre: modern-minimal · theme: dusk · scope: app · v2.0.0 */
+/* Critique: Recomposed the Reports & Tax console from inline styles, nested cards, and raw inputs into an institutional tax & backoffice console with segmented tabs, unified filters, and zero cards-in-cards. */
+
+:root {
+  --rep-bg:                       var(--bg-card);
+  --rep-surface:                  var(--color-paper-2);
+  --rep-surface-hover:            var(--color-paper-3);
+  --rep-border:                   var(--border-color);
+  --rep-border-subtle:            var(--border-subtle);
+  --rep-text-shade:               var(--color-shade);
+  --rep-focus:                    var(--color-focus);
+  --rep-accent:                   var(--color-accent);
+  --rep-accent-hi:                var(--color-accent-hi);
+  --rep-accent-soft:              oklch(77% 0.10 274 / 0.10);
+  --rep-amber:                    var(--accent-amber);
+  --rep-amber-soft:               oklch(83% 0.095 62 / 0.12);
+  --rep-green:                    var(--profit-green);
+  --rep-green-soft:               oklch(62% 0.17 155 / 0.12);
+  --rep-red:                      var(--loss-red);
+  --rep-red-soft:                 oklch(64% 0.20 25 / 0.12);
+  --rep-blue-soft:                oklch(65% 0.15 240 / 0.12);
+  --rep-purple-soft:              oklch(65% 0.18 290 / 0.12);
+  --rep-row-highlight:            oklch(77% 0.10 274 / 0.06);
+}
+
+.reports-page-shell {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ── Filter & Control Bar ── */
+.reports-filter-panel {
+  background: var(--rep-surface);
+  border: 1px solid var(--rep-border);
+  border-radius: var(--radius-inner);
+  padding: 12px 16px;
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  box-shadow: var(--shadow-card);
+}
+
+.filter-field-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filter-field-label {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.filter-input-control {
+  height: var(--control-height);
+  padding: 0 12px;
+  border-radius: var(--control-radius);
+  background: var(--rep-surface-hover);
+  color: var(--text-primary);
+  border: 1px solid var(--rep-border);
+  outline: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  transition: border-color var(--dur-micro) var(--ease-standard);
+}
+
+.filter-input-control:hover {
+  border-color: var(--color-rule);
+}
+
+.filter-input-control:focus-visible {
+  border-color: var(--rep-focus);
+  outline: 2px solid var(--rep-focus);
+  outline-offset: 1px;
+}
+
+.filter-select-control {
+  height: var(--control-height);
+  padding: 0 12px;
+  border-radius: var(--control-radius);
+  background: var(--rep-surface-hover);
+  color: var(--text-primary);
+  border: 1px solid var(--rep-border);
+  outline: none;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--dur-micro) var(--ease-standard);
+}
+
+.filter-select-control:hover {
+  border-color: var(--color-rule);
+}
+
+.filter-select-control:focus-visible {
+  border-color: var(--rep-focus);
+  outline: 2px solid var(--rep-focus);
+  outline-offset: 1px;
+}
+
+.filter-select-control.active-scope {
+  color: var(--rep-accent);
+  border-color: var(--rep-accent);
+}
+
+.filter-actions-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.filter-btn {
+  height: var(--control-height);
+  padding: 0 16px;
+  border-radius: var(--control-radius);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  outline: none;
+  border: 1px solid transparent;
+  transition: background var(--dur-micro) var(--ease-standard),
+              border-color var(--dur-micro) var(--ease-standard),
+              color var(--dur-micro) var(--ease-standard),
+              transform var(--dur-micro) var(--ease-standard);
+}
+
+.filter-btn:active {
+  transform: translateY(1px);
+}
+
+.filter-btn-secondary {
+  background: var(--rep-surface);
+  border-color: var(--rep-border);
+  color: var(--text-secondary);
+}
+
+.filter-btn-secondary:hover {
+  background: var(--rep-surface-hover);
+  border-color: var(--color-rule);
+  color: var(--text-primary);
+}
+
+.filter-btn-secondary:focus-visible {
+  outline: 2px solid var(--rep-focus);
+  outline-offset: 2px;
+}
+
+.filter-btn-primary {
+  background: var(--rep-accent);
+  color: var(--rep-text-shade);
+}
+
+.filter-btn-primary:hover:not(:disabled) {
+  background: var(--rep-accent-hi);
+  transform: translateY(-1px);
+}
+
+.filter-btn-primary:focus-visible {
+  outline: 2px solid var(--rep-focus);
+  outline-offset: 2px;
+}
+
+.filter-btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ── Segmented Tab Navigation ── */
+.reports-tab-nav {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--rep-surface);
+  border: 1px solid var(--rep-border-subtle);
+  border-radius: var(--radius-inner);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.reports-tab-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.reports-tab-item {
+  height: var(--control-height);
+  padding: 0 16px;
+  border-radius: 6px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  outline: none;
+  transition: background var(--dur-micro) var(--ease-standard),
+              color var(--dur-micro) var(--ease-standard),
+              border-color var(--dur-micro) var(--ease-standard);
+}
+
+.reports-tab-item:hover:not(.active) {
+  background: var(--rep-surface-hover);
+  color: var(--text-primary);
+}
+
+.reports-tab-item.active {
+  background: var(--rep-surface-hover);
+  color: var(--rep-accent);
+  border-color: var(--rep-accent-soft);
+  box-shadow: inset 0 1px 0 var(--glass-hi);
+}
+
+.reports-tab-item:focus-visible {
+  outline: 2px solid var(--rep-focus);
+  outline-offset: 1px;
+}
+
+/* ── Tab Content Area ── */
+.reports-tab-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.reports-loading-banner {
+  padding: 64px 24px;
+  text-align: center;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--text-muted);
+  background: var(--rep-surface);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--rep-border-subtle);
+}
+
+/* ── Regulatory Tax Banner ── */
+.reports-context-banner {
+  background: var(--rep-surface);
+  border: 1px solid var(--rep-border);
+  border-radius: var(--radius-inner);
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.context-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.context-banner-title {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.context-banner-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tax-stat-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.tax-stat-badge.stcg {
+  background: var(--rep-blue-soft);
+  color: var(--rep-accent);
+}
+
+.tax-stat-badge.ltcg {
+  background: var(--rep-purple-soft);
+  color: var(--rep-accent-hi);
+}
+
+.tax-stat-badge.deadline {
+  background: var(--rep-amber-soft);
+  color: var(--rep-amber);
+}
+
+.context-banner-count {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--rep-amber-soft);
+  color: var(--rep-amber);
+  border: 1px solid var(--rep-amber-soft);
+}
+
+/* ── Telemetry KPI Metric Strip (Zero Nested Cards) ── */
+.reports-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.reports-kpi-cell {
+  background: var(--rep-surface);
+  border: 1px solid var(--rep-border-subtle);
+  border-radius: var(--radius-inner);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.reports-kpi-cell.green-border {
+  border-top: 2px solid var(--rep-green);
+}
+
+.reports-kpi-cell.amber-border {
+  border-top: 2px solid var(--rep-amber);
+}
+
+.reports-kpi-cell.accent-border {
+  border-top: 2px solid var(--rep-accent);
+}
+
+.reports-kpi-cell.purple-border {
+  border-top: 2px solid var(--rep-accent-hi);
+}
+
+.kpi-cell-label {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.kpi-cell-value {
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.kpi-cell-value.profit {
+  color: var(--rep-green);
+}
+
+.kpi-cell-value.loss {
+  color: var(--rep-red);
+}
+
+.kpi-cell-value.accent {
+  color: var(--rep-accent);
+}
+
+.kpi-cell-value.amber {
+  color: var(--rep-amber);
+}
+
+.kpi-cell-subtext {
+  font-family: var(--font-body);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+/* ── Ledger Table Containers ── */
+.reports-table-card {
+  background: var(--rep-bg);
+  border: 1px solid var(--rep-border);
+  border-radius: var(--radius-card);
+  padding: 20px;
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.table-header-block {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.table-title-text {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.table-subtitle-text {
+  margin: 4px 0 0;
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.reports-table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: var(--radius-inner);
+  border: 1px solid var(--rep-border-subtle);
+}
+
+.reports-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.reports-data-table th {
+  padding: 12px 16px;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--rep-border);
+  background: var(--rep-surface);
+  white-space: nowrap;
+}
+
+.reports-data-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--rep-border-subtle);
+  vertical-align: middle;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.reports-data-table tr {
+  transition: background var(--dur-micro) var(--ease-standard);
+}
+
+.reports-data-table tr:hover {
+  background: var(--rep-row-highlight);
+}
+
+/* Compact Mobile Row (Eliminates Nested Card) */
+.report-row-compact {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--rep-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.report-row-compact:hover {
+  background: var(--rep-row-highlight);
+}
+
+/* ── Floor 7: Reduced Motion Fallback ── */
+@media (prefers-reduced-motion: reduce) {
+  .filter-btn,
+  .reports-tab-item,
+  .filter-input-control,
+  .reports-data-table tr {
+    transition: none;
+  }
+}
+
+/* ── Responsive Adjustments ── */
+@media (max-width: 900px) {
+  .reports-filter-panel {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .filter-actions-group {
+    margin-left: 0;
+    justify-content: flex-end;
+  }
+  .context-banner-left {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

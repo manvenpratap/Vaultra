@@ -12,8 +12,21 @@ import {
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 import { BrokerLogo } from '../components/BrokerLogo';
-import { Info, RefreshCw, ShieldAlert, Coins, CheckCircle2 } from 'lucide-react';
+import { 
+  Info, 
+  RefreshCw, 
+  ShieldAlert, 
+  Coins, 
+  CheckCircle2, 
+  Receipt, 
+  FileText, 
+  BookOpen, 
+  Clock, 
+  CreditCard, 
+  Filter 
+} from 'lucide-react';
 import { formatCurrency } from '../utils/formatters';
+import './Reports.css';
 
 export function Reports() {
   const {
@@ -136,30 +149,32 @@ export function Reports() {
       {/* Sleek Scope Ribbon */}
       <ScopeIndicatorBanner />
       
-      {/* Filter Bar */}
-      <div className="glass-card reports-filter-bar" style={{ padding: '8px 14px', marginBottom: '12px', display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-          <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>FROM:</label>
+      {/* Institutional Filter & Control Panel */}
+      <div className="reports-filter-panel">
+        <div className="filter-field-item">
+          <label className="filter-field-label">From:</label>
           <input 
             type="date" 
             value={fromDate} 
             onChange={(e) => setFromDate(e.target.value)}
-            style={{ padding: '3px 8px', borderRadius: '5px', background: 'var(--bg-card)', color: 'var(--text-primary)', border: '1px solid var(--border-color)', outline: 'none', fontSize: '11px' }}
+            className="filter-input-control"
+            aria-label="Start date filter"
           />
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-          <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>TO:</label>
+        <div className="filter-field-item">
+          <label className="filter-field-label">To:</label>
           <input 
             type="date" 
             value={toDate} 
             onChange={(e) => setToDate(e.target.value)}
-            style={{ padding: '3px 8px', borderRadius: '5px', background: 'var(--bg-card)', color: 'var(--text-primary)', border: '1px solid var(--border-color)', outline: 'none', fontSize: '11px' }}
+            className="filter-input-control"
+            aria-label="End date filter"
           />
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-          <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>VAULT:</label>
+        <div className="filter-field-item">
+          <label className="filter-field-label">Vault:</label>
           <select 
             value={selectedAccountId} 
             onChange={(e) => {
@@ -169,16 +184,8 @@ export function Reports() {
                 setIndividualScope(e.target.value);
               }
             }}
-            style={{ 
-              padding: '3px 8px', 
-              borderRadius: '5px', 
-              background: 'var(--bg-card)', 
-              color: scope === 'consolidated' ? 'var(--accent-cyan)' : '#a5b4fc', 
-              border: scope === 'consolidated' ? '1px solid var(--accent-cyan)' : '1px solid #6366f1', 
-              outline: 'none',
-              fontWeight: 700,
-              fontSize: '11px'
-            }}
+            className={`filter-select-control ${scope === 'consolidated' ? 'active-scope' : ''}`}
+            aria-label="Filter by vault account"
           >
             <option value="ALL">All Vaults (Consolidated)</option>
             {accounts.map(acc => {
@@ -191,12 +198,13 @@ export function Reports() {
         </div>
 
         {(activeTab === 'pnl' || activeTab === 'tradebook') && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-            <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>SEGMENT:</label>
+          <div className="filter-field-item">
+            <label className="filter-field-label">Segment:</label>
             <select 
               value={segment} 
               onChange={(e) => setSegment(e.target.value)}
-              style={{ padding: '3px 8px', borderRadius: '5px', background: 'var(--bg-card)', color: 'var(--text-primary)', border: '1px solid var(--border-color)', outline: 'none', fontSize: '11px' }}
+              className="filter-select-control"
+              aria-label="Filter by market segment"
             >
               <option value="ALL">All Segments</option>
               <option value="EQ">Equity (EQ)</option>
@@ -208,52 +216,58 @@ export function Reports() {
           </div>
         )}
 
-        <div style={{ display: 'flex', gap: '8px', marginLeft: 'auto' }}>
-          <button className="btn-primary" onClick={loadData} disabled={loading} style={{ padding: '4px 12px', minHeight: '28px', fontSize: '11px', borderRadius: '5px', fontWeight: 600 }}>
-            {loading ? 'Fetching...' : 'Apply Filters'}
+        <div className="filter-actions-group">
+          <button 
+            type="button"
+            className="filter-btn filter-btn-primary" 
+            onClick={loadData} 
+            disabled={loading}
+            title="Fetch reports matching current parameters"
+          >
+            <Filter size={12} /> {loading ? 'Fetching…' : 'Apply Filters'}
           </button>
-          <button className="btn-secondary" onClick={loadData} style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px', minHeight: '28px', padding: '4px 10px', borderRadius: '5px' }}>
+          <button 
+            type="button"
+            className="filter-btn filter-btn-secondary" 
+            onClick={loadData}
+            title="Refresh current report dataset"
+          >
             <RefreshCw size={12} /> Refresh
           </button>
         </div>
       </div>
 
-      {/* Tabs Header */}
-      <div className="mobile-scroll-tabs" style={{ borderBottom: '1px solid var(--glass-border-bright)', marginBottom: '24px', position: 'relative' }}>
+      {/* Segmented Tab Navigation */}
+      <nav className="reports-tab-nav" aria-label="Report Views Navigation">
         {[
-          { id: 'pnl', label: 'Realized P&L Report' },
-          { id: 'tradebook', label: 'Tradebook History' },
-          { id: 'ledger', label: 'Account Ledger' },
-          { id: 'today', label: 'Today\'s Trades' },
-          { id: 'funds', label: 'Fund & Margin Balance' },
-          { id: 'dividends', label: 'Dividend Income Studio' },
-          { id: 'harvesting', label: 'Tax-Loss Harvesting Studio (FY25)' }
-        ].map(tab => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id as any)}
-            style={{
-              padding: '12px 18px',
-              background: 'transparent',
-              border: 'none',
-              borderBottom: activeTab === tab.id ? '2px solid var(--accent-amber)' : '2px solid transparent',
-              color: activeTab === tab.id ? 'var(--accent-amber)' : 'var(--text-secondary)',
-              cursor: 'pointer',
-              fontWeight: activeTab === tab.id ? 700 : 500,
-              fontSize: '13px',
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-              transition: 'color 0.2s ease',
-            }}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+          { id: 'pnl', label: 'Realized P&L Report', icon: Receipt },
+          { id: 'tradebook', label: 'Tradebook History', icon: FileText },
+          { id: 'ledger', label: 'Account Ledger', icon: BookOpen },
+          { id: 'today', label: "Today's Trades", icon: Clock },
+          { id: 'funds', label: 'Fund & Margin Balance', icon: CreditCard },
+          { id: 'dividends', label: 'Dividend Income Studio', icon: Coins },
+          { id: 'harvesting', label: 'Tax-Loss Harvesting Studio', icon: ShieldAlert }
+        ].map(tab => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id as any)}
+              className={`reports-tab-item ${isActive ? 'active' : ''}`}
+              aria-current={isActive ? 'page' : undefined}
+            >
+              <Icon size={14} />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </nav>
 
       {/* Tab Body */}
       <div className="tab-content">
-        {loading && <div style={{ padding: '60px', textAlign: 'center', color: 'var(--text-muted)' }}>Fetching backoffice statements...</div>}
+        {loading && <div className="reports-loading-banner">Fetching backoffice statements…</div>}
         
         {!loading && activeTab === 'pnl' && (
           <div>
@@ -322,7 +336,7 @@ export function Reports() {
               {/* Mobile Realized P&L Cards */}
               <div className="mobile-cards-view" style={{ padding: '12px' }}>
                 {pnlData?.data && pnlData.data.length > 0 ? sortData(pnlData.data).map((row: any, i: number) => (
-                  <div key={i} className="mobile-holding-card">
+                  <div key={i} className="report-row-compact">
                     <div className="mobile-card-row-top">
                       <div className="mobile-card-symbol-block">
                         <span className="mobile-card-symbol">{row.tradingsymbol}</span>
@@ -411,7 +425,7 @@ export function Reports() {
                 sortData(tradebookData.data)
                   .filter((r: any) => !searchQuery || r.tradingsymbol?.toLowerCase().includes(searchQuery.toLowerCase()))
                   .map((row: any, i: number) => (
-                  <div key={i} className="mobile-holding-card">
+                  <div key={i} className="report-row-compact">
                     <div className="mobile-card-row-top">
                       <div className="mobile-card-symbol-block">
                         <span className="mobile-card-symbol">{row.tradingsymbol}</span>
@@ -628,7 +642,7 @@ export function Reports() {
                 {/* Mobile Ledger Cards View */}
                 <div className="mobile-cards-view" style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {filteredEntries.length > 0 ? filteredEntries.map((row: any, i: number) => (
-                    <div key={i} className="mobile-holding-card">
+                    <div key={i} className="report-row-compact">
                       <div className="mobile-card-row-top">
                         <div style={{ flex: 1, paddingRight: '8px' }}>
                           <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.3 }}>
@@ -708,7 +722,7 @@ export function Reports() {
             {/* Mobile Cards View for Today's Trades */}
             <div className="mobile-cards-view" style={{ padding: '12px' }}>
               {todayTrades.length > 0 ? sortData(todayTrades).map((row: any, i: number) => (
-                <div key={i} className="mobile-holding-card">
+                <div key={i} className="report-row-compact">
                   <div className="mobile-card-row-top">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <span style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)' }}>{row.tradingsymbol}</span>
@@ -818,71 +832,59 @@ export function Reports() {
         )}
 
         {!loading && activeTab === 'harvesting' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
             {/* Regulatory Context Banner */}
-            <div className="glass-card" style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap', borderLeft: '3px solid var(--accent-amber)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div className="reports-context-banner">
+              <div className="context-banner-left">
                 <ShieldAlert size={20} color="var(--accent-amber)" />
                 <div>
-                  <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  <div className="context-banner-title">
                     FY 2024-25 / 2025-26 Budget Tax-Loss Harvesting Engine
                   </div>
-                  <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
-                    Flat 20% STCG (&lt;12M) · 12.5% LTCG (&gt;12M above ₹1,25,000 exemption) · Offset realized gains before March 31
+                  <div className="context-banner-badges">
+                    <span className="tax-stat-badge stcg">Short-term gains (20%)</span>
+                    <span className="tax-stat-badge ltcg">Long-term gains (12.5% above ₹1.25L)</span>
+                    <span className="tax-stat-badge deadline">Offset realized gains before March 31</span>
                   </div>
                 </div>
               </div>
-              <span className="mono" style={{ fontSize: '11px', background: 'rgba(245,158,11,0.12)', color: 'var(--accent-amber)', padding: '4px 10px', borderRadius: '4px', fontWeight: 700 }}>
+              <span className="context-banner-count mono">
                 {harvestingData?.summary?.eligible_lots_count ?? 0} Eligible Harvest Lots
               </span>
             </div>
 
             {/* 4-Tile Telemetry KPI Strip */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
-              <div className="glass-card" style={{ padding: '20px' }}>
-                <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                  Potential Tax Saved
-                </span>
-                <div className="mono" style={{ fontSize: '24px', fontWeight: 800, color: 'var(--profit-green)', margin: '8px 0 4px' }}>
+            <div className="reports-kpi-grid">
+              <div className="reports-kpi-cell green-border">
+                <span className="kpi-cell-label">Potential Tax Saved</span>
+                <div className="kpi-cell-value profit">
                   +{formatCurrency(harvestingData?.summary?.potential_tax_savings ?? 0)}
                 </div>
-                <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-                  Hard cash savings on realized ITR liability
-                </span>
+                <span className="kpi-cell-subtext">Hard cash savings on realized ITR liability</span>
               </div>
 
-              <div className="glass-card" style={{ padding: '20px' }}>
-                <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                  Harvestable Losses
-                </span>
-                <div className="mono" style={{ fontSize: '24px', fontWeight: 800, color: 'var(--loss-red)', margin: '8px 0 4px' }}>
+              <div className="reports-kpi-cell amber-border">
+                <span className="kpi-cell-label">Harvestable Losses</span>
+                <div className="kpi-cell-value loss">
                   -{formatCurrency(harvestingData?.summary?.harvestable_losses_total ?? 0)}
                 </div>
-                <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-                  Eligible unrealized capital loss pool
-                </span>
+                <span className="kpi-cell-subtext">Eligible unrealized capital loss pool</span>
               </div>
 
-              <div className="glass-card" style={{ padding: '20px' }}>
-                <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                  Baseline Tax Liability
-                </span>
-                <div className="mono" style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-primary)', margin: '8px 0 4px' }}>
+              <div className="reports-kpi-cell">
+                <span className="kpi-cell-label">Baseline Tax Liability</span>
+                <div className="kpi-cell-value">
                   {formatCurrency(harvestingData?.summary?.current_tax_liability ?? 0)}
                 </div>
-                <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-                  Without booking offset losses
-                </span>
+                <span className="kpi-cell-subtext">Without booking offset losses</span>
               </div>
 
-              <div className="glass-card" style={{ padding: '20px' }}>
-                <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                  Net Post-Harvest Tax
-                </span>
-                <div className="mono" style={{ fontSize: '24px', fontWeight: 800, color: 'var(--accent-cyan)', margin: '8px 0 4px' }}>
+              <div className="reports-kpi-cell accent-border">
+                <span className="kpi-cell-label">Net Post-Harvest Tax</span>
+                <div className="kpi-cell-value accent">
                   {formatCurrency(harvestingData?.summary?.net_tax_liability_post_harvest ?? 0)}
                 </div>
-                <span style={{ fontSize: '11px', color: 'var(--profit-green)' }}>
+                <span className="kpi-cell-subtext" style={{ color: 'var(--profit-green)' }}>
                   Effective tax reduced by {(harvestingData?.summary?.potential_tax_savings && harvestingData?.summary?.current_tax_liability) ? ((harvestingData.summary.potential_tax_savings / harvestingData.summary.current_tax_liability) * 100).toFixed(0) : 0}%
                 </span>
               </div>
@@ -945,8 +947,15 @@ export function Reports() {
                             -{formatCurrency(opp.unrealized_loss)}
                           </td>
                           <td style={{ padding: '14px 10px', textAlign: 'center' }}>
-                            <span className="mono" style={{ fontSize: '11px', background: opp.term === 'SHORT_TERM' ? 'rgba(59,130,246,0.12)' : 'rgba(168,85,247,0.12)', color: opp.term === 'SHORT_TERM' ? 'var(--accent-blue, #60a5fa)' : 'var(--accent-purple, #c084fc)', padding: '3px 8px', borderRadius: '4px', fontWeight: 700 }}>
-                              {opp.term === 'SHORT_TERM' ? 'STCG · 20%' : 'LTCG · 12.5%'}
+                            <span className="mono" style={{ 
+                              fontSize: '11px', 
+                              background: opp.term === 'SHORT_TERM' ? 'var(--rep-blue-soft)' : 'var(--rep-purple-soft)', 
+                              color: opp.term === 'SHORT_TERM' ? 'var(--accent-cyan)' : 'var(--color-accent)', 
+                              padding: '3px 8px', 
+                              borderRadius: '4px', 
+                              fontWeight: 700 
+                            }}>
+                              {opp.term === 'SHORT_TERM' ? 'STCG 20%' : 'LTCG 12.5%'}
                             </span>
                           </td>
                           <td className="mono" style={{ padding: '14px 10px', textAlign: 'right', color: 'var(--profit-green)', fontWeight: 800 }}>
@@ -991,7 +1000,7 @@ export function Reports() {
                       height: '32px', 
                       borderRadius: '8px', 
                       background: 'rgba(16, 185, 129, 0.15)', 
-                      color: 'var(--profit-green, #10b981)' 
+                      color: 'var(--profit-green)' 
                     }}>
                       <Coins size={18} />
                     </span>
@@ -1012,59 +1021,51 @@ export function Reports() {
             </div>
 
             {/* Top-Line Telemetry KPI Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
+            <div className="reports-kpi-grid">
               {/* 1. Annual Projected Dividends */}
-              <div className="glass-card" style={{ padding: '20px', borderLeft: '3px solid var(--profit-green, #10b981)' }}>
-                <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px' }}>
-                  Projected Annual Dividend
-                </div>
-                <div className="mono bold" style={{ fontSize: '24px', color: 'var(--profit-green, #10b981)', marginBottom: '4px' }}>
+              <div className="reports-kpi-cell green-border">
+                <span className="kpi-cell-label">Projected Annual Dividend</span>
+                <div className="kpi-cell-value profit">
                   {formatCurrency(dividendData?.summary?.total_annual_dividend_income ?? 0)}
                 </div>
-                <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
+                <span className="kpi-cell-subtext">
                   {dividendData?.summary?.dividend_paying_stocks_count ?? 0} of {dividendData?.summary?.total_holdings_count ?? 0} stocks paying dividends
-                </div>
+                </span>
               </div>
 
               {/* 2. Monthly Cashflow Run-Rate */}
-              <div className="glass-card" style={{ padding: '20px', borderLeft: '3px solid var(--accent-cyan, #00f5d4)' }}>
-                <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px' }}>
-                  Monthly Run-Rate Inflow
-                </div>
-                <div className="mono bold" style={{ fontSize: '24px', color: 'var(--accent-cyan, #00f5d4)', marginBottom: '4px' }}>
+              <div className="reports-kpi-cell accent-border">
+                <span className="kpi-cell-label">Monthly Run-Rate Inflow</span>
+                <div className="kpi-cell-value accent">
                   {formatCurrency(dividendData?.summary?.monthly_run_rate ?? 0)} <span style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-muted)' }}>/ mo</span>
                 </div>
-                <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
+                <span className="kpi-cell-subtext">
                   Quarterly run-rate: <span className="mono bold">{formatCurrency(dividendData?.summary?.quarterly_run_rate ?? 0)}</span>
-                </div>
+                </span>
               </div>
 
               {/* 3. Portfolio Dividend Yield & Benchmark Spread */}
-              <div className="glass-card" style={{ padding: '20px', borderLeft: '3px solid var(--accent-amber, #f59e0b)' }}>
-                <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px' }}>
-                  Portfolio Dividend Yield
-                </div>
-                <div className="mono bold" style={{ fontSize: '24px', color: 'var(--accent-amber, #f59e0b)', marginBottom: '4px' }}>
+              <div className="reports-kpi-cell amber-border">
+                <span className="kpi-cell-label">Portfolio Dividend Yield</span>
+                <div className="kpi-cell-value amber">
                   {dividendData?.summary?.portfolio_yield_pct ?? 0}%
                 </div>
-                <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
-                  <span className="mono bold" style={{ color: 'var(--profit-green, #10b981)' }}>
+                <span className="kpi-cell-subtext">
+                  <span className="mono bold" style={{ color: 'var(--profit-green)' }}>
                     +{(dividendData?.summary?.yield_spread_over_benchmark ?? 0)}%
                   </span> vs Nifty 50 avg ({dividendData?.summary?.nifty50_benchmark_yield ?? 1.22}%)
-                </div>
+                </span>
               </div>
 
               {/* 4. Yield on Cost (YoC) & Net After TDS */}
-              <div className="glass-card" style={{ padding: '20px', borderLeft: '3px solid #a855f7' }}>
-                <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px' }}>
-                  Yield on Cost (YoC)
-                </div>
-                <div className="mono bold" style={{ fontSize: '24px', color: '#c084fc', marginBottom: '4px' }}>
+              <div className="reports-kpi-cell purple-border">
+                <span className="kpi-cell-label">Yield on Cost (YoC)</span>
+                <div className="kpi-cell-value" style={{ color: 'var(--color-accent-hi)' }}>
                   {dividendData?.summary?.portfolio_yield_on_cost_pct ?? 0}%
                 </div>
-                <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
+                <span className="kpi-cell-subtext">
                   Net post-TDS: <span className="mono bold">{formatCurrency(dividendData?.summary?.net_dividend_post_tds ?? 0)}</span> (Est. TDS: {formatCurrency(dividendData?.summary?.total_estimated_tds ?? 0)})
-                </div>
+                </span>
               </div>
             </div>
 
@@ -1096,10 +1097,9 @@ export function Reports() {
                         <div style={{
                           width: '100%',
                           height: `${heightPct}%`,
-                          background: hasAmount ? 'linear-gradient(180deg, var(--accent-cyan, #00f5d4) 0%, rgba(0, 245, 212, 0.25) 100%)' : 'rgba(255,255,255,0.04)',
+                          background: hasAmount ? 'var(--color-accent)' : 'var(--rep-surface-hover)',
                           borderRadius: '4px 4px 2px 2px',
-                          border: hasAmount ? '1px solid var(--accent-cyan)' : '1px solid rgba(255,255,255,0.06)',
-                          transition: 'height 0.3s ease'
+                          border: hasAmount ? '1px solid var(--color-accent)' : '1px solid var(--border-subtle)'
                         }} title={`${m.month}: ₹${m.projected_amount.toLocaleString('en-IN')} (${(m.contributing_stocks || []).join(', ')})`} />
                         <span className="mono bold" style={{ fontSize: '11px', color: hasAmount ? 'var(--text-primary)' : 'var(--text-muted)' }}>
                           {m.month}
@@ -1184,7 +1184,7 @@ export function Reports() {
                             {h.yield_on_cost_pct.toFixed(2)}%
                           </span>
                         </td>
-                        <td className="mono right-align" style={{ padding: '12px 10px', textAlign: 'right', fontWeight: 700, color: 'var(--profit-green, #10b981)' }}>
+                        <td className="mono right-align" style={{ padding: '12px 10px', textAlign: 'right', fontWeight: 700, color: 'var(--profit-green)' }}>
                           +{formatCurrency(h.projected_annual_income)}
                         </td>
                         <td style={{ padding: '12px 10px', textAlign: 'center' }}>
