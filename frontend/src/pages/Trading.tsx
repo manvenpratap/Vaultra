@@ -544,7 +544,7 @@ export function Trading() {
                   </button>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div className="dock-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
                   <button
                     type="button"
                     className="btn-dock-expand"
@@ -565,9 +565,6 @@ export function Trading() {
                   >
                     <AlertOctagon size={13} /> Cancel All Orders
                   </button>
-                  <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                    TARGET: <strong style={{ color: 'var(--accent-cyan)' }}>{tradeSymbol}</strong>
-                  </div>
                 </div>
               </div>
 

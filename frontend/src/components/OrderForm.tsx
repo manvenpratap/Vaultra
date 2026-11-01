@@ -492,7 +492,7 @@ export function OrderForm({
                 ...DEFAULT_POPULAR_CHIPS
               ]))
           )
-            .slice(0, 7)
+            .slice(0, 6)
             .map(sym => (
             <button
               key={sym}
@@ -516,7 +516,7 @@ export function OrderForm({
       </div>
 
       <form onSubmit={handleSubmit} className="order-form-body">
-        {/* ── Form Row 1: Quantity & Price / Market Execution ── */}
+        {/* ── Form Row 1: Quantity & Price / Market Execution with Height Parity ── */}
         <div className="form-grid grid-cols-2">
           {/* Quantity with Precision Stepper */}
           <div className="form-group">
@@ -557,9 +557,9 @@ export function OrderForm({
               </button>
             </div>
 
-            {/* Quick lots chips strip directly under Quantity */}
-            <div className="quick-lots-strip compact">
-              {[10, 25, 50, 100, 250, 500].map(val => (
+            {/* Quick lots chips: Exactly 6 items on 1 crisp single row */}
+            <div className="quick-lots-grid">
+              {[10, 25, 50, 100, 500].map(val => (
                 <button
                   key={val}
                   type="button"
@@ -576,7 +576,7 @@ export function OrderForm({
                 onClick={() => setQty(1)}
                 title="Reset quantity to 1"
               >
-                Reset
+                ↺ 1
               </button>
             </div>
 
@@ -600,10 +600,14 @@ export function OrderForm({
                   </span>
                 </div>
                 <div className="market-fill-inner">
-                  <Zap size={14} color="var(--accent-cyan)" />
-                  <div className="mfi-text">
+                  <div className="mfi-top">
+                    <Zap size={14} color="var(--accent-cyan)" />
                     <span className="mfi-title">Market Execution</span>
-                    <span className="mfi-desc">Order fills at best exchange LTP (~{formatCurrency(effectivePrice)})</span>
+                    <span className="mfi-sub mono">~{formatCurrency(effectivePrice)}</span>
+                  </div>
+                  <div className="mfi-badges-row">
+                    <span className="mfi-badge mono">Instant Best LTP</span>
+                    <span className="mfi-badge mono">Zero Slippage Route</span>
                   </div>
                 </div>
               </div>
@@ -618,7 +622,7 @@ export function OrderForm({
                       onClick={handleSnapToLTP}
                       title="Snap price to current live market LTP"
                     >
-                      Snap to LTP ({formatCurrency(initialPrice)})
+                      Snap LTP ({formatCurrency(initialPrice)})
                     </button>
                   )}
                 </div>
@@ -637,6 +641,29 @@ export function OrderForm({
                     <button type="button" onClick={() => handleStepPrice(0.50)} className="price-mini-step mono">+0.50</button>
                     <button type="button" onClick={() => handleStepPrice(-0.50)} className="price-mini-step mono">-0.50</button>
                   </div>
+                </div>
+
+                {/* Quick price adjust strip matching quantity's 6 grid items */}
+                <div className="quick-lots-grid">
+                  {[-1.0, -0.5, 0.5, 1.0].map(val => (
+                    <button
+                      key={val}
+                      type="button"
+                      className="quick-lot-chip mono"
+                      onClick={() => handleStepPrice(val)}
+                      title={`${val > 0 ? '+' : ''}${val.toFixed(2)}`}
+                    >
+                      {val > 0 ? `+${val.toFixed(2)}` : val.toFixed(2)}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className="quick-lot-chip snap mono"
+                    onClick={handleSnapToLTP}
+                    title="Snap limit price to live LTP"
+                  >
+                    Snap LTP
+                  </button>
                 </div>
 
                 {priceWarning && (
@@ -718,9 +745,9 @@ export function OrderForm({
           </div>
         )}
 
-        {/* ── Form Row 3: Multi-Vault Allocation & Iceberg Section ── */}
+        {/* ── Form Row 3: Multi-Vault Pro-Rata Allocation Bar ── */}
         <div className="vaults-allocation-section">
-          <div className="vaults-section-header">
+          <div className="vaults-unified-bar">
             <label className="vaults-toggle-label">
               <input 
                 type="checkbox" 
@@ -729,26 +756,33 @@ export function OrderForm({
               />
               <span className="vth-text">
                 <Layers size={13} color="var(--accent-cyan)" />
-                <span>Auto-split pro-rata across all connected vaults</span>
+                <span className="vth-title">Auto-split pro-rata</span>
               </span>
             </label>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <label className={`autoslice-toggle-chip ${autoSlice ? 'active' : ''}`} title="Kite Iceberg Order: automatically splits high-volume lots into micro-slices to reduce market impact and slippage">
+            <div className="vaults-bar-right">
+              <label className={`autoslice-toggle-chip ${autoSlice ? 'active' : ''}`} title="Kite Iceberg Order: automatically splits high-volume lots into micro-slices to reduce slippage">
                 <input 
                   type="checkbox" 
                   checked={autoSlice} 
                   onChange={e => setAutoSlice(e.target.checked)} 
                 />
                 <SplitSquareVertical size={12} color={autoSlice ? 'var(--profit-green)' : 'var(--text-muted)'} />
-                <span className="mono" style={{ fontSize: '11px', color: autoSlice ? 'var(--profit-green)' : 'var(--text-secondary)' }}>
-                  Iceberg Slice (Kite)
-                </span>
+                <span className="mono slice-text">Iceberg Slice</span>
               </label>
 
-              <span className="vaults-count-badge mono">
-                {targetAccounts.length} vaults armed
-              </span>
+              {targetAccounts.length > 0 && qty > 0 && (
+                <button
+                  type="button"
+                  className={`vaults-summary-pill ${isVaultsExpanded ? 'expanded' : ''}`}
+                  onClick={() => setIsVaultsExpanded(!isVaultsExpanded)}
+                  aria-expanded={isVaultsExpanded}
+                >
+                  <span className="mono vsp-badge">{targetAccounts.length} Vaults</span>
+                  <span className="mono vsp-shares">{qty} sh</span>
+                  {isVaultsExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                </button>
+              )}
             </div>
           </div>
           
@@ -780,64 +814,44 @@ export function OrderForm({
             </div>
           )}
 
-          {/* Pro-Rata Allocation Summary Pill (Accordion) */}
-          {targetAccounts.length > 0 && qty > 0 && (
-            <div className="vaults-accordion-wrapper">
-              <button
-                type="button"
-                className="vaults-accordion-toggle"
-                onClick={() => setIsVaultsExpanded(!isVaultsExpanded)}
-                aria-expanded={isVaultsExpanded}
-                title={isVaultsExpanded ? "Collapse vault allocation details" : "Expand vault allocation details"}
-              >
-                <div className="vat-left">
-                  <span className="mono vat-badge">{targetAccounts.length} Vaults Armed</span>
-                  <span className="mono vat-weights">
-                    {targetAccounts.map(a => `${a.broker.toUpperCase()} ${(a.allocationWeight * 100).toFixed(0)}%`).join(' · ')}
-                  </span>
-                </div>
-                <div className="vat-right mono">
-                  <span className="vat-shares">{qty} shares total</span>
-                  {isVaultsExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                </div>
-              </button>
-
-              {/* Expandable Pro-Rata Allocation Table */}
-              {isVaultsExpanded && (
-                <div className="vault-table-wrapper animated-fade-in">
-                  <table className="vault-table">
-                    <thead>
-                      <tr>
-                        <th>Vault account</th>
-                        <th style={{ textAlign: 'center' }}>Weight</th>
-                        <th style={{ textAlign: 'right' }}>Shares</th>
-                        <th style={{ textAlign: 'right' }}>Est. value</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {proRataAllocations.map(alloc => (
-                        <tr key={alloc.accountId}>
-                          <td>
-                            <div className="vault-cell-account" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                              <BrokerLogo broker={alloc.broker} size="xs" />
-                              <span className="vault-name">{alloc.label}</span>
-                            </div>
-                          </td>
-                          <td style={{ textAlign: 'center' }} className="mono text-muted">
-                            {(alloc.weight * 100).toFixed(1)}%
-                          </td>
-                          <td style={{ textAlign: 'right' }} className="mono bold">
-                            {alloc.qty} <span className="text-muted" style={{ fontWeight: 400, fontSize: '11px' }}>shares</span>
-                          </td>
-                          <td style={{ textAlign: 'right' }} className="mono text-secondary">
-                            {formatCurrency(alloc.estValue)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+          {/* Expandable Pro-Rata Allocation Table */}
+          {isVaultsExpanded && targetAccounts.length > 0 && (
+            <div className="vault-table-wrapper animated-fade-in">
+              <div className="vault-table-head-info mono">
+                <span>Weight Allocation across {targetAccounts.length} Connected Vaults</span>
+                <span className="text-secondary">{qty} Total Shares</span>
+              </div>
+              <table className="vault-table">
+                <thead>
+                  <tr>
+                    <th>Vault account</th>
+                    <th style={{ textAlign: 'center' }}>Weight</th>
+                    <th style={{ textAlign: 'right' }}>Shares</th>
+                    <th style={{ textAlign: 'right' }}>Est. value</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {proRataAllocations.map(alloc => (
+                    <tr key={alloc.accountId}>
+                      <td>
+                        <div className="vault-cell-account" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <BrokerLogo broker={alloc.broker} size="xs" />
+                          <span className="vault-name">{alloc.label}</span>
+                        </div>
+                      </td>
+                      <td style={{ textAlign: 'center' }} className="mono text-muted">
+                        {(alloc.weight * 100).toFixed(1)}%
+                      </td>
+                      <td style={{ textAlign: 'right' }} className="mono bold">
+                        {alloc.qty} <span className="text-muted" style={{ fontWeight: 400, fontSize: '11px' }}>shares</span>
+                      </td>
+                      <td style={{ textAlign: 'right' }} className="mono text-secondary">
+                        {formatCurrency(alloc.estValue)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </div>
