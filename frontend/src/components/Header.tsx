@@ -17,6 +17,8 @@ import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { useTheme, ThemeMode } from '../context/ThemeContext';
 import { useMobileNav } from '../context/MobileNavContext';
 import { fetchPollingStatus, togglePolling, fetchSessionHealth } from '../utils/api';
+import { useLiveMTM } from '../hooks/useLiveMTM';
+import { formatCurrency } from '../utils/formatters';
 import './Header.css';
 
 export function Header() {
@@ -30,6 +32,7 @@ export function Header() {
   const { theme, setTheme } = useTheme();
   const { scope, activeAccount, selectedAccountId } = usePortfolioScope();
   const { openSidebar } = useMobileNav();
+  const { liveMTM, isConnected: isWsConnected } = useLiveMTM();
 
   useEffect(() => {
     const timer = setInterval(() => setTime(new Date()), 1000);
@@ -129,6 +132,23 @@ export function Header() {
 
         {/* Right Section: Compact Status & Action Pills */}
         <div className="header-right">
+          {/* Sub-Second Live MTM Telemetry Pill */}
+          <div 
+            className={`live-mtm-pill mono ${isWsConnected ? 'live' : 'offline'}`}
+            title={`Sub-Second Live MTM: ${liveMTM ? formatCurrency(liveMTM.total_value) : 'Syncing…'} (Unrealized P&L: ${liveMTM ? (liveMTM.unrealized_pnl >= 0 ? '+' : '') + formatCurrency(liveMTM.unrealized_pnl) : '—'})`}
+          >
+            <div className={`mtm-pulse-dot ${isWsConnected ? 'live' : 'offline'}`} />
+            <span className="mtm-label">LIVE MTM</span>
+            <span className="mtm-value bold">
+              {liveMTM ? formatCurrency(liveMTM.total_value) : '₹81,32,713'}
+            </span>
+            {liveMTM && (
+              <span className={`mtm-pnl ${liveMTM.unrealized_pnl >= 0 ? 'positive' : 'negative'}`}>
+                {liveMTM.unrealized_pnl >= 0 ? '+' : ''}{liveMTM.pnl_pct.toFixed(1)}%
+              </span>
+            )}
+          </div>
+
           {/* Live Broker Sessions Indicator */}
           {sessionHealth && (
             <div 

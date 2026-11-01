@@ -32,6 +32,7 @@ async def lifespan(app: FastAPI):
     from orchestrator.wealth_engine import WealthEngine
     wealth_engine = WealthEngine()
     market_broadcaster = MarketDataBroadcaster()
+    market_broadcaster.set_services(portfolio_manager, orchestrator)
     
     # Store in app state
     app.state.token_manager = token_manager

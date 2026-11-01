@@ -121,6 +121,76 @@
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
+/* ── Live Sub-Second MTM Telemetry Pill ── */
+.live-mtm-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  user-select: none;
+  background: color-mix(in srgb, var(--profit-green, #10b981) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--profit-green, #10b981) 25%, transparent);
+  color: var(--text-primary);
+}
+
+.live-mtm-pill.offline {
+  background: rgba(148, 163, 184, 0.08);
+  border-color: rgba(148, 163, 184, 0.2);
+  color: var(--text-secondary);
+}
+
+.mtm-pulse-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--profit-green, #10b981);
+  box-shadow: 0 0 6px var(--profit-green, #10b981);
+  animation: mtm-pulse 2s infinite ease-in-out;
+}
+
+.mtm-pulse-dot.offline {
+  background: var(--text-muted, #64748b);
+  box-shadow: none;
+  animation: none;
+}
+
+@keyframes mtm-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.85); }
+}
+
+.mtm-label {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--profit-green, #10b981);
+  letter-spacing: 0.04em;
+}
+
+.mtm-value {
+  color: var(--text-primary);
+  font-size: 11.5px;
+}
+
+.mtm-pnl {
+  font-size: 10.5px;
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+.mtm-pnl.positive {
+  color: var(--profit-green, #10b981);
+  background: color-mix(in srgb, var(--profit-green, #10b981) 15%, transparent);
+}
+
+.mtm-pnl.negative {
+  color: var(--loss-red, #fb7185);
+  background: color-mix(in srgb, var(--loss-red, #fb7185) 15%, transparent);
+}
+
 .status-dot.lost {
   background: var(--loss-red, #fb7185);
   border: 1px solid rgba(255, 255, 255, 0.2);

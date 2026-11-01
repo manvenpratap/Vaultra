@@ -29,6 +29,14 @@ class WebSocketManager {
   private isConnecting = false;
   public marketData: Record<string, Quote> = {};
   public isConnected = false;
+  public lastMTM: {
+    total_value: number;
+    equity_value?: number;
+    unrealized_pnl: number;
+    pnl_pct: number;
+    active_vaults?: number;
+    timestamp: string;
+  } | null = null;
 
   constructor() {
     // Singleton
@@ -54,7 +62,10 @@ class WebSocketManager {
         try {
           const payload = JSON.parse(event.data);
           
-          if (payload.type === 'ticks' && Array.isArray(payload.data)) {
+          if (payload.type === 'mtm_update' && payload.data) {
+            this.lastMTM = payload.data;
+            this.notifyListeners({ type: 'mtm_update', mtm: payload.data });
+          } else if (payload.type === 'ticks' && Array.isArray(payload.data)) {
             const updatedQuotes: Record<string, Quote> = {};
             payload.data.forEach((tick: { symbol: string; ltp: number }) => {
               const existing = this.marketData[tick.symbol] || {

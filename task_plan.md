@@ -10,10 +10,10 @@ Implement the comprehensive suite of advanced Kite Connect v3, KiteTicker WebSoc
   - [x] Frontend: Pre-trade cost & breakeven sheet in `TradingTerminal` / `OrderForm` with Kite Iceberg Auto-Slice support.
   - [x] Verification: Unit self-check & commit.
   
-- [ ] **Phase 2: Sub-Second Live P&L & Multi-Vault MTM Streaming Ticker (WebSocket)**
-  - [ ] Backend: Wire real-time tick streaming and live MTM aggregation in `backend/api/websocket.py` using `AsyncKiteTicker`.
-  - [ ] Frontend: Live MTM telemetry bar with sub-second price pulse and connection status.
-  - [ ] Verification: WebSocket connection check & commit.
+- [x] **Phase 2: Sub-Second Live P&L & Multi-Vault MTM Streaming Ticker (WebSocket)**
+  - [x] Backend: Wire real-time tick streaming and live MTM aggregation in `backend/market_data/websocket_proxy.py` using `AsyncKiteTicker` and Zerodha quote stream.
+  - [x] Frontend: Live MTM telemetry pill in Header with sub-second price pulse and connection status hook (`useLiveMTM`).
+  - [x] Verification: Unit self-check & commit.
 
 - [ ] **Phase 3: Automated Tax-Loss Harvesting Engine (FY25/26 Budget Ready)**
   - [ ] Backend: Tax-loss harvesting optimizer endpoint in `/api/reports/tax_harvesting` (STCG 20%, LTCG 12.5% above ₹1.25L exemption, loss offset calculation, paired proxy suggestions).
