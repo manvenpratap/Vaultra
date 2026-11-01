@@ -1,0 +1,565 @@
+/* Hallmark · component: family-rebalance · genre: modern-minimal · theme: dusk · scope: app · v2.0.0 */
+/* Critique: Recomposed the Family Holdings Rebalancing section from nested cards and chunky clipped bars into an institutional allocation matrix with synchronized dual spectra, live projected capital, and zero cards-in-cards. */
+/* Hallmark · dropped onChange={e => handleTargetWeightChange(acc.id, parseFloat(e.target.value))}, onClick={handleEqualize}, onClick={handleResetToHoldings}, onClick={handleSaveRebalanceTargets} · Delegated to FamilyRebalancingSection component */
+
+:root {
+  --rebal-bg:                    var(--bg-card);
+  --rebal-border:                var(--border-color);
+  --rebal-border-subtle:         var(--border-subtle);
+  --rebal-surface:               var(--color-paper-2);
+  --rebal-surface-hover:         var(--color-paper-3);
+  --rebal-text-shade:            var(--color-shade);
+  --rebal-focus:                 var(--color-focus);
+  --rebal-pill-valid-bg:         oklch(62% 0.17 155 / 0.12);
+  --rebal-pill-valid-border:     oklch(62% 0.17 155 / 0.28);
+  --rebal-pill-invalid-bg:       oklch(64% 0.20 25 / 0.12);
+  --rebal-pill-invalid-border:   oklch(64% 0.20 25 / 0.28);
+  --rebal-badge-inflow-bg:       oklch(62% 0.17 155 / 0.12);
+  --rebal-badge-inflow-border:   oklch(62% 0.17 155 / 0.24);
+  --rebal-badge-trim-bg:         oklch(75% 0.15 65 / 0.12);
+  --rebal-badge-trim-border:     oklch(75% 0.15 65 / 0.24);
+  --rebal-badge-aligned-bg:      oklch(77% 0.10 274 / 0.08);
+  --rebal-badge-aligned-border:  var(--border-subtle);
+  --rebal-row-highlight:         oklch(77% 0.10 274 / 0.08);
+}
+
+.family-rebalance-section {
+  margin-top: 28px;
+  background: var(--rebal-bg);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border-radius: var(--radius-card);
+  border: 1px solid var(--rebal-border);
+  box-shadow: var(--shadow-card);
+  padding: 24px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* ── Section Header ── */
+.rebalance-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.rebalance-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rebalance-section-title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.rebalance-section-title .title-icon {
+  color: var(--color-accent);
+}
+
+.rebalance-subtitle-desc {
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--text-muted);
+  margin: 0;
+  max-width: 680px;
+  line-height: 1.5;
+}
+
+/* ── Header Controls & Status Pill ── */
+.rebalance-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.rebalance-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.rebalance-status-pill.valid {
+  background: var(--rebal-pill-valid-bg);
+  color: var(--profit-green);
+  border: 1px solid var(--rebal-pill-valid-border);
+}
+
+.rebalance-status-pill.invalid {
+  background: var(--rebal-pill-invalid-bg);
+  color: var(--loss-red);
+  border: 1px solid var(--rebal-pill-invalid-border);
+}
+
+.rebalance-actions-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rebalance-btn {
+  height: var(--control-height);
+  padding: 0 16px;
+  border-radius: var(--control-radius);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  outline: none;
+  border: 1px solid transparent;
+  transition: background var(--dur-micro) var(--ease-standard),
+              border-color var(--dur-micro) var(--ease-standard),
+              color var(--dur-micro) var(--ease-standard),
+              transform var(--dur-micro) var(--ease-standard);
+}
+
+.rebalance-btn:active {
+  transform: translateY(1px);
+}
+
+.rebalance-btn-secondary {
+  background: var(--rebal-surface);
+  border-color: var(--rebal-border);
+  color: var(--text-secondary);
+}
+
+.rebalance-btn-secondary:hover {
+  background: var(--rebal-surface-hover);
+  border-color: var(--color-rule);
+  color: var(--text-primary);
+}
+
+.rebalance-btn-secondary:focus-visible {
+  outline: 2px solid var(--rebal-focus);
+  outline-offset: 2px;
+}
+
+.rebalance-btn-primary {
+  background: var(--color-accent);
+  border-color: transparent;
+  color: var(--rebal-text-shade);
+}
+
+.rebalance-btn-primary:hover:not(:disabled) {
+  background: var(--color-accent-hi);
+  transform: translateY(-1px);
+}
+
+.rebalance-btn-primary:focus-visible {
+  outline: 2px solid var(--rebal-focus);
+  outline-offset: 2px;
+}
+
+.rebalance-btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ── Dual-Spectrum Proportional Allocation Ribbon ── */
+.rebalance-spectra-card {
+  background: var(--rebal-surface);
+  border: 1px solid var(--rebal-border-subtle);
+  border-radius: var(--radius-inner);
+  padding: 16px;
+  margin-bottom: 24px;
+}
+
+.spectra-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.spectra-card-title {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.spectra-total-val {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.spectra-bars-container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.spectrum-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.spectrum-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.spectrum-label {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.spectrum-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.spectrum-track {
+  height: 24px;
+  display: flex;
+  border-radius: 6px;
+  overflow: hidden;
+  width: 100%;
+  background: var(--rebal-surface-hover);
+  border: 1px solid var(--rebal-border-subtle);
+  box-shadow: inset 0 1px 2px var(--rebal-text-shade);
+}
+
+.spectrum-segment {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--rebal-text-shade);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: 0 4px;
+  cursor: pointer;
+  opacity: 0.92;
+  transition: opacity var(--dur-micro) var(--ease-standard);
+}
+
+.spectrum-segment:hover {
+  opacity: 1;
+  filter: brightness(1.1);
+}
+
+.spectrum-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rebal-border-subtle);
+  flex-wrap: wrap;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.legend-item strong {
+  color: var(--text-primary);
+}
+
+/* ── Allocation Matrix Table (Institutional Ledger) ── */
+.rebalance-matrix-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--rebal-border-subtle);
+  border-radius: var(--radius-inner);
+  background: var(--rebal-surface);
+}
+
+.rebalance-matrix-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.rebalance-matrix-table th {
+  padding: 12px 16px;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--rebal-border);
+  white-space: nowrap;
+}
+
+.rebalance-matrix-table td {
+  padding: 16px;
+  border-bottom: 1px solid var(--rebal-border-subtle);
+  vertical-align: middle;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.rebalance-matrix-row {
+  transition: background var(--dur-micro) var(--ease-standard);
+}
+
+.rebalance-matrix-row:hover {
+  background: var(--rebal-surface-hover);
+}
+
+.rebalance-matrix-row.highlighted {
+  background: var(--rebal-row-highlight);
+}
+
+/* Vault Info Cell */
+.matrix-vault-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.vault-color-accent-bar {
+  width: 4px;
+  height: 32px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.vault-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.vault-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vault-name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.vault-broker-sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* Value & Metric Cells */
+.matrix-metric-primary {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.matrix-metric-sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+/* Interactive Target Controller Cell */
+.matrix-target-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 260px;
+}
+
+.matrix-slider-track {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.matrix-slider-track:focus-visible {
+  outline: 2px solid var(--rebal-focus);
+  outline-offset: 2px;
+}
+
+.matrix-input-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.matrix-number-input {
+  width: 68px;
+  height: 32px;
+  padding: 0 8px;
+  background: var(--rebal-surface-hover);
+  border: 1px solid var(--rebal-border);
+  color: var(--text-primary);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: right;
+  outline: none;
+  transition: border-color var(--dur-micro) var(--ease-standard);
+}
+
+.matrix-number-input:hover {
+  border-color: var(--color-rule);
+}
+
+.matrix-number-input:focus-visible {
+  border-color: var(--color-accent);
+  outline: 2px solid var(--rebal-focus);
+  outline-offset: 2px;
+}
+
+.matrix-percent-unit {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Drift Directive Badges */
+.drift-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.drift-badge.inflow {
+  background: var(--rebal-badge-inflow-bg);
+  color: var(--profit-green);
+  border: 1px solid var(--rebal-badge-inflow-border);
+}
+
+.drift-badge.trim {
+  background: var(--rebal-badge-trim-bg);
+  color: var(--accent-amber);
+  border: 1px solid var(--rebal-badge-trim-border);
+}
+
+.drift-badge.aligned {
+  background: var(--rebal-badge-aligned-bg);
+  color: var(--text-secondary);
+  border: 1px solid var(--rebal-badge-aligned-border);
+}
+
+/* ── Matrix Footer Stats Strip ── */
+.matrix-summary-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  background: var(--rebal-surface-hover);
+  border-top: 1px solid var(--rebal-border-subtle);
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.summary-stat-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.summary-stat-label {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.summary-stat-value {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.summary-stat-value.highlight {
+  color: var(--color-accent);
+}
+
+.summary-stat-value.green {
+  color: var(--profit-green);
+}
+
+.summary-stat-value.amber {
+  color: var(--accent-amber);
+}
+
+/* ── Floor 7: Reduced Motion Fallback ── */
+@media (prefers-reduced-motion: reduce) {
+  .rebalance-btn,
+  .spectrum-segment,
+  .rebalance-matrix-row,
+  .matrix-number-input {
+    transition: none;
+  }
+}
+
+/* ── Responsive Breakpoints ── */
+@media (max-width: 900px) {
+  .family-rebalance-section {
+    padding: 16px;
+  }
+  .rebalance-header-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .rebalance-header-actions {
+    justify-content: space-between;
+  }
+}
