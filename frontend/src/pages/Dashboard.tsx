@@ -15,12 +15,15 @@ import {
   TrendingUp,
   Sliders,
   FileSpreadsheet,
-  Terminal
+  Terminal,
+  LayoutGrid,
+  Rows3
 } from 'lucide-react';
 import { MarketTicker } from '../components/MarketTicker';
 import { PnLChart } from '../components/PnLChart';
 import { RiskGauge } from '../components/RiskGauge';
 import { AccountCard } from '../components/AccountCard';
+import { BrokerLogo } from '../components/BrokerLogo';
 import { ReturnBreakdownModal } from '../components/ReturnBreakdownModal';
 import { DashboardDetailDrawer, DrawerType } from '../components/DashboardDetailDrawer';
 import { MarketNewsFeed } from '../components/MarketNewsFeed';
@@ -81,6 +84,101 @@ function ClickableCard({ children, onClick, className = '', accentColor = 'var(-
   );
 }
 
+function PanoramicVaultRow({ 
+  account, 
+  margin, 
+  onClick 
+}: { 
+  account: Account; 
+  margin?: any; 
+  onClick: () => void; 
+}) {
+  const isZerodha = account.broker.toUpperCase() === 'ZERODHA';
+  const isConnected = account.status === 'connected';
+  const initial = account.label ? account.label.charAt(0).toUpperCase() : 'A';
+  const avatarGradient = isZerodha 
+    ? 'linear-gradient(135deg, #0052cc, #00d4ff)' 
+    : 'linear-gradient(135deg, #7928ca, #ff0080)';
+  
+  const allocPct = account.holdingsAllocationPct !== undefined ? account.holdingsAllocationPct : (account.allocationWeight * 100);
+
+  return (
+    <div 
+      className={`dashboard-vault-row-card ${isZerodha ? 'stat-card-cyan' : 'stat-card-purple'}`}
+      onClick={onClick}
+      title={`Click to inspect ${account.label}'s portfolio breakdown and live orders`}
+    >
+      {/* 1. Identity Segment */}
+      <div className="vault-row-identity">
+        <div className="vault-row-avatar" style={{ background: avatarGradient }}>
+          {initial}
+        </div>
+        <div className="vault-row-name-block">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span className="vault-row-name">{account.label}</span>
+            <BrokerLogo broker={account.broker} size="xs" />
+          </div>
+          <div className="vault-row-sub">
+            <span className="mono">{account.userId || account.id}</span>
+            <span>•</span>
+            <span style={{ 
+              color: isConnected ? 'var(--profit-green)' : 'var(--loss-red)', 
+              fontWeight: 600,
+              textTransform: 'capitalize',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px'
+            }}>
+              <span className={`status-dot ${isConnected ? 'connected' : 'disconnected'}`} style={{ display: 'inline-block' }} />
+              {account.status}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. Telemetry & Cash Pool Segment */}
+      <div className="vault-row-telemetry">
+        <div className="vault-row-telemetry-tile">
+          <span className="vault-row-telemetry-label">Available Cash</span>
+          <span className="vault-row-telemetry-val" style={{ color: 'var(--accent-cyan)' }}>
+            {formatCurrency(margin?.availableCash)}
+          </span>
+        </div>
+        <div className="vault-row-telemetry-tile">
+          <span className="vault-row-telemetry-label">Used Margin</span>
+          <span className="vault-row-telemetry-val">
+            {formatCurrency(margin?.usedMargin)}
+          </span>
+        </div>
+      </div>
+
+      {/* 3. Allocation Segment */}
+      <div className="vault-row-allocation">
+        <div className="vault-row-alloc-header">
+          <span style={{ color: 'var(--text-secondary)' }}>Holdings Weight</span>
+          <span className="mono" style={{ color: 'var(--accent-cyan)', fontWeight: 800 }}>
+            {allocPct.toFixed(1)}% {account.holdingsValue ? `(${formatCurrency(account.holdingsValue)})` : ''}
+          </span>
+        </div>
+        <div className="vault-row-alloc-bar-bg">
+          <div 
+            className="vault-row-alloc-bar-fill"
+            style={{ 
+              width: `${Math.min(100, Math.max(0, allocPct))}%`, 
+              background: isZerodha ? 'var(--zerodha-gradient)' : 'var(--upstox-gradient)'
+            }}
+          />
+        </div>
+      </div>
+
+      {/* 4. Action Arrow Box */}
+      <div className="vault-row-arrow-box">
+        <ArrowRight size={18} />
+      </div>
+    </div>
+  );
+}
+
 export function Dashboard() {
   const { accounts, margins } = useAccounts();
   const { selectedAccountId } = usePortfolioScope();
@@ -99,6 +197,7 @@ export function Dashboard() {
 
   const [section3Open, setSection3Open] = useState(true);
   const [showReturnModal, setShowReturnModal] = useState(false);
+  const [vaultViewMode, setVaultViewMode] = useState<'grid' | 'rows'>('grid');
 
   const [drawerType, setDrawerType] = useState<DrawerType | null>(null);
   const [drawerAccount, setDrawerAccount] = useState<Account | null>(null);
@@ -172,6 +271,8 @@ export function Dashboard() {
   const aggregatedReturnPct = summary?.totalPnlPct || (summary as any)?.total_pnl_pct || (totalInvested > 0 ? (totalPnl / totalInvested) * 100 : 0);
 
   const connectedAccountsCount = accounts.filter(a => a.status === 'connected').length;
+  const totalAvailableCash = accounts.reduce((sum, a) => sum + (margins[a.id]?.availableCash || 0), 0);
+  const totalUsedMargin = accounts.reduce((sum, a) => sum + (margins[a.id]?.usedMargin || 0), 0);
 
   return (
     <main className="dashboard-page-shell overflow-x-hidden w-full max-w-full">
@@ -381,7 +482,7 @@ export function Dashboard() {
 
       {/* ──────────────────────────────────────────────────────────────────
           AIDA STEP 3: DESIRE — MULTI-VAULT HORIZON & MARKET INTELLIGENCE
-          All 4 family vaults rendered without clipping. Hover physics.
+          Spacious 2x2 Matrix or Full-Width Panoramic Rows. Never cramped.
           ────────────────────────────────────────────────────────────────── */}
       <section className="dashboard-vault-section">
         <div className="dashboard-section-header">
@@ -390,7 +491,25 @@ export function Dashboard() {
             <h2 className="dashboard-section-heading">Connected Family Accounts</h2>
             <p className="dashboard-section-desc">Independent trading identities with unified margin pooling and order execution.</p>
           </div>
-          <div style={{ display: 'flex', gap: '10px' }}>
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+            {/* View Mode Toggle: 2x2 Matrix vs Panoramic Rows */}
+            <div className="dashboard-view-mode-switch">
+              <button
+                className={`view-mode-pill-btn ${vaultViewMode === 'grid' ? 'active' : ''}`}
+                onClick={() => setVaultViewMode('grid')}
+                title="2x2 Spacious Matrix"
+              >
+                <LayoutGrid size={13} /> Matrix
+              </button>
+              <button
+                className={`view-mode-pill-btn ${vaultViewMode === 'rows' ? 'active' : ''}`}
+                onClick={() => setVaultViewMode('rows')}
+                title="Panoramic Full-Width Rows"
+              >
+                <Rows3 size={13} /> Panoramic
+              </button>
+            </div>
+
             <a href="/accounts" className="btn-secondary" style={{ textDecoration: 'none', padding: '6px 14px', fontSize: '12px' }}>
               Open Vault Suite <ArrowRight size={13} style={{ display: 'inline', verticalAlign: 'middle', marginLeft: '4px' }} />
             </a>
@@ -415,18 +534,62 @@ export function Dashboard() {
               </a>
             </div>
           ) : (
-            <div className="dashboard-vault-grid">
-              {accounts.map(acc => (
-                <div
-                  key={acc.id}
-                  className="dashboard-vault-item-wrap"
-                  onClick={() => openDrawer('account_detail', acc)}
-                  title={`Click to see ${acc.label}'s holdings, SIPs, and orders`}
-                >
-                  <AccountCard account={acc} margin={margins[acc.id]} />
+            <>
+              {/* Family Vault Aggregate Telemetry HUD */}
+              <div className="dashboard-vault-hud">
+                <div className="vault-hud-item">
+                  <span className="vault-hud-label">Combined Liquid Margin</span>
+                  <span className="vault-hud-value mono" style={{ color: 'var(--accent-cyan)' }}>
+                    {formatCurrency(totalAvailableCash)}
+                  </span>
                 </div>
-              ))}
-            </div>
+                <div className="vault-hud-item">
+                  <span className="vault-hud-label">Margin Utilized</span>
+                  <span className="vault-hud-value mono" style={{ color: 'var(--text-primary)' }}>
+                    {formatCurrency(totalUsedMargin)}
+                  </span>
+                </div>
+                <div className="vault-hud-item">
+                  <span className="vault-hud-label">Vault Pool Status</span>
+                  <span className="vault-hud-value mono" style={{ color: 'var(--profit-green)' }}>
+                    {connectedAccountsCount} of {accounts.length} Synchronized
+                  </span>
+                </div>
+                <div className="vault-hud-item">
+                  <span className="vault-hud-label">Capital Balance Model</span>
+                  <span className="vault-hud-value mono" style={{ color: 'var(--accent-amber)' }}>
+                    Equal-Weight Target
+                  </span>
+                </div>
+              </div>
+
+              {/* Render Either 2x2 Matrix or Panoramic Rows */}
+              {vaultViewMode === 'grid' ? (
+                <div className="dashboard-vault-grid">
+                  {accounts.map(acc => (
+                    <div
+                      key={acc.id}
+                      className="dashboard-vault-item-wrap"
+                      onClick={() => openDrawer('account_detail', acc)}
+                      title={`Click to see ${acc.label}'s holdings, SIPs, and orders`}
+                    >
+                      <AccountCard account={acc} margin={margins[acc.id]} />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="dashboard-vault-rows">
+                  {accounts.map(acc => (
+                    <PanoramicVaultRow
+                      key={acc.id}
+                      account={acc}
+                      margin={margins[acc.id]}
+                      onClick={() => openDrawer('account_detail', acc)}
+                    />
+                  ))}
+                </div>
+              )}
+            </>
           )
         )}
       </section>

@@ -87,16 +87,16 @@ export function AccountCard({ account, margin, onReconnect, onEdit, onDelete }: 
         </span>
       </div>
 
-      <div className="margin-info" style={{ background: 'rgba(255,255,255,0.03)', padding: '12px 14px', borderRadius: '12px', marginBottom: '16px' }}>
-        <div className="margin-item" style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-          <span className="margin-label" style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Available Cash</span>
-          <span className="margin-val mono" style={{ fontSize: '13px', fontWeight: '700', color: 'var(--accent-cyan)' }}>
+      <div className="margin-info" style={{ background: 'rgba(255,255,255,0.03)', padding: '14px 16px', borderRadius: '12px', marginBottom: '16px', display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '14px' }}>
+        <div className="margin-item" style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+          <span className="margin-label" style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-secondary)' }}>Available Cash</span>
+          <span className="margin-val mono" style={{ fontSize: '15px', fontWeight: '800', color: 'var(--accent-cyan)' }}>
             {formatCurrency(margin?.availableCash)}
           </span>
         </div>
-        <div className="margin-item" style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <span className="margin-label" style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Used Margin</span>
-          <span className="margin-val mono" style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-primary)' }}>
+        <div className="margin-item" style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+          <span className="margin-label" style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-secondary)' }}>Used Margin</span>
+          <span className="margin-val mono" style={{ fontSize: '15px', fontWeight: '800', color: 'var(--text-primary)' }}>
             {formatCurrency(margin?.usedMargin)}
           </span>
         </div>
