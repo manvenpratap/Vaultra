@@ -1322,6 +1322,15 @@ export const consolidateSchemes = (req: {
   account_id?: string;
 }) => apiFetch<any>('/mf/consolidate', { method: 'POST', body: JSON.stringify(req) });
 
+// Derivatives & Portfolio Hedging APIs
+export const fetchDerivativesOIAnalysis = (underlying: string = 'NIFTY') =>
+  apiFetch<any>(`/derivatives/oi-analysis?underlying=${underlying}`, {}, null);
+
+export const fetchPortfolioHedgeWizard = (accountId?: string, hedgeTargetPct: number = 100) => {
+  const query = accountId && accountId !== 'ALL' ? `?account_id=${accountId}&hedge_target_pct=${hedgeTargetPct}` : `?hedge_target_pct=${hedgeTargetPct}`;
+  return apiFetch<any>(`/derivatives/hedge-wizard${query}`, {}, null);
+};
+
 // Pre-trade Margin Calculation & Virtual Contract Note (Kite v3)
 export const fetchOrderMargins = (orders: any[], accountId: string = 'ALL') =>
   apiFetch<any>('/market/kite/order-margins', {

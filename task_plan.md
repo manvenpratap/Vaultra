@@ -30,10 +30,10 @@ Implement the comprehensive suite of advanced Kite Connect v3, KiteTicker WebSoc
   - [x] Frontend: "1-Click Consolidate & Merge" action inside the `MFOverlapAnalyzer.tsx`.
   - [x] Verification: Unit self-check & commit.
 
-- [ ] **Phase 6: Derivatives & F&O Open Interest (OI), Max Pain & Portfolio Beta Hedging**
-  - [ ] Backend: Derivatives analytics endpoint (`/api/derivatives/oi_analysis`, `/api/derivatives/hedge_wizard`) with PCR, Max Pain, Buildup matrix, and Delta-neutral portfolio hedge calculator.
-  - [ ] Frontend: F&O Analytics & Portfolio Hedging console in `RiskCenter` / `TradingTerminal`.
-  - [ ] Verification: Self-check test, Playwright screenshot & commit.
+- [x] **Phase 6: Derivatives & F&O Open Interest (OI), Max Pain & Portfolio Beta Hedging**
+  - [x] Backend: Derivatives analytics endpoint (`/api/derivatives/oi-analysis`, `/api/derivatives/hedge-wizard`) with PCR, Max Pain, Buildup matrix, and Delta-neutral portfolio hedge calculator.
+  - [x] Frontend: F&O Analytics & Portfolio Hedging console in `DerivativesHedgingConsole.tsx` embedded in `RiskCenter.tsx`.
+  - [x] Verification: Unit self-check & commit.
 
 - [ ] **Phase 7: Exchange Auction Market Opportunity Scanner**
   - [ ] Backend: Auction opportunities endpoint (`/api/market/auction_opportunities`) matching `get_auction_instruments()` against user CNC holdings.

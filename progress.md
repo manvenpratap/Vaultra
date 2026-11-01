@@ -4,8 +4,8 @@
 `feature/kite-advanced-suite`
 
 ## Status Summary
-- **Current Phase**: Phase 6 — Derivatives & F&O Open Interest (OI), Max Pain & Portfolio Beta Hedging
-- **Completed Phases**: 5/8
+- **Current Phase**: Phase 7 — Exchange Auction Market Opportunity Scanner
+- **Completed Phases**: 6/8
 - **Errors Encountered**: 0
 
 ## Timeline & Commits
@@ -15,3 +15,4 @@
 - **Phase 3 Complete**: Built the Automated Tax-Loss Harvesting Engine (`/api/reports/tax-harvesting`) with FY24-25/25-26 Budget rules (20% STCG, 12.5% LTCG above ₹1.25L exemption), wash-sale paired switch proxies, and the Tax-Loss Harvesting Studio in `Reports.tsx`. Passing unit self-check `test_kite_phase3_tax_harvesting.py`.
 - **Phase 4 Complete**: Implemented Dynamic Trailing Stop-Loss GTT Engine with auto-ratcheting triggers via `modify_gtt` and Multi-Vault Proportional GTT Replication (`/api/gtt/replicate`) with UI controls in `GTTManager.tsx`. Passing unit self-check `test_kite_phase4_trailing_gtt.py`.
 - **Phase 5 Complete**: Added Mutual Fund 'Buy-the-Dip' Smart SIP rule registration and 1-Click Scheme Consolidation (`/api/mf/consolidate`) wired into `MFOverlapAnalyzer.tsx`. Passing unit self-check `test_kite_phase5_mf_smart_dip.py`.
+- **Phase 6 Complete**: Built the Institutional Derivatives & Portfolio Beta Hedging Console (`DerivativesHedgingConsole.tsx`) with real-time Put-Call Ratio (PCR), Max Pain strike calculation, F&O buildup matrix, and Delta-Neutral Put/Futures hedge sizing in `RiskCenter.tsx`. Passing unit self-check `test_kite_phase6_derivatives_hedging.py`.

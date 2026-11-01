@@ -28,6 +28,7 @@ import {
   getFrequencySuffix 
 } from '../utils/formatters';
 import { MFOverlapAnalyzer } from '../components/MFOverlapAnalyzer';
+import { DerivativesHedgingConsole } from '../components/DerivativesHedgingConsole';
 import { GrowthTrajectoryChart } from '../components/GrowthTrajectoryChart';
 import './RiskCenter.css';
 
@@ -510,6 +511,9 @@ export function RiskCenter() {
 
       {/* Mutual Fund Overlap & Underlying Composition Analyzer */}
       <MFOverlapAnalyzer accountId={selectedAccountId} />
+
+      {/* Institutional Derivatives & Portfolio Beta Hedging Console */}
+      <DerivativesHedgingConsole accountId={selectedAccountId} />
 
       {/* Contextual Detail Drawer */}
       {activeDrawer && (
