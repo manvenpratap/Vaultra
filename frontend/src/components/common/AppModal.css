@@ -290,3 +290,4 @@
   filter: brightness(1.15);
   box-shadow: 0 0 16px color-mix(in srgb, var(--loss-red, #ef4444) 40%, transparent);
 }
+

@@ -19,6 +19,7 @@ import {
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { useMobileNav } from '../context/MobileNavContext';
 import { VaultraLogo } from './VaultraLogo';
+import { SidebarTelemetryCard } from './SidebarTelemetryCard';
 import './Sidebar.css';
 
 interface NavSectionItem {
@@ -170,15 +171,7 @@ export function Sidebar() {
 
 
       <div className="sidebar-footer">
-        <div className="connection-status">
-          <div className="status-dot connected" title="NSE / BSE Live Feed Online"></div>
-          {!isCollapsed && (
-            <div className="status-text-wrap">
-              <div className="status-title">VAULTRA ONLINE</div>
-              <div className="status-sub mono">NSE / BSE LIVE FEED</div>
-            </div>
-          )}
-        </div>
+        <SidebarTelemetryCard isCollapsed={isCollapsed} />
       </div>
       </aside>
     </>

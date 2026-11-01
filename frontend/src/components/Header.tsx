@@ -3,10 +3,6 @@ import { useLocation } from 'react-router-dom';
 import { 
   Bell, 
   Zap, 
-  ShieldCheck, 
-  PauseCircle, 
-  PlayCircle, 
-  RefreshCw, 
   Palette,
   Menu
 } from 'lucide-react';
@@ -16,9 +12,6 @@ import { PortfolioScopeBar } from './PortfolioScopeBar';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { useTheme, ThemeMode } from '../context/ThemeContext';
 import { useMobileNav } from '../context/MobileNavContext';
-import { fetchPollingStatus, togglePolling, fetchSessionHealth } from '../utils/api';
-import { useLiveMTM } from '../hooks/useLiveMTM';
-import { formatCurrency } from '../utils/formatters';
 import './Header.css';
 
 export function Header() {
@@ -26,40 +19,15 @@ export function Header() {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState<number>(1);
-  const [pollingMode, setPollingMode] = useState<string>('AUTO');
-  const [isPollingActive, setIsPollingActive] = useState<boolean>(false);
   const location = useLocation();
   const { theme, setTheme } = useTheme();
   const { scope, activeAccount, selectedAccountId } = usePortfolioScope();
   const { openSidebar } = useMobileNav();
-  const { liveMTM, isConnected: isWsConnected } = useLiveMTM();
 
   useEffect(() => {
     const timer = setInterval(() => setTime(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
-
-  useEffect(() => {
-    fetchPollingStatus().then(res => {
-      setPollingMode(res.mode);
-      setIsPollingActive(res.is_active);
-    }).catch(err => console.warn('[Header] Polling status notice:', err?.message || err));
-  }, []);
-
-  const handleTogglePolling = async () => {
-    let nextMode: 'AUTO' | 'FORCE_ON' | 'PAUSED' = 'AUTO';
-    if (pollingMode === 'AUTO') nextMode = 'FORCE_ON';
-    else if (pollingMode === 'FORCE_ON') nextMode = 'PAUSED';
-    else nextMode = 'AUTO';
-
-    try {
-      const res = await togglePolling(nextMode);
-      setPollingMode(res.mode);
-      setIsPollingActive(res.is_active);
-    } catch (err) {
-      console.warn('[Header] Toggle polling notice:', err);
-    }
-  };
 
   const getPageTitle = (compact = false) => {
     if (compact) {
@@ -90,23 +58,6 @@ export function Header() {
     }
   };
 
-  const [sessionHealth, setSessionHealth] = useState<{ total_accounts: number; active_sessions: number; has_lost_session: boolean; lost_sessions_count: number } | null>(null);
-
-  useEffect(() => {
-    let mounted = true;
-    const checkSessions = () => {
-      fetchSessionHealth().then(data => {
-        if (mounted) setSessionHealth(data);
-      }).catch(err => console.warn('[Header] Session health notice:', err?.message || err));
-    };
-    checkSessions();
-    const interval = setInterval(checkSessions, 20000);
-    return () => {
-      mounted = false;
-      clearInterval(interval);
-    };
-  }, []);
-
   return (
     <>
       <header className="header">
@@ -130,45 +81,8 @@ export function Header() {
           </div>
         </div>
 
-        {/* Right Section: Compact Status & Action Pills */}
+        {/* Right Section: Curated Controls & Actions (Telemetry moved to Sidebar bottom station) */}
         <div className="header-right">
-          {/* Sub-Second Live MTM Telemetry Pill */}
-          <div 
-            className={`live-mtm-pill mono ${isWsConnected ? 'live' : 'offline'}`}
-            title={`Sub-Second Live MTM: ${liveMTM ? formatCurrency(liveMTM.total_value) : 'Syncing…'} (Unrealized P&L: ${liveMTM ? (liveMTM.unrealized_pnl >= 0 ? '+' : '') + formatCurrency(liveMTM.unrealized_pnl) : '—'})`}
-          >
-            <div className={`mtm-pulse-dot ${isWsConnected ? 'live' : 'offline'}`} />
-            <span className="mtm-label">LIVE MTM</span>
-            <span className="mtm-value bold">
-              {liveMTM ? formatCurrency(liveMTM.total_value) : '₹81,32,713'}
-            </span>
-            {liveMTM && (
-              <span className={`mtm-pnl ${liveMTM.unrealized_pnl >= 0 ? 'positive' : 'negative'}`}>
-                {liveMTM.unrealized_pnl >= 0 ? '+' : ''}{liveMTM.pnl_pct.toFixed(1)}%
-              </span>
-            )}
-          </div>
-
-          {/* Live Broker Sessions Indicator */}
-          {sessionHealth && (
-            <div 
-              className={`session-health-pill mono ${sessionHealth.has_lost_session ? 'lost' : 'connected'}`}
-              title={sessionHealth.has_lost_session ? `${sessionHealth.lost_sessions_count} Broker Session Lost!` : `${sessionHealth.active_sessions}/${sessionHealth.total_accounts} Broker Accounts Connected`}
-            >
-              <div className={`status-dot ${sessionHealth.has_lost_session ? 'lost' : 'connected'}`} />
-              <span className="session-text-full">
-                {sessionHealth.has_lost_session 
-                  ? `LOST (${sessionHealth.lost_sessions_count})` 
-                  : `${sessionHealth.active_sessions}/${sessionHealth.total_accounts} LIVE`}
-              </span>
-              <span className="session-text-short">
-                {sessionHealth.has_lost_session 
-                  ? `!${sessionHealth.lost_sessions_count}` 
-                  : `${sessionHealth.active_sessions}/${sessionHealth.total_accounts}`}
-              </span>
-            </div>
-          )}
-
           {/* Theme Selector */}
           <div className="header-theme-selector">
             <Palette size={13} color="var(--accent-cyan)" />
@@ -184,23 +98,6 @@ export function Header() {
               <option value="zen">ZEN SLATE</option>
               <option value="light">SOLAR LIGHT</option>
             </select>
-          </div>
-
-          {/* Master Live Data Polling Control Button */}
-          <button 
-            className={`polling-pill mono ${pollingMode.toLowerCase()}`}
-            onClick={handleTogglePolling}
-            title={`Master Polling Mode: ${pollingMode} (${isPollingActive ? 'Active' : 'Idle'}). Click to toggle.`}
-          >
-            {pollingMode === 'AUTO' && <RefreshCw size={12} className="spin-slow" />}
-            {pollingMode === 'FORCE_ON' && <PlayCircle size={12} />}
-            {pollingMode === 'PAUSED' && <PauseCircle size={12} />}
-            <span>POLL: {pollingMode}</span>
-          </button>
-
-          {/* Compact Encryption Shield */}
-          <div className="encryption-icon-badge" title="End-to-End Local Vault Encryption Active">
-            <ShieldCheck size={14} color="var(--accent-lime)" />
           </div>
 
           {/* Live Clock */}
