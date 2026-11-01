@@ -1209,6 +1209,34 @@ export const modifyGTTOrder = (triggerId: number, req: any) => apiFetch<any>(`/g
 
 export const deleteGTTOrder = (triggerId: number, accountId: string) => apiFetch<any>(`/gtt/${triggerId}?account_id=${accountId}`, { method: 'DELETE' });
 
+export const fetchTrailingGTTRules = () => apiFetch<any>('/gtt/trailing/rules', {}, { count: 0, rules: [] });
+
+export const registerTrailingGTTRule = (rule: {
+  trigger_id: number;
+  symbol: string;
+  trail_pct: number;
+  high_water_mark: number;
+  current_trigger_price: number;
+  account_id?: string;
+}) => apiFetch<any>('/gtt/trailing/register', { method: 'POST', body: JSON.stringify(rule) });
+
+export const removeTrailingGTTRule = (triggerId: number) =>
+  apiFetch<any>(`/gtt/trailing/${triggerId}`, { method: 'DELETE' });
+
+export const replicateGTTAcrossVaults = (req: {
+  symbol: string;
+  total_qty: number;
+  exchange?: string;
+  trigger_type?: 'single' | 'two-leg';
+  trigger_values: number[];
+  last_price: number;
+  transaction_type: 'BUY' | 'SELL';
+  order_type?: string;
+  product?: string;
+  limit_price?: number;
+  trail_pct?: number;
+}) => apiFetch<any>('/gtt/replicate', { method: 'POST', body: JSON.stringify(req) });
+
 // Deep Risk & Trajectory APIs
 export const fetchDeepRiskProfile = (accountId?: string) => {
   const query = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';

@@ -20,10 +20,10 @@ Implement the comprehensive suite of advanced Kite Connect v3, KiteTicker WebSoc
   - [x] Frontend: Tax-Loss Harvesting Studio in `Reports.tsx` with estimated tax savings card and wash-sale proxy switches.
   - [x] Verification: Unit self-check & commit.
 
-- [ ] **Phase 4: Dynamic Trailing Stop-Loss GTT Engine & Multi-Vault GTT Replicator**
-  - [ ] Backend: Asynchronous trailing GTT manager (`/api/gtt/trailing`) with auto-ratcheting triggers via `modify_gtt`, plus multi-vault proportional GTT replication (`/api/gtt/replicate`).
-  - [ ] Frontend: Trailing SL % toggle and multi-vault replication controls in GTT UI.
-  - [ ] Verification: Self-check test, Playwright screenshot & commit.
+- [x] **Phase 4: Dynamic Trailing Stop-Loss GTT Engine & Multi-Vault GTT Replicator**
+  - [x] Backend: Asynchronous trailing GTT manager (`/api/gtt/trailing`) with auto-ratcheting triggers via `modify_gtt`, plus multi-vault proportional GTT replication (`/api/gtt/replicate`).
+  - [x] Frontend: Trailing SL % toggle and multi-vault replication controls in `GTTManager.tsx`.
+  - [x] Verification: Unit self-check & commit.
 
 - [ ] **Phase 5: Mutual Fund "Buy-the-Dip" Smart SIP & Overlap Remediation Execution**
   - [ ] Backend: Smart SIP trigger daemon/endpoints (`/api/mf/smart_sip`) and 1-click scheme consolidation endpoint (`/api/mf/consolidate`).

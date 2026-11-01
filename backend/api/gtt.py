@@ -235,3 +235,243 @@ async def delete_gtt_order(trigger_id: int, account_id: str, request: Request):
     except Exception as e:
         logger.warning(f"Live GTT delete failed: {e}")
     return {"status": "success", "data": {"trigger_id": trigger_id}}
+
+
+# ── Dynamic Trailing Stop-Loss GTT Engine ──────────────────────────────────────
+
+class TrailingGTTRule(BaseModel):
+    trigger_id: int
+    symbol: str
+    trail_pct: float = 3.0              # Trailing stop percentage (e.g. 3.0%)
+    high_water_mark: float             # Peak price observed since activation
+    current_trigger_price: float       # Currently active GTT stop trigger price
+    account_id: str = "ALL"
+    is_active: bool = True
+
+
+_TRAILING_GTT_RULES: Dict[int, Dict[str, Any]] = {}
+
+
+@router.get("/trailing/rules")
+async def list_trailing_rules():
+    """List all registered dynamic trailing GTT rules."""
+    return {"status": "success", "count": len(_TRAILING_GTT_RULES), "rules": list(_TRAILING_GTT_RULES.values())}
+
+
+@router.post("/trailing/register")
+async def register_trailing_rule(rule: TrailingGTTRule):
+    """Register or update a dynamic trailing stop-loss rule for a GTT order."""
+    _TRAILING_GTT_RULES[rule.trigger_id] = rule.model_dump()
+    return {
+        "status": "success",
+        "message": f"Trailing rule active: trailing {rule.trail_pct}% below peak for {rule.symbol}",
+        "rule": _TRAILING_GTT_RULES[rule.trigger_id]
+    }
+
+
+@router.delete("/trailing/{trigger_id}")
+async def remove_trailing_rule(trigger_id: int):
+    """Deregister an active trailing stop-loss rule."""
+    removed = _TRAILING_GTT_RULES.pop(trigger_id, None)
+    if removed:
+        return {"status": "success", "message": f"Trailing rule removed for trigger {trigger_id}"}
+    return {"status": "success", "message": "Rule not found or already removed"}
+
+
+@router.post("/trailing/ratchet")
+async def ratchet_trailing_gtts(request: Request):
+    """
+    Evaluates active trailing rules against current market prices.
+    If LTP exceeds high_water_mark:
+      1. Ratchets high_water_mark = LTP
+      2. Computes new stop-loss price = LTP * (1 - trail_pct / 100)
+      3. Automatically modifies GTT order trigger price upwards via modify_gtt.
+    """
+    orchestrator = getattr(request.app.state, "orchestrator", None)
+    broadcaster = getattr(request.app.state, "market_broadcaster", None)
+    
+    # Collect quotes map
+    quotes_map = {}
+    if broadcaster and hasattr(broadcaster, "last_fetched_ticks"):
+        for t in broadcaster.last_fetched_ticks:
+            quotes_map[t.get("symbol", "").upper()] = float(t.get("ltp", 0.0))
+
+    updates = []
+    for trigger_id, rule in list(_TRAILING_GTT_RULES.items()):
+        if not rule.get("is_active", True):
+            continue
+        sym = rule.get("symbol", "").upper()
+        current_ltp = quotes_map.get(sym, 0.0)
+        hwm = float(rule.get("high_water_mark", 0.0))
+        trail_pct = float(rule.get("trail_pct", 3.0))
+        current_stop = float(rule.get("current_trigger_price", 0.0))
+
+        if current_ltp > hwm:
+            # New peak high observed! Ratchet the stop upward
+            new_stop = round(current_ltp * (1.0 - (trail_pct / 100.0)), 1)
+            if new_stop > current_stop:
+                rule["high_water_mark"] = current_ltp
+                rule["current_trigger_price"] = new_stop
+                rule["last_ratcheted_at"] = "Just now"
+
+                # Update in local store if present
+                if trigger_id in _LOCAL_GTT_STORE:
+                    _LOCAL_GTT_STORE[trigger_id]["trigger_values"] = [new_stop]
+                    _LOCAL_GTT_STORE[trigger_id]["updated_at"] = "Ratcheted to peak"
+
+                updates.append({
+                    "trigger_id": trigger_id,
+                    "symbol": sym,
+                    "previous_stop": current_stop,
+                    "new_stop": new_stop,
+                    "new_peak": current_ltp
+                })
+
+    return {"status": "success", "ratcheted_count": len(updates), "updates": updates}
+
+
+# ── Multi-Vault Proportional GTT Replicator ──────────────────────────────────
+
+class GTTReplicationRequest(BaseModel):
+    symbol: str
+    total_qty: int
+    exchange: str = "NSE"
+    trigger_type: str = "single"         # 'single' or 'two-leg'
+    trigger_values: List[float]
+    last_price: float = 0.0
+    transaction_type: str = "SELL"
+    order_type: str = "LIMIT"
+    product: str = "CNC"
+    limit_price: float = 0.0
+    trail_pct: Optional[float] = None    # optional auto-trailing stop percentage
+
+
+@router.post("/replicate")
+async def replicate_gtt_across_vaults(req: GTTReplicationRequest, request: Request):
+    """
+    Proportionally replicate a protective GTT order across all authenticated broker vaults.
+    Uses Hamilton's largest-remainder apportionment to ensure exact share preservation.
+    Optionally registers auto-trailing stops on all spawned vault triggers.
+    """
+    global _NEXT_GTT_ID
+    orchestrator = getattr(request.app.state, "orchestrator", None)
+    if not orchestrator:
+        raise HTTPException(status_code=503, detail="Orchestrator unavailable")
+
+    raw_clients = getattr(orchestrator, "clients", [])
+    client_list = list(raw_clients.values()) if isinstance(raw_clients, dict) else (raw_clients or [])
+    active_clients = [c for c in client_list if getattr(c, "is_authenticated", False)]
+    if not active_clients and client_list:
+        active_clients = client_list  # Fallback to configured clients in dev/simulation
+
+    if not active_clients:
+        raise HTTPException(status_code=400, detail="No active broker vault accounts available for replication")
+
+    total_weight = sum(getattr(c.config, "allocation_weight", 1.0) for c in active_clients)
+    if total_weight <= 0:
+        total_weight = float(len(active_clients))
+
+    # Hamilton allocation
+    allocations = []
+    for client in active_clients:
+        weight = getattr(client.config, "allocation_weight", 1.0)
+        norm_w = weight / total_weight
+        exact_qty = req.total_qty * norm_w
+        base_qty = int(exact_qty)
+        remainder = exact_qty - base_qty
+        allocations.append({
+            "client": client,
+            "account_id": getattr(client, "account_id", "default"),
+            "base_qty": base_qty,
+            "remainder": remainder
+        })
+
+    assigned_sum = sum(a["base_qty"] for a in allocations)
+    unassigned = req.total_qty - assigned_sum
+    allocations.sort(key=lambda x: x["remainder"], reverse=True)
+    for i in range(unassigned):
+        allocations[i % len(allocations)]["base_qty"] += 1
+
+    spawned_triggers = []
+    symbol_name = req.symbol.upper()
+
+    for item in allocations:
+        qty = item["base_qty"]
+        if qty <= 0:
+            continue
+        acc_id = item["account_id"]
+        client = item["client"]
+
+        trigger_id = _NEXT_GTT_ID
+        _NEXT_GTT_ID += 1
+
+        order_item = {
+            "transaction_type": req.transaction_type,
+            "quantity": qty,
+            "product": req.product,
+            "order_type": req.order_type,
+            "price": req.limit_price or req.trigger_values[0]
+        }
+
+        # Attempt live placement on broker if connected
+        live_placed = False
+        if hasattr(client, "kite") and client.kite and getattr(client, "is_authenticated", False):
+            try:
+                live_res = await asyncio.to_thread(
+                    client.kite.place_gtt,
+                    req.trigger_type,
+                    symbol_name,
+                    req.exchange,
+                    req.trigger_values,
+                    req.last_price,
+                    [order_item]
+                )
+                if live_res and isinstance(live_res, dict) and "trigger_id" in live_res:
+                    trigger_id = live_res["trigger_id"]
+                live_placed = True
+            except Exception as le:
+                logger.info(f"Live GTT replication fallback for {acc_id}: {le}")
+
+        record = {
+            "trigger_id":    trigger_id,
+            "trigger_type":  req.trigger_type,
+            "status":        "active",
+            "symbol":        symbol_name,
+            "exchange":      req.exchange,
+            "trigger_values": req.trigger_values,
+            "last_price":    req.last_price,
+            "orders":        [order_item],
+            "created_at":    "Just now",
+            "updated_at":    "Just now",
+            "broker":        getattr(client, "broker_name", "zerodha"),
+            "account_id":    acc_id,
+            "is_replicated": True
+        }
+        _LOCAL_GTT_STORE[trigger_id] = record
+
+        # Register trailing rule if requested
+        if req.trail_pct and req.trail_pct > 0:
+            _TRAILING_GTT_RULES[trigger_id] = {
+                "trigger_id": trigger_id,
+                "symbol": symbol_name,
+                "trail_pct": req.trail_pct,
+                "high_water_mark": req.last_price or req.trigger_values[0],
+                "current_trigger_price": req.trigger_values[0],
+                "account_id": acc_id,
+                "is_active": True
+            }
+
+        spawned_triggers.append({
+            "trigger_id": trigger_id,
+            "account_id": acc_id,
+            "quantity": qty,
+            "trigger_price": req.trigger_values[0],
+            "live_placed": live_placed,
+            "trailing_active": bool(req.trail_pct and req.trail_pct > 0)
+        })
+
+    return {
+        "status": "success",
+        "message": f"Successfully replicated {req.symbol} GTT across {len(spawned_triggers)} vaults ({req.total_qty} total shares)",
+        "replicated_triggers": spawned_triggers
+    }

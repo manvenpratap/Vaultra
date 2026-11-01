@@ -1,10 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { Target, Trash2, Edit3, Plus, RefreshCw, AlertCircle, CheckCircle2, X } from 'lucide-react';
-import { fetchGTTOrders, placeGTTOrder, deleteGTTOrder, fetchAccounts } from '../utils/api';
+import { Target, Trash2, Edit3, Plus, RefreshCw, AlertCircle, CheckCircle2, X, TrendingUp, Layers } from 'lucide-react';
+import { 
+  fetchGTTOrders, 
+  placeGTTOrder, 
+  deleteGTTOrder, 
+  fetchAccounts,
+  fetchTrailingGTTRules,
+  registerTrailingGTTRule,
+  replicateGTTAcrossVaults
+} from '../utils/api';
 import { Account } from '../types';
 
 export function GTTManager() {
   const [gttOrders, setGttOrders] = useState<any[]>([]);
+  const [trailingRules, setTrailingRules] = useState<Record<number, any>>({});
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -24,16 +33,29 @@ export function GTTManager() {
   const [orderType, setOrderType] = useState('LIMIT');
   const [price, setPrice] = useState(0);
 
+  // Advanced Kite Features State
+  const [enableTrailing, setEnableTrailing] = useState(false);
+  const [trailPct, setTrailPct] = useState(3.0);
+  const [replicateAcrossVaults, setReplicateAcrossVaults] = useState(false);
+
   const loadData = async () => {
     setLoading(true);
     try {
-      const [gttsRes, accountsRes] = await Promise.all([
+      const [gttsRes, accountsRes, rulesRes] = await Promise.all([
         fetchGTTOrders(),
-        fetchAccounts()
+        fetchAccounts(),
+        fetchTrailingGTTRules().catch(() => ({ rules: [] }))
       ]);
       const gttData = (gttsRes as any).data || gttsRes;
       setGttOrders(Array.isArray(gttData) ? gttData : []);
       setAccounts(accountsRes);
+      
+      const rMap: Record<number, any> = {};
+      if (rulesRes && Array.isArray(rulesRes.rules)) {
+        rulesRes.rules.forEach((r: any) => { rMap[r.trigger_id] = r; });
+      }
+      setTrailingRules(rMap);
+
       if (accountsRes.length > 0 && !accountId) {
         setAccountId(accountsRes[0].id);
       }
@@ -69,40 +91,72 @@ export function GTTManager() {
     e.preventDefault();
     try {
       setLoading(true);
-      const req: any = {
-        account_id: accountId,
-        tradingsymbol: symbol.toUpperCase(),
-        exchange,
-        trigger_type: triggerType,
-        trigger_values: triggerType === 'single' ? [triggerPrice1] : [triggerPrice1, triggerPrice2],
-        last_price: lastPrice,
-        orders: [
-          {
-            transaction_type: txType,
-            quantity,
-            product,
-            order_type: orderType,
-            price
-          }
-        ]
-      };
-      
-      // If two-leg, we need a second order (same as first for target usually, or as configured)
-      if (triggerType === 'two-leg') {
-        req.orders.push({
-            transaction_type: txType,
-            quantity,
-            product,
-            order_type: orderType,
-            price: price // typically you might have a different price, but for simplicity
+
+      if (replicateAcrossVaults) {
+        // Multi-vault proportional replication
+        const repRes = await replicateGTTAcrossVaults({
+          symbol: symbol.toUpperCase(),
+          total_qty: quantity,
+          exchange,
+          trigger_type: triggerType,
+          trigger_values: triggerType === 'single' ? [triggerPrice1] : [triggerPrice1, triggerPrice2],
+          last_price: lastPrice,
+          transaction_type: txType,
+          order_type: orderType,
+          product,
+          limit_price: price || triggerPrice1,
+          trail_pct: enableTrailing ? trailPct : undefined
         });
+        showToast('success', repRes.message || 'GTT replicated across all vaults');
+      } else {
+        // Single vault placement
+        const req: any = {
+          account_id: accountId,
+          tradingsymbol: symbol.toUpperCase(),
+          exchange,
+          trigger_type: triggerType,
+          trigger_values: triggerType === 'single' ? [triggerPrice1] : [triggerPrice1, triggerPrice2],
+          last_price: lastPrice,
+          orders: [
+            {
+              transaction_type: txType,
+              quantity,
+              product,
+              order_type: orderType,
+              price: price || triggerPrice1
+            }
+          ]
+        };
+        
+        if (triggerType === 'two-leg') {
+          req.orders.push({
+            transaction_type: txType,
+            quantity,
+            product,
+            order_type: orderType,
+            price: price || triggerPrice2
+          });
+        }
+
+        const apiReq = { ...req, symbol: req.tradingsymbol };
+        const res = await placeGTTOrder(apiReq);
+        const triggerId = res?.trigger_id || res?.data?.trigger_id;
+
+        // Register dynamic trailing rule if enabled
+        if (enableTrailing && triggerId) {
+          await registerTrailingGTTRule({
+            trigger_id: triggerId,
+            symbol: symbol.toUpperCase(),
+            trail_pct: trailPct,
+            high_water_mark: lastPrice || triggerPrice1,
+            current_trigger_price: triggerPrice1,
+            account_id: accountId
+          });
+        }
+
+        showToast('success', 'GTT Order placed successfully');
       }
 
-      // the placeGTTOrder signature in api.ts has symbol instead of tradingsymbol
-      const apiReq = { ...req, symbol: req.tradingsymbol };
-
-      await placeGTTOrder(apiReq);
-      showToast('success', 'GTT Order placed successfully');
       setShowForm(false);
       loadData();
     } catch (err: any) {
@@ -270,9 +324,49 @@ export function GTTManager() {
               <input type="number" step="0.05" value={price} onChange={e => setPrice(parseFloat(e.target.value))} className="form-control mono" disabled={orderType === 'MARKET'} />
             </div>
 
+            {/* Advanced Kite Features: Trailing Stop & Vault Replication */}
+            <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '20px', flexWrap: 'wrap', background: 'rgba(255,255,255,0.03)', padding: '14px', borderRadius: '8px', border: '1px solid var(--glass-border-bright)' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                <input 
+                  type="checkbox" 
+                  checked={enableTrailing} 
+                  onChange={e => setEnableTrailing(e.target.checked)} 
+                />
+                <TrendingUp size={14} color="var(--profit-green)" />
+                <span>Auto-Trailing Stop (% below peak high)</span>
+              </label>
+
+              {enableTrailing && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Trail:</span>
+                  <input 
+                    type="number" 
+                    step="0.5" 
+                    min="0.5" 
+                    max="20" 
+                    value={trailPct} 
+                    onChange={e => setTrailPct(parseFloat(e.target.value))} 
+                    className="form-control mono" 
+                    style={{ width: '80px', padding: '4px 8px', fontSize: '12px' }} 
+                  />
+                  <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>%</span>
+                </div>
+              )}
+
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', marginLeft: 'auto' }}>
+                <input 
+                  type="checkbox" 
+                  checked={replicateAcrossVaults} 
+                  onChange={e => setReplicateAcrossVaults(e.target.checked)} 
+                />
+                <Layers size={14} color="var(--accent-cyan)" />
+                <span>Replicate Across All Connected Vaults</span>
+              </label>
+            </div>
+
             <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
               <button type="submit" className="btn-primary" disabled={loading}>
-                {loading ? 'Submitting...' : 'Place GTT Order'}
+                {loading ? 'Submitting...' : (replicateAcrossVaults ? 'Replicate Across Vaults' : 'Place GTT Order')}
               </button>
             </div>
           </form>
@@ -281,7 +375,7 @@ export function GTTManager() {
 
       {/* Orders Table */}
       <div style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', minWidth: '800px' }}>
+        <table style={{ width: '100%', minWidth: '850px' }}>
           <thead>
             <tr>
               <th>ID</th>
@@ -291,6 +385,7 @@ export function GTTManager() {
               <th>Last Price</th>
               <th>Side</th>
               <th>Qty</th>
+              <th>Protection</th>
               <th>Status</th>
               <th>Account</th>
               <th>Actions</th>
@@ -298,14 +393,15 @@ export function GTTManager() {
           </thead>
           <tbody>
             {loading && gttOrders.length === 0 ? (
-              <tr><td colSpan={10} style={{ textAlign: 'center', padding: '20px' }}>Loading...</td></tr>
+              <tr><td colSpan={11} style={{ textAlign: 'center', padding: '20px' }}>Loading...</td></tr>
             ) : gttOrders.length === 0 ? (
-              <tr><td colSpan={10} style={{ textAlign: 'center', padding: '20px', color: 'var(--text-muted)' }}>No GTT orders found</td></tr>
+              <tr><td colSpan={11} style={{ textAlign: 'center', padding: '20px', color: 'var(--text-muted)' }}>No GTT orders found</td></tr>
             ) : (
               gttOrders.map((gtt, idx) => {
                 const order = gtt.orders?.[0] || {};
                 const t1 = gtt.trigger_values?.[0];
                 const t2 = gtt.trigger_values?.[1];
+                const trRule = trailingRules[gtt.trigger_id];
                 let badgeClass = 'badge-secondary';
                 if (gtt.status === 'active') badgeClass = 'badge-success';
                 else if (gtt.status === 'triggered') badgeClass = 'badge-warning';
@@ -331,6 +427,15 @@ export function GTTManager() {
                       <span className={`badge ${sideClass}`} style={{ fontSize: '10px' }}>{order.transaction_type}</span>
                     </td>
                     <td className="mono">{order.quantity}</td>
+                    <td>
+                      {trRule ? (
+                        <span className="mono" style={{ fontSize: '10.5px', background: 'rgba(16,185,129,0.12)', color: 'var(--profit-green)', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>
+                          Trail: {trRule.trail_pct}%
+                        </span>
+                      ) : (
+                        <span className="mono" style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>Fixed</span>
+                      )}
+                    </td>
                     <td>
                       <span className={`badge ${badgeClass}`} style={{ fontSize: '10px' }}>{gtt.status}</span>
                     </td>
