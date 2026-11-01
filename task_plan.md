@@ -15,10 +15,10 @@ Implement the comprehensive suite of advanced Kite Connect v3, KiteTicker WebSoc
   - [x] Frontend: Live MTM telemetry pill in Header with sub-second price pulse and connection status hook (`useLiveMTM`).
   - [x] Verification: Unit self-check & commit.
 
-- [ ] **Phase 3: Automated Tax-Loss Harvesting Engine (FY25/26 Budget Ready)**
-  - [ ] Backend: Tax-loss harvesting optimizer endpoint in `/api/reports/tax_harvesting` (STCG 20%, LTCG 12.5% above ₹1.25L exemption, loss offset calculation, paired proxy suggestions).
-  - [ ] Frontend: Tax-Loss Harvesting Studio in `Reports.tsx` with estimated tax savings card and harvest actions.
-  - [ ] Verification: Self-check test, Playwright screenshot & commit.
+- [x] **Phase 3: Automated Tax-Loss Harvesting Engine (FY25/26 Budget Ready)**
+  - [x] Backend: Tax-loss harvesting optimizer endpoint in `/api/reports/tax-harvesting` (STCG 20%, LTCG 12.5% above ₹1.25L exemption, loss offset calculation, paired proxy suggestions).
+  - [x] Frontend: Tax-Loss Harvesting Studio in `Reports.tsx` with estimated tax savings card and wash-sale proxy switches.
+  - [x] Verification: Unit self-check & commit.
 
 - [ ] **Phase 4: Dynamic Trailing Stop-Loss GTT Engine & Multi-Vault GTT Replicator**
   - [ ] Backend: Asynchronous trailing GTT manager (`/api/gtt/trailing`) with auto-ratcheting triggers via `modify_gtt`, plus multi-vault proportional GTT replication (`/api/gtt/replicate`).

@@ -5,11 +5,13 @@ import {
   fetchLedger, 
   fetchFundBalance, 
   fetchTodayTrades,
-  fetchMargins
+  fetchMargins,
+  fetchTaxLossHarvesting
 } from '../utils/api';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
-import { Info, RefreshCw } from 'lucide-react';
+import { Info, RefreshCw, ShieldAlert } from 'lucide-react';
+import { formatCurrency } from '../utils/formatters';
 
 export function Reports() {
   const {
@@ -20,7 +22,7 @@ export function Reports() {
     setIndividualScope,
   } = usePortfolioScope();
 
-  const [activeTab, setActiveTab] = useState<'pnl' | 'tradebook' | 'ledger' | 'today' | 'funds'>('pnl');
+  const [activeTab, setActiveTab] = useState<'pnl' | 'tradebook' | 'ledger' | 'today' | 'funds' | 'harvesting'>('pnl');
   
   // Filters
   const [fromDate, setFromDate] = useState<string>('');
@@ -34,6 +36,7 @@ export function Reports() {
   const [todayTrades, setTodayTrades] = useState<any[]>([]);
   const [fundData, setFundData] = useState<any>(null);
   const [marginsData, setMarginsData] = useState<any[]>([]);
+  const [harvestingData, setHarvestingData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
 
   // Sorting and Search
@@ -77,6 +80,9 @@ export function Reports() {
         ]);
         setFundData(data);
         setMarginsData(marginsRes?.margins || []);
+      } else if (activeTab === 'harvesting') {
+        const data = await fetchTaxLossHarvesting(selectedAccountId);
+        setHarvestingData(data);
       }
     } catch (err) {
       console.warn('Notice loading report data:', err);
@@ -213,7 +219,8 @@ export function Reports() {
           { id: 'tradebook', label: 'Tradebook History' },
           { id: 'ledger', label: 'Account Ledger' },
           { id: 'today', label: 'Today\'s Trades' },
-          { id: 'funds', label: 'Fund & Margin Balance' }
+          { id: 'funds', label: 'Fund & Margin Balance' },
+          { id: 'harvesting', label: 'Tax-Loss Harvesting Studio (FY25)' }
         ].map(tab => (
           <button
             key={tab.id}
@@ -799,6 +806,153 @@ export function Reports() {
                 </div>
               </div>
             )}
+          </div>
+        )}
+
+        {!loading && activeTab === 'harvesting' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+            {/* Regulatory Context Banner */}
+            <div className="glass-card" style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap', borderLeft: '3px solid var(--accent-amber)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <ShieldAlert size={20} color="var(--accent-amber)" />
+                <div>
+                  <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                    FY 2024-25 / 2025-26 Budget Tax-Loss Harvesting Engine
+                  </div>
+                  <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
+                    Flat 20% STCG (&lt;12M) · 12.5% LTCG (&gt;12M above ₹1,25,000 exemption) · Offset realized gains before March 31
+                  </div>
+                </div>
+              </div>
+              <span className="mono" style={{ fontSize: '11px', background: 'rgba(245,158,11,0.12)', color: 'var(--accent-amber)', padding: '4px 10px', borderRadius: '4px', fontWeight: 700 }}>
+                {harvestingData?.summary?.eligible_lots_count ?? 0} Eligible Harvest Lots
+              </span>
+            </div>
+
+            {/* 4-Tile Telemetry KPI Strip */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
+              <div className="glass-card" style={{ padding: '20px' }}>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                  Potential Tax Saved
+                </span>
+                <div className="mono" style={{ fontSize: '24px', fontWeight: 800, color: 'var(--profit-green)', margin: '8px 0 4px' }}>
+                  +{formatCurrency(harvestingData?.summary?.potential_tax_savings ?? 0)}
+                </div>
+                <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+                  Hard cash savings on realized ITR liability
+                </span>
+              </div>
+
+              <div className="glass-card" style={{ padding: '20px' }}>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                  Harvestable Losses
+                </span>
+                <div className="mono" style={{ fontSize: '24px', fontWeight: 800, color: 'var(--loss-red)', margin: '8px 0 4px' }}>
+                  -{formatCurrency(harvestingData?.summary?.harvestable_losses_total ?? 0)}
+                </div>
+                <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+                  Eligible unrealized capital loss pool
+                </span>
+              </div>
+
+              <div className="glass-card" style={{ padding: '20px' }}>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                  Baseline Tax Liability
+                </span>
+                <div className="mono" style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-primary)', margin: '8px 0 4px' }}>
+                  {formatCurrency(harvestingData?.summary?.current_tax_liability ?? 0)}
+                </div>
+                <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+                  Without booking offset losses
+                </span>
+              </div>
+
+              <div className="glass-card" style={{ padding: '20px' }}>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                  Net Post-Harvest Tax
+                </span>
+                <div className="mono" style={{ fontSize: '24px', fontWeight: 800, color: 'var(--accent-cyan)', margin: '8px 0 4px' }}>
+                  {formatCurrency(harvestingData?.summary?.net_tax_liability_post_harvest ?? 0)}
+                </div>
+                <span style={{ fontSize: '11px', color: 'var(--profit-green)' }}>
+                  Effective tax reduced by {(harvestingData?.summary?.potential_tax_savings && harvestingData?.summary?.current_tax_liability) ? ((harvestingData.summary.potential_tax_savings / harvestingData.summary.current_tax_liability) * 100).toFixed(0) : 0}%
+                </span>
+              </div>
+            </div>
+
+            {/* Opportunities Table with Paired Switches */}
+            <div className="glass-card" style={{ padding: '24px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                    Actionable Harvest Lots &amp; Wash-Sale Avoided Switches
+                  </h3>
+                  <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                    Liquidating these positions locks in the tax deduction. Reallocating immediately into the suggested proxy retains your exact sector weighting.
+                  </p>
+                </div>
+              </div>
+
+              <div className="table-responsive">
+                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                  <thead>
+                    <tr style={{ borderBottom: '1px solid var(--glass-border-bright)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>
+                      <th style={{ padding: '12px 10px' }}>Holding / Vault</th>
+                      <th style={{ padding: '12px 10px', textAlign: 'right' }}>Shares</th>
+                      <th style={{ padding: '12px 10px', textAlign: 'right' }}>Current Value</th>
+                      <th style={{ padding: '12px 10px', textAlign: 'right' }}>Unrealized Loss</th>
+                      <th style={{ padding: '12px 10px', textAlign: 'center' }}>Tax Category</th>
+                      <th style={{ padding: '12px 10px', textAlign: 'right' }}>Potential Savings</th>
+                      <th style={{ padding: '12px 10px' }}>Wash-Sale Paired Proxy</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(harvestingData?.opportunities || []).map((opp: any, idx: number) => (
+                      <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', fontSize: '13px' }}>
+                        <td style={{ padding: '14px 10px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <span className="mono bold" style={{ color: 'var(--text-primary)' }}>{opp.symbol}</span>
+                            <span className="mono" style={{ fontSize: '10.5px', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.05)', padding: '1px 6px', borderRadius: '3px' }}>
+                              {opp.account_id}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="mono" style={{ padding: '14px 10px', textAlign: 'right' }}>
+                          {opp.qty}
+                        </td>
+                        <td className="mono" style={{ padding: '14px 10px', textAlign: 'right' }}>
+                          {formatCurrency(opp.current_value)}
+                        </td>
+                        <td className="mono" style={{ padding: '14px 10px', textAlign: 'right', color: 'var(--loss-red)', fontWeight: 700 }}>
+                          -{formatCurrency(opp.unrealized_loss)}
+                        </td>
+                        <td style={{ padding: '14px 10px', textAlign: 'center' }}>
+                          <span className="mono" style={{ fontSize: '11px', background: opp.term === 'SHORT_TERM' ? 'rgba(59,130,246,0.12)' : 'rgba(168,85,247,0.12)', color: opp.term === 'SHORT_TERM' ? 'var(--accent-blue, #60a5fa)' : 'var(--accent-purple, #c084fc)', padding: '3px 8px', borderRadius: '4px', fontWeight: 700 }}>
+                            {opp.term === 'SHORT_TERM' ? 'STCG · 20%' : 'LTCG · 12.5%'}
+                          </span>
+                        </td>
+                        <td className="mono" style={{ padding: '14px 10px', textAlign: 'right', color: 'var(--profit-green)', fontWeight: 800 }}>
+                          +{formatCurrency(opp.potential_tax_savings)}
+                        </td>
+                        <td style={{ padding: '14px 10px' }}>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Switch to:</span>
+                              <span className="mono bold" style={{ color: 'var(--accent-cyan)', background: 'rgba(0,245,212,0.1)', padding: '2px 6px', borderRadius: '3px' }}>
+                                {opp.paired_proxy}
+                              </span>
+                            </div>
+                            <span style={{ fontSize: '11px', color: 'var(--text-secondary)', maxWidth: '320px', lineHeight: 1.3 }}>
+                              {opp.paired_proxy_reason}
+                            </span>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </div>
         )}
 

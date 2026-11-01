@@ -1181,6 +1181,11 @@ export const fetchTodayTrades = (accountId?: string) => {
   return apiFetch<any[]>(`/market/kite/trades${params}`, {}, []);
 };
 
+export const fetchTaxLossHarvesting = (accountId?: string) => {
+  const params = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
+  return apiFetch<any>(`/reports/tax-harvesting${params}`, {}, null);
+};
+
 // GTT APIs
 export const fetchGTTOrders = () => apiFetch<any[]>('/gtt/', {}, []);
 
