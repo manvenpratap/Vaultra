@@ -590,13 +590,14 @@
   inset: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   background: rgba(5, 8, 22, 0.85);
   backdrop-filter: blur(8px);
   z-index: 10001;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
   animation: accFadeIn 0.2s ease-out;
   overscroll-behavior: contain;
 }
@@ -615,6 +616,7 @@
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
   padding: 24px;
   max-height: 90vh;
+  max-height: 90dvh;
   overflow-y: auto;
 }
 
@@ -819,7 +821,7 @@
 
 @media (max-width: 768px) {
   .accounts-page-shell {
-    padding: 12px 14px 48px;
+    padding: 12px 14px calc(88px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
     gap: 20px;
   }
   .accounts-hero-section {

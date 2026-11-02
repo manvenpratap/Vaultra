@@ -29,12 +29,17 @@
 }
 
 .drawer-header {
-  padding: calc(16px + var(--safe-top, env(safe-area-inset-top, 0px))) 36px 16px;
+  padding-top: max(calc(16px + env(safe-area-inset-top, 0px)), 52px);
+  padding-right: max(24px, env(safe-area-inset-right, 0px));
+  padding-bottom: 16px;
+  padding-left: max(24px, env(safe-area-inset-left, 0px));
   border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: rgba(8, 11, 24, 0.98);
+  background: var(--bg-card, rgba(8, 11, 24, 0.98));
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   position: sticky;
   top: 0;
   z-index: 10;
@@ -395,10 +400,13 @@
   }
 
   .drawer-header {
-    padding: calc(12px + var(--safe-top, env(safe-area-inset-top, 0px))) 16px 12px;
+    padding-top: max(calc(14px + env(safe-area-inset-top, 0px)), 56px);
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-bottom: 14px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
     flex-direction: column;
     align-items: stretch;
-    gap: 10px;
+    gap: 12px;
   }
 
   .drawer-close-btn {
@@ -408,6 +416,7 @@
     min-height: 44px;
     border-radius: 10px;
     background: rgba(255, 255, 255, 0.12);
+    touch-action: manipulation;
   }
 
   .drawer-header-top-row {
@@ -424,7 +433,7 @@
   }
 
   .drawer-body {
-    padding: 16px 14px calc(24px + var(--safe-bottom, 0px));
+    padding: 16px 14px max(calc(32px + env(safe-area-inset-bottom, 0px)), 56px);
     gap: 14px;
   }
 
@@ -458,4 +467,29 @@
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* ── Light Mode Color Grounding ────────────────────────────────────────── */
+[data-theme="light"] .drawer-header {
+  background: rgba(255, 255, 255, 0.96);
+  border-bottom-color: rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="light"] .quick-trade-drawer {
+  background: #ffffff;
+}
+
+[data-theme="light"] .drawer-close-btn {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.14);
+  color: #0f172a;
+}
+
+[data-theme="light"] .drawer-drag-pill {
+  background: rgba(15, 23, 42, 0.3);
+}
+
+[data-theme="light"] .drawer-header-quote-pill {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.1);
 }

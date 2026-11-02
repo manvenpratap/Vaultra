@@ -11,8 +11,10 @@
   align-items: flex-start;
   justify-content: center;
   padding-top: clamp(60px, 12vh, 120px);
+  padding-top: clamp(60px, 12dvh, 120px);
   padding-left: 16px;
   padding-right: 16px;
+  overscroll-behavior: contain;
   animation: commandBackdropFade 0.16s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -392,5 +394,17 @@
   background: #e2e8f0;
   border-color: rgba(15, 23, 42, 0.1);
   color: #475569;
+}
+
+@media (max-width: 600px) {
+  .command-palette-backdrop {
+    padding-top: max(calc(16px + env(safe-area-inset-top, 0px)), 48px);
+    padding-left: 10px;
+    padding-right: 10px;
+    padding-bottom: max(calc(16px + env(safe-area-inset-bottom, 0px)), 16px);
+  }
+  .command-palette-container {
+    max-height: calc(100dvh - max(calc(32px + env(safe-area-inset-top, 0px)), 64px));
+  }
 }
 

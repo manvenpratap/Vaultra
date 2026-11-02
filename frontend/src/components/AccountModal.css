@@ -6,6 +6,7 @@
   bottom: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   background: rgba(5, 8, 22, 0.85);
   backdrop-filter: blur(8px);
   z-index: 10001;
@@ -26,6 +27,7 @@
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
   padding: 0;
   max-height: 88vh;
+  max-height: 88dvh;
   display: flex;
   flex-direction: column;
   overflow: hidden;

@@ -26,14 +26,25 @@
     top: 0;
     left: 0;
     bottom: 0;
+    height: 100vh;
+    height: 100dvh;
     width: min(85vw, 300px) !important;
     max-width: 320px;
     z-index: 1300 !important;
     transform: translateX(-100%);
     transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease !important;
     box-shadow: none;
-    background: #090d18 !important;
+    background: var(--color-paper, #090d18) !important;
     border-right: 1px solid rgba(255, 255, 255, 0.12) !important;
+    overscroll-behavior: contain;
+  }
+
+  .sidebar-header {
+    padding-top: max(calc(16px + env(safe-area-inset-top, 0px)), 20px) !important;
+  }
+
+  .sidebar-footer {
+    padding-bottom: max(calc(12px + env(safe-area-inset-bottom, 0px)), 24px) !important;
   }
 
   .sidebar.mobile-open {

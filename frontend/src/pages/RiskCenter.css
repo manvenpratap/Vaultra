@@ -1611,6 +1611,7 @@
   width: 75vw;
   max-width: 75vw;
   height: 100vh;
+  height: 100dvh;
   background: linear-gradient(180deg, #0d1117 0%, #0a0e18 100%);
   border-left: 1px solid rgba(255, 255, 255, 0.12);
   display: flex;
@@ -1618,10 +1619,11 @@
   box-shadow: -20px 0 60px rgba(0, 0, 0, 0.7), inset 1px 0 0 rgba(255, 255, 255, 0.04);
   animation: slideInRight 0.28s cubic-bezier(0.16, 1, 0.3, 1);
   overflow-y: hidden;
+  overscroll-behavior: contain;
 }
 
 .risk-drawer-header {
-  padding: 20px 32px;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 32px 20px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   justify-content: space-between;
@@ -1637,7 +1639,7 @@
 }
 
 .risk-drawer-footer {
-  padding: 14px 32px;
+  padding: 14px 32px max(calc(14px + env(safe-area-inset-bottom, 0px)), 20px);
   border-top: 1px solid rgba(255, 255, 255, 0.07);
   display: flex;
   justify-content: space-between;
@@ -1844,7 +1846,7 @@
 
 @media (max-width: 768px) {
   .risk-page-shell {
-    padding: 12px 14px 48px;
+    padding: 12px 14px calc(88px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
     gap: 20px;
   }
   .risk-hero-section {

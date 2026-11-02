@@ -7,12 +7,14 @@
   bottom: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   background: rgba(4, 7, 16, 0.78);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
   z-index: 10001;
   overscroll-behavior: contain;
   animation: fadeIn 0.15s ease-out;
@@ -22,6 +24,7 @@
   width: 90%;
   max-width: 680px;
   max-height: 85vh;
+  max-height: 85dvh;
   display: flex;
   flex-direction: column;
   background: var(--bg-card, #0f172a);

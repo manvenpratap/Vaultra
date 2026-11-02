@@ -265,11 +265,24 @@ body {
 }
 
 /* ── Mobile Native Touch & Inset Baseline ─────────────────────────────────── */
+input,
+select,
+textarea {
+  font-size: 16px; /* baseline minimum to prevent iOS Safari auto-zoom */
+}
+
 @media (pointer: coarse) {
   input,
   select,
-  textarea {
-    font-size: 16px !important; /* ban iOS Safari auto-zoom */
+  textarea,
+  .filter-bar input,
+  .filter-bar select,
+  .form-control,
+  .terminal-input,
+  .search-input,
+  .order-input,
+  .quote-search-input {
+    font-size: 16px !important; /* ban iOS Safari auto-zoom unconditionally on touch */
   }
 }
 
@@ -291,8 +304,30 @@ a,
   -webkit-touch-callout: none;
 }
 
+/* Fast, tactile native press feedback for all interactive controls */
+button:active,
+a:active,
+[role="button"]:active,
+.btn-primary:active,
+.btn-secondary:active,
+.btn-danger:active,
+.btn-ghost:active,
+.icon-btn:active,
+.pill-toggle-btn:active,
+.tab-btn:active,
+.dock-tab-btn:active,
+.nav-item:active,
+.symbol-chip:active,
+.chip:active {
+  transform: scale(0.97) !important;
+  transition: transform 100ms cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
 @media (hover: none), (pointer: coarse) {
   /* Eliminate sticky hover lift & shadow traps on touch */
+  a:hover,
+  button:hover,
+  [role="button"]:hover,
   .glass-card:hover,
   .btn-primary:hover,
   .btn-secondary:hover,
@@ -303,9 +338,15 @@ a,
   .tab-btn:hover,
   .dock-tab-btn:hover,
   .nav-item:hover,
-  .symbol-chip:hover {
+  .symbol-chip:hover,
+  .summary-pillar-card:hover,
+  .quick-filter-chip:hover,
+  .bento-card:hover,
+  .drawer-close-btn:hover,
+  .drawer-cancel-btn:hover {
     transform: none !important;
     box-shadow: inherit !important;
+    filter: none !important;
   }
 }
 
@@ -316,8 +357,25 @@ a,
 .notif-drawer,
 .mobile-sheet-content,
 .risk-drawer-content,
+.command-palette-results,
 [role="dialog"] {
   overscroll-behavior: contain;
+}
+
+/* Universal Page Shell Bottom Margin for Fixed Mobile Tab Bar */
+@media (max-width: 768px) {
+  .dashboard-page-shell,
+  .portfolio-page-shell,
+  .trading-page-shell,
+  .risk-page-shell,
+  .accounts-page-shell,
+  .reports-page-shell,
+  .backtest-page-shell,
+  .settings-page-shell,
+  .ai-page-shell,
+  .page-container {
+    padding-bottom: calc(88px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))) !important;
+  }
 }
 
 /* ── Typography Hierarchy ─────────────────────────────────────────────────── */

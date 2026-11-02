@@ -56,7 +56,7 @@ export function ReturnBreakdownModal({ summary, analyzerData, onClose }: ReturnB
 
   const modalContent = (
     <div className="modal-overlay" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="glass-card modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '640px', width: '92%', maxHeight: '90vh', overflowY: 'auto' }}>
+      <div className="glass-card modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '640px', width: '92%', maxHeight: '90dvh', overflowY: 'auto' }}>
         {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px', borderBottom: '1px solid var(--glass-border)', paddingBottom: '14px' }}>
           <div>

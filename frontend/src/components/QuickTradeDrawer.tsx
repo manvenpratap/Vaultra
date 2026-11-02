@@ -82,6 +82,17 @@ export function QuickTradeDrawer({
     return calculateProRataSplit(qty, activeAccounts, estPrice);
   }, [qty, activeAccounts, estPrice]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const executeOrder = async () => {

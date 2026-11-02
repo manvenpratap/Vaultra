@@ -183,8 +183,11 @@
 /* ── Responsive Mobile Top Bar ── */
 @media (max-width: 768px) {
   .header {
-    padding: var(--safe-top, 0px) 12px 0 12px;
-    height: calc(52px + var(--safe-top, 0px));
+    padding-top: max(env(safe-area-inset-top, 0px), 0px);
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
+    padding-bottom: 0;
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
+    height: calc(54px + max(env(safe-area-inset-top, 0px), 0px));
     gap: 8px;
   }
 
