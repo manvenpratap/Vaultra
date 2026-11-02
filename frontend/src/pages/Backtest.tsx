@@ -1,8 +1,10 @@
 import { useState, useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { runBacktest, compareStrategies, BacktestRunRequest, fetchHoldings } from '../utils/api';
 import { 
   Play, Sparkles, ArrowRight,
-  Shuffle, Layers, Activity, AlertTriangle, CheckCircle2, SplitSquareVertical
+  Shuffle, Layers, Activity, AlertTriangle, CheckCircle2, SplitSquareVertical,
+  TrendingUp, ShieldCheck, Cpu, Briefcase, Zap
 } from 'lucide-react';
 import { TickerAutocomplete } from '../components/TickerAutocomplete';
 import { ErrorState, LoadingState, EmptyState } from '../components/common/StateView';
@@ -186,9 +188,429 @@ export function Backtest() {
     };
   }, [equityCurve, benchmarkCurve]);
 
+  const scrollToWorkspace = () => {
+    const el = document.getElementById('backtest-workspace');
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  };
+
   return (
-    <div className="backtest-container">
-      <header className="backtest-header">
+    <main className="backtest-page-shell overflow-x-hidden w-full max-w-full">
+      {/* Attention: Hero Section */}
+      <section className="backtest-hero-section">
+        <div className="backtest-hero-container">
+          <div className="backtest-hero-badge">
+            <span className="backtest-live-dot" />
+            <span>QUANTITATIVE BACKTEST SUITE · VECTORBT CORE</span>
+          </div>
+
+          <h1 className="backtest-hero-title">
+            Quantitative Backtest Engine
+            <span className="backtest-hero-pill-preview">Zero Look-Ahead</span>
+            Institutional Simulation Suite
+          </h1>
+
+          <p className="backtest-hero-subtitle">
+            Vectorized historical simulation across multi-year NSE candle matrices with point-in-time next-open signal execution, Indian statutory tax schedules (STT, GST, Stamp Duty), and 1,000-iteration Monte Carlo bootstrap distributions.
+          </p>
+
+          <div className="backtest-hero-actions">
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => {
+                scrollToWorkspace();
+                executeBacktest();
+              }}
+              disabled={loading}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '12px 28px',
+                fontSize: '14px',
+                fontWeight: 700,
+                borderRadius: '10px',
+                boxShadow: '0 4px 16px rgba(56, 189, 248, 0.25)'
+              }}
+            >
+              <Play size={16} fill="currentColor" />
+              {loading ? 'Simulating Strategy...' : 'Execute Backtest Simulation'}
+            </button>
+
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => {
+                setActiveTab('compare');
+                handleRunComparison();
+                scrollToWorkspace();
+              }}
+              disabled={comparingLoading}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '12px 24px',
+                fontSize: '14px',
+                fontWeight: 600,
+                borderRadius: '10px'
+              }}
+            >
+              <Layers size={16} color="var(--accent-cyan)" />
+              {comparingLoading ? 'Ranking Strategies...' : 'Compare 8 Quant Strategies'}
+            </button>
+          </div>
+
+          <div className="backtest-telemetry-strip">
+            <div className="backtest-telemetry-item">
+              <span className="backtest-telemetry-label">Execution Bias</span>
+              <span className="backtest-telemetry-value">
+                <CheckCircle2 size={14} color="var(--profit-green)" />
+                Point-in-Time Next Open
+              </span>
+            </div>
+            <div className="backtest-telemetry-item">
+              <span className="backtest-telemetry-label">Statistical Rigor</span>
+              <span className="backtest-telemetry-value">
+                <Shuffle size={14} color="var(--accent-cyan)" />
+                1,000 Monte Carlo Sims
+              </span>
+            </div>
+            <div className="backtest-telemetry-item">
+              <span className="backtest-telemetry-label">Statutory Charges</span>
+              <span className="backtest-telemetry-value">
+                <Zap size={14} color="var(--accent-amber)" />
+                STT 0.1% + GST + ₹20
+              </span>
+            </div>
+            <div className="backtest-telemetry-item">
+              <span className="backtest-telemetry-label">VectorBT Latency</span>
+              <span className="backtest-telemetry-value">
+                <Cpu size={14} color="#a855f7" />
+                Sub-45ms Tick Processing
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Interest: Mathematically Gapless Bento Grid (36 Units) */}
+      <section className="backtest-bento-section">
+        <div className="backtest-section-header">
+          <div>
+            <div className="backtest-section-badge">QUANTITATIVE COCKPIT</div>
+            <h2 className="backtest-section-title">Institutional Simulation Matrix</h2>
+            <div className="backtest-section-desc">
+              Gapless multi-dimensional performance radar, risk attribution scorecard, and validation modules.
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+              Active Instrument: <strong style={{ color: 'var(--accent-cyan)' }}>{symbol}</strong> · Strategy: <strong style={{ color: 'var(--text-primary)' }}>{strategyType.toUpperCase().replace('_', ' ')}</strong>
+            </span>
+          </div>
+        </div>
+
+        <div className="backtest-bento-grid">
+          {/* Cell 1: Quant Performance Radar (Cols 1-8, Rows 1-2 = 16 units) */}
+          <div
+            className="backtest-bento-card"
+            style={{
+              gridColumn: 'span 8',
+              gridRow: 'span 2',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              minHeight: '280px'
+            }}
+          >
+            <div>
+              <div className="backtest-bento-title">
+                <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <TrendingUp size={14} color="var(--accent-cyan)" />
+                  QUANT PERFORMANCE RADAR & EQUITY TRAJECTORY
+                </span>
+                <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
+                  {equityCurve.length} Daily Observations
+                </span>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', marginBottom: '16px' }}>
+                <div style={{ padding: '10px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
+                  <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Strategy PnL</div>
+                  <div className="mono" style={{ fontSize: '18px', fontWeight: 800, color: (metrics.total_pnl || 0) >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                    {(metrics.total_pnl || 0) >= 0 ? '+' : ''}₹{(metrics.total_pnl || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                  </div>
+                </div>
+
+                <div style={{ padding: '10px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
+                  <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Total Return</div>
+                  <div className="mono" style={{ fontSize: '18px', fontWeight: 800, color: (metrics.total_return_pct || 0) >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                    {(metrics.total_return_pct || 0) >= 0 ? '+' : ''}{metrics.total_return_pct || '0.0'}%
+                  </div>
+                </div>
+
+                <div style={{ padding: '10px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
+                  <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>CAGR vs Nifty</div>
+                  <div className="mono" style={{ fontSize: '18px', fontWeight: 800, color: 'var(--accent-cyan)' }}>
+                    {metrics.cagr || '0.0'}% <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>({metrics.benchmark_cagr || '0.0'}%)</span>
+                  </div>
+                </div>
+
+                <div style={{ padding: '10px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
+                  <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Alpha Spread</div>
+                  <div className="mono" style={{ fontSize: '18px', fontWeight: 800, color: (metrics.alpha || 0) >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                    {(metrics.alpha || 0) >= 0 ? '+' : ''}{metrics.alpha || '0.0'}%
+                  </div>
+                </div>
+              </div>
+
+              {/* Miniature Vectorized Equity Preview */}
+              {strategySvgPoints ? (
+                <div className="backtest-mini-chart-container">
+                  <svg viewBox="0 0 1000 300" preserveAspectRatio="none" style={{ width: '100%', height: '100%' }}>
+                    <defs>
+                      <linearGradient id="bentoEquityGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="var(--accent-cyan)" stopOpacity="0.3" />
+                        <stop offset="100%" stopColor="var(--accent-cyan)" stopOpacity="0.0" />
+                      </linearGradient>
+                    </defs>
+                    {benchmarkSvgPoints && (
+                      <polyline
+                        fill="none"
+                        className="backtest-benchmark-line"
+                        strokeWidth="2"
+                        strokeDasharray="4 4"
+                        points={benchmarkSvgPoints}
+                      />
+                    )}
+                    <polyline
+                      fill="none"
+                      stroke="var(--accent-cyan)"
+                      strokeWidth="3"
+                      points={strategySvgPoints}
+                    />
+                  </svg>
+                  <div className="backtest-chart-legend">
+                    <span style={{ color: 'var(--accent-cyan)', fontWeight: 700 }}>— Strategy</span>
+                    <span style={{ color: 'var(--text-muted)' }}>··· Benchmark</span>
+                  </div>
+                </div>
+              ) : (
+                <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px', background: 'rgba(255,255,255,0.01)', borderRadius: '8px' }}>
+                  Simulation data armed. Run backtest to populate live vectorized equity curve.
+                </div>
+              )}
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '12px', paddingTop: '10px', borderTop: '1px solid var(--border-subtle)' }}>
+              <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                Trades: <strong style={{ color: 'var(--text-primary)' }}>{metrics.total_trades || 0}</strong> ({metrics.win_count || 0}W / {metrics.loss_count || 0}L) · Win Rate: <strong style={{ color: 'var(--accent-amber)' }}>{metrics.win_rate || 0}%</strong>
+              </span>
+              <button
+                type="button"
+                onClick={() => { setActiveTab('overview'); scrollToWorkspace(); }}
+                style={{ background: 'none', border: 'none', color: 'var(--accent-cyan)', fontSize: '11px', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+              >
+                Inspect Equity Breakdown <ArrowRight size={12} />
+              </button>
+            </div>
+          </div>
+
+          {/* Cell 2: Institutional Risk & Robustness Scorecard (Cols 9-12, Rows 1-2 = 8 units) */}
+          <div
+            className="backtest-bento-card"
+            style={{
+              gridColumn: 'span 4',
+              gridRow: 'span 2',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              minHeight: '280px'
+            }}
+          >
+            <div>
+              <div className="backtest-bento-title">
+                <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <ShieldCheck size={14} color="var(--accent-amber)" />
+                  INSTITUTIONAL RISK SCORECARD
+                </span>
+                <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
+                  SEBI Mandate
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px' }}>
+                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Calmar Ratio</span>
+                  <span className="mono" style={{ fontSize: '13px', fontWeight: 800, color: (metrics.calmar_ratio || 0) >= 1 ? 'var(--profit-green)' : 'var(--accent-amber)' }}>
+                    {metrics.calmar_ratio || '0.00'}
+                  </span>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px' }}>
+                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Sharpe / Sortino</span>
+                  <span className="mono" style={{ fontSize: '13px', fontWeight: 800, color: 'var(--accent-cyan)' }}>
+                    {metrics.sharpe_ratio || '0.00'} / {metrics.sortino_ratio || '0.00'}
+                  </span>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px' }}>
+                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Max Drawdown</span>
+                  <span className="mono" style={{ fontSize: '13px', fontWeight: 800, color: 'var(--loss-red)' }}>
+                    -{metrics.max_drawdown_pct || '0.0'}% <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>({metrics.max_dd_duration_days || 0}d)</span>
+                  </span>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px' }}>
+                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Value at Risk (95%)</span>
+                  <span className="mono" style={{ fontSize: '13px', fontWeight: 800, color: 'var(--loss-red)' }}>
+                    -{metrics.var_95_pct || '0.0'}%
+                  </span>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px' }}>
+                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Kelly Bet Size</span>
+                  <span className="mono" style={{ fontSize: '13px', fontWeight: 800, color: 'var(--accent-cyan)' }}>
+                    {metrics.kelly_pct || '0.0'}%
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
+                Taxes: ₹{(metrics.total_statutory_fees || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+              </span>
+              <button
+                type="button"
+                onClick={() => { setActiveTab('walk_forward'); scrollToWorkspace(); }}
+                style={{ background: 'none', border: 'none', color: 'var(--accent-amber)', fontSize: '11px', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+              >
+                Validate WFA <ArrowRight size={12} />
+              </button>
+            </div>
+          </div>
+
+          {/* Cell 3: Multi-Strategy Leaderboard Quick Trigger (Cols 1-3, Row 3 = 3 units) */}
+          <div
+            className="backtest-bento-card"
+            style={{
+              gridColumn: 'span 3',
+              gridRow: 'span 1',
+              cursor: 'pointer'
+            }}
+            onClick={() => {
+              setActiveTab('compare');
+              if (!comparisonData) handleRunComparison();
+              scrollToWorkspace();
+            }}
+          >
+            <div className="backtest-bento-title">
+              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Layers size={14} color="var(--accent-cyan)" />
+                MULTI-STRATEGY LEADERBOARD
+              </span>
+              <ArrowRight size={12} color="var(--text-muted)" />
+            </div>
+            <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '4px' }}>
+              8 Quant Models
+            </div>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+              Compare RSI, EMA, Supertrend & Donchian side-by-side with Calmar rankings.
+            </div>
+          </div>
+
+          {/* Cell 4: Monte Carlo Robustness Quick Trigger (Cols 4-6, Row 3 = 3 units) */}
+          <div
+            className="backtest-bento-card"
+            style={{
+              gridColumn: 'span 3',
+              gridRow: 'span 1',
+              cursor: 'pointer'
+            }}
+            onClick={() => {
+              setActiveTab('monte_carlo');
+              scrollToWorkspace();
+            }}
+          >
+            <div className="backtest-bento-title">
+              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Shuffle size={14} color="#a855f7" />
+                MONTE CARLO MATRIX
+              </span>
+              <ArrowRight size={12} color="var(--text-muted)" />
+            </div>
+            <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '4px' }}>
+              1,000 Iterations
+            </div>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+              Bootstrap resampling reveals 5th, 50th, and 95th percentile drawdowns.
+            </div>
+          </div>
+
+          {/* Cell 5: Walk-Forward Validation (WFA 70/30) Quick Trigger (Cols 7-9, Row 3 = 3 units) */}
+          <div
+            className="backtest-bento-card"
+            style={{
+              gridColumn: 'span 3',
+              gridRow: 'span 1',
+              cursor: 'pointer'
+            }}
+            onClick={() => {
+              setActiveTab('walk_forward');
+              scrollToWorkspace();
+            }}
+          >
+            <div className="backtest-bento-title">
+              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <SplitSquareVertical size={14} color="var(--profit-green)" />
+                WALK-FORWARD ANALYSIS
+              </span>
+              <ArrowRight size={12} color="var(--text-muted)" />
+            </div>
+            <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '4px' }}>
+              70/30 OOS Split
+            </div>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+              Out-of-sample efficiency tests protect against curve-fitting overfitting.
+            </div>
+          </div>
+
+          {/* Cell 6: Indian Statutory Costs Quick Trigger (Cols 10-12, Row 3 = 3 units) */}
+          <div
+            className="backtest-bento-card"
+            style={{
+              gridColumn: 'span 3',
+              gridRow: 'span 1',
+              cursor: 'pointer'
+            }}
+            onClick={() => {
+              setActiveTab('trades');
+              scrollToWorkspace();
+            }}
+          >
+            <div className="backtest-bento-title">
+              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Activity size={14} color="var(--accent-amber)" />
+                EXECUTED TRADE LEDGER
+              </span>
+              <ArrowRight size={12} color="var(--text-muted)" />
+            </div>
+            <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '4px' }}>
+              {tradeLog.length} Recorded Trades
+            </div>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+              Inspect exact entry/exit fills, slippage impacts, and STT taxation receipts.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Desire: Interactive Quant Workspace */}
+      <section id="backtest-workspace" className="backtest-workspace-section">
+        <div className="backtest-container">
+          <header className="backtest-header">
         <div>
           <h1>Strategy Backtest Engine</h1>
           <span className="backtest-header-sub">
@@ -1156,6 +1578,83 @@ export function Backtest() {
           </div>
         </div>
       )}
-    </div>
+        </div>
+      </section>
+
+      {/* Action: Executive Command Launchpad */}
+      <section className="backtest-action-launchpad">
+        <div className="backtest-section-header">
+          <div>
+            <div className="backtest-section-badge">INTEGRATED WORKFLOW</div>
+            <h2 className="backtest-section-title">Institutional Trading Command Hub</h2>
+            <div className="backtest-section-desc">
+              Seamlessly bridge quant backtested alpha into live broker execution, family vault rebalancing, and derivatives risk control.
+            </div>
+          </div>
+        </div>
+
+        <div className="backtest-launchpad-grid">
+          <Link to="/trading" className="backtest-launchpad-card">
+            <div>
+              <div className="backtest-launchpad-icon" style={{ background: 'rgba(56, 189, 248, 0.1)', color: 'var(--accent-cyan)' }}>
+                <Cpu size={20} />
+              </div>
+              <div className="backtest-launchpad-title">Kite Trading Terminal</div>
+              <div className="backtest-launchpad-desc">
+                Deploy tested strategy entry rules directly to Zerodha Kite OMS with trailing GTT ratchets and pre-trade margin verification.
+              </div>
+            </div>
+            <div className="backtest-launchpad-action" style={{ color: 'var(--accent-cyan)' }}>
+              Launch Trading Suite <ArrowRight size={14} />
+            </div>
+          </Link>
+
+          <Link to="/" className="backtest-launchpad-card">
+            <div>
+              <div className="backtest-launchpad-icon" style={{ background: 'rgba(255, 171, 0, 0.1)', color: 'var(--accent-amber)' }}>
+                <Briefcase size={20} />
+              </div>
+              <div className="backtest-launchpad-title">Multi-Vault Horizon</div>
+              <div className="backtest-launchpad-desc">
+                Allocate capital across family vaults (Conservative, Aggressive, Hedging) to size quant strategies without compromising core reserves.
+              </div>
+            </div>
+            <div className="backtest-launchpad-action" style={{ color: 'var(--accent-amber)' }}>
+              Open Multi-Vault Matrix <ArrowRight size={14} />
+            </div>
+          </Link>
+
+          <Link to="/risk" className="backtest-launchpad-card">
+            <div>
+              <div className="backtest-launchpad-icon" style={{ background: 'rgba(239, 68, 68, 0.1)', color: 'var(--loss-red)' }}>
+                <ShieldCheck size={20} />
+              </div>
+              <div className="backtest-launchpad-title">Risk & Derivatives Console</div>
+              <div className="backtest-launchpad-desc">
+                Audit tail risk, portfolio beta, Black-Scholes Greeks, and execute delta-hedging index options when backtest drawdowns alert.
+              </div>
+            </div>
+            <div className="backtest-launchpad-action" style={{ color: 'var(--loss-red)' }}>
+              Open Risk Center <ArrowRight size={14} />
+            </div>
+          </Link>
+
+          <Link to="/portfolio" className="backtest-launchpad-card">
+            <div>
+              <div className="backtest-launchpad-icon" style={{ background: 'rgba(16, 185, 129, 0.1)', color: 'var(--profit-green)' }}>
+                <TrendingUp size={20} />
+              </div>
+              <div className="backtest-launchpad-title">Portfolio Holdings Allocator</div>
+              <div className="backtest-launchpad-desc">
+                Review real asset weights, sector concentration radar, and active drift against tactical rebalance targets across 7 asset sub-systems.
+              </div>
+            </div>
+            <div className="backtest-launchpad-action" style={{ color: 'var(--profit-green)' }}>
+              Explore Asset Allocator <ArrowRight size={14} />
+            </div>
+          </Link>
+        </div>
+      </section>
+    </main>
   );
 }
