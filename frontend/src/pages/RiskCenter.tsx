@@ -285,9 +285,7 @@ export function RiskCenter() {
           </div>
 
           <h1 className="risk-hero-title">
-            Institutional Risk &amp; Derivatives Console
-            <span className="risk-hero-pill-preview">VaR &amp; Greeks</span>
-            Multi-Asset Hedging Suite
+            Institutional Risk &amp; Derivatives Console <span className="risk-hero-title-accent">Multi-Asset Hedging Suite</span>
           </h1>
 
           <p className="risk-hero-subtitle">

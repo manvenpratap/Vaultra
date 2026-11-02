@@ -357,9 +357,7 @@ export function Trading() {
           </div>
 
           <h1 className="trading-hero-title">
-            Multi-Broker Order Routing
-            <span className="trading-hero-pill-img" aria-label="trading visual telemetry" />
-            <span className="trading-hero-title-accent">Institutional Execution Terminal</span>
+            Multi-Broker Order Routing <span className="trading-hero-title-accent">Institutional Execution Terminal</span>
           </h1>
 
           <p className="trading-hero-subtitle">

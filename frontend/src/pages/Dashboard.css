@@ -92,20 +92,6 @@
   -webkit-text-fill-color: transparent;
 }
 
-.dashboard-hero-pill-img {
-  display: inline-block;
-  vertical-align: middle;
-  width: 68px;
-  height: 28px;
-  border-radius: 9999px;
-  margin: 0 10px;
-  background-image: url('https://picsum.photos/seed/financial-matrix/400/200');
-  background-size: cover;
-  background-position: center;
-  filter: contrast(125%) brightness(0.95);
-  border: 1px solid color-mix(in srgb, var(--accent-cyan, #01f4ff) 40%, transparent);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
-}
 
 .dashboard-hero-subtitle {
   font-family: var(--font-body, sans-serif);

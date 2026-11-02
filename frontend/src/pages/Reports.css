@@ -100,20 +100,10 @@
   text-wrap: balance;
 }
 
-.reports-hero-pill-preview {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  vertical-align: middle;
-  padding: 3px 12px;
-  border-radius: 9999px;
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.2) 0%, rgba(56, 189, 248, 0.25) 100%);
-  border: 1px solid rgba(16, 185, 129, 0.35);
-  color: var(--profit-green);
-  font-size: 0.52em;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  margin: 0 8px;
+.reports-hero-title-accent {
+  background: linear-gradient(135deg, var(--text-primary, #ffffff) 20%, var(--profit-green, #10b981) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .reports-hero-subtitle {

@@ -174,9 +174,7 @@ export function Reports() {
           </div>
 
           <h1 className="reports-hero-title">
-            Institutional Reports &amp; Tax Suite
-            <span className="reports-hero-pill-preview">Backoffice Core</span>
-            Capital Gains &amp; Audit Ledger
+            Institutional Reports &amp; Tax Suite <span className="reports-hero-title-accent">Capital Gains &amp; Audit Ledger</span>
           </h1>
 
           <p className="reports-hero-subtitle">

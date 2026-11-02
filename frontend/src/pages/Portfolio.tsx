@@ -545,9 +545,7 @@ export function Portfolio() {
           </div>
 
           <h1 className="portfolio-hero-title">
-            Multi-Asset Wealth Architecture
-            <span className="portfolio-hero-pill-img" aria-label="portfolio visual telemetry" />
-            <span className="portfolio-hero-title-accent">Institutional Holdings Terminal</span>
+            Multi-Asset Wealth Architecture <span className="portfolio-hero-title-accent">Institutional Holdings Terminal</span>
           </h1>
 
           <p className="portfolio-hero-subtitle">

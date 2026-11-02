@@ -304,7 +304,7 @@ export function Accounts() {
           </div>
 
           <h1 className="accounts-hero-title">
-            Family Vaults & Gateway Security <span className="accounts-hero-pill-preview">Zero-Trust</span> Multi-Broker Access Hub
+            Family Vaults &amp; Gateway Security <span className="accounts-hero-title-accent">Multi-Broker Access Hub</span>
           </h1>
 
           <p className="accounts-hero-subtitle">

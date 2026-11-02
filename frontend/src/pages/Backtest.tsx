@@ -204,9 +204,7 @@ export function Backtest() {
           </div>
 
           <h1 className="backtest-hero-title">
-            Quantitative Backtest Engine
-            <span className="backtest-hero-pill-preview">Zero Look-Ahead</span>
-            Institutional Simulation Suite
+            Quantitative Backtest Engine <span className="backtest-hero-title-accent">Institutional Simulation Suite</span>
           </h1>
 
           <p className="backtest-hero-subtitle">

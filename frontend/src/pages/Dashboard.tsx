@@ -291,9 +291,7 @@ export function Dashboard() {
           </div>
 
           <h1 className="dashboard-hero-title">
-            Consolidated Family Wealth 
-            <span className="dashboard-hero-pill-img" aria-label="telemetry visual" />
-            <span className="dashboard-hero-title-accent">Executive Capital Terminal</span>
+            Consolidated Family Wealth <span className="dashboard-hero-title-accent">Executive Capital Terminal</span>
           </h1>
 
           <p className="dashboard-hero-subtitle">

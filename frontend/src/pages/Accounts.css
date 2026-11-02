@@ -96,18 +96,10 @@
   text-wrap: balance;
 }
 
-.accounts-hero-pill-preview {
-  display: inline-block;
-  font-size: 0.55em;
-  padding: 2px 12px;
-  border-radius: 8px;
-  background: rgba(0, 245, 212, 0.15);
-  border: 1px solid rgba(0, 245, 212, 0.35);
-  color: var(--acc-cyan);
-  vertical-align: middle;
-  margin: 0 6px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
+.accounts-hero-title-accent {
+  background: linear-gradient(135deg, var(--acc-text-primary, #ffffff) 20%, var(--acc-cyan, #00f5d4) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .accounts-hero-subtitle {

@@ -77,20 +77,10 @@
   text-wrap: balance;
 }
 
-.risk-hero-pill-preview {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  vertical-align: middle;
-  padding: 3px 12px;
-  border-radius: 9999px;
-  background: linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(245, 158, 11, 0.25) 100%);
-  border: 1px solid rgba(239, 68, 68, 0.35);
-  color: var(--accent-amber);
-  font-size: 0.52em;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  margin: 0 8px;
+.risk-hero-title-accent {
+  background: linear-gradient(135deg, var(--text-primary, #ffffff) 20%, var(--accent-amber, #f59e0b) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .risk-hero-subtitle {
