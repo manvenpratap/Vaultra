@@ -288,6 +288,107 @@ class BacktestEngine:
             buy_cond = (df["stock_mom"] > 0) & (df["stock_mom"] > df["bm_mom"])
             sell_cond = (df["stock_mom"] < 0) | (df["stock_mom"] < df["bm_mom"])
 
+        elif strategy == "connors_rsi2":
+            # Larry Connors RSI(2) Short-Term Mean Reversion Strategy
+            trend_p = int(params.get("trend_period", 200))
+            rsi_p = int(params.get("rsi_period", 2))
+            oversold = float(params.get("oversold", 10))
+            exit_p = int(params.get("exit_ma_period", 5))
+
+            sma_trend = close.rolling(window=trend_p).mean()
+            sma_exit = close.rolling(window=exit_p).mean()
+            
+            delta = close.diff()
+            gain = (delta.where(delta > 0, 0)).rolling(window=rsi_p).mean()
+            loss = (-delta.where(delta < 0, 0)).rolling(window=rsi_p).mean()
+            rs = gain / (loss + 1e-9)
+            rsi2 = 100 - (100 / (1 + rs))
+            df["rsi2"] = rsi2
+            df["sma_trend"] = sma_trend
+            df["sma_exit"] = sma_exit
+
+            # Buy when stock is in long-term uptrend (> SMA 200) and suffers short-term panic drop (RSI2 < 10) below short MA
+            buy_cond = (close > sma_trend) & (rsi2 < oversold) & (close < sma_exit)
+            # Exit when price recovers above short-term MA (SMA 5)
+            sell_cond = close > sma_exit
+
+        elif strategy == "keltner_squeeze":
+            # John Carter TTM Squeeze / Keltner Breakout Strategy
+            bb_period = int(params.get("period", 20))
+            bb_mult = float(params.get("bb_mult", 2.0))
+            kc_mult = float(params.get("kc_mult", 1.5))
+            mom_period = int(params.get("mom_period", 12))
+
+            sma = close.rolling(bb_period).mean()
+            std = close.rolling(bb_period).std()
+            bb_upper = sma + (std * bb_mult)
+            bb_lower = sma - (std * bb_mult)
+
+            tr = pd.concat([high - low, (high - close.shift()).abs(), (low - close.shift()).abs()], axis=1).max(axis=1)
+            atr = tr.rolling(bb_period).mean()
+            kc_upper = sma + (atr * kc_mult)
+            kc_lower = sma - (atr * kc_mult)
+
+            # Momentum indicator (12-period momentum)
+            mom = close - close.shift(mom_period)
+            df["mom"] = mom
+
+            # Squeeze is on when BB is inside KC
+            squeeze_on = (bb_upper < kc_upper) & (bb_lower > kc_lower)
+            # Squeeze fires when BB expands outside KC
+            squeeze_fire = (bb_upper >= kc_upper) | (bb_lower <= kc_lower)
+            
+            buy_cond = (squeeze_on.shift(1).fillna(False)) & squeeze_fire & (mom > 0) & (mom > mom.shift(1))
+            sell_cond = (mom < 0) | (mom < mom.shift(1))
+
+        elif strategy == "weinstein_stage":
+            # Stan Weinstein Stage Analysis (Stage 2 Markup Trend Following)
+            fast_p = int(params.get("fast_period", 10))
+            med_p = int(params.get("medium_period", 30))
+            slow_p = int(params.get("slow_period", 200))
+
+            ema_fast = close.ewm(span=fast_p, adjust=False).mean()
+            ema_med = close.ewm(span=med_p, adjust=False).mean()
+            ema_slow = close.ewm(span=slow_p, adjust=False).mean()
+
+            df["ema_fast"] = ema_fast
+            df["ema_med"] = ema_med
+            df["ema_slow"] = ema_slow
+
+            # Stage 2 Markup: Fast > Med > Slow, price above Slow 200 EMA
+            stage2 = (ema_fast > ema_med) & (ema_med > ema_slow) & (close > ema_slow)
+            buy_cond = stage2 & ((ema_fast.shift(1) <= ema_med.shift(1)) | (close.shift(1) <= ema_med.shift(1)))
+            sell_cond = (close < ema_med) | (ema_fast < ema_med)
+
+        elif strategy == "darvas_box":
+            # Nicolas Darvas High-Volume Box Breakout
+            high_p = int(params.get("box_high_period", 55))
+            low_p = int(params.get("box_low_period", 20))
+            vol_mult = float(params.get("volume_multiplier", 1.5))
+
+            box_top = high.rolling(window=high_p).max().shift(1)
+            box_bottom = low.rolling(window=low_p).min().shift(1)
+            vol_ma = df["VOLUME"].rolling(window=20).mean() if "VOLUME" in df else pd.Series(0, index=df.index)
+
+            vol_ok = (df["VOLUME"] >= (vol_ma * vol_mult)) | (vol_ma == 0) if "VOLUME" in df else pd.Series(True, index=df.index)
+            buy_cond = (close > box_top) & vol_ok
+            sell_cond = close < box_bottom
+
+        elif strategy == "chandelier_trend":
+            # Chuck LeBeau Chandelier Volatility Trailing Trend
+            lookback = int(params.get("lookback", 22))
+            atr_mult = float(params.get("atr_multiplier", 3.0))
+            ema_p = int(params.get("ema_period", 21))
+
+            tr = pd.concat([high - low, (high - close.shift()).abs(), (low - close.shift()).abs()], axis=1).max(axis=1)
+            atr = tr.rolling(lookback).mean()
+            highest_high = high.rolling(lookback).max()
+            chandelier_exit = highest_high - (atr * atr_mult)
+            ema = close.ewm(span=ema_p, adjust=False).mean()
+
+            buy_cond = (close > chandelier_exit) & (close > ema) & (close.shift(1) <= chandelier_exit.shift(1))
+            sell_cond = close < chandelier_exit
+
         # Clean signals via exrem state machine
         df["signal"] = self._exrem(buy_cond.fillna(False), sell_cond.fillna(False))
         return df
@@ -873,7 +974,9 @@ class BacktestEngine:
         and compiles an institutional comparison leaderboard.
         """
         strategies_to_test = strategy_types or [
-            "sma_cross", "ema_cross", "rsi", "macd", "bollinger", "supertrend", "donchian"
+            "sma_cross", "ema_cross", "rsi", "macd", "bollinger", 
+            "supertrend", "donchian", "dual_momentum", "connors_rsi2", 
+            "keltner_squeeze", "weinstein_stage", "darvas_box", "chandelier_trend"
         ]
 
         leaderboard = []

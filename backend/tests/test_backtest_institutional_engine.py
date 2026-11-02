@@ -15,6 +15,7 @@ import asyncio
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 from orchestrator.backtest_engine import BacktestEngine, calculate_indian_statutory_costs
+from orchestrator.universe_backtest_manager import UniverseBacktestManager
 
 
 def test_statutory_costs():
@@ -114,6 +115,67 @@ async def test_strategy_compare():
     print(f"  ✓ Leaderboard generated: {len(leaderboard)} strategies ranked. Top: {top_strategy['strategy_name']} (CAGR: {top_strategy['cagr']}%, Calmar: {top_strategy['calmar_ratio']})")
 
 
+async def test_universe_pattern_mining():
+    print("Testing Universe Multi-Instrument Pattern Mining & Background Execution...")
+    manager = UniverseBacktestManager()
+    
+    # 1. Test Pattern Mining Engine directly with sample matrix
+    mock_matrix = {
+        "RELIANCE": {
+            "connors_rsi2": {"cagr": 18.5, "calmar_ratio": 1.9, "win_rate": 78.5, "max_drawdown_pct": 9.7, "total_trades": 34, "profit_factor": 2.1},
+            "weinstein_stage": {"cagr": 14.2, "calmar_ratio": 1.1, "win_rate": 55.0, "max_drawdown_pct": 12.9, "total_trades": 18, "profit_factor": 1.6},
+            "supertrend": {"cagr": 12.0, "calmar_ratio": 0.8, "win_rate": 45.0, "max_drawdown_pct": 15.0, "total_trades": 22, "profit_factor": 1.3}
+        },
+        "TATAMOTORS": {
+            "connors_rsi2": {"cagr": 11.2, "calmar_ratio": 0.7, "win_rate": 60.0, "max_drawdown_pct": 16.0, "total_trades": 30, "profit_factor": 1.4},
+            "weinstein_stage": {"cagr": 26.8, "calmar_ratio": 1.8, "win_rate": 58.0, "max_drawdown_pct": 14.8, "total_trades": 16, "profit_factor": 2.4},
+            "supertrend": {"cagr": 24.1, "calmar_ratio": 1.5, "win_rate": 52.0, "max_drawdown_pct": 16.1, "total_trades": 20, "profit_factor": 2.0}
+        }
+    }
+    
+    analysis = manager.mine_universe_patterns(
+        matrix=mock_matrix,
+        instruments=["RELIANCE", "TATAMOTORS"],
+        strategies=["connors_rsi2", "weinstein_stage", "supertrend"],
+        initial_capital=100000.0
+    )
+    
+    assert analysis["status"] == "success"
+    assert len(analysis["ranked_strategies"]) == 3
+    assert len(analysis["instrument_champions"]) == 2
+    assert len(analysis["insights"]) >= 3
+    
+    rel_champ = next(c for c in analysis["instrument_champions"] if c["symbol"] == "RELIANCE")
+    assert rel_champ["best_strategy_id"] == "connors_rsi2", "RELIANCE should match Connors RSI(2) mean reversion"
+    
+    tata_champ = next(c for c in analysis["instrument_champions"] if c["symbol"] == "TATAMOTORS")
+    assert tata_champ["best_strategy_id"] == "weinstein_stage", "TATAMOTORS should match Weinstein Stage 2 trend following"
+    
+    print(f"  ✓ Pattern Mining verified: RELIANCE best={rel_champ['best_strategy_id']} (Calmar: {rel_champ['calmar_ratio']}), TATAMOTORS best={tata_champ['best_strategy_id']} (CAGR: {tata_champ['cagr']}%)")
+    print(f"  ✓ Mined Insights: {len(analysis['insights'])} actionable institutional takeaways generated")
+
+    # 2. Test Background Scan Job lifecycle
+    job_start = manager.start_universe_scan(
+        instruments=["RELIANCE"],
+        strategies=["connors_rsi2", "rsi"],
+        initial_capital=100000.0
+    )
+    assert job_start["status"] == "running"
+    assert job_start["job_id"] is not None
+    
+    # Poll until background job completes
+    for _ in range(30):
+        status = manager.get_status()
+        if status["status"] in ["completed", "failed"]:
+            break
+        await asyncio.sleep(0.2)
+        
+    final_status = manager.get_status()
+    assert final_status["status"] == "completed", f"Background job did not complete: {final_status}"
+    assert final_status["completed_tests"] == 2
+    print(f"  ✓ Background Execution verified: Job {final_status['job_id']} completed {final_status['completed_tests']} tests in background")
+
+
 async def main():
     print("\n=======================================================")
     print("RUNNING INSTITUTIONAL BACKTESTING VERIFICATION SUITE")
@@ -122,6 +184,7 @@ async def main():
     await test_zero_lookahead_and_signals()
     await test_monte_carlo_and_walk_forward()
     await test_strategy_compare()
+    await test_universe_pattern_mining()
     print("\n=======================================================")
     print("🎉 ALL INSTITUTIONAL BACKTEST ENGINE TESTS PASSED 100%!")
     print("=======================================================\n")

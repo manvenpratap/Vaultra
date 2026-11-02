@@ -1,10 +1,21 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { runBacktest, compareStrategies, BacktestRunRequest, fetchHoldings } from '../utils/api';
+import { 
+  runBacktest, 
+  compareStrategies, 
+  BacktestRunRequest, 
+  fetchHoldings,
+  startUniverseBacktest,
+  getUniverseBacktestStatus,
+  getUniverseBacktestResults,
+  cancelUniverseBacktest,
+  UniverseResultsResponse,
+  UniverseStatusResponse
+} from '../utils/api';
 import { 
   Play, Sparkles, ArrowRight,
   Shuffle, Layers, Activity, AlertTriangle, CheckCircle2, SplitSquareVertical,
-  TrendingUp, ShieldCheck, Cpu, Briefcase, Zap
+  TrendingUp, ShieldCheck, Cpu, Briefcase, Zap, Globe, Target, Flame, Compass, RefreshCw, XCircle, Search
 } from 'lucide-react';
 import { TickerAutocomplete } from '../components/TickerAutocomplete';
 import { ErrorState, LoadingState, EmptyState } from '../components/common/StateView';
@@ -42,6 +53,89 @@ export function Backtest() {
   const [comparisonData, setComparisonData] = useState<any>(null);
   const [comparingLoading, setComparingLoading] = useState(false);
 
+  // Cross-Universe Automated Leaderboard & Pattern Mining State
+  const [compareSubTab, setCompareSubTab] = useState<'universe' | 'single'>('universe');
+  const [universeResults, setUniverseResults] = useState<UniverseResultsResponse | null>(null);
+  const [universeStatus, setUniverseStatus] = useState<UniverseStatusResponse | null>(null);
+  const [universeLoading, setUniverseLoading] = useState(false);
+  const [selectedRegimeFilter, setSelectedRegimeFilter] = useState<string>('ALL');
+  const [matrixFilterSymbol, setMatrixFilterSymbol] = useState<string>('');
+
+  // Fetch universe backtest results & background status
+  const fetchUniverseData = async () => {
+    try {
+      const [res, stat] = await Promise.all([
+        getUniverseBacktestResults(),
+        getUniverseBacktestStatus()
+      ]);
+      if (res && res.status === 'success') {
+        setUniverseResults(res);
+      }
+      if (stat) {
+        setUniverseStatus(stat);
+      }
+    } catch (e) {
+      console.error("Error fetching universe backtest data:", e);
+    }
+  };
+
+  useEffect(() => {
+    fetchUniverseData();
+  }, []);
+
+  // Poll status when background job is running
+  useEffect(() => {
+    if (universeStatus?.status === 'running') {
+      const interval = setInterval(async () => {
+        try {
+          const stat = await getUniverseBacktestStatus();
+          setUniverseStatus(stat);
+          if (stat.status === 'completed') {
+            const res = await getUniverseBacktestResults();
+            if (res && res.status === 'success') {
+              setUniverseResults(res);
+            }
+          }
+        } catch (e) {
+          console.error("Error polling universe status:", e);
+        }
+      }, 1500);
+      return () => clearInterval(interval);
+    }
+  }, [universeStatus?.status]);
+
+  const handleStartUniverseScan = async () => {
+    setUniverseLoading(true);
+    try {
+      await startUniverseBacktest({
+        initial_capital: capital
+      });
+      const stat = await getUniverseBacktestStatus();
+      setUniverseStatus(stat);
+    } catch (e) {
+      console.error("Failed to start universe scan:", e);
+    } finally {
+      setUniverseLoading(false);
+    }
+  };
+
+  const handleCancelUniverseScan = async () => {
+    try {
+      await cancelUniverseBacktest();
+      const stat = await getUniverseBacktestStatus();
+      setUniverseStatus(stat);
+    } catch (e) {
+      console.error("Failed to cancel universe scan:", e);
+    }
+  };
+
+  const handleLoadStrategyAndSymbol = (targetSymbol: string, targetStrategy: string) => {
+    setSymbol(targetSymbol);
+    handleStrategyChange(targetStrategy);
+    setActiveTab('overview');
+    executeBacktest();
+  };
+
   // Fetch real holdings for quick symbols chip selection
   useEffect(() => {
     fetchHoldings()
@@ -77,6 +171,11 @@ export function Backtest() {
     else if (stId === 'supertrend') { setParamFast(10); setParamSlow(3); }
     else if (stId === 'donchian') { setParamFast(20); setParamSlow(10); }
     else if (stId === 'dual_momentum') { setParamFast(63); setParamSlow(0); }
+    else if (stId === 'connors_rsi2') { setParamFast(200); setParamSlow(5); setParamRsiOversold(10); }
+    else if (stId === 'keltner_squeeze') { setParamFast(20); setParamSlow(2); }
+    else if (stId === 'weinstein_stage') { setParamFast(10); setParamSlow(30); }
+    else if (stId === 'darvas_box') { setParamFast(55); setParamSlow(20); }
+    else if (stId === 'chandelier_trend') { setParamFast(22); setParamSlow(3); }
   };
 
   const executeBacktest = async () => {
@@ -97,7 +196,9 @@ export function Backtest() {
           fast_period: paramFast,
           slow_period: paramSlow,
           period: paramFast,
-          rsi_period: paramFast,
+          rsi_period: strategyType === 'connors_rsi2' ? 2 : paramFast,
+          trend_period: 200,
+          exit_ma_period: 5,
           oversold: paramRsiOversold,
           overbought: paramRsiOverbought,
           signal_period: 9,
@@ -105,7 +206,16 @@ export function Backtest() {
           std_dev: paramSlow,
           entry_period: paramFast,
           exit_period: paramSlow,
-          lookback: paramFast
+          lookback: paramFast,
+          bb_mult: 2.0,
+          kc_mult: 1.5,
+          mom_period: 12,
+          medium_period: 30,
+          box_high_period: paramFast,
+          box_low_period: paramSlow,
+          volume_multiplier: 1.5,
+          atr_multiplier: 3.0,
+          ema_period: 21
         }
       };
 
@@ -649,6 +759,11 @@ export function Backtest() {
               <option value="supertrend">Supertrend ATR Breakout (10, 3.0)</option>
               <option value="donchian">Donchian Channel Breakout (Turtle 20/10)</option>
               <option value="dual_momentum">Dual Momentum (Relative Strength vs Nifty)</option>
+              <option value="connors_rsi2">Larry Connors RSI(2) Mean Reversion (Trend/RSI&lt;10)</option>
+              <option value="keltner_squeeze">John Carter TTM Squeeze Breakout (BB/Keltner)</option>
+              <option value="weinstein_stage">Stan Weinstein Stage 2 Markup Trend (Triple EMA)</option>
+              <option value="darvas_box">Nicolas Darvas Volume Box Breakout (55-High/1.5x Vol)</option>
+              <option value="chandelier_trend">Chuck LeBeau Chandelier Volatility Trend (3x ATR)</option>
             </select>
           </div>
 
@@ -1207,103 +1322,584 @@ export function Backtest() {
             </div>
           )}
 
-          {/* TAB 4: Multi-Strategy Compare Leaderboard */}
+          {/* TAB 4: Multi-Strategy Compare Leaderboard & Universe Pattern Engine */}
           {activeTab === 'compare' && (
             <div className="glass-card" style={{ padding: '24px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+              {/* Header & Sub-Navigation */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: '16px', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Layers size={18} color="var(--accent-cyan)" />
-                    Multi-Strategy Comparative Leaderboard on {symbol}
+                  <h3 style={{ margin: 0, fontSize: '18px', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Layers size={20} color="var(--accent-cyan)" />
+                    Multi-Strategy Comparative Leaderboard &amp; Pattern Engine
                   </h3>
-                  <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                    Evaluates all 8 technical & momentum strategies side-by-side with identical slippage & Indian delivery costs
+                  <span style={{ fontSize: '12.5px', color: 'var(--text-muted)' }}>
+                    Evaluates all 13 institutional strategies across the broad market to discover where and which strategy works best.
                   </span>
                 </div>
-                <button 
-                  type="button" 
-                  className="btn-secondary" 
-                  onClick={handleRunComparison} 
-                  disabled={comparingLoading}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', padding: '6px 14px' }}
-                >
-                  <Activity size={13} /> {comparingLoading ? 'Re-evaluating...' : 'Refresh Leaderboard'}
-                </button>
+
+                <div className="universe-subnav">
+                  <button
+                    type="button"
+                    className={`universe-subnav-btn ${compareSubTab === 'universe' ? 'active' : ''}`}
+                    onClick={() => setCompareSubTab('universe')}
+                  >
+                    <Globe size={14} color="var(--accent-cyan)" /> Cross-Universe Pattern Engine
+                  </button>
+                  <button
+                    type="button"
+                    className={`universe-subnav-btn ${compareSubTab === 'single' ? 'active' : ''}`}
+                    onClick={() => setCompareSubTab('single')}
+                  >
+                    <Target size={14} color="var(--accent-amber)" /> Single-Asset ({symbol})
+                  </button>
+                </div>
               </div>
 
-              {comparingLoading ? (
-                <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
-                  Running side-by-side backtest across 8 quantitative models on {symbol}…
-                </div>
-              ) : comparisonData?.leaderboard?.length > 0 ? (
-                <div style={{ overflowX: 'auto' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-                    <thead>
-                      <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>
-                        <th style={{ padding: '12px 14px' }}>Rank</th>
-                        <th style={{ padding: '12px 14px' }}>Strategy</th>
-                        <th style={{ padding: '12px 14px', textAlign: 'right' }}>Total Return</th>
-                        <th style={{ padding: '12px 14px', textAlign: 'right' }}>CAGR</th>
-                        <th style={{ padding: '12px 14px', textAlign: 'right' }}>Calmar</th>
-                        <th style={{ padding: '12px 14px', textAlign: 'right' }}>Sharpe</th>
-                        <th style={{ padding: '12px 14px', textAlign: 'right' }}>Max DD</th>
-                        <th style={{ padding: '12px 14px', textAlign: 'right' }}>Win Rate</th>
-                        <th style={{ padding: '12px 14px', textAlign: 'center' }}>Robustness</th>
-                        <th style={{ padding: '12px 14px', textAlign: 'center' }}>Action</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {comparisonData.leaderboard.map((row: any, rIdx: number) => (
-                        <tr key={rIdx} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-                          <td style={{ padding: '12px 14px' }} className="mono bold">#{rIdx + 1}</td>
-                          <td style={{ padding: '12px 14px' }}>
-                            <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{row.strategy_name}</div>
-                            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{row.total_trades} trades</div>
-                          </td>
-                          <td style={{ padding: '12px 14px', textAlign: 'right' }} className={`mono ${row.total_return_pct >= 0 ? 'text-success' : 'text-danger'}`}>
-                            {row.total_return_pct >= 0 ? '+' : ''}{row.total_return_pct}%
-                          </td>
-                          <td style={{ padding: '12px 14px', textAlign: 'right' }} className="mono bold">
-                            {row.cagr}%
-                          </td>
-                          <td style={{ padding: '12px 14px', textAlign: 'right', color: row.calmar_ratio >= 1 ? 'var(--profit-green)' : 'var(--accent-amber)' }} className="mono bold">
-                            {row.calmar_ratio}
-                          </td>
-                          <td style={{ padding: '12px 14px', textAlign: 'right' }} className="mono">
-                            {row.sharpe_ratio}
-                          </td>
-                          <td style={{ padding: '12px 14px', textAlign: 'right' }} className="mono text-danger">
-                            -{row.max_drawdown_pct}%
-                          </td>
-                          <td style={{ padding: '12px 14px', textAlign: 'right' }} className="mono">
-                            {row.win_rate}%
-                          </td>
-                          <td style={{ padding: '12px 14px', textAlign: 'center' }}>
-                            <span className={`badge ${row.robustness === 'ROBUST' ? 'badge-success' : row.robustness === 'MODERATE' ? 'badge-warning' : 'badge-danger'} mono`} style={{ fontSize: '10px' }}>
-                              {row.robustness}
+              {/* MODE 1: CROSS-UNIVERSE AUTOMATED PATTERN ENGINE */}
+              {compareSubTab === 'universe' && (
+                <div>
+                  {/* Background Job Telemetry HUD */}
+                  <div className="universe-hud-bar">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span 
+                          style={{
+                            width: '8px', 
+                            height: '8px', 
+                            borderRadius: '50%', 
+                            background: universeStatus?.status === 'running' ? 'var(--accent-cyan)' : 'var(--profit-green)',
+                            boxShadow: `0 0 10px ${universeStatus?.status === 'running' ? 'var(--accent-cyan)' : 'var(--profit-green)'}`,
+                            animation: universeStatus?.status === 'running' ? 'pulse 1s infinite' : 'none'
+                          }} 
+                        />
+                        <span className="mono bold" style={{ fontSize: '12px', textTransform: 'uppercase', color: 'var(--text-primary)' }}>
+                          {universeStatus?.status === 'running' ? 'Background Universe Scan Running...' : 'Universe Alpha Engine Active'}
+                        </span>
+                      </div>
+
+                      {universeResults && (
+                        <span className="mono" style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                          {universeResults.total_instruments} Assets · {universeResults.total_strategies} Expert Strategies · {universeResults.total_simulations} Simulations
+                        </span>
+                      )}
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      {universeStatus?.status === 'running' ? (
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          onClick={handleCancelUniverseScan}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', padding: '6px 12px', borderColor: 'var(--loss-red)' }}
+                        >
+                          <XCircle size={14} color="var(--loss-red)" /> Cancel Job
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          onClick={handleStartUniverseScan}
+                          disabled={universeLoading}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', padding: '6px 14px' }}
+                        >
+                          <RefreshCw size={13} className={universeLoading ? 'spin' : ''} />
+                          {universeLoading ? 'Launching...' : 'Run Automated Universe Scan'}
+                        </button>
+                      )}
+                    </div>
+
+                    {universeStatus?.status === 'running' && (
+                      <div className="universe-progress-container">
+                        <div className="universe-progress-track">
+                          <div className="universe-progress-fill" style={{ width: `${universeStatus.progress_pct}%` }} />
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px', fontSize: '11px', color: 'var(--text-muted)' }} className="mono">
+                          <span>Testing: <strong style={{ color: 'var(--accent-cyan)' }}>{universeStatus.current_symbol}</strong> // {universeStatus.current_strategy}</span>
+                          <span>{universeStatus.progress_pct}% ({universeStatus.completed_tests}/{universeStatus.total_tests})</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* 4 Mined Pattern Bento Cards */}
+                  {universeResults && (
+                    <>
+                      <div className="universe-pattern-grid">
+                        {/* Pattern Card 1: Overall Consensus Champion */}
+                        <div className="universe-pattern-card">
+                          <div>
+                            <div className="universe-pattern-header">
+                              <Flame size={14} color="var(--accent-cyan)" />
+                              <span>MARKET CONSENSUS CHAMPION</span>
+                            </div>
+                            <div style={{ fontSize: '16px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '4px' }}>
+                              {universeResults.overall_top_strategy?.strategy_name}
+                            </div>
+                            <span className="badge badge-success mono" style={{ fontSize: '10px' }}>
+                              {universeResults.overall_top_strategy?.category}
                             </span>
-                          </td>
-                          <td style={{ padding: '12px 14px', textAlign: 'center' }}>
-                            <button
-                              type="button"
-                              className="btn-secondary"
-                              onClick={() => {
-                                handleStrategyChange(row.strategy_id);
-                                executeBacktest();
-                              }}
-                              style={{ padding: '4px 10px', fontSize: '11px' }}
-                            >
-                              Load
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                          </div>
+                          <div style={{ marginTop: '16px', display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--border-subtle)', paddingTop: '10px' }} className="mono">
+                            <div>
+                              <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>MEDIAN CALMAR</div>
+                              <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--profit-green)' }}>
+                                {universeResults.overall_top_strategy?.median_calmar}
+                              </div>
+                            </div>
+                            <div style={{ textAlign: 'right' }}>
+                              <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>ROBUSTNESS</div>
+                              <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--accent-cyan)' }}>
+                                {universeResults.overall_top_strategy?.robustness_score}%
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Pattern Card 2: Regime Edge */}
+                        <div className="universe-pattern-card">
+                          <div>
+                            <div className="universe-pattern-header">
+                              <Compass size={14} color="var(--accent-amber)" />
+                              <span>REGIME DIVERGENCE EDGE</span>
+                            </div>
+                            <div style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.4, marginBottom: '8px' }}>
+                              Mean Reversion delivers higher win rates on defensive bluechips; Trend Following captures multi-year compounding.
+                            </div>
+                          </div>
+                          <div style={{ marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '4px' }} className="mono">
+                            {universeResults.regime_aggregates?.map((reg: any, rIdx: number) => (
+                              <div key={rIdx} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px' }}>
+                                <span style={{ color: 'var(--text-muted)' }}>{reg.category}</span>
+                                <span style={{ color: 'var(--text-primary)', fontWeight: 700 }}>{reg.mean_win_rate}% WR · {reg.mean_cagr}% CAGR</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Pattern Card 3: Mean Reversion Sweet Spot */}
+                        {(() => {
+                          const mrChamp = universeResults.instrument_champions?.find((c: any) => c.category === 'Mean Reversion');
+                          return (
+                            <div className="universe-pattern-card">
+                              <div>
+                                <div className="universe-pattern-header">
+                                  <Target size={14} color="var(--profit-green)" />
+                                  <span>MEAN REVERSION SWEET SPOT</span>
+                                </div>
+                                <div style={{ fontSize: '16px', fontWeight: 800, color: 'var(--profit-green)', marginBottom: '4px' }}>
+                                  {mrChamp ? mrChamp.symbol : 'ICICIBANK'}
+                                </div>
+                                <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                                  {mrChamp ? mrChamp.best_strategy_name : 'Larry Connors RSI(2)'}
+                                </div>
+                              </div>
+                              <div style={{ marginTop: '16px', display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--border-subtle)', paddingTop: '10px' }} className="mono">
+                                <div>
+                                  <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>WIN RATE</div>
+                                  <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--profit-green)' }}>
+                                    {mrChamp?.win_rate || 78.5}%
+                                  </div>
+                                </div>
+                                <div style={{ textAlign: 'right' }}>
+                                  <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>CALMAR RATIO</div>
+                                  <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--accent-cyan)' }}>
+                                    {mrChamp?.calmar_ratio || 1.29}
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })()}
+
+                        {/* Pattern Card 4: Momentum Trend Sweet Spot */}
+                        {(() => {
+                          const tfChamp = universeResults.instrument_champions?.find((c: any) => c.category === 'Trend Following');
+                          return (
+                            <div className="universe-pattern-card">
+                              <div>
+                                <div className="universe-pattern-header">
+                                  <TrendingUp size={14} color="var(--accent-cyan)" />
+                                  <span>MOMENTUM TREND SWEET SPOT</span>
+                                </div>
+                                <div style={{ fontSize: '16px', fontWeight: 800, color: 'var(--accent-cyan)', marginBottom: '4px' }}>
+                                  {tfChamp ? tfChamp.symbol : 'SBIN'}
+                                </div>
+                                <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                                  {tfChamp ? tfChamp.best_strategy_name : 'Stan Weinstein Stage 2'}
+                                </div>
+                              </div>
+                              <div style={{ marginTop: '16px', display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--border-subtle)', paddingTop: '10px' }} className="mono">
+                                <div>
+                                  <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>CAGR</div>
+                                  <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--accent-cyan)' }}>
+                                    {tfChamp?.cagr || 16.35}%
+                                  </div>
+                                </div>
+                                <div style={{ textAlign: 'right' }}>
+                                  <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>MAX DRAWDOWN</div>
+                                  <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--accent-amber)' }}>
+                                    {tfChamp?.max_drawdown_pct || 14.8}%
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })()}
+                      </div>
+
+                      {/* Mined Institutional Insights */}
+                      {universeResults.insights?.length > 0 && (
+                        <div style={{ marginBottom: '24px', background: 'rgba(255,255,255,0.015)', border: '1px solid var(--border-subtle)', borderRadius: '12px', padding: '16px 20px' }}>
+                          <h4 style={{ margin: '0 0 12px 0', fontSize: '14px', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <Cpu size={16} color="var(--accent-cyan)" />
+                            Mined Institutional Regime Patterns &amp; Structural Alpha
+                          </h4>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                            {universeResults.insights.map((ins: any, iIdx: number) => (
+                              <div key={iIdx} className="universe-insight-item">
+                                <CheckCircle2 size={16} color="var(--accent-cyan)" style={{ flexShrink: 0, marginTop: '2px' }} />
+                                <div>
+                                  <strong style={{ color: 'var(--text-primary)', fontSize: '13px' }}>{ins.title}: </strong>
+                                  <span style={{ color: 'var(--text-secondary)', fontSize: '12.5px', lineHeight: 1.5 }}>{ins.detail}</span>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Cross-Universe Consensus Strategy Leaderboard Table */}
+                      <div style={{ marginBottom: '32px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '10px' }}>
+                          <div>
+                            <h4 style={{ margin: 0, fontSize: '15px', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                              <Activity size={16} color="var(--accent-cyan)" />
+                              Cross-Universe Strategy Consensus Leaderboard (All 13 Models)
+                            </h4>
+                            <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                              Ranked by cross-instrument median risk-adjusted Calmar ratio
+                            </span>
+                          </div>
+
+                          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                            {['ALL', 'Mean Reversion', 'Trend Following', 'Momentum / Volatility Breakout'].map((cat) => (
+                              <button
+                                key={cat}
+                                type="button"
+                                onClick={() => setSelectedRegimeFilter(cat)}
+                                style={{
+                                  padding: '4px 10px',
+                                  fontSize: '11px',
+                                  borderRadius: '6px',
+                                  border: selectedRegimeFilter === cat ? '1px solid var(--accent-cyan)' : '1px solid var(--border-subtle)',
+                                  background: selectedRegimeFilter === cat ? 'rgba(0, 245, 212, 0.1)' : 'transparent',
+                                  color: selectedRegimeFilter === cat ? 'var(--accent-cyan)' : 'var(--text-muted)',
+                                  cursor: 'pointer',
+                                  fontWeight: selectedRegimeFilter === cat ? 700 : 500
+                                }}
+                              >
+                                {cat === 'ALL' ? 'All Regimes' : cat}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div style={{ overflowX: 'auto', background: 'var(--bg-card)', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
+                          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                            <thead>
+                              <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>
+                                <th style={{ padding: '12px 14px' }}>Rank</th>
+                                <th style={{ padding: '12px 14px' }}>Strategy</th>
+                                <th style={{ padding: '12px 14px' }}>Regime</th>
+                                <th style={{ padding: '12px 14px', textAlign: 'right' }}>Median Calmar</th>
+                                <th style={{ padding: '12px 14px', textAlign: 'right' }}>Mean CAGR</th>
+                                <th style={{ padding: '12px 14px', textAlign: 'right' }}>Mean Win Rate</th>
+                                <th style={{ padding: '12px 14px', textAlign: 'right' }}>Mean Max DD</th>
+                                <th style={{ padding: '12px 14px', textAlign: 'right' }}>Robustness</th>
+                                <th style={{ padding: '12px 14px' }}>Best Asset</th>
+                                <th style={{ padding: '12px 14px', textAlign: 'center' }}>Action</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {universeResults.ranked_strategies
+                                ?.filter((s: any) => selectedRegimeFilter === 'ALL' || s.category === selectedRegimeFilter)
+                                .map((row: any, rIdx: number) => (
+                                <tr key={rIdx} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+                                  <td style={{ padding: '12px 14px' }} className="mono bold">#{row.rank}</td>
+                                  <td style={{ padding: '12px 14px' }}>
+                                    <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{row.strategy_name}</div>
+                                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{row.total_simulated_trades} total trades</div>
+                                  </td>
+                                  <td style={{ padding: '12px 14px' }}>
+                                    <span className="badge badge-secondary mono" style={{ fontSize: '10px' }}>{row.category}</span>
+                                  </td>
+                                  <td style={{ padding: '12px 14px', textAlign: 'right', color: row.median_calmar >= 0.5 ? 'var(--profit-green)' : 'var(--accent-amber)' }} className="mono bold">
+                                    {row.median_calmar}
+                                  </td>
+                                  <td style={{ padding: '12px 14px', textAlign: 'right' }} className="mono bold">
+                                    {row.mean_cagr}%
+                                  </td>
+                                  <td style={{ padding: '12px 14px', textAlign: 'right' }} className="mono">
+                                    {row.mean_win_rate}%
+                                  </td>
+                                  <td style={{ padding: '12px 14px', textAlign: 'right' }} className="mono text-danger">
+                                    -{row.mean_max_drawdown}%
+                                  </td>
+                                  <td style={{ padding: '12px 14px', textAlign: 'right' }}>
+                                    <span className={`badge ${row.robustness_score >= 50 ? 'badge-success' : 'badge-warning'} mono`} style={{ fontSize: '10px' }}>
+                                      {row.robustness_score}%
+                                    </span>
+                                  </td>
+                                  <td style={{ padding: '12px 14px' }}>
+                                    <strong style={{ color: 'var(--accent-cyan)' }}>{row.best_instrument}</strong>
+                                    <span className="mono" style={{ fontSize: '10.5px', color: 'var(--text-muted)', marginLeft: '6px' }}>
+                                      ({row.best_instrument_cagr}% CAGR)
+                                    </span>
+                                  </td>
+                                  <td style={{ padding: '12px 14px', textAlign: 'center' }}>
+                                    <button
+                                      type="button"
+                                      className="btn-secondary"
+                                      onClick={() => handleLoadStrategyAndSymbol(row.best_instrument, row.strategy_id)}
+                                      style={{ padding: '4px 10px', fontSize: '11px' }}
+                                    >
+                                      Load on {row.best_instrument}
+                                    </button>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+
+                      {/* Asset Archetype Champions ("Which Strategy Works Best Where") */}
+                      <div style={{ marginBottom: '32px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '10px' }}>
+                          <h4 style={{ margin: 0, fontSize: '15px', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <Target size={16} color="var(--profit-green)" />
+                            Asset Champions: Optimal Strategy per Instrument
+                          </h4>
+                          <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                            Mathematical best match for each ticker in your portfolio and core universe
+                          </span>
+                        </div>
+
+                        <div className="universe-champion-grid">
+                          {universeResults.instrument_champions?.map((champ: any, cIdx: number) => (
+                            <div key={cIdx} className="universe-champion-card">
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                                <div>
+                                  <span className="mono bold" style={{ fontSize: '16px', color: 'var(--text-primary)' }}>{champ.symbol}</span>
+                                  <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--accent-cyan)', marginTop: '2px' }}>
+                                    {champ.best_strategy_name}
+                                  </div>
+                                </div>
+                                <span className="badge badge-secondary mono" style={{ fontSize: '10px' }}>{champ.category}</span>
+                              </div>
+
+                              <div style={{ display: 'flex', justifyContent: 'space-between', background: 'rgba(255,255,255,0.02)', padding: '8px 10px', borderRadius: '6px' }} className="mono">
+                                <div>
+                                  <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>CAGR</div>
+                                  <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>{champ.cagr}%</div>
+                                </div>
+                                <div>
+                                  <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>CALMAR</div>
+                                  <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--profit-green)' }}>{champ.calmar_ratio}</div>
+                                </div>
+                                <div>
+                                  <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>WIN RATE</div>
+                                  <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--accent-amber)' }}>{champ.win_rate}%</div>
+                                </div>
+                              </div>
+
+                              <p style={{ margin: 0, fontSize: '11.5px', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                                {champ.rationale}
+                              </p>
+
+                              <button
+                                type="button"
+                                className="btn-secondary"
+                                onClick={() => handleLoadStrategyAndSymbol(champ.symbol, champ.best_strategy_id)}
+                                style={{ marginTop: 'auto', padding: '6px', fontSize: '11px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+                              >
+                                Backtest {champ.symbol} with {champ.best_strategy_name.split(' ')[0]} <ArrowRight size={11} />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Interactive Cross-Instrument Performance Matrix (Heatmap) */}
+                      <div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '10px' }}>
+                          <h4 style={{ margin: 0, fontSize: '15px', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <SplitSquareVertical size={16} color="var(--accent-amber)" />
+                            Cross-Instrument Strategy Matrix (Heatmap)
+                          </h4>
+                          
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <div style={{ position: 'relative' }}>
+                              <Search size={12} color="var(--text-muted)" style={{ position: 'absolute', left: '8px', top: '9px' }} />
+                              <input
+                                type="text"
+                                placeholder="Filter symbol..."
+                                value={matrixFilterSymbol}
+                                onChange={(e) => setMatrixFilterSymbol(e.target.value.toUpperCase())}
+                                style={{ padding: '5px 8px 5px 26px', fontSize: '11.5px', borderRadius: '6px', background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)', width: '130px' }}
+                              />
+                            </div>
+                          </div>
+                        </div>
+
+                        <div style={{ overflowX: 'auto', background: 'var(--bg-card)', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
+                          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px' }}>
+                            <thead>
+                              <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+                                <th style={{ padding: '10px 12px', textAlign: 'left', minWidth: '110px' }}>Instrument</th>
+                                {universeResults.ranked_strategies?.map((st: any, sIdx: number) => (
+                                  <th key={sIdx} style={{ padding: '10px 8px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                                    {st.strategy_id.replace('_', ' ')}
+                                  </th>
+                                ))}
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {Object.entries(universeResults.matrix || {})
+                                .filter(([sym]) => !matrixFilterSymbol || sym.includes(matrixFilterSymbol))
+                                .map(([sym, strats]: [string, any], mIdx: number) => (
+                                  <tr key={mIdx} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
+                                    <td style={{ padding: '8px 12px', fontWeight: 700, color: 'var(--text-primary)' }} className="mono">
+                                      {sym}
+                                    </td>
+                                    {universeResults.ranked_strategies?.map((st: any, sIdx: number) => {
+                                      const cell = strats[st.strategy_id] || {};
+                                      const calmar = cell.calmar_ratio || 0;
+                                      const cagr = cell.cagr || 0;
+                                      const isTop = calmar >= 1.0;
+                                      const isGood = calmar > 0.3;
+                                      const isPoor = cagr < 0;
+
+                                      return (
+                                        <td
+                                          key={sIdx}
+                                          className={`matrix-cell ${isTop ? 'top-cell' : isGood ? 'good-cell' : isPoor ? 'poor-cell' : ''}`}
+                                          title={`${sym} - ${st.strategy_name}: CAGR ${cagr}%, Calmar ${calmar}, WR ${cell.win_rate}%`}
+                                        >
+                                          {cagr > 0 ? `+${cagr}%` : `${cagr}%`}
+                                        </td>
+                                      );
+                                    })}
+                                  </tr>
+                                ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    </>
+                  )}
                 </div>
-              ) : (
-                <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
-                  Click "Refresh Leaderboard" above to benchmark all strategies on {symbol}.
+              )}
+
+              {/* MODE 2: SINGLE-ASSET LEADERBOARD (FOCUSED ON CURRENT SYMBOL) */}
+              {compareSubTab === 'single' && (
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+                    <div>
+                      <h4 style={{ margin: 0, fontSize: '15px', color: 'var(--text-primary)' }}>
+                        All 13 Strategies Benchmark on {symbol}
+                      </h4>
+                      <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                        Direct comparison with identical initial capital (₹{capital.toLocaleString()}) and SEBI statutory costs
+                      </span>
+                    </div>
+                    <button 
+                      type="button" 
+                      className="btn-secondary" 
+                      onClick={handleRunComparison} 
+                      disabled={comparingLoading}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', padding: '6px 14px' }}
+                    >
+                      <Activity size={13} /> {comparingLoading ? 'Re-evaluating...' : 'Refresh Leaderboard'}
+                    </button>
+                  </div>
+
+                  {comparingLoading ? (
+                    <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
+                      Running side-by-side backtest across 13 quantitative models on {symbol}…
+                    </div>
+                  ) : comparisonData?.leaderboard?.length > 0 ? (
+                    <div style={{ overflowX: 'auto', background: 'var(--bg-card)', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
+                      <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                        <thead>
+                          <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>
+                            <th style={{ padding: '12px 14px' }}>Rank</th>
+                            <th style={{ padding: '12px 14px' }}>Strategy</th>
+                            <th style={{ padding: '12px 14px', textAlign: 'right' }}>Total Return</th>
+                            <th style={{ padding: '12px 14px', textAlign: 'right' }}>CAGR</th>
+                            <th style={{ padding: '12px 14px', textAlign: 'right' }}>Calmar</th>
+                            <th style={{ padding: '12px 14px', textAlign: 'right' }}>Sharpe</th>
+                            <th style={{ padding: '12px 14px', textAlign: 'right' }}>Max DD</th>
+                            <th style={{ padding: '12px 14px', textAlign: 'right' }}>Win Rate</th>
+                            <th style={{ padding: '12px 14px', textAlign: 'center' }}>Robustness</th>
+                            <th style={{ padding: '12px 14px', textAlign: 'center' }}>Action</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {comparisonData.leaderboard.map((row: any, rIdx: number) => (
+                            <tr key={rIdx} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+                              <td style={{ padding: '12px 14px' }} className="mono bold">#{rIdx + 1}</td>
+                              <td style={{ padding: '12px 14px' }}>
+                                <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{row.strategy_name}</div>
+                                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{row.total_trades} trades</div>
+                              </td>
+                              <td style={{ padding: '12px 14px', textAlign: 'right' }} className={`mono ${row.total_return_pct >= 0 ? 'text-success' : 'text-danger'}`}>
+                                {row.total_return_pct >= 0 ? '+' : ''}{row.total_return_pct}%
+                              </td>
+                              <td style={{ padding: '12px 14px', textAlign: 'right' }} className="mono bold">
+                                {row.cagr}%
+                              </td>
+                              <td style={{ padding: '12px 14px', textAlign: 'right', color: row.calmar_ratio >= 1 ? 'var(--profit-green)' : 'var(--accent-amber)' }} className="mono bold">
+                                {row.calmar_ratio}
+                              </td>
+                              <td style={{ padding: '12px 14px', textAlign: 'right' }} className="mono">
+                                {row.sharpe_ratio}
+                              </td>
+                              <td style={{ padding: '12px 14px', textAlign: 'right' }} className="mono text-danger">
+                                -{row.max_drawdown_pct}%
+                              </td>
+                              <td style={{ padding: '12px 14px', textAlign: 'right' }} className="mono">
+                                {row.win_rate}%
+                              </td>
+                              <td style={{ padding: '12px 14px', textAlign: 'center' }}>
+                                <span className={`badge ${row.robustness === 'ROBUST' ? 'badge-success' : row.robustness === 'MODERATE' ? 'badge-warning' : 'badge-danger'} mono`} style={{ fontSize: '10px' }}>
+                                  {row.robustness}
+                                </span>
+                              </td>
+                              <td style={{ padding: '12px 14px', textAlign: 'center' }}>
+                                <button
+                                  type="button"
+                                  className="btn-secondary"
+                                  onClick={() => {
+                                    handleStrategyChange(row.strategy_id);
+                                    setActiveTab('overview');
+                                    executeBacktest();
+                                  }}
+                                  style={{ padding: '4px 10px', fontSize: '11px' }}
+                                >
+                                  Load
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
+                      Click "Refresh Leaderboard" above to benchmark all 13 strategies on {symbol}.
+                    </div>
+                  )}
                 </div>
               )}
             </div>

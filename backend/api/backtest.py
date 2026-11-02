@@ -13,16 +13,18 @@ from pydantic import BaseModel, Field
 from fastapi import APIRouter, HTTPException
 
 from orchestrator.backtest_engine import BacktestEngine
+from orchestrator.universe_backtest_manager import UniverseBacktestManager
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/backtest", tags=["Strategy Backtest Engine"])
 
 backtest_engine = BacktestEngine()
+universe_manager = UniverseBacktestManager(backtest_engine)
 
 
 class BacktestRunRequest(BaseModel):
     symbol: str = Field("RELIANCE", description="NSE Tradingsymbol or Index (e.g. RELIANCE, TCS, NIFTY 50)")
-    strategy_type: str = Field("sma_cross", description="sma_cross, ema_cross, rsi, macd, bollinger, supertrend, donchian, dual_momentum")
+    strategy_type: str = Field("sma_cross", description="sma_cross, ema_cross, rsi, macd, bollinger, supertrend, donchian, dual_momentum, connors_rsi2, keltner_squeeze, weinstein_stage, darvas_box, chandelier_trend")
     from_date: Optional[str] = Field(None, description="Start date YYYY-MM-DD")
     to_date: Optional[str] = Field(None, description="End date YYYY-MM-DD")
     initial_capital: float = Field(100000.0, description="Initial investment capital in INR")
@@ -40,6 +42,14 @@ class CompareRequest(BaseModel):
     to_date: Optional[str] = Field(None, description="End date YYYY-MM-DD")
     initial_capital: float = Field(100000.0, description="Initial investment capital in INR")
     strategy_types: Optional[List[str]] = Field(None, description="List of strategy IDs to compare")
+
+
+class UniverseStartRequest(BaseModel):
+    instruments: Optional[List[str]] = Field(None, description="List of instruments or indices to backtest. Defaults to core universe.")
+    strategies: Optional[List[str]] = Field(None, description="List of strategy IDs to run. Defaults to all 13 expert models.")
+    from_date: Optional[str] = Field(None, description="Start date YYYY-MM-DD")
+    to_date: Optional[str] = Field(None, description="End date YYYY-MM-DD")
+    initial_capital: float = Field(100000.0, description="Initial investment capital in INR")
 
 
 @router.post("/run")
@@ -84,6 +94,40 @@ async def compare_strategies_endpoint(req: CompareRequest):
     except Exception as e:
         logger.error(f"Strategy compare error: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Strategy comparison failed: {str(e)}")
+
+
+@router.post("/universe/start")
+async def start_universe_scan(req: UniverseStartRequest):
+    """Launches automated cross-instrument multi-strategy backtesting in the background."""
+    try:
+        return universe_manager.start_universe_scan(
+            instruments=req.instruments,
+            strategies=req.strategies,
+            from_date=req.from_date,
+            to_date=req.to_date,
+            initial_capital=req.initial_capital
+        )
+    except Exception as e:
+        logger.error(f"Error starting universe scan: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/universe/status")
+async def get_universe_status():
+    """Returns background universe scanning job status, progress %, and telemetry."""
+    return universe_manager.get_status()
+
+
+@router.get("/universe/results")
+async def get_universe_results():
+    """Returns mined cross-asset pattern results, matrix, rankings, and sweet-spot champions."""
+    return universe_manager.get_latest_results()
+
+
+@router.post("/universe/cancel")
+async def cancel_universe_scan():
+    """Cancels active background universe scan."""
+    return universe_manager.cancel_job()
 
 
 @router.get("/preset-strategies")
@@ -138,6 +182,36 @@ async def get_preset_strategies():
                 "name": "Dual Momentum (Relative Strength)",
                 "description": "Invests only when asset exhibits positive absolute momentum and outpaces the Nifty 50 benchmark.",
                 "default_params": {"lookback": 63}
+            },
+            {
+                "id": "connors_rsi2",
+                "name": "Larry Connors RSI(2) Mean Reversion",
+                "description": "Institutional short-term mean reversion: enters on oversold panic pullbacks (RSI2 < 10) above 200 SMA, exits on SMA(5) recovery.",
+                "default_params": {"trend_period": 200, "rsi_period": 2, "oversold": 10, "exit_ma_period": 5}
+            },
+            {
+                "id": "keltner_squeeze",
+                "name": "John Carter TTM Squeeze Breakout",
+                "description": "Volatility compression system: detects Bollinger Band contraction inside Keltner Channels, firing on directional momentum expansion.",
+                "default_params": {"period": 20, "bb_mult": 2.0, "kc_mult": 1.5, "mom_period": 12}
+            },
+            {
+                "id": "weinstein_stage",
+                "name": "Stan Weinstein Stage 2 Trend Markup",
+                "description": "Stage Analysis trend following: enters as stock breaks out into Stage 2 markup with Triple EMA alignment (10 > 30 > 200).",
+                "default_params": {"fast_period": 10, "medium_period": 30, "slow_period": 200}
+            },
+            {
+                "id": "darvas_box",
+                "name": "Nicolas Darvas Volume Box Breakout",
+                "description": "Legendary Darvas Box momentum: buys on 55-day multi-month breakout supported by institutional volume (>1.5x average), trailing at box floor.",
+                "default_params": {"box_high_period": 55, "box_low_period": 20, "volume_multiplier": 1.5}
+            },
+            {
+                "id": "chandelier_trend",
+                "name": "Chuck LeBeau Chandelier Volatility Trend",
+                "description": "ATR volatility trailing trend: rides primary trends above 21 EMA while trailing stops ratchet upward at 3x ATR below highest highs.",
+                "default_params": {"lookback": 22, "atr_multiplier": 3.0, "ema_period": 21}
             }
         ]
     }

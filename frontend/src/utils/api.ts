@@ -1411,6 +1411,108 @@ export interface StrategyCompareRequest {
 export const compareStrategies = (req: StrategyCompareRequest) =>
   apiFetch<any>('/backtest/compare', { method: 'POST', body: JSON.stringify(req) });
 
+export interface UniverseStartRequest {
+  instruments?: string[];
+  strategies?: string[];
+  from_date?: string;
+  to_date?: string;
+  initial_capital?: number;
+}
+
+export interface UniverseStatusResponse {
+  job_id: string | null;
+  status: 'idle' | 'running' | 'completed' | 'cancelled' | 'failed';
+  progress_pct: number;
+  completed_tests: number;
+  total_tests: number;
+  current_symbol: string;
+  current_strategy: string;
+  started_at: string | null;
+  completed_at: string | null;
+  error?: string | null;
+  logs: string[];
+  has_cached_results: boolean;
+  last_cached_at: string | null;
+}
+
+export interface UniversePatternInsight {
+  type: string;
+  title: string;
+  detail: string;
+}
+
+export interface InstrumentChampion {
+  symbol: string;
+  best_strategy_id: string;
+  best_strategy_name: string;
+  category: string;
+  cagr: number;
+  calmar_ratio: number;
+  win_rate: number;
+  max_drawdown_pct: number;
+  total_trades: number;
+  robustness: string;
+  rationale: string;
+}
+
+export interface RankedStrategy {
+  strategy_id: string;
+  strategy_name: string;
+  category: string;
+  mean_cagr: number;
+  median_cagr: number;
+  mean_calmar: number;
+  median_calmar: number;
+  mean_sharpe: number;
+  mean_win_rate: number;
+  mean_max_drawdown: number;
+  mean_profit_factor: number;
+  total_simulated_trades: number;
+  robustness_score: number;
+  profitable_assets_pct: number;
+  best_instrument: string;
+  best_instrument_calmar: number;
+  best_instrument_cagr: number;
+  rank: number;
+}
+
+export interface UniverseResultsResponse {
+  status: string;
+  timestamp: string;
+  initial_capital: number;
+  total_instruments: number;
+  total_strategies: number;
+  total_simulations: number;
+  overall_top_strategy?: RankedStrategy;
+  ranked_strategies: RankedStrategy[];
+  instrument_champions: InstrumentChampion[];
+  regime_aggregates: Array<{
+    category: string;
+    strategies_count: number;
+    mean_cagr: number;
+    mean_calmar: number;
+    mean_win_rate: number;
+    mean_max_drawdown: number;
+  }>;
+  insights: UniversePatternInsight[];
+  matrix: Record<string, Record<string, any>>;
+}
+
+export const startUniverseBacktest = (req?: UniverseStartRequest) =>
+  apiFetch<any>('/backtest/universe/start', {
+    method: 'POST',
+    body: JSON.stringify(req || {})
+  });
+
+export const getUniverseBacktestStatus = () =>
+  apiFetch<UniverseStatusResponse>('/backtest/universe/status');
+
+export const getUniverseBacktestResults = () =>
+  apiFetch<UniverseResultsResponse>('/backtest/universe/results');
+
+export const cancelUniverseBacktest = () =>
+  apiFetch<{ status: string; message: string }>('/backtest/universe/cancel', { method: 'POST' });
+
 export const fetchBacktestPresets = () =>
   apiFetch<{ strategies: any[] }>('/backtest/preset-strategies', {}, { strategies: [] });
 
