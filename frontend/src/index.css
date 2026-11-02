@@ -2083,3 +2083,553 @@ input[type="radio"] {
   50% { background-position: 100% 50%; }
   100% { background-position: 0% 50%; }
 }
+
+/* ==========================================================================
+   MODULE THEME ENGINE — UNIVERSAL THEME ADAPTATION (ALL 8 CORE MODULES)
+   ========================================================================== */
+
+/* ── 1. SOLAR AURORA (LIGHT MODE) THEME ADAPTATION ───────────────────────── */
+[data-theme="light"] {
+  /* Common Hero Containers */
+  .dashboard-hero-section,
+  .portfolio-hero-section,
+  .trading-hero-section,
+  .backtest-hero-section,
+  .risk-hero-section,
+  .reports-hero-section,
+  .accounts-hero-section,
+  .ai-hero-section {
+    background: radial-gradient(circle at 50% 15%, rgba(37, 99, 235, 0.08) 0%, rgba(124, 58, 237, 0.04) 40%, transparent 70%), #ffffff !important;
+    border: 1px solid rgba(15, 23, 42, 0.09) !important;
+    box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.05), inset 0 1px 0 rgba(255, 255, 255, 1) !important;
+  }
+
+  /* Hero Titles & Accent Gradients */
+  .dashboard-hero-title,
+  .portfolio-hero-title,
+  .trading-hero-title,
+  .backtest-hero-title,
+  .risk-hero-title,
+  .reports-hero-title,
+  .accounts-hero-title,
+  .ai-hero-title {
+    color: #0f172a !important;
+  }
+
+  .dashboard-hero-title-accent,
+  .portfolio-hero-title-accent,
+  .trading-hero-title-accent,
+  .backtest-hero-title-accent,
+  .risk-hero-title-accent,
+  .reports-hero-title-accent,
+  .accounts-hero-title-accent,
+  .ai-hero-title-accent {
+    background: linear-gradient(135deg, #0f172a 20%, #2563eb 100%) !important;
+    -webkit-background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+  }
+
+  /* Hero Badges / Categories */
+  .dashboard-hero-category,
+  .portfolio-hero-badge,
+  .trading-hero-badge,
+  .backtest-hero-badge,
+  .risk-hero-badge,
+  .reports-hero-badge,
+  .accounts-hero-badge,
+  .ai-hero-badge {
+    background: rgba(37, 99, 235, 0.08) !important;
+    border-color: rgba(37, 99, 235, 0.25) !important;
+    color: #2563eb !important;
+  }
+
+  /* Hero Primary CTAs */
+  .dashboard-btn-hero-primary,
+  .portfolio-btn-hero-primary,
+  .trading-btn-hero-primary,
+  .backtest-btn-hero-primary,
+  .risk-btn-hero-primary,
+  .reports-btn-hero-primary,
+  .accounts-btn-hero-primary,
+  .ai-btn-primary {
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35) !important;
+    border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  }
+
+  .dashboard-btn-hero-primary:hover,
+  .portfolio-btn-hero-primary:hover,
+  .trading-btn-hero-primary:hover,
+  .backtest-btn-hero-primary:hover,
+  .risk-btn-hero-primary:hover,
+  .reports-btn-hero-primary:hover,
+  .accounts-btn-hero-primary:hover,
+  .ai-btn-primary:hover {
+    box-shadow: 0 6px 20px rgba(37, 99, 235, 0.45) !important;
+    transform: translateY(-2px);
+  }
+
+  /* Hero Secondary CTAs */
+  .dashboard-btn-hero-secondary,
+  .portfolio-btn-hero-secondary,
+  .trading-btn-hero-secondary,
+  .backtest-btn-hero-secondary,
+  .risk-btn-hero-secondary,
+  .reports-btn-hero-secondary,
+  .accounts-btn-hero-secondary,
+  .ai-btn-secondary {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: 1px solid rgba(15, 23, 42, 0.12) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+  }
+
+  .dashboard-btn-hero-secondary:hover,
+  .portfolio-btn-hero-secondary:hover,
+  .trading-btn-hero-secondary:hover,
+  .backtest-btn-hero-secondary:hover,
+  .risk-btn-hero-secondary:hover,
+  .reports-btn-hero-secondary:hover,
+  .accounts-btn-hero-secondary:hover,
+  .ai-btn-secondary:hover {
+    background: #f8fafc !important;
+    border-color: rgba(37, 99, 235, 0.3) !important;
+    color: #2563eb !important;
+  }
+
+  /* Telemetry Strips */
+  .dashboard-hero-telemetry-bar,
+  .portfolio-telemetry-strip,
+  .trading-telemetry-strip,
+  .backtest-telemetry-strip,
+  .risk-telemetry-strip,
+  .reports-telemetry-strip,
+  .accounts-telemetry-strip,
+  .ai-telemetry-strip {
+    background: rgba(255, 255, 255, 0.9) !important;
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03) !important;
+  }
+
+  .dashboard-telemetry-value,
+  .portfolio-telemetry-val,
+  .trading-telemetry-val,
+  .backtest-telemetry-val,
+  .risk-telemetry-val,
+  .reports-telemetry-val,
+  .accounts-telemetry-val,
+  .ai-telemetry-val {
+    color: #0f172a !important;
+  }
+
+  /* Bento Sections & Cards */
+  .dashboard-bento-card,
+  .portfolio-bento-card,
+  .trading-bento-card,
+  .backtest-bento-card,
+  .risk-bento-card,
+  .reports-bento-card,
+  .accounts-bento-card,
+  .ai-bento-card,
+  .telemetry-grid-card {
+    background: #ffffff !important;
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+    box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.03) !important;
+    color: #0f172a !important;
+  }
+
+  .dashboard-bento-card:hover,
+  .portfolio-bento-card:hover,
+  .trading-bento-card:hover,
+  .backtest-bento-card:hover,
+  .risk-bento-card:hover,
+  .reports-bento-card:hover,
+  .accounts-bento-card:hover,
+  .ai-bento-card:hover,
+  .telemetry-grid-card:hover {
+    border-color: rgba(37, 99, 235, 0.35) !important;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08) !important;
+  }
+
+  /* Launchpad Sections & Cards */
+  .dashboard-action-card,
+  .portfolio-launchpad-card,
+  .trading-launchpad-card,
+  .backtest-launchpad-card,
+  .risk-launchpad-card,
+  .reports-launchpad-card,
+  .accounts-launchpad-card,
+  .ai-launchpad-card {
+    background: #ffffff !important;
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04) !important;
+    color: #0f172a !important;
+  }
+
+  .dashboard-action-card:hover,
+  .portfolio-launchpad-card:hover,
+  .trading-launchpad-card:hover,
+  .backtest-launchpad-card:hover,
+  .risk-launchpad-card:hover,
+  .reports-launchpad-card:hover,
+  .accounts-launchpad-card:hover,
+  .ai-launchpad-card:hover {
+    border-color: rgba(37, 99, 235, 0.4) !important;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.09) !important;
+  }
+}
+
+/* ── 2. BLOOMBERG TERMINAL (WALL STREET) THEME ADAPTATION ────────────────── */
+[data-theme="bloomberg"] {
+  /* Strict 0px Border Radius & Monospace Font across all 8 modules */
+  .dashboard-hero-section,
+  .portfolio-hero-section,
+  .trading-hero-section,
+  .backtest-hero-section,
+  .risk-hero-section,
+  .reports-hero-section,
+  .accounts-hero-section,
+  .ai-hero-section,
+  .dashboard-hero-category,
+  .portfolio-hero-badge,
+  .trading-hero-badge,
+  .backtest-hero-badge,
+  .risk-hero-badge,
+  .reports-hero-badge,
+  .accounts-hero-badge,
+  .ai-hero-badge,
+  .dashboard-btn-hero-primary,
+  .portfolio-btn-hero-primary,
+  .trading-btn-hero-primary,
+  .backtest-btn-hero-primary,
+  .risk-btn-hero-primary,
+  .reports-btn-hero-primary,
+  .accounts-btn-hero-primary,
+  .ai-btn-primary,
+  .dashboard-btn-hero-secondary,
+  .portfolio-btn-hero-secondary,
+  .trading-btn-hero-secondary,
+  .backtest-btn-hero-secondary,
+  .risk-btn-hero-secondary,
+  .reports-btn-hero-secondary,
+  .accounts-btn-hero-secondary,
+  .ai-btn-secondary,
+  .dashboard-hero-telemetry-bar,
+  .portfolio-telemetry-strip,
+  .trading-telemetry-strip,
+  .backtest-telemetry-strip,
+  .risk-telemetry-strip,
+  .reports-telemetry-strip,
+  .accounts-telemetry-strip,
+  .ai-telemetry-strip,
+  .dashboard-bento-card,
+  .portfolio-bento-card,
+  .trading-bento-card,
+  .backtest-bento-card,
+  .risk-bento-card,
+  .reports-bento-card,
+  .accounts-bento-card,
+  .ai-bento-card,
+  .telemetry-grid-card,
+  .dashboard-action-card,
+  .portfolio-launchpad-card,
+  .trading-launchpad-card,
+  .backtest-launchpad-card,
+  .risk-launchpad-card,
+  .reports-launchpad-card,
+  .accounts-launchpad-card,
+  .ai-launchpad-card {
+    border-radius: 0px !important;
+    font-family: 'IBM Plex Mono', monospace !important;
+  }
+
+  /* Terminal Hero Sections */
+  .dashboard-hero-section,
+  .portfolio-hero-section,
+  .trading-hero-section,
+  .backtest-hero-section,
+  .risk-hero-section,
+  .reports-hero-section,
+  .accounts-hero-section,
+  .ai-hero-section {
+    background: #080a0e !important;
+    border: 1px solid rgba(255, 183, 3, 0.35) !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 183, 3, 0.12), 0 8px 30px rgba(0, 0, 0, 0.8) !important;
+  }
+
+  /* Amber Terminal Titles & Accents */
+  .dashboard-hero-title,
+  .portfolio-hero-title,
+  .trading-hero-title,
+  .backtest-hero-title,
+  .risk-hero-title,
+  .reports-hero-title,
+  .accounts-hero-title,
+  .ai-hero-title {
+    color: #ffc107 !important;
+    text-transform: uppercase !important;
+    letter-spacing: -0.01em !important;
+  }
+
+  .dashboard-hero-title-accent,
+  .portfolio-hero-title-accent,
+  .trading-hero-title-accent,
+  .backtest-hero-title-accent,
+  .risk-hero-title-accent,
+  .reports-hero-title-accent,
+  .accounts-hero-title-accent,
+  .ai-hero-title-accent {
+    background: linear-gradient(135deg, #ffc107 0%, #ff9f1c 100%) !important;
+    -webkit-background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+  }
+
+  /* Amber Terminal Badges */
+  .dashboard-hero-category,
+  .portfolio-hero-badge,
+  .trading-hero-badge,
+  .backtest-hero-badge,
+  .risk-hero-badge,
+  .reports-hero-badge,
+  .accounts-hero-badge,
+  .ai-hero-badge {
+    background: rgba(255, 183, 3, 0.12) !important;
+    border: 1px solid rgba(255, 183, 3, 0.45) !important;
+    color: #ffb703 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.1em !important;
+  }
+
+  /* Bloomberg Primary Action Buttons */
+  .dashboard-btn-hero-primary,
+  .portfolio-btn-hero-primary,
+  .trading-btn-hero-primary,
+  .backtest-btn-hero-primary,
+  .risk-btn-hero-primary,
+  .reports-btn-hero-primary,
+  .accounts-btn-hero-primary,
+  .ai-btn-primary {
+    background: #ffb703 !important;
+    color: #080a0e !important;
+    border: 1px solid #ffb703 !important;
+    font-weight: 800 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.05em !important;
+    box-shadow: 0 0 14px rgba(255, 183, 3, 0.35) !important;
+  }
+
+  .dashboard-btn-hero-primary:hover,
+  .portfolio-btn-hero-primary:hover,
+  .trading-btn-hero-primary:hover,
+  .backtest-btn-hero-primary:hover,
+  .risk-btn-hero-primary:hover,
+  .reports-btn-hero-primary:hover,
+  .accounts-btn-hero-primary:hover,
+  .ai-btn-primary:hover {
+    background: #ffc107 !important;
+    box-shadow: 0 0 20px rgba(255, 183, 3, 0.5) !important;
+  }
+
+  /* Bloomberg Secondary Action Buttons */
+  .dashboard-btn-hero-secondary,
+  .portfolio-btn-hero-secondary,
+  .trading-btn-hero-secondary,
+  .backtest-btn-hero-secondary,
+  .risk-btn-hero-secondary,
+  .reports-btn-hero-secondary,
+  .accounts-btn-hero-secondary,
+  .ai-btn-secondary {
+    background: #12151e !important;
+    color: #ffb703 !important;
+    border: 1px solid rgba(255, 183, 3, 0.35) !important;
+    text-transform: uppercase !important;
+  }
+
+  .dashboard-btn-hero-secondary:hover,
+  .portfolio-btn-hero-secondary:hover,
+  .trading-btn-hero-secondary:hover,
+  .backtest-btn-hero-secondary:hover,
+  .risk-btn-hero-secondary:hover,
+  .reports-btn-hero-secondary:hover,
+  .accounts-btn-hero-secondary:hover,
+  .ai-btn-secondary:hover {
+    border-color: #ffb703 !important;
+    background: #181d28 !important;
+  }
+
+  /* Bloomberg Bento & Launchpad Cards */
+  .dashboard-bento-card,
+  .portfolio-bento-card,
+  .trading-bento-card,
+  .backtest-bento-card,
+  .risk-bento-card,
+  .reports-bento-card,
+  .accounts-bento-card,
+  .ai-bento-card,
+  .telemetry-grid-card,
+  .dashboard-action-card,
+  .portfolio-launchpad-card,
+  .trading-launchpad-card,
+  .backtest-launchpad-card,
+  .risk-launchpad-card,
+  .reports-launchpad-card,
+  .accounts-launchpad-card,
+  .ai-launchpad-card {
+    background: #12151e !important;
+    border: 1px solid rgba(255, 183, 3, 0.25) !important;
+    color: #ffc107 !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 183, 3, 0.08) !important;
+  }
+
+  .dashboard-bento-card:hover,
+  .portfolio-bento-card:hover,
+  .trading-bento-card:hover,
+  .backtest-bento-card:hover,
+  .risk-bento-card:hover,
+  .reports-bento-card:hover,
+  .accounts-bento-card:hover,
+  .ai-bento-card:hover,
+  .dashboard-action-card:hover,
+  .portfolio-launchpad-card:hover,
+  .trading-launchpad-card:hover,
+  .backtest-launchpad-card:hover,
+  .risk-launchpad-card:hover,
+  .reports-launchpad-card:hover,
+  .accounts-launchpad-card:hover,
+  .ai-launchpad-card:hover {
+    border-color: rgba(255, 183, 3, 0.5) !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 183, 3, 0.2), 0 8px 24px rgba(0, 0, 0, 0.8) !important;
+  }
+}
+
+/* ── 3. CYBERPUNK HUD (NEON MATRIX) THEME ADAPTATION ─────────────────────── */
+[data-theme="cyberpunk"] {
+  .dashboard-hero-title,
+  .portfolio-hero-title,
+  .trading-hero-title,
+  .backtest-hero-title,
+  .risk-hero-title,
+  .reports-hero-title,
+  .accounts-hero-title,
+  .ai-hero-title {
+    font-family: 'Syne', sans-serif !important;
+  }
+
+  .dashboard-hero-title-accent,
+  .portfolio-hero-title-accent,
+  .trading-hero-title-accent,
+  .backtest-hero-title-accent,
+  .risk-hero-title-accent,
+  .reports-hero-title-accent,
+  .accounts-hero-title-accent,
+  .ai-hero-title-accent {
+    background: linear-gradient(135deg, #01f4ff 0%, #9d4edd 100%) !important;
+    -webkit-background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+  }
+
+  .dashboard-btn-hero-primary,
+  .portfolio-btn-hero-primary,
+  .trading-btn-hero-primary,
+  .backtest-btn-hero-primary,
+  .risk-btn-hero-primary,
+  .reports-btn-hero-primary,
+  .accounts-btn-hero-primary,
+  .ai-btn-primary {
+    background: linear-gradient(135deg, #01f4ff 0%, #0066ff 100%) !important;
+    color: #05070f !important;
+    box-shadow: 0 0 20px rgba(1, 244, 255, 0.45) !important;
+    border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  }
+
+  .dashboard-hero-section,
+  .portfolio-hero-section,
+  .trading-hero-section,
+  .backtest-hero-section,
+  .risk-hero-section,
+  .reports-hero-section,
+  .accounts-hero-section,
+  .ai-hero-section {
+    border-color: rgba(1, 244, 255, 0.22) !important;
+    box-shadow: 0 0 30px rgba(1, 244, 255, 0.08), inset 0 1px 0 rgba(1, 244, 255, 0.25) !important;
+  }
+
+  .dashboard-bento-card:hover,
+  .portfolio-bento-card:hover,
+  .trading-bento-card:hover,
+  .backtest-bento-card:hover,
+  .risk-bento-card:hover,
+  .reports-bento-card:hover,
+  .accounts-bento-card:hover,
+  .ai-bento-card:hover {
+    border-color: rgba(1, 244, 255, 0.45) !important;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.7), 0 0 20px rgba(1, 244, 255, 0.15) !important;
+  }
+}
+
+/* ── 4. NEUMORPHIC ZEN (SANCTUARY) THEME ADAPTATION ──────────────────────── */
+[data-theme="zen"] {
+  .dashboard-hero-title,
+  .portfolio-hero-title,
+  .trading-hero-title,
+  .backtest-hero-title,
+  .risk-hero-title,
+  .reports-hero-title,
+  .accounts-hero-title,
+  .ai-hero-title {
+    font-family: 'Outfit', sans-serif !important;
+  }
+
+  .dashboard-hero-title-accent,
+  .portfolio-hero-title-accent,
+  .trading-hero-title-accent,
+  .backtest-hero-title-accent,
+  .risk-hero-title-accent,
+  .reports-hero-title-accent,
+  .accounts-hero-title-accent,
+  .ai-hero-title-accent {
+    background: linear-gradient(135deg, #f8fafc 20%, #818cf8 100%) !important;
+    -webkit-background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+  }
+
+  .dashboard-btn-hero-primary,
+  .portfolio-btn-hero-primary,
+  .trading-btn-hero-primary,
+  .backtest-btn-hero-primary,
+  .risk-btn-hero-primary,
+  .reports-btn-hero-primary,
+  .accounts-btn-hero-primary,
+  .ai-btn-primary {
+    background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 8px 24px rgba(99, 102, 241, 0.4) !important;
+    border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  }
+
+  .dashboard-bento-card,
+  .portfolio-bento-card,
+  .trading-bento-card,
+  .backtest-bento-card,
+  .risk-bento-card,
+  .reports-bento-card,
+  .accounts-bento-card,
+  .ai-bento-card {
+    border-radius: 16px !important;
+    background: #101c36 !important;
+    border-color: rgba(99, 102, 241, 0.14) !important;
+  }
+
+  .dashboard-bento-card:hover,
+  .portfolio-bento-card:hover,
+  .trading-bento-card:hover,
+  .backtest-bento-card:hover,
+  .risk-bento-card:hover,
+  .reports-bento-card:hover,
+  .accounts-bento-card:hover,
+  .ai-bento-card:hover {
+    border-color: rgba(99, 102, 241, 0.35) !important;
+    box-shadow: 0 16px 40px rgba(4, 7, 16, 0.8), inset 0 1px 0 rgba(99, 102, 241, 0.25) !important;
+  }
+}

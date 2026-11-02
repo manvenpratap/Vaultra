@@ -992,14 +992,14 @@
   gap: 8px;
   padding: 12px 24px;
   border-radius: 10px;
-  background: var(--text-primary, #ffffff);
-  color: #05070f !important;
+  background: linear-gradient(135deg, var(--accent-cyan, #01f4ff) 0%, #00b4d8 100%);
+  color: #020617;
   font-family: var(--font-body, sans-serif);
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
-  box-shadow: 0 8px 20px rgba(255, 255, 255, 0.15);
+  box-shadow: 0 8px 20px rgba(1, 244, 255, 0.25);
   border: none;
   cursor: pointer;
 }
