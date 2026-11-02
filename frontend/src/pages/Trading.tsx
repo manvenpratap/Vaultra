@@ -16,7 +16,8 @@ import { formatCurrency, formatPercent } from '../utils/formatters';
 import { 
   CheckCircle2, ShieldCheck, Target, Zap, Activity, BarChart2, 
   FileText, LayoutGrid, Eye, EyeOff, Maximize2, SplitSquareVertical,
-  TrendingUp, TrendingDown, AlertOctagon, AlertTriangle, X
+  TrendingUp, TrendingDown, AlertOctagon, AlertTriangle, X,
+  ArrowRight, FileSpreadsheet, Sliders, Layers
 } from 'lucide-react';
 import './TradingTerminal.css';
 
@@ -337,12 +338,274 @@ export function Trading() {
   );
 
   return (
-    <div className={`page-container terminal-container mobile-active-${mobileTab}`}>
+    <main className={`trading-page-shell terminal-container overflow-x-hidden w-full max-w-full mobile-active-${mobileTab}`}>
       {/* Scope Ribbon (Desktop) */}
       <ScopeIndicatorBanner />
 
       {/* ── Top Market Ticker Strip ── */}
       <MarketTicker quotes={quotes} />
+
+      {/* ──────────────────────────────────────────────────────────────────
+          AIDA STEP 1: ATTENTION — CINEMATIC CENTER HERO
+          Ultra-wide max-w-6xl container with strictly 2-line H1
+          ────────────────────────────────────────────────────────────────── */}
+      <section className="trading-hero-section">
+        <div className="trading-hero-ambient-glow" />
+        <div className="trading-hero-container">
+          <div className="trading-hero-category">
+            <Activity size={13} /> Multi-Broker Order Routing Engine
+          </div>
+
+          <h1 className="trading-hero-title">
+            Multi-Broker Order Routing
+            <span className="trading-hero-pill-img" aria-label="trading visual telemetry" />
+            <span className="trading-hero-title-accent">Institutional Execution Terminal</span>
+          </h1>
+
+          <p className="trading-hero-subtitle">
+            Sub-second WebSocket order dispatch, pro-rata allocation across family vaults, and automated trailing GTT execution.
+          </p>
+
+          <div className="trading-hero-actions">
+            <button 
+              className="trading-btn-hero-primary"
+              onClick={() => {
+                setActiveDockTab('order_form');
+                const el = document.querySelector('.dock-card');
+                if (el) el.scrollIntoView({ behavior: 'smooth' });
+              }}
+            >
+              <Zap size={16} /> Dispatch Pro-Rata Basket
+            </button>
+            <button 
+              className="trading-btn-hero-secondary"
+              onClick={() => setShowPanicModal(true)}
+            >
+              <AlertOctagon size={16} /> Emergency Kill-Switch (All Vaults)
+            </button>
+          </div>
+
+          {/* Ambient Live Telemetry Strip */}
+          <div className="trading-hero-telemetry-bar">
+            <div className="trading-telemetry-item">
+              <span className="trading-telemetry-label">Active Symbol</span>
+              <span className="trading-telemetry-value">
+                {tradeSymbol} · NSE
+              </span>
+            </div>
+            <div className="trading-telemetry-item">
+              <span className="trading-telemetry-label">Last Traded Price</span>
+              <span className={`trading-telemetry-value ${isUp ? 'profit' : 'loss'}`}>
+                {formatCurrency(currentLtp)} ({formatPercent(changePct)})
+              </span>
+            </div>
+            <div className="trading-telemetry-item">
+              <span className="trading-telemetry-label">Session Range</span>
+              <span className="trading-telemetry-value">
+                {formatCurrency(lowPrice)} — {formatCurrency(highPrice)}
+              </span>
+            </div>
+            <div className="trading-telemetry-item">
+              <span className="trading-telemetry-label">Routing Status</span>
+              <span className="trading-telemetry-value" style={{ color: 'var(--accent-cyan)' }}>
+                Hamilton Split Active
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ──────────────────────────────────────────────────────────────────
+          AIDA STEP 2: INTEREST — MATHEMATICALLY GAPLESS BENTO GRID
+          12 Columns x 3 Rows = 36 Units. grid-auto-flow: dense. Zero dead cells.
+          ────────────────────────────────────────────────────────────────── */}
+      <section className="trading-bento-section">
+        <div className="trading-section-header">
+          <div>
+            <span className="trading-section-badge">Execution Radar &amp; Telemetry</span>
+            <h2 className="trading-section-heading">Terminal Intelligence Grid</h2>
+            <p className="trading-section-desc">Real-time price channel dynamics, broker gateway health, and instant order dock triggers.</p>
+          </div>
+        </div>
+
+        <div className="trading-bento-grid">
+          {/* Cell 1: Active Symbol Telemetry & Price Channel Radar (8 cols x 2 rows = 16 units) */}
+          <div className="trading-cell-radar">
+            <div className="trading-bento-card" onClick={() => setActiveDockTab('order_form')}>
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span className="mono" style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
+                    Active Symbol Telemetry · {tradeSymbol}
+                  </span>
+                  <span className="mono" style={{ fontSize: '10px', color: 'var(--accent-cyan)', fontWeight: 700 }}>
+                    OPEN ROUTER →
+                  </span>
+                </div>
+
+                <div className="trading-radar-body">
+                  <div className="trading-radar-hero-price">
+                    <div>
+                      <div className="trading-radar-ltp">{formatCurrency(currentLtp)}</div>
+                      <div className={`mono ${isUp ? 'profit' : 'loss'}`} style={{ fontSize: '12px', fontWeight: 700, marginTop: '2px' }}>
+                        {isUp ? '+' : ''}{formatPercent(changePct)} Today
+                      </div>
+                    </div>
+
+                    <div className="trading-radar-quick-actions" onClick={e => e.stopPropagation()}>
+                      <button 
+                        type="button"
+                        className="trading-fast-buy-btn"
+                        onClick={() => handleQuickTrade(tradeSymbol, 'BUY', currentLtp)}
+                        title={`Instant Buy ${tradeSymbol}`}
+                      >
+                        <TrendingUp size={13} /> Quick BUY
+                      </button>
+                      <button 
+                        type="button"
+                        className="trading-fast-sell-btn"
+                        onClick={() => handleQuickTrade(tradeSymbol, 'SELL', currentLtp)}
+                        title={`Instant Sell ${tradeSymbol}`}
+                      >
+                        <TrendingDown size={13} /> Quick SELL
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="trading-channel-bar-wrap">
+                    <div className="trading-channel-labels">
+                      <span>Low: {formatCurrency(lowPrice)}</span>
+                      <span>Volume: {volume.toLocaleString()}</span>
+                      <span>High: {formatCurrency(highPrice)}</span>
+                    </div>
+                    <div className="trading-channel-track">
+                      <div 
+                        className="trading-channel-fill" 
+                        style={{ 
+                          width: `${Math.max(10, Math.min(95, highPrice > lowPrice ? ((currentLtp - lowPrice) / (highPrice - lowPrice)) * 100 : 50))}%` 
+                        }} 
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px', paddingTop: '12px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Exchange: National Stock Exchange (NSE)</span>
+                <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-cyan)', fontWeight: 700 }}>
+                  Live Tick Data Synced
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Cell 2: Multi-Broker Gateway Health & Status (4 cols x 2 rows = 8 units) */}
+          <div className="trading-cell-health">
+            <div className="trading-bento-card" onClick={() => setActiveDockTab('audit_log')}>
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span className="mono" style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
+                    Gateway Health
+                  </span>
+                  <span className="mono" style={{ fontSize: '10px', color: 'var(--accent-cyan)', fontWeight: 700 }}>
+                    AUDIT LOG →
+                  </span>
+                </div>
+
+                <div className="trading-health-body">
+                  <div className="trading-health-item">
+                    <span className="trading-health-label">Broker Link</span>
+                    <span className="trading-health-val" style={{ color: 'var(--profit-green)' }}>
+                      Zerodha / Upstox Online
+                    </span>
+                  </div>
+                  <div className="trading-health-item">
+                    <span className="trading-health-label">Order Distribution</span>
+                    <span className="trading-health-val" style={{ color: 'var(--accent-amber)' }}>
+                      Hamilton Pro-Rata
+                    </span>
+                  </div>
+                  <div className="trading-health-item">
+                    <span className="trading-health-label">Orders Logged</span>
+                    <span className="trading-health-val mono">
+                      {executionLogs.length} Executions
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                <span className="mono" style={{ fontSize: '11px', color: 'var(--profit-green)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <CheckCircle2 size={12} /> Execution Latency: Sub-second
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Cell 3: Order Router Dock Trigger (3 cols x 1 row = 3 units) */}
+          <div className="trading-cell-metric-1">
+            <div className="trading-bento-card" onClick={() => setActiveDockTab('order_form')}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                <span className="mono" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Order Router</span>
+                <Zap size={14} color="var(--accent-cyan)" />
+              </div>
+              <div className="mono" style={{ fontSize: '17px', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.15, marginBottom: '6px' }}>
+                Multi-Vault Basket
+              </div>
+              <div className="mono" style={{ fontSize: '11px', color: 'var(--accent-cyan)' }}>
+                Split by weights →
+              </div>
+            </div>
+          </div>
+
+          {/* Cell 4: Smart Trailing Stop Trigger (3 cols x 1 row = 3 units) */}
+          <div className="trading-cell-metric-2">
+            <div className="trading-bento-card" onClick={() => setActiveDockTab('trailing_stop')}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                <span className="mono" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Trailing Stop</span>
+                <Target size={14} color="var(--accent-amber)" />
+              </div>
+              <div className="mono" style={{ fontSize: '17px', fontWeight: 800, color: 'var(--accent-amber)', lineHeight: 1.15, marginBottom: '6px' }}>
+                Dynamic SL Engine
+              </div>
+              <div className="mono" style={{ fontSize: '11px', color: 'var(--accent-amber)' }}>
+                Auto-ratchet protection →
+              </div>
+            </div>
+          </div>
+
+          {/* Cell 5: GTT Manager Trigger (3 cols x 1 row = 3 units) */}
+          <div className="trading-cell-metric-3">
+            <div className="trading-bento-card" onClick={() => setActiveDockTab('gtt')}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                <span className="mono" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>GTT Manager</span>
+                <Activity size={14} color="var(--accent-violet)" />
+              </div>
+              <div className="mono" style={{ fontSize: '17px', fontWeight: 800, color: 'var(--accent-violet)', lineHeight: 1.15, marginBottom: '6px' }}>
+                Standing Triggers
+              </div>
+              <div className="mono" style={{ fontSize: '11px', color: 'var(--accent-violet)' }}>
+                1-Year Good-Til-Triggered →
+              </div>
+            </div>
+          </div>
+
+          {/* Cell 6: L2 Market Depth & Fills Trigger (3 cols x 1 row = 3 units) */}
+          <div className="trading-cell-metric-4">
+            <div className="trading-bento-card" onClick={() => setActiveDockTab('market_depth')}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                <span className="mono" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>L2 Market Depth</span>
+                <BarChart2 size={14} color="var(--profit-green)" />
+              </div>
+              <div className="mono" style={{ fontSize: '17px', fontWeight: 800, color: 'var(--profit-green)', lineHeight: 1.15, marginBottom: '6px' }}>
+                5-Level Order Book
+              </div>
+              <div className="mono" style={{ fontSize: '11px', color: 'var(--profit-green)' }}>
+                Inspect bid/ask liquidity →
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* ── Asset Command & Workspace Controls Header ── */}
       <div className="asset-command-bar">
@@ -801,6 +1064,82 @@ export function Trading() {
         </div>
       )}
 
+      {/* ──────────────────────────────────────────────────────────────────
+          AIDA STEP 4: ACTION — STRATEGIC OPERATIONS LAUNCHPAD
+          High-contrast action cards leading to execution hubs
+          ────────────────────────────────────────────────────────────────── */}
+      <section className="trading-action-launchpad">
+        <div className="trading-section-header" style={{ marginBottom: 0 }}>
+          <div>
+            <span className="trading-section-badge">Strategic Operations</span>
+            <h2 className="trading-section-heading">Terminal Command Hub</h2>
+            <p className="trading-section-desc">Quick-launch multi-vault rebalancing, tax-loss harvesting, or algorithmic strategy validation.</p>
+          </div>
+        </div>
+
+        <div className="trading-launchpad-grid">
+          <a href="/accounts" className="trading-action-card">
+            <div>
+              <div className="trading-action-card-title">
+                <span>Multi-Vault Rebalancing</span>
+                <Sliders size={16} color="var(--accent-amber)" />
+              </div>
+              <div className="trading-action-card-desc">
+                Equalize or calibrate capital weightings across all 4 family vaults with 1-click execution.
+              </div>
+            </div>
+            <div className="trading-action-card-arrow" style={{ color: 'var(--accent-amber)' }}>
+              Configure Weights <ArrowRight size={13} />
+            </div>
+          </a>
+
+          <a href="/reports" className="trading-action-card">
+            <div>
+              <div className="trading-action-card-title">
+                <span>Tax &amp; Harvesting Suite</span>
+                <FileSpreadsheet size={16} color="var(--profit-green)" />
+              </div>
+              <div className="trading-action-card-desc">
+                Institutional STCG / LTCG schedules, tax harvesting engine, and dividend backoffice.
+              </div>
+            </div>
+            <div className="trading-action-card-arrow" style={{ color: 'var(--profit-green)' }}>
+              View Tax Reports <ArrowRight size={13} />
+            </div>
+          </a>
+
+          <a href="/backtest" className="trading-action-card">
+            <div>
+              <div className="trading-action-card-title">
+                <span>Strategy Backtesting</span>
+                <TrendingUp size={16} color="var(--accent-violet)" />
+              </div>
+              <div className="trading-action-card-desc">
+                VectorBT quant testing with Walk-Forward analysis and Monte Carlo parameter sweeps.
+              </div>
+            </div>
+            <div className="trading-action-card-arrow" style={{ color: 'var(--accent-violet)' }}>
+              Run Quant Engine <ArrowRight size={13} />
+            </div>
+          </a>
+
+          <a href="/portfolio" className="trading-action-card">
+            <div>
+              <div className="trading-action-card-title">
+                <span>Portfolio Allocator</span>
+                <Layers size={16} color="var(--accent-cyan)" />
+              </div>
+              <div className="trading-action-card-desc">
+                Consolidated asset allocation radar, sector exposure, and multi-vault holdings breakdown.
+              </div>
+            </div>
+            <div className="trading-action-card-arrow" style={{ color: 'var(--accent-cyan)' }}>
+              View Allocations <ArrowRight size={13} />
+            </div>
+          </a>
+        </div>
+      </section>
+
       {/* Quick Trade Floating Drawer */}
       <QuickTradeDrawer 
         isOpen={isQuickTradeOpen} 
@@ -885,6 +1224,6 @@ export function Trading() {
         </div>,
         document.body
       )}
-    </div>
+    </main>
   );
 }
