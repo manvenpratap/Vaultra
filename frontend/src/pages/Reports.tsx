@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { 
   fetchPnlReport, 
   fetchTradebook, 
@@ -23,7 +24,12 @@ import {
   BookOpen, 
   Clock, 
   CreditCard, 
-  Filter 
+  Filter,
+  ArrowRight,
+  TrendingUp,
+  Cpu,
+  ShieldCheck,
+  Activity
 } from 'lucide-react';
 import { formatCurrency } from '../utils/formatters';
 import './Reports.css';
@@ -144,13 +150,407 @@ export function Reports() {
     return '';
   };
 
+  const scrollToWorkspace = () => {
+    const el = document.getElementById('reports-workspace');
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const pnlList = pnlData?.data || [];
+  const totalRealizedPnl = pnlData?.total_realized_pnl || 0;
+  const closedCount = pnlList.length;
+  const winCount = useMemo(() => pnlList.filter((r: any) => (r.realized_pnl || 0) > 0).length, [pnlList]);
+  const winRate = closedCount > 0 ? Math.round((winCount / closedCount) * 100) : 0;
+  const buyTurnover = useMemo(() => pnlList.reduce((acc: number, r: any) => acc + (r.buy_value || 0), 0), [pnlList]);
+  const sellTurnover = useMemo(() => pnlList.reduce((acc: number, r: any) => acc + (r.sell_value || 0), 0), [pnlList]);
+
   return (
-    <div className="page-container" style={{ width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}>
-      {/* Sleek Scope Ribbon */}
-      <ScopeIndicatorBanner />
-      
-      {/* Institutional Filter & Control Panel */}
-      <div className="reports-filter-panel">
+    <main className="reports-page-shell overflow-x-hidden w-full max-w-full">
+      {/* Attention: Hero Section */}
+      <section className="reports-hero-section">
+        <div className="reports-hero-container">
+          <div className="reports-hero-badge">
+            <span className="reports-live-dot" />
+            <span>INSTITUTIONAL AUDIT SUITE · BACKOFFICE LEDGER</span>
+          </div>
+
+          <h1 className="reports-hero-title">
+            Institutional Reports &amp; Tax Suite
+            <span className="reports-hero-pill-preview">Backoffice Core</span>
+            Capital Gains &amp; Audit Ledger
+          </h1>
+
+          <p className="reports-hero-subtitle">
+            Consolidated cross-broker financial ledger, real-time realized P&amp;L attribution, automated STCG/LTCG tax-loss harvesting, and Section 194 dividend compliance tracking.
+          </p>
+
+          <div className="reports-hero-actions">
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => {
+                setActiveTab('harvesting');
+                scrollToWorkspace();
+              }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '12px 28px',
+                fontSize: '14px',
+                fontWeight: 700,
+                borderRadius: '10px',
+                boxShadow: '0 4px 16px rgba(16, 185, 129, 0.25)'
+              }}
+            >
+              <ShieldAlert size={16} />
+              Explore Tax-Loss Harvesting
+            </button>
+
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => {
+                setActiveTab('pnl');
+                scrollToWorkspace();
+              }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '12px 24px',
+                fontSize: '14px',
+                fontWeight: 600,
+                borderRadius: '10px'
+              }}
+            >
+              <Receipt size={16} color="var(--profit-green)" />
+              View Realized P&amp;L Ledger
+            </button>
+          </div>
+
+          <div className="reports-telemetry-strip">
+            <div className="reports-telemetry-item">
+              <span className="reports-telemetry-label">Realized Fiscal P&amp;L</span>
+              <span className="reports-telemetry-value">
+                <TrendingUp size={14} color={totalRealizedPnl >= 0 ? 'var(--profit-green)' : 'var(--loss-red)'} />
+                {totalRealizedPnl >= 0 ? '+' : ''}₹{totalRealizedPnl.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+              </span>
+            </div>
+            <div className="reports-telemetry-item">
+              <span className="reports-telemetry-label">Active Tax Harvest</span>
+              <span className="reports-telemetry-value">
+                <CheckCircle2 size={14} color="var(--accent-cyan)" />
+                Zero Wash-Sale Replacements
+              </span>
+            </div>
+            <div className="reports-telemetry-item">
+              <span className="reports-telemetry-label">Dividend Income Studio</span>
+              <span className="reports-telemetry-value">
+                <Coins size={14} color="var(--accent-amber)" />
+                Section 194 TDS Compliance
+              </span>
+            </div>
+            <div className="reports-telemetry-item">
+              <span className="reports-telemetry-label">Cross-Broker Audit</span>
+              <span className="reports-telemetry-value">
+                <Cpu size={14} color="#a855f7" />
+                Consolidated Across Vaults
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Interest: Mathematically Gapless Bento Grid (36 Units) */}
+      <section className="reports-bento-section">
+        <div className="reports-section-header">
+          <div>
+            <div className="reports-section-badge">BACKOFFICE INTELLIGENCE</div>
+            <h2 className="reports-section-title">Fiscal Performance &amp; Tax Matrix</h2>
+            <div className="reports-section-desc">
+              Gapless multi-dimensional reporting cockpits, tax harvesting opportunities, and audit statements.
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+              Active Fiscal Window: <strong style={{ color: 'var(--profit-green)' }}>{fromDate}</strong> to <strong style={{ color: 'var(--text-primary)' }}>{toDate}</strong>
+            </span>
+          </div>
+        </div>
+
+        <div className="reports-bento-grid">
+          {/* Cell 1: Realized P&L & Fiscal Turnover Radar (Cols 1-8, Rows 1-2 = 16 units) */}
+          <div
+            className="reports-bento-card"
+            style={{
+              gridColumn: 'span 8',
+              gridRow: 'span 2',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              minHeight: '280px'
+            }}
+          >
+            <div>
+              <div className="reports-bento-title">
+                <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <TrendingUp size={14} color="var(--profit-green)" />
+                  REALIZED P&amp;L &amp; FISCAL TURNOVER RADAR
+                </span>
+                <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
+                  {closedCount} Closed Trades
+                </span>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', marginBottom: '16px' }}>
+                <div style={{ padding: '12px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
+                  <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Total Realized P&amp;L</div>
+                  <div className="mono" style={{ fontSize: '20px', fontWeight: 800, color: totalRealizedPnl >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                    {totalRealizedPnl >= 0 ? '+' : ''}₹{totalRealizedPnl.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                  </div>
+                </div>
+
+                <div style={{ padding: '12px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
+                  <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Buy Turnover</div>
+                  <div className="mono" style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                    ₹{formatCurrency(buyTurnover)}
+                  </div>
+                </div>
+
+                <div style={{ padding: '12px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
+                  <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Sell Turnover</div>
+                  <div className="mono" style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                    ₹{formatCurrency(sellTurnover)}
+                  </div>
+                </div>
+
+                <div style={{ padding: '12px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
+                  <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Win Rate</div>
+                  <div className="mono" style={{ fontSize: '18px', fontWeight: 800, color: 'var(--accent-amber)' }}>
+                    {winRate}%
+                  </div>
+                </div>
+              </div>
+
+              <div className="reports-net-cashflow-banner">
+                <div>
+                  <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                    Net Fiscal Cashflow
+                  </div>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    Fully closed trade records verified against NSE exchange tradebook fills.
+                  </div>
+                </div>
+                <div className="mono" style={{ fontSize: '15px', fontWeight: 800, color: totalRealizedPnl >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                  {totalRealizedPnl >= 0 ? '+' : ''}₹{totalRealizedPnl.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '12px', paddingTop: '10px', borderTop: '1px solid var(--border-subtle)' }}>
+              <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                Trades: <strong style={{ color: 'var(--text-primary)' }}>{closedCount}</strong> ({winCount}W / {closedCount - winCount}L)
+              </span>
+              <button
+                type="button"
+                onClick={() => { setActiveTab('pnl'); scrollToWorkspace(); }}
+                style={{ background: 'none', border: 'none', color: 'var(--profit-green)', fontSize: '11px', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+              >
+                Inspect Realized P&amp;L Ledger <ArrowRight size={12} />
+              </button>
+            </div>
+          </div>
+
+          {/* Cell 2: Tax-Loss Harvesting & Capital Gains Budget Scorecard (Cols 9-12, Rows 1-2 = 8 units) */}
+          <div
+            className="reports-bento-card"
+            style={{
+              gridColumn: 'span 4',
+              gridRow: 'span 2',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              minHeight: '280px'
+            }}
+          >
+            <div>
+              <div className="reports-bento-title">
+                <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <ShieldAlert size={14} color="var(--accent-amber)" />
+                  TAX-LOSS HARVESTING BUDGET
+                </span>
+                <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
+                  Section 70 / 71
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px' }}>
+                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Realized STCG (20%)</span>
+                  <span className="mono" style={{ fontSize: '13px', fontWeight: 800, color: (harvestingData?.summary?.total_realized_stcg || 0) >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                    ₹{(harvestingData?.summary?.total_realized_stcg || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                  </span>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px' }}>
+                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Realized LTCG (12.5%)</span>
+                  <span className="mono" style={{ fontSize: '13px', fontWeight: 800, color: (harvestingData?.summary?.total_realized_ltcg || 0) >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                    ₹{(harvestingData?.summary?.total_realized_ltcg || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                  </span>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px' }}>
+                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Est. Tax Savings</span>
+                  <span className="mono" style={{ fontSize: '13px', fontWeight: 800, color: 'var(--profit-green)' }}>
+                    ₹{(harvestingData?.summary?.estimated_tax_savings || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                  </span>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px' }}>
+                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Harvest Opportunities</span>
+                  <span className="mono" style={{ fontSize: '13px', fontWeight: 800, color: 'var(--accent-amber)' }}>
+                    {(harvestingData?.opportunities || []).length} Candidates
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
+                Zero Wash-Sale Risk
+              </span>
+              <button
+                type="button"
+                onClick={() => { setActiveTab('harvesting'); scrollToWorkspace(); }}
+                style={{ background: 'none', border: 'none', color: 'var(--accent-amber)', fontSize: '11px', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+              >
+                Launch Tax Harvest Studio <ArrowRight size={12} />
+              </button>
+            </div>
+          </div>
+
+          {/* Cell 3: Dividend Income Studio Quick Trigger (Cols 1-3, Row 3 = 3 units) */}
+          <div
+            className="reports-bento-card"
+            style={{
+              gridColumn: 'span 3',
+              gridRow: 'span 1',
+              cursor: 'pointer'
+            }}
+            onClick={() => {
+              setActiveTab('dividends');
+              scrollToWorkspace();
+            }}
+          >
+            <div className="reports-bento-title">
+              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Coins size={14} color="var(--accent-amber)" />
+                DIVIDEND STUDIO
+              </span>
+              <ArrowRight size={12} color="var(--text-muted)" />
+            </div>
+            <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '4px' }}>
+              Yield on Cost &amp; TDS
+            </div>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+              Track cash dividend payouts and Section 194 TDS tax receipts.
+            </div>
+          </div>
+
+          {/* Cell 4: Fund & Margin Balance Quick Trigger (Cols 4-6, Row 3 = 3 units) */}
+          <div
+            className="reports-bento-card"
+            style={{
+              gridColumn: 'span 3',
+              gridRow: 'span 1',
+              cursor: 'pointer'
+            }}
+            onClick={() => {
+              setActiveTab('funds');
+              scrollToWorkspace();
+            }}
+          >
+            <div className="reports-bento-title">
+              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <CreditCard size={14} color="var(--accent-cyan)" />
+                FUND &amp; MARGIN
+              </span>
+              <ArrowRight size={12} color="var(--text-muted)" />
+            </div>
+            <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '4px' }}>
+              Collateral &amp; Cash
+            </div>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+              Real-time available margins, ledger cash, and pledged securities.
+            </div>
+          </div>
+
+          {/* Cell 5: Tradebook History Quick Trigger (Cols 7-9, Row 3 = 3 units) */}
+          <div
+            className="reports-bento-card"
+            style={{
+              gridColumn: 'span 3',
+              gridRow: 'span 1',
+              cursor: 'pointer'
+            }}
+            onClick={() => {
+              setActiveTab('tradebook');
+              scrollToWorkspace();
+            }}
+          >
+            <div className="reports-bento-title">
+              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <FileText size={14} color="#a855f7" />
+                TRADEBOOK HISTORY
+              </span>
+              <ArrowRight size={12} color="var(--text-muted)" />
+            </div>
+            <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '4px' }}>
+              Exchange Fills
+            </div>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+              Audit order execution IDs, timestamps, and statutory contract notes.
+            </div>
+          </div>
+
+          {/* Cell 6: Account Ledger Quick Trigger (Cols 10-12, Row 3 = 3 units) */}
+          <div
+            className="reports-bento-card"
+            style={{
+              gridColumn: 'span 3',
+              gridRow: 'span 1',
+              cursor: 'pointer'
+            }}
+            onClick={() => {
+              setActiveTab('ledger');
+              scrollToWorkspace();
+            }}
+          >
+            <div className="reports-bento-title">
+              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <BookOpen size={14} color="var(--profit-green)" />
+                ACCOUNT LEDGER
+              </span>
+              <ArrowRight size={12} color="var(--text-muted)" />
+            </div>
+            <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '4px' }}>
+              Double-Entry Journal
+            </div>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+              Reconcile vouchers, bank transfers, STT charges, and trade settlements.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Desire: Interactive Workspace Section */}
+      <section id="reports-workspace" className="reports-workspace-section">
+        <div className="reports-workspace-container">
+          {/* Sleek Scope Ribbon */}
+          <ScopeIndicatorBanner />
+          
+          {/* Institutional Filter & Control Panel */}
+          <div className="reports-filter-panel">
         <div className="filter-field-item">
           <label className="filter-field-label">From:</label>
           <input 
@@ -1264,6 +1664,83 @@ export function Reports() {
         )}
 
       </div>
-    </div>
+        </div>
+      </section>
+
+      {/* Action: Executive Command Launchpad */}
+      <section className="reports-action-launchpad">
+        <div className="reports-section-header">
+          <div>
+            <div className="reports-section-badge">INTEGRATED WORKFLOW</div>
+            <h2 className="reports-section-title">Institutional Financial Command Hub</h2>
+            <div className="reports-section-desc">
+              Seamlessly link audit reports and tax harvesting decisions to live execution, strategy backtesting, and portfolio rebalancing.
+            </div>
+          </div>
+        </div>
+
+        <div className="reports-launchpad-grid">
+          <Link to="/trading" className="reports-launchpad-card">
+            <div>
+              <div className="reports-launchpad-icon" style={{ background: 'rgba(56, 189, 248, 0.1)', color: 'var(--accent-cyan)' }}>
+                <Cpu size={20} />
+              </div>
+              <div className="reports-launchpad-title">Kite Trading Terminal</div>
+              <div className="reports-launchpad-desc">
+                Execute tax-loss harvesting orders and position rebalancing directly into Zerodha Kite OMS with pre-trade margin checks.
+              </div>
+            </div>
+            <div className="reports-launchpad-action" style={{ color: 'var(--accent-cyan)' }}>
+              Launch Trading Suite <ArrowRight size={14} />
+            </div>
+          </Link>
+
+          <Link to="/backtest" className="reports-launchpad-card">
+            <div>
+              <div className="reports-launchpad-icon" style={{ background: 'rgba(245, 158, 11, 0.1)', color: 'var(--accent-amber)' }}>
+                <Activity size={20} />
+              </div>
+              <div className="reports-launchpad-title">Strategy Backtest Engine</div>
+              <div className="reports-launchpad-desc">
+                Evaluate algorithmic trading strategies with historical statutory costs (STT, GST, Stamp Duty) and Monte Carlo stress testing.
+              </div>
+            </div>
+            <div className="reports-launchpad-action" style={{ color: 'var(--accent-amber)' }}>
+              Simulate Quant Engine <ArrowRight size={14} />
+            </div>
+          </Link>
+
+          <Link to="/risk" className="reports-launchpad-card">
+            <div>
+              <div className="reports-launchpad-icon" style={{ background: 'rgba(239, 68, 68, 0.1)', color: 'var(--loss-red)' }}>
+                <ShieldCheck size={20} />
+              </div>
+              <div className="reports-launchpad-title">Risk &amp; Derivatives Console</div>
+              <div className="reports-launchpad-desc">
+                Audit tail risk, portfolio beta, Black-Scholes Greeks, and execute delta-neutral index hedges when drawdowns alert.
+              </div>
+            </div>
+            <div className="reports-launchpad-action" style={{ color: 'var(--loss-red)' }}>
+              Open Risk Center <ArrowRight size={14} />
+            </div>
+          </Link>
+
+          <Link to="/portfolio" className="reports-launchpad-card">
+            <div>
+              <div className="reports-launchpad-icon" style={{ background: 'rgba(16, 185, 129, 0.1)', color: 'var(--profit-green)' }}>
+                <TrendingUp size={20} />
+              </div>
+              <div className="reports-launchpad-title">Portfolio Holdings Allocator</div>
+              <div className="reports-launchpad-desc">
+                Review real asset weights, sector concentration radar, and active drift against tactical rebalance targets.
+              </div>
+            </div>
+            <div className="reports-launchpad-action" style={{ color: 'var(--profit-green)' }}>
+              Explore Asset Allocator <ArrowRight size={14} />
+            </div>
+          </Link>
+        </div>
+      </section>
+    </main>
   );
 }

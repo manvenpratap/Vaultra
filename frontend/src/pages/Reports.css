@@ -26,10 +26,417 @@
 .reports-page-shell {
   width: 100%;
   max-width: 100%;
+  overflow-x: hidden;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
+}
+
+.reports-page-shell > * {
+  flex-shrink: 0;
+}
+
+/* ── Hero Section (Attention) ─────────────────────────────────── */
+.reports-hero-section {
+  position: relative;
+  width: 100%;
+  padding: 3.5rem 1.5rem 3.5rem;
+  background: radial-gradient(circle at 50% 20%, rgba(16, 185, 129, 0.08) 0%, rgba(56, 189, 248, 0.04) 40%, transparent 70%);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.reports-hero-container {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.reports-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--profit-green);
+  margin-bottom: 1.25rem;
+}
+
+.reports-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--profit-green);
+  box-shadow: 0 0 10px var(--profit-green);
+  animation: pulse-rep-dot 2s infinite ease-in-out;
+}
+
+@keyframes pulse-rep-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.85); }
+}
+
+.reports-hero-title {
+  font-size: clamp(2.2rem, 4.2vw, 3.4rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+  max-width: 1100px;
+  margin: 0 auto 1.25rem;
+  text-wrap: balance;
+}
+
+.reports-hero-pill-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  vertical-align: middle;
+  padding: 3px 12px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.2) 0%, rgba(56, 189, 248, 0.25) 100%);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: var(--profit-green);
+  font-size: 0.52em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  margin: 0 8px;
+}
+
+.reports-hero-subtitle {
+  font-size: clamp(0.95rem, 1.4vw, 1.125rem);
+  color: var(--text-secondary);
+  line-height: 1.6;
+  max-width: 840px;
+  margin: 0 auto 2rem;
+}
+
+.reports-hero-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 2.5rem;
+}
+
+.reports-telemetry-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
   gap: 16px;
+  width: 100%;
+  max-width: 1120px;
+  padding: 16px 20px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  backdrop-filter: blur(8px);
+}
+
+.reports-telemetry-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+}
+
+.reports-telemetry-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.reports-telemetry-value {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ── Bento Grid Section (Interest) ────────────────────────────── */
+.reports-bento-section {
+  width: 100%;
+  padding: 3rem 1.5rem 3.5rem;
+  box-sizing: border-box;
+  background: rgba(255, 255, 255, 0.01);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.reports-section-header {
+  max-width: 1280px;
+  margin: 0 auto 1.75rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.reports-section-badge {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--profit-green);
+  margin-bottom: 4px;
+}
+
+.reports-section-title {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.reports-section-desc {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.reports-bento-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  grid-auto-flow: dense;
+  gap: 16px;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.reports-bento-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.reports-bento-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(16, 185, 129, 0.35);
+  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.35);
+}
+
+.reports-bento-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.reports-net-cashflow-banner {
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+[data-theme="light"] .reports-net-cashflow-banner {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.08);
+}
+
+/* ── Interactive Workspace Section (Desire) ────────────────────── */
+.reports-workspace-section {
+  width: 100%;
+  padding: 2rem 1.5rem 4rem;
+  box-sizing: border-box;
+}
+
+.reports-workspace-container {
+  max-width: 1280px;
+  margin: 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* ── Launchpad Section (Action) ────────────────────────────────── */
+.reports-action-launchpad {
+  width: 100%;
+  padding: 3rem 1.5rem 4rem;
+  background: radial-gradient(circle at 50% 80%, rgba(16, 185, 129, 0.06) 0%, transparent 60%);
+  border-top: 1px solid var(--border-subtle);
+  box-sizing: border-box;
+}
+
+.reports-launchpad-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.reports-launchpad-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-decoration: none;
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.reports-launchpad-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(16, 185, 129, 0.4);
+  box-shadow: 0 10px 30px -4px rgba(0, 0, 0, 0.4);
+}
+
+.reports-launchpad-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.reports-launchpad-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+}
+
+.reports-launchpad-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin-bottom: 16px;
+}
+
+.reports-launchpad-action {
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ── Light Theme Overrides ─────────────────────────────────────── */
+[data-theme="light"] .reports-hero-section {
+  background: radial-gradient(circle at 50% 20%, rgba(16, 185, 129, 0.06) 0%, rgba(37, 99, 235, 0.03) 40%, transparent 70%);
+}
+
+[data-theme="light"] .reports-hero-badge {
+  background: rgba(16, 185, 129, 0.08);
+  border-color: rgba(16, 185, 129, 0.2);
+  color: #059669;
+}
+
+[data-theme="light"] .reports-telemetry-strip {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.08);
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04);
+}
+
+[data-theme="light"] .reports-bento-card {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.08);
+  box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.04);
+}
+
+[data-theme="light"] .reports-bento-card:hover {
+  border-color: rgba(16, 185, 129, 0.35);
+  box-shadow: 0 8px 24px -4px rgba(16, 185, 129, 0.1);
+}
+
+[data-theme="light"] .reports-action-launchpad {
+  background: radial-gradient(circle at 50% 80%, rgba(16, 185, 129, 0.05) 0%, transparent 60%);
+}
+
+[data-theme="light"] .reports-launchpad-card {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.08);
+  box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.04);
+}
+
+[data-theme="light"] .reports-launchpad-card:hover {
+  border-color: rgba(16, 185, 129, 0.35);
+  box-shadow: 0 8px 24px -4px rgba(16, 185, 129, 0.12);
+}
+
+/* ── Responsive Rules ─────────────────────────────────────────── */
+@media (max-width: 1200px) {
+  .reports-launchpad-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 1024px) {
+  .reports-telemetry-strip {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .reports-bento-grid {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .reports-bento-card[style*="span 8"] {
+    grid-column: span 6 !important;
+  }
+  .reports-bento-card[style*="span 4"] {
+    grid-column: span 6 !important;
+  }
+  .reports-bento-card[style*="span 3"] {
+    grid-column: span 3 !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .reports-hero-section {
+    padding: 2.5rem 1rem 2.5rem;
+  }
+  .reports-telemetry-strip {
+    grid-template-columns: 1fr;
+    padding: 12px 14px;
+  }
+  .reports-bento-grid {
+    grid-template-columns: 1fr;
+  }
+  .reports-bento-card {
+    grid-column: span 1 !important;
+    grid-row: span 1 !important;
+  }
+  .reports-workspace-section,
+  .reports-bento-section,
+  .reports-action-launchpad {
+    padding: 2rem 1rem 2.5rem;
+  }
+  .reports-launchpad-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ── Filter & Control Bar ── */
