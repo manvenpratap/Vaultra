@@ -35,6 +35,21 @@
   border-radius: 50%;
   background: var(--profit-green);
   border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 0 8px var(--profit-green);
+  animation: ticker-pulse 2s ease-in-out infinite;
+}
+
+@keyframes ticker-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+    box-shadow: 0 0 6px var(--profit-green);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+    box-shadow: 0 0 2px var(--profit-green);
+  }
 }
 
 .ticker-badge-text {
@@ -54,25 +69,41 @@
 /* ── Scroll Track ── */
 .ticker-track {
   flex: 1;
-  overflow-x: auto;
-  overflow-y: hidden;
+  overflow: hidden;
   display: flex;
   align-items: center;
   height: 100%;
-  scrollbar-width: none;
-  mask-image: linear-gradient(to right, transparent 0, black 8px, black calc(100% - 16px), transparent 100%);
-  -webkit-mask-image: linear-gradient(to right, transparent 0, black 8px, black calc(100% - 16px), transparent 100%);
-}
-
-.ticker-track::-webkit-scrollbar {
-  display: none;
+  mask-image: linear-gradient(to right, transparent 0, black 16px, black calc(100% - 16px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, black 16px, black calc(100% - 16px), transparent 100%);
 }
 
 .ticker-scroll {
   display: inline-flex;
   align-items: center;
   gap: 24px;
-  padding: 0 14px;
+  padding-left: 14px;
+  animation: scroll 70s linear infinite;
+  will-change: transform;
+}
+
+.ticker-container:hover .ticker-scroll,
+.ticker-container:focus-within .ticker-scroll,
+.ticker-scroll:hover,
+.ticker-scroll:active {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-scroll {
+    animation: none;
+  }
+  .ticker-track {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ticker-track::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 /* ── Individual Items ── */
