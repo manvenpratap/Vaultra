@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { 
   LayoutDashboard, 
   Users, 
@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { useMobileNav } from '../context/MobileNavContext';
+import { useCommandPalette } from '../context/CommandPaletteContext';
 import { VaultraLogo } from './VaultraLogo';
 import { SidebarTelemetryCard } from './SidebarTelemetryCard';
 import { PortfolioScopeBar } from './PortfolioScopeBar';
@@ -51,9 +52,9 @@ const systemNav: NavSectionItem[] = [
 
 export function Sidebar() {
   const location = useLocation();
-  const navigate = useNavigate();
   const { scope } = usePortfolioScope();
   const { isSidebarOpen, closeSidebar } = useMobileNav();
+  const { openPalette, isOpen: isPaletteOpen } = useCommandPalette();
   const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
     return localStorage.getItem('vaultra_sidebar_collapsed') === 'true';
   });
@@ -73,18 +74,6 @@ export function Sidebar() {
   useEffect(() => {
     closeSidebar();
   }, [location.pathname]);
-
-  // Global ⌘K / Ctrl+K keyboard shortcut to launch AI Wealth Command
-  useEffect(() => {
-    const handleGlobalKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        navigate('/ai');
-      }
-    };
-    window.addEventListener('keydown', handleGlobalKeyDown);
-    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [navigate]);
 
   return (
     <>
@@ -124,18 +113,23 @@ export function Sidebar() {
 
         {/* Quick Action / Command Palette Trigger */}
         <div className="sidebar-quick-action-wrap">
-          <NavLink 
-            to="/ai" 
-            className={({ isActive }) => `sidebar-quick-action ${isActive ? 'active' : ''}`}
-            data-tooltip="AI Wealth Command (⌘K)"
-            onClick={closeSidebar}
+          <button 
+            type="button"
+            className={`sidebar-quick-action ${isPaletteOpen ? 'active' : ''}`}
+            data-tooltip="Open Command Palette (⌘K)"
+            onClick={() => {
+              closeSidebar();
+              openPalette();
+            }}
+            aria-label="Open Command Palette"
+            aria-keyshortcuts="Control+K Meta+K"
           >
             <span className="sidebar-quick-content">
               <Sparkles size={14} className="sidebar-quick-icon" />
               <span className="sidebar-quick-label">AI Wealth Command</span>
             </span>
             <span className="sidebar-quick-kbd">⌘K</span>
-          </NavLink>
+          </button>
         </div>
       
         {/* Navigation Groups */}

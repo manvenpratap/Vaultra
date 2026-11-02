@@ -5,6 +5,7 @@ import { ProfileProvider, useProfile } from './context/ProfileContext';
 import { PortfolioScopeProvider } from './context/PortfolioScopeContext';
 import { MobileNavProvider } from './context/MobileNavContext';
 import { AppModalProvider } from './context/AppModalContext';
+import { CommandPaletteProvider } from './context/CommandPaletteContext';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
 import { SessionMonitorBanner } from './components/SessionMonitorBanner';
@@ -26,6 +27,7 @@ const Settings = lazy(() => import('./pages/Settings').then(m => ({ default: m.S
 import './index.css';
 import { MobileTabBar } from './components/MobileTabBar';
 import { QuickTradeDrawer } from './components/QuickTradeDrawer';
+import { CommandPalette } from './components/CommandPalette';
 
 function AppInner() {
   const { showWizard, setProfile, setShowWizard } = useProfile();
@@ -68,6 +70,7 @@ function AppInner() {
         <MobileTabBar onQuickTrade={() => setIsQuickTradeOpen(true)} />
       </div>
       <QuickTradeDrawer isOpen={isQuickTradeOpen} onClose={() => setIsQuickTradeOpen(false)} />
+      <CommandPalette onQuickTrade={() => setIsQuickTradeOpen(true)} />
     </>
   );
 }
@@ -80,7 +83,9 @@ function App() {
           <MobileNavProvider>
             <AppModalProvider>
               <Router>
-                <AppInner />
+                <CommandPaletteProvider>
+                  <AppInner />
+                </CommandPaletteProvider>
               </Router>
             </AppModalProvider>
           </MobileNavProvider>
