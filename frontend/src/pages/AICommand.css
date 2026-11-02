@@ -99,6 +99,7 @@
 .ai-hero-title-accent {
   background: linear-gradient(135deg, var(--ai-text-primary, #ffffff) 20%, var(--ai-cyan, #00f5d4) 100%);
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 

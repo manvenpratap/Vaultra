@@ -964,6 +964,7 @@
 .trading-hero-title-accent {
   background: linear-gradient(135deg, var(--text-primary, #ffffff) 20%, var(--accent-cyan, #01f4ff) 100%);
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 

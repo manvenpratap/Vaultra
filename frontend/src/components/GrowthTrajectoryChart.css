@@ -405,6 +405,7 @@
 [data-theme="light"] .trajectory-title-wrap h3 {
   background: none;
   -webkit-background-clip: unset;
+  background-clip: unset;
   -webkit-text-fill-color: initial;
   color: #0f172a;
 }
@@ -489,6 +490,7 @@
 [data-theme="bloomberg"] .trajectory-title-wrap h3 {
   background: none;
   -webkit-background-clip: unset;
+  background-clip: unset;
   -webkit-text-fill-color: initial;
   color: #ffc107;
   font-family: 'IBM Plex Mono', monospace;

@@ -103,6 +103,7 @@
 .reports-hero-title-accent {
   background: linear-gradient(135deg, var(--text-primary, #ffffff) 20%, var(--profit-green, #10b981) 100%);
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 

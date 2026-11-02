@@ -80,6 +80,7 @@
 .risk-hero-title-accent {
   background: linear-gradient(135deg, var(--text-primary, #ffffff) 20%, var(--accent-amber, #f59e0b) 100%);
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
