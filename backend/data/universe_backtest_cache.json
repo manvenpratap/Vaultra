@@ -1,6 +1,6 @@
 {
   "status": "success",
-  "timestamp": "2026-11-02T23:48:54.186676",
+  "timestamp": "2026-11-03T00:25:03.555604",
   "initial_capital": 100000.0,
   "total_instruments": 1,
   "total_strategies": 2,
@@ -9,10 +9,10 @@
     "strategy_id": "rsi",
     "strategy_name": "RSI(14) Mean Reversion",
     "category": "Mean Reversion",
-    "mean_cagr": -2.45,
-    "median_cagr": -2.45,
-    "mean_calmar": -0.14,
-    "median_calmar": -0.14,
+    "mean_cagr": -2.46,
+    "median_cagr": -2.46,
+    "mean_calmar": -0.15,
+    "median_calmar": -0.15,
     "mean_sharpe": -0.49,
     "mean_win_rate": 55.56,
     "mean_max_drawdown": 16.95,
@@ -21,8 +21,8 @@
     "robustness_score": 0.0,
     "profitable_assets_pct": 0.0,
     "best_instrument": "RELIANCE",
-    "best_instrument_calmar": -0.14,
-    "best_instrument_cagr": -2.45,
+    "best_instrument_calmar": -0.15,
+    "best_instrument_cagr": -2.46,
     "rank": 1
   },
   "ranked_strategies": [
@@ -30,10 +30,10 @@
       "strategy_id": "rsi",
       "strategy_name": "RSI(14) Mean Reversion",
       "category": "Mean Reversion",
-      "mean_cagr": -2.45,
-      "median_cagr": -2.45,
-      "mean_calmar": -0.14,
-      "median_calmar": -0.14,
+      "mean_cagr": -2.46,
+      "median_cagr": -2.46,
+      "mean_calmar": -0.15,
+      "median_calmar": -0.15,
       "mean_sharpe": -0.49,
       "mean_win_rate": 55.56,
       "mean_max_drawdown": 16.95,
@@ -42,16 +42,16 @@
       "robustness_score": 0.0,
       "profitable_assets_pct": 0.0,
       "best_instrument": "RELIANCE",
-      "best_instrument_calmar": -0.14,
-      "best_instrument_cagr": -2.45,
+      "best_instrument_calmar": -0.15,
+      "best_instrument_cagr": -2.46,
       "rank": 1
     },
     {
       "strategy_id": "connors_rsi2",
       "strategy_name": "Larry Connors RSI(2) Mean Reversion",
       "category": "Mean Reversion",
-      "mean_cagr": -7.09,
-      "median_cagr": -7.09,
+      "mean_cagr": -7.11,
+      "median_cagr": -7.11,
       "mean_calmar": -0.3,
       "median_calmar": -0.3,
       "mean_sharpe": -1.84,
@@ -63,7 +63,7 @@
       "profitable_assets_pct": 0.0,
       "best_instrument": "RELIANCE",
       "best_instrument_calmar": -0.3,
-      "best_instrument_cagr": -7.09,
+      "best_instrument_cagr": -7.11,
       "rank": 2
     }
   ],
@@ -73,8 +73,8 @@
       "best_strategy_id": "rsi",
       "best_strategy_name": "RSI(14) Mean Reversion",
       "category": "Mean Reversion",
-      "cagr": -2.45,
-      "calmar_ratio": -0.14,
+      "cagr": -2.46,
+      "calmar_ratio": -0.15,
       "win_rate": 55.56,
       "max_drawdown_pct": 16.95,
       "total_trades": 9,
@@ -86,7 +86,7 @@
     {
       "category": "Mean Reversion",
       "strategies_count": 2,
-      "mean_cagr": -4.77,
+      "mean_cagr": -4.79,
       "mean_calmar": -0.22,
       "mean_win_rate": 52.78,
       "mean_max_drawdown": 20.19
@@ -96,18 +96,18 @@
     {
       "type": "consensus_winner",
       "title": "Market Consensus Winner: RSI(14) Mean Reversion",
-      "detail": "RSI(14) Mean Reversion ranks #1 across all tested Indian assets with a median Calmar ratio of -0.14 and 0.0% cross-asset robustness. It achieves an average CAGR of -2.45% with a mean win rate of 55.56%."
+      "detail": "RSI(14) Mean Reversion ranks #1 across all tested Indian assets with a median Calmar ratio of -0.15 and 0.0% cross-asset robustness. It achieves an average CAGR of -2.46% with a mean win rate of 55.56%."
     },
     {
       "type": "sweet_spot_mean_reversion",
       "title": "Mean Reversion Prime Target: RELIANCE",
-      "detail": "RELIANCE acts as the premier mean-reversion instrument in the universe. RSI(14) Mean Reversion achieves a 55.56% win rate and a -0.14 Calmar ratio by buying short-term panic dips."
+      "detail": "RELIANCE acts as the premier mean-reversion instrument in the universe. RSI(14) Mean Reversion achieves a 55.56% win rate and a -0.15 Calmar ratio by buying short-term panic dips."
     }
   ],
   "matrix": {
     "RELIANCE": {
       "connors_rsi2": {
-        "cagr": -7.09,
+        "cagr": -7.11,
         "total_return_pct": -19.73,
         "calmar_ratio": -0.3,
         "sharpe_ratio": -1.84,
@@ -120,9 +120,9 @@
         "wfe_ratio": 0.0
       },
       "rsi": {
-        "cagr": -2.45,
+        "cagr": -2.46,
         "total_return_pct": -7.16,
-        "calmar_ratio": -0.14,
+        "calmar_ratio": -0.15,
         "sharpe_ratio": -0.49,
         "sortino_ratio": -0.51,
         "max_drawdown_pct": 16.95,
@@ -130,7 +130,7 @@
         "profit_factor": 0.68,
         "total_trades": 9,
         "robustness": "OVERFIT_RISK",
-        "wfe_ratio": -539.8
+        "wfe_ratio": -537.7
       }
     }
   }
