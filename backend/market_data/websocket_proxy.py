@@ -84,7 +84,7 @@ class MarketDataBroadcaster:
                     if self.portfolio_manager:
                         holdings = await self.portfolio_manager.get_consolidated_holdings()
                         for h in holdings[:15]:
-                            sym = getattr(h, "symbol", "")
+                            sym = h.get("symbol", "") if isinstance(h, dict) else getattr(h, "symbol", "")
                             if sym and sym not in symbols_to_query:
                                 symbols_to_query.append(sym)
                     
@@ -139,27 +139,34 @@ class MarketDataBroadcaster:
                     summary = await self.portfolio_manager.get_portfolio_summary()
                     
                     total_live_equity = 0.0
-                    total_invested = 0.0
+                    total_invested_equity = 0.0
                     for h in holdings:
-                        sym = getattr(h, "symbol", "")
-                        qty = float(getattr(h, "qty", 0.0))
-                        avg_p = float(getattr(h, "avg_price", 0.0))
-                        cur_p = quotes_map.get(sym, float(getattr(h, "current_price", avg_p)))
+                        sym = h.get("symbol", "") if isinstance(h, dict) else getattr(h, "symbol", "")
+                        qty = float(h.get("qty", h.get("total_qty", 0.0)) if isinstance(h, dict) else getattr(h, "qty", 0.0))
+                        avg_p = float(h.get("avg_price", h.get("avgPrice", 0.0)) if isinstance(h, dict) else getattr(h, "avg_price", 0.0))
+                        default_p = float(h.get("current_price", h.get("currentPrice", avg_p)) if isinstance(h, dict) else getattr(h, "current_price", avg_p))
+                        cur_p = quotes_map.get(sym, default_p)
                         total_live_equity += (qty * cur_p)
-                        total_invested += (qty * avg_p)
+                        total_invested_equity += (qty * avg_p)
 
-                    cash_bal = float(summary.get("available_cash", 0.0)) if isinstance(summary, dict) else 0.0
-                    mf_val = float(summary.get("total_mf_value", 0.0)) if isinstance(summary, dict) else 0.0
+                    # Extract cash and mutual fund balances from summary
+                    cash_bal = float(summary.get("total_cash", summary.get("available_cash", 0.0))) if isinstance(summary, dict) else getattr(summary, "total_cash", 0.0)
+                    mf_val = float(summary.get("total_mf_value", 0.0)) if isinstance(summary, dict) else getattr(summary, "total_mf_value", 0.0)
+                    mf_invested = float(summary.get("total_mf_invested", 0.0)) if isinstance(summary, dict) else getattr(summary, "total_mf_invested", 0.0)
+
+                    # Consolidated portfolio net worth & total unrealized mark-to-market PnL
                     total_portfolio_val = total_live_equity + mf_val + cash_bal
-                    unrealized_pnl = total_live_equity - total_invested
-                    pnl_pct = (unrealized_pnl / total_invested * 100) if total_invested > 0 else 0.0
+                    total_invested_all = total_invested_equity + mf_invested
+                    unrealized_pnl = (total_live_equity - total_invested_equity) + (mf_val - mf_invested)
+                    pnl_pct = (unrealized_pnl / total_invested_all * 100) if total_invested_all > 0 else 0.0
 
+                    active_clients = getattr(self.orchestrator, "clients", []) if self.orchestrator else []
                     mtm_data = {
                         "total_value": round(total_portfolio_val, 2),
                         "equity_value": round(total_live_equity, 2),
                         "unrealized_pnl": round(unrealized_pnl, 2),
                         "pnl_pct": round(pnl_pct, 2),
-                        "active_vaults": len(getattr(self.orchestrator, "clients", [])),
+                        "active_vaults": len(active_clients),
                         "timestamp": datetime.datetime.now().isoformat()
                     }
                     self.last_mtm_payload = mtm_data

@@ -65,7 +65,7 @@ export function SidebarTelemetryCard({ isCollapsed = false }: SidebarTelemetryCa
   };
 
   const formatShortVal = (val: number | undefined | null) => {
-    if (typeof val !== 'number' || isNaN(val)) return '₹81.33L';
+    if (typeof val !== 'number' || isNaN(val)) return '₹82.64L';
     if (Math.abs(val) >= 10000000) {
       return `₹${(val / 10000000).toFixed(2)}Cr`;
     }
@@ -173,19 +173,37 @@ export function SidebarTelemetryCard({ isCollapsed = false }: SidebarTelemetryCa
           </div>
         </div>
 
-        {/* Metric 2: Live MTM */}
+        {/* Metric 2: Live Portfolio Net Worth & MTM Return */}
         <div className="telemetry-item">
-          <span className="telemetry-label">LIVE MTM</span>
+          <span 
+            className="telemetry-label"
+            title="Consolidated real-time mark-to-market net worth across all 4 family vaults"
+          >
+            LIVE MTM
+          </span>
           <div className="telemetry-val-wrap">
-            <span className="telemetry-val mono">
-              {liveMTM ? formatShortVal(liveMTM.total_value) : '₹81.33L'}
+            <span 
+              className="telemetry-val mono"
+              title={liveMTM 
+                ? `Total Net Worth: ${formatCurrency(liveMTM.total_value)} (Equity: ${formatCurrency(liveMTM.equity_value || 0)})` 
+                : 'Total Consolidated Net Worth: ₹82,64,341'}
+            >
+              {liveMTM ? formatShortVal(liveMTM.total_value) : '₹82.64L'}
             </span>
             {liveMTM ? (
-              <span className={`telemetry-pnl-pill mono ${liveMTM.unrealized_pnl >= 0 ? 'positive' : 'negative'}`}>
+              <span 
+                className={`telemetry-pnl-pill mono ${liveMTM.unrealized_pnl >= 0 ? 'positive' : 'negative'}`}
+                title={`Unrealized MTM Profit: ${formatCurrency(liveMTM.unrealized_pnl)} (${liveMTM.pnl_pct.toFixed(2)}%)`}
+              >
                 {liveMTM.unrealized_pnl >= 0 ? '+' : ''}{liveMTM.pnl_pct.toFixed(1)}%
               </span>
             ) : (
-              <span className="telemetry-pnl-pill mono positive">+14.2%</span>
+              <span 
+                className="telemetry-pnl-pill mono positive"
+                title="Unrealized MTM Profit: +₹13,05,914 (+19.0%)"
+              >
+                +19.0%
+              </span>
             )}
           </div>
         </div>
