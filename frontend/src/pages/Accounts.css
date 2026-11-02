@@ -1,0 +1,819 @@
+/* MultiTrader · Accounts & Vaults Security Suite · gpt-taste v3.0 */
+
+:root {
+  --acc-bg:                       var(--bg-card);
+  --acc-surface:                  var(--color-paper-2, rgba(255, 255, 255, 0.03));
+  --acc-surface-hover:            var(--color-paper-3, rgba(255, 255, 255, 0.06));
+  --acc-border:                   var(--border-color, rgba(255, 255, 255, 0.08));
+  --acc-border-subtle:            var(--border-subtle, rgba(255, 255, 255, 0.05));
+  --acc-text-primary:             var(--text-primary, #f1f5f9);
+  --acc-text-secondary:           var(--text-secondary, #94a3b8);
+  --acc-text-muted:               var(--text-muted, #64748b);
+  --acc-green:                    var(--profit-green, #10b981);
+  --acc-green-soft:               oklch(62% 0.17 155 / 0.12);
+  --acc-cyan:                     var(--accent-cyan, #00f5d4);
+  --acc-cyan-soft:                oklch(78% 0.14 185 / 0.12);
+  --acc-amber:                    var(--accent-amber, #f59e0b);
+  --acc-amber-soft:               oklch(83% 0.095 62 / 0.12);
+  --acc-purple:                   #a855f7;
+  --acc-purple-soft:              oklch(65% 0.18 290 / 0.12);
+}
+
+.accounts-page-shell {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+.accounts-page-shell > * {
+  flex-shrink: 0;
+}
+
+/* ── Hero Section (Attention) ─────────────────────────────────── */
+.accounts-hero-section {
+  position: relative;
+  width: 100%;
+  padding: 3.5rem 1.5rem 3.5rem;
+  background: radial-gradient(circle at 50% 20%, rgba(16, 185, 129, 0.09) 0%, rgba(0, 245, 212, 0.05) 35%, transparent 70%);
+  border-bottom: 1px solid var(--acc-border-subtle);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.accounts-hero-container {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.accounts-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--acc-green);
+  margin-bottom: 1.25rem;
+}
+
+.accounts-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--acc-green);
+  box-shadow: 0 0 10px var(--acc-green);
+  animation: pulse-acc-dot 2s infinite ease-in-out;
+}
+
+@keyframes pulse-acc-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.85); }
+}
+
+.accounts-hero-title {
+  font-size: clamp(2.2rem, 4.2vw, 3.4rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: var(--acc-text-primary);
+  max-width: 1120px;
+  margin: 0 auto 1.25rem;
+  text-wrap: balance;
+}
+
+.accounts-hero-pill-preview {
+  display: inline-block;
+  font-size: 0.55em;
+  padding: 2px 12px;
+  border-radius: 8px;
+  background: rgba(0, 245, 212, 0.15);
+  border: 1px solid rgba(0, 245, 212, 0.35);
+  color: var(--acc-cyan);
+  vertical-align: middle;
+  margin: 0 6px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.accounts-hero-subtitle {
+  font-size: clamp(0.95rem, 1.4vw, 1.125rem);
+  color: var(--acc-text-secondary);
+  max-width: 820px;
+  line-height: 1.6;
+  margin: 0 auto 2rem;
+}
+
+.accounts-hero-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 3rem;
+}
+
+.accounts-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 4px 18px rgba(16, 185, 129, 0.35);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.accounts-btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 24px rgba(16, 185, 129, 0.45);
+}
+
+.accounts-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border-radius: 10px;
+  background: var(--acc-surface);
+  color: var(--acc-text-primary);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid var(--acc-border);
+  transition: all 0.2s ease;
+}
+
+.accounts-btn-secondary:hover {
+  background: var(--acc-surface-hover);
+  border-color: rgba(255, 255, 255, 0.2);
+  transform: translateY(-1px);
+}
+
+/* 4-Metric Ambient Telemetry Strip */
+.accounts-telemetry-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 1060px;
+  padding: 1.25rem;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--acc-border);
+}
+
+.accounts-telemetry-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  padding: 0 12px;
+  border-right: 1px solid var(--acc-border-subtle);
+}
+
+.accounts-telemetry-item:last-child {
+  border-right: none;
+}
+
+.accounts-telemetry-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--acc-text-muted);
+}
+
+.accounts-telemetry-val {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--acc-text-primary);
+  letter-spacing: -0.02em;
+}
+
+/* ── Bento Section (Interest) ─────────────────────────────────── */
+.accounts-bento-section {
+  width: 100%;
+  padding: 4rem 1.5rem;
+  background: var(--acc-bg);
+  border-bottom: 1px solid var(--acc-border-subtle);
+  box-sizing: border-box;
+}
+
+.accounts-bento-container {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.accounts-bento-header {
+  margin-bottom: 2rem;
+  text-align: left;
+}
+
+.accounts-bento-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--acc-cyan);
+  margin-bottom: 0.5rem;
+}
+
+.accounts-bento-title {
+  font-size: clamp(1.5rem, 2.5vw, 2.1rem);
+  font-weight: 800;
+  color: var(--acc-text-primary);
+  letter-spacing: -0.02em;
+  margin: 0 0 0.5rem 0;
+}
+
+.accounts-bento-sub {
+  font-size: 0.95rem;
+  color: var(--acc-text-secondary);
+  margin: 0;
+  max-width: 680px;
+}
+
+/* 12-Column Dense Gapless Bento Grid: 16 + 8 + 3 + 3 + 3 + 3 = 36 Units */
+.accounts-bento-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  grid-auto-flow: dense;
+  gap: 1.25rem;
+  width: 100%;
+}
+
+.accounts-bento-card {
+  background: var(--acc-surface);
+  border: 1px solid var(--acc-border);
+  border-radius: 14px;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.accounts-bento-card:hover {
+  border-color: rgba(0, 245, 212, 0.3);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  transform: translateY(-2px);
+}
+
+.accounts-bento-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.25rem;
+}
+
+.accounts-bento-card-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.accounts-bento-icon-box {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--acc-surface-hover);
+  border: 1px solid var(--acc-border);
+  color: var(--acc-cyan);
+}
+
+.accounts-bento-card-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--acc-text-primary);
+  margin: 0;
+}
+
+.accounts-bento-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  color: var(--acc-green);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* Card 1: Security & Multi-Broker Radar (Cols 1-8, Rows 1-2 = 16 units) */
+.accounts-bento-c1 {
+  grid-column: span 8;
+  grid-row: span 2;
+}
+
+.accounts-radar-hero-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.accounts-radar-stat-tile {
+  background: rgba(15, 23, 42, 0.35);
+  border: 1px solid var(--acc-border-subtle);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.accounts-radar-stat-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--acc-text-muted);
+}
+
+.accounts-radar-stat-val {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--acc-text-primary);
+}
+
+.accounts-radar-architecture-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-top: auto;
+}
+
+.accounts-radar-arch-item {
+  background: var(--acc-surface);
+  border: 1px solid var(--acc-border-subtle);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.accounts-radar-arch-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--acc-text-primary);
+}
+
+.accounts-radar-arch-desc {
+  font-size: 11.5px;
+  color: var(--acc-text-muted);
+  line-height: 1.4;
+}
+
+/* Card 2: Vault Rebalancing Scorecard (Cols 9-12, Rows 1-2 = 8 units) */
+.accounts-bento-c2 {
+  grid-column: span 4;
+  grid-row: span 2;
+}
+
+.accounts-rebalance-member-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 1.25rem;
+}
+
+.accounts-rebalance-member-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.35);
+  border: 1px solid var(--acc-border-subtle);
+}
+
+.accounts-rebalance-member-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.accounts-rebalance-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.accounts-rebalance-member-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--acc-text-primary);
+}
+
+.accounts-rebalance-member-weights {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.accounts-rebalance-drift-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.accounts-rebalance-drift-tag.pos {
+  background: var(--acc-green-soft);
+  color: var(--acc-green);
+}
+
+.accounts-rebalance-drift-tag.neg {
+  background: oklch(64% 0.20 25 / 0.12);
+  color: var(--loss-red, #f43f5e);
+}
+
+.accounts-rebalance-drift-tag.zero {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--acc-text-muted);
+}
+
+/* Row 3: 4 Quick Trigger Cards (Cols 1-3, 4-6, 7-9, 10-12 = 3 units each) */
+.accounts-bento-c3,
+.accounts-bento-c4,
+.accounts-bento-c5,
+.accounts-bento-c6 {
+  grid-column: span 3;
+  grid-row: span 1;
+  cursor: pointer;
+  justify-content: space-between;
+}
+
+.accounts-trigger-content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.accounts-trigger-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--acc-text-primary);
+}
+
+.accounts-trigger-sub {
+  font-size: 11.5px;
+  color: var(--acc-text-muted);
+  line-height: 1.35;
+}
+
+.accounts-trigger-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--acc-cyan);
+}
+
+/* ── Interactive Workspace (Desire) ───────────────────────────── */
+.accounts-workspace-section {
+  width: 100%;
+  padding: 3.5rem 1.5rem;
+  background: var(--acc-bg);
+  box-sizing: border-box;
+}
+
+.accounts-workspace-container {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.accounts-workspace-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 1.75rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--acc-border-subtle);
+}
+
+.accounts-workspace-title {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--acc-text-primary);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.accounts-workspace-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ── Pair Mobile Modal ────────────────────────────────────────── */
+.accounts-pair-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(5, 8, 22, 0.85);
+  backdrop-filter: blur(8px);
+  z-index: 10001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: accFadeIn 0.2s ease-out;
+  overscroll-behavior: contain;
+}
+
+@keyframes accFadeIn {
+  from { opacity: 0; transform: scale(0.98); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.accounts-pair-modal-content {
+  width: 100%;
+  max-width: 580px;
+  background: var(--bg-card);
+  border: 1px solid var(--acc-border);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+  padding: 24px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+[data-theme="light"] .accounts-pair-modal-content {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.1);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
+}
+.accounts-launchpad-section {
+  width: 100%;
+  padding: 4rem 1.5rem 5rem;
+  background: radial-gradient(circle at 50% 80%, rgba(0, 245, 212, 0.05) 0%, transparent 60%);
+  border-top: 1px solid var(--acc-border-subtle);
+  box-sizing: border-box;
+}
+
+.accounts-launchpad-container {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.accounts-launchpad-header {
+  text-align: center;
+  margin-bottom: 2.5rem;
+}
+
+.accounts-launchpad-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--acc-green);
+  margin-bottom: 0.5rem;
+}
+
+.accounts-launchpad-title {
+  font-size: clamp(1.6rem, 2.8vw, 2.2rem);
+  font-weight: 800;
+  color: var(--acc-text-primary);
+  letter-spacing: -0.02em;
+  margin: 0 0 0.5rem 0;
+}
+
+.accounts-launchpad-sub {
+  font-size: 0.95rem;
+  color: var(--acc-text-secondary);
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.accounts-launchpad-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.25rem;
+}
+
+.accounts-launchpad-card {
+  background: var(--acc-surface);
+  border: 1px solid var(--acc-border);
+  border-radius: 14px;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-decoration: none;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.accounts-launchpad-card:hover {
+  border-color: rgba(0, 245, 212, 0.4);
+  transform: translateY(-3px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+.accounts-launchpad-icon-wrap {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: var(--acc-surface-hover);
+  border: 1px solid var(--acc-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--acc-cyan);
+  margin-bottom: 1.25rem;
+}
+
+.accounts-launchpad-card-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--acc-text-primary);
+  margin: 0 0 6px 0;
+}
+
+.accounts-launchpad-card-desc {
+  font-size: 12.5px;
+  color: var(--acc-text-secondary);
+  line-height: 1.45;
+  margin: 0 0 1.25rem 0;
+}
+
+.accounts-launchpad-card-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--acc-cyan);
+}
+
+/* ── Light Mode Overrides ─────────────────────────────────────── */
+[data-theme="light"] .accounts-hero-section {
+  background: radial-gradient(circle at 50% 20%, rgba(16, 185, 129, 0.12) 0%, rgba(14, 165, 233, 0.06) 40%, transparent 70%);
+}
+
+[data-theme="light"] .accounts-telemetry-strip {
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+}
+
+[data-theme="light"] .accounts-bento-card {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.08);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="light"] .accounts-radar-stat-tile,
+[data-theme="light"] .accounts-radar-arch-item,
+[data-theme="light"] .accounts-rebalance-member-row {
+  background: #f8fafc;
+  border-color: rgba(0, 0, 0, 0.06);
+}
+
+[data-theme="light"] .accounts-bento-icon-box,
+[data-theme="light"] .accounts-launchpad-icon-wrap {
+  background: #f1f5f9;
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="light"] .accounts-launchpad-card {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+/* ── Responsive Breakpoints ───────────────────────────────────── */
+@media (max-width: 1024px) {
+  .accounts-telemetry-strip {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .accounts-telemetry-item:nth-child(2) {
+    border-right: none;
+  }
+  
+  .accounts-telemetry-item:nth-child(1),
+  .accounts-telemetry-item:nth-child(2) {
+    border-bottom: 1px solid var(--acc-border-subtle);
+    padding-bottom: 8px;
+  }
+  
+  .accounts-bento-grid {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  
+  .accounts-bento-c1 {
+    grid-column: span 6;
+  }
+  
+  .accounts-bento-c2 {
+    grid-column: span 6;
+  }
+  
+  .accounts-bento-c3,
+  .accounts-bento-c4,
+  .accounts-bento-c5,
+  .accounts-bento-c6 {
+    grid-column: span 3;
+  }
+  
+  .accounts-launchpad-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .accounts-hero-section {
+    padding: 2.5rem 1rem;
+  }
+  
+  .accounts-telemetry-strip {
+    grid-template-columns: 1fr;
+  }
+  
+  .accounts-telemetry-item {
+    border-right: none;
+    border-bottom: 1px solid var(--acc-border-subtle);
+    padding-bottom: 8px;
+  }
+  
+  .accounts-telemetry-item:last-child {
+    border-bottom: none;
+  }
+  
+  .accounts-bento-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .accounts-bento-c1,
+  .accounts-bento-c2,
+  .accounts-bento-c3,
+  .accounts-bento-c4,
+  .accounts-bento-c5,
+  .accounts-bento-c6 {
+    grid-column: span 1;
+    grid-row: span 1;
+  }
+  
+  .accounts-radar-hero-stats,
+  .accounts-radar-architecture-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .accounts-launchpad-grid {
+    grid-template-columns: 1fr;
+  }
+}
