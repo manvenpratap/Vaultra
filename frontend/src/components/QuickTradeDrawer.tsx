@@ -135,6 +135,11 @@ export function QuickTradeDrawer({
       <div className="quick-trade-drawer" onClick={e => e.stopPropagation()}>
         {/* Header */}
         <div className="drawer-header">
+          {/* iOS sheet drag handle / touch dismiss affordance */}
+          <div className="drawer-drag-handle-bar" onClick={onClose} role="button" tabIndex={0} aria-label="Dismiss order router" title="Tap to close">
+            <span className="drawer-drag-pill" />
+          </div>
+
           <div className="drawer-header-top-row">
             <div className="drawer-header-left">
               <div className="drawer-header-icon">
@@ -146,7 +151,7 @@ export function QuickTradeDrawer({
               </div>
             </div>
             <button className="icon-btn drawer-close-btn" onClick={onClose} title="Close Order Router" aria-label="Close">
-              <X size={18} />
+              <X size={20} />
             </button>
           </div>
 
@@ -374,14 +379,23 @@ export function QuickTradeDrawer({
               </div>
             </div>
 
-            {/* Submit */}
-            <button
-              type="submit"
-              className={`btn-primary full-exec-btn ${txType === 'BUY' ? 'btn-buy' : 'btn-sell'}`}
-              disabled={isSubmitting || activeAccounts.length === 0}
-            >
-              {isSubmitting ? 'Dispatching orders across brokers...' : `Execute ${txType} order across all vaults`}
-            </button>
+            {/* Submit & Cancel Actions */}
+            <div className="drawer-actions-row">
+              <button
+                type="button"
+                className="btn-secondary drawer-cancel-btn"
+                onClick={onClose}
+              >
+                Cancel / Dismiss
+              </button>
+              <button
+                type="submit"
+                className={`btn-primary full-exec-btn ${txType === 'BUY' ? 'btn-buy' : 'btn-sell'}`}
+                disabled={isSubmitting || activeAccounts.length === 0}
+              >
+                {isSubmitting ? 'Dispatching orders across brokers...' : `Execute ${txType} order across all vaults`}
+              </button>
+            </div>
           </div>
         </form>
 

@@ -12,7 +12,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: calc(20px + var(--safe-top, env(safe-area-inset-top, 0px))) 16px calc(20px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
   animation: fadeIn 0.2s ease-out;
   overscroll-behavior: contain;
 }

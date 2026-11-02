@@ -14,7 +14,7 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 24px;
+  padding: calc(20px + var(--safe-top, env(safe-area-inset-top, 0px))) 16px calc(20px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
   overflow-y: auto;
   overscroll-behavior: contain;
   animation: fadeIn 0.18s ease-out;
@@ -44,7 +44,7 @@
 }
 
 .instrument-modal-body {
-  padding: 24px;
+  padding: calc(20px + var(--safe-top, env(safe-area-inset-top, 0px))) 16px calc(20px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
   overflow-y: auto;
   display: flex;
   flex-direction: column;
