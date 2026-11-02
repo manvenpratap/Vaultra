@@ -393,6 +393,65 @@
   box-shadow: 0 8px 24px -4px rgba(239, 68, 68, 0.12);
 }
 
+[data-theme="light"] .alerts-card,
+[data-theme="light"] .sectors-card,
+[data-theme="light"] .chart-card {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.09);
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+}
+
+[data-theme="light"] .alert-item {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .alert-high {
+  background: rgba(185, 28, 28, 0.06);
+  border-color: rgba(185, 28, 28, 0.24);
+}
+
+[data-theme="light"] .alert-high .alert-icon {
+  color: #dc2626;
+}
+
+[data-theme="light"] .alert-medium {
+  background: rgba(217, 119, 6, 0.06);
+  border-color: rgba(217, 119, 6, 0.24);
+}
+
+[data-theme="light"] .alert-medium .alert-icon {
+  color: #d97706;
+}
+
+[data-theme="light"] .alert-low {
+  background: rgba(37, 99, 235, 0.05);
+  border-color: rgba(37, 99, 235, 0.20);
+}
+
+[data-theme="light"] .alert-low .alert-icon {
+  color: #2563eb;
+}
+
+[data-theme="light"] .alert-content h4 {
+  color: #0f172a;
+}
+
+[data-theme="light"] .alert-content p {
+  color: #475569;
+}
+
+[data-theme="light"] .sectors-inspect-btn {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.1);
+  color: #334155;
+}
+
+[data-theme="light"] .sectors-inspect-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
 .risk-center {
   padding: 24px 32px;
   width: 100%;

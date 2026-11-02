@@ -25,6 +25,34 @@
   gap: 10px;
 }
 
+[data-theme="light"] .asset-command-bar {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.09);
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+[data-theme="light"] .acb-symbol-name {
+  color: #0f172a;
+}
+
+[data-theme="light"] .acb-ltp {
+  color: #0f172a;
+}
+
+[data-theme="light"] .acb-exchange-tag {
+  background: rgba(37, 99, 235, 0.08);
+  color: #2563eb;
+  border-color: rgba(37, 99, 235, 0.25);
+}
+
+[data-theme="light"] .acb-metric-label {
+  color: #64748b;
+}
+
+[data-theme="light"] .acb-metric-val {
+  color: #334155;
+}
+
 .acb-left {
   display: flex;
   align-items: center;
@@ -200,7 +228,8 @@
 }
 
 [data-theme="light"] .workspace-mode-selector {
-  background: rgba(0, 0, 0, 0.04);
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.08);
 }
 
 .mode-btn {
@@ -222,6 +251,15 @@
 .mode-btn:hover {
   color: var(--text-primary);
   background: rgba(255, 255, 255, 0.04);
+}
+
+[data-theme="light"] .mode-btn {
+  color: #64748b;
+}
+
+[data-theme="light"] .mode-btn:hover {
+  color: #0f172a;
+  background: #e2e8f0;
 }
 
 .mode-btn.active {
@@ -246,6 +284,17 @@
   border-radius: 6px;
   font-size: 11.5px;
   font-weight: 600;
+}
+
+[data-theme="light"] .toggle-sidebar-btn {
+  background: #f1f5f9;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  color: #334155;
+}
+
+[data-theme="light"] .toggle-sidebar-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
 }
 
 /* ── Layout Modes ── */

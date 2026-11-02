@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useMemo } from 'react';
+import { useTheme } from '../context/ThemeContext';
 import { 
   createChart, 
   IChartApi, 
@@ -82,6 +83,8 @@ export function TradingViewChart({
   initialConfig = DEFAULT_INDICATORS_CONFIG,
   onQuickTrade
 }: TradingViewChartProps) {
+  const { theme } = useTheme();
+  const isLight = theme === 'light';
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const chartInstanceRef = useRef<IChartApi | null>(null);
 
@@ -260,22 +263,22 @@ export function TradingViewChart({
       width: container.clientWidth || 600,
       height: height,
       layout: {
-        background: { color: 'transparent' },
-        textColor: '#94a3b8',
+        background: { color: isLight ? '#ffffff' : 'transparent' },
+        textColor: isLight ? '#475569' : '#94a3b8',
         fontSize: 11,
         fontFamily: "'JetBrains Mono', monospace",
       },
       grid: {
-        vertLines: { color: 'rgba(255, 255, 255, 0.04)' },
-        horzLines: { color: 'rgba(255, 255, 255, 0.04)' },
+        vertLines: { color: isLight ? 'rgba(15, 23, 42, 0.06)' : 'rgba(255, 255, 255, 0.04)' },
+        horzLines: { color: isLight ? 'rgba(15, 23, 42, 0.06)' : 'rgba(255, 255, 255, 0.04)' },
       },
       crosshair: {
         mode: 1,
-        vertLine: { color: '#00f5d4', width: 1, style: 3, labelBackgroundColor: '#0c101d' },
-        horzLine: { color: '#00f5d4', width: 1, style: 3, labelBackgroundColor: '#0c101d' },
+        vertLine: { color: isLight ? '#2563eb' : '#00f5d4', width: 1, style: 3, labelBackgroundColor: isLight ? '#1e293b' : '#0c101d' },
+        horzLine: { color: isLight ? '#2563eb' : '#00f5d4', width: 1, style: 3, labelBackgroundColor: isLight ? '#1e293b' : '#0c101d' },
       },
       rightPriceScale: {
-        borderColor: 'rgba(255, 255, 255, 0.08)',
+        borderColor: isLight ? 'rgba(15, 23, 42, 0.12)' : 'rgba(255, 255, 255, 0.08)',
         alignLabels: true,
         scaleMargins: {
           top: 0.08,
@@ -283,7 +286,7 @@ export function TradingViewChart({
         },
       },
       timeScale: {
-        borderColor: 'rgba(255, 255, 255, 0.08)',
+        borderColor: isLight ? 'rgba(15, 23, 42, 0.12)' : 'rgba(255, 255, 255, 0.08)',
         timeVisible: true,
         secondsVisible: false,
       },
@@ -295,17 +298,17 @@ export function TradingViewChart({
 
     // 1. Candlestick Series
     candlestickSeriesRef.current = chart.addSeries(CandlestickSeries, {
-      upColor: '#00f5d4',
-      downColor: '#ff2a6d',
-      borderUpColor: '#00f5d4',
-      borderDownColor: '#ff2a6d',
-      wickUpColor: '#00f5d4',
-      wickDownColor: '#ff2a6d',
+      upColor: isLight ? '#047857' : '#00f5d4',
+      downColor: isLight ? '#dc2626' : '#ff2a6d',
+      borderUpColor: isLight ? '#047857' : '#00f5d4',
+      borderDownColor: isLight ? '#dc2626' : '#ff2a6d',
+      wickUpColor: isLight ? '#047857' : '#00f5d4',
+      wickDownColor: isLight ? '#dc2626' : '#ff2a6d',
     } as Partial<CandlestickSeriesOptions>);
 
     // 2. Volume Series
     volumeSeriesRef.current = chart.addSeries(HistogramSeries, {
-      color: 'rgba(0, 245, 212, 0.3)',
+      color: isLight ? 'rgba(4, 120, 87, 0.25)' : 'rgba(0, 245, 212, 0.3)',
       priceFormat: { type: 'volume' },
       priceScaleId: 'volume',
     } as Partial<HistogramSeriesOptions>);
@@ -447,7 +450,7 @@ export function TradingViewChart({
         chartInstanceRef.current = null;
       }
     };
-  }, [height, hasOscillator, indicatorsConfig.volume]);
+  }, [height, hasOscillator, indicatorsConfig.volume, theme]);
 
   // Push Data into Series whenever filteredData or indicator computations change
   useEffect(() => {
@@ -468,7 +471,9 @@ export function TradingViewChart({
       const vData: HistogramData[] = filteredData.map(d => ({
         time: d.date as any,
         value: d.volume,
-        color: d.close >= d.open ? 'rgba(0, 245, 212, 0.35)' : 'rgba(255, 42, 109, 0.35)',
+        color: d.close >= d.open 
+          ? (isLight ? 'rgba(4, 120, 87, 0.4)' : 'rgba(0, 245, 212, 0.35)') 
+          : (isLight ? 'rgba(220, 38, 38, 0.4)' : 'rgba(255, 42, 109, 0.35)'),
       }));
       volumeSeriesRef.current.setData(vData);
     } else {
@@ -825,8 +830,8 @@ export function TradingViewChart({
           position: 'relative',
           borderRadius: '8px',
           overflow: 'hidden',
-          background: 'rgba(10, 14, 26, 0.7)',
-          border: '1px solid rgba(255, 255, 255, 0.05)'
+          background: isLight ? '#ffffff' : 'rgba(10, 14, 26, 0.7)',
+          border: isLight ? '1px solid rgba(15, 23, 42, 0.08)' : '1px solid rgba(255, 255, 255, 0.05)'
         }}
       >
         {loadingHistory && (

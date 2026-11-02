@@ -730,6 +730,20 @@
 }
 
 /* ── Light Mode Overrides ─────────────────────────────────────── */
+[data-theme="light"] {
+  --acc-bg: #ffffff;
+  --acc-surface: #f8fafc;
+  --acc-surface-hover: #f1f5f9;
+  --acc-border: rgba(15, 23, 42, 0.12);
+  --acc-border-subtle: rgba(15, 23, 42, 0.06);
+  --acc-text-primary: #0f172a;
+  --acc-text-secondary: #334155;
+  --acc-text-muted: #64748b;
+  --acc-green: #047857;
+  --acc-cyan: #2563eb;
+  --acc-amber: #d97706;
+}
+
 [data-theme="light"] .accounts-hero-section {
   background: radial-gradient(circle at 50% 20%, rgba(16, 185, 129, 0.12) 0%, rgba(14, 165, 233, 0.06) 40%, transparent 70%);
 }

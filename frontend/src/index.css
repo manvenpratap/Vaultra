@@ -187,10 +187,14 @@
   --bg-secondary:  #ffffff;
   --bg-card:       #ffffff;
   --bg-card-hover: #f1f5f9;
+  --bg-surface:    #ffffff;
+  --glass:         #ffffff;
+  --glass-blur:    0px;
+  --glass-hi:      inset 0 1px 0 rgba(255, 255, 255, 1), 0 1px 3px rgba(15, 23, 42, 0.05);
   --glass-border:  rgba(15, 23, 42, 0.08);
   --glass-border-bright: rgba(37, 99, 235, 0.28);
-  --border-color:  rgba(15, 23, 42, 0.09);
-  --border-subtle: rgba(15, 23, 42, 0.05);
+  --border-color:  rgba(15, 23, 42, 0.12);
+  --border-subtle: rgba(15, 23, 42, 0.06);
 
   --accent-amber:  #b45309;
   --accent-lime:   #047857;

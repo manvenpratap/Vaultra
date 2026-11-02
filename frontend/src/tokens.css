@@ -80,6 +80,53 @@
   --button-radius:       var(--control-radius);
 }
 
+/* ── Solar Light Ground, Inks & Surfaces ────────────────────────────────── */
+[data-theme="light"] {
+  --color-paper:         #ffffff;
+  --color-paper-2:       #f8fafc;
+  --color-paper-3:       #f1f5f9;
+  --color-shade:         rgba(15, 23, 42, 0.04);
+
+  --color-ink:           #0f172a;
+  --color-ink-2:         #334155;
+  --color-muted:         #64748b;
+  --color-rule:          rgba(15, 23, 42, 0.12);
+  --color-rule-subtle:   rgba(15, 23, 42, 0.06);
+
+  --color-accent:        #2563eb;
+  --color-accent-ink:    #ffffff;
+  --color-accent-hi:     #1d4ed8;
+  --color-accent-soft:   rgba(37, 99, 235, 0.08);
+  --color-accent-deep:   #1e40af;
+
+  --color-accent-2:      #d97706;
+  --color-accent-2-soft: rgba(217, 119, 6, 0.10);
+  
+  --color-focus:         #2563eb;
+
+  --profit-green:        #047857;
+  --loss-red:            #b91c1c;
+
+  --glass:               #ffffff;
+  --glass-blur:          0px;
+  --glass-hi:            inset 0 1px 0 rgba(255, 255, 255, 1), 0 1px 3px rgba(15, 23, 42, 0.05);
+  --shadow-card:         0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 16px -2px rgba(15, 23, 42, 0.04);
+  --shadow-dropdown:     0 12px 32px -4px rgba(15, 23, 42, 0.12), 0 2px 8px rgba(15, 23, 42, 0.05);
+
+  --bg-primary:          #f8fafc;
+  --bg-secondary:        #ffffff;
+  --bg-card:             #ffffff;
+  --bg-card-hover:       #f1f5f9;
+  --bg-surface:          #ffffff;
+  --border-color:        rgba(15, 23, 42, 0.12);
+  --border-subtle:       rgba(15, 23, 42, 0.06);
+  --text-primary:        #0f172a;
+  --text-secondary:      #334155;
+  --text-muted:          #64748b;
+  --accent-cyan:         #2563eb;
+  --accent-amber:        #d97706;
+}
+
 /* ── Floor 6: Instant Focus Ring on Interactive Elements ───────────────── */
 :focus-visible {
   outline: 2px solid var(--color-focus) !important;

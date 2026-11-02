@@ -145,6 +145,47 @@
   outline-offset: 2px;
 }
 
+[data-theme="light"] .multi-chart-toolbar {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.09);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+[data-theme="light"] .layout-mode-picker {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .layout-btn {
+  color: #64748b;
+}
+
+[data-theme="light"] .layout-btn:hover {
+  color: #0f172a;
+  background: #e2e8f0;
+}
+
+[data-theme="light"] .layout-btn.active {
+  background: #ffffff;
+  color: #2563eb;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .add-chart-btn {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.1);
+  color: #334155;
+}
+
+[data-theme="light"] .add-chart-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+[data-theme="light"] .chart-grid-tile.selected {
+  outline: 2px solid #2563eb;
+}
+
 @media (max-width: 1024px) {
   .multi-chart-grid-container.layout-1x2,
   .multi-chart-grid-container.layout-1\+2,
