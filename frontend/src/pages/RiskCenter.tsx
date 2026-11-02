@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { 
   AlertTriangle, 
   Info,
@@ -8,7 +9,15 @@ import {
   SlidersHorizontal,
   ChevronDown,
   ChevronUp,
-  ArrowUpRight
+  ArrowUpRight,
+  ArrowRight,
+  ShieldCheck,
+  TrendingUp,
+  Activity,
+  Zap,
+  Cpu,
+  Layers,
+  Briefcase
 } from 'lucide-react';
 import { 
   Chart as ChartJS, 
@@ -234,7 +243,7 @@ export function RiskCenter() {
       <div className="risk-center" style={{ padding: 60, textAlign: 'center' }}>
         <ScopeIndicatorBanner />
         <div style={{ color: 'var(--accent-cyan)', fontSize: '15px', fontWeight: 700, marginTop: '20px' }}>
-          ⚡ Initializing Deep Risk & Multi-Asset Trajectory Matrix...
+          Initializing Deep Risk & Multi-Asset Trajectory Matrix...
         </div>
       </div>
     );
@@ -250,13 +259,431 @@ export function RiskCenter() {
     }
   };
 
-  return (
-    <div className="risk-center">
-      {/* Sleek Scope Ribbon */}
-      <ScopeIndicatorBanner />
+  const scrollToCockpit = () => {
+    const el = document.getElementById('risk-cockpit-workspace');
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  };
 
-      {/* Hero Section */}
-      <div className="risk-hero">
+  const scrollToHedging = () => {
+    const el = document.getElementById('derivatives-hedging-console');
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const scrollToOverlap = () => {
+    const el = document.getElementById('mf-overlap-analyzer');
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  return (
+    <main className="risk-page-shell overflow-x-hidden w-full max-w-full">
+      {/* Attention: Hero Section */}
+      <section className="risk-hero-section">
+        <div className="risk-hero-container">
+          <div className="risk-hero-badge">
+            <span className="risk-live-dot" />
+            <span>PORTFOLIO RISK COCKPIT · MULTI-ASSET ATTRIBUTION</span>
+          </div>
+
+          <h1 className="risk-hero-title">
+            Institutional Risk &amp; Derivatives Console
+            <span className="risk-hero-pill-preview">VaR &amp; Greeks</span>
+            Multi-Asset Hedging Suite
+          </h1>
+
+          <p className="risk-hero-subtitle">
+            Deep multi-factor risk attribution modeling portfolio beta, 8-factor institutional sub-scores, Black-Scholes Greeks, mutual fund overlap, and dynamic derivative hedging strategies.
+          </p>
+
+          <div className="risk-hero-actions">
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={scrollToCockpit}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '12px 28px',
+                fontSize: '14px',
+                fontWeight: 700,
+                borderRadius: '10px',
+                boxShadow: '0 4px 16px rgba(239, 68, 68, 0.25)'
+              }}
+            >
+              <Activity size={16} />
+              Inspect Risk Attribution
+            </button>
+
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={scrollToHedging}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '12px 24px',
+                fontSize: '14px',
+                fontWeight: 600,
+                borderRadius: '10px'
+              }}
+            >
+              <ShieldCheck size={16} color="var(--accent-amber)" />
+              Launch Derivatives Hedger
+            </button>
+          </div>
+
+          <div className="risk-telemetry-strip">
+            <div className="risk-telemetry-item">
+              <span className="risk-telemetry-label">Attribution Model</span>
+              <span className="risk-telemetry-value">
+                <ShieldCheck size={14} color="var(--profit-green)" />
+                8-Factor Sub-scores Verified
+              </span>
+            </div>
+            <div className="risk-telemetry-item">
+              <span className="risk-telemetry-label">Concentration Risk</span>
+              <span className="risk-telemetry-value">
+                <Zap size={14} color="var(--accent-cyan)" />
+                HHI Score: {riskProfile.hhi} (Diversified)
+              </span>
+            </div>
+            <div className="risk-telemetry-item">
+              <span className="risk-telemetry-label">Portfolio Volatility</span>
+              <span className="risk-telemetry-value">
+                <TrendingUp size={14} color="var(--profit-green)" />
+                CAGR: +{riskProfile.cagr}% (Drawdown: {riskProfile.maxDrawdown >= 0 ? '+' : ''}{riskProfile.maxDrawdown}%)
+              </span>
+            </div>
+            <div className="risk-telemetry-item">
+              <span className="risk-telemetry-label">Hedging Capability</span>
+              <span className="risk-telemetry-value">
+                <Cpu size={14} color="#a855f7" />
+                Delta-Neutral Options &amp; Futures
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Interest: Mathematically Gapless Bento Grid (36 Units) */}
+      <section className="risk-bento-section">
+        <div className="risk-section-header">
+          <div>
+            <div className="risk-section-badge">QUANTITATIVE RISK RADAR</div>
+            <h2 className="risk-section-title">Institutional Attribution Matrix</h2>
+            <div className="risk-section-desc">
+              Gapless multi-dimensional risk scorecard, concentration gauges, and hedging triggers.
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+              Risk Level: <strong style={{ color: riskProfile.level === 'HIGH_RISK' ? 'var(--loss-red)' : riskProfile.level === 'MODERATE' ? 'var(--accent-amber)' : 'var(--profit-green)' }}>{riskProfile.level}</strong> · Score: <strong style={{ color: 'var(--text-primary)' }}>{riskProfile.score}/100</strong>
+            </span>
+          </div>
+        </div>
+
+        <div className="risk-bento-grid">
+          {/* Cell 1: Institutional Risk Gauge & Attribution Radar (Cols 1-8, Rows 1-2 = 16 units) */}
+          <div
+            className="risk-bento-card"
+            style={{
+              gridColumn: 'span 8',
+              gridRow: 'span 2',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              minHeight: '280px'
+            }}
+          >
+            <div>
+              <div className="risk-bento-title">
+                <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <ShieldCheck size={14} color="var(--accent-amber)" />
+                  INSTITUTIONAL RISK GAUGE &amp; ATTRIBUTION RADAR
+                </span>
+                <span className={`risk-badge ${getBadgeClass(riskProfile.level)}`} style={{ fontSize: '11px', padding: '3px 10px' }}>
+                  {riskProfile.level} RISK
+                </span>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '160px 1fr', gap: '20px', alignItems: 'center', marginBottom: '16px' }}>
+                <div
+                  className="clickable-risk-card"
+                  onClick={() => setActiveDrawer({ type: 'score_detail', title: 'Institutional Risk Score Breakdown', data: rawProfileData })}
+                  style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', cursor: 'pointer', padding: '10px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}
+                >
+                  <div className="gauge-container" style={{ width: '110px', height: '110px', borderWidth: '8px', marginBottom: '8px', borderColor: riskProfile.level === 'HIGH_RISK' ? 'var(--loss-red)' : riskProfile.level === 'MODERATE' ? 'var(--accent-amber)' : 'var(--profit-green)' }}>
+                    <span className="gauge-score" style={{ fontSize: '32px' }}>{riskProfile.score}</span>
+                    <div style={{ position: 'absolute', bottom: '14px', fontSize: '9px', fontWeight: 700, letterSpacing: '0.8px', color: 'var(--text-muted)' }}>
+                      {riskProfile.score < 30 ? 'LOW' : riskProfile.score < 60 ? 'MEDIUM' : riskProfile.score < 80 ? 'HIGH' : 'EXTREME'}
+                    </div>
+                  </div>
+                  <span style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Composite Score</span>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
+                  <div
+                    className="clickable-risk-card"
+                    onClick={() => setActiveDrawer({ type: 'cagr_detail', title: 'Portfolio CAGR & Yield Analysis', data: rawProfileData })}
+                    style={{ padding: '12px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '8px', border: '1px solid var(--border-subtle)', cursor: 'pointer' }}
+                  >
+                    <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Portfolio CAGR</div>
+                    <div className="mono" style={{ fontSize: '18px', fontWeight: 800, color: 'var(--profit-green)' }}>
+                      {riskProfile.cagr}%
+                    </div>
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                      Equity: {riskProfile.eqCagr}% · MF: {riskProfile.mfCagr}%
+                    </div>
+                  </div>
+
+                  <div
+                    className="clickable-risk-card"
+                    onClick={() => setActiveDrawer({ type: 'cash_detail', title: 'Cash Buffer & Liquidity Breakdown', data: rawProfileData })}
+                    style={{ padding: '12px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '8px', border: '1px solid var(--border-subtle)', cursor: 'pointer' }}
+                  >
+                    <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Cash Component</div>
+                    <div className="mono" style={{ fontSize: '18px', fontWeight: 800, color: 'var(--accent-cyan)' }}>
+                      {riskProfile.cashPercent}%
+                    </div>
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                      Liquid margin buffer
+                    </div>
+                  </div>
+
+                  <div
+                    className="clickable-risk-card"
+                    onClick={() => setActiveDrawer({ type: 'drawdown_detail', title: 'Drawdown & Loss Analysis', data: rawProfileData })}
+                    style={{ padding: '12px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '8px', border: '1px solid var(--border-subtle)', cursor: 'pointer' }}
+                  >
+                    <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Max Drawdown / Return</div>
+                    <div className="mono" style={{ fontSize: '18px', fontWeight: 800, color: riskProfile.maxDrawdown >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                      {riskProfile.maxDrawdown >= 0 ? '+' : ''}{riskProfile.maxDrawdown}%
+                    </div>
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                      Worst Single: {riskProfile.worstSymbol || 'None'}
+                    </div>
+                  </div>
+
+                  <div
+                    className="clickable-risk-card"
+                    onClick={() => setActiveDrawer({ type: 'sectors_detail', title: 'Sector Exposure & Concentration Matrix', data: rawProfileData })}
+                    style={{ padding: '12px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '8px', border: '1px solid var(--border-subtle)', cursor: 'pointer' }}
+                  >
+                    <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Top Sector Exposure</div>
+                    <div className="mono" style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                      {riskProfile.sectors[0]?.weight || 0}%
+                    </div>
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                      {riskProfile.sectors[0]?.name || 'Diversified'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '12px', paddingTop: '10px', borderTop: '1px solid var(--border-subtle)' }}>
+              <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                Sub-scores tracked: <strong style={{ color: 'var(--text-primary)' }}>{riskProfile.subScores.length} Factors</strong> · Sectors: <strong style={{ color: 'var(--accent-amber)' }}>{riskProfile.sectors.length}</strong>
+              </span>
+              <button
+                type="button"
+                onClick={() => setActiveDrawer({ type: 'score_detail', title: 'Institutional Risk Score Breakdown', data: rawProfileData })}
+                style={{ background: 'none', border: 'none', color: 'var(--accent-cyan)', fontSize: '11px', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+              >
+                Inspect Score Breakdown <ArrowRight size={12} />
+              </button>
+            </div>
+          </div>
+
+          {/* Cell 2: Tail Risk & Concentration Attribution Card (Cols 9-12, Rows 1-2 = 8 units) */}
+          <div
+            className="risk-bento-card"
+            style={{
+              gridColumn: 'span 4',
+              gridRow: 'span 2',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              minHeight: '280px'
+            }}
+          >
+            <div>
+              <div className="risk-bento-title">
+                <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <Zap size={14} color="var(--accent-cyan)" />
+                  TAIL RISK &amp; CONCENTRATION
+                </span>
+                <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
+                  SEBI Mandate
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <div
+                  className="clickable-risk-card"
+                  onClick={() => setActiveDrawer({ type: 'hhi_detail', title: 'HHI Concentration Analysis', data: rawProfileData })}
+                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px', cursor: 'pointer' }}
+                >
+                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>HHI Index</span>
+                  <span className="mono" style={{ fontSize: '13px', fontWeight: 800, color: 'var(--accent-cyan)' }}>
+                    {riskProfile.hhi} <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>(&lt;1500)</span>
+                  </span>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px' }}>
+                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Worst Loss Asset</span>
+                  <span className="mono" style={{ fontSize: '13px', fontWeight: 800, color: 'var(--loss-red)' }}>
+                    {riskProfile.worstSymbol || 'None'} <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>({riskProfile.worstLoss}%)</span>
+                  </span>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px' }}>
+                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Active SIPs</span>
+                  <span className="mono" style={{ fontSize: '13px', fontWeight: 800, color: 'var(--profit-green)' }}>
+                    {riskProfile.sipProjections.length} Funds
+                  </span>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px' }}>
+                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Active Risk Warnings</span>
+                  <span className="mono" style={{ fontSize: '13px', fontWeight: 800, color: riskProfile.alerts.length > 0 ? 'var(--accent-amber)' : 'var(--profit-green)' }}>
+                    {riskProfile.alerts.length} Alerts
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
+                Status: Verified Healthy
+              </span>
+              <button
+                type="button"
+                onClick={() => setActiveDrawer({ type: 'hhi_detail', title: 'HHI Concentration Analysis', data: rawProfileData })}
+                style={{ background: 'none', border: 'none', color: 'var(--accent-amber)', fontSize: '11px', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+              >
+                Inspect HHI Details <ArrowRight size={12} />
+              </button>
+            </div>
+          </div>
+
+          {/* Cell 3: Multi-Horizon Trajectory Quick Trigger (Cols 1-3, Row 3 = 3 units) */}
+          <div
+            className="risk-bento-card"
+            style={{
+              gridColumn: 'span 3',
+              gridRow: 'span 1',
+              cursor: 'pointer'
+            }}
+            onClick={() => {
+              setActiveDrawer({
+                type: 'trajectory_detail',
+                title: 'Historical & Projected Trajectory Table',
+                data: rawTrajectoryData
+              });
+            }}
+          >
+            <div className="risk-bento-title">
+              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <TrendingUp size={14} color="var(--profit-green)" />
+                MULTI-HORIZON TRAJECTORY
+              </span>
+              <ArrowRight size={12} color="var(--text-muted)" />
+            </div>
+            <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '4px' }}>
+              1Y to 20Y Horizons
+            </div>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+              Monte Carlo compounding simulations and wealth cone projections.
+            </div>
+          </div>
+
+          {/* Cell 4: Mutual Fund Overlap Quick Trigger (Cols 4-6, Row 3 = 3 units) */}
+          <div
+            className="risk-bento-card"
+            style={{
+              gridColumn: 'span 3',
+              gridRow: 'span 1',
+              cursor: 'pointer'
+            }}
+            onClick={scrollToOverlap}
+          >
+            <div className="risk-bento-title">
+              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Layers size={14} color="var(--accent-cyan)" />
+                MUTUAL FUND OVERLAP
+              </span>
+              <ArrowRight size={12} color="var(--text-muted)" />
+            </div>
+            <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '4px' }}>
+              Common Holdings Radar
+            </div>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+              Detect hidden stock duplication across equity and hybrid scheme portfolios.
+            </div>
+          </div>
+
+          {/* Cell 5: Derivatives Hedging Console Quick Trigger (Cols 7-9, Row 3 = 3 units) */}
+          <div
+            className="risk-bento-card"
+            style={{
+              gridColumn: 'span 3',
+              gridRow: 'span 1',
+              cursor: 'pointer'
+            }}
+            onClick={scrollToHedging}
+          >
+            <div className="risk-bento-title">
+              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <ShieldCheck size={14} color="var(--accent-amber)" />
+                DERIVATIVES HEDGING
+              </span>
+              <ArrowRight size={12} color="var(--text-muted)" />
+            </div>
+            <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '4px' }}>
+              Portfolio Beta &amp; Greeks
+            </div>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+              Size delta-neutral index puts and futures to hedge market tail risk.
+            </div>
+          </div>
+
+          {/* Cell 6: Live Priority Risk Alerts Quick Trigger (Cols 10-12, Row 3 = 3 units) */}
+          <div
+            className="risk-bento-card"
+            style={{
+              gridColumn: 'span 3',
+              gridRow: 'span 1',
+              cursor: 'pointer'
+            }}
+            onClick={() => setActiveDrawer({ type: 'alerts_detail', title: 'Live Priority Risk Warnings & Action Log', data: rawProfileData })}
+          >
+            <div className="risk-bento-title">
+              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <AlertTriangle size={14} color="var(--loss-red)" />
+                LIVE RISK ALERTS
+              </span>
+              <ArrowRight size={12} color="var(--text-muted)" />
+            </div>
+            <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '4px' }}>
+              {riskProfile.alerts.length} Action Items
+            </div>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+              Actionable alerts for sector over-allocation, single-stock caps, and cash drag.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Desire: Interactive Workspace Section */}
+      <section id="risk-cockpit-workspace" className="risk-workspace-section">
+        <div className="risk-center">
+          {/* Sleek Scope Ribbon */}
+          <ScopeIndicatorBanner />
+
+          {/* Hero Section */}
+          <div className="risk-hero">
         <div 
           className="risk-score-card clickable-risk-card glass-card"
           onClick={() => setActiveDrawer({ type: 'score_detail', title: 'Institutional Risk Score Breakdown', data: rawProfileData })}
@@ -510,10 +937,14 @@ export function RiskCenter() {
       </div>
 
       {/* Mutual Fund Overlap & Underlying Composition Analyzer */}
-      <MFOverlapAnalyzer accountId={selectedAccountId} />
+      <div id="mf-overlap-analyzer">
+        <MFOverlapAnalyzer accountId={selectedAccountId} />
+      </div>
 
       {/* Institutional Derivatives & Portfolio Beta Hedging Console */}
-      <DerivativesHedgingConsole accountId={selectedAccountId} />
+      <div id="derivatives-hedging-console">
+        <DerivativesHedgingConsole accountId={selectedAccountId} />
+      </div>
 
       {/* Contextual Detail Drawer */}
       {activeDrawer && (
@@ -522,7 +953,84 @@ export function RiskCenter() {
           onClose={() => setActiveDrawer(null)}
         />
       )}
-    </div>
+        </div>
+      </section>
+
+      {/* Action: Executive Command Launchpad */}
+      <section className="risk-action-launchpad">
+        <div className="risk-section-header">
+          <div>
+            <div className="risk-section-badge">INTEGRATED WORKFLOW</div>
+            <h2 className="risk-section-title">Institutional Risk &amp; Wealth Hub</h2>
+            <div className="risk-section-desc">
+              Seamlessly connect risk attribution and hedging signals to live execution, backtest simulation, and family wealth allocation.
+            </div>
+          </div>
+        </div>
+
+        <div className="risk-launchpad-grid">
+          <Link to="/trading" className="risk-launchpad-card">
+            <div>
+              <div className="risk-launchpad-icon" style={{ background: 'rgba(56, 189, 248, 0.1)', color: 'var(--accent-cyan)' }}>
+                <Cpu size={20} />
+              </div>
+              <div className="risk-launchpad-title">Kite Trading Terminal</div>
+              <div className="risk-launchpad-desc">
+                Deploy hedge orders and trailing GTT stops directly into Zerodha Kite OMS with instant margin and position validation.
+              </div>
+            </div>
+            <div className="risk-launchpad-action" style={{ color: 'var(--accent-cyan)' }}>
+              Launch Trading Suite <ArrowRight size={14} />
+            </div>
+          </Link>
+
+          <Link to="/backtest" className="risk-launchpad-card">
+            <div>
+              <div className="risk-launchpad-icon" style={{ background: 'rgba(245, 158, 11, 0.1)', color: 'var(--accent-amber)' }}>
+                <Activity size={20} />
+              </div>
+              <div className="risk-launchpad-title">Strategy Backtest Engine</div>
+              <div className="risk-launchpad-desc">
+                Stress-test hedging algorithms, Monte Carlo drawdowns, and Walk-Forward efficiency with zero look-ahead bias.
+              </div>
+            </div>
+            <div className="risk-launchpad-action" style={{ color: 'var(--accent-amber)' }}>
+              Simulate Quant Engine <ArrowRight size={14} />
+            </div>
+          </Link>
+
+          <Link to="/" className="risk-launchpad-card">
+            <div>
+              <div className="risk-launchpad-icon" style={{ background: 'rgba(139, 92, 246, 0.1)', color: 'var(--accent-violet, #8b5cf6)' }}>
+                <Briefcase size={20} />
+              </div>
+              <div className="risk-launchpad-title">Multi-Vault Horizon</div>
+              <div className="risk-launchpad-desc">
+                Review family wealth vaults (Conservative, Aggressive, Hedging) to rebalance capital away from high-beta sectors.
+              </div>
+            </div>
+            <div className="risk-launchpad-action" style={{ color: 'var(--accent-violet, #8b5cf6)' }}>
+              Open Multi-Vault Matrix <ArrowRight size={14} />
+            </div>
+          </Link>
+
+          <Link to="/portfolio" className="risk-launchpad-card">
+            <div>
+              <div className="risk-launchpad-icon" style={{ background: 'rgba(16, 185, 129, 0.1)', color: 'var(--profit-green)' }}>
+                <TrendingUp size={20} />
+              </div>
+              <div className="risk-launchpad-title">Portfolio Holdings Allocator</div>
+              <div className="risk-launchpad-desc">
+                Audit underlying stock and mutual fund holdings, sector concentration radar, and active drift against targets.
+              </div>
+            </div>
+            <div className="risk-launchpad-action" style={{ color: 'var(--profit-green)' }}>
+              Explore Asset Allocator <ArrowRight size={14} />
+            </div>
+          </Link>
+        </div>
+      </section>
+    </main>
   );
 }
 

@@ -1,3 +1,349 @@
+/* RiskCenter.css — Institutional Risk & Derivatives Console (gpt-taste AIDA Layout) */
+
+.risk-page-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+
+.risk-page-shell > * {
+  flex-shrink: 0;
+}
+
+/* ── Hero Section (Attention) ─────────────────────────────────── */
+.risk-hero-section {
+  position: relative;
+  width: 100%;
+  padding: 3.5rem 1.5rem 3.5rem;
+  background: radial-gradient(circle at 50% 20%, rgba(239, 68, 68, 0.08) 0%, rgba(245, 158, 11, 0.04) 40%, transparent 70%);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.risk-hero-container {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.risk-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--loss-red);
+  margin-bottom: 1.25rem;
+}
+
+.risk-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--loss-red);
+  box-shadow: 0 0 10px var(--loss-red);
+  animation: pulse-risk-dot 2s infinite ease-in-out;
+}
+
+@keyframes pulse-risk-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.85); }
+}
+
+.risk-hero-title {
+  font-size: clamp(2.2rem, 4.2vw, 3.4rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+  max-width: 1100px;
+  margin: 0 auto 1.25rem;
+  text-wrap: balance;
+}
+
+.risk-hero-pill-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  vertical-align: middle;
+  padding: 3px 12px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(245, 158, 11, 0.25) 100%);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: var(--accent-amber);
+  font-size: 0.52em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  margin: 0 8px;
+}
+
+.risk-hero-subtitle {
+  font-size: clamp(0.95rem, 1.4vw, 1.125rem);
+  color: var(--text-secondary);
+  line-height: 1.6;
+  max-width: 840px;
+  margin: 0 auto 2rem;
+}
+
+.risk-hero-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 2.5rem;
+}
+
+.risk-telemetry-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  width: 100%;
+  max-width: 1120px;
+  padding: 16px 20px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  backdrop-filter: blur(8px);
+}
+
+.risk-telemetry-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+}
+
+.risk-telemetry-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.risk-telemetry-value {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ── Bento Grid Section (Interest) ────────────────────────────── */
+.risk-bento-section {
+  width: 100%;
+  padding: 3rem 1.5rem 3.5rem;
+  box-sizing: border-box;
+  background: rgba(255, 255, 255, 0.01);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.risk-section-header {
+  max-width: 1280px;
+  margin: 0 auto 1.75rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.risk-section-badge {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-amber);
+  margin-bottom: 4px;
+}
+
+.risk-section-title {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.risk-section-desc {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.risk-bento-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  grid-auto-flow: dense;
+  gap: 16px;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.risk-bento-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.risk-bento-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(245, 158, 11, 0.35);
+  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.35);
+}
+
+.risk-bento-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* ── Interactive Workspace Section (Desire) ────────────────────── */
+.risk-workspace-section {
+  width: 100%;
+  padding: 2rem 1.5rem 4rem;
+  box-sizing: border-box;
+}
+
+/* ── Launchpad Section (Action) ────────────────────────────────── */
+.risk-action-launchpad {
+  width: 100%;
+  padding: 3rem 1.5rem 4rem;
+  background: radial-gradient(circle at 50% 80%, rgba(239, 68, 68, 0.06) 0%, transparent 60%);
+  border-top: 1px solid var(--border-subtle);
+  box-sizing: border-box;
+}
+
+.risk-launchpad-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.risk-launchpad-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-decoration: none;
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.risk-launchpad-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(239, 68, 68, 0.4);
+  box-shadow: 0 10px 30px -4px rgba(0, 0, 0, 0.4);
+}
+
+.risk-launchpad-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.risk-launchpad-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+}
+
+.risk-launchpad-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin-bottom: 16px;
+}
+
+.risk-launchpad-action {
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ── Light Theme Overrides ─────────────────────────────────────── */
+[data-theme="light"] .risk-hero-section {
+  background: radial-gradient(circle at 50% 20%, rgba(239, 68, 68, 0.06) 0%, rgba(245, 158, 11, 0.03) 40%, transparent 70%);
+}
+
+[data-theme="light"] .risk-hero-badge {
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.2);
+  color: #dc2626;
+}
+
+[data-theme="light"] .risk-telemetry-strip {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.08);
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04);
+}
+
+[data-theme="light"] .risk-bento-card {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.08);
+  box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.04);
+}
+
+[data-theme="light"] .risk-bento-card:hover {
+  border-color: rgba(245, 158, 11, 0.35);
+  box-shadow: 0 8px 24px -4px rgba(245, 158, 11, 0.1);
+}
+
+[data-theme="light"] .risk-action-launchpad {
+  background: radial-gradient(circle at 50% 80%, rgba(239, 68, 68, 0.05) 0%, transparent 60%);
+}
+
+[data-theme="light"] .risk-launchpad-card {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.08);
+  box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.04);
+}
+
+[data-theme="light"] .risk-launchpad-card:hover {
+  border-color: rgba(239, 68, 68, 0.35);
+  box-shadow: 0 8px 24px -4px rgba(239, 68, 68, 0.12);
+}
+
 .risk-center {
   padding: 24px 32px;
   width: 100%;
@@ -1214,6 +1560,7 @@
   .risk-drawer-footer {
     padding: 10px 16px;
   }
+
   .risk-center {
     padding: 14px 14px calc(76px + var(--safe-bottom, 0px)) 14px;
     gap: 16px;
@@ -1359,6 +1706,56 @@
     justify-content: space-between;
     padding-top: 4px;
     border-top: 1px dashed var(--border-subtle);
+  }
+}
+
+/* ── Bento & Launchpad Responsive Rules ───────────────────────── */
+@media (max-width: 1200px) {
+  .risk-launchpad-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 1024px) {
+  .risk-telemetry-strip {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .risk-bento-grid {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .risk-bento-card[style*="span 8"] {
+    grid-column: span 6 !important;
+  }
+  .risk-bento-card[style*="span 4"] {
+    grid-column: span 6 !important;
+  }
+  .risk-bento-card[style*="span 3"] {
+    grid-column: span 3 !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .risk-hero-section {
+    padding: 2.5rem 1rem 2.5rem;
+  }
+  .risk-telemetry-strip {
+    grid-template-columns: 1fr;
+    padding: 12px 14px;
+  }
+  .risk-bento-grid {
+    grid-template-columns: 1fr;
+  }
+  .risk-bento-card {
+    grid-column: span 1 !important;
+    grid-row: span 1 !important;
+  }
+  .risk-workspace-section,
+  .risk-bento-section,
+  .risk-action-launchpad {
+    padding: 2rem 1rem 2.5rem;
+  }
+  .risk-launchpad-grid {
+    grid-template-columns: 1fr;
   }
 }
 
