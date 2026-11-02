@@ -278,10 +278,10 @@ export function RiskCenter() {
     <main className="risk-page-shell overflow-x-hidden w-full max-w-full">
       {/* Attention: Hero Section */}
       <section className="risk-hero-section">
+        <div className="risk-hero-ambient-glow" />
         <div className="risk-hero-container">
-          <div className="risk-hero-badge">
-            <span className="risk-live-dot" />
-            <span>PORTFOLIO RISK COCKPIT · MULTI-ASSET ATTRIBUTION</span>
+          <div className="risk-hero-category">
+            <Activity size={13} /> Portfolio Risk Cockpit · Multi-Asset Attribution
           </div>
 
           <h1 className="risk-hero-title">
@@ -295,18 +295,8 @@ export function RiskCenter() {
           <div className="risk-hero-actions">
             <button
               type="button"
-              className="btn-primary"
+              className="risk-btn-hero-primary"
               onClick={scrollToCockpit}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '12px 28px',
-                fontSize: '14px',
-                fontWeight: 700,
-                borderRadius: '10px',
-                boxShadow: '0 4px 16px rgba(239, 68, 68, 0.25)'
-              }}
             >
               <Activity size={16} />
               Inspect Risk Attribution
@@ -314,24 +304,15 @@ export function RiskCenter() {
 
             <button
               type="button"
-              className="btn-secondary"
+              className="risk-btn-hero-secondary"
               onClick={scrollToHedging}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '12px 24px',
-                fontSize: '14px',
-                fontWeight: 600,
-                borderRadius: '10px'
-              }}
             >
-              <ShieldCheck size={16} color="var(--accent-amber)" />
+              <ShieldCheck size={16} />
               Launch Derivatives Hedger
             </button>
           </div>
 
-          <div className="risk-telemetry-strip">
+          <div className="risk-hero-telemetry-bar">
             <div className="risk-telemetry-item">
               <span className="risk-telemetry-label">Attribution Model</span>
               <span className="risk-telemetry-value">

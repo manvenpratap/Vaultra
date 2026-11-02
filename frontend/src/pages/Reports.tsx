@@ -167,10 +167,10 @@ export function Reports() {
     <main className="reports-page-shell overflow-x-hidden w-full max-w-full">
       {/* Attention: Hero Section */}
       <section className="reports-hero-section">
+        <div className="reports-hero-ambient-glow" />
         <div className="reports-hero-container">
-          <div className="reports-hero-badge">
-            <span className="reports-live-dot" />
-            <span>INSTITUTIONAL AUDIT SUITE · BACKOFFICE LEDGER</span>
+          <div className="reports-hero-category">
+            <Activity size={13} /> Institutional Audit Suite · Backoffice Ledger
           </div>
 
           <h1 className="reports-hero-title">
@@ -184,20 +184,10 @@ export function Reports() {
           <div className="reports-hero-actions">
             <button
               type="button"
-              className="btn-primary"
+              className="reports-btn-hero-primary"
               onClick={() => {
                 setActiveTab('harvesting');
                 scrollToWorkspace();
-              }}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '12px 28px',
-                fontSize: '14px',
-                fontWeight: 700,
-                borderRadius: '10px',
-                boxShadow: '0 4px 16px rgba(16, 185, 129, 0.25)'
               }}
             >
               <ShieldAlert size={16} />
@@ -206,27 +196,18 @@ export function Reports() {
 
             <button
               type="button"
-              className="btn-secondary"
+              className="reports-btn-hero-secondary"
               onClick={() => {
                 setActiveTab('pnl');
                 scrollToWorkspace();
               }}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '12px 24px',
-                fontSize: '14px',
-                fontWeight: 600,
-                borderRadius: '10px'
-              }}
             >
-              <Receipt size={16} color="var(--profit-green)" />
+              <Receipt size={16} />
               View Realized P&amp;L Ledger
             </button>
           </div>
 
-          <div className="reports-telemetry-strip">
+          <div className="reports-hero-telemetry-bar">
             <div className="reports-telemetry-item">
               <span className="reports-telemetry-label">Realized Fiscal P&amp;L</span>
               <span className="reports-telemetry-value">

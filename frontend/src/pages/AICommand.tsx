@@ -279,10 +279,11 @@ export function AICommand() {
     <main className="ai-page-shell overflow-x-hidden w-full max-w-full">
       {/* ── 1. Attention: Cinematic Hero ────────────────────────── */}
       <section className="ai-hero-section">
+        <div className="ai-hero-ambient-glow" />
         <div className="ai-hero-container">
-          <div className="ai-hero-badge">
-            <span className="ai-live-dot" />
-            <span>Autonomous Intelligence · Multi-Factor Alpha Engine</span>
+          <div className="ai-hero-category ai-hero-badge">
+            <Activity size={13} />
+            <span>Autonomous Intelligence // Multi-Factor Alpha Engine</span>
           </div>
 
           <h1 className="ai-hero-title">
@@ -297,7 +298,7 @@ export function AICommand() {
           <div className="ai-hero-actions">
             <button
               type="button"
-              className="ai-btn-primary"
+              className="ai-btn-hero-primary ai-btn-primary"
               onClick={() => {
                 setFilterTab('active');
                 handleScan();
@@ -311,7 +312,7 @@ export function AICommand() {
 
             <button
               type="button"
-              className="ai-btn-secondary"
+              className="ai-btn-hero-secondary ai-btn-secondary"
               onClick={() => {
                 handlePortfolioScan();
                 setFilterTab('active');
@@ -325,7 +326,7 @@ export function AICommand() {
 
             <button
               type="button"
-              className="ai-btn-secondary"
+              className="ai-btn-hero-secondary ai-btn-secondary"
               onClick={scrollToDiagnostics}
             >
               <Cpu size={16} color="var(--ai-purple)" />
@@ -334,7 +335,7 @@ export function AICommand() {
           </div>
 
           {/* 4-Metric Ambient Telemetry Strip */}
-          <div className="ai-telemetry-strip">
+          <div className="ai-hero-telemetry-bar ai-telemetry-strip">
             <div className="ai-telemetry-item">
               <span className="ai-telemetry-lbl">Active Signals</span>
               <span className="ai-telemetry-val mono">{activeSignals.length} Active</span>

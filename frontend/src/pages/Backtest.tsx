@@ -197,10 +197,10 @@ export function Backtest() {
     <main className="backtest-page-shell overflow-x-hidden w-full max-w-full">
       {/* Attention: Hero Section */}
       <section className="backtest-hero-section">
+        <div className="backtest-hero-ambient-glow" />
         <div className="backtest-hero-container">
-          <div className="backtest-hero-badge">
-            <span className="backtest-live-dot" />
-            <span>QUANTITATIVE BACKTEST SUITE · VECTORBT CORE</span>
+          <div className="backtest-hero-category">
+            <Activity size={13} /> Quantitative Backtest Suite · VectorBT Core
           </div>
 
           <h1 className="backtest-hero-title">
@@ -214,22 +214,12 @@ export function Backtest() {
           <div className="backtest-hero-actions">
             <button
               type="button"
-              className="btn-primary"
+              className="backtest-btn-hero-primary"
               onClick={() => {
                 scrollToWorkspace();
                 executeBacktest();
               }}
               disabled={loading}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '12px 28px',
-                fontSize: '14px',
-                fontWeight: 700,
-                borderRadius: '10px',
-                boxShadow: '0 4px 16px rgba(56, 189, 248, 0.25)'
-              }}
             >
               <Play size={16} fill="currentColor" />
               {loading ? 'Simulating Strategy...' : 'Execute Backtest Simulation'}
@@ -237,29 +227,20 @@ export function Backtest() {
 
             <button
               type="button"
-              className="btn-secondary"
+              className="backtest-btn-hero-secondary"
               onClick={() => {
                 setActiveTab('compare');
                 handleRunComparison();
                 scrollToWorkspace();
               }}
               disabled={comparingLoading}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '12px 24px',
-                fontSize: '14px',
-                fontWeight: 600,
-                borderRadius: '10px'
-              }}
             >
-              <Layers size={16} color="var(--accent-cyan)" />
+              <Layers size={16} />
               {comparingLoading ? 'Ranking Strategies...' : 'Compare 8 Quant Strategies'}
             </button>
           </div>
 
-          <div className="backtest-telemetry-strip">
+          <div className="backtest-hero-telemetry-bar">
             <div className="backtest-telemetry-item">
               <span className="backtest-telemetry-label">Execution Bias</span>
               <span className="backtest-telemetry-value">

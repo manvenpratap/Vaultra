@@ -297,9 +297,10 @@ export function Accounts() {
 
       {/* ── 1. Attention: Cinematic Hero ────────────────────────── */}
       <section className="accounts-hero-section">
+        <div className="accounts-hero-ambient-glow" />
         <div className="accounts-hero-container">
-          <div className="accounts-hero-badge">
-            <span className="accounts-live-dot" />
+          <div className="accounts-hero-category accounts-hero-badge">
+            <Activity size={13} />
             <span>Vault Security Architecture // AES-256 GCM</span>
           </div>
 
@@ -313,19 +314,19 @@ export function Accounts() {
 
           <div className="accounts-hero-actions">
             <button 
-              className="accounts-btn-primary" 
+              className="accounts-btn-hero-primary accounts-btn-primary" 
               onClick={handleOpenAddModal}
             >
               <Plus size={16} /> Add Broker Vault
             </button>
             <button 
-              className="accounts-btn-secondary" 
+              className="accounts-btn-hero-secondary accounts-btn-secondary" 
               onClick={() => setShowPairModal(true)}
             >
               <Smartphone size={16} /> Pair Mobile Device
             </button>
             <button 
-              className="accounts-btn-secondary" 
+              className="accounts-btn-hero-secondary accounts-btn-secondary" 
               onClick={handleReconnectAll}
               disabled={isReconnectingAll}
             >
@@ -335,7 +336,7 @@ export function Accounts() {
           </div>
 
           {/* 4-Metric Ambient Telemetry Strip */}
-          <div className="accounts-telemetry-strip">
+          <div className="accounts-hero-telemetry-bar accounts-telemetry-strip">
             <div className="accounts-telemetry-item">
               <span className="accounts-telemetry-lbl">Total Family AUM</span>
               <span className="accounts-telemetry-val mono">{formatCurrency(totalHoldingsValue)}</span>

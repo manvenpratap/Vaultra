@@ -169,6 +169,15 @@
 }
 
 @media (max-width: 768px) {
+  .portfolio-page-shell {
+    padding: 12px 14px 48px;
+    gap: 20px;
+  }
+
+  .portfolio-hero-section {
+    padding: 32px 16px 28px;
+  }
+
   .portfolio-hero-telemetry-bar {
     grid-template-columns: repeat(2, 1fr);
   }
