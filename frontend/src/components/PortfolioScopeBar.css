@@ -1,94 +1,184 @@
-/* PortfolioScopeBar.css — Premium Master Scope Controller */
+/* PortfolioScopeBar.css — Master Scope Switcher for Sidebar */
+
 .portfolio-scope-container {
   display: flex;
   align-items: center;
-  gap: 10px;
   position: relative;
+  width: 100%;
 }
 
+.portfolio-scope-container.collapsed {
+  justify-content: center;
+  width: auto;
+}
+
+/* ── Pill Switch Container ──────────────────────────────────────────────── */
 .scope-pill-switch {
   display: flex;
   align-items: center;
-  background: rgba(15, 23, 42, 0.75);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 24px;
+  width: 100%;
+  background: rgba(13, 19, 33, 0.75);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 20px;
   padding: 3px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  gap: 2px;
 }
 
 .scope-pill-switch:hover {
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.18);
 }
 
+.scope-pill-switch.collapsed {
+  width: 56px;
+  padding: 2px;
+  border-radius: 10px;
+  justify-content: center;
+}
+
+/* ── Scope Buttons ──────────────────────────────────────────────────────── */
 .scope-btn {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 6px;
   border-radius: 16px;
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--text-secondary, #94a3b8);
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color var(--dur-micro, 120ms) var(--ease-standard, ease), color var(--dur-micro, 120ms) var(--ease-standard, ease);
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
   white-space: nowrap;
   user-select: none;
+  min-width: 0;
+}
+
+.scope-btn:first-child {
+  flex: 1.15 1 auto;
+}
+
+.scope-btn:last-child {
+  flex: 0.95 1 auto;
 }
 
 .scope-btn:hover {
-  color: var(--text-primary);
-  background: var(--color-shade, rgba(255, 255, 255, 0.04));
+  color: var(--text-primary, #ffffff);
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .scope-btn.active.consolidated {
-  background: oklch(77% 0.10 274 / 0.14);
-  color: var(--color-accent, #9ba1ff);
-  border: 1px solid oklch(77% 0.10 274 / 0.32);
-  box-shadow: none;
+  background: rgba(0, 245, 212, 0.12);
+  color: var(--accent-cyan, #00f5d4);
+  border: 1px solid rgba(0, 245, 212, 0.32);
+  box-shadow: 0 1px 6px rgba(0, 245, 212, 0.12);
   font-weight: 700;
 }
 
 .scope-btn.active.individual {
-  background: oklch(83% 0.095 62 / 0.14);
-  color: var(--color-accent-2, #f59e0b);
-  border: 1px solid oklch(83% 0.095 62 / 0.32);
-  box-shadow: none;
+  background: rgba(99, 102, 241, 0.16);
+  color: #a5b4fc;
+  border: 1px solid rgba(99, 102, 241, 0.35);
+  box-shadow: 0 1px 6px rgba(99, 102, 241, 0.12);
   font-weight: 700;
+}
+
+.scope-btn-icon {
+  flex-shrink: 0;
+}
+
+.scope-btn-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 105px;
+  font-size: 11px;
+  letter-spacing: -0.02em;
 }
 
 .scope-badge-count {
-  font-size: 11px;
+  font-size: 9.5px;
   font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 10px;
+  padding: 1px 4.5px;
+  border-radius: 6px;
   background: rgba(0, 0, 0, 0.45);
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.2);
+  line-height: 1.2;
+  flex-shrink: 0;
 }
 
-.scope-account-selector {
+.scope-chevron-icon {
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+
+/* ── Mini Buttons in Collapsed Sidebar ───────────────────────────────────── */
+.scope-btn.mini {
+  flex: none;
+  width: 24px;
+  height: 26px;
+  padding: 0;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   position: relative;
 }
 
+.scope-btn.mini::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: 56px;
+  top: 50%;
+  transform: translateY(-50%) translateX(-4px);
+  background: #0f172a;
+  color: #f1f5f9;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  z-index: 1200;
+}
+
+.scope-btn.mini:hover::after {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+/* ── Dropdown Menu ──────────────────────────────────────────────────────── */
 .account-dropdown-menu {
   position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  width: 310px;
-  background: rgba(13, 18, 30, 0.96);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(99, 102, 241, 0.3);
-  border-radius: 14px;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 100%;
+  min-width: 250px;
+  background: rgba(13, 19, 33, 0.98);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(99, 102, 241, 0.35);
+  border-radius: 12px;
   padding: 8px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.05);
-  z-index: 999;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  z-index: 1100;
   animation: scopeDropdownSlide 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.account-dropdown-menu.collapsed-flyout {
+  top: 0;
+  left: calc(100% + 12px);
+  width: 280px;
 }
 
 @keyframes scopeDropdownSlide {
@@ -103,34 +193,52 @@
 }
 
 .account-dropdown-header {
-  padding: 8px 10px 6px;
+  padding: 6px 8px 6px;
   font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--text-muted);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  color: var(--text-muted, #64748b);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   margin-bottom: 6px;
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 
+.account-dropdown-list {
+  max-height: 280px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+.account-dropdown-list::-webkit-scrollbar {
+  width: 4px;
+}
+
+.account-dropdown-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+}
+
 .account-option-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 12px;
+  padding: 8px 10px;
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.15s ease;
   border: 1px solid transparent;
-  margin-bottom: 4px;
 }
 
 .account-option-item:hover {
   background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.12);
 }
 
 .account-option-item.selected {
@@ -142,86 +250,47 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
 .account-option-name {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--text-primary, #ffffff);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .account-option-sub {
   font-size: 11px;
-  color: var(--text-muted);
+  color: var(--text-muted, #64748b);
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
-.account-broker-tag {
-  font-size: 9px;
-  font-weight: 800;
-  padding: 1px 5px;
-  border-radius: 4px;
-  text-transform: uppercase;
-}
-
-.account-broker-tag.zerodha {
-  background: rgba(255, 87, 34, 0.15);
-  color: #ff7043;
-  border: 1px solid rgba(255, 87, 34, 0.3);
-}
-
-.account-broker-tag.upstox {
-  background: rgba(124, 58, 237, 0.15);
-  color: #a78bfa;
-  border: 1px solid rgba(124, 58, 237, 0.3);
+.account-option-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .account-weight-tag {
   font-size: 11px;
   font-weight: 700;
-  color: var(--text-secondary);
+  color: var(--text-secondary, #94a3b8);
 }
 
-.scope-pill-active-label {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.04);
-  padding: 4px 10px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-@media (max-width: 768px) {
-  .scope-btn span {
-    display: none;
-  }
-  .scope-btn {
-    padding: 6px 8px;
-    min-height: 32px;
-  }
-  .account-dropdown-menu {
-    position: fixed;
-    top: auto;
-    bottom: calc(64px + var(--safe-bottom, 0px));
-    left: 12px;
-    right: 12px;
-    width: auto;
-    max-height: 50vh;
-    border-radius: 16px;
-    box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.6);
-  }
+.account-selected-check {
+  color: #818cf8;
 }
 
 /* ── Light Theme Adaptations ────────────────────────────────────────── */
 [data-theme="light"] .scope-pill-switch {
   background: #f1f5f9;
-  border: 1px solid rgba(15, 23, 42, 0.12);
+  border-color: rgba(15, 23, 42, 0.12);
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
 }
 
@@ -240,33 +309,39 @@
 
 [data-theme="light"] .scope-btn.active.consolidated {
   background: #ffffff;
-  color: #2563eb;
-  border: 1px solid rgba(37, 99, 235, 0.35);
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.14);
+  color: #0284c7;
+  border-color: rgba(2, 132, 199, 0.35);
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.14);
 }
 
 [data-theme="light"] .scope-btn.active.individual {
   background: #ffffff;
-  color: #7c3aed;
-  border: 1px solid rgba(124, 58, 237, 0.35);
-  box-shadow: 0 2px 8px rgba(124, 58, 237, 0.14);
+  color: #6366f1;
+  border-color: rgba(99, 102, 241, 0.35);
+  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.14);
 }
 
 [data-theme="light"] .scope-badge-count {
-  background: rgba(37, 99, 235, 0.1);
-  color: #2563eb;
-  border: 1px solid rgba(37, 99, 235, 0.28);
+  background: rgba(2, 132, 199, 0.1);
+  color: #0284c7;
+  border-color: rgba(2, 132, 199, 0.28);
+}
+
+[data-theme="light"] .scope-btn.mini::after {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: rgba(0, 0, 0, 0.12);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 
 [data-theme="light"] .account-dropdown-menu {
   background: #ffffff;
   border: 1px solid rgba(15, 23, 42, 0.12);
-  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.12), 0 2px 8px rgba(15, 23, 42, 0.04);
-  color: #0f172a;
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.04);
 }
 
 [data-theme="light"] .account-dropdown-header {
-  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  border-bottom-color: rgba(15, 23, 42, 0.08);
   color: #64748b;
 }
 
@@ -276,8 +351,8 @@
 }
 
 [data-theme="light"] .account-option-item.selected {
-  background: rgba(37, 99, 235, 0.08);
-  border-color: rgba(37, 99, 235, 0.3);
+  background: rgba(99, 102, 241, 0.08);
+  border-color: rgba(99, 102, 241, 0.3);
 }
 
 [data-theme="light"] .account-option-name {
@@ -290,34 +365,4 @@
 
 [data-theme="light"] .account-weight-tag {
   color: #334155;
-}
-
-[data-theme="light"] .scope-pill-active-label {
-  background: #f1f5f9;
-  border: 1px solid rgba(15, 23, 42, 0.1);
-  color: #0f172a;
-}
-
-/* ── Mobile Ergonomics & Viewport Preservation ─────────────────── */
-@media (max-width: 768px) {
-  .portfolio-scope-container {
-    gap: 4px;
-  }
-  .scope-pill-switch {
-    padding: 2px;
-  }
-  .scope-btn {
-    padding: 3px 6px;
-    font-size: 11px;
-    gap: 3px;
-  }
-  .scope-btn span:not(.scope-badge-count) {
-    display: none;
-  }
-  .scope-btn.active.individual span:not(.scope-badge-count) {
-    display: inline-block;
-    max-width: 50px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
 }

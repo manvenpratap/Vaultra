@@ -21,6 +21,7 @@ import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { useMobileNav } from '../context/MobileNavContext';
 import { VaultraLogo } from './VaultraLogo';
 import { SidebarTelemetryCard } from './SidebarTelemetryCard';
+import { PortfolioScopeBar } from './PortfolioScopeBar';
 import './Sidebar.css';
 
 interface NavSectionItem {
@@ -114,6 +115,11 @@ export function Sidebar() {
           >
             <X size={18} />
           </button>
+        </div>
+
+        {/* Master Scope Controller */}
+        <div className="sidebar-scope-wrap">
+          <PortfolioScopeBar isCollapsed={isCollapsed && !isSidebarOpen} />
         </div>
 
         {/* Quick Action / Command Palette Trigger */}

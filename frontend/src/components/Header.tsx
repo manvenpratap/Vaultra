@@ -7,7 +7,6 @@ import {
 } from 'lucide-react';
 import { QuickTradeDrawer } from './QuickTradeDrawer';
 import { NotificationDrawer } from './NotificationDrawer';
-import { PortfolioScopeBar } from './PortfolioScopeBar';
 import { HeaderThemeDropdown } from './HeaderThemeDropdown';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { useMobileNav } from '../context/MobileNavContext';
@@ -74,9 +73,6 @@ export function Header() {
             <span className="title-full">{getPageTitle(false)}</span>
             <span className="title-short">{getPageTitle(true)}</span>
           </h2>
-          <div className="header-scope-wrapper">
-            <PortfolioScopeBar />
-          </div>
         </div>
 
         {/* Right Section: Curated Controls & Actions (Telemetry moved to Sidebar bottom station) */}

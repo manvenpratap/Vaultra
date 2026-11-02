@@ -63,12 +63,6 @@
   white-space: nowrap;
 }
 
-.header-scope-wrapper {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-}
-
 /* ── Right Action Controls Cluster ── */
 .header-right {
   display: flex;
@@ -221,10 +215,6 @@
   }
   .title-short {
     display: inline;
-  }
-
-  .header-scope-wrapper {
-    flex-shrink: 0;
   }
 
   .header-right {

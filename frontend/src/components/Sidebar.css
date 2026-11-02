@@ -7,7 +7,7 @@
   left: 0;
   top: 0;
   bottom: 0;
-  width: 260px;
+  width: 264px;
   display: flex;
   flex-direction: column;
   z-index: 100;
@@ -139,6 +139,20 @@
   color: var(--accent-cyan, #00f5d4);
   border-color: rgba(0, 245, 212, 0.35);
   transform: scale(1.05);
+}
+
+/* ── Master Scope Switcher Wrap ───────────────────────────────────────────── */
+.sidebar-scope-wrap {
+  padding: 10px 12px 2px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 60;
+}
+
+.sidebar.collapsed .sidebar-scope-wrap {
+  padding: 8px 8px 2px;
+  display: flex;
+  justify-content: center;
 }
 
 /* ── Quick Action Command Bar (⌘K) ────────────────────────────────────────── */
