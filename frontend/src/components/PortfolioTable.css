@@ -90,6 +90,19 @@
   color: var(--text-primary);
 }
 
+.search-count-pill {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  padding: 1px 6px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+}
+
 .toolbar-count-badge {
   display: inline-flex;
   align-items: center;
@@ -760,33 +773,48 @@ table[data-density="comfortable"] td {
 }
 
 @media (max-width: 768px) {
+  .portfolio-table-container {
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
   .desktop-table-view {
     display: none !important;
   }
   .mobile-cards-view {
     display: flex !important;
     flex-direction: column;
-    gap: 12px;
-    padding: 12px 14px 28px 14px;
+    gap: 6px;
+    padding: 6px 0 24px 0;
   }
 
+  /* 2-Row Compact Mobile Toolbar */
   .table-toolbar {
     flex-direction: column;
     align-items: stretch;
-    gap: 8px;
-    padding: 10px 12px;
+    gap: 6px;
+    padding: 8px 10px;
   }
 
   .toolbar-left-group {
     flex: none;
     width: 100%;
     display: flex;
-    flex-direction: column;
-    gap: 6px;
+    align-items: center;
+    gap: 8px;
   }
 
   .search-box {
+    flex: 1;
     width: 100%;
+    padding: 6px 10px;
+    min-height: 36px;
+  }
+
+  .toolbar-count-badge {
+    display: none !important;
   }
 
   .toolbar-right-group {
@@ -795,11 +823,40 @@ table[data-density="comfortable"] td {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .mode-toggle-group {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .mode-btn {
+    padding: 4px 8px;
+    font-size: 10.5px;
+    min-height: 28px;
+  }
+
+  .collapse-toggle-all-btn {
+    padding: 4px 8px;
+    font-size: 10.5px;
+    min-height: 28px;
   }
 
   .density-toggle-group {
-    display: none !important;
+    display: flex !important;
+    align-items: center;
+    background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+    border-radius: 6px;
+    padding: 2px;
+    border: 1px solid var(--border-subtle);
+  }
+
+  .density-btn {
+    padding: 4px 6px;
+    min-height: 28px;
   }
 
   .ai-status-indicator {
@@ -810,8 +867,8 @@ table[data-density="comfortable"] td {
   .mobile-account-group {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    border-radius: 12px;
+    gap: 6px;
+    border-radius: 10px;
     transition: all 0.2s ease;
   }
 
@@ -820,15 +877,15 @@ table[data-density="comfortable"] td {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 10px 14px;
+    padding: 6px 10px;
     background: color-mix(in srgb, var(--text-primary) 3.5%, var(--bg-card));
     border: 1px solid var(--border-subtle);
     border-left: 3px solid var(--accent-cyan);
-    border-radius: 10px;
+    border-radius: 8px;
     cursor: pointer;
     text-align: left;
     transition: background 0.15s ease;
-    min-height: 48px;
+    min-height: 38px;
   }
 
   .mobile-account-group-header:active {
@@ -838,7 +895,7 @@ table[data-density="comfortable"] td {
   .mobile-header-left {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
   }
 
   .mobile-chevron-icon {
@@ -859,61 +916,94 @@ table[data-density="comfortable"] td {
   }
 
   .mobile-account-title {
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 800;
     color: var(--accent-amber);
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.04em;
   }
 
   .mobile-header-right {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 2px;
+    gap: 1px;
   }
 
   .mobile-header-val {
-    font-size: 12.5px;
+    font-size: 12px;
     color: var(--text-primary);
   }
 
   .mobile-account-pnl {
-    font-size: 10.5px;
+    font-size: 10px;
   }
 
   .mobile-cards-list {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-  }
-
-  /* Mobile Holding Card */
-  .mobile-holding-card {
-    background: var(--bg-card);
-    border: 1px solid var(--glass-border);
-    border-radius: 12px;
-    padding: 12px 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
-  }
-
-  .mobile-card-row-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-  }
-
-  .mobile-card-symbol-block {
-    display: flex;
-    align-items: center;
     gap: 6px;
   }
 
+  /* Sleek High-Density Mobile Holding Card */
+  .mobile-holding-card {
+    background: var(--bg-card);
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    padding: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mobile-holding-card:active {
+    background: color-mix(in srgb, var(--text-primary) 2.5%, var(--bg-card));
+  }
+
+  .mobile-holding-card.is-expanded {
+    border-color: color-mix(in srgb, var(--accent-cyan) 45%, var(--glass-border));
+  }
+
+  .mobile-card-main-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .mobile-holding-card.density-compact .mobile-card-main-row {
+    padding: 5px 8px;
+  }
+
+  .mobile-holding-card.density-comfortable .mobile-card-main-row {
+    padding: 10px 12px;
+  }
+
+  .mobile-card-left {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .mobile-card-title-line {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+
   .mobile-card-symbol {
-    font-size: 15px;
+    font-size: 13.5px;
     font-weight: 800;
     color: var(--text-primary);
     letter-spacing: -0.2px;
@@ -921,104 +1011,155 @@ table[data-density="comfortable"] td {
   }
 
   .mobile-card-tag {
-    font-size: 9px;
+    font-size: 8.5px;
     font-weight: 700;
     color: var(--accent-amber);
     background: color-mix(in srgb, var(--accent-amber) 12%, transparent);
     border: 1px solid color-mix(in srgb, var(--accent-amber) 25%, transparent);
-    border-radius: 4px;
-    padding: 1px 5px;
+    border-radius: 3px;
+    padding: 0 4px;
+    line-height: 1.4;
   }
 
-  .mobile-card-ltp-block {
+  .mobile-card-tag.product-tag {
+    color: var(--accent-cyan);
+    background: color-mix(in srgb, var(--accent-cyan) 12%, transparent);
+    border-color: color-mix(in srgb, var(--accent-cyan) 25%, transparent);
+  }
+
+  .mobile-card-sub-line {
     display: flex;
-    align-items: baseline;
-    gap: 6px;
-  }
-
-  .mobile-card-ltp {
-    font-size: 15px;
-    font-weight: 800;
-    color: var(--text-primary);
-  }
-
-  .mobile-card-pct {
-    font-size: 11px;
-  }
-
-  .mobile-weight-bar-row {
-    display: flex;
-    flex-direction: column;
+    align-items: center;
     gap: 4px;
+    font-size: 10.5px;
+    color: var(--text-secondary);
   }
 
-  .mobile-weight-label {
-    display: flex;
-    justify-content: space-between;
-    font-size: 10px;
+  .sub-at {
+    color: var(--text-muted);
+    font-size: 9px;
+  }
+
+  .dot-sep {
+    color: var(--text-muted);
+    opacity: 0.6;
+  }
+
+  .ltp-val {
     color: var(--text-muted);
   }
 
-  .mobile-weight-label strong {
+  .mobile-card-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1px;
+    flex-shrink: 0;
+  }
+
+  .mobile-card-val {
+    font-size: 13.5px;
     color: var(--text-primary);
   }
 
-  .mobile-weight-bar-row .weight-meter-track {
+  .mobile-card-pnl {
+    font-size: 11px;
+    display: flex;
+    align-items: baseline;
+    gap: 2px;
+  }
+
+  .mobile-card-pct {
+    font-size: 10px;
+    opacity: 0.9;
+  }
+
+  /* Hairline Weight Meter Bar */
+  .mobile-card-hairline-track {
     width: 100%;
-    height: 4px;
+    height: 2px;
+    background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    position: relative;
+    overflow: hidden;
   }
 
-  .mobile-card-metrics-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px 12px;
-    background: color-mix(in srgb, var(--text-primary) 3%, transparent);
-    border: 1px solid var(--border-subtle);
-    border-radius: 8px;
-    padding: 8px 12px;
+  .mobile-card-hairline-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent-cyan), var(--accent-amber));
+    border-radius: 1px;
+    transition: width 0.3s ease;
   }
 
-  .card-metric-label {
-    font-size: 9.5px;
+  /* Expandable Action & Detail Drawer */
+  .mobile-card-drawer {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 10px;
+    background: color-mix(in srgb, var(--text-primary) 2.5%, transparent);
+    border-top: 1px solid var(--border-subtle);
+    animation: drawerSlideDown 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @keyframes drawerSlideDown {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .mobile-drawer-stats {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px dashed var(--border-subtle);
+  }
+
+  .drawer-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .drawer-stat-label {
+    font-size: 9px;
     font-weight: 600;
     color: var(--text-muted);
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    display: block;
-    margin-bottom: 2px;
   }
 
-  .card-metric-value {
-    font-size: 12.5px;
+  .drawer-stat-value {
+    font-size: 11px;
     color: var(--text-primary);
   }
 
-  .mobile-card-footer {
+  .mobile-drawer-actions {
     display: flex;
-    justify-content: space-between;
     align-items: center;
     gap: 8px;
-    padding-top: 2px;
-  }
-
-  .mobile-card-actions {
-    display: flex;
-    gap: 6px;
-    margin-left: auto;
   }
 
   .mobile-action-btn {
+    flex: 1;
     font-size: 11px;
     font-weight: 800;
     border-radius: 6px;
-    padding: 6px 12px;
+    padding: 6px 10px;
     cursor: pointer;
-    min-height: 34px;
-    min-width: 44px;
+    min-height: 36px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 4px;
     transition: all 0.15s ease;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .mobile-action-btn:active {
@@ -1026,44 +1167,48 @@ table[data-density="comfortable"] td {
   }
 
   .mobile-action-btn.buy {
-    background: color-mix(in srgb, var(--profit-green) 14%, transparent);
+    background: color-mix(in srgb, var(--profit-green) 16%, transparent);
     color: var(--profit-green);
-    border: 1px solid color-mix(in srgb, var(--profit-green) 35%, transparent);
+    border: 1px solid color-mix(in srgb, var(--profit-green) 40%, transparent);
+  }
+
+  .mobile-action-btn.buy:active {
+    background: var(--profit-green);
+    color: #000;
   }
 
   .mobile-action-btn.sell {
-    background: color-mix(in srgb, var(--loss-red) 14%, transparent);
+    background: color-mix(in srgb, var(--loss-red) 16%, transparent);
     color: var(--loss-red);
-    border: 1px solid color-mix(in srgb, var(--loss-red) 35%, transparent);
+    border: 1px solid color-mix(in srgb, var(--loss-red) 40%, transparent);
+  }
+
+  .mobile-action-btn.sell:active {
+    background: var(--loss-red);
+    color: #fff;
+  }
+
+  .mobile-action-btn.convert {
+    background: color-mix(in srgb, var(--accent-amber) 16%, transparent);
+    color: var(--accent-amber);
+    border: 1px solid color-mix(in srgb, var(--accent-amber) 40%, transparent);
   }
 
   .mobile-action-btn.info {
+    flex: 0 0 auto;
     background: color-mix(in srgb, var(--text-primary) 6%, transparent);
     color: var(--text-secondary);
     border: 1px solid var(--border-subtle);
-    padding: 6px 10px;
-  }
-
-  .mobile-expand-toggle-btn {
-    background: transparent;
-    border: none;
-    color: var(--text-muted);
-    font-size: 11px;
-    font-weight: 600;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    cursor: pointer;
-    padding: 6px 0;
+    padding: 6px 12px;
   }
 
   .mobile-expanded-vaults {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    padding: 8px 12px;
+    padding: 8px 10px;
     background: color-mix(in srgb, var(--text-primary) 3%, transparent);
-    border-radius: 8px;
+    border-radius: 6px;
     border: 1px solid color-mix(in srgb, var(--accent-amber) 25%, transparent);
     border-top: 2px solid var(--accent-amber);
     margin-top: 2px;
@@ -1072,7 +1217,7 @@ table[data-density="comfortable"] td {
   .mobile-vault-breakdown-row {
     display: flex;
     justify-content: space-between;
-    font-size: 11px;
+    font-size: 10.5px;
     color: var(--text-secondary);
   }
 }
