@@ -258,18 +258,8 @@ export function Reports() {
         </div>
 
         <div className="reports-bento-grid">
-          {/* Cell 1: Realized P&L & Fiscal Turnover Radar (Cols 1-8, Rows 1-2 = 16 units) */}
-          <div
-            className="reports-bento-card"
-            style={{
-              gridColumn: 'span 8',
-              gridRow: 'span 2',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-              minHeight: '280px'
-            }}
-          >
+          {/* Cell 1: Realized P&L & Fiscal Turnover Radar */}
+          <div className="reports-bento-card reports-card-radar">
             <div>
               <div className="reports-bento-title">
                 <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -281,7 +271,7 @@ export function Reports() {
                 </span>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', marginBottom: '16px' }}>
+              <div className="reports-radar-stats-grid">
                 <div style={{ padding: '12px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
                   <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Total Realized P&amp;L</div>
                   <div className="mono" style={{ fontSize: '20px', fontWeight: 800, color: totalRealizedPnl >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
@@ -340,18 +330,8 @@ export function Reports() {
             </div>
           </div>
 
-          {/* Cell 2: Tax-Loss Harvesting & Capital Gains Budget Scorecard (Cols 9-12, Rows 1-2 = 8 units) */}
-          <div
-            className="reports-bento-card"
-            style={{
-              gridColumn: 'span 4',
-              gridRow: 'span 2',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-              minHeight: '280px'
-            }}
-          >
+          {/* Cell 2: Tax-Loss Harvesting & Capital Gains Budget Scorecard */}
+          <div className="reports-bento-card reports-card-harvest">
             <div>
               <div className="reports-bento-title">
                 <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -408,14 +388,9 @@ export function Reports() {
             </div>
           </div>
 
-          {/* Cell 3: Dividend Income Studio Quick Trigger (Cols 1-3, Row 3 = 3 units) */}
+          {/* Cell 3: Dividend Income Studio Quick Trigger */}
           <div
-            className="reports-bento-card"
-            style={{
-              gridColumn: 'span 3',
-              gridRow: 'span 1',
-              cursor: 'pointer'
-            }}
+            className="reports-bento-card reports-card-dividends"
             onClick={() => {
               setActiveTab('dividends');
               scrollToWorkspace();
@@ -436,14 +411,9 @@ export function Reports() {
             </div>
           </div>
 
-          {/* Cell 4: Fund & Margin Balance Quick Trigger (Cols 4-6, Row 3 = 3 units) */}
+          {/* Cell 4: Fund & Margin Balance Quick Trigger */}
           <div
-            className="reports-bento-card"
-            style={{
-              gridColumn: 'span 3',
-              gridRow: 'span 1',
-              cursor: 'pointer'
-            }}
+            className="reports-bento-card reports-card-funds"
             onClick={() => {
               setActiveTab('funds');
               scrollToWorkspace();
@@ -464,14 +434,9 @@ export function Reports() {
             </div>
           </div>
 
-          {/* Cell 5: Tradebook History Quick Trigger (Cols 7-9, Row 3 = 3 units) */}
+          {/* Cell 5: Tradebook History Quick Trigger */}
           <div
-            className="reports-bento-card"
-            style={{
-              gridColumn: 'span 3',
-              gridRow: 'span 1',
-              cursor: 'pointer'
-            }}
+            className="reports-bento-card reports-card-tradebook"
             onClick={() => {
               setActiveTab('tradebook');
               scrollToWorkspace();
@@ -492,14 +457,9 @@ export function Reports() {
             </div>
           </div>
 
-          {/* Cell 6: Account Ledger Quick Trigger (Cols 10-12, Row 3 = 3 units) */}
+          {/* Cell 6: Account Ledger Quick Trigger */}
           <div
-            className="reports-bento-card"
-            style={{
-              gridColumn: 'span 3',
-              gridRow: 'span 1',
-              cursor: 'pointer'
-            }}
+            className="reports-bento-card reports-card-ledger"
             onClick={() => {
               setActiveTab('ledger');
               scrollToWorkspace();

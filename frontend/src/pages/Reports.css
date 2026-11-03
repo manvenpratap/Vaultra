@@ -551,6 +551,40 @@
   }
 }
 
+.reports-card-radar {
+  grid-column: span 8;
+  grid-row: span 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 280px;
+}
+
+.reports-card-harvest {
+  grid-column: span 4;
+  grid-row: span 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 280px;
+}
+
+.reports-card-dividends,
+.reports-card-funds,
+.reports-card-tradebook,
+.reports-card-ledger {
+  grid-column: span 3;
+  grid-row: span 1;
+  cursor: pointer;
+}
+
+.reports-radar-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
 @media (max-width: 1024px) {
   .reports-telemetry-strip {
     grid-template-columns: repeat(2, 1fr);
@@ -558,12 +592,18 @@
   .reports-bento-grid {
     grid-template-columns: repeat(6, 1fr);
   }
+  .reports-card-radar,
   .reports-bento-card[style*="span 8"] {
     grid-column: span 6 !important;
   }
+  .reports-card-harvest,
   .reports-bento-card[style*="span 4"] {
     grid-column: span 6 !important;
   }
+  .reports-card-dividends,
+  .reports-card-funds,
+  .reports-card-tradebook,
+  .reports-card-ledger,
   .reports-bento-card[style*="span 3"] {
     grid-column: span 3 !important;
   }
@@ -582,11 +622,28 @@
     padding: 12px 14px;
   }
   .reports-bento-grid {
-    grid-template-columns: 1fr;
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    gap: 14px !important;
   }
-  .reports-bento-card {
-    grid-column: span 1 !important;
-    grid-row: span 1 !important;
+  .reports-bento-card,
+  .reports-card-radar,
+  .reports-card-harvest,
+  .reports-card-dividends,
+  .reports-card-funds,
+  .reports-card-tradebook,
+  .reports-card-ledger,
+  .reports-bento-card[style*="span"] {
+    grid-column: auto !important;
+    grid-row: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .reports-radar-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
   }
   .reports-workspace-section,
   .reports-bento-section,

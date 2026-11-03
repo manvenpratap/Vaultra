@@ -45,6 +45,16 @@ export function Portfolio() {
     }
     return 'holdings';
   });
+
+  const handleSwitchTabAndScroll = useCallback((tab: 'holdings' | 'mf' | 'sips' | 'positions' | 'open_orders' | 'analyzer' | 'auctions') => {
+    setActiveTab(tab);
+    if (typeof window !== 'undefined') {
+      const el = document.getElementById('portfolio-tabs-section');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  }, []);
   const [density, setDensity] = useState<'compact' | 'default' | 'comfortable'>('default');
   const [holdings, setHoldings] = useState<Holding[]>([]);
   const [mfHoldings, setMfHoldings] = useState<MFHolding[]>([]);
@@ -555,7 +565,7 @@ export function Portfolio() {
           <div className="portfolio-hero-actions">
             <button 
               className="portfolio-btn-hero-primary"
-              onClick={() => setActiveTab('analyzer')}
+              onClick={() => handleSwitchTabAndScroll('analyzer')}
             >
               <BarChart3 size={16} /> Explore Asset Breakdown
             </button>
@@ -610,15 +620,25 @@ export function Portfolio() {
         <div className="portfolio-bento-grid">
           {/* Cell 1: Asset Allocation Radar & Proportions (7 cols x 2 rows = 14 units) */}
           <div className="portfolio-cell-allocation">
-            <div className="portfolio-bento-card" onClick={() => setActiveTab('analyzer')}>
+            <div 
+              className={`portfolio-bento-card ${activeTab === 'analyzer' ? 'active-selection' : ''}`}
+              onClick={() => handleSwitchTabAndScroll('analyzer')}
+            >
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span className="mono" style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
-                    Asset Class Weighting
-                  </span>
-                  <span className="mono" style={{ fontSize: '10px', color: 'var(--accent-violet)', fontWeight: 700 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span className="mono" style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
+                      Asset Class Weighting
+                    </span>
+                    {activeTab === 'analyzer' && <span className="portfolio-card-active-pill">Active View ✓</span>}
+                  </div>
+                  <button 
+                    type="button" 
+                    className="portfolio-link-btn" 
+                    onClick={(e) => { e.stopPropagation(); handleSwitchTabAndScroll('analyzer'); }}
+                  >
                     ANALYZE CHARTS →
-                  </span>
+                  </button>
                 </div>
                 <div className="portfolio-alloc-box">
                   <div className="portfolio-alloc-bar-track">
@@ -675,15 +695,25 @@ export function Portfolio() {
 
           {/* Cell 2: Top Asset Concentration Deck (5 cols x 2 rows = 10 units) */}
           <div className="portfolio-cell-exposure">
-            <div className="portfolio-bento-card" onClick={() => setActiveTab('holdings')}>
+            <div 
+              className={`portfolio-bento-card ${activeTab === 'holdings' ? 'active-selection' : ''}`}
+              onClick={() => handleSwitchTabAndScroll('holdings')}
+            >
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span className="mono" style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
-                    Top Holdings Concentration
-                  </span>
-                  <span className="mono" style={{ fontSize: '10px', color: 'var(--accent-violet)', fontWeight: 700 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span className="mono" style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
+                      Top Holdings Concentration
+                    </span>
+                    {activeTab === 'holdings' && <span className="portfolio-card-active-pill">Active View ✓</span>}
+                  </div>
+                  <button 
+                    type="button" 
+                    className="portfolio-link-btn" 
+                    onClick={(e) => { e.stopPropagation(); handleSwitchTabAndScroll('holdings'); }}
+                  >
                     ALL STOCKS →
-                  </span>
+                  </button>
                 </div>
 
                 <div className="portfolio-exposure-list">
@@ -726,10 +756,16 @@ export function Portfolio() {
 
           {/* Cell 3: Consolidated Portfolio Pillar (3 cols x 1 row = 3 units) */}
           <div className="portfolio-cell-metric-1">
-            <div className="portfolio-bento-card" onClick={() => setActiveTab('holdings')}>
+            <div 
+              className={`portfolio-bento-card ${activeTab === 'holdings' ? 'active-selection' : ''}`}
+              onClick={() => handleSwitchTabAndScroll('holdings')}
+            >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                 <span className="mono" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Consolidated Portfolio</span>
-                <Wallet size={14} color="var(--accent-violet)" />
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  {activeTab === 'holdings' && <span className="portfolio-card-active-pill">Active View ✓</span>}
+                  <Wallet size={14} color="var(--accent-violet)" />
+                </div>
               </div>
               <div className="mono" style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.15, marginBottom: '6px' }}>
                 {formatCurrency(totalPortfolioValue)}
@@ -742,10 +778,16 @@ export function Portfolio() {
 
           {/* Cell 4: Aggregated Net Return Pillar (3 cols x 1 row = 3 units) */}
           <div className="portfolio-cell-metric-2">
-            <div className="portfolio-bento-card" onClick={() => setActiveTab('analyzer')}>
+            <div 
+              className={`portfolio-bento-card ${activeTab === 'analyzer' ? 'active-selection' : ''}`}
+              onClick={() => handleSwitchTabAndScroll('analyzer')}
+            >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                 <span className="mono" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Net Return P&amp;L</span>
-                <Percent size={14} color={totalPortfolioPnl >= 0 ? 'var(--profit-green)' : 'var(--loss-red)'} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  {activeTab === 'analyzer' && <span className="portfolio-card-active-pill">Active View ✓</span>}
+                  <Percent size={14} color={totalPortfolioPnl >= 0 ? 'var(--profit-green)' : 'var(--loss-red)'} />
+                </div>
               </div>
               <div className={`mono ${getPnlClass(totalPortfolioPnl)}`} style={{ fontSize: '20px', fontWeight: 800, lineHeight: 1.15, marginBottom: '6px' }}>
                 {totalPortfolioPnl >= 0 ? '+' : ''}{formatCurrency(totalPortfolioPnl)}
@@ -758,10 +800,16 @@ export function Portfolio() {
 
           {/* Cell 5: Direct Equities Pillar (3 cols x 1 row = 3 units) */}
           <div className="portfolio-cell-metric-3">
-            <div className="portfolio-bento-card" onClick={() => setActiveTab('holdings')}>
+            <div 
+              className={`portfolio-bento-card ${activeTab === 'holdings' ? 'active-selection' : ''}`}
+              onClick={() => handleSwitchTabAndScroll('holdings')}
+            >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                 <span className="mono" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Direct Equities</span>
-                <Layers size={14} color="var(--accent-amber)" />
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  {activeTab === 'holdings' && <span className="portfolio-card-active-pill">Active View ✓</span>}
+                  <Layers size={14} color="var(--accent-amber)" />
+                </div>
               </div>
               <div className="mono" style={{ fontSize: '20px', fontWeight: 800, color: 'var(--accent-amber)', lineHeight: 1.15, marginBottom: '6px' }}>
                 {formatCurrency(totalEquityValue)}
@@ -774,10 +822,16 @@ export function Portfolio() {
 
           {/* Cell 6: Mutual Funds & SIPs Pillar (3 cols x 1 row = 3 units) */}
           <div className="portfolio-cell-metric-4">
-            <div className="portfolio-bento-card" onClick={() => setActiveTab('mf')}>
+            <div 
+              className={`portfolio-bento-card ${activeTab === 'mf' ? 'active-selection' : ''}`}
+              onClick={() => handleSwitchTabAndScroll('mf')}
+            >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                 <span className="mono" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Mutual Funds &amp; SIPs</span>
-                <PieChart size={14} color="var(--profit-green)" />
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  {activeTab === 'mf' && <span className="portfolio-card-active-pill">Active View ✓</span>}
+                  <PieChart size={14} color="var(--profit-green)" />
+                </div>
               </div>
               <div className="mono" style={{ fontSize: '20px', fontWeight: 800, color: 'var(--profit-green)', lineHeight: 1.15, marginBottom: '6px' }}>
                 {formatCurrency(totalMfValue)}
@@ -794,7 +848,7 @@ export function Portfolio() {
           AIDA STEP 3: DESIRE — INTERACTIVE MULTI-ASSET TABS & ANALYSIS
           Segmented glass tab bar with badge counts and smooth active states
           ────────────────────────────────────────────────────────────────── */}
-      <section className="portfolio-tabs-section">
+      <section id="portfolio-tabs-section" className="portfolio-tabs-section">
         <div className="portfolio-section-header" style={{ marginBottom: '14px' }}>
           <div>
             <span className="portfolio-section-badge">Asset Sub-Systems</span>
