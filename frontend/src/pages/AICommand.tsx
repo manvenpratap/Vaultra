@@ -31,7 +31,6 @@ import {
   TrendingUp,
   PieChart
 } from 'lucide-react';
-import '../components/AISignalCard.css';
 import './AICommand.css';
 
 import { MarketNewsFeed } from '../components/MarketNewsFeed';

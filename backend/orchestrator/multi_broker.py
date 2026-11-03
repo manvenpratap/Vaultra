@@ -2,7 +2,6 @@
 from __future__ import annotations
 import asyncio
 import logging
-from concurrent.futures import ThreadPoolExecutor
 from typing import List, Tuple, Optional
 from brokers.base import BrokerClient, OrderResponse, Order, MFHolding
 
@@ -12,7 +11,6 @@ class MultiBrokerOrchestrator:
     def __init__(self, token_manager):
         self.token_manager = token_manager
         self.dispatch_lock = asyncio.Lock()
-        self.executor = ThreadPoolExecutor(max_workers=10)
 
     @property
     def clients(self) -> List[BrokerClient]:

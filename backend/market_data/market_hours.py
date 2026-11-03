@@ -1,6 +1,7 @@
 """Market Hours Utility Engine with Master Manual Override Mode."""
 from __future__ import annotations
 import datetime
+from zoneinfo import ZoneInfo
 
 # Master Polling Mode: 'AUTO' (default), 'FORCE_ON', or 'PAUSED'
 MASTER_POLLING_MODE: str = "AUTO"
@@ -27,10 +28,7 @@ def is_market_open() -> bool:
     if MASTER_POLLING_MODE == "PAUSED":
         return False
 
-    # Standard AUTO logic: Current UTC time -> IST (+5h 30m)
-    now_utc = datetime.datetime.now(datetime.timezone.utc)
-    ist_offset = datetime.timedelta(hours=5, minutes=30)
-    now_ist = now_utc + ist_offset
+    now_ist = datetime.datetime.now(ZoneInfo("Asia/Kolkata"))
 
     # Check Weekend (5 = Saturday, 6 = Sunday)
     if now_ist.weekday() in (5, 6):
