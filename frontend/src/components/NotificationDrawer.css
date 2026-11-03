@@ -5,25 +5,27 @@
 .notif-drawer-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(5, 7, 15, 0.7);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   z-index: 1100;
   display: flex;
   justify-content: flex-end;
-  animation: notifFadeIn var(--dur-standard, 0.2s) cubic-bezier(0.16, 1, 0.3, 1);
+  animation: notifFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .notif-drawer {
   width: 420px;
   max-width: 100%;
   height: 100%;
-  background: var(--bg-card, #0f1422);
+  background: rgba(15, 20, 34, 0.90);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
   border-left: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
-  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.75);
+  box-shadow: -16px 0 48px rgba(0, 0, 0, 0.5), inset 1px 0 0 rgba(255, 255, 255, 0.08);
   display: flex;
   flex-direction: column;
-  animation: notifSlideIn var(--dur-standard, 0.25s) cubic-bezier(0.16, 1, 0.3, 1);
+  animation: notifSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
   overflow: hidden;
 }
 
@@ -351,4 +353,36 @@
     from { transform: translateY(100%); }
     to { transform: translateY(0); }
   }
+}
+
+/* ── Light Theme Adaptations ─────────────────────────────────────────────── */
+[data-theme="light"] .notif-drawer-overlay {
+  background: rgba(15, 23, 42, 0.35);
+}
+
+[data-theme="light"] .notif-drawer {
+  background: rgba(255, 255, 255, 0.90);
+  border-left-color: rgba(15, 23, 42, 0.08);
+  box-shadow: -16px 0 48px rgba(15, 23, 42, 0.12), inset 1px 0 0 rgba(255, 255, 255, 0.9);
+}
+
+[data-theme="light"] .notif-header {
+  background: rgba(248, 250, 252, 0.85);
+  border-bottom-color: rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .notif-item {
+  border-bottom-color: rgba(15, 23, 42, 0.06);
+}
+
+[data-theme="light"] .notif-item:hover {
+  background: rgba(37, 99, 235, 0.04);
+}
+
+[data-theme="light"] .notif-title {
+  color: #0f172a;
+}
+
+[data-theme="light"] .notif-desc {
+  color: #475569;
 }

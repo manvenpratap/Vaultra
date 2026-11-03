@@ -30,20 +30,24 @@
   --profit-green:        #10b981;
   --loss-red:            #fb7185;
 
-  /* ── Smoked Glass Surface with Lit Top Edge ──────────────────────────── */
-  --glass:               oklch(22% 0.018 268 / 0.65);
-  --glass-blur:          20px;
-  --glass-hi:            inset 0 1px 0 oklch(100% 0 0 / 0.10), inset 0 0 0 1px oklch(100% 0 0 / 0.06);
+  /* ── Apple Translucent Glass Surfaces with Lit Edges ──────────────────── */
+  --glass:               oklch(22% 0.018 268 / 0.72);
+  --glass-blur:          24px;
+  --glass-saturate:      180%;
+  --glass-hi:            inset 0 1px 0 oklch(100% 0 0 / 0.12), inset 0 0 0 1px oklch(100% 0 0 / 0.06);
   --shadow-card:         0 1px 0 oklch(100% 0 0 / 0.06) inset, 0 8px 24px -4px rgba(0, 0, 0, 0.35);
-  --shadow-dropdown:     0 12px 32px -8px oklch(8% 0.02 268 / 0.8), 0 0 0 1px oklch(100% 0 0 / 0.08);
+  --shadow-dropdown:     0 16px 40px -8px oklch(8% 0.02 268 / 0.8), 0 0 0 1px oklch(100% 0 0 / 0.10);
 
-  /* ── App Screen Typography ────────────────────────────────────────────── */
-  --font-display:        "Wix Madefor Display", ui-sans-serif, system-ui, sans-serif;
-  --font-body:           "Wix Madefor Text", ui-sans-serif, system-ui, sans-serif;
-  --font-mono:           "JetBrains Mono", monospace;
+  /* ── Apple SF System Typography with Optical Sizing ─────────────────────── */
+  --font-display:        -apple-system, BlinkMacSystemFont, "SF Pro Display", "Wix Madefor Display", ui-sans-serif, system-ui, sans-serif;
+  --font-body:           -apple-system, BlinkMacSystemFont, "SF Pro Text", "Wix Madefor Text", ui-sans-serif, system-ui, sans-serif;
+  --font-mono:           "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
 
-  --tracking-display:    -0.022em;
-  --display-weight:      600;
+  --tracking-display:    -0.025em;
+  --tracking-title:      -0.018em;
+  --tracking-body:       -0.003em;
+  --tracking-caps:       0.045em;
+  --display-weight:      700;
 
   /* ── Geometry & Layout Tokens ─────────────────────────────────────────── */
   --radius-card:         14px;
@@ -52,11 +56,14 @@
   --control-height:      36px;
   --control-radius:      8px;
 
-  /* ── Specific Durations (Floor 2: No transition: all) ─────────────────── */
-  --dur-micro:           120ms;
-  --dur-short:           180ms;
+  /* ── Apple Fluid Spring Timing & Durations ─────────────────────────────── */
+  --dur-micro:           100ms;
+  --dur-short:           160ms;
   --dur-medium:          240ms;
-  --ease-standard:       cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-standard:       cubic-bezier(0.16, 1, 0.3, 1);       /* Apple critically damped (damping 1.0, response 0.35s) */
+  --ease-spring:         cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring-snappy:  cubic-bezier(0.2, 0, 0, 1);          /* Apple instantaneous press response */
+  --ease-spring-bounce:  cubic-bezier(0.34, 1.35, 0.64, 1);   /* Apple momentum / flick (~0.8 damping) */
 
   /* ── Mobile Native Safe Area Insets ───────────────────────────────────── */
   --safe-top:            max(env(safe-area-inset-top, 0px), 0px);
@@ -107,15 +114,16 @@
   --profit-green:        #047857;
   --loss-red:            #b91c1c;
 
-  --glass:               #ffffff;
-  --glass-blur:          0px;
+  --glass:               rgba(255, 255, 255, 0.85);
+  --glass-blur:          24px;
+  --glass-saturate:      180%;
   --glass-hi:            inset 0 1px 0 rgba(255, 255, 255, 1), 0 1px 3px rgba(15, 23, 42, 0.05);
   --shadow-card:         0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 16px -2px rgba(15, 23, 42, 0.04);
   --shadow-dropdown:     0 12px 32px -4px rgba(15, 23, 42, 0.12), 0 2px 8px rgba(15, 23, 42, 0.05);
 
   --bg-primary:          #f8fafc;
   --bg-secondary:        #ffffff;
-  --bg-card:             #ffffff;
+  --bg-card:             var(--glass);
   --bg-card-hover:       #f1f5f9;
   --bg-surface:          #ffffff;
   --border-color:        rgba(15, 23, 42, 0.12);
@@ -133,7 +141,7 @@
   outline-offset: 2px !important;
 }
 
-/* ── Floor 7: Reduced Motion Fallback ──────────────────────────────────── */
+/* ── Floor 7: Apple Accessibility Multi-Condition Safeguards ───────────── */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -142,5 +150,31 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  [data-theme] {
+    --glass: var(--color-paper-2, #0f1422) !important;
+    --glass-blur: 0px !important;
+  }
+  [data-theme="light"] {
+    --glass: #ffffff !important;
+    --bg-card: #ffffff !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --glass-border: rgba(255, 255, 255, 0.28) !important;
+    --glass-border-bright: rgba(255, 255, 255, 0.45) !important;
+    --border-color: rgba(255, 255, 255, 0.32) !important;
+  }
+  [data-theme="light"] {
+    --glass-border: rgba(15, 23, 42, 0.28) !important;
+    --glass-border-bright: rgba(37, 99, 235, 0.6) !important;
+    --border-color: rgba(15, 23, 42, 0.32) !important;
+    --text-muted: #334155 !important;
   }
 }

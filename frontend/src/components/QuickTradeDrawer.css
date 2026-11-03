@@ -4,14 +4,14 @@
 .drawer-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(5, 7, 15, 0.85);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   z-index: 1200;
   display: flex;
   justify-content: center;
   align-items: stretch;
-  animation: fadeIn 0.2s ease;
+  animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   overscroll-behavior: contain;
 }
 
@@ -470,8 +470,14 @@
 }
 
 /* ── Light Mode Color Grounding ────────────────────────────────────────── */
+[data-theme="light"] .drawer-overlay {
+  background: rgba(15, 23, 42, 0.35);
+}
+
 [data-theme="light"] .drawer-header {
-  background: rgba(255, 255, 255, 0.96);
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
   border-bottom-color: rgba(15, 23, 42, 0.1);
 }
 
