@@ -1251,73 +1251,124 @@ export function Reports() {
                   </p>
                 </div>
               ) : (
-                <div className="table-responsive">
-                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-                    <thead>
-                      <tr style={{ borderBottom: '1px solid var(--glass-border-bright)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>
-                        <th style={{ padding: '12px 10px' }}>Holding / Vault</th>
-                        <th style={{ padding: '12px 10px', textAlign: 'right' }}>Shares</th>
-                        <th style={{ padding: '12px 10px', textAlign: 'right' }}>Current Value</th>
-                        <th style={{ padding: '12px 10px', textAlign: 'right' }}>Unrealized Loss</th>
-                        <th style={{ padding: '12px 10px', textAlign: 'center' }}>Tax Category</th>
-                        <th style={{ padding: '12px 10px', textAlign: 'right' }}>Potential Savings</th>
-                        <th style={{ padding: '12px 10px' }}>Wash-Sale Paired Proxy</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(harvestingData?.opportunities || []).map((opp: any, idx: number) => (
-                        <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', fontSize: '13px' }}>
-                          <td style={{ padding: '14px 10px' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                              <span className="mono bold" style={{ color: 'var(--text-primary)' }}>{opp.symbol}</span>
-                              <BrokerLogo broker={opp.broker || (String(opp.account_id).toLowerCase().includes('upstox') ? 'upstox' : 'zerodha')} size="xs" />
-                              <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.05)', padding: '1px 6px', borderRadius: '3px' }}>
-                                {opp.account_id}
-                              </span>
-                            </div>
-                          </td>
-                          <td className="mono" style={{ padding: '14px 10px', textAlign: 'right' }}>
-                            {opp.qty}
-                          </td>
-                          <td className="mono" style={{ padding: '14px 10px', textAlign: 'right' }}>
-                            {formatCurrency(opp.current_value)}
-                          </td>
-                          <td className="mono" style={{ padding: '14px 10px', textAlign: 'right', color: 'var(--loss-red)', fontWeight: 700 }}>
-                            -{formatCurrency(opp.unrealized_loss)}
-                          </td>
-                          <td style={{ padding: '14px 10px', textAlign: 'center' }}>
-                            <span className="mono" style={{ 
-                              fontSize: '11px', 
-                              background: opp.term === 'SHORT_TERM' ? 'var(--rep-blue-soft)' : 'var(--rep-purple-soft)', 
-                              color: opp.term === 'SHORT_TERM' ? 'var(--accent-cyan)' : 'var(--color-accent)', 
-                              padding: '3px 8px', 
-                              borderRadius: '4px', 
-                              fontWeight: 700 
-                            }}>
-                              {opp.term === 'SHORT_TERM' ? 'STCG 20%' : 'LTCG 12.5%'}
-                            </span>
-                          </td>
-                          <td className="mono" style={{ padding: '14px 10px', textAlign: 'right', color: 'var(--profit-green)', fontWeight: 800 }}>
-                            +{formatCurrency(opp.potential_tax_savings)}
-                          </td>
-                          <td style={{ padding: '14px 10px' }}>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Switch to:</span>
-                                <span className="mono bold" style={{ color: 'var(--accent-cyan)', background: 'rgba(0,245,212,0.1)', padding: '2px 6px', borderRadius: '3px' }}>
-                                  {opp.paired_proxy}
+                <>
+                  {/* Desktop Table View */}
+                  <div className="table-responsive desktop-table-view">
+                    <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                      <thead>
+                        <tr style={{ borderBottom: '1px solid var(--glass-border-bright)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>
+                          <th style={{ padding: '12px 10px' }}>Holding / Vault</th>
+                          <th style={{ padding: '12px 10px', textAlign: 'right' }}>Shares</th>
+                          <th style={{ padding: '12px 10px', textAlign: 'right' }}>Current Value</th>
+                          <th style={{ padding: '12px 10px', textAlign: 'right' }}>Unrealized Loss</th>
+                          <th style={{ padding: '12px 10px', textAlign: 'center' }}>Tax Category</th>
+                          <th style={{ padding: '12px 10px', textAlign: 'right' }}>Potential Savings</th>
+                          <th style={{ padding: '12px 10px' }}>Wash-Sale Paired Proxy</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(harvestingData?.opportunities || []).map((opp: any, idx: number) => (
+                          <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', fontSize: '13px' }}>
+                            <td style={{ padding: '14px 10px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                <span className="mono bold" style={{ color: 'var(--text-primary)' }}>{opp.symbol}</span>
+                                <BrokerLogo broker={opp.broker || (String(opp.account_id).toLowerCase().includes('upstox') ? 'upstox' : 'zerodha')} size="xs" />
+                                <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.05)', padding: '1px 6px', borderRadius: '3px' }}>
+                                  {opp.account_id}
                                 </span>
                               </div>
-                              <span style={{ fontSize: '11px', color: 'var(--text-secondary)', maxWidth: '320px', lineHeight: 1.3 }}>
-                                {opp.paired_proxy_reason}
+                            </td>
+                            <td className="mono" style={{ padding: '14px 10px', textAlign: 'right' }}>
+                              {opp.qty}
+                            </td>
+                            <td className="mono" style={{ padding: '14px 10px', textAlign: 'right' }}>
+                              {formatCurrency(opp.current_value)}
+                            </td>
+                            <td className="mono" style={{ padding: '14px 10px', textAlign: 'right', color: 'var(--loss-red)', fontWeight: 700 }}>
+                              -{formatCurrency(opp.unrealized_loss)}
+                            </td>
+                            <td style={{ padding: '14px 10px', textAlign: 'center' }}>
+                              <span className="mono" style={{ 
+                                fontSize: '11px', 
+                                background: opp.term === 'SHORT_TERM' ? 'var(--rep-blue-soft)' : 'var(--rep-purple-soft)', 
+                                color: opp.term === 'SHORT_TERM' ? 'var(--accent-cyan)' : 'var(--color-accent)', 
+                                padding: '3px 8px', 
+                                borderRadius: '4px', 
+                                fontWeight: 700 
+                              }}>
+                                {opp.term === 'SHORT_TERM' ? 'STCG 20%' : 'LTCG 12.5%'}
+                              </span>
+                            </td>
+                            <td className="mono" style={{ padding: '14px 10px', textAlign: 'right', color: 'var(--profit-green)', fontWeight: 800 }}>
+                              +{formatCurrency(opp.potential_tax_savings)}
+                            </td>
+                            <td style={{ padding: '14px 10px' }}>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                  <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Switch to:</span>
+                                  <span className="mono bold" style={{ color: 'var(--accent-cyan)', background: 'rgba(0,245,212,0.1)', padding: '2px 6px', borderRadius: '3px' }}>
+                                    {opp.paired_proxy}
+                                  </span>
+                                </div>
+                                <span style={{ fontSize: '11px', color: 'var(--text-secondary)', maxWidth: '320px', lineHeight: 1.3 }}>
+                                  {opp.paired_proxy_reason}
+                                </span>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Mobile High-Density Cards View */}
+                  <div className="mobile-cards-view">
+                    {(harvestingData?.opportunities || []).map((opp: any, idx: number) => (
+                      <div key={idx} className="mobile-report-card">
+                        <div className="mobile-card-main-row">
+                          <div className="mobile-card-left">
+                            <div className="mobile-card-title-line">
+                              <span className="mobile-card-symbol">{opp.symbol}</span>
+                              <BrokerLogo broker={opp.broker || (String(opp.account_id).toLowerCase().includes('upstox') ? 'upstox' : 'zerodha')} size="xs" />
+                              <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>{opp.account_id}</span>
+                            </div>
+                            <div className="mobile-card-sub-line">
+                              <span>{opp.qty} shares</span>
+                              <span className="dot-sep">·</span>
+                              <span className="mono">Val {formatCurrency(opp.current_value)}</span>
+                            </div>
+                          </div>
+                          <div className="mobile-card-right">
+                            <span className="mono bold" style={{ color: 'var(--profit-green)', fontSize: '13px' }}>
+                              +{formatCurrency(opp.potential_tax_savings)}
+                            </span>
+                            <span className="mono" style={{ color: 'var(--loss-red)', fontSize: '11px', fontWeight: 600 }}>
+                              -{formatCurrency(opp.unrealized_loss)} loss
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Proxy Switch Recommendation */}
+                        <div className="mobile-report-proxy-box">
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '3px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <span style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Paired Proxy:</span>
+                              <span className="mono bold" style={{ color: 'var(--accent-cyan)', background: 'rgba(0,245,212,0.12)', padding: '1px 6px', borderRadius: '4px', fontSize: '11px' }}>
+                                {opp.paired_proxy}
                               </span>
                             </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                            <span className="mono bold" style={{ fontSize: '9.5px', color: opp.term === 'SHORT_TERM' ? 'var(--accent-cyan)' : 'var(--color-accent)' }}>
+                              {opp.term === 'SHORT_TERM' ? 'STCG 20%' : 'LTCG 12.5%'}
+                            </span>
+                          </div>
+                          <div style={{ fontSize: '11px', color: 'var(--text-secondary)', lineHeight: 1.35 }}>
+                            {opp.paired_proxy_reason}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
               )}
             </div>
           </div>
@@ -1463,7 +1514,8 @@ export function Reports() {
                 </div>
               </div>
 
-              <div className="table-responsive">
+              {/* Desktop Table View */}
+              <div className="table-responsive desktop-table-view">
                 <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                   <thead>
                     <tr style={{ borderBottom: '1px solid var(--glass-border-bright)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>
@@ -1548,6 +1600,39 @@ export function Reports() {
                   </tbody>
                 </table>
               </div>
+
+              {/* Mobile Cards View */}
+              <div className="mobile-cards-view">
+                {(dividendData?.holdings || []).map((h: any, idx: number) => (
+                  <div key={idx} className="mobile-report-card">
+                    <div className="mobile-card-main-row">
+                      <div className="mobile-card-left">
+                        <div className="mobile-card-title-line">
+                          <span className="mobile-card-symbol">{h.symbol}</span>
+                          <span className="badge badge-success" style={{ fontSize: '9.5px', padding: '1px 5px' }}>
+                            {h.dividend_yield_pct.toFixed(2)}% Yield
+                          </span>
+                        </div>
+                        <div className="mobile-card-sub-line">
+                          <span>{h.quantity} shs</span>
+                          <span className="dot-sep">·</span>
+                          <span className="mono">DPS ₹{h.annual_dps.toFixed(2)}</span>
+                          <span className="dot-sep">·</span>
+                          <span className="mono">{h.next_expected_date}</span>
+                        </div>
+                      </div>
+                      <div className="mobile-card-right">
+                        <span className="mono bold" style={{ color: 'var(--profit-green)', fontSize: '13px' }}>
+                          +{formatCurrency(h.projected_annual_income)}
+                        </span>
+                        <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
+                          YoC: {h.yield_on_cost_pct.toFixed(2)}%
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
 
             {/* Dividend Corporate Action History & Timeline */}
@@ -1556,7 +1641,8 @@ export function Reports() {
                 <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '16px' }}>
                   Corporate Dividend Announcement Ledger
                 </h3>
-                <div className="table-responsive">
+                {/* Desktop Table View */}
+                <div className="table-responsive desktop-table-view">
                   <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                     <thead>
                       <tr style={{ borderBottom: '1px solid var(--glass-border-bright)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>
@@ -1596,6 +1682,35 @@ export function Reports() {
                       ))}
                     </tbody>
                   </table>
+                </div>
+
+                {/* Mobile Cards View */}
+                <div className="mobile-cards-view">
+                  {dividendData.timeline.map((evt: any, i: number) => (
+                    <div key={i} className="mobile-report-card">
+                      <div className="mobile-card-main-row">
+                        <div className="mobile-card-left">
+                          <div className="mobile-card-title-line">
+                            <span className="mobile-card-symbol">{evt.symbol}</span>
+                            <span className={`badge badge-${evt.status === 'PAID' ? 'success' : 'warning'}`} style={{ fontSize: '9.5px', padding: '1px 5px' }}>
+                              {evt.status}
+                            </span>
+                          </div>
+                          <div className="mobile-card-sub-line">
+                            <span>Ex: {evt.date}</span>
+                            <span className="dot-sep">·</span>
+                            <span className="mono">DPS ₹{evt.dps.toFixed(2)}</span>
+                          </div>
+                        </div>
+                        <div className="mobile-card-right">
+                          <span className="mono bold" style={{ color: 'var(--profit-green)', fontSize: '13px' }}>
+                            +{formatCurrency(evt.total_payout)}
+                          </span>
+                          <span style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>{evt.type}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}

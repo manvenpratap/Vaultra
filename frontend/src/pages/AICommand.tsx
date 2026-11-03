@@ -1073,7 +1073,8 @@ export function AICommand() {
       {/* Decision History Audit Log Table */}
       {filterTab === 'history' && (
         <div className="glass-card" style={{ padding: 0, overflow: 'hidden' }}>
-          <div style={{ overflowX: 'auto' }}>
+          {/* Desktop Table View */}
+          <div className="desktop-table-view" style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: 0.5 }}>
@@ -1123,6 +1124,50 @@ export function AICommand() {
                 )}
               </tbody>
             </table>
+          </div>
+
+          {/* Mobile Cards View */}
+          <div className="mobile-cards-view" style={{ padding: '12px' }}>
+            {history.length > 0 ? (
+              history.map((h: any, i: number) => (
+                <div key={i} className="mobile-ai-history-card">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>#{h.ticket_id}</span>
+                      <strong style={{ fontSize: '13.5px', color: 'var(--text-primary)' }}>{h.symbol}</strong>
+                      <span className={h.action.includes('BUY') ? 'badge-success' : 'badge-danger'} style={{ padding: '1px 6px', borderRadius: '4px', fontSize: '10px', fontWeight: 700 }}>
+                        {h.action}
+                      </span>
+                    </div>
+                    <span style={{ 
+                      padding: '2px 8px', 
+                      borderRadius: '4px', 
+                      fontSize: '10px', 
+                      fontWeight: 800,
+                      background: h.status === 'APPROVED' ? 'rgba(0, 230, 118, 0.15)' : 'rgba(255, 23, 68, 0.15)',
+                      color: h.status === 'APPROVED' ? '#00e676' : '#ff1744'
+                    }}>
+                      {h.status}
+                    </span>
+                  </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', color: 'var(--text-muted)' }}>
+                    <span>{h.actioned_at || h.timestamp}</span>
+                    <span className="mono">Conf: <strong style={{ color: 'var(--accent-cyan)' }}>{h.confidence}%</strong></span>
+                  </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', background: 'rgba(255,255,255,0.03)', padding: '5px 8px', borderRadius: '4px' }}>
+                    <span>CMP: <strong className="mono">₹{h.cmp?.toFixed(2)}</strong></span>
+                    <span>Tgt: <strong className="mono text-success">₹{h.target}</strong></span>
+                    <span>SL: <strong className="mono text-danger">₹{h.stop_loss}</strong></span>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
+                No decision history logged yet.
+              </div>
+            )}
           </div>
         </div>
       )}

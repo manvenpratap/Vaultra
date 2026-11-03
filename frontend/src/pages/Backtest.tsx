@@ -1585,7 +1585,8 @@ export function Backtest() {
                           </div>
                         </div>
 
-                        <div style={{ overflowX: 'auto', background: 'var(--bg-card)', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
+                        {/* Desktop Table View */}
+                        <div className="desktop-table-view" style={{ overflowX: 'auto', background: 'var(--bg-card)', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
                           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                             <thead>
                               <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>
@@ -1651,6 +1652,44 @@ export function Backtest() {
                               ))}
                             </tbody>
                           </table>
+                        </div>
+
+                        {/* Mobile Cards View */}
+                        <div className="mobile-cards-view">
+                          {universeResults.ranked_strategies
+                            ?.filter((s: any) => selectedRegimeFilter === 'ALL' || s.category === selectedRegimeFilter)
+                            .map((row: any, rIdx: number) => (
+                            <div key={rIdx} className="mobile-strategy-card">
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                  <span className="mono bold" style={{ fontSize: '12px', color: 'var(--accent-cyan)' }}>#{row.rank}</span>
+                                  <strong style={{ fontSize: '13px', color: 'var(--text-primary)' }}>{row.strategy_name}</strong>
+                                </div>
+                                <span className="badge badge-secondary mono" style={{ fontSize: '9px', padding: '1px 5px' }}>
+                                  {row.category}
+                                </span>
+                              </div>
+
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', color: 'var(--text-muted)' }}>
+                                <span>{row.total_simulated_trades} Trades · Win {row.mean_win_rate}%</span>
+                                <span>Best: <strong style={{ color: 'var(--accent-cyan)' }}>{row.best_instrument}</strong></span>
+                              </div>
+
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '10.5px', background: 'rgba(255,255,255,0.03)', padding: '5px 8px', borderRadius: '4px' }}>
+                                <span>CAGR: <strong className="mono">{row.mean_cagr}%</strong></span>
+                                <span>Calmar: <strong className="mono" style={{ color: 'var(--profit-green)' }}>{row.median_calmar}</strong></span>
+                                <span>Score: <strong className="mono">{row.robustness_score}%</strong></span>
+                                <button
+                                  type="button"
+                                  className="btn-secondary"
+                                  onClick={() => handleLoadStrategyAndSymbol(row.best_instrument, row.strategy_id)}
+                                  style={{ padding: '3px 8px', fontSize: '10.5px' }}
+                                >
+                                  Load
+                                </button>
+                              </div>
+                            </div>
+                          ))}
                         </div>
                       </div>
 
@@ -1810,72 +1849,117 @@ export function Backtest() {
                       Running side-by-side backtest across 13 quantitative models on {symbol}…
                     </div>
                   ) : comparisonData?.leaderboard?.length > 0 ? (
-                    <div style={{ overflowX: 'auto', background: 'var(--bg-card)', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
-                      <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-                        <thead>
-                          <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>
-                            <th style={{ padding: '12px 14px' }}>Rank</th>
-                            <th style={{ padding: '12px 14px' }}>Strategy</th>
-                            <th style={{ padding: '12px 14px', textAlign: 'right' }}>Total Return</th>
-                            <th style={{ padding: '12px 14px', textAlign: 'right' }}>CAGR</th>
-                            <th style={{ padding: '12px 14px', textAlign: 'right' }}>Calmar</th>
-                            <th style={{ padding: '12px 14px', textAlign: 'right' }}>Sharpe</th>
-                            <th style={{ padding: '12px 14px', textAlign: 'right' }}>Max DD</th>
-                            <th style={{ padding: '12px 14px', textAlign: 'right' }}>Win Rate</th>
-                            <th style={{ padding: '12px 14px', textAlign: 'center' }}>Robustness</th>
-                            <th style={{ padding: '12px 14px', textAlign: 'center' }}>Action</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {comparisonData.leaderboard.map((row: any, rIdx: number) => (
-                            <tr key={rIdx} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-                              <td style={{ padding: '12px 14px' }} className="mono bold">#{rIdx + 1}</td>
-                              <td style={{ padding: '12px 14px' }}>
-                                <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{row.strategy_name}</div>
-                                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{row.total_trades} trades</div>
-                              </td>
-                              <td style={{ padding: '12px 14px', textAlign: 'right' }} className={`mono ${row.total_return_pct >= 0 ? 'text-success' : 'text-danger'}`}>
-                                {row.total_return_pct >= 0 ? '+' : ''}{row.total_return_pct}%
-                              </td>
-                              <td style={{ padding: '12px 14px', textAlign: 'right' }} className="mono bold">
-                                {row.cagr}%
-                              </td>
-                              <td style={{ padding: '12px 14px', textAlign: 'right', color: row.calmar_ratio >= 1 ? 'var(--profit-green)' : 'var(--accent-amber)' }} className="mono bold">
-                                {row.calmar_ratio}
-                              </td>
-                              <td style={{ padding: '12px 14px', textAlign: 'right' }} className="mono">
-                                {row.sharpe_ratio}
-                              </td>
-                              <td style={{ padding: '12px 14px', textAlign: 'right' }} className="mono text-danger">
-                                -{row.max_drawdown_pct}%
-                              </td>
-                              <td style={{ padding: '12px 14px', textAlign: 'right' }} className="mono">
-                                {row.win_rate}%
-                              </td>
-                              <td style={{ padding: '12px 14px', textAlign: 'center' }}>
-                                <span className={`badge ${row.robustness === 'ROBUST' ? 'badge-success' : row.robustness === 'MODERATE' ? 'badge-warning' : 'badge-danger'} mono`} style={{ fontSize: '10px' }}>
-                                  {row.robustness}
-                                </span>
-                              </td>
-                              <td style={{ padding: '12px 14px', textAlign: 'center' }}>
-                                <button
-                                  type="button"
-                                  className="btn-secondary"
-                                  onClick={() => {
-                                    handleStrategyChange(row.strategy_id);
-                                    setActiveTab('overview');
-                                    executeBacktest();
-                                  }}
-                                  style={{ padding: '4px 10px', fontSize: '11px' }}
-                                >
-                                  Load
-                                </button>
-                              </td>
+                    <>
+                      {/* Desktop Table View */}
+                      <div className="desktop-table-view" style={{ overflowX: 'auto', background: 'var(--bg-card)', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
+                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                          <thead>
+                            <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>
+                              <th style={{ padding: '12px 14px' }}>Rank</th>
+                              <th style={{ padding: '12px 14px' }}>Strategy</th>
+                              <th style={{ padding: '12px 14px', textAlign: 'right' }}>Total Return</th>
+                              <th style={{ padding: '12px 14px', textAlign: 'right' }}>CAGR</th>
+                              <th style={{ padding: '12px 14px', textAlign: 'right' }}>Calmar</th>
+                              <th style={{ padding: '12px 14px', textAlign: 'right' }}>Sharpe</th>
+                              <th style={{ padding: '12px 14px', textAlign: 'right' }}>Max DD</th>
+                              <th style={{ padding: '12px 14px', textAlign: 'right' }}>Win Rate</th>
+                              <th style={{ padding: '12px 14px', textAlign: 'center' }}>Robustness</th>
+                              <th style={{ padding: '12px 14px', textAlign: 'center' }}>Action</th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                          </thead>
+                          <tbody>
+                            {comparisonData.leaderboard.map((row: any, rIdx: number) => (
+                              <tr key={rIdx} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+                                <td style={{ padding: '12px 14px' }} className="mono bold">#{rIdx + 1}</td>
+                                <td style={{ padding: '12px 14px' }}>
+                                  <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{row.strategy_name}</div>
+                                  <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{row.total_trades} trades</div>
+                                </td>
+                                <td style={{ padding: '12px 14px', textAlign: 'right' }} className={`mono ${row.total_return_pct >= 0 ? 'text-success' : 'text-danger'}`}>
+                                  {row.total_return_pct >= 0 ? '+' : ''}{row.total_return_pct}%
+                                </td>
+                                <td style={{ padding: '12px 14px', textAlign: 'right' }} className="mono bold">
+                                  {row.cagr}%
+                                </td>
+                                <td style={{ padding: '12px 14px', textAlign: 'right', color: row.calmar_ratio >= 1 ? 'var(--profit-green)' : 'var(--accent-amber)' }} className="mono bold">
+                                  {row.calmar_ratio}
+                                </td>
+                                <td style={{ padding: '12px 14px', textAlign: 'right' }} className="mono">
+                                  {row.sharpe_ratio}
+                                </td>
+                                <td style={{ padding: '12px 14px', textAlign: 'right' }} className="mono text-danger">
+                                  -{row.max_drawdown_pct}%
+                                </td>
+                                <td style={{ padding: '12px 14px', textAlign: 'right' }} className="mono">
+                                  {row.win_rate}%
+                                </td>
+                                <td style={{ padding: '12px 14px', textAlign: 'center' }}>
+                                  <span className={`badge ${row.robustness === 'ROBUST' ? 'badge-success' : row.robustness === 'MODERATE' ? 'badge-warning' : 'badge-danger'} mono`} style={{ fontSize: '10px' }}>
+                                    {row.robustness}
+                                  </span>
+                                </td>
+                                <td style={{ padding: '12px 14px', textAlign: 'center' }}>
+                                  <button
+                                    type="button"
+                                    className="btn-secondary"
+                                    onClick={() => {
+                                      handleStrategyChange(row.strategy_id);
+                                      setActiveTab('overview');
+                                      executeBacktest();
+                                    }}
+                                    style={{ padding: '4px 10px', fontSize: '11px' }}
+                                  >
+                                    Load
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      {/* Mobile Cards View */}
+                      <div className="mobile-cards-view">
+                        {comparisonData.leaderboard.map((row: any, rIdx: number) => (
+                          <div key={rIdx} className="mobile-strategy-card">
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <span className="mono bold" style={{ fontSize: '12px', color: 'var(--accent-cyan)' }}>#{rIdx + 1}</span>
+                                <strong style={{ fontSize: '13px', color: 'var(--text-primary)' }}>{row.strategy_name}</strong>
+                              </div>
+                              <span className={`badge ${row.robustness === 'ROBUST' ? 'badge-success' : row.robustness === 'MODERATE' ? 'badge-warning' : 'badge-danger'} mono`} style={{ fontSize: '9px', padding: '1px 5px' }}>
+                                {row.robustness}
+                              </span>
+                            </div>
+
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', color: 'var(--text-muted)' }}>
+                              <span>{row.total_trades} Trades · Win Rate {row.win_rate}%</span>
+                              <span className={`mono bold ${row.total_return_pct >= 0 ? 'text-success' : 'text-danger'}`} style={{ fontSize: '12.5px' }}>
+                                {row.total_return_pct >= 0 ? '+' : ''}{row.total_return_pct}%
+                              </span>
+                            </div>
+
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '10.5px', background: 'rgba(255,255,255,0.03)', padding: '5px 8px', borderRadius: '4px' }}>
+                              <span>CAGR: <strong className="mono">{row.cagr}%</strong></span>
+                              <span>Calmar: <strong className="mono" style={{ color: 'var(--profit-green)' }}>{row.calmar_ratio}</strong></span>
+                              <span>MaxDD: <strong className="mono text-danger">-{row.max_drawdown_pct}%</strong></span>
+                              <button
+                                type="button"
+                                className="btn-secondary"
+                                onClick={() => {
+                                  handleStrategyChange(row.strategy_id);
+                                  setActiveTab('overview');
+                                  executeBacktest();
+                                }}
+                                style={{ padding: '3px 8px', fontSize: '10.5px' }}
+                              >
+                                Load
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </>
                   ) : (
                     <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
                       Click "Refresh Leaderboard" above to benchmark all 13 strategies on {symbol}.
@@ -1901,7 +1985,8 @@ export function Backtest() {
                   Showing {tradeLog.length} simulated trades · Next-Bar Open Execution
                 </span>
               </div>
-              <div style={{ overflowX: 'auto' }}>
+              {/* Desktop Table View */}
+              <div className="desktop-table-view" style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                   <thead>
                     <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: 0.5 }}>
@@ -1950,6 +2035,49 @@ export function Backtest() {
                     )}
                   </tbody>
                 </table>
+              </div>
+
+              {/* Mobile Cards View */}
+              <div className="mobile-cards-view">
+                {tradeLog.length > 0 ? (
+                  tradeLog
+                    .filter((t: any) => !tradeSearch || t.entry_date.includes(tradeSearch) || t.exit_date.includes(tradeSearch) || t.reason.toLowerCase().includes(tradeSearch.toLowerCase()))
+                    .map((t: any, i: number) => (
+                    <div key={i} className="mobile-trade-card">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <span className="mono bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>#{t.trade_id}</span>
+                          <span className={`trade-reason-badge ${t.reason === 'TARGET' ? 'reason-target' : t.reason === 'STOP_LOSS' ? 'reason-sl' : 'reason-signal'}`} style={{ fontSize: '9px', padding: '1px 5px' }}>
+                            {t.reason}
+                          </span>
+                        </div>
+                        <div style={{ textAlign: 'right' }}>
+                          <span className={`mono bold ${t.pnl >= 0 ? 'text-success' : 'text-danger'}`} style={{ fontSize: '13px' }}>
+                            {t.pnl >= 0 ? '+' : ''}₹{t.pnl?.toFixed(2)}
+                          </span>
+                          <span className={`mono ${t.pnl_pct >= 0 ? 'text-success' : 'text-danger'}`} style={{ fontSize: '10.5px', marginLeft: '4px' }}>
+                            ({t.pnl_pct >= 0 ? '+' : ''}{t.pnl_pct}%)
+                          </span>
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', color: 'var(--text-muted)' }}>
+                        <span>{t.entry_date} → {t.exit_date}</span>
+                        <span>{t.qty} Qty</span>
+                      </div>
+
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '10.5px', color: 'var(--text-secondary)', background: 'rgba(255,255,255,0.03)', padding: '4px 8px', borderRadius: '4px' }}>
+                        <span>Entry: <strong className="mono">₹{t.entry_price?.toFixed(2)}</strong></span>
+                        <span>Exit: <strong className="mono">₹{t.exit_price?.toFixed(2)}</strong></span>
+                        <span>Fees: <strong className="mono text-muted">₹{t.statutory_fees || 40}</strong></span>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
+                    No trade signals generated for this period and parameters.
+                  </div>
+                )}
               </div>
             </div>
           )}

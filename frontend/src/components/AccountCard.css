@@ -204,3 +204,231 @@
   background: rgba(0, 212, 255, 0.08);
   border-color: rgba(0, 212, 255, 0.15);
 }
+
+/* Mobile vs Desktop Display Controls */
+.account-card-mobile-main,
+.account-card-mobile-drawer,
+.account-hairline-track {
+  display: none;
+}
+
+.account-card-desktop-body {
+  display: block;
+}
+
+@media (max-width: 768px) {
+  .account-card-desktop-body {
+    display: none !important;
+  }
+
+  .account-card {
+    padding: 0 !important;
+    border-radius: 10px !important;
+    overflow: hidden !important;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12) !important;
+    transition: border-color 0.15s ease, background 0.15s ease;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .account-card:active {
+    background: color-mix(in srgb, var(--text-primary) 2%, var(--bg-card));
+  }
+
+  .account-card.is-expanded {
+    border-color: color-mix(in srgb, var(--accent-cyan) 45%, var(--glass-border)) !important;
+  }
+
+  .account-card-mobile-main {
+    display: flex !important;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 12px;
+    gap: 10px;
+  }
+
+  .account-card-mobile-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .account-avatar-mobile {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 14px;
+    color: #fff;
+    flex-shrink: 0;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  }
+
+  .account-info-mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .account-name-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .account-label-mobile {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .status-dot-mini {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .status-dot-mini.connected {
+    background: var(--profit-green);
+    box-shadow: 0 0 6px var(--profit-green);
+  }
+
+  .status-dot-mini.disconnected {
+    background: var(--loss-red);
+    box-shadow: 0 0 6px var(--loss-red);
+  }
+
+  .account-sub-mobile {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10.5px;
+    color: var(--text-secondary);
+  }
+
+  .account-alloc-mobile {
+    color: var(--accent-cyan);
+  }
+
+  .account-card-mobile-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1px;
+    flex-shrink: 0;
+  }
+
+  .account-cash-val {
+    font-size: 13.5px;
+    color: var(--accent-cyan);
+  }
+
+  .account-cash-label {
+    font-size: 9.5px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .account-hairline-track {
+    display: block !important;
+    width: 100%;
+    height: 2px;
+    background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .account-hairline-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent-cyan), var(--accent-amber));
+    border-radius: 1px;
+    transition: width 0.3s ease;
+  }
+
+  /* Expandable Drawer */
+  .account-card-mobile-drawer {
+    display: none !important;
+  }
+
+  .account-card.is-expanded .account-card-mobile-drawer {
+    display: flex !important;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    background: color-mix(in srgb, var(--text-primary) 2.5%, transparent);
+    border-top: 1px solid var(--border-subtle);
+    animation: drawerSlideDown 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .account-drawer-stats {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px dashed var(--border-subtle);
+  }
+
+  .account-drawer-badges {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .account-drawer-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 2px;
+  }
+
+  .account-action-btn {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    min-height: 36px;
+    transition: all 0.15s ease;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .account-action-btn:active {
+    transform: scale(0.96);
+  }
+
+  .account-action-btn.reconnect {
+    background: color-mix(in srgb, var(--accent-cyan) 14%, transparent);
+    color: var(--accent-cyan);
+    border: 1px solid color-mix(in srgb, var(--accent-cyan) 30%, transparent);
+  }
+
+  .account-action-btn.edit {
+    background: color-mix(in srgb, var(--accent-amber) 14%, transparent);
+    color: var(--accent-amber);
+    border: 1px solid color-mix(in srgb, var(--accent-amber) 30%, transparent);
+  }
+
+  .account-action-btn.delete {
+    background: color-mix(in srgb, var(--loss-red) 14%, transparent);
+    color: var(--loss-red);
+    border: 1px solid color-mix(in srgb, var(--loss-red) 30%, transparent);
+  }
+}

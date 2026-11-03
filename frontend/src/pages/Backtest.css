@@ -1113,3 +1113,40 @@
     align-items: flex-start;
   }
 }
+
+/* ── Responsive Table / Card Views ── */
+.mobile-cards-view {
+  display: none;
+}
+
+.desktop-table-view {
+  display: block;
+}
+
+.mobile-trade-card,
+.mobile-strategy-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.mobile-trade-card:active,
+.mobile-strategy-card:active {
+  background: color-mix(in srgb, var(--text-primary) 3%, var(--bg-card));
+}
+
+@media (max-width: 768px) {
+  .desktop-table-view {
+    display: none !important;
+  }
+  .mobile-cards-view {
+    display: flex !important;
+    flex-direction: column;
+    gap: 8px;
+  }
+}

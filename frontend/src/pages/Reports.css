@@ -1137,6 +1137,49 @@
   }
 }
 
+/* ── Responsive Table / Card Views ── */
+.mobile-cards-view {
+  display: none;
+}
+
+.desktop-table-view {
+  display: block;
+}
+
+.mobile-report-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.mobile-report-card:active {
+  background: color-mix(in srgb, var(--text-primary) 3%, var(--bg-card));
+}
+
+.mobile-report-proxy-box {
+  background: color-mix(in srgb, var(--accent-cyan) 5%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--accent-cyan) 30%, transparent);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-top: 2px;
+}
+
+@media (max-width: 768px) {
+  .desktop-table-view {
+    display: none !important;
+  }
+  .mobile-cards-view {
+    display: flex !important;
+    flex-direction: column;
+    gap: 10px;
+  }
+}
+
 /* ── Responsive Adjustments ── */
 @media (max-width: 900px) {
   .reports-filter-panel {

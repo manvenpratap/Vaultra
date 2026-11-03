@@ -53,7 +53,10 @@ export function Portfolio() {
       if (el) {
         const shell = el.closest('.portfolio-page-shell') as HTMLElement | null;
         if (shell) {
-          shell.scrollTo({ top: Math.max(0, el.offsetTop - 12), behavior: 'smooth' });
+          const elRect = el.getBoundingClientRect();
+          const shellRect = shell.getBoundingClientRect();
+          const targetScroll = elRect.top - shellRect.top + shell.scrollTop - 12;
+          shell.scrollTo({ top: Math.max(0, targetScroll), behavior: 'smooth' });
         } else {
           el.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
@@ -61,6 +64,9 @@ export function Portfolio() {
     }
   }, []);
   const [density, setDensity] = useState<'compact' | 'default' | 'comfortable'>('default');
+  const [expandedMfId, setExpandedMfId] = useState<string | null>(null);
+  const [expandedSipId, setExpandedSipId] = useState<string | null>(null);
+  const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
   const [holdings, setHoldings] = useState<Holding[]>([]);
   const [mfHoldings, setMfHoldings] = useState<MFHolding[]>([]);
   const [sips, setSips] = useState<SIPItem[]>([]);
@@ -1291,74 +1297,100 @@ export function Portfolio() {
                           const curVal = mf.current_value || mf.currentValue || (mf.quantity * (mf.last_nav || (mf as any).lastNav || 0));
                           const pnl = mf.pnl;
                           const pnlPct = mf.pnl_pct || (mf as any).pnlPct || (inv > 0 ? (pnl / inv) * 100 : 0);
+                          const cardKey = `mf-${accId}-${i}-${mf.tradingsymbol || mf.isin || i}`;
+                          const isExpanded = expandedMfId === cardKey;
+                          const mfWeight = totalMfValue > 0 ? (curVal / totalMfValue) * 100 : 0;
 
                           return (
-                            <div key={`${accId}-${i}`} className="mobile-holding-card">
-                              <div className="mobile-card-row-top">
-                                <div className="mobile-card-symbol-block">
-                                  <span className="mobile-card-symbol" style={{ fontSize: '13.5px' }}>{mf.fund_name || mf.fundName}</span>
-                                  <span className="mobile-card-tag">MF</span>
+                            <div 
+                              key={cardKey} 
+                              className={`mobile-holding-card ${isExpanded ? 'is-expanded' : ''} density-${density}`}
+                              onClick={() => setExpandedMfId(isExpanded ? null : cardKey)}
+                            >
+                              <div className="mobile-card-main-row">
+                                <div className="mobile-card-left">
+                                  <div className="mobile-card-title-line">
+                                    <span className="mobile-card-symbol">{mf.fund_name || mf.fundName}</span>
+                                    <span className="mobile-card-tag mf">MF</span>
+                                  </div>
+                                  <div className="mobile-card-sub-line">
+                                    <span>Folio: <span className="mono" style={{ color: 'var(--accent-cyan)' }}>{mf.folio || (mf as any).folio_number || '—'}</span></span>
+                                    <span className="dot-sep">·</span>
+                                    <span className="mono ltp-val">NAV ₹{((mf.last_nav || (mf as any).lastNav) || 0).toFixed(2)}</span>
+                                  </div>
                                 </div>
-                                <span className={`mobile-card-pct mono bold ${getPnlClass(pnlPct)}`}>
-                                  {pnlPct >= 0 ? '+' : ''}{formatPercent(pnlPct)}
-                                </span>
+
+                                <div className="mobile-card-right">
+                                  <div className="mobile-card-val mono bold">
+                                    {formatCurrency(curVal)}
+                                  </div>
+                                  <div className={`mobile-card-pnl mono bold ${getPnlClass(pnlPct)}`}>
+                                    {pnlPct >= 0 ? '+' : ''}{formatPercent(pnlPct)}
+                                  </div>
+                                </div>
                               </div>
 
-                              {(mf.folio || (mf as any).folio_number || (mf as any).folioNumber || mf.tradingsymbol || mf.isin) && (
-                                <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', marginBottom: '8px' }}>
-                                  Folio: <span className="mono" style={{ color: 'var(--accent-cyan)' }}>{mf.folio || (mf as any).folio_number || '-'}</span>
-                                  {(mf.tradingsymbol || mf.isin) && (
-                                    <> · <span className="mono" style={{ color: 'var(--accent-amber)' }}>{mf.tradingsymbol || mf.isin}</span></>
-                                  )}
+                              {/* Hairline Weight Meter */}
+                              <div className="mobile-card-hairline-track" title={`Weight: ${mfWeight.toFixed(1)}%`}>
+                                <div 
+                                  className="mobile-card-hairline-fill" 
+                                  style={{ 
+                                    width: `${Math.min(Math.max(mfWeight * 3, 2), 100)}%`,
+                                    background: pnl >= 0 ? 'var(--profit-green)' : 'var(--loss-red)'
+                                  }} 
+                                />
+                              </div>
+
+                              {/* Expandable Action Drawer */}
+                              {isExpanded && (
+                                <div className="mobile-card-drawer" onClick={e => e.stopPropagation()}>
+                                  <div className="mobile-drawer-stats">
+                                    <div className="drawer-stat">
+                                      <span className="drawer-stat-label">Units & Avg NAV</span>
+                                      <span className="drawer-stat-value mono">{(mf.quantity || (mf as any).units || 0).toFixed(3)} @ ₹{((mf.average_nav || (mf as any).averageNav) || 0).toFixed(2)}</span>
+                                    </div>
+                                    <div className="drawer-stat">
+                                      <span className="drawer-stat-label">Invested Capital</span>
+                                      <span className="drawer-stat-value mono">{formatCurrency(inv)}</span>
+                                    </div>
+                                    <div className="drawer-stat">
+                                      <span className="drawer-stat-label">Total P&L</span>
+                                      <span className={`drawer-stat-value mono bold ${getPnlClass(pnl)}`}>
+                                        {pnl >= 0 ? '+' : ''}{formatCurrency(pnl)}
+                                      </span>
+                                    </div>
+                                    <div className="drawer-stat">
+                                      <span className="drawer-stat-label">MF Allocation</span>
+                                      <span className="drawer-stat-value mono bold" style={{ color: 'var(--accent-cyan)' }}>
+                                        {mfWeight.toFixed(1)}%
+                                      </span>
+                                    </div>
+                                  </div>
+
+                                  <div className="mobile-drawer-actions">
+                                    <button
+                                      type="button"
+                                      className="mobile-action-btn buy"
+                                      onClick={() => {
+                                        setMfModalState({ isOpen: true, mode: 'buy', symbol: mf.tradingsymbol || mf.isin, accountId: accId });
+                                        setMfForm(prev => ({ ...prev, symbol: mf.tradingsymbol || mf.isin || '', accountId: accId }));
+                                      }}
+                                    >
+                                      INVEST
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="mobile-action-btn sell"
+                                      onClick={() => {
+                                        setMfModalState({ isOpen: true, mode: 'redeem', symbol: mf.tradingsymbol || mf.isin, accountId: accId });
+                                        setMfForm(prev => ({ ...prev, symbol: mf.tradingsymbol || mf.isin || '', accountId: accId }));
+                                      }}
+                                    >
+                                      REDEEM
+                                    </button>
+                                  </div>
                                 </div>
                               )}
-
-                              <div className="mobile-card-metrics-grid">
-                                <div>
-                                  <span className="card-metric-label">Units &amp; NAV</span>
-                                  <div className="card-metric-value mono">{(mf.quantity || (mf as any).units || 0).toFixed(3)} @ ₹{((mf.average_nav || (mf as any).averageNav) || 0).toFixed(2)}</div>
-                                </div>
-                                <div>
-                                  <span className="card-metric-label">Current NAV</span>
-                                  <div className="card-metric-value mono">₹{((mf.last_nav || (mf as any).lastNav) || 0).toFixed(2)}</div>
-                                </div>
-                                <div>
-                                  <span className="card-metric-label">Invested</span>
-                                  <div className="card-metric-value mono">{formatCurrency(inv)}</div>
-                                </div>
-                                <div>
-                                  <span className="card-metric-label">Current Value</span>
-                                  <div className="card-metric-value mono bold">{formatCurrency(curVal)}</div>
-                                </div>
-                              </div>
-
-                              <div className="mobile-card-footer">
-                                <span className={`mono bold ${getPnlClass(pnl)}`} style={{ fontSize: '12px' }}>
-                                  P&amp;L: {pnl >= 0 ? '+' : ''}{formatCurrency(pnl)}
-                                </span>
-                                <div className="mobile-card-actions">
-                                  <button
-                                    type="button"
-                                    className="mobile-action-btn buy"
-                                    onClick={() => {
-                                      setMfModalState({ isOpen: true, mode: 'buy', symbol: mf.tradingsymbol || mf.isin, accountId: accId });
-                                      setMfForm(prev => ({ ...prev, symbol: mf.tradingsymbol || mf.isin || '', accountId: accId }));
-                                    }}
-                                  >
-                                    INVEST
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="mobile-action-btn sell"
-                                    onClick={() => {
-                                      setMfModalState({ isOpen: true, mode: 'redeem', symbol: mf.tradingsymbol || mf.isin, accountId: accId });
-                                      setMfForm(prev => ({ ...prev, symbol: mf.tradingsymbol || mf.isin || '', accountId: accId }));
-                                    }}
-                                  >
-                                    REDEEM
-                                  </button>
-                                </div>
-                              </div>
                             </div>
                           );
                         })}
@@ -1720,74 +1752,95 @@ export function Portfolio() {
                           const fund = sip.fund_name || sip.fundName;
                           const date = sip.next_trigger_date || sip.nextTriggerDate;
                           const inst = sip.completed_installments || sip.completedInstallments || 0;
+                          const cardKey = `sip-${sip.sip_id || (sip as any).sipId || i}`;
+                          const isExpanded = expandedSipId === cardKey;
 
                           return (
-                            <div key={sip.sip_id || i} className="mobile-holding-card">
-                              <div className="mobile-card-row-top">
-                                <div className="mobile-card-symbol-block">
-                                  <span className="mobile-card-symbol" style={{ fontSize: '13.5px' }}>{fund}</span>
-                                  <span className="mobile-card-tag">SIP</span>
+                            <div 
+                              key={cardKey} 
+                              className={`mobile-holding-card ${isExpanded ? 'is-expanded' : ''} density-${density}`}
+                              onClick={() => setExpandedSipId(isExpanded ? null : cardKey)}
+                            >
+                              <div className="mobile-card-main-row">
+                                <div className="mobile-card-left">
+                                  <div className="mobile-card-title-line">
+                                    <span className="mobile-card-symbol">{fund}</span>
+                                    <span className="mobile-card-tag sip">SIP</span>
+                                  </div>
+                                  <div className="mobile-card-sub-line">
+                                    <span>{sip.frequency || 'MONTHLY'}</span>
+                                    <span className="dot-sep">·</span>
+                                    <span className="mono" style={{ color: 'var(--accent-cyan)' }}>Next: {date || '—'}</span>
+                                  </div>
                                 </div>
-                                <span className={`badge ${sip.status === 'ACTIVE' ? 'badge-success' : 'badge-danger'}`} style={{ fontSize: '10px' }}>
-                                  {sip.status}
-                                </span>
+
+                                <div className="mobile-card-right">
+                                  <div className="mobile-card-val mono bold" style={{ color: 'var(--accent-amber)' }}>
+                                    {formatCurrency(amt)}
+                                  </div>
+                                  <span className={`badge ${sip.status === 'ACTIVE' ? 'badge-success' : 'badge-danger'}`} style={{ fontSize: '9.5px', padding: '1px 5px' }}>
+                                    {sip.status}
+                                  </span>
+                                </div>
                               </div>
 
-                              {(sip.tradingsymbol || sip.symbol || sip.sip_id) && (
-                                <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', marginBottom: '8px' }}>
-                                  SIP ID: <span className="mono">{sip.sip_id || (sip as any).sipId || '-'}</span>
-                                  {sip.tradingsymbol && (
-                                    <> · <span className="mono" style={{ color: 'var(--accent-amber)' }}>{sip.tradingsymbol}</span></>
-                                  )}
-                                </div>
-                              )}
+                              {/* Hairline Progress Meter */}
+                              <div className="mobile-card-hairline-track">
+                                <div 
+                                  className="mobile-card-hairline-fill" 
+                                  style={{ 
+                                    width: `${Math.min(100, Math.max(5, (inst / 24) * 100))}%`,
+                                    background: sip.status === 'ACTIVE' ? 'var(--accent-amber)' : 'var(--text-muted)'
+                                  }} 
+                                />
+                              </div>
 
-                              <div className="mobile-card-metrics-grid">
-                                <div>
-                                  <span className="card-metric-label">Installment</span>
-                                  <div className="card-metric-value mono bold" style={{ color: 'var(--accent-amber)' }}>
-                                    {formatCurrency(amt)}
+                              {/* Expandable Action Drawer */}
+                              {isExpanded && (
+                                <div className="mobile-card-drawer" onClick={e => e.stopPropagation()}>
+                                  <div className="mobile-drawer-stats">
+                                    <div className="drawer-stat">
+                                      <span className="drawer-stat-label">SIP ID</span>
+                                      <span className="drawer-stat-value mono">{sip.sip_id || (sip as any).sipId || '—'}</span>
+                                    </div>
+                                    <div className="drawer-stat">
+                                      <span className="drawer-stat-label">Completed Months</span>
+                                      <span className="drawer-stat-value mono">{inst} Installments</span>
+                                    </div>
+                                    <div className="drawer-stat">
+                                      <span className="drawer-stat-label">Vault & Broker</span>
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: '5px', marginTop: '2px' }}>
+                                        <BrokerLogo broker={sip.broker || 'ZERODHA'} size="xs" />
+                                        <span className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{sip.account_id || accId}</span>
+                                      </div>
+                                    </div>
                                     {sip.frequency?.toUpperCase() === 'WEEKLY' && (
-                                      <div style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 400 }}>
-                                        ~{formatCurrency(getMonthlySipEquivalent(amt, sip.frequency))}/mo
+                                      <div className="drawer-stat">
+                                        <span className="drawer-stat-label">Monthly Equiv</span>
+                                        <span className="drawer-stat-value mono">~{formatCurrency(getMonthlySipEquivalent(amt, sip.frequency))}/mo</span>
                                       </div>
                                     )}
                                   </div>
-                                </div>
-                                <div>
-                                  <span className="card-metric-label">Frequency</span>
-                                  <div className="card-metric-value mono">{sip.frequency || 'MONTHLY'}</div>
-                                </div>
-                                <div>
-                                  <span className="card-metric-label">Next Trigger</span>
-                                  <div className="card-metric-value mono" style={{ color: 'var(--accent-cyan)' }}>{date || '-'}</div>
-                                </div>
-                                <div>
-                                  <span className="card-metric-label">Completed</span>
-                                  <div className="card-metric-value mono">{inst} Months</div>
-                                </div>
-                              </div>
 
-                              <div className="mobile-card-footer">
-                                <BrokerLogo broker={sip.broker || 'ZERODHA'} size="xs" />
-                                <div className="mobile-card-actions">
-                                  <button
-                                    type="button"
-                                    className="mobile-action-btn"
-                                    style={{ borderColor: sip.status === 'ACTIVE' ? 'var(--accent-amber)' : 'var(--accent-cyan)', color: sip.status === 'ACTIVE' ? 'var(--accent-amber)' : 'var(--accent-cyan)' }}
-                                    onClick={() => handlePauseSip(sip.sip_id || (sip as any).sipId || '', sip.account_id || (sip as any).accountId || '', sip.status, sip.fund_name || sip.tradingsymbol)}
-                                  >
-                                    {sip.status === 'ACTIVE' ? 'PAUSE' : 'RESUME'}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="mobile-action-btn sell"
-                                    onClick={() => handleCancelSip(sip.sip_id || (sip as any).sipId || '', sip.account_id || (sip as any).accountId || '', sip.fund_name || sip.tradingsymbol)}
-                                  >
-                                    CANCEL
-                                  </button>
+                                  <div className="mobile-drawer-actions">
+                                    <button
+                                      type="button"
+                                      className="mobile-action-btn"
+                                      style={{ borderColor: sip.status === 'ACTIVE' ? 'var(--accent-amber)' : 'var(--accent-cyan)', color: sip.status === 'ACTIVE' ? 'var(--accent-amber)' : 'var(--accent-cyan)' }}
+                                      onClick={() => handlePauseSip(sip.sip_id || (sip as any).sipId || '', sip.account_id || (sip as any).accountId || '', sip.status, sip.fund_name || sip.tradingsymbol)}
+                                    >
+                                      {sip.status === 'ACTIVE' ? 'PAUSE SIP' : 'RESUME SIP'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="mobile-action-btn sell"
+                                      onClick={() => handleCancelSip(sip.sip_id || (sip as any).sipId || '', sip.account_id || (sip as any).accountId || '', sip.fund_name || sip.tradingsymbol)}
+                                    >
+                                      CANCEL SIP
+                                    </button>
+                                  </div>
                                 </div>
-                              </div>
+                              )}
                             </div>
                           );
                         })}
@@ -2116,59 +2169,91 @@ export function Portfolio() {
                           const trigger = ord.trigger_price || (ord as any).triggerPrice || 0;
                           const qty = ord.quantity || ord.qty || 0;
                           const isBuy = side === 'BUY';
+                          const cardKey = `ord-${ord.order_id || (ord as any).orderId || i}`;
+                          const isExpanded = expandedOrderId === cardKey;
 
                           return (
-                            <div key={ord.order_id || (ord as any).orderId || i} className="mobile-holding-card">
-                              <div className="mobile-card-row-top">
-                                <div className="mobile-card-symbol-block">
-                                  <span className="mobile-card-symbol" style={{ fontSize: '13.5px' }}>{ord.symbol || (ord as any).tradingsymbol}</span>
-                                  <span className={`badge ${isBuy ? 'badge-success' : 'badge-danger'}`} style={{ fontSize: '10px' }}>
-                                    {side}
-                                  </span>
-                                  <span className="mobile-card-tag">{ord.order_type || (ord as any).orderType || 'LIMIT'}</span>
-                                </div>
-                                <span className="badge badge-warning" style={{ fontSize: '10px' }}>
-                                  {ord.status}
-                                </span>
-                              </div>
-
-                              <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', marginBottom: '8px' }}>
-                                Order ID: <span className="mono">{ord.order_id || (ord as any).orderId}</span> · <span className="mono">{(ord as any).exchange || 'NSE'}</span>
-                              </div>
-
-                              <div className="mobile-card-metrics-grid">
-                                <div>
-                                  <span className="card-metric-label">Quantity</span>
-                                  <div className="card-metric-value mono bold">{qty}</div>
-                                </div>
-                                <div>
-                                  <span className="card-metric-label">Limit Price</span>
-                                  <div className="card-metric-value mono">{formatCurrency(price)}</div>
-                                </div>
-                                <div>
-                                  <span className="card-metric-label">Trigger Price</span>
-                                  <div className="card-metric-value mono" style={{ color: 'var(--accent-amber)' }}>
-                                    {trigger > 0 ? formatCurrency(trigger) : '—'}
+                            <div 
+                              key={cardKey} 
+                              className={`mobile-holding-card ${isExpanded ? 'is-expanded' : ''} density-${density}`}
+                              onClick={() => setExpandedOrderId(isExpanded ? null : cardKey)}
+                            >
+                              <div className="mobile-card-main-row">
+                                <div className="mobile-card-left">
+                                  <div className="mobile-card-title-line">
+                                    <span className="mobile-card-symbol">{ord.symbol || (ord as any).tradingsymbol}</span>
+                                    <span className={`badge ${isBuy ? 'badge-success' : 'badge-danger'}`} style={{ fontSize: '9.5px', padding: '1px 5px' }}>
+                                      {side}
+                                    </span>
+                                    <span className="mobile-card-tag">{ord.order_type || (ord as any).orderType || 'LIMIT'}</span>
+                                  </div>
+                                  <div className="mobile-card-sub-line">
+                                    <span>Qty: <strong className="mono">{qty}</strong></span>
+                                    <span className="dot-sep">·</span>
+                                    <span className="mono ltp-val">{formatCurrency(price)}</span>
                                   </div>
                                 </div>
-                                <div>
-                                  <span className="card-metric-label">Order Value</span>
-                                  <div className="card-metric-value mono bold">{formatCurrency(price * qty)}</div>
+
+                                <div className="mobile-card-right">
+                                  <div className="mobile-card-val mono bold" style={{ color: 'var(--accent-cyan)' }}>
+                                    {formatCurrency(price * qty)}
+                                  </div>
+                                  <span className="badge badge-warning" style={{ fontSize: '9.5px', padding: '1px 5px' }}>
+                                    {ord.status}
+                                  </span>
                                 </div>
                               </div>
 
-                              <div className="mobile-card-footer">
-                                <BrokerLogo broker={ord.broker || 'ZERODHA'} size="xs" />
-                                <div className="mobile-card-actions">
-                                  <button
-                                    type="button"
-                                    className="mobile-action-btn sell"
-                                    onClick={() => handleCancelOrder(ord.order_id || (ord as any).orderId, ord.account_id || (ord as any).accountId || accId, ord.symbol || (ord as any).tradingsymbol)}
-                                  >
-                                    CANCEL ORDER
-                                  </button>
-                                </div>
+                              {/* Hairline Order Tracker */}
+                              <div className="mobile-card-hairline-track">
+                                <div 
+                                  className="mobile-card-hairline-fill" 
+                                  style={{ 
+                                    width: '100%',
+                                    background: isBuy ? 'var(--profit-green)' : 'var(--loss-red)'
+                                  }} 
+                                />
                               </div>
+
+                              {/* Expandable Action Drawer */}
+                              {isExpanded && (
+                                <div className="mobile-card-drawer" onClick={e => e.stopPropagation()}>
+                                  <div className="mobile-drawer-stats">
+                                    <div className="drawer-stat">
+                                      <span className="drawer-stat-label">Order ID</span>
+                                      <span className="drawer-stat-value mono">{ord.order_id || (ord as any).orderId}</span>
+                                    </div>
+                                    <div className="drawer-stat">
+                                      <span className="drawer-stat-label">Trigger Price</span>
+                                      <span className="drawer-stat-value mono" style={{ color: 'var(--accent-amber)' }}>
+                                        {trigger > 0 ? formatCurrency(trigger) : '—'}
+                                      </span>
+                                    </div>
+                                    <div className="drawer-stat">
+                                      <span className="drawer-stat-label">Exchange & Product</span>
+                                      <span className="drawer-stat-value mono">{(ord as any).exchange || 'NSE'} · {(ord as any).product || 'CNC'}</span>
+                                    </div>
+                                    <div className="drawer-stat">
+                                      <span className="drawer-stat-label">Vault</span>
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: '5px', marginTop: '2px' }}>
+                                        <BrokerLogo broker={ord.broker || 'ZERODHA'} size="xs" />
+                                        <span className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{ord.account_id || accId}</span>
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                  <div className="mobile-drawer-actions">
+                                    <button
+                                      type="button"
+                                      className="mobile-action-btn sell"
+                                      style={{ width: '100%' }}
+                                      onClick={() => handleCancelOrder(ord.order_id || (ord as any).orderId, ord.account_id || (ord as any).accountId || accId, ord.symbol || (ord as any).tradingsymbol)}
+                                    >
+                                      CANCEL ORDER
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
                             </div>
                           );
                         })}
