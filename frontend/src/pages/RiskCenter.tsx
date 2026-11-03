@@ -364,17 +364,7 @@ export function RiskCenter() {
 
         <div className="risk-bento-grid">
           {/* Cell 1: Institutional Risk Gauge & Attribution Radar (Cols 1-8, Rows 1-2 = 16 units) */}
-          <div
-            className="risk-bento-card"
-            style={{
-              gridColumn: 'span 8',
-              gridRow: 'span 2',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-              minHeight: '280px'
-            }}
-          >
+          <div className="risk-bento-card risk-card-gauge">
             <div>
               <div className="risk-bento-title">
                 <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -476,17 +466,7 @@ export function RiskCenter() {
           </div>
 
           {/* Cell 2: Tail Risk & Concentration Attribution Card (Cols 9-12, Rows 1-2 = 8 units) */}
-          <div
-            className="risk-bento-card"
-            style={{
-              gridColumn: 'span 4',
-              gridRow: 'span 2',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-              minHeight: '280px'
-            }}
-          >
+          <div className="risk-bento-card risk-card-tail">
             <div>
               <div className="risk-bento-title">
                 <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -549,12 +529,8 @@ export function RiskCenter() {
 
           {/* Cell 3: Multi-Horizon Trajectory Quick Trigger (Cols 1-3, Row 3 = 3 units) */}
           <div
-            className="risk-bento-card"
-            style={{
-              gridColumn: 'span 3',
-              gridRow: 'span 1',
-              cursor: 'pointer'
-            }}
+            className="risk-bento-card risk-card-trajectory"
+            style={{ cursor: 'pointer' }}
             onClick={() => {
               setActiveDrawer({
                 type: 'trajectory_detail',
@@ -580,12 +556,8 @@ export function RiskCenter() {
 
           {/* Cell 4: Mutual Fund Overlap Quick Trigger (Cols 4-6, Row 3 = 3 units) */}
           <div
-            className="risk-bento-card"
-            style={{
-              gridColumn: 'span 3',
-              gridRow: 'span 1',
-              cursor: 'pointer'
-            }}
+            className="risk-bento-card risk-card-overlap"
+            style={{ cursor: 'pointer' }}
             onClick={scrollToOverlap}
           >
             <div className="risk-bento-title">
@@ -605,12 +577,8 @@ export function RiskCenter() {
 
           {/* Cell 5: Derivatives Hedging Console Quick Trigger (Cols 7-9, Row 3 = 3 units) */}
           <div
-            className="risk-bento-card"
-            style={{
-              gridColumn: 'span 3',
-              gridRow: 'span 1',
-              cursor: 'pointer'
-            }}
+            className="risk-bento-card risk-card-hedging"
+            style={{ cursor: 'pointer' }}
             onClick={scrollToHedging}
           >
             <div className="risk-bento-title">
@@ -630,12 +598,8 @@ export function RiskCenter() {
 
           {/* Cell 6: Live Priority Risk Alerts Quick Trigger (Cols 10-12, Row 3 = 3 units) */}
           <div
-            className="risk-bento-card"
-            style={{
-              gridColumn: 'span 3',
-              gridRow: 'span 1',
-              cursor: 'pointer'
-            }}
+            className="risk-bento-card risk-card-alerts"
+            style={{ cursor: 'pointer' }}
             onClick={() => setActiveDrawer({ type: 'alerts_detail', title: 'Live Priority Risk Warnings & Action Log', data: rawProfileData })}
           >
             <div className="risk-bento-title">

@@ -403,15 +403,9 @@ export function Backtest() {
         <div className="backtest-bento-grid">
           {/* Cell 1: Quant Performance Radar (Cols 1-8, Rows 1-2 = 16 units) */}
           <div
-            className="backtest-bento-card"
-            style={{
-              gridColumn: 'span 8',
-              gridRow: 'span 2',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-              minHeight: '280px'
-            }}
+            className={`backtest-bento-card backtest-card-radar ${activeTab === 'overview' ? 'active-selection' : ''}`}
+            onClick={() => { setActiveTab('overview'); scrollToWorkspace(); }}
+            style={{ cursor: 'pointer' }}
           >
             <div>
               <div className="backtest-bento-title">
@@ -507,17 +501,7 @@ export function Backtest() {
           </div>
 
           {/* Cell 2: Institutional Risk & Robustness Scorecard (Cols 9-12, Rows 1-2 = 8 units) */}
-          <div
-            className="backtest-bento-card"
-            style={{
-              gridColumn: 'span 4',
-              gridRow: 'span 2',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-              minHeight: '280px'
-            }}
-          >
+          <div className="backtest-bento-card backtest-card-scorecard">
             <div>
               <div className="backtest-bento-title">
                 <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -583,12 +567,8 @@ export function Backtest() {
 
           {/* Cell 3: Multi-Strategy Leaderboard Quick Trigger (Cols 1-3, Row 3 = 3 units) */}
           <div
-            className="backtest-bento-card"
-            style={{
-              gridColumn: 'span 3',
-              gridRow: 'span 1',
-              cursor: 'pointer'
-            }}
+            className={`backtest-bento-card backtest-card-leaderboard ${activeTab === 'compare' ? 'active-selection' : ''}`}
+            style={{ cursor: 'pointer' }}
             onClick={() => {
               setActiveTab('compare');
               if (!comparisonData) handleRunComparison();
@@ -600,7 +580,10 @@ export function Backtest() {
                 <Layers size={14} color="var(--accent-cyan)" />
                 MULTI-STRATEGY LEADERBOARD
               </span>
-              <ArrowRight size={12} color="var(--text-muted)" />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                {activeTab === 'compare' && <span className="backtest-card-active-pill">Active View ✓</span>}
+                <ArrowRight size={12} color="var(--text-muted)" />
+              </div>
             </div>
             <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '4px' }}>
               8 Quant Models
@@ -612,12 +595,8 @@ export function Backtest() {
 
           {/* Cell 4: Monte Carlo Robustness Quick Trigger (Cols 4-6, Row 3 = 3 units) */}
           <div
-            className="backtest-bento-card"
-            style={{
-              gridColumn: 'span 3',
-              gridRow: 'span 1',
-              cursor: 'pointer'
-            }}
+            className={`backtest-bento-card backtest-card-monte-carlo ${activeTab === 'monte_carlo' ? 'active-selection' : ''}`}
+            style={{ cursor: 'pointer' }}
             onClick={() => {
               setActiveTab('monte_carlo');
               scrollToWorkspace();
@@ -628,7 +607,10 @@ export function Backtest() {
                 <Shuffle size={14} color="#a855f7" />
                 MONTE CARLO MATRIX
               </span>
-              <ArrowRight size={12} color="var(--text-muted)" />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                {activeTab === 'monte_carlo' && <span className="backtest-card-active-pill">Active View ✓</span>}
+                <ArrowRight size={12} color="var(--text-muted)" />
+              </div>
             </div>
             <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '4px' }}>
               1,000 Iterations
@@ -640,12 +622,8 @@ export function Backtest() {
 
           {/* Cell 5: Walk-Forward Validation (WFA 70/30) Quick Trigger (Cols 7-9, Row 3 = 3 units) */}
           <div
-            className="backtest-bento-card"
-            style={{
-              gridColumn: 'span 3',
-              gridRow: 'span 1',
-              cursor: 'pointer'
-            }}
+            className={`backtest-bento-card backtest-card-walk-forward ${activeTab === 'walk_forward' ? 'active-selection' : ''}`}
+            style={{ cursor: 'pointer' }}
             onClick={() => {
               setActiveTab('walk_forward');
               scrollToWorkspace();
@@ -656,7 +634,10 @@ export function Backtest() {
                 <SplitSquareVertical size={14} color="var(--profit-green)" />
                 WALK-FORWARD ANALYSIS
               </span>
-              <ArrowRight size={12} color="var(--text-muted)" />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                {activeTab === 'walk_forward' && <span className="backtest-card-active-pill">Active View ✓</span>}
+                <ArrowRight size={12} color="var(--text-muted)" />
+              </div>
             </div>
             <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '4px' }}>
               70/30 OOS Split
@@ -668,12 +649,8 @@ export function Backtest() {
 
           {/* Cell 6: Indian Statutory Costs Quick Trigger (Cols 10-12, Row 3 = 3 units) */}
           <div
-            className="backtest-bento-card"
-            style={{
-              gridColumn: 'span 3',
-              gridRow: 'span 1',
-              cursor: 'pointer'
-            }}
+            className={`backtest-bento-card backtest-card-costs ${activeTab === 'trades' ? 'active-selection' : ''}`}
+            style={{ cursor: 'pointer' }}
             onClick={() => {
               setActiveTab('trades');
               scrollToWorkspace();
@@ -684,7 +661,10 @@ export function Backtest() {
                 <Activity size={14} color="var(--accent-amber)" />
                 EXECUTED TRADE LEDGER
               </span>
-              <ArrowRight size={12} color="var(--text-muted)" />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                {activeTab === 'trades' && <span className="backtest-card-active-pill">Active View ✓</span>}
+                <ArrowRight size={12} color="var(--text-muted)" />
+              </div>
             </div>
             <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '4px' }}>
               {tradeLog.length} Recorded Trades

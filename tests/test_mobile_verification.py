@@ -30,7 +30,7 @@ async def run():
         assert len(cards) >= 6, "Expected at least 6 bento cards"
         for i, card in enumerate(cards):
             box = await card.bounding_box()
-            print(f"Card {i+1} bounding box: width={box['width']:.1f}, height={box['height']:.1f}, x={box['x']:.1f}, y={box['y']:.1f}")
+            print(f"Reports Card {i+1} bounding box: width={box['width']:.1f}, height={box['height']:.1f}")
             assert box['width'] >= 320, f"Card {i+1} width is too small ({box['width']}px < 320px) - cut off!"
         
         # Scroll to reports bento cards and capture screenshot
@@ -89,7 +89,6 @@ async def run():
         # Check Active View pill
         active_pill = equities_card.locator('.portfolio-card-active-pill')
         assert await active_pill.is_visible(), "Active View pill is not visible inside Direct Equities card!"
-        print(f"Active pill text: {await active_pill.inner_text()}")
 
         # Check that clicking the valuation card also scrolled down to the holdings
         val_scroll = await page.evaluate(get_scroll)
@@ -107,10 +106,69 @@ async def run():
         print(f"Mutual Funds has active-selection class: {has_mf_active}")
         assert has_mf_active, "Mutual Funds card did not receive active-selection class!"
 
-        # Capture mobile portfolio screenshot with active card feedback
-        await page.screenshot(path='/Users/manvenpratapsingh/.gemini/antigravity/brain/c9ce149e-cd71-4058-be45-d14b915eba3b/verified_mobile_portfolio_interactive.png')
+        print("\n--- TEST 5: Risk & Overlap Bento Grid Cards on Mobile ---")
+        await page.goto('http://localhost:5174/risk', wait_until='networkidle')
+        await page.wait_for_selector('.risk-bento-card')
+        risk_cards = await page.locator('.risk-bento-card').all()
+        print(f"Found {len(risk_cards)} bento cards on Risk page")
+        assert len(risk_cards) >= 6, "Expected at least 6 risk bento cards"
+        for i, card in enumerate(risk_cards):
+            box = await card.bounding_box()
+            print(f"Risk Card {i+1} bounding box: width={box['width']:.1f}, height={box['height']:.1f}")
+            assert box['width'] >= 320, f"Risk Card {i+1} width too small ({box['width']}px < 320px) - crushed!"
 
-        print("\nALL VERIFICATIONS PASSED SUCCESSFULLY!")
+        # Scroll to risk bento cards and capture screenshot
+        await risk_cards[0].scroll_into_view_if_needed()
+        await page.screenshot(path='/Users/manvenpratapsingh/.gemini/antigravity/brain/c9ce149e-cd71-4058-be45-d14b915eba3b/verified_mobile_risk_cards.png')
+
+        print("\n--- TEST 6: Strategy Backtest Bento Grid Cards on Mobile ---")
+        await page.goto('http://localhost:5174/backtest', wait_until='networkidle')
+        await page.wait_for_selector('.backtest-bento-card')
+        bt_cards = await page.locator('.backtest-bento-card').all()
+        print(f"Found {len(bt_cards)} bento cards on Backtest page")
+        assert len(bt_cards) >= 6, "Expected at least 6 backtest bento cards"
+        for i, card in enumerate(bt_cards):
+            box = await card.bounding_box()
+            print(f"Backtest Card {i+1} bounding box: width={box['width']:.1f}, height={box['height']:.1f}")
+            assert box['width'] >= 320, f"Backtest Card {i+1} width too small ({box['width']}px < 320px) - crushed!"
+
+        # Test clicking Cell 3 (Multi-Strategy Leaderboard)
+        leaderboard_card = page.locator('.backtest-card-leaderboard')
+        await leaderboard_card.click()
+        await page.wait_for_timeout(800)
+        has_lb_active = await page.evaluate("document.querySelector('.backtest-card-leaderboard').classList.contains('active-selection')")
+        print(f"Backtest Leaderboard card active-selection: {has_lb_active}")
+        assert has_lb_active, "Leaderboard card missing active-selection class!"
+        lb_pill = leaderboard_card.locator('.backtest-card-active-pill')
+        assert await lb_pill.is_visible(), "Leaderboard card active pill not visible!"
+
+        # Scroll to backtest bento cards and capture screenshot
+        await leaderboard_card.scroll_into_view_if_needed()
+        await page.screenshot(path='/Users/manvenpratapsingh/.gemini/antigravity/brain/c9ce149e-cd71-4058-be45-d14b915eba3b/verified_mobile_backtest_cards.png')
+
+        print("\n--- TEST 7: Trading Terminal Mobile Action Buttons ---")
+        await page.goto('http://localhost:5174/trading', wait_until='networkidle')
+        buy_btn = page.locator('.acb-buy-btn')
+        sell_btn = page.locator('.acb-sell-btn')
+        await buy_btn.wait_for(state='visible')
+        await sell_btn.wait_for(state='visible')
+        buy_box = await buy_btn.bounding_box()
+        sell_box = await sell_btn.bounding_box()
+        print(f"Trading Buy button box: {buy_box}")
+        print(f"Trading Sell button box: {sell_box}")
+        assert buy_box['width'] > 0 and buy_box['height'] > 0, "Buy button collapsed!"
+        assert sell_box['width'] > 0 and sell_box['height'] > 0, "Sell button collapsed!"
+        buy_svg = page.locator('.acb-buy-btn svg')
+        sell_svg = page.locator('.acb-sell-btn svg')
+        assert (await buy_svg.bounding_box())['width'] > 0, "Buy SVG collapsed!"
+        assert (await sell_svg.bounding_box())['width'] > 0, "Sell SVG collapsed!"
+
+        # Capture Trading Terminal header screenshot
+        await page.screenshot(path='/Users/manvenpratapsingh/.gemini/antigravity/brain/c9ce149e-cd71-4058-be45-d14b915eba3b/verified_mobile_trading_header.png')
+
+        print("\n=======================================================")
+        print("ALL 7 COMPREHENSIVE TESTS PASSED WITH ZERO REGRESSIONS!")
+        print("=======================================================")
         await browser.close()
 
 if __name__ == '__main__':

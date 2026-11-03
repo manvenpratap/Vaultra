@@ -262,6 +262,72 @@
   box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.35);
 }
 
+.risk-card-gauge {
+  grid-column: span 8;
+  grid-row: span 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 280px;
+}
+
+.risk-card-tail {
+  grid-column: span 4;
+  grid-row: span 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 280px;
+}
+
+.risk-card-trajectory,
+.risk-card-overlap,
+.risk-card-hedging,
+.risk-card-alerts {
+  grid-column: span 3;
+  grid-row: span 1;
+}
+
+.risk-bento-card.active-selection {
+  border-color: var(--accent-amber, #f59e0b) !important;
+  box-shadow: 0 0 0 1px var(--accent-amber, #f59e0b), 0 12px 32px rgba(0, 0, 0, 0.45) !important;
+  background: color-mix(in srgb, var(--bg-card) 92%, var(--accent-amber, #f59e0b)) !important;
+}
+
+.risk-bento-card.active-selection::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent-amber, #f59e0b) 0%, var(--profit-green, #10b981) 100%);
+  border-radius: 999px 999px 0 0;
+}
+
+.risk-card-active-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-amber, #f59e0b) 22%, transparent);
+  color: var(--accent-amber, #f59e0b);
+  border: 1px solid color-mix(in srgb, var(--accent-amber, #f59e0b) 40%, transparent);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+}
+
+.risk-workspace-section,
+#risk-cockpit-workspace,
+#mf-overlap-analyzer,
+#derivatives-hedging-console {
+  scroll-margin-top: 72px;
+}
+
 .risk-bento-title {
   font-size: 11px;
   font-weight: 700;
@@ -1833,12 +1899,16 @@
   .risk-bento-grid {
     grid-template-columns: repeat(6, 1fr);
   }
-  .risk-bento-card[style*="span 8"] {
-    grid-column: span 6 !important;
-  }
+  .risk-card-gauge,
+  .risk-card-tail,
+  .risk-bento-card[style*="span 8"],
   .risk-bento-card[style*="span 4"] {
     grid-column: span 6 !important;
   }
+  .risk-card-trajectory,
+  .risk-card-overlap,
+  .risk-card-hedging,
+  .risk-card-alerts,
   .risk-bento-card[style*="span 3"] {
     grid-column: span 3 !important;
   }
@@ -1857,11 +1927,24 @@
     padding: 12px 14px;
   }
   .risk-bento-grid {
-    grid-template-columns: 1fr;
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    gap: 12px !important;
   }
-  .risk-bento-card {
+  .risk-bento-card,
+  .risk-card-gauge,
+  .risk-card-tail,
+  .risk-card-trajectory,
+  .risk-card-overlap,
+  .risk-card-hedging,
+  .risk-card-alerts,
+  .risk-bento-card[style*="span"] {
     grid-column: span 1 !important;
     grid-row: span 1 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
   }
   .risk-workspace-section,
   .risk-bento-section,

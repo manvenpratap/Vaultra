@@ -718,10 +718,18 @@
     padding: 12px 14px;
   }
   .settings-bento-grid {
-    grid-template-columns: 1fr;
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    gap: 12px !important;
   }
-  .settings-bento-card {
+  .settings-bento-card,
+  .settings-bento-card[style*="span"] {
     grid-column: span 1 !important;
+    grid-row: span 1 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
   }
   .settings-workspace-section,
   .settings-bento-section,
