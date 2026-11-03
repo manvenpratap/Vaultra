@@ -180,3 +180,54 @@
   border-radius: 4px;
 }
 
+@media (max-width: 768px) {
+  .asc-table-wrapper {
+    overflow-x: visible;
+  }
+  .asc-table,
+  .asc-table tbody {
+    display: block;
+    width: 100%;
+  }
+  .asc-table thead {
+    display: none;
+  }
+  .asc-table tr {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px;
+    margin-bottom: 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .asc-table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 2px 0;
+    border: none;
+    font-size: 12px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .asc-table td::before {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+  }
+  .asc-table td:nth-child(1)::before { content: "Security"; }
+  .asc-table td:nth-child(2)::before { content: "Exchange"; }
+  .asc-table td:nth-child(3)::before { content: "Market LTP"; }
+  .asc-table td:nth-child(4)::before { content: "Est. Auction"; }
+  .asc-table td:nth-child(5)::before { content: "Penalty"; }
+  .asc-table td:nth-child(6)::before { content: "Demat"; }
+  .asc-table td:nth-child(7)::before { content: "Yield"; }
+}
+
+

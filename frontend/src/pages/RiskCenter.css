@@ -1603,6 +1603,61 @@
   overflow-x: auto;
 }
 
+@media (max-width: 768px) {
+  .table-responsive {
+    overflow-x: visible;
+  }
+  .sip-table,
+  .sip-table tbody {
+    display: block;
+    width: 100%;
+  }
+  .sip-table thead {
+    display: none;
+  }
+  .sip-table tr {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px;
+    margin-bottom: 8px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-inner);
+  }
+  .sip-table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 2px 0;
+    border: none;
+    font-size: 12.5px;
+  }
+  .sip-table td:first-child {
+    font-weight: 700;
+    font-size: 13.5px;
+    color: var(--text-primary);
+    padding-bottom: 4px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    margin-bottom: 4px;
+  }
+  .sip-table td:nth-child(2)::before {
+    content: 'Monthly SIP: ';
+    color: var(--text-muted);
+    font-size: 11px;
+  }
+  .sip-table td:nth-child(3)::before {
+    content: '12M Projected: ';
+    color: var(--text-muted);
+    font-size: 11px;
+  }
+  .sip-table td:nth-child(4)::before {
+    content: 'Assumed CAGR: ';
+    color: var(--text-muted);
+    font-size: 11px;
+  }
+}
+
 .sip-table {
   width: 100%;
   border-collapse: collapse;
@@ -1622,6 +1677,43 @@
 
 .sip-table td {
   color: var(--text-primary);
+}
+
+/* ── Risk Gauge Composite Layout ─────────────────────────────────────────────── */
+.risk-gauge-metrics-layout {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 20px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.risk-gauge-submetrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+@media (max-width: 768px) {
+  .risk-gauge-metrics-layout {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .risk-gauge-submetrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
+
+@media (max-width: 480px) {
+  .risk-gauge-submetrics-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
 }
 
 /* ── Interactive Clickable Cards ────────────────────────────────────────────── */
@@ -1953,6 +2045,26 @@
   }
   .risk-launchpad-grid {
     grid-template-columns: 1fr;
+  }
+  .subscores-grid {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+  .sectors-kpi-deck {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+  .sectors-matrix-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+    width: 100% !important;
+  }
+  .constituent-instrument-row {
+    grid-template-columns: 1fr 1fr auto !important;
+    gap: 6px !important;
+    font-size: 11.5px !important;
   }
 }
 

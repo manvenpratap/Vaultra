@@ -418,7 +418,7 @@ export function Backtest() {
                 </span>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', marginBottom: '16px' }}>
+              <div className="backtest-radar-metrics-grid">
                 <div style={{ padding: '10px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
                   <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Strategy PnL</div>
                   <div className="mono" style={{ fontSize: '18px', fontWeight: 800, color: (metrics.total_pnl || 0) >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
@@ -686,7 +686,7 @@ export function Backtest() {
             Quantitative historical simulation with zero look-ahead bias, Monte Carlo robustness & walk-forward validation
           </span>
         </div>
-        <div style={{ display: 'flex', gap: '10px' }}>
+        <div className="backtest-header-actions">
           <button 
             type="button"
             className="btn-secondary" 
@@ -1043,7 +1043,7 @@ export function Backtest() {
           </div>
 
           {/* Navigation Tabs */}
-          <div style={{ display: 'flex', borderBottom: '1px solid rgba(255,255,255,0.08)', marginBottom: '24px', gap: '8px', overflowX: 'auto' }}>
+          <div className="backtest-workspace-tabs">
             {[
               { id: 'overview', label: 'Equity Curve & Benchmark' },
               { id: 'monte_carlo', label: `Monte Carlo Robustness (1,000 Iter)` },
@@ -1054,6 +1054,7 @@ export function Backtest() {
             ].map(tab => (
               <button
                 key={tab.id}
+                className={`backtest-workspace-tab-btn ${activeTab === tab.id ? 'active' : ''}`}
                 onClick={() => {
                   setActiveTab(tab.id as any);
                   if (tab.id === 'compare' && !comparisonData) {

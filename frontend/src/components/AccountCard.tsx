@@ -78,7 +78,7 @@ export function AccountCard({ account, margin, onReconnect, onEdit, onDelete }: 
       </div>
 
       {/* Credential Indicators */}
-      <div className="credential-badges" style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
+      <div className="credential-badges" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
         <span className="badge badge-success" style={{ fontSize: '10px' }}>
           <Lock size={11} /> Password Encrypted
         </span>

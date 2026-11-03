@@ -125,6 +125,27 @@
   white-space: nowrap;
 }
 
+@media (max-width: 768px) {
+  .mf-overlap-tabs {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 6px !important;
+    overflow-x: visible !important;
+    padding-bottom: 8px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .mf-tab-btn {
+    width: 100% !important;
+    justify-content: center !important;
+    padding: 8px 10px !important;
+    font-size: 11.5px !important;
+    white-space: normal !important;
+    text-align: center !important;
+    min-height: 40px !important;
+  }
+}
+
 .mf-tab-btn:hover {
   background: oklch(25% 0.017 268 / 0.5);
   color: var(--text-primary);
@@ -145,19 +166,26 @@
 /* Tab 1: Pairwise Layout */
 .pairwise-layout {
   display: grid;
-  grid-template-columns: 320px 1fr;
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
   gap: 20px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 @media (max-width: 900px) {
   .pairwise-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 .pairs-list-col {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .pairs-col-heading {
@@ -175,6 +203,10 @@
   max-height: 480px;
   overflow-y: auto;
   padding-right: 4px;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .pair-card {
@@ -184,6 +216,11 @@
   padding: 12px 14px;
   cursor: pointer;
   transition: background-color var(--dur-micro) var(--ease-standard), border-color var(--dur-micro) var(--ease-standard);
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .pair-card:hover {
@@ -228,6 +265,25 @@
   font-size: 11px;
   color: var(--color-accent-2);
   opacity: 0.85;
+}
+
+.pair-inflow-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.pair-inflow-note span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Inspector Panel */
@@ -371,6 +427,55 @@
 .shared-table-wrapper th.right-align,
 .shared-table-wrapper td.right-align {
   text-align: right;
+}
+
+@media (max-width: 768px) {
+  .shared-table-wrapper {
+    overflow-x: visible;
+    padding: 0;
+    border: none;
+  }
+  .shared-table-wrapper table,
+  .shared-table-wrapper tbody {
+    display: block;
+    width: 100%;
+  }
+  .shared-table-wrapper thead {
+    display: none;
+  }
+  .shared-table-wrapper tr {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    background: var(--color-paper-2);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-inner);
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .shared-table-wrapper td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 2px 0;
+    border: none;
+    font-size: 12px;
+    text-align: left !important;
+  }
+  .shared-table-wrapper td::before {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+  }
+  .shared-table-wrapper td:nth-child(1)::before { content: "Stock"; }
+  .shared-table-wrapper td:nth-child(2)::before { content: "Sector"; }
+  .shared-table-wrapper td:nth-child(3)::before { content: "Fund A Wt"; }
+  .shared-table-wrapper td:nth-child(4)::before { content: "Fund B Wt"; }
+  .shared-table-wrapper td:nth-child(5)::before { content: "Overlap Wt"; }
 }
 
 /* Tab 2: Underlying Stocks Table & Scheme Chips */

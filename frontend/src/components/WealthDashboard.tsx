@@ -217,7 +217,7 @@ export function WealthDashboard({ onSwitchToRebalance, onSwitchToAllocationEdito
             </span>
           </div>
 
-          <div style={{ overflowX: 'auto' }}>
+          <div className="vault-matrix-wrapper">
             <table className="vault-matrix-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border-color)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
@@ -287,7 +287,7 @@ export function WealthDashboard({ onSwitchToRebalance, onSwitchToAllocationEdito
       )}
 
       {/* Main KPI Row: Health Score Ring & Asset Allocation */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 320px) 1fr', gap: '24px', marginBottom: '24px' }}>
+      <div className="wealth-kpi-main-row">
         <div className="wealth-score-card" style={{ marginBottom: 0 }}>
           <div className="wealth-score-ring">
             <svg width="160" height="160">

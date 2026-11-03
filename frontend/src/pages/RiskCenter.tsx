@@ -376,7 +376,7 @@ export function RiskCenter() {
                 </span>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '160px 1fr', gap: '20px', alignItems: 'center', marginBottom: '16px' }}>
+              <div className="risk-gauge-metrics-layout">
                 <div
                   className="clickable-risk-card"
                   onClick={() => setActiveDrawer({ type: 'score_detail', title: 'Institutional Risk Score Breakdown', data: rawProfileData })}
@@ -391,7 +391,7 @@ export function RiskCenter() {
                   <span style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Composite Score</span>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
+                <div className="risk-gauge-submetrics-grid">
                   <div
                     className="clickable-risk-card"
                     onClick={() => setActiveDrawer({ type: 'cagr_detail', title: 'Portfolio CAGR & Yield Analysis', data: rawProfileData })}

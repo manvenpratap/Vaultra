@@ -16,7 +16,7 @@ import {
   Layers, Activity, PieChart, BarChart3, Calendar, Clock, Plus, 
   RefreshCw, X, Play, Pause, AlignJustify, LayoutList, GanttChart,
   Search, ChevronRight, ChevronsDownUp, ChevronsUpDown, ArrowUpDown, Gavel,
-  ArrowRight, TrendingUp, Sliders, FileSpreadsheet, Terminal, Wallet, Percent
+  ArrowRight, TrendingUp, Sliders, FileSpreadsheet, Terminal, Wallet, Percent, ArrowDown
 } from 'lucide-react';
 import './Portfolio.css';
 
@@ -51,7 +51,12 @@ export function Portfolio() {
     if (typeof window !== 'undefined') {
       const el = document.getElementById('portfolio-tabs-section');
       if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const shell = el.closest('.portfolio-page-shell') as HTMLElement | null;
+        if (shell) {
+          shell.scrollTo({ top: Math.max(0, el.offsetTop - 12), behavior: 'smooth' });
+        } else {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
       }
     }
   }, []);
@@ -773,6 +778,10 @@ export function Portfolio() {
               <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                 Invested: {formatCurrency(totalPortfolioInvested)}
               </div>
+              <div className="portfolio-card-action-cue">
+                <span>{activeTab === 'holdings' ? 'Viewing Holdings Below' : 'Inspect Holdings'}</span>
+                <ArrowDown size={11} />
+              </div>
             </div>
           </div>
 
@@ -794,6 +803,10 @@ export function Portfolio() {
               </div>
               <div className={`mono bold ${getPnlClass(totalPortfolioPnl)}`} style={{ fontSize: '11px' }}>
                 {formatPercent(portfolioPnlPct)} Lifetime
+              </div>
+              <div className="portfolio-card-action-cue">
+                <span>{activeTab === 'analyzer' ? 'Viewing Analytics Below' : 'Inspect Analytics'}</span>
+                <ArrowDown size={11} />
               </div>
             </div>
           </div>
@@ -817,6 +830,10 @@ export function Portfolio() {
               <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                 {holdings.length} Stocks ({formatPercent(equityPnlPct)}) · {equityWeightPct.toFixed(1)}% Weight
               </div>
+              <div className="portfolio-card-action-cue">
+                <span>{activeTab === 'holdings' ? 'Viewing Equities Below' : `Inspect ${holdings.length} Equities`}</span>
+                <ArrowDown size={11} />
+              </div>
             </div>
           </div>
 
@@ -838,6 +855,10 @@ export function Portfolio() {
               </div>
               <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                 {mfHoldings.length} Funds · {sips.length} Active SIPs
+              </div>
+              <div className="portfolio-card-action-cue">
+                <span>{activeTab === 'mf' ? 'Viewing Funds Below' : `Inspect ${mfHoldings.length} Funds`}</span>
+                <ArrowDown size={11} />
               </div>
             </div>
           </div>
@@ -2162,20 +2183,28 @@ export function Portfolio() {
       )}
 
       {/* Tab 6: Advanced Portfolio Analytics & Visual Family Wealth Analyzer */}
-      {activeTab === 'analyzer' && analyzerData && (
-        <FamilyWealthAnalyzer 
-          analyzerData={analyzerData}
-          onSelectAccountScope={(accId) => {
-            setIndividualScope(accId);
-            setActiveTab('holdings');
-          }}
-          onSwitchToRebalance={(accId) => {
-            window.location.href = `/ai?tab=rebalance&account_id=${accId || 'ALL'}`;
-          }}
-          onSwitchToAllocationEditor={(accId) => {
-            window.location.href = `/ai?tab=rebalance&account_id=${accId || 'ALL'}&mode=targets`;
-          }}
-        />
+      {activeTab === 'analyzer' && (
+        analyzerData ? (
+          <FamilyWealthAnalyzer 
+            analyzerData={analyzerData}
+            onSelectAccountScope={(accId) => {
+              setIndividualScope(accId);
+              setActiveTab('holdings');
+            }}
+            onSwitchToRebalance={(accId) => {
+              window.location.href = `/ai?tab=rebalance&account_id=${accId || 'ALL'}`;
+            }}
+            onSwitchToAllocationEditor={(accId) => {
+              window.location.href = `/ai?tab=rebalance&account_id=${accId || 'ALL'}&mode=targets`;
+            }}
+          />
+        ) : (
+          <div style={{ padding: '60px 20px', textAlign: 'center', color: 'var(--text-muted)' }}>
+            <Activity size={28} className="animate-spin" style={{ margin: '0 auto 12px', display: 'block', color: 'var(--accent-cyan)' }} />
+            <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>Loading Wealth Architecture &amp; Analytics...</div>
+            <div style={{ fontSize: '12px', marginTop: '4px' }}>Calculating multi-vault weights and exposure curves</div>
+          </div>
+        )
       )}
 
       {/* Tab 7: Exchange Auction Market Yield Scanner (Kite v3) */}

@@ -246,7 +246,7 @@ export function MarketNewsFeed() {
       )}
 
       {/* Filter Tabs */}
-      <div style={{ display: 'flex', gap: '10px', marginBottom: '20px', overflowX: 'auto', paddingBottom: '4px' }}>
+      <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', flexWrap: 'wrap' }}>
         <button
           className={`tf-btn ${filterMode === 'all' ? 'active' : ''}`}
           onClick={() => setFilterMode('all')}

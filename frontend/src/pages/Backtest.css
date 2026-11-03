@@ -265,6 +265,14 @@
   min-height: 280px;
 }
 
+.backtest-radar-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+  width: 100%;
+}
+
 .backtest-card-scorecard {
   grid-column: span 4;
   grid-row: span 2;
@@ -409,6 +417,29 @@
 .backtest-header-sub {
   font-size: 12px;
   color: var(--text-muted);
+}
+
+.backtest-header-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+@media (max-width: 768px) {
+  .backtest-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .backtest-header-actions {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .backtest-header-actions button {
+    flex: 1;
+    min-width: 140px;
+    justify-content: center;
+  }
 }
 
 .backtest-config-card {
@@ -827,6 +858,14 @@
   }
 }
 
+.backtest-workspace-tabs {
+  display: flex;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  margin-bottom: 24px;
+  gap: 8px;
+  overflow-x: auto;
+}
+
 @media (max-width: 768px) {
   .backtest-page-shell {
     padding: 12px 14px calc(88px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
@@ -874,6 +913,39 @@
   .trades-table-container, .monthly-table-container {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+  }
+
+  .backtest-workspace-tabs {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 6px !important;
+    overflow-x: visible !important;
+    border-bottom: none !important;
+    margin-bottom: 16px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .backtest-workspace-tab-btn {
+    width: 100% !important;
+    justify-content: center !important;
+    padding: 8px 10px !important;
+    font-size: 11.5px !important;
+    white-space: normal !important;
+    text-align: center !important;
+    border-radius: 8px !important;
+    border: 1px solid var(--border-subtle) !important;
+    background: var(--bg-card) !important;
+    min-height: 40px !important;
+  }
+
+  .backtest-workspace-tab-btn.active {
+    border-color: var(--accent-cyan) !important;
+    background: rgba(0, 245, 212, 0.12) !important;
+  }
+  .backtest-radar-metrics-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px !important;
   }
 }
 
