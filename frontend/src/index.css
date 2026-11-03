@@ -284,6 +284,16 @@ textarea {
   .quote-search-input {
     font-size: 16px !important; /* ban iOS Safari auto-zoom unconditionally on touch */
   }
+
+  /* ── Touch-First Hit Target Minimums (Fitts' Law >= 44px) ─────────────── */
+  .btn,
+  .nav-item,
+  .tab-btn,
+  .dock-tab-btn,
+  .pill-toggle-btn,
+  .mobile-tab-item {
+    min-height: 44px;
+  }
 }
 
 button,

@@ -58,15 +58,25 @@
 
   .mobile-sidebar-close-btn {
     display: flex !important;
+    position: relative;
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid var(--glass-border);
     color: var(--text-secondary);
     border-radius: var(--button-radius, 8px);
-    width: 32px;
-    height: 32px;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
     align-items: center;
     justify-content: center;
     cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .mobile-sidebar-close-btn::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
   }
 }
 

@@ -31,17 +31,25 @@
 
 .mobile-hamburger-btn {
   display: none;
+  position: relative;
   background: var(--bg-card);
   border: 1px solid var(--glass-border);
   color: var(--text-primary);
   border-radius: 8px;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
+  touch-action: manipulation;
   transition: background-color var(--dur-micro, 120ms) var(--ease-standard), transform var(--dur-micro, 120ms) var(--ease-standard);
+}
+
+.mobile-hamburger-btn::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
 }
 
 .mobile-hamburger-btn:active {
@@ -250,15 +258,25 @@
   }
 
   .header-notif-btn {
-    width: 34px;
-    height: 34px;
-    min-height: 34px;
+    position: relative;
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+    min-width: 36px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    touch-action: manipulation;
+  }
+
+  .header-notif-btn::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
   }
 
   .header-quicktrade-btn {
+    position: relative;
     padding: 0 !important;
     width: 36px !important;
     height: 36px !important;
@@ -269,6 +287,13 @@
     justify-content: center !important;
     border-radius: 8px !important;
     flex-shrink: 0 !important;
+    touch-action: manipulation;
+  }
+
+  .header-quicktrade-btn::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
   }
 
   .header-quicktrade-btn span {
