@@ -210,13 +210,45 @@ class ZerodhaClient(BrokerClient):
 
     async def cancel_order(self, order_id: str, variety: str = "regular", parent_order_id: Optional[str] = None) -> bool:
         try:
-            if not self.config.dev_mode:
+            if not getattr(self.config, 'dev_mode', False):
                 res = await self._execute_kite("cancel_order", variety=variety, order_id=order_id, parent_order_id=parent_order_id)
                 return bool(res)
             logger.info(f"[DEV MODE] Cancelled Zerodha order {order_id} on {self.account_id}")
             return True
         except Exception as e:
             logger.error(f"Error cancelling Zerodha order {order_id} on {self.account_id}: {e}")
+            raise
+
+    async def modify_order(
+        self,
+        order_id: str,
+        variety: str = "regular",
+        quantity: Optional[int] = None,
+        price: Optional[float] = None,
+        order_type: Optional[str] = None,
+        trigger_price: Optional[float] = None,
+        validity: Optional[str] = None,
+        parent_order_id: Optional[str] = None,
+    ) -> str:
+        try:
+            if not getattr(self.config, 'dev_mode', False):
+                kwargs = {
+                    "variety": variety,
+                    "order_id": order_id,
+                    "quantity": quantity,
+                    "price": price,
+                    "order_type": order_type,
+                    "trigger_price": trigger_price,
+                    "validity": validity,
+                    "parent_order_id": parent_order_id
+                }
+                filtered_kwargs = {k: v for k, v in kwargs.items() if v is not None}
+                res = await self._execute_kite("modify_order", **filtered_kwargs)
+                return str(res)
+            logger.info(f"[DEV MODE] Modified Zerodha order {order_id} on {self.account_id}")
+            return order_id
+        except Exception as e:
+            logger.error(f"Error modifying Zerodha order {order_id} on {self.account_id}: {e}")
             raise
 
     async def get_holdings(self) -> List[Holding]:
@@ -407,19 +439,32 @@ class ZerodhaClient(BrokerClient):
                 return []
             res = []
             for o in orders:
+                ts = o.get("order_timestamp") or o.get("exchange_timestamp")
+                if isinstance(ts, str):
+                    try:
+                        ts = datetime.datetime.fromisoformat(ts.replace("Z", "+00:00"))
+                    except Exception:
+                        ts = datetime.datetime.now()
+                elif not isinstance(ts, datetime.datetime):
+                    ts = datetime.datetime.now()
+
                 res.append(Order(
                     order_id=str(o.get("order_id", "")),
                     symbol=o.get("tradingsymbol", ""),
                     qty=int(o.get("quantity", 0)),
-                    tx_type=o.get("transaction_type", "BUY"),
-                    order_type=o.get("order_type", "LIMIT"),
-                    product=o.get("product", "CNC"),
-                    status=o.get("status", "OPEN"),
+                    tx_type=str(o.get("transaction_type", "BUY")).upper(),
+                    order_type=str(o.get("order_type", "LIMIT")).upper(),
+                    product=str(o.get("product", "CNC")).upper(),
+                    status=str(o.get("status", "OPEN")).upper(),
                     price=float(o.get("price", 0.0)),
                     trigger_price=float(o.get("trigger_price", 0.0)),
+                    average_price=float(o.get("average_price", 0.0)),
+                    filled_qty=int(o.get("filled_quantity", 0)),
+                    status_message=str(o.get("status_message", "") or o.get("status_message_raw", "") or ""),
+                    exchange_order_id=str(o.get("exchange_order_id", "") or ""),
                     account_id=self.account_id,
                     broker=self.broker_name,
-                    timestamp=datetime.datetime.now()
+                    timestamp=ts
                 ))
             return res
         except Exception as e:

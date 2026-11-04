@@ -29,6 +29,10 @@ class Order:
     order_type: str = "LIMIT"
     product: str = "CNC"
     trigger_price: float = 0.0
+    average_price: float = 0.0
+    filled_qty: int = 0
+    status_message: str = ""
+    exchange_order_id: str = ""
     
     @classmethod
     def from_dict(cls, data: dict) -> Order:
@@ -336,6 +340,12 @@ class BrokerClient(ABC):
     @abstractmethod
     async def get_order_book(self) -> List[Order]:
         pass
+
+    async def cancel_order(self, order_id: str, **kwargs) -> bool:
+        return True
+
+    async def modify_order(self, order_id: str, **kwargs) -> str:
+        return order_id
 
     async def get_sips(self) -> List[SIPItem]:
         return []

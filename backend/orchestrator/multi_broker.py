@@ -2,6 +2,7 @@
 from __future__ import annotations
 import asyncio
 import logging
+import datetime
 from typing import List, Tuple, Optional
 from brokers.base import BrokerClient, OrderResponse, Order, MFHolding
 
@@ -11,6 +12,7 @@ class MultiBrokerOrchestrator:
     def __init__(self, token_manager):
         self.token_manager = token_manager
         self.dispatch_lock = asyncio.Lock()
+        self.session_orders: List[Order] = []
 
     @property
     def clients(self) -> List[BrokerClient]:
@@ -71,22 +73,105 @@ class MultiBrokerOrchestrator:
             
             results = await asyncio.gather(*tasks, return_exceptions=True)
             responses: List[OrderResponse] = []
+            now = datetime.datetime.now()
             for (acc_id, qty), res in zip(planned, results):
+                broker_name = "ZERODHA" if "zerodha" in acc_id.lower() or "manv" in acc_id.lower() or "lv5439" in acc_id.lower() else "UPSTOX"
+                order_price = float(kwargs.get("price", 0.0) or 0.0)
+                trig_price = float(kwargs.get("trigger_price", 0.0) or 0.0)
+
                 if isinstance(res, Exception):
                     logger.error(f"Order placement failed on {acc_id} for {qty} {symbol}: {res}")
-                    responses.append(OrderResponse(order_id="", status="REJECTED", message=f"Order failed on {acc_id}: {res}"))
+                    err_msg = str(res)
+                    ord_id = f"REJ-{int(now.timestamp() * 1000) % 1000000}"
+                    self.session_orders.insert(0, Order(
+                        order_id=ord_id,
+                        symbol=symbol.upper(),
+                        tx_type=tx_type.upper(),
+                        qty=qty,
+                        price=order_price,
+                        status="REJECTED",
+                        broker=broker_name,
+                        account_id=acc_id,
+                        timestamp=now,
+                        order_type=order_type.upper(),
+                        product=product.upper(),
+                        trigger_price=trig_price,
+                        average_price=0.0,
+                        filled_qty=0,
+                        status_message=f"Order rejected on {acc_id}: {err_msg}"
+                    ))
+                    responses.append(OrderResponse(order_id=ord_id, status="REJECTED", message=f"Order failed on {acc_id}: {err_msg}"))
                 elif isinstance(res, OrderResponse):
+                    ord_id = res.order_id or f"ORD-{int(now.timestamp() * 1000) % 1000000}"
+                    st = (res.status or ("COMPLETE" if order_type.upper() == "MARKET" else "OPEN")).upper()
+                    self.session_orders.insert(0, Order(
+                        order_id=ord_id,
+                        symbol=symbol.upper(),
+                        tx_type=tx_type.upper(),
+                        qty=qty,
+                        price=order_price,
+                        status=st,
+                        broker=broker_name,
+                        account_id=acc_id,
+                        timestamp=now,
+                        order_type=order_type.upper(),
+                        product=product.upper(),
+                        trigger_price=trig_price,
+                        average_price=order_price if st in ("COMPLETE", "COMPLETED") else 0.0,
+                        filled_qty=qty if st in ("COMPLETE", "COMPLETED") else 0,
+                        status_message=res.message or ("Order placed successfully" if st == "OPEN" else "Filled")
+                    ))
                     responses.append(res)
                 else:
-                    responses.append(OrderResponse(order_id=str(res), status="COMPLETE", message="Order executed"))
+                    ord_id = str(res)
+                    st = "COMPLETE" if order_type.upper() == "MARKET" else "OPEN"
+                    self.session_orders.insert(0, Order(
+                        order_id=ord_id,
+                        symbol=symbol.upper(),
+                        tx_type=tx_type.upper(),
+                        qty=qty,
+                        price=order_price,
+                        status=st,
+                        broker=broker_name,
+                        account_id=acc_id,
+                        timestamp=now,
+                        order_type=order_type.upper(),
+                        product=product.upper(),
+                        trigger_price=trig_price,
+                        average_price=order_price if st == "COMPLETE" else 0.0,
+                        filled_qty=qty if st == "COMPLETE" else 0,
+                        status_message="Order executed"
+                    ))
+                    responses.append(OrderResponse(order_id=ord_id, status=st, message="Order executed"))
             return responses
 
-    async def get_consolidated_order_book(self) -> List[Order]:
-        tasks = [client.get_order_book() for client in self.clients if client.is_authenticated]
-        results = await asyncio.gather(*tasks)
-        consolidated = []
+    async def get_consolidated_order_book(self, account_id: Optional[str] = None) -> List[Order]:
+        clients = [c for c in self.clients if c.is_authenticated]
+        if account_id and account_id != 'ALL':
+            clients = [c for c in clients if getattr(c, 'account_id', '') == account_id]
+
+        tasks = [client.get_order_book() for client in clients]
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+        consolidated: List[Order] = []
+        seen_ids = set()
+
         for res in results:
-            consolidated.extend(res)
+            if isinstance(res, Exception):
+                logger.error(f"Error fetching order book from broker: {res}")
+                continue
+            for o in (res or []):
+                seen_ids.add(o.order_id)
+                consolidated.append(o)
+
+        # Merge session orders not yet returned by broker API or dev-mode orders
+        for so in self.session_orders:
+            if so.order_id not in seen_ids:
+                if not account_id or account_id == 'ALL' or so.account_id == account_id:
+                    consolidated.append(so)
+                    seen_ids.add(so.order_id)
+
+        # Sort newest first
+        consolidated.sort(key=lambda x: x.timestamp or datetime.datetime.min, reverse=True)
         return consolidated
 
     async def get_consolidated_mf_holdings(self) -> List[MFHolding]:

@@ -1377,10 +1377,66 @@ export const convertPosition = (params: {
 }) => apiFetch<any>('/portfolio/positions/convert', { method: 'POST', body: JSON.stringify(params) }, null);
 
 // Full Order History
-export const fetchAllOrders = async (accountId?: string) => {
+export interface OrderItem {
+  order_id: string;
+  orderId?: string;
+  symbol: string;
+  tradingsymbol?: string;
+  tx_type: 'BUY' | 'SELL';
+  transaction_type?: 'BUY' | 'SELL';
+  transactionType?: 'BUY' | 'SELL';
+  qty: number;
+  quantity?: number;
+  price: number;
+  trigger_price?: number;
+  triggerPrice?: number;
+  average_price?: number;
+  averagePrice?: number;
+  avg_price?: number;
+  filled_qty?: number;
+  filled_quantity?: number;
+  order_type: string;
+  orderType?: string;
+  product: string;
+  status: string;
+  broker?: string;
+  account_id?: string;
+  accountId?: string;
+  timestamp?: string;
+  order_timestamp?: string;
+  status_message?: string;
+  statusMessage?: string;
+  exchange_order_id?: string;
+}
+
+export const fetchAllOrders = async (accountId?: string): Promise<OrderItem[]> => {
   const query = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
-  const res = await apiFetch<any>(`/orders/${query}`, {}, []);
+  const res = await apiFetch<any>(`/orders${query}`, {}, []);
   return Array.isArray(res) ? res : (res?.orders || []);
+};
+
+export const modifyOrder = async (
+  orderId: string,
+  accountId: string,
+  params: {
+    quantity?: number;
+    price?: number;
+    trigger_price?: number;
+    order_type?: string;
+    variety?: string;
+  }
+) => {
+  return apiFetch<{ status: string; order_id: string; account_id: string; result?: any }>(
+    `/orders/${orderId}`,
+    {
+      method: 'PUT',
+      body: JSON.stringify({
+        account_id: accountId,
+        ...params
+      })
+    },
+    null
+  );
 };
 
 // Strategy Backtest API

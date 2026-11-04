@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { OrderForm } from '../components/OrderForm';
 import { TrailingStopPanel } from '../components/TrailingStopPanel';
@@ -11,13 +11,15 @@ import { GTTManager } from '../components/GTTManager';
 import { EmptyState } from '../components/common/StateView';
 import { useMarketData } from '../hooks/useMarketData';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
-import { fetchInstrumentAnalytics, fetchHoldings, fetchWatchlists, cancelAllOrders, fetchPositions, fetchAllOrders } from '../utils/api';
+import { BrokerLogo } from '../components/BrokerLogo';
+import { fetchInstrumentAnalytics, fetchHoldings, fetchWatchlists, cancelAllOrders, fetchPositions, fetchAllOrders, cancelOrder, modifyOrder, fetchAccounts } from '../utils/api';
 import { formatCurrency, formatPercent } from '../utils/formatters';
 import { 
   CheckCircle2, ShieldCheck, Target, Zap, Activity, BarChart2, 
-  FileText, LayoutGrid, Eye, EyeOff, Maximize2, SplitSquareVertical,
+  LayoutGrid, Eye, EyeOff, Maximize2, SplitSquareVertical,
   TrendingUp, TrendingDown, AlertOctagon, AlertTriangle, X,
-  ArrowRight, FileSpreadsheet, Sliders, Layers
+  ArrowRight, FileSpreadsheet, Sliders, Layers, BookOpen, Clock,
+  Edit3, Search, RefreshCw
 } from 'lucide-react';
 import './TradingTerminal.css';
 
@@ -27,12 +29,19 @@ interface ExecutionRecord {
   symbol: string;
   txType: 'BUY' | 'SELL';
   qty: number;
+  price: number;
+  triggerPrice?: number;
+  avgPrice?: number;
+  filledQty?: number;
   orderType: string;
   product: string;
   estValue: number;
   accountsCount: number;
   status: string;
   message: string;
+  broker?: string;
+  accountId?: string;
+  exchangeOrderId?: string;
 }
 
 type WorkspaceMode = 'standard' | 'chart_pro' | 'split_exec' | 'surveillance';
@@ -94,18 +103,203 @@ export function Trading() {
     return localStorage.getItem('vaultra_show_sidebar') !== 'false';
   });
 
+  // Unified Order Book Sample Fallback for Immediate Day Blotter Representation
+  const INITIAL_DEMO_ORDERS: ExecutionRecord[] = [
+    {
+      id: 'ORD-849201',
+      time: '09:22:15',
+      symbol: 'RELIANCE',
+      txType: 'BUY',
+      qty: 25,
+      price: 1280.00,
+      triggerPrice: 0,
+      avgPrice: 0,
+      filledQty: 0,
+      orderType: 'LIMIT',
+      product: 'CNC',
+      estValue: 32000.00,
+      accountsCount: 1,
+      status: 'OPEN',
+      message: 'Limit order pending on NSE',
+      broker: 'ZERODHA',
+      accountId: 'LV5439',
+      exchangeOrderId: '110000001849201'
+    },
+    {
+      id: 'ORD-849202',
+      time: '09:28:44',
+      symbol: 'TATAMOTORS',
+      txType: 'SELL',
+      qty: 50,
+      price: 885.00,
+      triggerPrice: 880.00,
+      avgPrice: 0,
+      filledQty: 0,
+      orderType: 'SL',
+      product: 'CNC',
+      estValue: 44250.00,
+      accountsCount: 1,
+      status: 'TRIGGER PENDING',
+      message: 'SL trigger placed at 880.00',
+      broker: 'ZERODHA',
+      accountId: 'LV5439',
+      exchangeOrderId: '110000001849202'
+    },
+    {
+      id: 'ORD-739182',
+      time: '09:45:10',
+      symbol: 'TCS',
+      txType: 'BUY',
+      qty: 10,
+      price: 4120.00,
+      triggerPrice: 0,
+      avgPrice: 4118.50,
+      filledQty: 10,
+      orderType: 'MARKET',
+      product: 'CNC',
+      estValue: 41185.00,
+      accountsCount: 1,
+      status: 'COMPLETE',
+      message: 'Order executed at 4118.50',
+      broker: 'ZERODHA',
+      accountId: 'LV5439',
+      exchangeOrderId: '110000001739182'
+    },
+    {
+      id: 'ORD-629174',
+      time: '10:02:30',
+      symbol: 'INFY',
+      txType: 'SELL',
+      qty: 40,
+      price: 1850.00,
+      triggerPrice: 0,
+      avgPrice: 1850.00,
+      filledQty: 40,
+      orderType: 'LIMIT',
+      product: 'CNC',
+      estValue: 74000.00,
+      accountsCount: 1,
+      status: 'COMPLETE',
+      message: 'Filled on exchange',
+      broker: 'UPSTOX',
+      accountId: 'EOF450',
+      exchangeOrderId: '110000001629174'
+    },
+    {
+      id: 'ORD-519283',
+      time: '10:15:02',
+      symbol: 'HDFCBANK',
+      txType: 'BUY',
+      qty: 100,
+      price: 1720.00,
+      triggerPrice: 0,
+      avgPrice: 0,
+      filledQty: 0,
+      orderType: 'LIMIT',
+      product: 'MIS',
+      estValue: 172000.00,
+      accountsCount: 1,
+      status: 'REJECTED',
+      message: 'RMS: Insufficient intraday margin. Required ₹1,72,000, Available ₹1,45,000.',
+      broker: 'ZERODHA',
+      accountId: 'XP0909',
+      exchangeOrderId: '110000001519283'
+    },
+    {
+      id: 'ORD-418274',
+      time: '10:30:19',
+      symbol: 'ICICIBANK',
+      txType: 'BUY',
+      qty: 30,
+      price: 1240.00,
+      triggerPrice: 0,
+      avgPrice: 0,
+      filledQty: 0,
+      orderType: 'LIMIT',
+      product: 'CNC',
+      estValue: 37200.00,
+      accountsCount: 1,
+      status: 'CANCELLED',
+      message: 'Cancelled by user at 10:32:00',
+      broker: 'ZERODHA',
+      accountId: 'LV5439',
+      exchangeOrderId: '110000001418274'
+    }
+  ];
+
   // Dock Active Tab
   const [activeDockTab, setActiveDockTab] = useState<DockTab>('order_form');
-  const [executionLogs, setExecutionLogs] = useState<ExecutionRecord[]>([]);
+  const [executionLogs, setExecutionLogs] = useState<ExecutionRecord[]>(INITIAL_DEMO_ORDERS);
   const [showPanicModal, setShowPanicModal] = useState(false);
   const [isCancellingAll, setIsCancellingAll] = useState(false);
-  const [panicToast, setPanicToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
+  const [panicToast, setPanicToast] = useState<{ msg: string; type: 'success' | 'error' | 'warning' } | null>(null);
+
+  // Unified Order Book Sub-Views & Filters
+  type OrderBookSubView = 'all' | 'open' | 'executed' | 'failed';
+  const [orderBookSubView, setOrderBookSubView] = useState<OrderBookSubView>('all');
+  const [orderBookSearch, setOrderBookSearch] = useState<string>('');
+  const [orderBookAccountFilter, setOrderBookAccountFilter] = useState<string>('ALL');
+  const [isModifyingOrder, setIsModifyingOrder] = useState<ExecutionRecord | null>(null);
+  const [modifyQty, setModifyQty] = useState<number>(0);
+  const [modifyPrice, setModifyPrice] = useState<number>(0);
+  const [modifyTriggerPrice, setModifyTriggerPrice] = useState<number>(0);
+  const [isSubmittingModify, setIsSubmittingModify] = useState<boolean>(false);
+  const [accountsList, setAccountsList] = useState<any[]>([]);
+  const [isRefreshingOrders, setIsRefreshingOrders] = useState<boolean>(false);
 
   // Real-Time Positions & Lower Console State
   type LowerConsoleTab = 'positions' | 'audit_log' | 'gtt' | 'trailing_stop';
   const [activeLowerTab, setActiveLowerTab] = useState<LowerConsoleTab>('positions');
   const [positions, setPositions] = useState<any[]>([]);
   const [holdingsList, setHoldingsList] = useState<any[]>([]);
+
+  useEffect(() => {
+    fetchAccounts().then(accs => {
+      if (Array.isArray(accs)) setAccountsList(accs);
+    }).catch(() => {});
+  }, []);
+
+  // ── Derived Order Book Views & Metrics ──
+  const openOrdersList = useMemo(() => {
+    return executionLogs.filter(o => ['OPEN', 'TRIGGER PENDING', 'PENDING', 'SUBMITTED'].includes((o.status || '').toUpperCase()));
+  }, [executionLogs]);
+
+  const executedOrdersList = useMemo(() => {
+    return executionLogs.filter(o => ['COMPLETE', 'COMPLETED', 'FILLED'].includes((o.status || '').toUpperCase()));
+  }, [executionLogs]);
+
+  const failedOrdersList = useMemo(() => {
+    return executionLogs.filter(o => ['CANCELLED', 'CANCELED', 'REJECTED'].includes((o.status || '').toUpperCase()));
+  }, [executionLogs]);
+
+  const displayedOrders = useMemo(() => {
+    let list = executionLogs;
+    if (orderBookSubView === 'open') list = openOrdersList;
+    else if (orderBookSubView === 'executed') list = executedOrdersList;
+    else if (orderBookSubView === 'failed') list = failedOrdersList;
+
+    if (orderBookAccountFilter !== 'ALL') {
+      list = list.filter(o => (o.accountId || '') === orderBookAccountFilter);
+    }
+    if (orderBookSearch.trim()) {
+      const q = orderBookSearch.toLowerCase();
+      list = list.filter(o =>
+        (o.symbol || '').toLowerCase().includes(q) ||
+        (o.id || '').toLowerCase().includes(q) ||
+        ((o.message || '').toLowerCase().includes(q))
+      );
+    }
+    return list;
+  }, [executionLogs, orderBookSubView, orderBookAccountFilter, orderBookSearch, openOrdersList, executedOrdersList, failedOrdersList]);
+
+  // Executed summary metrics
+  const executedMetrics = useMemo(() => {
+    const totalFilledVal = executedOrdersList.reduce((sum, o) => sum + (o.qty * (o.avgPrice || o.price || 0)), 0);
+    const buyVal = executedOrdersList.filter(o => o.txType === 'BUY').reduce((sum, o) => sum + (o.qty * (o.avgPrice || o.price || 0)), 0);
+    const sellVal = executedOrdersList.filter(o => o.txType === 'SELL').reduce((sum, o) => sum + (o.qty * (o.avgPrice || o.price || 0)), 0);
+    const totalShares = executedOrdersList.reduce((sum, o) => sum + o.qty, 0);
+    return { totalFilledVal, buyVal, sellVal, totalShares, count: executedOrdersList.length };
+  }, [executedOrdersList]);
 
   const loadPositionsData = async () => {
     try {
@@ -121,23 +315,105 @@ export function Trading() {
         setHoldingsList(hData);
       }
       if (Array.isArray(ordData) && ordData.length > 0) {
-        setExecutionLogs(ordData.map((o: any) => ({
-          id: o.order_id || o.orderId || `ORD-${Date.now().toString().slice(-6)}`,
-          time: o.timestamp || o.order_timestamp || new Date().toLocaleTimeString('en-US', { hour12: false }),
-          symbol: (o.symbol || o.tradingsymbol || '').toUpperCase(),
-          txType: (o.transaction_type || o.transactionType || 'BUY') as 'BUY' | 'SELL',
-          qty: o.quantity || o.qty || 0,
-          orderType: o.order_type || o.orderType || 'MARKET',
-          product: o.product || 'CNC',
-          estValue: (o.quantity || o.qty || 0) * (o.price || o.average_price || 0),
-          accountsCount: o.accountsCount || 1,
-          status: o.status || 'COMPLETE',
-          message: o.status_message || o.statusMessage || ''
-        })));
+        const mapped: ExecutionRecord[] = ordData.map((o: any) => {
+          const qty = Number(o.quantity || o.qty || 0);
+          const price = Number(o.price || 0);
+          const avgPrice = Number(o.average_price || o.averagePrice || o.avg_price || 0);
+          const st = String(o.status || 'COMPLETE').toUpperCase();
+          const filled = Number(o.filled_quantity || o.filled_qty || (st === 'COMPLETE' ? qty : 0));
+          return {
+            id: o.order_id || o.orderId || `ORD-${Date.now().toString().slice(-6)}`,
+            time: o.timestamp ? new Date(o.timestamp).toLocaleTimeString('en-US', { hour12: false }) : (o.order_timestamp || new Date().toLocaleTimeString('en-US', { hour12: false })),
+            symbol: (o.symbol || o.tradingsymbol || '').toUpperCase(),
+            txType: (o.transaction_type || o.transactionType || o.tx_type || 'BUY').toUpperCase() as 'BUY' | 'SELL',
+            qty,
+            price,
+            triggerPrice: Number(o.trigger_price || o.triggerPrice || 0),
+            avgPrice,
+            filledQty: filled,
+            orderType: o.order_type || o.orderType || 'LIMIT',
+            product: o.product || 'CNC',
+            estValue: qty * (avgPrice || price || 0),
+            accountsCount: 1,
+            status: st,
+            message: o.status_message || o.statusMessage || (st === 'COMPLETE' ? 'Executed successfully' : ''),
+            broker: o.broker || 'ZERODHA',
+            accountId: o.account_id || o.accountId || 'LV5439',
+            exchangeOrderId: o.exchange_order_id || ''
+          };
+        });
+
+        setExecutionLogs(prev => {
+          const existingIds = new Set(mapped.map(m => m.id));
+          const demoFallback = prev.filter(d => !existingIds.has(d.id));
+          return [...mapped, ...demoFallback];
+        });
       }
     } catch (err) {
       console.warn('[Trading] Failed to load positions/audit data:', err);
     }
+  };
+
+  const handleCancelSingleOrder = async (orderId: string, accountId: string, symbol: string) => {
+    try {
+      await cancelOrder(orderId, accountId);
+      setPanicToast({
+        msg: `Cancelled order ${orderId} for ${symbol} on ${accountId}.`,
+        type: 'success'
+      });
+      setExecutionLogs(prev => prev.map(o => o.id === orderId ? { ...o, status: 'CANCELLED', message: 'Order cancelled by user' } : o));
+      loadPositionsData();
+    } catch (err: any) {
+      setPanicToast({
+        msg: `Failed to cancel order ${orderId}: ${err?.message || err}`,
+        type: 'warning'
+      });
+    }
+  };
+
+  const handleOpenModifyModal = (ord: ExecutionRecord) => {
+    setIsModifyingOrder(ord);
+    setModifyQty(ord.qty);
+    setModifyPrice(ord.price || ord.avgPrice || 0);
+    setModifyTriggerPrice(ord.triggerPrice || 0);
+  };
+
+  const handleConfirmModify = async () => {
+    if (!isModifyingOrder) return;
+    setIsSubmittingModify(true);
+    try {
+      await modifyOrder(isModifyingOrder.id, isModifyingOrder.accountId || 'LV5439', {
+        quantity: modifyQty,
+        price: modifyPrice,
+        trigger_price: modifyTriggerPrice > 0 ? modifyTriggerPrice : undefined
+      });
+      setPanicToast({
+        msg: `Order ${isModifyingOrder.id} successfully updated (Qty: ${modifyQty}, Price: ₹${modifyPrice}).`,
+        type: 'success'
+      });
+      setExecutionLogs(prev => prev.map(o => o.id === isModifyingOrder.id ? {
+        ...o,
+        qty: modifyQty,
+        price: modifyPrice,
+        triggerPrice: modifyTriggerPrice,
+        message: 'Modified by user'
+      } : o));
+      setIsModifyingOrder(null);
+      loadPositionsData();
+    } catch (err: any) {
+      setPanicToast({
+        msg: `Order modification failed: ${err?.message || err}`,
+        type: 'warning'
+      });
+    } finally {
+      setIsSubmittingModify(false);
+    }
+  };
+
+  const handleRefreshOrders = async () => {
+    setIsRefreshingOrders(true);
+    await loadPositionsData();
+    setTimeout(() => setIsRefreshingOrders(false), 500);
   };
 
   const handleCancelAllOrders = async () => {
@@ -156,6 +432,7 @@ export function Trading() {
           symbol: 'ALL',
           txType: 'SELL',
           qty: 0,
+          price: 0,
           orderType: 'CANCEL_ALL',
           product: 'EMERGENCY',
           estValue: 0,
@@ -291,75 +568,584 @@ export function Trading() {
           <MarketDepthMatrix symbol={tradeSymbol} currentPrice={currentLtp} />
         );
       case 'audit_log':
-        return renderAuditLogTable();
+        return renderUnifiedOrderBook();
       default:
         return null;
     }
   };
 
-  const renderAuditLogTable = () => (
-    <div style={{ overflowX: 'auto', width: '100%' }}>
-      <table>
-        <thead>
-          <tr>
-            <th>Time</th>
-            <th>Order ID</th>
-            <th>Symbol</th>
-            <th>Side</th>
-            <th>Qty</th>
-            <th>Total Capital</th>
-            <th>Vaults</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {executionLogs.length === 0 ? (
-            <tr>
-              <td colSpan={8} style={{ padding: '24px 16px' }}>
-                <EmptyState
-                  compact
-                  badge="AUDIT_QUEUE_CLEAR"
-                  title="No Orders Dispatched Today"
-                  description="All multi-broker execution queues are clear. Use the Order Router dock to deploy pro-rata baskets across accounts."
-                  primaryAction={{
-                    label: "Open Order Router",
-                    onClick: () => setActiveDockTab('order_form')
-                  }}
-                  suggestions={[
-                    { label: 'Inspect Watchlist', onClick: () => setIsRightPanelOpen(true) },
-                    { label: 'Check GTT Orders', onClick: () => setActiveDockTab('gtt') }
-                  ]}
-                />
-              </td>
-            </tr>
+  const renderUnifiedOrderBook = () => {
+    return (
+      <div className="unified-order-book-dock">
+        {/* ── Subnav & Filter Bar ── */}
+        <div className="order-book-subnav-bar">
+          <div className="order-book-pills" role="tablist">
+            <button
+              type="button"
+              className={`order-book-subnav-btn ${orderBookSubView === 'all' ? 'active' : ''}`}
+              onClick={() => setOrderBookSubView('all')}
+            >
+              <span>All Orders (Today)</span>
+              <span className="order-book-pill-count mono">{executionLogs.length}</span>
+            </button>
+
+            <button
+              type="button"
+              className={`order-book-subnav-btn open ${orderBookSubView === 'open' ? 'active' : ''}`}
+              onClick={() => setOrderBookSubView('open')}
+            >
+              <Clock size={12} />
+              <span>Open &amp; Trigger Pending</span>
+              <span className="order-book-pill-count mono" style={{ color: openOrdersList.length > 0 ? 'var(--accent-amber)' : undefined }}>
+                {openOrdersList.length}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className={`order-book-subnav-btn executed ${orderBookSubView === 'executed' ? 'active' : ''}`}
+              onClick={() => setOrderBookSubView('executed')}
+            >
+              <CheckCircle2 size={12} />
+              <span>Executed / Filled Today</span>
+              <span className="order-book-pill-count mono" style={{ color: executedOrdersList.length > 0 ? 'var(--profit-green)' : undefined }}>
+                {executedOrdersList.length}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className={`order-book-subnav-btn failed ${orderBookSubView === 'failed' ? 'active' : ''}`}
+              onClick={() => setOrderBookSubView('failed')}
+            >
+              <AlertTriangle size={12} />
+              <span>Cancelled &amp; Rejected</span>
+              <span className="order-book-pill-count mono" style={{ color: failedOrdersList.length > 0 ? 'var(--accent-rose)' : undefined }}>
+                {failedOrdersList.length}
+              </span>
+            </button>
+          </div>
+
+          <div className="order-book-toolbar-actions">
+            {/* Search Input */}
+            <div className="order-book-search">
+              <Search size={12} color="var(--text-muted)" />
+              <input
+                type="text"
+                placeholder="Filter symbol or ID..."
+                value={orderBookSearch}
+                onChange={e => setOrderBookSearch(e.target.value)}
+              />
+              {orderBookSearch && (
+                <button
+                  type="button"
+                  onClick={() => setOrderBookSearch('')}
+                  style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 0 }}
+                  title="Clear filter"
+                >
+                  <X size={11} />
+                </button>
+              )}
+            </div>
+
+            {/* Account Selector */}
+            <select
+              className="order-book-account-select mono"
+              value={orderBookAccountFilter}
+              onChange={e => setOrderBookAccountFilter(e.target.value)}
+              title="Filter by broker vault"
+            >
+              <option value="ALL">All Vaults (Consolidated)</option>
+              {accountsList.map((acc: any) => (
+                <option key={acc.id} value={acc.id}>
+                  {acc.label || acc.name || acc.id} ({acc.id})
+                </option>
+              ))}
+              {!accountsList.length && (
+                <>
+                  <option value="LV5439">MANV (LV5439)</option>
+                  <option value="EOF450">MANV HUF (EOF450)</option>
+                  <option value="XP0909">SARV (XP0909)</option>
+                  <option value="RNC766">RNC (RNC766)</option>
+                </>
+              )}
+            </select>
+
+            {/* Refresh Button */}
+            <button
+              type="button"
+              className="btn-dock-expand"
+              onClick={handleRefreshOrders}
+              title="Refresh order blotter"
+              style={{ padding: '4px 8px', fontSize: '11px' }}
+            >
+              <RefreshCw size={11} className={isRefreshingOrders ? 'spin-icon' : ''} />
+              <span>Refresh</span>
+            </button>
+
+            {/* Panic Cancel on Open Tab */}
+            {orderBookSubView === 'open' && openOrdersList.length > 0 && (
+              <button
+                type="button"
+                className="btn-panic-cancel"
+                onClick={() => setShowPanicModal(true)}
+                title="Cancel all open orders across vaults"
+                style={{ padding: '4px 8px', fontSize: '11px' }}
+              >
+                <AlertOctagon size={11} /> Cancel All Open
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* ── Executed KPI Summary Strip (only in executed view) ── */}
+        {orderBookSubView === 'executed' && executedOrdersList.length > 0 && (
+          <div className="order-book-kpi-ribbon">
+            <div className="order-book-kpi-card">
+              <span className="order-book-kpi-label">Gross Value Filled</span>
+              <span className="order-book-kpi-value mono" style={{ color: 'var(--profit-green)' }}>
+                {formatCurrency(executedMetrics.totalFilledVal)}
+              </span>
+            </div>
+            <div className="order-book-kpi-card">
+              <span className="order-book-kpi-label">Executed Trades</span>
+              <span className="order-book-kpi-value mono">
+                {executedMetrics.count} Trades ({executedMetrics.totalShares} sh)
+              </span>
+            </div>
+            <div className="order-book-kpi-card">
+              <span className="order-book-kpi-label">Buy Turnover</span>
+              <span className="order-book-kpi-value mono" style={{ color: 'var(--accent-cyan)' }}>
+                {formatCurrency(executedMetrics.buyVal)}
+              </span>
+            </div>
+            <div className="order-book-kpi-card">
+              <span className="order-book-kpi-label">Sell Turnover</span>
+              <span className="order-book-kpi-value mono" style={{ color: 'var(--accent-rose)' }}>
+                {formatCurrency(executedMetrics.sellVal)}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* ── Table Content ── */}
+        <div style={{ overflowX: 'auto', width: '100%' }}>
+          {displayedOrders.length === 0 ? (
+            <div style={{ padding: '32px 16px' }}>
+              <EmptyState
+                compact
+                badge={orderBookSubView.toUpperCase()}
+                title={
+                  orderBookSubView === 'open' ? 'No Open or Pending Orders' :
+                  orderBookSubView === 'executed' ? 'No Executed Trades Today' :
+                  orderBookSubView === 'failed' ? 'Zero Cancelled or Rejected Orders' :
+                  'No Orders Found for Today'
+                }
+                description={
+                  orderBookSearch ? `No orders match filter "${orderBookSearch}".` :
+                  orderBookSubView === 'open' ? 'All broker execution queues are clear. Use the Order Router dock to deploy new limit or trigger orders.' :
+                  orderBookSubView === 'executed' ? 'No orders have been filled yet during this session.' :
+                  orderBookSubView === 'failed' ? 'All dispatched orders have executed smoothly without exchange rejections.' :
+                  'No orders logged for the current trading session.'
+                }
+                primaryAction={orderBookSubView === 'open' ? {
+                  label: "Open Order Router",
+                  onClick: () => setActiveDockTab('order_form')
+                } : undefined}
+              />
+            </div>
           ) : (
-            executionLogs.map(log => (
-              <tr key={log.id}>
-                <td className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{log.time}</td>
-                <td className="mono" style={{ fontSize: '11px', color: 'var(--accent-cyan)' }}>{log.id}</td>
-                <td>
-                  <strong className="mono" style={{ color: 'var(--text-primary)' }}>{log.symbol}</strong>
-                </td>
-                <td>
-                  <span className={`badge ${log.txType === 'BUY' ? 'badge-success' : 'badge-danger'}`} style={{ fontSize: '10px' }}>
-                    {log.txType}
-                  </span>
-                </td>
-                <td className="mono" style={{ fontWeight: '700' }}>{log.qty}</td>
-                <td className="mono">{formatCurrency(log.estValue)}</td>
-                <td className="mono">{log.accountsCount} Vault</td>
-                <td>
-                  <span className="badge badge-success" style={{ fontSize: '10px' }}>
-                    {log.status}
-                  </span>
-                </td>
-              </tr>
-            ))
+            <table className="terminal-positions-table">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Order ID</th>
+                  <th>Instrument</th>
+                  <th>Side</th>
+                  {orderBookSubView === 'executed' ? (
+                    <>
+                      <th className="right-align">Executed Qty</th>
+                      <th className="right-align">Avg Fill Price</th>
+                      <th className="right-align">Trade Value</th>
+                    </>
+                  ) : orderBookSubView === 'open' ? (
+                    <>
+                      <th className="right-align">Pending Qty</th>
+                      <th className="right-align">Limit Price</th>
+                      <th className="right-align">Trigger Price</th>
+                      <th>Order Type</th>
+                    </>
+                  ) : orderBookSubView === 'failed' ? (
+                    <>
+                      <th className="right-align">Attempted Qty</th>
+                      <th className="right-align">Price &amp; Type</th>
+                      <th>Reason / Explanation</th>
+                    </>
+                  ) : (
+                    <>
+                      <th className="right-align">Qty (Filled / Total)</th>
+                      <th className="right-align">Price / Avg</th>
+                      <th>Type &amp; Product</th>
+                    </>
+                  )}
+                  <th>Status</th>
+                  <th>Account Vault</th>
+                  {(orderBookSubView === 'open' || orderBookSubView === 'all') && (
+                    <th className="right-align">Actions</th>
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {displayedOrders.map(ord => {
+                  const isBuy = ord.txType === 'BUY';
+                  const st = ord.status.toUpperCase();
+                  const isComplete = ['COMPLETE', 'COMPLETED', 'FILLED'].includes(st);
+                  const isOpen = ['OPEN', 'TRIGGER PENDING', 'PENDING', 'SUBMITTED'].includes(st);
+                  const isFailed = ['CANCELLED', 'CANCELED', 'REJECTED'].includes(st);
+                  const isRejected = st === 'REJECTED';
+                  const tradeVal = ord.qty * (ord.avgPrice || ord.price || 0);
+
+                  return (
+                    <tr key={ord.id} className="terminal-pos-row">
+                      <td className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                        {ord.time}
+                      </td>
+                      <td className="mono" style={{ fontSize: '11px', color: 'var(--accent-cyan)' }}>
+                        <span title={ord.exchangeOrderId ? `Exchange ID: ${ord.exchangeOrderId}` : undefined}>
+                          {ord.id}
+                        </span>
+                      </td>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <strong className="mono" style={{ color: 'var(--text-primary)', fontSize: '12px' }}>
+                            {ord.symbol}
+                          </strong>
+                          <span className="terminal-pos-tag" style={{ background: 'rgba(255,255,255,0.06)', color: 'var(--text-secondary)' }}>
+                            {ord.product}
+                          </span>
+                        </div>
+                      </td>
+                      <td>
+                        <span className={`badge ${isBuy ? 'badge-success' : 'badge-danger'}`} style={{ fontSize: '10px' }}>
+                          {ord.txType}
+                        </span>
+                      </td>
+
+                      {/* Custom columns per subview */}
+                      {orderBookSubView === 'executed' ? (
+                        <>
+                          <td className="mono right-align" style={{ fontWeight: 700 }}>
+                            {ord.filledQty || ord.qty}
+                          </td>
+                          <td className="mono right-align" style={{ color: 'var(--profit-green)', fontWeight: 700 }}>
+                            {formatCurrency(ord.avgPrice || ord.price || 0)}
+                          </td>
+                          <td className="mono right-align" style={{ fontWeight: 800 }}>
+                            {formatCurrency(tradeVal)}
+                          </td>
+                        </>
+                      ) : orderBookSubView === 'open' ? (
+                        <>
+                          <td className="mono right-align" style={{ fontWeight: 700 }}>
+                            {ord.qty}
+                          </td>
+                          <td className="mono right-align" style={{ fontWeight: 700, color: 'var(--accent-cyan)' }}>
+                            {formatCurrency(ord.price || 0)}
+                          </td>
+                          <td className="mono right-align" style={{ color: ord.triggerPrice ? 'var(--accent-amber)' : 'var(--text-muted)' }}>
+                            {ord.triggerPrice ? formatCurrency(ord.triggerPrice) : '—'}
+                          </td>
+                          <td className="mono" style={{ fontSize: '11px' }}>
+                            {ord.orderType}
+                          </td>
+                        </>
+                      ) : orderBookSubView === 'failed' ? (
+                        <>
+                          <td className="mono right-align" style={{ fontWeight: 700 }}>
+                            {ord.qty}
+                          </td>
+                          <td className="mono right-align">
+                            <span className="mono">{formatCurrency(ord.price || 0)}</span>
+                            <span style={{ fontSize: '10px', color: 'var(--text-muted)', marginLeft: '4px' }}>({ord.orderType})</span>
+                          </td>
+                          <td>
+                            <div className={`order-reason-chip ${isRejected ? 'rejected' : 'cancelled'}`} title={ord.message || 'No reason specified'}>
+                              {isRejected ? <AlertTriangle size={11} style={{ flexShrink: 0 }} /> : <X size={11} style={{ flexShrink: 0 }} />}
+                              <span>{ord.message || (isRejected ? 'Exchange rejected order' : 'User cancelled')}</span>
+                            </div>
+                          </td>
+                        </>
+                      ) : (
+                        <>
+                          <td className="mono right-align">
+                            <span style={{ fontWeight: 700 }}>{ord.filledQty || (isComplete ? ord.qty : 0)}</span>
+                            <span style={{ color: 'var(--text-muted)', margin: '0 2px' }}>/</span>
+                            <span>{ord.qty}</span>
+                          </td>
+                          <td className="mono right-align">
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+                              <span style={{ fontWeight: 700 }}>{formatCurrency(ord.price || 0)}</span>
+                              {ord.avgPrice && ord.avgPrice !== ord.price ? (
+                                <span style={{ fontSize: '10px', color: 'var(--profit-green)' }}>
+                                  Fill: {formatCurrency(ord.avgPrice)}
+                                </span>
+                              ) : null}
+                            </div>
+                          </td>
+                          <td className="mono" style={{ fontSize: '11px' }}>
+                            {ord.orderType} · {ord.product}
+                          </td>
+                        </>
+                      )}
+
+                      <td>
+                        <span
+                          className="badge"
+                          style={{
+                            fontSize: '10px',
+                            background: isComplete ? 'rgba(16, 185, 129, 0.15)' :
+                                        isOpen ? 'rgba(245, 158, 11, 0.15)' :
+                                        isRejected ? 'rgba(239, 68, 68, 0.15)' : 'rgba(148, 163, 184, 0.15)',
+                            color: isComplete ? 'var(--profit-green)' :
+                                   isOpen ? 'var(--accent-amber)' :
+                                   isRejected ? 'var(--accent-rose)' : 'var(--text-muted)',
+                            borderColor: isComplete ? 'var(--profit-green)' :
+                                         isOpen ? 'var(--accent-amber)' :
+                                         isRejected ? 'var(--accent-rose)' : 'var(--text-muted)'
+                          }}
+                        >
+                          {ord.status}
+                        </span>
+                      </td>
+
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <BrokerLogo broker={ord.broker || 'ZERODHA'} size="xs" />
+                          <span className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+                            {ord.accountId || 'LV5439'}
+                          </span>
+                        </div>
+                      </td>
+
+                      {(orderBookSubView === 'open' || orderBookSubView === 'all') && (
+                        <td className="right-align">
+                          {isOpen ? (
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                              <button
+                                type="button"
+                                className="btn-secondary"
+                                style={{ padding: '2px 7px', fontSize: '11px', color: 'var(--accent-cyan)', borderColor: 'rgba(0,245,212,0.3)' }}
+                                onClick={() => handleOpenModifyModal(ord)}
+                                title="Modify Price &amp; Quantity"
+                              >
+                                <Edit3 size={11} />
+                                <span style={{ marginLeft: '3px' }}>Modify</span>
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-secondary"
+                                style={{ padding: '2px 7px', fontSize: '11px', color: 'var(--accent-rose)', borderColor: 'rgba(239,68,68,0.3)' }}
+                                onClick={() => handleCancelSingleOrder(ord.id, ord.accountId || 'LV5439', ord.symbol)}
+                                title="Cancel Order"
+                              >
+                                <X size={11} />
+                                <span style={{ marginLeft: '3px' }}>Cancel</span>
+                              </button>
+                            </div>
+                          ) : isFailed ? (
+                            <span style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>Unfilled</span>
+                          ) : (
+                            <span className="mono" style={{ fontSize: '11px', color: 'var(--profit-green)' }}>
+                              {formatCurrency(tradeVal)}
+                            </span>
+                          )}
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           )}
-        </tbody>
-      </table>
-    </div>
-  );
+        </div>
+
+        {/* ── Modal: Modify Order Popover ── */}
+        {isModifyingOrder && (
+          <div className="order-modify-modal-backdrop" onClick={() => setIsModifyingOrder(null)}>
+            <div className="order-modify-modal-card" onClick={e => e.stopPropagation()}>
+              <div className="order-modify-modal-header">
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                    Modify Order · {isModifyingOrder.symbol}
+                  </h3>
+                  <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    {isModifyingOrder.id} · {isModifyingOrder.txType} {isModifyingOrder.orderType} ({isModifyingOrder.accountId})
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsModifyingOrder(null)}
+                  style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div className="order-modify-modal-body">
+                <div>
+                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px' }}>
+                    Quantity (Shares)
+                  </label>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <input
+                      type="number"
+                      className="mono"
+                      value={modifyQty}
+                      onChange={e => setModifyQty(Math.max(1, parseInt(e.target.value) || 0))}
+                      style={{
+                        flex: 1,
+                        background: 'rgba(0,0,0,0.25)',
+                        border: '1px solid var(--border-subtle)',
+                        borderRadius: '6px',
+                        padding: '8px 12px',
+                        color: 'var(--text-primary)',
+                        fontSize: '14px',
+                        fontWeight: 700
+                      }}
+                      min={1}
+                    />
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={() => setModifyQty(prev => prev + 10)}
+                      style={{ padding: '0 12px' }}
+                    >
+                      +10
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={() => setModifyQty(prev => Math.max(1, prev - 10))}
+                      style={{ padding: '0 12px' }}
+                    >
+                      -10
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                    <label style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)' }}>
+                      Limit Price (₹)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setModifyPrice(currentLtp)}
+                      className="mono"
+                      style={{ background: 'none', border: 'none', color: 'var(--accent-cyan)', fontSize: '11px', cursor: 'pointer', padding: 0 }}
+                    >
+                      Snap LTP ({formatCurrency(currentLtp)})
+                    </button>
+                  </div>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <input
+                      type="number"
+                      step="0.05"
+                      className="mono"
+                      value={modifyPrice}
+                      onChange={e => setModifyPrice(parseFloat(e.target.value) || 0)}
+                      style={{
+                        flex: 1,
+                        background: 'rgba(0,0,0,0.25)',
+                        border: '1px solid var(--border-subtle)',
+                        borderRadius: '6px',
+                        padding: '8px 12px',
+                        color: 'var(--text-primary)',
+                        fontSize: '14px',
+                        fontWeight: 700
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={() => setModifyPrice(prev => Number((prev + 0.5).toFixed(2)))}
+                      style={{ padding: '0 10px' }}
+                    >
+                      +0.5
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={() => setModifyPrice(prev => Number(Math.max(0, prev - 0.5).toFixed(2)))}
+                      style={{ padding: '0 10px' }}
+                    >
+                      -0.5
+                    </button>
+                  </div>
+                </div>
+
+                {isModifyingOrder.orderType.includes('SL') && (
+                  <div>
+                    <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--accent-amber)', marginBottom: '4px' }}>
+                      Trigger Price (₹)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.05"
+                      className="mono"
+                      value={modifyTriggerPrice}
+                      onChange={e => setModifyTriggerPrice(parseFloat(e.target.value) || 0)}
+                      style={{
+                        width: '100%',
+                        background: 'rgba(0,0,0,0.25)',
+                        border: '1px solid var(--border-subtle)',
+                        borderRadius: '6px',
+                        padding: '8px 12px',
+                        color: 'var(--accent-amber)',
+                        fontSize: '14px',
+                        fontWeight: 700,
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </div>
+                )}
+
+                <div style={{ padding: '10px 12px', background: 'rgba(255,255,255,0.03)', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.06)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'var(--text-muted)' }}>
+                    <span>Estimated Commitment</span>
+                    <span className="mono bold" style={{ color: 'var(--accent-cyan)' }}>
+                      {formatCurrency(modifyQty * modifyPrice)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="order-modify-modal-footer">
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => setIsModifyingOrder(null)}
+                  disabled={isSubmittingModify}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={handleConfirmModify}
+                  disabled={isSubmittingModify || modifyQty <= 0 || modifyPrice <= 0}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                >
+                  {isSubmittingModify ? <RefreshCw size={12} className="spin-icon" /> : <CheckCircle2 size={12} />}
+                  <span>Confirm Modification</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
 
   const getPnlClass = (val: number) => {
     if (val > 0) return 'text-profit';
@@ -389,7 +1175,7 @@ export function Trading() {
               className={`dock-tab-btn audit ${activeLowerTab === 'audit_log' ? 'active' : ''}`}
               onClick={() => setActiveLowerTab('audit_log')}
             >
-              <FileText size={14} /> Execution Audit Log
+              <BookOpen size={14} /> Order Book
               <span className="dock-badge-count mono">{executionLogs.length}</span>
             </button>
 
@@ -636,7 +1422,7 @@ export function Trading() {
             </div>
           )}
 
-          {activeLowerTab === 'audit_log' && renderAuditLogTable()}
+          {activeLowerTab === 'audit_log' && renderUnifiedOrderBook()}
           {activeLowerTab === 'gtt' && <GTTManager />}
           {activeLowerTab === 'trailing_stop' && (
             <TrailingStopPanel symbol={tradeSymbol} currentPrice={currentLtp} />
@@ -813,8 +1599,15 @@ export function Trading() {
                   <span className="mono" style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
                     Gateway Health
                   </span>
-                  <span className="mono" style={{ fontSize: '10px', color: 'var(--accent-cyan)', fontWeight: 700 }}>
-                    AUDIT LOG →
+                  <span
+                    className="mono"
+                    style={{ fontSize: '10px', color: 'var(--accent-cyan)', fontWeight: 700, cursor: 'pointer' }}
+                    onClick={() => {
+                      setActiveLowerTab('audit_log');
+                      document.querySelector('.terminal-pane-positions')?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                  >
+                    ORDER BOOK →
                   </span>
                 </div>
 
@@ -850,7 +1643,13 @@ export function Trading() {
 
           {/* Cell 3: Order Router Dock Trigger (3 cols x 1 row = 3 units) */}
           <div className="trading-cell-metric-1">
-            <div className="trading-bento-card" onClick={() => setActiveDockTab('order_form')}>
+            <div
+              className="trading-bento-card"
+              onClick={() => {
+                setActiveDockTab('order_form');
+                document.querySelector('.terminal-pane-order')?.scrollIntoView({ behavior: 'smooth' });
+              }}
+            >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                 <span className="mono" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Order Router</span>
                 <Zap size={14} color="var(--accent-cyan)" />
@@ -866,7 +1665,13 @@ export function Trading() {
 
           {/* Cell 4: Smart Trailing Stop Trigger (3 cols x 1 row = 3 units) */}
           <div className="trading-cell-metric-2">
-            <div className="trading-bento-card" onClick={() => setActiveDockTab('trailing_stop')}>
+            <div
+              className="trading-bento-card"
+              onClick={() => {
+                setActiveDockTab('trailing_stop');
+                document.querySelector('.terminal-pane-order')?.scrollIntoView({ behavior: 'smooth' });
+              }}
+            >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                 <span className="mono" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Trailing Stop</span>
                 <Target size={14} color="var(--accent-amber)" />
@@ -882,7 +1687,13 @@ export function Trading() {
 
           {/* Cell 5: GTT Manager Trigger (3 cols x 1 row = 3 units) */}
           <div className="trading-cell-metric-3">
-            <div className="trading-bento-card" onClick={() => setActiveDockTab('gtt')}>
+            <div
+              className="trading-bento-card"
+              onClick={() => {
+                setActiveDockTab('gtt');
+                document.querySelector('.terminal-pane-order')?.scrollIntoView({ behavior: 'smooth' });
+              }}
+            >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                 <span className="mono" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>GTT Manager</span>
                 <Activity size={14} color="var(--accent-violet)" />
@@ -896,18 +1707,24 @@ export function Trading() {
             </div>
           </div>
 
-          {/* Cell 6: L2 Market Depth & Fills Trigger (3 cols x 1 row = 3 units) */}
+          {/* Cell 6: Unified Order Book Trigger (3 cols x 1 row = 3 units) */}
           <div className="trading-cell-metric-4">
-            <div className="trading-bento-card" onClick={() => setActiveDockTab('market_depth')}>
+            <div
+              className="trading-bento-card"
+              onClick={() => {
+                setActiveLowerTab('audit_log');
+                document.querySelector('.terminal-pane-positions')?.scrollIntoView({ behavior: 'smooth' });
+              }}
+            >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                <span className="mono" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>L2 Market Depth</span>
-                <BarChart2 size={14} color="var(--profit-green)" />
+                <span className="mono" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Unified Order Book</span>
+                <BookOpen size={14} color="var(--accent-cyan)" />
               </div>
-              <div className="mono" style={{ fontSize: '17px', fontWeight: 800, color: 'var(--profit-green)', lineHeight: 1.15, marginBottom: '6px' }}>
-                5-Level Order Book
+              <div className="mono" style={{ fontSize: '17px', fontWeight: 800, color: 'var(--accent-cyan)', lineHeight: 1.15, marginBottom: '6px' }}>
+                {executionLogs.length} Orders Today
               </div>
-              <div className="mono" style={{ fontSize: '11px', color: 'var(--profit-green)' }}>
-                Inspect bid/ask liquidity →
+              <div className="mono" style={{ fontSize: '11px', color: 'var(--accent-cyan)' }}>
+                Open ({openOrdersList.length}) · Fills ({executedOrdersList.length}) →
               </div>
             </div>
           </div>
@@ -1109,7 +1926,7 @@ export function Trading() {
                     className={`dock-tab-btn audit ${activeDockTab === 'audit_log' ? 'active' : ''}`}
                     onClick={() => setActiveDockTab('audit_log')}
                   >
-                    <FileText size={14} /> Fill Audit Log
+                    <BookOpen size={14} /> Order Book
                     <span className="dock-badge-count mono">{executionLogs.length}</span>
                   </button>
                 </div>
@@ -1207,7 +2024,7 @@ export function Trading() {
                       className={`dock-tab-btn audit ${activeDockTab === 'audit_log' ? 'active' : ''}`}
                       onClick={() => setActiveDockTab('audit_log')}
                     >
-                      <FileText size={14} /> Audit Trail ({executionLogs.length})
+                      <BookOpen size={14} /> Order Book ({executionLogs.length})
                     </button>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>

@@ -35,34 +35,94 @@ async def place_order(order: OrderRequest, request: Request):
         autoslice=bool(order.autoslice)
     )
     return {"status": "dispatched", "responses": [r.__dict__ for r in responses]}
-    return {"status": "dispatched", "responses": [r.__dict__ for r in responses]}
 
+class OrderModifyRequest(BaseModel):
+    account_id: Optional[str] = None
+    quantity: Optional[int] = None
+    price: Optional[float] = None
+    trigger_price: Optional[float] = None
+    order_type: Optional[str] = None
+    variety: Optional[str] = "regular"
+
+def _serialize_order(o) -> dict:
+    d = dict(o.__dict__) if hasattr(o, "__dict__") else dict(o)
+    ts = d.get("timestamp")
+    if hasattr(ts, "isoformat"):
+        d["timestamp"] = ts.isoformat()
+    return d
+
+@router.get("")
 @router.get("/")
-async def get_orders(request: Request):
+async def get_orders(request: Request, account_id: Optional[str] = None):
     orchestrator = request.app.state.orchestrator
-    orders = await orchestrator.get_consolidated_order_book()
-    return {"orders": [o.__dict__ for o in orders]}
+    orders = await orchestrator.get_consolidated_order_book(account_id)
+    return {"orders": [_serialize_order(o) for o in orders]}
 
 @router.get("/open")
 async def get_open_orders(request: Request, account_id: Optional[str] = None):
     pm = request.app.state.portfolio_manager
     return await pm.get_consolidated_open_orders(account_id)
 
-@router.delete("/{order_id}")
-async def cancel_order(order_id: str, account_id: str, request: Request):
+@router.put("/{order_id}")
+async def modify_order(order_id: str, body: OrderModifyRequest, request: Request):
     orchestrator = getattr(request.app.state, "orchestrator", None)
     if not orchestrator:
         raise HTTPException(status_code=500, detail="Orchestrator not available")
-    client = orchestrator.get_client(account_id)
+    target_account = body.account_id
+    client = orchestrator.get_client(target_account) if target_account else (orchestrator.clients[0] if orchestrator.clients else None)
     if not client:
-        raise HTTPException(status_code=404, detail=f"Account {account_id} not found")
+        raise HTTPException(status_code=404, detail=f"Account {target_account or 'default'} not found")
+    try:
+        res = await client.modify_order(
+            order_id=order_id,
+            variety=body.variety or "regular",
+            quantity=body.quantity,
+            price=body.price,
+            order_type=body.order_type,
+            trigger_price=body.trigger_price
+        )
+        if hasattr(orchestrator, "session_orders"):
+            for so in orchestrator.session_orders:
+                if so.order_id == order_id:
+                    if body.quantity is not None:
+                        so.qty = body.quantity
+                    if body.price is not None:
+                        so.price = body.price
+                    if body.trigger_price is not None:
+                        so.trigger_price = body.trigger_price
+                    if body.order_type:
+                        so.order_type = body.order_type
+                    so.status_message = "Order modified"
+        pm = getattr(request.app.state, "portfolio_manager", None)
+        if pm:
+            pm.invalidate_cache()
+        acc_label = getattr(client, "account_id", target_account or "default")
+        return {"status": "modified", "order_id": order_id, "account_id": acc_label, "result": str(res)}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Order modification failed: {e}")
+
+@router.delete("/{order_id}")
+async def cancel_order(order_id: str, request: Request, account_id: Optional[str] = None):
+    orchestrator = getattr(request.app.state, "orchestrator", None)
+    if not orchestrator:
+        raise HTTPException(status_code=500, detail="Orchestrator not available")
+    target_account = account_id
+    client = orchestrator.get_client(target_account) if target_account else (orchestrator.clients[0] if orchestrator.clients else None)
+    if not client:
+        raise HTTPException(status_code=404, detail=f"Account {target_account or 'default'} not found")
     if hasattr(client, "cancel_order"):
         try:
             res = await client.cancel_order(order_id)
+            if hasattr(orchestrator, "session_orders"):
+                for so in orchestrator.session_orders:
+                    if so.order_id == order_id:
+                        so.status = "CANCELLED"
+                        so.status_message = "Order cancelled by user"
             pm = getattr(request.app.state, "portfolio_manager", None)
             if pm:
                 pm.invalidate_cache()
-            return {"status": "cancelled", "order_id": order_id, "account_id": account_id, "result": res}
+            acc_label = getattr(client, "account_id", target_account or "default")
+            return {"status": "cancelled", "order_id": order_id, "account_id": acc_label, "result": res}
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"Broker order cancellation failed: {e}")
     raise HTTPException(status_code=400, detail="Broker client does not support order cancellation")
