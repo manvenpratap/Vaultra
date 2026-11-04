@@ -885,6 +885,23 @@
     font-size: 11px;
   }
 
+  /* Flatten nested card inception in Family Allocation Drift */
+  .accounts-rebalance-member-list {
+    gap: 0;
+  }
+
+  .accounts-rebalance-member-row {
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid var(--acc-border-subtle) !important;
+    border-radius: 0 !important;
+    padding: 8px 0 !important;
+  }
+
+  .accounts-rebalance-member-row:last-child {
+    border-bottom: none !important;
+  }
+
   /* Flatten nested card inception in Security Radar */
   .accounts-radar-hero-stats {
     display: grid;
@@ -946,6 +963,28 @@
   }
   
   .accounts-launchpad-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    margin-top: 12px !important;
+  }
+
+  .accounts-launchpad-card {
+    padding: 10px 10px !important;
+    min-height: 64px !important;
+    border-radius: 10px !important;
+  }
+
+  .accounts-launchpad-card-title {
+    font-size: 12.5px !important;
+    margin-bottom: 2px !important;
+  }
+
+  .accounts-launchpad-card-desc {
+    display: none !important;
+  }
+
+  .accounts-launchpad-card-link {
+    font-size: 11px !important;
+    margin-top: 4px !important;
   }
 }

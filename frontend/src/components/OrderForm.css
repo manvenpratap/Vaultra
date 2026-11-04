@@ -224,9 +224,9 @@
 }
 
 .tx-toggle-btn .key-hint {
-  font-size: 10px;
-  opacity: 0.85;
-  font-weight: 600;
+  font-size: 11px;
+  opacity: 1;
+  font-weight: 700;
 }
 
 .tx-toggle-btn.buy:hover {
@@ -235,10 +235,10 @@
 }
 
 .tx-toggle-btn.buy.active {
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.28) 0%, rgba(5, 150, 105, 0.45) 100%);
+  background: color-mix(in srgb, var(--profit-green, #10b981) 22%, transparent);
   color: #34d399;
   border-color: rgba(16, 185, 129, 0.6);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }
 
 .tx-toggle-btn.sell:hover {
@@ -247,10 +247,10 @@
 }
 
 .tx-toggle-btn.sell.active {
-  background: linear-gradient(135deg, rgba(239, 68, 68, 0.28) 0%, rgba(220, 38, 38, 0.45) 100%);
+  background: color-mix(in srgb, var(--loss-red, #ef4444) 22%, transparent);
   color: #fca5a5;
   border-color: rgba(239, 68, 68, 0.6);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }
 
 /* ── Form Grids & Groups ── */
@@ -1044,10 +1044,11 @@
   flex-direction: column;
   justify-content: space-between;
   height: 66px;
-  padding: 8px 12px;
-  background: rgba(0, 245, 212, 0.04);
-  border: 1px solid rgba(0, 245, 212, 0.22);
-  border-radius: 8px;
+  padding: 6px 12px;
+  background: transparent;
+  border: none;
+  border-left: 2px solid var(--border-subtle);
+  border-radius: 0;
   box-sizing: border-box;
 }
 
@@ -1060,7 +1061,7 @@
 .mfi-title {
   font-size: 11.5px;
   font-weight: 700;
-  color: var(--accent-cyan);
+  color: var(--color-accent);
 }
 
 .mfi-sub {
@@ -1339,10 +1340,11 @@
 
 /* ── Telemetry Twin Cells ── */
 .telemetry-cell {
-  padding: 8px 12px;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
+  padding: 6px 12px;
+  background: transparent;
+  border: none;
+  border-left: 2px solid var(--border-subtle);
+  border-radius: 0;
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -1350,12 +1352,12 @@
 }
 
 .telemetry-cell.margin {
-  border-left: 3px solid var(--accent-cyan);
+  border-left: 2px solid var(--border-subtle);
 }
 
 .telemetry-cell.charges {
   cursor: pointer;
-  border-left: 3px solid var(--accent-amber);
+  border-left: 2px solid var(--border-subtle);
 }
 
 .telemetry-cell.charges:hover {

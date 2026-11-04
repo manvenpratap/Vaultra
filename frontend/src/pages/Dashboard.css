@@ -326,7 +326,11 @@
   }
 
   .bento-metric-val {
-    font-size: 15px;
+    font-size: 14.5px !important;
+    letter-spacing: -0.4px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
     margin-bottom: 4px;
   }
 

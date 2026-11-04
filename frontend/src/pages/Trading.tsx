@@ -1446,12 +1446,7 @@ export function Trading() {
           Ultra-wide max-w-6xl container with strictly 2-line H1
           ────────────────────────────────────────────────────────────────── */}
       <section className="trading-hero-section">
-        <div className="trading-hero-ambient-glow" />
         <div className="trading-hero-container">
-          <div className="trading-hero-category">
-            <Activity size={13} /> Multi-Broker Order Routing Engine
-          </div>
-
           <h1 className="trading-hero-title">
             Multi-Broker Order Routing <span className="trading-hero-title-accent">Institutional Execution Terminal</span>
           </h1>
@@ -1516,7 +1511,6 @@ export function Trading() {
       <section className="trading-bento-section">
         <div className="trading-section-header">
           <div>
-            <span className="trading-section-badge">Execution Radar &amp; Telemetry</span>
             <h2 className="trading-section-heading">Terminal Intelligence Grid</h2>
             <p className="trading-section-desc">Real-time price channel dynamics, broker gateway health, and instant order dock triggers.</p>
           </div>
@@ -2196,7 +2190,6 @@ export function Trading() {
       <section className="trading-action-launchpad">
         <div className="trading-section-header" style={{ marginBottom: 0 }}>
           <div>
-            <span className="trading-section-badge">Strategic Operations</span>
             <h2 className="trading-section-heading">Terminal Command Hub</h2>
             <p className="trading-section-desc">Quick-launch multi-vault rebalancing, tax-loss harvesting, or algorithmic strategy validation.</p>
           </div>
