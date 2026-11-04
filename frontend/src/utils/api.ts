@@ -1377,9 +1377,10 @@ export const convertPosition = (params: {
 }) => apiFetch<any>('/portfolio/positions/convert', { method: 'POST', body: JSON.stringify(params) }, null);
 
 // Full Order History
-export const fetchAllOrders = (accountId?: string) => {
+export const fetchAllOrders = async (accountId?: string) => {
   const query = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
-  return apiFetch<any[]>(`/orders/${query}`, {}, []);
+  const res = await apiFetch<any>(`/orders/${query}`, {}, []);
+  return Array.isArray(res) ? res : (res?.orders || []);
 };
 
 // Strategy Backtest API

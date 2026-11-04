@@ -612,7 +612,8 @@
 
   /* Pane visibility based on mobileTab */
   .mobile-active-chart .terminal-pane-order,
-  .mobile-active-chart .terminal-pane-watchlist {
+  .mobile-active-chart .terminal-pane-watchlist,
+  .mobile-active-chart .terminal-pane-positions {
     display: none !important;
   }
 
@@ -624,7 +625,8 @@
 
   .mobile-active-watchlist .terminal-pane-chart,
   .mobile-active-watchlist .terminal-pane-depth,
-  .mobile-active-watchlist .terminal-pane-order {
+  .mobile-active-watchlist .terminal-pane-order,
+  .mobile-active-watchlist .terminal-pane-positions {
     display: none !important;
   }
 
@@ -957,9 +959,9 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 36px;
+  gap: 20px;
   overflow-x: hidden;
-  padding: 16px 24px 64px;
+  padding: 16px 20px 48px;
 }
 
 .trading-page-shell > * {
@@ -1470,4 +1472,181 @@
   display: flex;
   align-items: center;
   gap: 4px;
+}
+
+/* ── Real-Time Positions & Orders Execution Console ── */
+.terminal-pane-positions {
+  width: 100%;
+}
+
+.terminal-pos-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .terminal-pos-header-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+.terminal-positions-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.terminal-positions-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+}
+
+.terminal-positions-table th {
+  padding: 8px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.02);
+  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  text-align: left;
+  white-space: nowrap;
+}
+
+.terminal-positions-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  white-space: nowrap;
+}
+
+.terminal-pos-row:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.terminal-pos-symbol-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.terminal-pos-tag {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 3px;
+  text-transform: uppercase;
+}
+
+.terminal-pos-tag.nrml {
+  background: rgba(59, 130, 246, 0.15);
+  color: #60a5fa;
+}
+
+.terminal-pos-tag.mis {
+  background: rgba(245, 158, 11, 0.15);
+  color: var(--accent-amber);
+}
+
+.terminal-pos-tag.cnc {
+  background: rgba(16, 185, 129, 0.15);
+  color: var(--profit-green);
+}
+
+.terminal-pos-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.terminal-btn-exit {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: var(--loss-red);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.terminal-btn-exit:hover {
+  background: var(--loss-red);
+  color: #fff;
+}
+
+.terminal-btn-trade {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: rgba(0, 245, 212, 0.12);
+  border: 1px solid rgba(0, 245, 212, 0.25);
+  color: var(--accent-cyan);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.terminal-btn-trade:hover {
+  background: var(--accent-cyan);
+  color: #000;
+}
+
+.terminal-pos-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  background: rgba(255, 255, 255, 0.02);
+  border-top: 1px solid var(--border-subtle);
+  font-size: 11px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.terminal-positions-mobile-list {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .terminal-positions-table-wrap {
+    display: none !important;
+  }
+  .terminal-positions-mobile-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+  }
+  .terminal-pos-card {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .terminal-pos-card-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .terminal-pos-card-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+    border-top: 1px dashed rgba(255, 255, 255, 0.06);
+    padding-top: 6px;
+  }
 }

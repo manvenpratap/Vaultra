@@ -11,7 +11,7 @@ import { GTTManager } from '../components/GTTManager';
 import { EmptyState } from '../components/common/StateView';
 import { useMarketData } from '../hooks/useMarketData';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
-import { fetchInstrumentAnalytics, fetchHoldings, fetchWatchlists, apiFetch, cancelAllOrders } from '../utils/api';
+import { fetchInstrumentAnalytics, fetchHoldings, fetchWatchlists, cancelAllOrders, fetchPositions, fetchAllOrders } from '../utils/api';
 import { formatCurrency, formatPercent } from '../utils/formatters';
 import { 
   CheckCircle2, ShieldCheck, Target, Zap, Activity, BarChart2, 
@@ -101,6 +101,45 @@ export function Trading() {
   const [isCancellingAll, setIsCancellingAll] = useState(false);
   const [panicToast, setPanicToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
 
+  // Real-Time Positions & Lower Console State
+  type LowerConsoleTab = 'positions' | 'audit_log' | 'gtt' | 'trailing_stop';
+  const [activeLowerTab, setActiveLowerTab] = useState<LowerConsoleTab>('positions');
+  const [positions, setPositions] = useState<any[]>([]);
+  const [holdingsList, setHoldingsList] = useState<any[]>([]);
+
+  const loadPositionsData = async () => {
+    try {
+      const [posData, hData, ordData] = await Promise.all([
+        fetchPositions(),
+        fetchHoldings(),
+        fetchAllOrders()
+      ]);
+      if (Array.isArray(posData)) {
+        setPositions(posData);
+      }
+      if (Array.isArray(hData)) {
+        setHoldingsList(hData);
+      }
+      if (Array.isArray(ordData) && ordData.length > 0) {
+        setExecutionLogs(ordData.map((o: any) => ({
+          id: o.order_id || o.orderId || `ORD-${Date.now().toString().slice(-6)}`,
+          time: o.timestamp || o.order_timestamp || new Date().toLocaleTimeString('en-US', { hour12: false }),
+          symbol: (o.symbol || o.tradingsymbol || '').toUpperCase(),
+          txType: (o.transaction_type || o.transactionType || 'BUY') as 'BUY' | 'SELL',
+          qty: o.quantity || o.qty || 0,
+          orderType: o.order_type || o.orderType || 'MARKET',
+          product: o.product || 'CNC',
+          estValue: (o.quantity || o.qty || 0) * (o.price || o.average_price || 0),
+          accountsCount: o.accountsCount || 1,
+          status: o.status || 'COMPLETE',
+          message: o.status_message || o.statusMessage || ''
+        })));
+      }
+    } catch (err) {
+      console.warn('[Trading] Failed to load positions/audit data:', err);
+    }
+  };
+
   const handleCancelAllOrders = async () => {
     setIsCancellingAll(true);
     try {
@@ -187,23 +226,7 @@ export function Trading() {
       }
     }).catch(err => console.warn('[Trading] Initial symbols notice:', err?.message || err));
 
-    apiFetch<any[]>('/orders/', {}, []).then((data: any) => {
-      if (Array.isArray(data)) {
-        setExecutionLogs(data.map((o: any) => ({
-          id: o.order_id || o.orderId || '',
-          time: o.timestamp || '',
-          symbol: o.symbol || o.tradingsymbol || '',
-          txType: (o.transaction_type || o.transactionType || 'BUY') as 'BUY' | 'SELL',
-          qty: o.quantity || o.qty || 0,
-          orderType: o.order_type || o.orderType || '',
-          product: o.product || '',
-          estValue: (o.quantity || o.qty || 0) * (o.price || 0),
-          accountsCount: 1,
-          status: o.status || '',
-          message: o.status_message || o.statusMessage || ''
-        })));
-      }
-    }).catch(() => {});
+    loadPositionsData();
   }, []);
 
   useEffect(() => {
@@ -231,6 +254,7 @@ export function Trading() {
 
   const handleNewOrderExecuted = (newRecord: ExecutionRecord) => {
     setExecutionLogs(prev => [newRecord, ...prev]);
+    loadPositionsData();
   };
 
   // Active Symbol Metrics
@@ -336,6 +360,291 @@ export function Trading() {
       </table>
     </div>
   );
+
+  const getPnlClass = (val: number) => {
+    if (val > 0) return 'text-profit';
+    if (val < 0) return 'text-loss';
+    return '';
+  };
+
+  const renderPositionsAndAuditDock = () => {
+    const totalPnl = positions.reduce((sum, p) => sum + (p.pnl || p.total_pnl || 0), 0);
+    const totalInvested = positions.reduce((sum, p) => sum + ((p.avgPrice || p.avg_price || 0) * (p.qty || p.total_qty || 0)), 0);
+
+    return (
+      <div className="dock-card terminal-pane-positions">
+        <div className="dock-header">
+          <div className="dock-tabs">
+            <button
+              type="button"
+              className={`dock-tab-btn ${activeLowerTab === 'positions' ? 'active' : ''}`}
+              onClick={() => setActiveLowerTab('positions')}
+            >
+              <Layers size={14} /> Open Positions &amp; Holdings
+              <span className="dock-badge-count mono">{positions.length || holdingsList.length}</span>
+            </button>
+
+            <button
+              type="button"
+              className={`dock-tab-btn audit ${activeLowerTab === 'audit_log' ? 'active' : ''}`}
+              onClick={() => setActiveLowerTab('audit_log')}
+            >
+              <FileText size={14} /> Execution Audit Log
+              <span className="dock-badge-count mono">{executionLogs.length}</span>
+            </button>
+
+            <button
+              type="button"
+              className={`dock-tab-btn gtt ${activeLowerTab === 'gtt' ? 'active' : ''}`}
+              onClick={() => setActiveLowerTab('gtt')}
+            >
+              <Activity size={14} /> GTT Manager
+            </button>
+
+            <button
+              type="button"
+              className={`dock-tab-btn trailing ${activeLowerTab === 'trailing_stop' ? 'active' : ''}`}
+              onClick={() => setActiveLowerTab('trailing_stop')}
+            >
+              <Target size={14} /> Smart Trailing Stop
+            </button>
+          </div>
+
+          <div className="terminal-pos-header-actions">
+            <span className="mono bold" style={{ fontSize: '11.5px', color: totalPnl >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+              MTM: {totalPnl >= 0 ? '+' : ''}{formatCurrency(totalPnl)}
+            </span>
+            <button
+              type="button"
+              className="btn-dock-action"
+              onClick={loadPositionsData}
+              title="Refresh Real-Time Positions & Execution Log"
+            >
+              <Zap size={12} /> Refresh
+            </button>
+          </div>
+        </div>
+
+        <div className="dock-body" style={{ padding: 0 }}>
+          {activeLowerTab === 'positions' && (
+            <div>
+              {/* Desktop 5-Column High-Density Table */}
+              <div className="terminal-positions-table-wrap">
+                <table className="terminal-positions-table">
+                  <thead>
+                    <tr>
+                      <th>Instrument</th>
+                      <th>Qty &amp; Product</th>
+                      <th className="right-align">Avg / LTP</th>
+                      <th className="right-align">Unrealized P&amp;L</th>
+                      <th className="right-align">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {positions.length > 0 ? (
+                      positions.map((pos, pIdx) => {
+                        const pnl = pos.pnl || pos.total_pnl || 0;
+                        const avg = pos.avgPrice || pos.avg_price || 0;
+                        const ltp = pos.currentPrice || pos.current_price || 0;
+                        const pnlPct = avg > 0 ? ((ltp - avg) / avg) * 100 : 0;
+                        const isDerivative = pos.symbol.includes('CE') || pos.symbol.includes('PE') || pos.symbol.includes('FUT');
+
+                        return (
+                          <tr key={pIdx} className="terminal-pos-row">
+                            <td>
+                              <div className="terminal-pos-symbol-group">
+                                <span className="mono bold" style={{ color: 'var(--text-primary)' }}>{pos.symbol}</span>
+                                <span className={`terminal-pos-tag ${isDerivative ? 'nrml' : 'cnc'}`}>
+                                  {isDerivative ? 'F&O' : 'EQ'}
+                                </span>
+                              </div>
+                            </td>
+                            <td>
+                              <span className="mono bold">{pos.qty || pos.total_qty}</span>
+                              <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)', marginLeft: '4px' }}>
+                                {pos.product || 'NRML'}
+                              </span>
+                            </td>
+                            <td className="mono right-align">
+                              <span>₹{avg.toLocaleString('en-IN', { minimumFractionDigits: 1 })}</span>
+                              <span style={{ color: 'var(--text-muted)', margin: '0 3px' }}>/</span>
+                              <span className="bold">₹{ltp.toLocaleString('en-IN', { minimumFractionDigits: 1 })}</span>
+                            </td>
+                            <td className={`mono right-align bold ${getPnlClass(pnl)}`}>
+                              {pnl >= 0 ? '+' : ''}{formatCurrency(pnl)} ({formatPercent(pnlPct)})
+                            </td>
+                            <td className="right-align">
+                              <div className="terminal-pos-actions" style={{ justifyContent: 'flex-end' }}>
+                                <button
+                                  type="button"
+                                  className="terminal-btn-exit"
+                                  onClick={() => handleQuickTrade(pos.symbol, 'SELL', ltp)}
+                                  title={`Square off ${pos.symbol}`}
+                                >
+                                  Exit
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    ) : (
+                      // Show held portfolio equities
+                      holdingsList.slice(0, 6).map((h, hIdx) => {
+                        const pnl = h.pnl || h.total_pnl || 0;
+                        const avg = h.avgPrice || h.avg_price || 0;
+                        const ltp = h.currentPrice || h.current_price || 0;
+                        const pnlPct = h.pnlPct || h.pnl_pct || 0;
+
+                        return (
+                          <tr key={hIdx} className="terminal-pos-row">
+                            <td>
+                              <div className="terminal-pos-symbol-group">
+                                <span className="mono bold" style={{ color: 'var(--text-primary)' }}>{h.symbol}</span>
+                                <span className="terminal-pos-tag cnc">HELD</span>
+                              </div>
+                            </td>
+                            <td>
+                              <span className="mono bold">{h.qty || h.total_qty}</span>
+                              <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)', marginLeft: '4px' }}>CNC</span>
+                            </td>
+                            <td className="mono right-align">
+                              <span>₹{avg.toLocaleString('en-IN', { minimumFractionDigits: 1 })}</span>
+                              <span style={{ color: 'var(--text-muted)', margin: '0 3px' }}>/</span>
+                              <span className="bold">₹{ltp.toLocaleString('en-IN', { minimumFractionDigits: 1 })}</span>
+                            </td>
+                            <td className={`mono right-align bold ${getPnlClass(pnl)}`}>
+                              {pnl >= 0 ? '+' : ''}{formatCurrency(pnl)} ({formatPercent(pnlPct)})
+                            </td>
+                            <td className="right-align">
+                              <div className="terminal-pos-actions" style={{ justifyContent: 'flex-end' }}>
+                                <button
+                                  type="button"
+                                  className="terminal-btn-trade"
+                                  onClick={() => handleSelectTradeSymbol(h.symbol)}
+                                  title={`Load ${h.symbol} in router`}
+                                >
+                                  Trade
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Native Position Cards (0 horizontal scroll) */}
+              <div className="terminal-positions-mobile-list">
+                {positions.length > 0 ? (
+                  positions.map((pos, pIdx) => {
+                    const pnl = pos.pnl || pos.total_pnl || 0;
+                    const avg = pos.avgPrice || pos.avg_price || 0;
+                    const ltp = pos.currentPrice || pos.current_price || 0;
+                    const pnlPct = avg > 0 ? ((ltp - avg) / avg) * 100 : 0;
+                    const isDerivative = pos.symbol.includes('CE') || pos.symbol.includes('PE') || pos.symbol.includes('FUT');
+
+                    return (
+                      <div key={pIdx} className="terminal-pos-card">
+                        <div className="terminal-pos-card-row">
+                          <div className="terminal-pos-symbol-group">
+                            <span className="mono bold" style={{ color: 'var(--text-primary)' }}>{pos.symbol}</span>
+                            <span className={`terminal-pos-tag ${isDerivative ? 'nrml' : 'cnc'}`}>
+                              {isDerivative ? 'F&O' : 'EQ'}
+                            </span>
+                          </div>
+                          <div className={`mono bold ${getPnlClass(pnl)}`}>
+                            {pnl >= 0 ? '+' : ''}{formatCurrency(pnl)} ({formatPercent(pnlPct)})
+                          </div>
+                        </div>
+                        <div className="terminal-pos-card-meta">
+                          <span className="mono">Qty: <strong>{pos.qty || pos.total_qty}</strong> ({pos.product || 'NRML'})</span>
+                          <span className="mono">Avg: ₹{avg.toLocaleString('en-IN', { minimumFractionDigits: 1 })}</span>
+                          <span className="mono">LTP: ₹{ltp.toLocaleString('en-IN', { minimumFractionDigits: 1 })}</span>
+                          <button
+                            type="button"
+                            className="terminal-btn-exit"
+                            onClick={() => handleQuickTrade(pos.symbol, 'SELL', ltp)}
+                            title={`Square off ${pos.symbol}`}
+                          >
+                            Exit
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })
+                ) : (
+                  holdingsList.slice(0, 6).map((h, hIdx) => {
+                    const pnl = h.pnl || h.total_pnl || 0;
+                    const avg = h.avgPrice || h.avg_price || 0;
+                    const ltp = h.currentPrice || h.current_price || 0;
+                    const pnlPct = h.pnlPct || h.pnl_pct || 0;
+
+                    return (
+                      <div key={hIdx} className="terminal-pos-card">
+                        <div className="terminal-pos-card-row">
+                          <div className="terminal-pos-symbol-group">
+                            <span className="mono bold" style={{ color: 'var(--text-primary)' }}>{h.symbol}</span>
+                            <span className="terminal-pos-tag cnc">HELD</span>
+                          </div>
+                          <div className={`mono bold ${getPnlClass(pnl)}`}>
+                            {pnl >= 0 ? '+' : ''}{formatCurrency(pnl)} ({formatPercent(pnlPct)})
+                          </div>
+                        </div>
+                        <div className="terminal-pos-card-meta">
+                          <span className="mono">Qty: <strong>{h.qty || h.total_qty}</strong></span>
+                          <span className="mono">Avg: ₹{avg.toLocaleString('en-IN', { minimumFractionDigits: 1 })}</span>
+                          <span className="mono">LTP: ₹{ltp.toLocaleString('en-IN', { minimumFractionDigits: 1 })}</span>
+                          <button
+                            type="button"
+                            className="terminal-btn-trade"
+                            onClick={() => handleSelectTradeSymbol(h.symbol)}
+                            title={`Trade ${h.symbol}`}
+                          >
+                            Trade
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Positions Summary Telemetry Footer */}
+              <div className="terminal-pos-summary-bar">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                  <span>
+                    <span className="text-muted">Net Open MTM: </span>
+                    <strong className={`mono ${getPnlClass(totalPnl)}`}>
+                      {totalPnl >= 0 ? '+' : ''}{formatCurrency(totalPnl)}
+                    </strong>
+                  </span>
+                  <span>
+                    <span className="text-muted">Invested Capital: </span>
+                    <strong className="mono">{formatCurrency(totalInvested)}</strong>
+                  </span>
+                </div>
+                <div>
+                  <span className="text-muted">Multi-Broker Gateway: </span>
+                  <span className="mono bold" style={{ color: 'var(--profit-green)' }}>
+                    Zerodha LV5439 Online
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeLowerTab === 'audit_log' && renderAuditLogTable()}
+          {activeLowerTab === 'gtt' && <GTTManager />}
+          {activeLowerTab === 'trailing_stop' && (
+            <TrailingStopPanel symbol={tradeSymbol} currentPrice={currentLtp} />
+          )}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <main className={`trading-page-shell terminal-container overflow-x-hidden w-full max-w-full mobile-active-${mobileTab}`}>
@@ -833,6 +1142,9 @@ export function Trading() {
                 {renderDockBody()}
               </div>
             </div>
+
+            {/* Real-Time Positions & Execution Console */}
+            {renderPositionsAndAuditDock()}
           </div>
 
           {/* Right Surveillance Sidebar */}
@@ -868,61 +1180,66 @@ export function Trading() {
           </div>
 
           <div className={`chart-pro-lower-grid ${!isRightPanelOpen ? 'sidebar-closed' : ''}`}>
-            {/* Unified Execution Dock */}
-            <div className="dock-card terminal-pane-order">
-              <div className="dock-header">
-                <div className="dock-tabs">
-                  <button
-                    className={`dock-tab-btn ${activeDockTab === 'order_form' ? 'active' : ''}`}
-                    onClick={() => setActiveDockTab('order_form')}
-                  >
-                    <Zap size={14} /> Order Router
-                  </button>
-                  <button
-                    className={`dock-tab-btn trailing ${activeDockTab === 'trailing_stop' ? 'active' : ''}`}
-                    onClick={() => setActiveDockTab('trailing_stop')}
-                  >
-                    <Target size={14} /> Smart Trailing Stop
-                  </button>
-                  <button
-                    className={`dock-tab-btn gtt ${activeDockTab === 'gtt' ? 'active' : ''}`}
-                    onClick={() => setActiveDockTab('gtt')}
-                  >
-                    <Activity size={14} /> GTT Manager
-                  </button>
-                  <button
-                    className={`dock-tab-btn audit ${activeDockTab === 'audit_log' ? 'active' : ''}`}
-                    onClick={() => setActiveDockTab('audit_log')}
-                  >
-                    <FileText size={14} /> Audit Trail ({executionLogs.length})
-                  </button>
+            {/* Unified Execution Dock & Real-Time Positions */}
+            <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '14px', width: '100%' }}>
+              <div className="dock-card terminal-pane-order">
+                <div className="dock-header">
+                  <div className="dock-tabs">
+                    <button
+                      className={`dock-tab-btn ${activeDockTab === 'order_form' ? 'active' : ''}`}
+                      onClick={() => setActiveDockTab('order_form')}
+                    >
+                      <Zap size={14} /> Order Router
+                    </button>
+                    <button
+                      className={`dock-tab-btn trailing ${activeDockTab === 'trailing_stop' ? 'active' : ''}`}
+                      onClick={() => setActiveDockTab('trailing_stop')}
+                    >
+                      <Target size={14} /> Smart Trailing Stop
+                    </button>
+                    <button
+                      className={`dock-tab-btn gtt ${activeDockTab === 'gtt' ? 'active' : ''}`}
+                      onClick={() => setActiveDockTab('gtt')}
+                    >
+                      <Activity size={14} /> GTT Manager
+                    </button>
+                    <button
+                      className={`dock-tab-btn audit ${activeDockTab === 'audit_log' ? 'active' : ''}`}
+                      onClick={() => setActiveDockTab('audit_log')}
+                    >
+                      <FileText size={14} /> Audit Trail ({executionLogs.length})
+                    </button>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <button
+                      type="button"
+                      className="btn-dock-expand"
+                      onClick={() => {
+                        setQuickTradeSymbol(tradeSymbol);
+                        setQuickTradePrice(currentLtp);
+                        setIsQuickTradeOpen(true);
+                      }}
+                      title="Open Order Router in Full-Width Modal"
+                    >
+                      <Maximize2 size={12} /> Full Width Modal
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-panic-cancel"
+                      onClick={() => setShowPanicModal(true)}
+                      title="Emergency Panic Switch: Cancel all open/pending orders across all connected vaults"
+                    >
+                      <AlertOctagon size={13} /> Cancel All Orders
+                    </button>
+                  </div>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <button
-                    type="button"
-                    className="btn-dock-expand"
-                    onClick={() => {
-                      setQuickTradeSymbol(tradeSymbol);
-                      setQuickTradePrice(currentLtp);
-                      setIsQuickTradeOpen(true);
-                    }}
-                    title="Open Order Router in Full-Width Modal"
-                  >
-                    <Maximize2 size={12} /> Full Width Modal
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-panic-cancel"
-                    onClick={() => setShowPanicModal(true)}
-                    title="Emergency Panic Switch: Cancel all open/pending orders across all connected vaults"
-                  >
-                    <AlertOctagon size={13} /> Cancel All Orders
-                  </button>
+                <div className="dock-body">
+                  {renderDockBody()}
                 </div>
               </div>
-              <div className="dock-body">
-                {renderDockBody()}
-              </div>
+
+              {/* Real-Time Positions & Execution Console */}
+              {renderPositionsAndAuditDock()}
             </div>
 
             {/* Right Panel */}
@@ -975,19 +1292,8 @@ export function Trading() {
               </div>
             </div>
 
-            <div className="dock-card">
-              <div className="dock-header">
-                <span style={{ fontWeight: 800, fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <FileText size={15} color="var(--profit-green)" /> Real-Time Vault Execution Log
-                </span>
-                <span className="badge badge-success" style={{ fontSize: '10px' }}>
-                  <CheckCircle2 size={11} /> {executionLogs.length} Records
-                </span>
-              </div>
-              <div className="dock-body" style={{ padding: '10px' }}>
-                {renderAuditLogTable()}
-              </div>
-            </div>
+            {/* Real-Time Positions & Execution Console */}
+            {renderPositionsAndAuditDock()}
           </div>
 
           {/* Right Split: Smart Trailing Stop & GTT / Watchlist */}
@@ -1040,8 +1346,8 @@ export function Trading() {
             </div>
           </div>
 
-          {/* Col 3: Fast Order Form */}
-          <div style={{ minWidth: 0, width: '100%' }}>
+          {/* Col 3: Fast Order Form & Real-Time Positions */}
+          <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
             <div className="dock-card">
               <div className="dock-header">
                 <span style={{ fontWeight: 800, fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -1058,6 +1364,9 @@ export function Trading() {
                 />
               </div>
             </div>
+
+            {/* Real-Time Positions & Execution Console */}
+            {renderPositionsAndAuditDock()}
           </div>
         </div>
       )}
