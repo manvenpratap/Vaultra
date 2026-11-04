@@ -265,7 +265,7 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                         className={`pair-card ${isSelected ? 'selected' : ''}`}
                         onClick={() => setSelectedPair(pair)}
                       >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '6px' }}>
+                        <div className="pair-card-header">
                           <span className="pair-pct mono" style={{ 
                             color: isConcurrent 
                               ? (pair.overlap_pct > 40 ? 'var(--loss-red)' : 'var(--color-accent-2)')
@@ -275,7 +275,7 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                           }}>
                             {pair.overlap_pct}% Overlap
                           </span>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                          <div className="pair-badges-wrap">
                             {isConcurrent ? (
                               <span className="badge badge-sip-concurrent" title={pair.inflow_summary}>
                                 <Zap size={10} /> Dual Active SIPs
@@ -301,18 +301,18 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
 
                         <div className="pair-fund-names">
                           <div className="p-name">
-                            <span>{pair.fund_a_name}</span>
+                            <span className="fund-name-txt" title={pair.fund_a_name}>{pair.fund_a_name}</span>
                             {pair.fund_a_has_sip && (
-                              <span className="mono" style={{ fontSize: '10px', color: 'var(--profit-green)', marginLeft: '6px', background: 'rgba(16, 185, 129, 0.1)', padding: '1px 5px', borderRadius: '3px' }}>
+                              <span className="sip-badge mono">
                                 SIP ₹{Math.round(pair.fund_a_sip_commitment || 0).toLocaleString()}/mo
                               </span>
                             )}
                           </div>
                           <div className="p-divider">⟷</div>
                           <div className="p-name">
-                            <span>{pair.fund_b_name}</span>
+                            <span className="fund-name-txt" title={pair.fund_b_name}>{pair.fund_b_name}</span>
                             {pair.fund_b_has_sip && (
-                              <span className="mono" style={{ fontSize: '10px', color: 'var(--profit-green)', marginLeft: '6px', background: 'rgba(16, 185, 129, 0.1)', padding: '1px 5px', borderRadius: '3px' }}>
+                              <span className="sip-badge mono">
                                 SIP ₹{Math.round(pair.fund_b_sip_commitment || 0).toLocaleString()}/mo
                               </span>
                             )}
@@ -320,9 +320,9 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                         </div>
 
                         {pair.inflow_summary && (
-                          <div className="pair-inflow-note">
+                          <div className="pair-inflow-note" title={pair.inflow_summary}>
                             {isConcurrent ? <AlertTriangle size={11} color="var(--loss-red)" style={{ flexShrink: 0 }} /> : <Info size={11} color="var(--accent-cyan)" style={{ flexShrink: 0 }} />}
-                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pair.inflow_summary}</span>
+                            <span>{pair.inflow_summary}</span>
                           </div>
                         )}
                       </div>
@@ -433,11 +433,11 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                         <table>
                           <thead>
                             <tr>
-                              <th>Stock Symbol</th>
+                              <th>Stock Constituent</th>
                               <th>Sector</th>
-                              <th className="right-align">Weight in Fund A</th>
-                              <th className="right-align">Weight in Fund B</th>
-                              <th className="right-align">Overlap Weight</th>
+                              <th className="right-align" title="Weight in Fund A">Fund A Wt</th>
+                              <th className="right-align" title="Weight in Fund B">Fund B Wt</th>
+                              <th className="right-align" title="Shared Overlap Weight">Overlap Wt</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -451,15 +451,15 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                               selectedPair.shared_holdings.map((sh: any, i: number) => (
                                 <tr key={i}>
                                   <td>
-                                    <strong style={{ color: 'var(--text-primary)' }}>{sh.name}</strong>
-                                    <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{sh.symbol}</div>
+                                    <div className="shared-stock-name" title={sh.name}>{sh.name}</div>
+                                    <div className="mono shared-stock-sym">{sh.symbol}</div>
                                   </td>
                                   <td>
-                                    <span className="badge" style={{ fontSize: '11px' }}>{sh.sector}</span>
+                                    <span className="badge" style={{ fontSize: '11px', whiteSpace: 'nowrap' }}>{sh.sector}</span>
                                   </td>
                                   <td className="mono right-align">{sh.weight_fund_a}%</td>
                                   <td className="mono right-align">{sh.weight_fund_b}%</td>
-                                  <td className="mono right-align" style={{ color: 'var(--color-accent)', fontWeight: 700 }}>
+                                  <td className="mono right-align overlap-highlight">
                                     {sh.overlap_weight}%
                                   </td>
                                 </tr>

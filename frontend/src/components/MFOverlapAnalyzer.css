@@ -166,14 +166,15 @@
 /* Tab 1: Pairwise Layout */
 .pairwise-layout {
   display: grid;
-  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
-  gap: 20px;
+  grid-template-columns: minmax(280px, 320px) minmax(0, 1fr);
+  gap: 18px;
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
+  align-items: start;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .pairwise-layout {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -193,49 +194,102 @@
   color: var(--text-muted);
   margin-bottom: 10px;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .pairs-container {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  max-height: 480px;
+  gap: 10px;
+  max-height: 620px;
   overflow-y: auto;
-  padding-right: 4px;
+  overflow-x: hidden;
+  padding-right: 6px;
   min-width: 0;
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
 }
 
+.pairs-container::-webkit-scrollbar {
+  width: 5px;
+}
+.pairs-container::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 4px;
+}
+.pairs-container::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 4px;
+}
+.pairs-container::-webkit-scrollbar-thumb:hover {
+  background: var(--color-rule);
+}
+
 .pair-card {
+  flex-shrink: 0;
+  min-height: 84px;
   background: var(--color-paper-2);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-inner);
   padding: 12px 14px;
   cursor: pointer;
-  transition: background-color var(--dur-micro) var(--ease-standard), border-color var(--dur-micro) var(--ease-standard);
+  transition: all var(--dur-micro) var(--ease-standard);
   min-width: 0;
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: relative;
 }
 
 .pair-card:hover {
   background: oklch(25% 0.017 268 / 0.6);
   border-color: var(--color-rule);
+  transform: translateY(-1px);
 }
 
 .pair-card.selected {
-  background: oklch(83% 0.095 62 / 0.1);
+  background: oklch(83% 0.095 62 / 0.09);
   border-color: var(--color-accent-2);
+  box-shadow: 0 0 0 1px var(--color-accent-2), 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
+.pair-card.selected::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--color-accent-2);
+}
+
+.pair-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
 }
 
 .pair-pct {
   font-size: 15px;
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pair-badges-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .pair-card .badge {
@@ -243,28 +297,56 @@
   padding: 2px 7px;
   border-radius: 4px;
   font-weight: 600;
+  white-space: nowrap;
+  line-height: 1.3;
 }
 
 .pair-fund-names {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  margin-top: 6px;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
 }
 
 .pair-fund-names .p-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
   font-size: 12px;
   font-weight: 600;
   color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.p-name .fund-name-txt {
+  flex: 1;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+.p-name .sip-badge {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--profit-green);
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  padding: 1px 6px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
 .pair-fund-names .p-divider {
-  font-size: 11px;
+  font-size: 10px;
   color: var(--color-accent-2);
-  opacity: 0.85;
+  opacity: 0.75;
+  line-height: 1;
+  padding-left: 2px;
 }
 
 .pair-inflow-note {
@@ -274,9 +356,11 @@
   min-width: 0;
   max-width: 100%;
   overflow: hidden;
-  margin-top: 6px;
   font-size: 11px;
   color: var(--text-muted);
+  line-height: 1.3;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.08);
 }
 
 .pair-inflow-note span {
@@ -291,8 +375,11 @@
   background: var(--color-paper-2);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-inner);
-  padding: 18px 20px;
+  padding: 16px;
   box-shadow: var(--shadow-card);
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .inspector-header {
@@ -380,16 +467,6 @@
   font-weight: 600 !important;
 }
 
-.pair-inflow-note {
-  font-size: 11px;
-  color: var(--text-muted);
-  margin-top: 5px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  line-height: 1.35;
-}
-
 .overlap-alert-banner p {
   margin: 0;
   font-size: 12px;
@@ -398,35 +475,77 @@
 }
 
 .shared-table-wrapper {
-  max-height: 320px;
+  max-height: 360px;
   overflow-y: auto;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-inner);
-  margin-top: 10px;
-  padding: 4px 8px;
+  margin-top: 12px;
+  padding: 0;
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--color-paper-2);
 }
 
 .shared-table-wrapper table {
   width: 100%;
+  table-layout: auto;
   border-collapse: collapse;
 }
 
 .shared-table-wrapper th,
 .shared-table-wrapper td {
-  padding: 9px 10px;
-  font-size: 12px;
+  padding: 8px 6px;
+  font-size: 11.5px;
   border-bottom: 1px solid var(--border-subtle);
   text-align: left;
 }
 
+.shared-table-wrapper th:nth-child(1) { width: 36%; }
+.shared-table-wrapper th:nth-child(2) { width: 22%; }
+.shared-table-wrapper th:nth-child(3) { width: 14%; }
+.shared-table-wrapper th:nth-child(4) { width: 14%; }
+.shared-table-wrapper th:nth-child(5) { width: 14%; }
+
 .shared-table-wrapper th {
+  background: rgba(255, 255, 255, 0.03);
   color: var(--text-muted);
   font-weight: 600;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  white-space: nowrap;
 }
 
 .shared-table-wrapper th.right-align,
 .shared-table-wrapper td.right-align {
   text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  padding-right: 6px;
+}
+
+.shared-stock-name {
+  font-weight: 700;
+  color: var(--text-primary);
+  max-width: 130px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shared-stock-sym {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.overlap-highlight {
+  color: var(--color-accent) !important;
+  font-weight: 800 !important;
 }
 
 @media (max-width: 768px) {
