@@ -351,22 +351,22 @@ async def get_portfolio_hedge_wizard(
 
     # Collar strikes on primary stock
     collar_put_strike = round((p_price * 0.95) / 10) * 10
-    collar_call_strike = round((p_price * 105) / 10) * 10
+    collar_call_strike = round((p_price * 1.05) / 10) * 10
     est_collar_put_cost = round(p_price * 0.018 * p_lot, 2)
     est_collar_call_credit = round(p_price * 0.019 * p_lot, 2)
     net_collar_credit = round(est_collar_call_credit - est_collar_put_cost, 2)
 
     # Covered call yield on primary stock
-    cov_call_strike = round((p_price * 106) / 10) * 10
+    cov_call_strike = round((p_price * 1.06) / 10) * 10
     cov_call_premium = round(p_price * 0.022, 2)
     cov_call_monthly_inflow = round(cov_call_premium * p_lot, 2)
     cov_call_annualized_yield = 2.95
 
-    # Bull call spread on primary stock
-    bull_call_strike1 = round(p_price / 10) * 10
-    bull_call_strike2 = round((p_price * 1.04) / 10) * 10
-    bull_call_debit = round(p_price * 0.014 * p_lot, 2)
-    bull_call_max_gain = round((bull_call_strike2 - bull_call_strike1) * p_lot - bull_call_debit, 2)
+    # Bull call spread on NIFTY index
+    nifty_call1 = round(nifty_spot / 100) * 100
+    nifty_call2 = nifty_call1 + 300
+    nifty_bull_debit = round((145.0 - 42.0) * nifty_lot_size, 2)
+    nifty_bull_max_gain = round((300 - 103) * nifty_lot_size, 2)
 
     # ── Category 1: Capital Protection Strategies (Downside Armor) ────────────
     capital_protection_strategies = [
@@ -580,19 +580,19 @@ async def get_portfolio_hedge_wizard(
             "badge_color": "green",
             "objective": "Leverage technical continuation breakouts with fixed capped debit risk and asymmetric 3.2x ROI on trend expansion.",
             "metrics": {
-                "est_monthly_yield_inr": bull_call_max_gain,
+                "est_monthly_yield_inr": nifty_bull_max_gain,
                 "annualized_yield_pct": 14.5,
                 "risk_reward_ratio": "1 : 3.2",
                 "net_premium_type": "DEBIT",
-                "breakeven_level": f"NIFTY {bull_call_strike1 + (bull_call_debit / nifty_lot_size):.0f}",
-                "margin_required": f"₹{bull_call_debit:,.0f} Max Debit Outlay",
+                "breakeven_level": f"NIFTY {nifty_call1 + 103:.0f}",
+                "margin_required": f"₹{nifty_bull_debit:,.0f} Max Debit Outlay",
                 "risk_profile": "Downside strictly capped to net premium paid; 3.2x profit on 4% rally"
             },
             "legs": [
                 {
                     "action": "BUY",
-                    "contract": f"NIFTY {bull_call_strike1} CE",
-                    "strike": bull_call_strike1,
+                    "contract": f"NIFTY {nifty_call1} CE",
+                    "strike": nifty_call1,
                     "premium": 145.0,
                     "lots": 1,
                     "total_shares": nifty_lot_size,
@@ -600,8 +600,8 @@ async def get_portfolio_hedge_wizard(
                 },
                 {
                     "action": "SELL",
-                    "contract": f"NIFTY {bull_call_strike2} CE",
-                    "strike": bull_call_strike2,
+                    "contract": f"NIFTY {nifty_call2} CE",
+                    "strike": nifty_call2,
                     "premium": 42.0,
                     "lots": 1,
                     "total_shares": nifty_lot_size,
@@ -609,7 +609,7 @@ async def get_portfolio_hedge_wizard(
                 }
             ],
             "order_payload": {
-                "symbol": f"NIFTY{bull_call_strike1}CE",
+                "symbol": f"NIFTY{nifty_call1}CE",
                 "quantity": nifty_lot_size,
                 "transaction_type": "BUY",
                 "order_type": "MARKET",

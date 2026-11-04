@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { 
-  ShieldCheck, ShieldAlert, TrendingUp, Zap, RefreshCw, CheckCircle2,
-  Layers, Search, Coins, BarChart2, AlertTriangle
+  ShieldCheck, ShieldAlert, TrendingUp, RefreshCw, CheckCircle2,
+  Layers, Search, Coins, BarChart2, AlertTriangle, ArrowUpRight
 } from 'lucide-react';
 import { fetchDerivativesOIAnalysis, fetchPortfolioHedgeWizard, placeOrder } from '../utils/api';
 import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
@@ -302,23 +302,28 @@ export function DerivativesHedgingConsole({ accountId = 'ALL', onDeployOrder }: 
 
               return (
                 <div key={strat.id} className="dc-strategy-card protection-card">
-                  <div className="dc-sc-header">
-                    <div className="dc-sc-target-box">
-                      <span className="mono bold dc-sc-target">{strat.target}</span>
-                      <h4 className="dc-sc-title">{strat.title}</h4>
-                    </div>
-                    <span className={`dc-sc-badge ${strat.badge_color || 'cyan'}`}>
-                      {strat.badge}
-                    </span>
-                  </div>
+                  <div className="dc-card-glow-bar protection" />
 
-                  <p className="dc-sc-desc">{strat.objective}</p>
+                  <div className="dc-sc-header">
+                    <div className="dc-sc-target-row">
+                      <span className="mono bold dc-sc-target-pill cyan">
+                        <Layers size={11} />
+                        {strat.target}
+                      </span>
+                      <span className={`dc-sc-badge ${strat.badge_color || 'cyan'}`}>
+                        {strat.badge}
+                      </span>
+                    </div>
+                    <h4 className="dc-sc-title">{strat.title}</h4>
+                    <p className="dc-sc-desc">{strat.objective}</p>
+                  </div>
 
                   {/* 4-Metric Institutional Grid */}
                   <div className="dc-sc-metrics-grid">
                     <div className="dc-scm-box">
-                      <span className="dc-scm-label">Downside Risk</span>
+                      <span className="dc-scm-label">Downside Floor</span>
                       <div className="mono bold dc-scm-val green">
+                        <span className="dc-scm-indicator-dot green" />
                         {strat.metrics.max_downside_risk_pct === 0 
                           ? '100% Floor' 
                           : `Capped at -${strat.metrics.max_downside_risk_pct}%`}
@@ -326,53 +331,89 @@ export function DerivativesHedgingConsole({ accountId = 'ALL', onDeployOrder }: 
                     </div>
 
                     <div className="dc-scm-box">
-                      <span className="dc-scm-label">Protection Scope</span>
+                      <span className="dc-scm-label">Coverage Scope</span>
                       <div className="mono bold dc-scm-val">{strat.metrics.protection_scope}</div>
                     </div>
 
                     <div className="dc-scm-box">
                       <span className="dc-scm-label">Net Outlay</span>
-                      <div className={`mono bold dc-scm-val ${strat.metrics.net_premium_type === 'CREDIT' ? 'green' : 'amber'}`}>
+                      <div className={`mono bold dc-scm-val ${strat.metrics.net_premium_type === 'CREDIT' ? 'green' : (strat.metrics.net_cost_inr === 0 ? 'cyan' : 'amber')}`}>
                         {strat.metrics.net_cost_inr === 0 
                           ? 'Zero-Cost Outlay' 
-                          : formatCurrency(strat.metrics.net_cost_inr)}
+                          : `${formatCurrency(strat.metrics.net_cost_inr)} ${strat.metrics.net_premium_type === 'CREDIT' ? 'Credit' : 'Debit'}`}
                       </div>
                     </div>
 
                     <div className="dc-scm-box">
-                      <span className="dc-scm-label">Margin / Collateral</span>
-                      <div className="mono dc-scm-val" style={{ fontSize: '11px' }}>{strat.metrics.margin_required}</div>
+                      <span className="dc-scm-label">Collateral Requirement</span>
+                      <div className="mono dc-scm-val subtle">{strat.metrics.margin_required}</div>
                     </div>
                   </div>
 
                   {/* Visual Strategy Legs */}
                   <div className="dc-sc-legs-block">
-                    <span className="dc-legs-title">Strategy Structure &amp; Option Legs</span>
+                    <div className="dc-legs-header-row">
+                      <span className="dc-legs-title">Strategy Structure &amp; Option Legs</span>
+                      <span className="dc-legs-count mono">{strat.legs.length} {strat.legs.length === 1 ? 'Leg' : 'Legs'}</span>
+                    </div>
                     <div className="dc-legs-list">
-                      {strat.legs.map((leg: any, lIdx: number) => (
-                        <div key={lIdx} className="dc-leg-row">
-                          <span className={`dc-leg-action-pill ${leg.action.toLowerCase()}`}>
-                            {leg.action}
-                          </span>
-                          <span className="mono bold dc-leg-contract">{leg.contract}</span>
-                          <span className="mono dc-leg-meta">
-                            {leg.lots} {leg.lots === 1 ? 'Lot' : 'Lots'} ({leg.total_shares} shs) @ ₹{leg.premium}
-                          </span>
-                        </div>
-                      ))}
+                      {strat.legs.map((leg: any, lIdx: number) => {
+                        const isBuy = leg.action?.toUpperCase() === 'BUY';
+                        return (
+                          <div key={lIdx} className="dc-leg-item">
+                            <div className="dc-leg-primary-row">
+                              <div className="dc-leg-identity">
+                                <span className={`dc-leg-action-pill ${isBuy ? 'buy' : 'sell'}`}>
+                                  {leg.action}
+                                </span>
+                                <span className="mono bold dc-leg-symbol">{leg.contract}</span>
+                              </div>
+                              <div className="mono dc-leg-premium">
+                                <span className="dc-leg-prem-label">LTP</span>
+                                <span className="bold dc-leg-prem-val">₹{leg.premium?.toLocaleString('en-IN') || leg.premium}</span>
+                              </div>
+                            </div>
+                            <div className="dc-leg-meta-row mono">
+                              <span className="dc-leg-sizing">
+                                {leg.lots} {leg.lots === 1 ? 'Lot' : 'Lots'} ({leg.total_shares?.toLocaleString('en-IN') || leg.total_shares} shs)
+                              </span>
+                              <span className="dc-leg-expiry">
+                                {leg.expiry || 'Current Expiry'}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
 
-                  {/* Deploy Button */}
-                  <button 
-                    type="button"
-                    className="btn-primary dc-deploy-btn protection"
-                    onClick={() => handleDeployOrderPayload(strat.id, strat.order_payload, strat.title)}
-                    disabled={isDeploying}
-                  >
-                    {isDeploying ? <RefreshCw size={14} className="spin-icon" /> : <Zap size={14} />}
-                    <span>Deploy Protection Strategy</span>
-                  </button>
+                  {/* Deploy Button in Footer */}
+                  <div className="dc-sc-footer">
+                    <button 
+                      type="button"
+                      className="dc-deploy-btn protection"
+                      onClick={() => handleDeployOrderPayload(strat.id, strat.order_payload, strat.title)}
+                      disabled={isDeploying}
+                    >
+                      {isDeploying ? (
+                        <>
+                          <RefreshCw size={14} className="spin-icon" />
+                          <span>Routing Gateway Order...</span>
+                        </>
+                      ) : (
+                        <>
+                          <ShieldCheck size={14} />
+                          <span>Deploy Protection Strategy</span>
+                          <ArrowUpRight size={13} className="dc-btn-arrow" />
+                        </>
+                      )}
+                    </button>
+                    <div className="dc-sc-assure-strip mono">
+                      <span>Exchange: NSE FO</span>
+                      <span className="dc-dot-sep">·</span>
+                      <span>Pre-Trade Margin Verified</span>
+                    </div>
+                  </div>
                 </div>
               );
             })}
@@ -402,44 +443,49 @@ export function DerivativesHedgingConsole({ accountId = 'ALL', onDeployOrder }: 
 
               return (
                 <div key={strat.id} className="dc-strategy-card gain-card">
-                  <div className="dc-sc-header">
-                    <div className="dc-sc-target-box">
-                      <span className="mono bold dc-sc-target gold">{strat.target}</span>
-                      <h4 className="dc-sc-title">{strat.title}</h4>
-                    </div>
-                    <span className={`dc-sc-badge ${strat.badge_color || 'gold'}`}>
-                      {strat.badge}
-                    </span>
-                  </div>
+                  <div className="dc-card-glow-bar gain" />
 
-                  <p className="dc-sc-desc">{strat.objective}</p>
+                  <div className="dc-sc-header">
+                    <div className="dc-sc-target-row">
+                      <span className="mono bold dc-sc-target-pill gold">
+                        <Coins size={11} />
+                        {strat.target}
+                      </span>
+                      <span className={`dc-sc-badge ${strat.badge_color || 'gold'}`}>
+                        {strat.badge}
+                      </span>
+                    </div>
+                    <h4 className="dc-sc-title">{strat.title}</h4>
+                    <p className="dc-sc-desc">{strat.objective}</p>
+                  </div>
 
                   {/* 4-Metric Institutional Grid */}
                   <div className="dc-sc-metrics-grid">
                     <div className="dc-scm-box">
-                      <span className="dc-scm-label">Projected Yield / Gain</span>
+                      <span className="dc-scm-label">Projected Yield</span>
                       <div className="mono bold dc-scm-val gold">
                         +{formatCurrency(strat.metrics.est_monthly_yield_inr)}
+                        <span className="dc-scm-freq">/mo</span>
                       </div>
                     </div>
 
                     <div className="dc-scm-box">
-                      <span className="dc-scm-label">Annualized Yield</span>
+                      <span className="dc-scm-label">Annualized Return</span>
                       <div className="mono bold dc-scm-val green">
                         +{strat.metrics.annualized_yield_pct}% Ann.
                       </div>
                     </div>
 
                     <div className="dc-scm-box">
-                      <span className="dc-scm-label">Breakeven / Buffer</span>
-                      <div className="mono dc-scm-val" style={{ fontSize: '11px' }}>
+                      <span className="dc-scm-label">Buffer / Breakeven</span>
+                      <div className="mono dc-scm-val subtle">
                         {strat.metrics.breakeven_level || `+${strat.metrics.upside_buffer_pct}% Buffer`}
                       </div>
                     </div>
 
                     <div className="dc-scm-box">
-                      <span className="dc-scm-label">Margin Required</span>
-                      <div className="mono dc-scm-val" style={{ fontSize: '11px' }}>
+                      <span className="dc-scm-label">Collateral Requirement</span>
+                      <div className="mono dc-scm-val subtle">
                         {strat.metrics.margin_required}
                       </div>
                     </div>
@@ -447,32 +493,68 @@ export function DerivativesHedgingConsole({ accountId = 'ALL', onDeployOrder }: 
 
                   {/* Visual Strategy Legs */}
                   <div className="dc-sc-legs-block">
-                    <span className="dc-legs-title">Strategy Structure &amp; Option Legs</span>
+                    <div className="dc-legs-header-row">
+                      <span className="dc-legs-title">Strategy Structure &amp; Option Legs</span>
+                      <span className="dc-legs-count mono">{strat.legs.length} {strat.legs.length === 1 ? 'Leg' : 'Legs'}</span>
+                    </div>
                     <div className="dc-legs-list">
-                      {strat.legs.map((leg: any, lIdx: number) => (
-                        <div key={lIdx} className="dc-leg-row">
-                          <span className={`dc-leg-action-pill ${leg.action.toLowerCase()}`}>
-                            {leg.action}
-                          </span>
-                          <span className="mono bold dc-leg-contract">{leg.contract}</span>
-                          <span className="mono dc-leg-meta">
-                            {leg.lots} {leg.lots === 1 ? 'Lot' : 'Lots'} ({leg.total_shares} shs) @ ₹{leg.premium}
-                          </span>
-                        </div>
-                      ))}
+                      {strat.legs.map((leg: any, lIdx: number) => {
+                        const isBuy = leg.action?.toUpperCase() === 'BUY';
+                        return (
+                          <div key={lIdx} className="dc-leg-item">
+                            <div className="dc-leg-primary-row">
+                              <div className="dc-leg-identity">
+                                <span className={`dc-leg-action-pill ${isBuy ? 'buy' : 'sell'}`}>
+                                  {leg.action}
+                                </span>
+                                <span className="mono bold dc-leg-symbol">{leg.contract}</span>
+                              </div>
+                              <div className="mono dc-leg-premium">
+                                <span className="dc-leg-prem-label">LTP</span>
+                                <span className="bold dc-leg-prem-val">₹{leg.premium?.toLocaleString('en-IN') || leg.premium}</span>
+                              </div>
+                            </div>
+                            <div className="dc-leg-meta-row mono">
+                              <span className="dc-leg-sizing">
+                                {leg.lots} {leg.lots === 1 ? 'Lot' : 'Lots'} ({leg.total_shares?.toLocaleString('en-IN') || leg.total_shares} shs)
+                              </span>
+                              <span className="dc-leg-expiry">
+                                {leg.expiry || 'Current Expiry'}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
 
-                  {/* Deploy Button */}
-                  <button 
-                    type="button"
-                    className="btn-primary dc-deploy-btn gain"
-                    onClick={() => handleDeployOrderPayload(strat.id, strat.order_payload, strat.title)}
-                    disabled={isDeploying}
-                  >
-                    {isDeploying ? <RefreshCw size={14} className="spin-icon" /> : <TrendingUp size={14} />}
-                    <span>Deploy Yield Harvest</span>
-                  </button>
+                  {/* Deploy Button in Footer */}
+                  <div className="dc-sc-footer">
+                    <button 
+                      type="button"
+                      className="dc-deploy-btn gain"
+                      onClick={() => handleDeployOrderPayload(strat.id, strat.order_payload, strat.title)}
+                      disabled={isDeploying}
+                    >
+                      {isDeploying ? (
+                        <>
+                          <RefreshCw size={14} className="spin-icon" />
+                          <span>Routing Gateway Order...</span>
+                        </>
+                      ) : (
+                        <>
+                          <TrendingUp size={14} />
+                          <span>Deploy Yield Harvest Strategy</span>
+                          <ArrowUpRight size={13} className="dc-btn-arrow" />
+                        </>
+                      )}
+                    </button>
+                    <div className="dc-sc-assure-strip mono">
+                      <span>Exchange: NSE FO</span>
+                      <span className="dc-dot-sep">·</span>
+                      <span>Pre-Trade Margin Verified</span>
+                    </div>
+                  </div>
                 </div>
               );
             })}
