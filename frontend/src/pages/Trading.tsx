@@ -104,133 +104,9 @@ export function Trading() {
     return localStorage.getItem('vaultra_show_sidebar') !== 'false';
   });
 
-  // Unified Order Book Sample Fallback for Immediate Day Blotter Representation
-  const INITIAL_DEMO_ORDERS: ExecutionRecord[] = [
-    {
-      id: 'ORD-849201',
-      time: '09:22:15',
-      symbol: 'RELIANCE',
-      txType: 'BUY',
-      qty: 25,
-      price: 1280.00,
-      triggerPrice: 0,
-      avgPrice: 0,
-      filledQty: 0,
-      orderType: 'LIMIT',
-      product: 'CNC',
-      estValue: 32000.00,
-      accountsCount: 1,
-      status: 'OPEN',
-      message: 'Limit order pending on NSE',
-      broker: 'ZERODHA',
-      accountId: 'LV5439',
-      exchangeOrderId: '110000001849201'
-    },
-    {
-      id: 'ORD-849202',
-      time: '09:28:44',
-      symbol: 'TATAMOTORS',
-      txType: 'SELL',
-      qty: 50,
-      price: 885.00,
-      triggerPrice: 880.00,
-      avgPrice: 0,
-      filledQty: 0,
-      orderType: 'SL',
-      product: 'CNC',
-      estValue: 44250.00,
-      accountsCount: 1,
-      status: 'TRIGGER PENDING',
-      message: 'SL trigger placed at 880.00',
-      broker: 'ZERODHA',
-      accountId: 'LV5439',
-      exchangeOrderId: '110000001849202'
-    },
-    {
-      id: 'ORD-739182',
-      time: '09:45:10',
-      symbol: 'TCS',
-      txType: 'BUY',
-      qty: 10,
-      price: 4120.00,
-      triggerPrice: 0,
-      avgPrice: 4118.50,
-      filledQty: 10,
-      orderType: 'MARKET',
-      product: 'CNC',
-      estValue: 41185.00,
-      accountsCount: 1,
-      status: 'COMPLETE',
-      message: 'Order executed at 4118.50',
-      broker: 'ZERODHA',
-      accountId: 'LV5439',
-      exchangeOrderId: '110000001739182'
-    },
-    {
-      id: 'ORD-629174',
-      time: '10:02:30',
-      symbol: 'INFY',
-      txType: 'SELL',
-      qty: 40,
-      price: 1850.00,
-      triggerPrice: 0,
-      avgPrice: 1850.00,
-      filledQty: 40,
-      orderType: 'LIMIT',
-      product: 'CNC',
-      estValue: 74000.00,
-      accountsCount: 1,
-      status: 'COMPLETE',
-      message: 'Filled on exchange',
-      broker: 'UPSTOX',
-      accountId: 'EOF450',
-      exchangeOrderId: '110000001629174'
-    },
-    {
-      id: 'ORD-519283',
-      time: '10:15:02',
-      symbol: 'HDFCBANK',
-      txType: 'BUY',
-      qty: 100,
-      price: 1720.00,
-      triggerPrice: 0,
-      avgPrice: 0,
-      filledQty: 0,
-      orderType: 'LIMIT',
-      product: 'MIS',
-      estValue: 172000.00,
-      accountsCount: 1,
-      status: 'REJECTED',
-      message: 'RMS: Insufficient intraday margin. Required ₹1,72,000, Available ₹1,45,000.',
-      broker: 'ZERODHA',
-      accountId: 'XP0909',
-      exchangeOrderId: '110000001519283'
-    },
-    {
-      id: 'ORD-418274',
-      time: '10:30:19',
-      symbol: 'ICICIBANK',
-      txType: 'BUY',
-      qty: 30,
-      price: 1240.00,
-      triggerPrice: 0,
-      avgPrice: 0,
-      filledQty: 0,
-      orderType: 'LIMIT',
-      product: 'CNC',
-      estValue: 37200.00,
-      accountsCount: 1,
-      status: 'CANCELLED',
-      message: 'Cancelled by user at 10:32:00',
-      broker: 'ZERODHA',
-      accountId: 'LV5439',
-      exchangeOrderId: '110000001418274'
-    }
-  ];
-
   // Dock Active Tab
   const [activeDockTab, setActiveDockTab] = useState<DockTab>('order_form');
-  const [executionLogs, setExecutionLogs] = useState<ExecutionRecord[]>(INITIAL_DEMO_ORDERS);
+  const [executionLogs, setExecutionLogs] = useState<ExecutionRecord[]>([]);
   const [showPanicModal, setShowPanicModal] = useState(false);
   const [isCancellingAll, setIsCancellingAll] = useState(false);
   const [panicToast, setPanicToast] = useState<{ msg: string; type: 'success' | 'error' | 'warning' } | null>(null);
@@ -317,12 +193,15 @@ export function Trading() {
       if (Array.isArray(hData)) {
         setHoldingsList(hData);
       }
-      if (Array.isArray(ordData) && ordData.length > 0) {
+      if (Array.isArray(ordData)) {
         const mapped: ExecutionRecord[] = ordData.map((o: any) => {
           const qty = Number(o.quantity || o.qty || 0);
           const price = Number(o.price || 0);
           const avgPrice = Number(o.average_price || o.averagePrice || o.avg_price || 0);
-          const st = String(o.status || 'COMPLETE').toUpperCase();
+          const rawStatus = String(o.status || 'COMPLETE').toUpperCase();
+          const st = (rawStatus === 'CANCELLED' || rawStatus === 'CANCELED')
+            ? 'CANCELLED'
+            : ((rawStatus === 'TRIGGER PENDING' || rawStatus === 'TRIGGER_PENDING') ? 'TRIGGER PENDING' : rawStatus);
           const filled = Number(o.filled_quantity || o.filled_qty || (st === 'COMPLETE' ? qty : 0));
           return {
             id: o.order_id || o.orderId || `ORD-${Date.now().toString().slice(-6)}`,
@@ -339,17 +218,17 @@ export function Trading() {
             estValue: qty * (avgPrice || price || 0),
             accountsCount: 1,
             status: st,
-            message: o.status_message || o.statusMessage || (st === 'COMPLETE' ? 'Executed successfully' : ''),
-            broker: o.broker || 'ZERODHA',
+            message: o.status_message || o.statusMessage || (st === 'COMPLETE' ? 'Executed on exchange' : ''),
+            broker: (o.broker || 'ZERODHA').toUpperCase(),
             accountId: o.account_id || o.accountId || 'LV5439',
             exchangeOrderId: o.exchange_order_id || ''
           };
         });
 
         setExecutionLogs(prev => {
-          const existingIds = new Set(mapped.map(m => m.id));
-          const demoFallback = prev.filter(d => !existingIds.has(d.id));
-          return [...mapped, ...demoFallback];
+          const mappedIds = new Set(mapped.map(m => m.id));
+          const sessionPending = prev.filter(p => !mappedIds.has(p.id) && (p.id.startsWith('LOCAL-') || p.id.startsWith('PANIC-')));
+          return [...sessionPending, ...mapped];
         });
       }
     } catch (err) {
