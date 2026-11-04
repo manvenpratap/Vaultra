@@ -843,22 +843,106 @@
   }
   
   .accounts-bento-grid {
-    grid-template-columns: 1fr;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
   
   .accounts-bento-c1,
-  .accounts-bento-c2,
+  .accounts-bento-c2 {
+    grid-column: span 2;
+    grid-row: span 1;
+    padding: 14px 12px;
+  }
+  
   .accounts-bento-c3,
   .accounts-bento-c4,
   .accounts-bento-c5,
   .accounts-bento-c6 {
     grid-column: span 1;
     grid-row: span 1;
+    padding: 12px 10px;
+    min-height: 72px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
   }
-  
-  .accounts-radar-hero-stats,
+
+  .accounts-bento-c3 .accounts-trigger-sub,
+  .accounts-bento-c4 .accounts-trigger-sub,
+  .accounts-bento-c5 .accounts-trigger-sub,
+  .accounts-bento-c6 .accounts-trigger-sub {
+    display: none !important;
+  }
+
+  .accounts-trigger-title {
+    font-size: 12.5px;
+    line-height: 1.25;
+  }
+
+  .accounts-trigger-action-row {
+    margin-top: 6px;
+    font-size: 11px;
+  }
+
+  /* Flatten nested card inception in Security Radar */
+  .accounts-radar-hero-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .accounts-radar-stat-tile {
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid var(--acc-border-subtle);
+    border-radius: 0;
+    padding: 6px 2px;
+  }
+
+  .accounts-radar-stat-tile:first-child {
+    grid-column: span 2;
+    padding-bottom: 8px;
+  }
+
+  .accounts-radar-stat-lbl {
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    color: var(--acc-text-muted);
+  }
+
+  .accounts-radar-stat-val {
+    font-size: 15px;
+    font-weight: 800;
+  }
+
+  .accounts-radar-stat-tile:first-child .accounts-radar-stat-val {
+    font-size: 20px;
+  }
+
   .accounts-radar-architecture-grid {
-    grid-template-columns: 1fr;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .accounts-radar-arch-item {
+    background: transparent !important;
+    border: none !important;
+    border-top: 1px solid var(--acc-border-subtle);
+    border-radius: 0;
+    padding: 8px 0 0;
+  }
+
+  .accounts-radar-arch-header {
+    font-size: 11.5px;
+  }
+
+  .accounts-radar-arch-desc {
+    font-size: 11px;
+    line-height: 1.35;
   }
   
   .accounts-launchpad-grid {

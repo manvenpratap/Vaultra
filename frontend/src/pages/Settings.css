@@ -1309,6 +1309,58 @@
     width: 100% !important;
     max-width: 100% !important;
     box-sizing: border-box !important;
+    padding: 14px 12px !important;
+  }
+
+  /* Flatten nested card inception inside Settings bento */
+  .settings-persona-archetype-banner {
+    background: transparent !important;
+    border: none !important;
+    border-left: 2px solid var(--set-cyan) !important;
+    border-radius: 0 !important;
+    padding: 4px 10px !important;
+    margin-bottom: 10px !important;
+  }
+
+  .settings-meta-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    margin-bottom: 10px !important;
+  }
+
+  .settings-meta-cell {
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid var(--set-border-subtle) !important;
+    border-radius: 0 !important;
+    padding: 4px 2px !important;
+  }
+
+  .settings-persona-reaction-rule {
+    background: transparent !important;
+    border: none !important;
+    border-top: 1px solid var(--set-border-subtle) !important;
+    border-bottom: 1px solid var(--set-border-subtle) !important;
+    border-radius: 0 !important;
+    padding: 8px 2px !important;
+    margin-bottom: 10px !important;
+  }
+
+  .settings-progress-container {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 4px 0 !important;
+  }
+
+  .settings-vault-standard-row,
+  .settings-vault-path-card {
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid var(--set-border-subtle) !important;
+    border-radius: 0 !important;
+    padding: 8px 0 !important;
   }
   .settings-workspace-section,
   .settings-bento-section,

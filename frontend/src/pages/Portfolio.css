@@ -302,7 +302,27 @@
   .portfolio-cell-metric-2,
   .portfolio-cell-metric-3,
   .portfolio-cell-metric-4 {
-    grid-column: span 12;
+    grid-column: span 6;
+  }
+
+  .portfolio-bento-card {
+    padding: 14px 12px;
+  }
+
+  .portfolio-legend-item {
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid var(--border-subtle) !important;
+    border-radius: 0 !important;
+    padding: 6px 2px !important;
+  }
+
+  .portfolio-exposure-row {
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid var(--border-subtle) !important;
+    border-radius: 0 !important;
+    padding: 6px 2px !important;
   }
 }
 
@@ -628,9 +648,31 @@
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   .portfolio-launchpad-grid {
-    grid-template-columns: repeat(1, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .portfolio-action-card {
+    padding: 10px 10px;
+    min-height: 64px;
+    border-radius: 10px;
+  }
+
+  .portfolio-action-card-title {
+    font-size: 12.5px;
+    margin-bottom: 2px;
+  }
+
+  .portfolio-action-card-desc {
+    display: none !important;
+  }
+
+  .portfolio-action-card-arrow {
+    font-size: 11px;
+    margin-top: 4px;
   }
 }
 

@@ -640,10 +640,28 @@
     width: 100% !important;
     max-width: 100% !important;
     box-sizing: border-box !important;
+    padding: 14px 12px !important;
   }
   .reports-radar-stats-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
+  }
+  .reports-radar-stats-grid > div {
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid var(--border-subtle) !important;
+    border-radius: 0 !important;
+    padding: 6px 2px !important;
+  }
+  .reports-radar-stats-grid > div .mono {
+    font-size: 15px !important;
+  }
+  .reports-net-cashflow-banner {
+    background: transparent !important;
+    border: none !important;
+    border-top: 1px solid var(--border-subtle) !important;
+    border-radius: 0 !important;
+    padding: 8px 0 !important;
   }
   .reports-workspace-section,
   .reports-bento-section,
@@ -651,7 +669,16 @@
     padding: 2rem 1rem 2.5rem;
   }
   .reports-launchpad-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  .reports-action-card {
+    padding: 10px 10px !important;
+    min-height: 64px !important;
+    border-radius: 10px !important;
+  }
+  .reports-action-card-desc {
+    display: none !important;
   }
 }
 

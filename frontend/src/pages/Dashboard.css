@@ -305,7 +305,33 @@
   .bento-cell-metric-2,
   .bento-cell-metric-3,
   .bento-cell-metric-4 {
-    grid-column: span 12;
+    grid-column: span 6;
+  }
+
+  .bento-interactive-card {
+    padding: 12px 10px;
+  }
+
+  .bento-metric-top {
+    margin-bottom: 8px;
+  }
+
+  .bento-metric-tag {
+    font-size: 9px;
+  }
+
+  .bento-metric-icon-box {
+    width: 26px;
+    height: 26px;
+  }
+
+  .bento-metric-val {
+    font-size: 15px;
+    margin-bottom: 4px;
+  }
+
+  .bento-metric-sub {
+    font-size: 9.5px;
   }
 }
 

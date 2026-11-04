@@ -720,8 +720,8 @@
     bottom: calc(58px + var(--safe-bottom, 0px)) !important;
     left: 0 !important;
     right: 0 !important;
-    gap: 10px;
-    padding: 10px 14px;
+    gap: 8px;
+    padding: 6px 12px;
     background: var(--glass, oklch(22% 0.018 268 / 0.95));
     -webkit-backdrop-filter: blur(24px) saturate(1.4);
     backdrop-filter: blur(24px) saturate(1.4);
@@ -740,14 +740,14 @@
     background: linear-gradient(135deg, #047857 0%, #065f46 100%) !important;
     color: #ffffff !important;
     border: none !important;
-    border-radius: 10px;
-    padding: 12px;
+    border-radius: 8px;
+    padding: 9px 12px;
     font-family: var(--font-display, inherit);
-    font-size: 14px;
-    font-weight: 800;
-    letter-spacing: 0.5px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
     cursor: pointer;
-    min-height: 48px;
+    min-height: 42px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2);
     -webkit-tap-highlight-color: transparent;
   }
@@ -761,14 +761,14 @@
     background: linear-gradient(135deg, #b91c1c 0%, #991b1b 100%) !important;
     color: #ffffff !important;
     border: none !important;
-    border-radius: 10px;
-    padding: 12px;
+    border-radius: 8px;
+    padding: 9px 12px;
     font-family: var(--font-display, inherit);
-    font-size: 14px;
-    font-weight: 800;
-    letter-spacing: 0.5px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
     cursor: pointer;
-    min-height: 48px;
+    min-height: 42px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2);
     -webkit-tap-highlight-color: transparent;
   }
@@ -1420,9 +1420,36 @@
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
+  .trading-action-launchpad {
+    padding: 16px 12px;
+    border-radius: 12px;
+  }
+
   .trading-launchpad-grid {
-    grid-template-columns: repeat(1, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .trading-action-card {
+    padding: 10px 10px;
+    min-height: 64px;
+    border-radius: 10px;
+  }
+
+  .trading-action-card-title {
+    font-size: 12.5px;
+    margin-bottom: 2px;
+  }
+
+  .trading-action-card-desc {
+    display: none !important;
+  }
+
+  .trading-action-link {
+    font-size: 11px;
+    margin-top: 4px;
   }
 }
 

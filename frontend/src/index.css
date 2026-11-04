@@ -382,7 +382,6 @@ a:active,
 @media (max-width: 768px) {
   .dashboard-page-shell,
   .portfolio-page-shell,
-  .trading-page-shell,
   .risk-page-shell,
   .accounts-page-shell,
   .reports-page-shell,
@@ -391,6 +390,10 @@ a:active,
   .ai-page-shell,
   .page-container {
     padding-bottom: calc(88px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))) !important;
+  }
+
+  .trading-page-shell {
+    padding-bottom: calc(130px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))) !important;
   }
 
   /* ── Zero Horizontal Side-Scrolling Safeguards for Mobile Viewports ── */
