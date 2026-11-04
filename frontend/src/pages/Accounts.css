@@ -15,7 +15,7 @@
   --acc-cyan-soft:                oklch(78% 0.14 185 / 0.12);
   --acc-amber:                    var(--accent-amber, #f59e0b);
   --acc-amber-soft:               oklch(83% 0.095 62 / 0.12);
-  --acc-purple:                   #a855f7;
+  --acc-purple:                   #c084fc;
   --acc-purple-soft:              oklch(65% 0.18 290 / 0.12);
 }
 
@@ -76,20 +76,7 @@
 
 .accounts-hero-category,
 .accounts-hero-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--font-mono, monospace);
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: rgba(16, 185, 129, 0.08);
-  border: 1px solid rgba(16, 185, 129, 0.25);
-  color: var(--acc-green, #10b981);
-  margin-bottom: 18px;
+  display: none !important;
 }
 
 .accounts-live-dot {
@@ -119,20 +106,21 @@
 }
 
 .accounts-hero-title-accent {
-  background: linear-gradient(135deg, var(--text-primary, #ffffff) 20%, var(--acc-cyan, #00f5d4) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  background: none;
+  -webkit-background-clip: unset;
+  background-clip: unset;
+  -webkit-text-fill-color: currentColor;
+  color: var(--text-primary, #ffffff);
 }
 
 .accounts-hero-subtitle {
   font-family: var(--font-body, sans-serif);
   font-size: clamp(0.95rem, 1.4vw, 1.15rem);
   color: var(--text-secondary, #94a3b8);
-  max-width: 760px;
+  max-width: 58ch;
   margin: 0 auto 32px;
   line-height: 1.55;
-  text-wrap: balance;
+  text-wrap: pretty;
 }
 
 .accounts-hero-actions {
@@ -151,14 +139,14 @@
   justify-content: center;
   gap: 8px;
   padding: 12px 24px;
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  background: #0369a1;
   color: #ffffff;
   font-weight: 700;
   font-size: 13.5px;
   border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.15);
   cursor: pointer;
-  box-shadow: 0 4px 18px rgba(16, 185, 129, 0.35);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   min-height: 44px;
   text-decoration: none;
@@ -166,8 +154,9 @@
 
 .accounts-btn-hero-primary:hover,
 .accounts-btn-primary:hover {
+  background: #0284c7;
   transform: translateY(-1px);
-  box-shadow: 0 6px 24px rgba(16, 185, 129, 0.45);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
 
 .accounts-btn-hero-secondary,
@@ -202,10 +191,11 @@
   align-items: center;
   justify-content: center;
   gap: 28px;
-  padding: 12px 24px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.025);
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
+  padding: 16px 24px 0;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
   max-width: 960px;
   width: 100%;
   margin: 0 auto;
@@ -262,15 +252,7 @@
 }
 
 .accounts-bento-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--acc-cyan);
-  margin-bottom: 0.5rem;
+  display: none !important;
 }
 
 .accounts-bento-title {
@@ -348,7 +330,7 @@
 }
 
 .accounts-bento-pill {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   padding: 3px 9px;
   border-radius: 9999px;
@@ -373,10 +355,11 @@
 }
 
 .accounts-radar-stat-tile {
-  background: rgba(15, 23, 42, 0.35);
-  border: 1px solid var(--acc-border-subtle);
-  border-radius: 10px;
-  padding: 12px 14px;
+  background: transparent;
+  border: none;
+  border-left: 2px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+  border-radius: 0;
+  padding: 4px 0 4px 14px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -404,10 +387,11 @@
 }
 
 .accounts-radar-arch-item {
-  background: var(--acc-surface);
-  border: 1px solid var(--acc-border-subtle);
-  border-radius: 10px;
-  padding: 12px;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-radius: 0;
+  padding: 10px 0 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -423,9 +407,9 @@
 }
 
 .accounts-radar-arch-desc {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--acc-text-muted);
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 /* Card 2: Vault Rebalancing Scorecard (Cols 9-12, Rows 1-2 = 8 units) */
@@ -445,10 +429,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: rgba(15, 23, 42, 0.35);
-  border: 1px solid var(--acc-border-subtle);
+  padding: 8px 0;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--acc-border-subtle);
+}
+
+.accounts-rebalance-member-row:last-child {
+  border-bottom: none;
 }
 
 .accounts-rebalance-member-info {
@@ -528,9 +517,9 @@
 }
 
 .accounts-trigger-sub {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--acc-text-muted);
-  line-height: 1.35;
+  line-height: 1.4;
 }
 
 .accounts-trigger-action-row {
@@ -645,15 +634,7 @@
 }
 
 .accounts-launchpad-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--acc-green);
-  margin-bottom: 0.5rem;
+  display: none !important;
 }
 
 .accounts-launchpad-title {
@@ -695,24 +676,32 @@
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
 }
 
+.accounts-launchpad-card-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
 .accounts-launchpad-icon-wrap {
-  width: 42px;
-  height: 42px;
-  border-radius: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
   background: var(--acc-surface-hover);
   border: 1px solid var(--acc-border);
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--acc-cyan);
-  margin-bottom: 1.25rem;
+  margin-bottom: 0;
+  flex-shrink: 0;
 }
 
 .accounts-launchpad-card-title {
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   font-weight: 700;
   color: var(--acc-text-primary);
-  margin: 0 0 6px 0;
+  margin: 0;
 }
 
 .accounts-launchpad-card-desc {

@@ -302,19 +302,17 @@
 
   .status-dot-mini.connected {
     background: var(--profit-green);
-    box-shadow: 0 0 6px var(--profit-green);
   }
 
   .status-dot-mini.disconnected {
     background: var(--loss-red);
-    box-shadow: 0 0 6px var(--loss-red);
   }
 
   .account-sub-mobile {
     display: flex;
     align-items: center;
     gap: 5px;
-    font-size: 10.5px;
+    font-size: 11px;
     color: var(--text-secondary);
   }
 
@@ -336,7 +334,7 @@
   }
 
   .account-cash-label {
-    font-size: 9.5px;
+    font-size: 11px;
     color: var(--text-muted);
     text-transform: uppercase;
     letter-spacing: 0.04em;

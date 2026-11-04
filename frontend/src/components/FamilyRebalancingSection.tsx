@@ -21,25 +21,38 @@ import './FamilyRebalancingSection.css';
 
 export const ACCOUNT_PALETTE = [
   '#38bdf8', // Sky / Cyan
-  '#a855f7', // Purple / Lavender
+  '#c084fc', // Purple / Lavender
   '#34d399', // Emerald / Mint
   '#fbbf24', // Amber / Gold
   '#f43f5e', // Rose / Coral
-  '#818cf8', // Indigo / Periwinkle
+  '#a5b4fc', // Indigo / Periwinkle
   '#2dd4bf', // Teal
-  '#ec4899', // Fuchsia
+  '#f472b6', // Fuchsia
+];
+
+export const ACCOUNT_SLICE_COLORS = [
+  '#0369a1', // Deep Sky (5.9:1 with white)
+  '#5b21b6', // Deep Violet (8.5:1 with white)
+  '#047857', // Deep Emerald (5.6:1 with white)
+  '#b45309', // Deep Amber (5.1:1 with white)
+  '#be123c', // Deep Rose (6.1:1 with white)
+  '#4338ca', // Deep Indigo (7.6:1 with white)
+  '#0f766e', // Deep Teal (5.3:1 with white)
+  '#9d174d', // Deep Wine (7.4:1 with white)
 ];
 
 export const ACCOUNT_GRADIENTS = [
-  'linear-gradient(135deg, #38bdf8 0%, #0284c7 100%)', // Sky
-  'linear-gradient(135deg, #c084fc 0%, #7e22ce 100%)', // Purple
-  'linear-gradient(135deg, #34d399 0%, #059669 100%)', // Emerald
-  'linear-gradient(135deg, #fbbf24 0%, #d97706 100%)', // Amber
-  'linear-gradient(135deg, #fb7185 0%, #e11d48 100%)', // Rose
-  'linear-gradient(135deg, #818cf8 0%, #4338ca 100%)', // Indigo
-  'linear-gradient(135deg, #2dd4bf 0%, #0d9488 100%)', // Teal
-  'linear-gradient(135deg, #f472b6 0%, #db2777 100%)', // Fuchsia
+  'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)', // Sky
+  'linear-gradient(135deg, #5b21b6 0%, #4c1d95 100%)', // Purple
+  'linear-gradient(135deg, #059669 0%, #064e3b 100%)', // Emerald
+  'linear-gradient(135deg, #b45309 0%, #78350f 100%)', // Amber
+  'linear-gradient(135deg, #e11d48 0%, #881337 100%)', // Rose
+  'linear-gradient(135deg, #4f46e5 0%, #312e81 100%)', // Indigo
+  'linear-gradient(135deg, #0d9488 0%, #134e4a 100%)', // Teal
+  'linear-gradient(135deg, #c026d3 0%, #701a75 100%)', // Fuchsia
 ];
+
+export const ACCOUNT_AVATAR_COLORS = ACCOUNT_SLICE_COLORS;
 
 export interface FamilyRebalancingSectionProps {
   accounts: Account[];
@@ -102,6 +115,7 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
 
     const computed = accounts.map((acc, i) => {
       const color = ACCOUNT_PALETTE[i % ACCOUNT_PALETTE.length];
+      const sliceBg = ACCOUNT_SLICE_COLORS[i % ACCOUNT_SLICE_COLORS.length];
       const gradient = ACCOUNT_GRADIENTS[i % ACCOUNT_GRADIENTS.length];
       const currentPct = acc.holdingsAllocationPct !== undefined ? acc.holdingsAllocationPct : 0;
       const targetPct = targetWeights[acc.id] ?? currentPct;
@@ -140,6 +154,7 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
       return {
         account: acc,
         color,
+        sliceBg,
         gradient,
         currentPct,
         targetPct,
@@ -354,7 +369,7 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
                         className={`spectrum-segment ${isHovered || isPinned ? 'active-slice' : ''} ${isDimmed ? 'dimmed-slice' : ''}`}
                         style={{
                           width: `${slice.currentPct}%`,
-                          background: slice.gradient
+                          background: slice.sliceBg
                         }}
                         onMouseEnter={() => setHoveredAccountId(slice.account.id)}
                         onMouseLeave={() => setHoveredAccountId(null)}
@@ -446,7 +461,7 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
                         className={`spectrum-segment ${isHovered || isPinned ? 'active-slice' : ''} ${isDimmed ? 'dimmed-slice' : ''}`}
                         style={{
                           width: `${(slice.targetPct / Math.max(0.1, totalTargetSum)) * 100}%`,
-                          background: slice.gradient
+                          background: slice.sliceBg
                         }}
                         onMouseEnter={() => setHoveredAccountId(slice.account.id)}
                         onMouseLeave={() => setHoveredAccountId(null)}
@@ -670,7 +685,7 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
           <div className="spectra-inspector-hud animated-fade-in">
             <div className="hud-top-strip">
               <div className="hud-vault-title">
-                <span className="hud-avatar-circle" style={{ backgroundColor: ACCOUNT_PALETTE[accounts.findIndex(a => a.id === inspectedAccount.id) % ACCOUNT_PALETTE.length] }}>
+                <span className="hud-avatar-circle" style={{ backgroundColor: ACCOUNT_AVATAR_COLORS[accounts.findIndex(a => a.id === inspectedAccount.id) % ACCOUNT_AVATAR_COLORS.length] }}>
                   {inspectedAccount.label.charAt(0)}
                 </span>
                 <div>

@@ -385,7 +385,7 @@ export function Accounts() {
                   </div>
                   <div>
                     <h3 className="accounts-bento-card-title">Institutional Security & Multi-Broker Gateway</h3>
-                    <div style={{ fontSize: '11.5px', color: 'var(--acc-text-muted)' }}>Local master keystore with automated TOTP session maintenance</div>
+                    <div style={{ fontSize: '12px', color: 'var(--acc-text-muted)' }}>Local master keystore with automated TOTP session maintenance</div>
                   </div>
                 </div>
                 <span className="accounts-bento-pill">Hardware Isolated</span>
@@ -454,7 +454,7 @@ export function Accounts() {
                   </div>
                   <div>
                     <h3 className="accounts-bento-card-title">Family Allocation Drift</h3>
-                    <div style={{ fontSize: '11.5px', color: 'var(--acc-text-muted)' }}>Target vs actual equity weights</div>
+                    <div style={{ fontSize: '12px', color: 'var(--acc-text-muted)' }}>Target vs actual equity weights</div>
                   </div>
                 </div>
                 <span className="accounts-bento-pill" style={{ color: isTargetSumValid ? 'var(--acc-green)' : 'var(--acc-amber)' }}>
@@ -471,12 +471,12 @@ export function Accounts() {
                   return (
                     <div key={acc.id} className="accounts-rebalance-member-row">
                       <div className="accounts-rebalance-member-info">
-                        <div className="accounts-rebalance-avatar" style={{ background: acc.broker.toUpperCase() === 'ZERODHA' ? 'linear-gradient(135deg, #0052cc, #00d4ff)' : 'linear-gradient(135deg, #7928ca, #ff0080)' }}>
+                        <div className="accounts-rebalance-avatar" style={{ background: acc.broker.toUpperCase() === 'ZERODHA' ? '#0043a8' : '#6b21a8' }}>
                           {initial}
                         </div>
                         <div>
                           <div className="accounts-rebalance-member-name">{acc.label}</div>
-                          <div style={{ fontSize: '11px', color: 'var(--acc-text-muted)' }}>{acc.broker.toUpperCase()}</div>
+                          <div style={{ fontSize: '12px', color: 'var(--acc-text-muted)' }}>{acc.broker.toUpperCase()}</div>
                         </div>
                       </div>
                       <div className="accounts-rebalance-member-weights">
@@ -729,10 +729,12 @@ export function Accounts() {
           <div className="accounts-launchpad-grid">
             <a href="/trading" className="accounts-launchpad-card">
               <div>
-                <div className="accounts-launchpad-icon-wrap">
-                  <Activity size={20} />
+                <div className="accounts-launchpad-card-header">
+                  <div className="accounts-launchpad-icon-wrap">
+                    <Activity size={18} />
+                  </div>
+                  <h3 className="accounts-launchpad-card-title">Trading Terminal Suite</h3>
                 </div>
-                <h3 className="accounts-launchpad-card-title">Trading Terminal Suite</h3>
                 <p className="accounts-launchpad-card-desc">
                   Low-latency live DOM, Hamilton algorithm order routing, and rapid options ladder execution.
                 </p>
@@ -745,10 +747,12 @@ export function Accounts() {
 
             <a href="/backtest" className="accounts-launchpad-card">
               <div>
-                <div className="accounts-launchpad-icon-wrap" style={{ color: 'var(--acc-green)' }}>
-                  <BarChart2 size={20} />
+                <div className="accounts-launchpad-card-header">
+                  <div className="accounts-launchpad-icon-wrap" style={{ color: 'var(--acc-green)' }}>
+                    <BarChart2 size={18} />
+                  </div>
+                  <h3 className="accounts-launchpad-card-title">Quant Backtest Engine</h3>
                 </div>
-                <h3 className="accounts-launchpad-card-title">Quant Backtest Engine</h3>
                 <p className="accounts-launchpad-card-desc">
                   VectorBT high-performance historical strategy simulation and Monte Carlo risk validation.
                 </p>
@@ -761,10 +765,12 @@ export function Accounts() {
 
             <a href="/risk" className="accounts-launchpad-card">
               <div>
-                <div className="accounts-launchpad-icon-wrap" style={{ color: 'var(--acc-amber)' }}>
-                  <Shield size={20} />
+                <div className="accounts-launchpad-card-header">
+                  <div className="accounts-launchpad-icon-wrap" style={{ color: 'var(--acc-amber)' }}>
+                    <Shield size={18} />
+                  </div>
+                  <h3 className="accounts-launchpad-card-title">Risk Center & Hedging</h3>
                 </div>
-                <h3 className="accounts-launchpad-card-title">Risk Center & Hedging</h3>
                 <p className="accounts-launchpad-card-desc">
                   Family portfolio tail risk scores, mutual fund overlap radar, and derivatives hedge planner.
                 </p>
@@ -777,10 +783,12 @@ export function Accounts() {
 
             <a href="/portfolio" className="accounts-launchpad-card">
               <div>
-                <div className="accounts-launchpad-icon-wrap" style={{ color: 'var(--acc-purple)' }}>
-                  <Sliders size={20} />
+                <div className="accounts-launchpad-card-header">
+                  <div className="accounts-launchpad-icon-wrap" style={{ color: 'var(--acc-purple)' }}>
+                    <Sliders size={18} />
+                  </div>
+                  <h3 className="accounts-launchpad-card-title">Portfolio Holdings & Allocator</h3>
                 </div>
-                <h3 className="accounts-launchpad-card-title">Portfolio Holdings & Allocator</h3>
                 <p className="accounts-launchpad-card-desc">
                   Consolidated multi-vault asset allocation, sector concentration metrics, and performance analytics.
                 </p>

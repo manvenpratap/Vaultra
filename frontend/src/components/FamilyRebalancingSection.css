@@ -179,12 +179,14 @@
 
 /* ── Dual-Spectrum Proportional Allocation Ribbon ── */
 .rebalance-spectra-card {
-  background: var(--rebal-surface);
-  border: 1px solid var(--rebal-border-subtle);
-  border-radius: var(--radius-inner);
-  padding: 18px 20px;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--rebal-border-subtle);
+  border-bottom: 1px solid var(--rebal-border-subtle);
+  border-radius: 0;
+  padding: 18px 0;
   margin-bottom: 24px;
-  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.16);
+  box-shadow: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
   position: relative;
   overflow: hidden;
@@ -324,7 +326,7 @@
   top: 0;
   transform: translateX(-50%);
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 11px;
   color: var(--text-muted);
   user-select: none;
 }
@@ -449,7 +451,7 @@
 }
 
 .segment-text.mini {
-  font-size: 10px;
+  font-size: 11px;
 }
 
 /* Alluvial Flow SVG Bridge */
@@ -761,11 +763,12 @@
 /* ── 4. Interactive Telemetry Inspector HUD Chip ── */
 .spectra-inspector-hud {
   margin-top: 14px;
-  background: color-mix(in srgb, var(--accent-cyan) 4%, var(--bg-dark));
-  border: 1px solid color-mix(in srgb, var(--accent-cyan) 25%, var(--border-subtle));
-  border-radius: 10px;
-  padding: 12px 16px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
+  padding: 12px 0 0;
+  box-shadow: none;
 }
 
 .hud-top-strip {
@@ -816,7 +819,7 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 9.5px;
+  font-size: 11px;
   color: var(--accent-cyan);
   background: color-mix(in srgb, var(--accent-cyan) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--accent-cyan) 30%, transparent);
@@ -826,7 +829,7 @@
 }
 
 .hud-vault-sub {
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 
@@ -848,7 +851,7 @@
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
   border-radius: 5px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   padding: 4px 7px;
   cursor: pointer;
@@ -896,17 +899,18 @@
 }
 
 .hud-metric-card {
-  background: color-mix(in srgb, var(--text-primary) 2%, transparent);
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  padding: 8px 10px;
+  background: transparent;
+  border: none;
+  border-left: 2px solid var(--border-subtle);
+  border-radius: 0;
+  padding: 2px 0 2px 10px;
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
 .hud-metric-label {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -919,7 +923,7 @@
 }
 
 .hud-metric-sub {
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--text-secondary);
 }
 
@@ -1054,9 +1058,11 @@
 
 /* ── Theme Adaptations for Spectra ── */
 [data-theme="light"] .rebalance-spectra-card {
-  background: #ffffff;
-  border-color: rgba(15, 23, 42, 0.08);
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+  background: transparent;
+  border: none;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: none;
 }
 
 [data-theme="light"] .spectra-view-switcher {
@@ -1072,9 +1078,10 @@
 }
 
 [data-theme="light"] .spectra-inspector-hud {
-  background: #f8fafc;
-  border-color: rgba(2, 132, 199, 0.25);
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+  background: transparent;
+  border: none;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: none;
 }
 
 [data-theme="light"] .hud-metric-card,
@@ -1094,9 +1101,11 @@
 .rebalance-matrix-wrapper {
   width: 100%;
   overflow-x: auto;
-  border: 1px solid var(--rebal-border-subtle);
-  border-radius: var(--radius-inner);
-  background: var(--rebal-surface);
+  border: none;
+  border-top: 1px solid var(--rebal-border-subtle);
+  border-bottom: 1px solid var(--rebal-border-subtle);
+  border-radius: 0;
+  background: transparent;
 }
 
 .rebalance-matrix-table {
@@ -1448,8 +1457,11 @@
 }
 
 [data-theme="light"] .rebalance-spectra-card {
-  background: #f8fafc;
-  border-color: rgba(15, 23, 42, 0.08);
+  background: transparent;
+  border: none;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: none;
 }
 
 [data-theme="light"] .spectrum-track {

@@ -20,9 +20,7 @@ export function AccountCard({ account, margin, onReconnect, onEdit, onDelete }: 
 
   // Get initial for colorful avatar
   const initial = account.label ? account.label.charAt(0).toUpperCase() : 'A';
-  const avatarGradient = isZerodha 
-    ? 'linear-gradient(135deg, #0052cc, #00d4ff)' 
-    : 'linear-gradient(135deg, #7928ca, #ff0080)';
+  const avatarColor = isZerodha ? '#0043a8' : '#6b21a8';
 
   const allocPct = account.holdingsAllocationPct !== undefined 
     ? account.holdingsAllocationPct 
@@ -36,7 +34,7 @@ export function AccountCard({ account, margin, onReconnect, onEdit, onDelete }: 
       {/* ── Native Mobile Compact Row ── */}
       <div className="account-card-mobile-main">
         <div className="account-card-mobile-left">
-          <div className="account-avatar-mobile" style={{ background: avatarGradient }}>
+          <div className="account-avatar-mobile" style={{ background: avatarColor }}>
             {initial}
           </div>
           <div className="account-info-mobile">
@@ -136,7 +134,7 @@ export function AccountCard({ account, margin, onReconnect, onEdit, onDelete }: 
               width: '42px', 
               height: '42px', 
               borderRadius: '12px', 
-              background: avatarGradient, 
+              background: avatarColor, 
               display: 'flex', 
               alignItems: 'center', 
               justifyContent: 'center', 
@@ -184,10 +182,10 @@ export function AccountCard({ account, margin, onReconnect, onEdit, onDelete }: 
 
         {/* Credential Indicators */}
         <div className="credential-badges" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
-          <span className="badge badge-success" style={{ fontSize: '10px' }}>
+          <span className="badge badge-success" style={{ fontSize: '11px' }}>
             <Lock size={11} /> Password Encrypted
           </span>
-          <span className="badge badge-zerodha" style={{ fontSize: '10px' }}>
+          <span className="badge badge-zerodha" style={{ fontSize: '11px' }}>
             <Key size={11} /> 2FA: {account.totpMasked || 'Configured'}
           </span>
         </div>
