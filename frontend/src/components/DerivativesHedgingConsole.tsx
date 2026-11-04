@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { 
-  ShieldCheck, ShieldAlert, Zap, RefreshCw, CheckCircle2
+  ShieldCheck, ShieldAlert, TrendingUp, Zap, RefreshCw, CheckCircle2,
+  Layers, Search, Coins, BarChart2, AlertTriangle
 } from 'lucide-react';
 import { fetchDerivativesOIAnalysis, fetchPortfolioHedgeWizard, placeOrder } from '../utils/api';
-import { formatCurrency } from '../utils/formatters';
+import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
 import './DerivativesHedgingConsole.css';
 
 interface DerivativesHedgingConsoleProps {
@@ -11,15 +12,22 @@ interface DerivativesHedgingConsoleProps {
   onDeployOrder?: (orderPayload: any) => void;
 }
 
+type ConsoleTab = 'protection' | 'maximization' | 'matrix' | 'oi_chain';
+
 export function DerivativesHedgingConsole({ accountId = 'ALL', onDeployOrder }: DerivativesHedgingConsoleProps) {
-  const [activeTab, setActiveTab] = useState<'hedging' | 'oi_chain'>('hedging');
+  const [activeTab, setActiveTab] = useState<ConsoleTab>('protection');
   const [underlying, setUnderlying] = useState<'NIFTY' | 'BANKNIFTY'>('NIFTY');
   const [hedgeTargetPct, setHedgeTargetPct] = useState<number>(100);
   
   const [oiData, setOiData] = useState<any>(null);
   const [hedgeData, setHedgeData] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true);
-  const [dispatchToast, setDispatchToast] = useState<string | null>(null);
+  const [deployingId, setDeployingId] = useState<string | null>(null);
+  const [dispatchToast, setDispatchToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+  // Position Matrix filters
+  const [matrixFilter, setMatrixFilter] = useState<'ALL' | 'EQUITY' | 'DERIVATIVE'>('ALL');
+  const [searchQuery, setSearchQuery] = useState<string>('');
 
   const loadData = async () => {
     setLoading(true);
@@ -41,29 +49,37 @@ export function DerivativesHedgingConsole({ accountId = 'ALL', onDeployOrder }: 
     loadData();
   }, [underlying, accountId, hedgeTargetPct]);
 
-  const handleDeployHedge = async (strategyKey: 'atm_protective_put' | 'otm_tail_risk_put') => {
-    const strat = hedgeData?.hedging_strategy?.options_put_hedge?.[strategyKey];
-    if (!strat || !strat.order_payload) return;
+  const handleDeployOrderPayload = async (strategyId: string, orderPayload: any, label: string) => {
+    if (!orderPayload) return;
 
     if (onDeployOrder) {
-      onDeployOrder(strat.order_payload);
+      onDeployOrder(orderPayload);
       return;
     }
 
+    setDeployingId(strategyId);
     try {
       await placeOrder({
-        symbol: strat.order_payload.symbol,
-        quantity: strat.order_payload.quantity,
-        transactionType: strat.order_payload.transaction_type,
-        orderType: strat.order_payload.order_type,
-        product: strat.order_payload.product,
+        symbol: orderPayload.symbol,
+        quantity: orderPayload.quantity,
+        transactionType: orderPayload.transaction_type,
+        orderType: orderPayload.order_type || 'MARKET',
+        product: orderPayload.product || 'NRML',
         accounts: accountId === 'ALL' ? 'ALL' : [accountId]
       });
-      setDispatchToast(`Hedge order dispatched: Bought ${strat.lots} lots of ${strat.order_payload.symbol}`);
-      setTimeout(() => setDispatchToast(null), 5000);
+      setDispatchToast({
+        message: `Order deployed: ${orderPayload.transaction_type} ${orderPayload.quantity} shares of ${orderPayload.symbol} (${label})`,
+        type: 'success'
+      });
+      setTimeout(() => setDispatchToast(null), 6000);
     } catch (err: any) {
-      setDispatchToast('Failed to deploy hedge: ' + (err.message || 'Unknown error'));
-      setTimeout(() => setDispatchToast(null), 5000);
+      setDispatchToast({
+        message: `Failed to deploy order: ${err.message || 'Unknown network error'}`,
+        type: 'error'
+      });
+      setTimeout(() => setDispatchToast(null), 6000);
+    } finally {
+      setDeployingId(null);
     }
   };
 
@@ -83,9 +99,23 @@ export function DerivativesHedgingConsole({ accountId = 'ALL', onDeployOrder }: 
       case 'SHORT_COVERING': return 'Short Cover';
       case 'SHORT_BUILDUP': return 'Short Buildup';
       case 'LONG_UNWINDING': return 'Long Unwind';
-      default: return buildup;
+      default: return buildup || 'Neutral';
     }
   };
+
+  // Filter positions matrix
+  const filteredPositions = (hedgeData?.position_recommendations || []).filter((pos: any) => {
+    if (matrixFilter !== 'ALL' && pos.asset_class !== matrixFilter) return false;
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      return pos.symbol.toLowerCase().includes(q);
+    }
+    return true;
+  });
+
+  const protectionCount = hedgeData?.capital_protection_strategies?.length || 0;
+  const gainCount = hedgeData?.gain_maximization_strategies?.length || 0;
+  const matrixCount = hedgeData?.position_recommendations?.length || 0;
 
   return (
     <div className="derivatives-console-card">
@@ -98,43 +128,30 @@ export function DerivativesHedgingConsole({ accountId = 'ALL', onDeployOrder }: 
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <h3 className="dc-title">Derivatives &amp; Portfolio Beta Hedging</h3>
-              <span className="mono dc-live-badge">Kite F&amp;O</span>
+              <span className="mono dc-live-badge">Kite F&amp;O Engine</span>
             </div>
             <span className="dc-subtitle">
-              Live Open Interest (OI) Analytics · Max Pain Magnet · Delta-Neutral Portfolio Protection
+              Capital Protection Downside Shields · Options Yield Maximization · Live Position Action Matrix
             </span>
           </div>
         </div>
 
         {/* Tab & Underlying Switchers */}
         <div className="dc-controls-group">
-          <div className="dc-pill-switcher">
+          <div className="dc-pill-switcher" role="tablist" aria-label="Underlying Asset">
             <button 
+              type="button"
               className={`dc-pill-btn ${underlying === 'NIFTY' ? 'active' : ''}`}
               onClick={() => setUnderlying('NIFTY')}
             >
               NIFTY 50
             </button>
             <button 
+              type="button"
               className={`dc-pill-btn ${underlying === 'BANKNIFTY' ? 'active' : ''}`}
               onClick={() => setUnderlying('BANKNIFTY')}
             >
               BANKNIFTY
-            </button>
-          </div>
-
-          <div className="dc-pill-switcher">
-            <button 
-              className={`dc-pill-btn ${activeTab === 'hedging' ? 'active' : ''}`}
-              onClick={() => setActiveTab('hedging')}
-            >
-              Hedge Wizard
-            </button>
-            <button 
-              className={`dc-pill-btn ${activeTab === 'oi_chain' ? 'active' : ''}`}
-              onClick={() => setActiveTab('oi_chain')}
-            >
-              OI Chain &amp; Max Pain
             </button>
           </div>
 
@@ -151,20 +168,34 @@ export function DerivativesHedgingConsole({ accountId = 'ALL', onDeployOrder }: 
       </div>
 
       {dispatchToast && (
-        <div className="dc-toast-banner">
-          <CheckCircle2 size={16} color="var(--profit-green)" />
-          <span className="mono">{dispatchToast}</span>
+        <div className={`dc-toast-banner ${dispatchToast.type}`}>
+          {dispatchToast.type === 'success' ? (
+            <CheckCircle2 size={16} color="var(--profit-green)" />
+          ) : (
+            <AlertTriangle size={16} color="var(--loss-red)" />
+          )}
+          <span className="mono">{dispatchToast.message}</span>
         </div>
       )}
 
       {/* ── Telemetry KPI Strip ── */}
       <div className="dc-telemetry-grid">
         <div className="dc-metric-cell">
-          <span className="dc-metric-label">Spot Price</span>
+          <span className="dc-metric-label">Portfolio Exposure</span>
+          <div className="mono dc-metric-val cyan">
+            {formatCurrency(hedgeData?.portfolio_telemetry?.total_equity_value ?? 0)}
+          </div>
+          <span className="dc-metric-sub mono">
+            Beta: {hedgeData?.portfolio_telemetry?.portfolio_beta?.toFixed(2) ?? '1.00'} · Systematic: {formatCurrency(hedgeData?.portfolio_telemetry?.effective_risk_exposure ?? 0)}
+          </span>
+        </div>
+
+        <div className="dc-metric-cell">
+          <span className="dc-metric-label">{underlying} Spot Price</span>
           <div className="mono dc-metric-val">
             {formatCurrency(oiData?.spot_price ?? 24250)}
           </div>
-          <span className="dc-metric-sub mono">ATM: {oiData?.atm_strike ?? 24200}</span>
+          <span className="dc-metric-sub mono">ATM Strike: {oiData?.atm_strike ?? 24200}</span>
         </div>
 
         <div className="dc-metric-cell highlight-gold">
@@ -172,7 +203,7 @@ export function DerivativesHedgingConsole({ accountId = 'ALL', onDeployOrder }: 
           <div className="mono dc-metric-val gold">
             {oiData?.max_pain_strike ?? 24200}
           </div>
-          <span className="dc-metric-sub">Expiry Magnet Zone</span>
+          <span className="dc-metric-sub">Expiry Magnet Gravity Zone</span>
         </div>
 
         <div className="dc-metric-cell">
@@ -187,33 +218,72 @@ export function DerivativesHedgingConsole({ accountId = 'ALL', onDeployOrder }: 
           </span>
         </div>
 
-        <div className="dc-metric-cell">
-          <span className="dc-metric-label">Portfolio Beta</span>
-          <div className="mono dc-metric-val cyan">
-            {hedgeData?.portfolio_telemetry?.portfolio_beta?.toFixed(2) ?? '1.14'}
+        <div className="dc-metric-cell highlight-green">
+          <span className="dc-metric-label">Potential Options Yield</span>
+          <div className="mono dc-metric-val green">
+            +{formatCurrency(hedgeData?.portfolio_telemetry?.total_potential_monthly_yield ?? 0)}/mo
           </div>
-          <span className="dc-metric-sub mono">
-            Exp: {formatCurrency(hedgeData?.portfolio_telemetry?.effective_risk_exposure ?? 0)}
-          </span>
+          <span className="dc-metric-sub">Recurring Theta Cashflow</span>
         </div>
       </div>
 
-      {/* ── Tab 1: Portfolio Beta Hedging Wizard ── */}
-      {activeTab === 'hedging' && (
+      {/* ── Mode Navigation Tabs ── */}
+      <div className="dc-mode-tabs" role="tablist" aria-label="Strategy Modes">
+        <button
+          type="button"
+          className={`dc-mode-tab-btn ${activeTab === 'protection' ? 'active protection-mode' : ''}`}
+          onClick={() => setActiveTab('protection')}
+        >
+          <ShieldAlert size={14} />
+          <span>Capital Protection ({protectionCount})</span>
+        </button>
+
+        <button
+          type="button"
+          className={`dc-mode-tab-btn ${activeTab === 'maximization' ? 'active gain-mode' : ''}`}
+          onClick={() => setActiveTab('maximization')}
+        >
+          <TrendingUp size={14} />
+          <span>Maximize Gains ({gainCount})</span>
+        </button>
+
+        <button
+          type="button"
+          className={`dc-mode-tab-btn ${activeTab === 'matrix' ? 'active matrix-mode' : ''}`}
+          onClick={() => setActiveTab('matrix')}
+        >
+          <Layers size={14} />
+          <span>Held Position Actions ({matrixCount})</span>
+        </button>
+
+        <button
+          type="button"
+          className={`dc-mode-tab-btn ${activeTab === 'oi_chain' ? 'active' : ''}`}
+          onClick={() => setActiveTab('oi_chain')}
+        >
+          <BarChart2 size={14} />
+          <span>OI Chain &amp; Max Pain</span>
+        </button>
+      </div>
+
+      {/* ── Tab 1: Capital Protection Strategies (Downside Armor) ── */}
+      {activeTab === 'protection' && (
         <div className="dc-body-section">
           {/* Hedging Target Ratio Switcher */}
           <div className="dc-ratio-strip">
             <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)' }}>
-              Hedging Coverage Ratio:
+              Macro Hedging Scope:
             </span>
             <div className="dc-pill-switcher">
               <button 
+                type="button"
                 className={`dc-pill-btn ${hedgeTargetPct === 50 ? 'active' : ''}`}
                 onClick={() => setHedgeTargetPct(50)}
               >
                 50% Tail Risk Floor
               </button>
               <button 
+                type="button"
                 className={`dc-pill-btn ${hedgeTargetPct === 100 ? 'active' : ''}`}
                 onClick={() => setHedgeTargetPct(100)}
               >
@@ -221,129 +291,433 @@ export function DerivativesHedgingConsole({ accountId = 'ALL', onDeployOrder }: 
               </button>
             </div>
             <span className="mono dc-coverage-note">
-              Target Hedged Value: {formatCurrency(hedgeData?.hedging_strategy?.target_hedged_value ?? 0)}
+              Target Systematic Hedged Value: {formatCurrency(hedgeData?.hedging_strategy?.target_hedged_value ?? 0)}
             </span>
           </div>
 
-          {/* Hedging Strategy Cards */}
-          <div className="dc-hedge-cards-grid">
-            {/* ATM Protective Put Card */}
-            <div className="dc-strategy-card primary-hedge">
-              <div className="dc-sc-header">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <ShieldCheck size={16} color="var(--profit-green)" />
-                  <span className="dc-sc-title">ATM Protective Put Option</span>
-                </div>
-                <span className="mono dc-sc-badge green">100% Downside Floor</span>
-              </div>
+          {/* Strategy Cards Grid */}
+          <div className="dc-strategy-cards-grid">
+            {(hedgeData?.capital_protection_strategies || []).map((strat: any) => {
+              const isDeploying = deployingId === strat.id;
 
-              <div className="dc-sc-body">
-                <div className="dc-sc-row">
-                  <span className="dc-sc-dim">Contract</span>
-                  <span className="mono bold dc-sc-val">
-                    NIFTY {hedgeData?.hedging_strategy?.options_put_hedge?.atm_protective_put?.strike} PE
-                  </span>
-                </div>
-                <div className="dc-sc-row">
-                  <span className="dc-sc-dim">Recommended Sizing</span>
-                  <span className="mono dc-sc-val">
-                    {hedgeData?.hedging_strategy?.options_put_hedge?.atm_protective_put?.lots} Lots ({hedgeData?.hedging_strategy?.options_put_hedge?.atm_protective_put?.total_shares} shares)
-                  </span>
-                </div>
-                <div className="dc-sc-row">
-                  <span className="dc-sc-dim">Est. Premium</span>
-                  <span className="mono dc-sc-val">
-                    ₹{hedgeData?.hedging_strategy?.options_put_hedge?.atm_protective_put?.est_premium_points} / share
-                  </span>
-                </div>
-                <div className="dc-sc-row total">
-                  <span className="dc-sc-dim bold">Total Protection Cost</span>
-                  <span className="mono bold dc-sc-val green">
-                    {formatCurrency(hedgeData?.hedging_strategy?.options_put_hedge?.atm_protective_put?.total_cost_inr ?? 0)}
-                  </span>
-                </div>
-              </div>
+              return (
+                <div key={strat.id} className="dc-strategy-card protection-card">
+                  <div className="dc-sc-header">
+                    <div className="dc-sc-target-box">
+                      <span className="mono bold dc-sc-target">{strat.target}</span>
+                      <h4 className="dc-sc-title">{strat.title}</h4>
+                    </div>
+                    <span className={`dc-sc-badge ${strat.badge_color || 'cyan'}`}>
+                      {strat.badge}
+                    </span>
+                  </div>
 
-              <button 
-                className="btn-primary dc-deploy-btn"
-                onClick={() => handleDeployHedge('atm_protective_put')}
-              >
-                <Zap size={14} />
-                <span>Deploy ATM Protective Hedge</span>
-              </button>
+                  <p className="dc-sc-desc">{strat.objective}</p>
+
+                  {/* 4-Metric Institutional Grid */}
+                  <div className="dc-sc-metrics-grid">
+                    <div className="dc-scm-box">
+                      <span className="dc-scm-label">Downside Risk</span>
+                      <div className="mono bold dc-scm-val green">
+                        {strat.metrics.max_downside_risk_pct === 0 
+                          ? '100% Floor' 
+                          : `Capped at -${strat.metrics.max_downside_risk_pct}%`}
+                      </div>
+                    </div>
+
+                    <div className="dc-scm-box">
+                      <span className="dc-scm-label">Protection Scope</span>
+                      <div className="mono bold dc-scm-val">{strat.metrics.protection_scope}</div>
+                    </div>
+
+                    <div className="dc-scm-box">
+                      <span className="dc-scm-label">Net Outlay</span>
+                      <div className={`mono bold dc-scm-val ${strat.metrics.net_premium_type === 'CREDIT' ? 'green' : 'amber'}`}>
+                        {strat.metrics.net_cost_inr === 0 
+                          ? 'Zero-Cost Outlay' 
+                          : formatCurrency(strat.metrics.net_cost_inr)}
+                      </div>
+                    </div>
+
+                    <div className="dc-scm-box">
+                      <span className="dc-scm-label">Margin / Collateral</span>
+                      <div className="mono dc-scm-val" style={{ fontSize: '11px' }}>{strat.metrics.margin_required}</div>
+                    </div>
+                  </div>
+
+                  {/* Visual Strategy Legs */}
+                  <div className="dc-sc-legs-block">
+                    <span className="dc-legs-title">Strategy Structure &amp; Option Legs</span>
+                    <div className="dc-legs-list">
+                      {strat.legs.map((leg: any, lIdx: number) => (
+                        <div key={lIdx} className="dc-leg-row">
+                          <span className={`dc-leg-action-pill ${leg.action.toLowerCase()}`}>
+                            {leg.action}
+                          </span>
+                          <span className="mono bold dc-leg-contract">{leg.contract}</span>
+                          <span className="mono dc-leg-meta">
+                            {leg.lots} {leg.lots === 1 ? 'Lot' : 'Lots'} ({leg.total_shares} shs) @ ₹{leg.premium}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Deploy Button */}
+                  <button 
+                    type="button"
+                    className="btn-primary dc-deploy-btn protection"
+                    onClick={() => handleDeployOrderPayload(strat.id, strat.order_payload, strat.title)}
+                    disabled={isDeploying}
+                  >
+                    {isDeploying ? <RefreshCw size={14} className="spin-icon" /> : <Zap size={14} />}
+                    <span>Deploy Protection Strategy</span>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* ── Tab 2: Gain Maximization Strategies (Yield & Alpha Engine) ── */}
+      {activeTab === 'maximization' && (
+        <div className="dc-body-section">
+          <div className="dc-section-banner gain-banner">
+            <Coins size={18} color="var(--accent-amber)" />
+            <div>
+              <strong style={{ color: 'var(--text-primary)', fontSize: '13px' }}>
+                Automated Options Yield &amp; Gain Maximization Strategies
+              </strong>
+              <div style={{ color: 'var(--text-secondary)', fontSize: '12px' }}>
+                Monetize held stocks and open positions via covered options writing (Theta harvest) and leveraged asymmetric breakout spreads.
+              </div>
+            </div>
+          </div>
+
+          {/* Gain Strategy Cards Grid */}
+          <div className="dc-strategy-cards-grid">
+            {(hedgeData?.gain_maximization_strategies || []).map((strat: any) => {
+              const isDeploying = deployingId === strat.id;
+
+              return (
+                <div key={strat.id} className="dc-strategy-card gain-card">
+                  <div className="dc-sc-header">
+                    <div className="dc-sc-target-box">
+                      <span className="mono bold dc-sc-target gold">{strat.target}</span>
+                      <h4 className="dc-sc-title">{strat.title}</h4>
+                    </div>
+                    <span className={`dc-sc-badge ${strat.badge_color || 'gold'}`}>
+                      {strat.badge}
+                    </span>
+                  </div>
+
+                  <p className="dc-sc-desc">{strat.objective}</p>
+
+                  {/* 4-Metric Institutional Grid */}
+                  <div className="dc-sc-metrics-grid">
+                    <div className="dc-scm-box">
+                      <span className="dc-scm-label">Projected Yield / Gain</span>
+                      <div className="mono bold dc-scm-val gold">
+                        +{formatCurrency(strat.metrics.est_monthly_yield_inr)}
+                      </div>
+                    </div>
+
+                    <div className="dc-scm-box">
+                      <span className="dc-scm-label">Annualized Yield</span>
+                      <div className="mono bold dc-scm-val green">
+                        +{strat.metrics.annualized_yield_pct}% Ann.
+                      </div>
+                    </div>
+
+                    <div className="dc-scm-box">
+                      <span className="dc-scm-label">Breakeven / Buffer</span>
+                      <div className="mono dc-scm-val" style={{ fontSize: '11px' }}>
+                        {strat.metrics.breakeven_level || `+${strat.metrics.upside_buffer_pct}% Buffer`}
+                      </div>
+                    </div>
+
+                    <div className="dc-scm-box">
+                      <span className="dc-scm-label">Margin Required</span>
+                      <div className="mono dc-scm-val" style={{ fontSize: '11px' }}>
+                        {strat.metrics.margin_required}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Visual Strategy Legs */}
+                  <div className="dc-sc-legs-block">
+                    <span className="dc-legs-title">Strategy Structure &amp; Option Legs</span>
+                    <div className="dc-legs-list">
+                      {strat.legs.map((leg: any, lIdx: number) => (
+                        <div key={lIdx} className="dc-leg-row">
+                          <span className={`dc-leg-action-pill ${leg.action.toLowerCase()}`}>
+                            {leg.action}
+                          </span>
+                          <span className="mono bold dc-leg-contract">{leg.contract}</span>
+                          <span className="mono dc-leg-meta">
+                            {leg.lots} {leg.lots === 1 ? 'Lot' : 'Lots'} ({leg.total_shares} shs) @ ₹{leg.premium}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Deploy Button */}
+                  <button 
+                    type="button"
+                    className="btn-primary dc-deploy-btn gain"
+                    onClick={() => handleDeployOrderPayload(strat.id, strat.order_payload, strat.title)}
+                    disabled={isDeploying}
+                  >
+                    {isDeploying ? <RefreshCw size={14} className="spin-icon" /> : <TrendingUp size={14} />}
+                    <span>Deploy Yield Harvest</span>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* ── Tab 3: Position-by-Position Action Matrix ── */}
+      {activeTab === 'matrix' && (
+        <div className="dc-body-section">
+          {/* Search & Filter Strip */}
+          <div className="dc-matrix-filter-bar">
+            <div className="dc-search-wrap">
+              <Search size={14} className="dc-search-icon" />
+              <input
+                type="text"
+                placeholder="Filter held stocks or derivative positions..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="dc-matrix-search-input"
+              />
             </div>
 
-            {/* OTM Tail Risk Put Card */}
-            <div className="dc-strategy-card tail-hedge">
-              <div className="dc-sc-header">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <ShieldAlert size={16} color="var(--accent-amber)" />
-                  <span className="dc-sc-title">OTM Tail-Risk Crash Put</span>
-                </div>
-                <span className="mono dc-sc-badge amber">Low-Cost Black Swan Shield</span>
-              </div>
-
-              <div className="dc-sc-body">
-                <div className="dc-sc-row">
-                  <span className="dc-sc-dim">Contract</span>
-                  <span className="mono bold dc-sc-val">
-                    NIFTY {hedgeData?.hedging_strategy?.options_put_hedge?.otm_tail_risk_put?.strike} PE (-300 pts)
-                  </span>
-                </div>
-                <div className="dc-sc-row">
-                  <span className="dc-sc-dim">Recommended Sizing</span>
-                  <span className="mono dc-sc-val">
-                    {hedgeData?.hedging_strategy?.options_put_hedge?.otm_tail_risk_put?.lots} Lots ({hedgeData?.hedging_strategy?.options_put_hedge?.otm_tail_risk_put?.total_shares} shares)
-                  </span>
-                </div>
-                <div className="dc-sc-row">
-                  <span className="dc-sc-dim">Est. Premium</span>
-                  <span className="mono dc-sc-val">
-                    ₹{hedgeData?.hedging_strategy?.options_put_hedge?.otm_tail_risk_put?.est_premium_points} / share
-                  </span>
-                </div>
-                <div className="dc-sc-row total">
-                  <span className="dc-sc-dim bold">Total Protection Cost</span>
-                  <span className="mono bold dc-sc-val amber">
-                    {formatCurrency(hedgeData?.hedging_strategy?.options_put_hedge?.otm_tail_risk_put?.total_cost_inr ?? 0)}
-                  </span>
-                </div>
-              </div>
-
-              <button 
-                className="btn-primary dc-deploy-btn amber"
-                onClick={() => handleDeployHedge('otm_tail_risk_put')}
+            <div className="dc-pill-switcher" role="tablist" aria-label="Asset Class Filter">
+              <button
+                type="button"
+                className={`dc-pill-btn ${matrixFilter === 'ALL' ? 'active' : ''}`}
+                onClick={() => setMatrixFilter('ALL')}
               >
-                <Zap size={14} />
-                <span>Deploy Tail-Risk Hedge</span>
+                All Positions ({matrixCount})
+              </button>
+              <button
+                type="button"
+                className={`dc-pill-btn ${matrixFilter === 'EQUITY' ? 'active' : ''}`}
+                onClick={() => setMatrixFilter('EQUITY')}
+              >
+                Held Stocks ({hedgeData?.portfolio_telemetry?.positions_hedged_count || 0})
+              </button>
+              <button
+                type="button"
+                className={`dc-pill-btn ${matrixFilter === 'DERIVATIVE' ? 'active' : ''}`}
+                onClick={() => setMatrixFilter('DERIVATIVE')}
+              >
+                Open F&amp;O ({hedgeData?.portfolio_telemetry?.open_derivatives_count || 0})
               </button>
             </div>
           </div>
 
-          {/* Top Beta Contributors Table */}
-          {hedgeData?.top_beta_contributors && (
-            <div className="dc-beta-contributors-wrap">
-              <div className="dc-bc-header">
-                <span className="dc-bc-title">Top Beta Risk Contributors (Holdings Driving Portfolio Volatility)</span>
-                <span className="dc-bc-sub mono">Nifty 50 2Y Co-variance</span>
+          {/* Matrix Table (Desktop View) */}
+          <div className="dc-matrix-table-wrap">
+            <table className="dc-matrix-table">
+              <thead>
+                <tr>
+                  <th>Position Instrument</th>
+                  <th className="right-align">Qty &amp; Value</th>
+                  <th className="right-align">Unrealized P&amp;L</th>
+                  <th style={{ width: '30%' }}>Auto-Recommended Protection Strategy</th>
+                  <th style={{ width: '30%' }}>Auto-Recommended Gain Maximization</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredPositions.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} style={{ textAlign: 'center', padding: '30px', color: 'var(--text-muted)' }}>
+                      No positions matched your search query.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredPositions.map((pos: any, idx: number) => {
+                    const isEquity = pos.asset_class === 'EQUITY';
+                    const isDeployingProt = deployingId === `${pos.symbol}_prot`;
+                    const isDeployingMax = deployingId === `${pos.symbol}_max`;
+
+                    return (
+                      <tr key={idx} className="dc-matrix-row">
+                        <td>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <div>
+                              <strong className="dc-pos-sym mono">{pos.symbol}</strong>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
+                                <span className={`dc-pos-tag ${isEquity ? 'equity' : 'fno'}`}>
+                                  {pos.asset_class}
+                                </span>
+                                <span className="mono dc-pos-ltp">LTP ₹{pos.current_price?.toLocaleString('en-IN')}</span>
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+
+                        <td className="mono right-align">
+                          <div className="bold" style={{ color: 'var(--text-primary)' }}>
+                            {formatCurrency(pos.market_value)}
+                          </div>
+                          <div className="dc-pos-sub">{pos.quantity} shares</div>
+                        </td>
+
+                        <td className="mono right-align">
+                          <div className={`bold ${getPnlClass(pos.unrealized_pnl)}`}>
+                            {pos.unrealized_pnl >= 0 ? '+' : ''}{formatCurrency(pos.unrealized_pnl)}
+                          </div>
+                          <div className={`dc-pos-sub ${getPnlClass(pos.unrealized_pnl)}`}>
+                            {formatPercent(pos.unrealized_pnl_pct)}
+                          </div>
+                        </td>
+
+                        {/* Capital Protection Strategy Action Cell */}
+                        <td>
+                          {pos.protection ? (
+                            <div className="dc-action-cell-content protection">
+                              <div>
+                                <span className="dc-rec-strat-name">{pos.protection.title}</span>
+                                <span className="dc-rec-badge cyan">{pos.protection.badge}</span>
+                              </div>
+                              <button
+                                type="button"
+                                className="dc-quick-action-btn protect"
+                                onClick={() => handleDeployOrderPayload(`${pos.symbol}_prot`, pos.protection.order_payload, pos.protection.title)}
+                                disabled={isDeployingProt}
+                                title="Deploy protection hedge order"
+                              >
+                                {isDeployingProt ? <RefreshCw size={12} className="spin-icon" /> : <ShieldCheck size={12} />}
+                                <span>Protect</span>
+                              </button>
+                            </div>
+                          ) : (
+                            <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>—</span>
+                          )}
+                        </td>
+
+                        {/* Gain Maximization Strategy Action Cell */}
+                        <td>
+                          {pos.maximization ? (
+                            <div className="dc-action-cell-content maximization">
+                              <div>
+                                <span className="dc-rec-strat-name">{pos.maximization.title}</span>
+                                <span className="dc-rec-badge gold">{pos.maximization.badge}</span>
+                              </div>
+                              <button
+                                type="button"
+                                className="dc-quick-action-btn harvest"
+                                onClick={() => handleDeployOrderPayload(`${pos.symbol}_max`, pos.maximization.order_payload, pos.maximization.title)}
+                                disabled={isDeployingMax}
+                                title="Deploy gain maximization strategy"
+                              >
+                                {isDeployingMax ? <RefreshCw size={12} className="spin-icon" /> : <Coins size={12} />}
+                                <span>Harvest</span>
+                              </button>
+                            </div>
+                          ) : (
+                            <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>—</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Native High-Density Mobile Cards (Zero Sideways Scroll) */}
+          <div className="dc-matrix-mobile-cards">
+            {filteredPositions.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)', fontSize: '12px' }}>
+                No positions matched your search query.
               </div>
-              <div className="dc-beta-chips">
-                {hedgeData.top_beta_contributors.map((c: any, idx: number) => (
-                  <div key={idx} className="dc-beta-chip">
-                    <span className="mono bold dc-bc-sym">{c.symbol}</span>
-                    <span className={`mono dc-bc-beta ${c.beta > 1.2 ? 'high' : 'normal'}`}>
-                      β {c.beta.toFixed(2)}
-                    </span>
-                    <span className="mono dc-bc-val">{formatCurrency(c.value)}</span>
+            ) : (
+              filteredPositions.map((pos: any, idx: number) => {
+                const isEquity = pos.asset_class === 'EQUITY';
+                const isDeployingProt = deployingId === `${pos.symbol}_prot`;
+                const isDeployingMax = deployingId === `${pos.symbol}_max`;
+
+                return (
+                  <div key={idx} className="dc-pos-mobile-card">
+                    <div className="dc-pmc-header">
+                      <div className="dc-pmc-sym-group">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <span className="mono bold dc-pmc-sym">{pos.symbol}</span>
+                          <span className={`dc-pos-tag ${isEquity ? 'equity' : 'fno'}`}>
+                            {pos.asset_class}
+                          </span>
+                        </div>
+                        <span className="mono dc-pmc-sub">
+                          {pos.quantity} {isEquity ? 'shares' : 'contracts'} · LTP ₹{pos.current_price?.toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                      <div className="dc-pmc-val-group">
+                        <span className="mono bold dc-pmc-val">{formatCurrency(pos.market_value)}</span>
+                        <span className={`mono dc-pmc-pnl ${getPnlClass(pos.unrealized_pnl)}`}>
+                          {pos.unrealized_pnl >= 0 ? '+' : ''}{formatCurrency(pos.unrealized_pnl)} ({formatPercent(pos.unrealized_pnl_pct)})
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Action recommendations in mobile card */}
+                    <div className="dc-pmc-actions-container">
+                      {pos.protection && (
+                        <div className="dc-pmc-action-row protection">
+                          <div className="dc-pmc-action-meta">
+                            <span className="dc-pmc-tag-label cyan">Capital Protection</span>
+                            <span className="dc-pmc-action-name">{pos.protection.title}</span>
+                            <span className="dc-pmc-action-badge">{pos.protection.badge}</span>
+                          </div>
+                          <button
+                            type="button"
+                            className="dc-quick-action-btn protect"
+                            onClick={() => handleDeployOrderPayload(`${pos.symbol}_prot`, pos.protection.order_payload, pos.protection.title)}
+                            disabled={isDeployingProt}
+                            title="Deploy protection hedge order"
+                          >
+                            {isDeployingProt ? <RefreshCw size={12} className="spin-icon" /> : <ShieldCheck size={12} />}
+                            <span>Protect</span>
+                          </button>
+                        </div>
+                      )}
+
+                      {pos.maximization && (
+                        <div className="dc-pmc-action-row maximization">
+                          <div className="dc-pmc-action-meta">
+                            <span className="dc-pmc-tag-label gold">Gain Maximization</span>
+                            <span className="dc-pmc-action-name">{pos.maximization.title}</span>
+                            <span className="dc-pmc-action-badge">{pos.maximization.badge}</span>
+                          </div>
+                          <button
+                            type="button"
+                            className="dc-quick-action-btn harvest"
+                            onClick={() => handleDeployOrderPayload(`${pos.symbol}_max`, pos.maximization.order_payload, pos.maximization.title)}
+                            disabled={isDeployingMax}
+                            title="Deploy gain maximization strategy"
+                          >
+                            {isDeployingMax ? <RefreshCw size={12} className="spin-icon" /> : <Coins size={12} />}
+                            <span>Harvest</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                ))}
-              </div>
-            </div>
-          )}
+                );
+              })
+            )}
+          </div>
         </div>
       )}
 
-      {/* ── Tab 2: Open Interest (OI) & Strike Buildup Chain ── */}
+      {/* ── Tab 4: Open Interest (OI) & Strike Buildup Chain ── */}
       {activeTab === 'oi_chain' && (
         <div className="dc-body-section">
           <div className="table-responsive">
