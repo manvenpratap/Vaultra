@@ -1563,8 +1563,8 @@ export function RiskCenter() {
         </div>
       </div>
 
-      {/* Trajectory & Alerts Row */}
-      <div className="charts-row">
+      {/* Full-Width Growth Trajectory & Multi-Horizon Asset Valuation */}
+      <div className="trajectory-fullwidth-row">
         <GrowthTrajectoryChart
           data={rawTrajectoryData}
           onOpenDrawer={() => setActiveDrawer({
@@ -1573,32 +1573,10 @@ export function RiskCenter() {
             data: rawTrajectoryData
           })}
         />
-
-        <div 
-          className="alerts-card clickable-risk-card"
-          onClick={() => setActiveDrawer({ type: 'alerts_detail', title: 'Live Priority Risk Warnings & Action Log', data: rawProfileData })}
-        >
-          <h3>Live Risk Alerts</h3>
-          <div className="alerts-list">
-            {riskProfile.alerts.map((alert: Alert) => (
-              <div key={alert.id} className={`alert-item alert-${alert.priority}`}>
-                <div className="alert-icon">
-                  {alert.priority === 'high' ? <AlertTriangle size={18} /> : 
-                   alert.priority === 'medium' ? <AlertCircle size={18} /> : 
-                   <Info size={18} />}
-                </div>
-                <div className="alert-content">
-                  <h4>{alert.title}</h4>
-                  <p>{alert.message}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
       </div>
 
-      {/* Sectors and SIP Row */}
-      <div className="charts-row">
+      {/* Sectors & Intelligence Row */}
+      <div className="risk-secondary-row">
         <div 
           className="sectors-card clickable-risk-card"
           onClick={() => setActiveDrawer({ type: 'sectors_detail', title: 'Sector Exposure & Concentration Matrix', data: rawProfileData })}
@@ -1700,32 +1678,57 @@ export function RiskCenter() {
           </div>
         </div>
 
-        <div 
-          className="sip-table-card clickable-risk-card"
-          onClick={() => setActiveDrawer({ type: 'sip_detail', title: 'SIP Future Value & Trajectory Projection', data: rawTrajectoryData })}
-        >
-          <h3>12-Month SIP Projection</h3>
-          <div className="table-responsive">
-            <table className="sip-table">
-              <thead>
-                <tr>
-                  <th>Instrument</th>
-                  <th>Monthly SIP</th>
-                  <th>Proj. 12M Corpus</th>
-                  <th>Assumed CAGR</th>
-                </tr>
-              </thead>
-              <tbody>
-                {riskProfile.sipProjections.map((sip: SipProjection) => (
-                  <tr key={sip.name}>
-                    <td>{sip.name}</td>
-                    <td>₹{sip.monthlySip.toLocaleString('en-IN')}</td>
-                    <td>₹{sip.projectedCorpus.toLocaleString('en-IN')}</td>
-                    <td style={{ color: 'var(--profit-green)' }}>{sip.cagr}%</td>
+        {/* Side Stack: Alerts & SIP Projection */}
+        <div className="risk-side-cards-col">
+          <div 
+            className="alerts-card clickable-risk-card"
+            onClick={() => setActiveDrawer({ type: 'alerts_detail', title: 'Live Priority Risk Warnings & Action Log', data: rawProfileData })}
+          >
+            <h3>Live Risk Alerts</h3>
+            <div className="alerts-list">
+              {riskProfile.alerts.map((alert: Alert) => (
+                <div key={alert.id} className={`alert-item alert-${alert.priority}`}>
+                  <div className="alert-icon">
+                    {alert.priority === 'high' ? <AlertTriangle size={18} /> : 
+                     alert.priority === 'medium' ? <AlertCircle size={18} /> : 
+                     <Info size={18} />}
+                  </div>
+                  <div className="alert-content">
+                    <h4>{alert.title}</h4>
+                    <p>{alert.message}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div 
+            className="sip-table-card clickable-risk-card"
+            onClick={() => setActiveDrawer({ type: 'sip_detail', title: 'SIP Future Value & Trajectory Projection', data: rawTrajectoryData })}
+          >
+            <h3>12-Month SIP Projection</h3>
+            <div className="table-responsive">
+              <table className="sip-table">
+                <thead>
+                  <tr>
+                    <th>Instrument</th>
+                    <th>Monthly SIP</th>
+                    <th>Proj. 12M Corpus</th>
+                    <th>Assumed CAGR</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {riskProfile.sipProjections.map((sip: SipProjection) => (
+                    <tr key={sip.name}>
+                      <td>{sip.name}</td>
+                      <td>₹{sip.monthlySip.toLocaleString('en-IN')}</td>
+                      <td>₹{sip.projectedCorpus.toLocaleString('en-IN')}</td>
+                      <td style={{ color: 'var(--profit-green)' }}>{sip.cagr}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
