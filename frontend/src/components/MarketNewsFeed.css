@@ -1,0 +1,202 @@
+/* ==========================================================================
+   MARKET NEWS FEED & AI REBALANCING HUB
+   Hallmark Dusk Design System
+   ========================================================================== */
+
+.news-filter-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  padding: 4px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
+  border-radius: 12px;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.news-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  min-height: 34px;
+  border-radius: 8px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-secondary, #94a3b8);
+  font-family: var(--font-body, inherit);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  white-space: nowrap;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.news-tab-btn:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-primary, #f8fafc);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.news-tab-btn:focus-visible {
+  outline: 2px solid var(--accent-amber, #ffab00);
+  outline-offset: 1px;
+}
+
+.news-tab-icon {
+  flex-shrink: 0;
+}
+
+.news-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 6px;
+  border-radius: 10px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-muted, #64748b);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: all 0.2s ease;
+}
+
+/* Active State: Default (All Verified News) */
+.news-tab-btn.active {
+  background: rgba(255, 171, 0, 0.12);
+  border-color: rgba(255, 171, 0, 0.38);
+  color: var(--accent-amber, #ffab00);
+  box-shadow: 0 2px 10px rgba(255, 171, 0, 0.15);
+}
+
+.news-tab-btn.active .news-tab-count {
+  background: rgba(255, 171, 0, 0.22);
+  color: #fff;
+  border-color: rgba(255, 171, 0, 0.4);
+}
+
+/* Active State: Holdings Only */
+.news-tab-btn.holdings.active {
+  background: rgba(0, 245, 212, 0.12);
+  border-color: rgba(0, 245, 212, 0.38);
+  color: var(--accent-cyan, #00f5d4);
+  box-shadow: 0 2px 10px rgba(0, 245, 212, 0.15);
+}
+
+.news-tab-btn.holdings.active .news-tab-count {
+  background: rgba(0, 245, 212, 0.2);
+  color: var(--accent-cyan, #00f5d4);
+  border-color: rgba(0, 245, 212, 0.4);
+}
+
+/* Active State: Signals */
+.news-tab-btn.signals.active {
+  background: rgba(255, 159, 28, 0.14);
+  border-color: rgba(255, 159, 28, 0.4);
+  color: var(--accent-amber, #ff9f1c);
+  box-shadow: 0 2px 10px rgba(255, 159, 28, 0.18);
+}
+
+.news-tab-btn.signals.active .news-tab-count {
+  background: rgba(255, 159, 28, 0.22);
+  color: var(--accent-amber, #ff9f1c);
+  border-color: rgba(255, 159, 28, 0.4);
+}
+
+/* Active State: High Impact */
+.news-tab-btn.impact.active {
+  background: rgba(255, 42, 109, 0.14);
+  border-color: rgba(255, 42, 109, 0.4);
+  color: var(--loss-red, #ff2a6d);
+  box-shadow: 0 2px 10px rgba(255, 42, 109, 0.18);
+}
+
+.news-tab-btn.impact.active .news-tab-count {
+  background: rgba(255, 42, 109, 0.2);
+  color: var(--loss-red, #ff2a6d);
+  border-color: rgba(255, 42, 109, 0.4);
+}
+
+/* Category Badge */
+.category-badge-tech {
+  display: inline-flex;
+  align-items: center;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+  color: var(--text-secondary, #94a3b8);
+}
+
+/* Light Theme Overrides */
+[data-theme="light"] .news-filter-tabs {
+  background: rgba(0, 0, 0, 0.03);
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="light"] .news-tab-btn {
+  color: #475569;
+}
+
+[data-theme="light"] .news-tab-btn:hover {
+  background: rgba(0, 0, 0, 0.05);
+  color: #0f172a;
+}
+
+[data-theme="light"] .news-tab-count {
+  background: rgba(0, 0, 0, 0.06);
+  color: #64748b;
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+[data-theme="light"] .news-tab-btn.active {
+  background: rgba(217, 119, 6, 0.12);
+  border-color: rgba(217, 119, 6, 0.4);
+  color: #d97706;
+}
+
+[data-theme="light"] .news-tab-btn.holdings.active {
+  background: rgba(13, 148, 136, 0.12);
+  border-color: rgba(13, 148, 136, 0.4);
+  color: #0d9488;
+}
+
+[data-theme="light"] .news-tab-btn.signals.active {
+  background: rgba(234, 88, 12, 0.12);
+  border-color: rgba(234, 88, 12, 0.4);
+  color: #ea580c;
+}
+
+[data-theme="light"] .news-tab-btn.impact.active {
+  background: rgba(225, 29, 72, 0.12);
+  border-color: rgba(225, 29, 72, 0.4);
+  color: #e11d48;
+}
+
+/* Mobile Responsiveness */
+@media (max-width: 768px) {
+  .news-filter-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    padding: 6px;
+  }
+
+  .news-tab-btn {
+    justify-content: center;
+    padding: 8px 10px;
+    font-size: 11px;
+    min-height: 40px;
+  }
+}

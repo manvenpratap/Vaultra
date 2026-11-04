@@ -16,6 +16,7 @@ import {
 
 import { fetchMarketNews, executeNewsRebalanceAction } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
+import './MarketNewsFeed.css';
 
 interface NewsItem {
   id: string;
@@ -246,36 +247,47 @@ export function MarketNewsFeed() {
       )}
 
       {/* Filter Tabs */}
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', flexWrap: 'wrap' }}>
+      <div className="news-filter-tabs" role="tablist" aria-label="Market News Filters">
         <button
-          className={`tf-btn ${filterMode === 'all' ? 'active' : ''}`}
+          type="button"
+          className={`news-tab-btn ${filterMode === 'all' ? 'active' : ''}`}
           onClick={() => setFilterMode('all')}
-          style={{ padding: '6px 14px', fontSize: '12px' }}
+          role="tab"
+          aria-selected={filterMode === 'all'}
         >
-          All Verified News ({allNews.length})
+          <span>All Verified News</span>
+          <span className="news-tab-count mono">{allNews.length}</span>
         </button>
         <button
-          className={`tf-btn ${filterMode === 'holdings_only' ? 'active' : ''}`}
+          type="button"
+          className={`news-tab-btn holdings ${filterMode === 'holdings_only' ? 'active' : ''}`}
           onClick={() => setFilterMode('holdings_only')}
-          style={{ padding: '6px 14px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+          role="tab"
+          aria-selected={filterMode === 'holdings_only'}
         >
-          <Target size={13} color="var(--accent-cyan)" />
-          <span>My Holdings Impact ({holdingNews.length})</span>
+          <Target size={13} className="news-tab-icon" color="var(--accent-cyan)" />
+          <span>My Holdings Impact</span>
+          <span className="news-tab-count mono">{holdingNews.length}</span>
         </button>
         <button
-          className={`tf-btn ${filterMode === 'suggestions_only' ? 'active' : ''}`}
+          type="button"
+          className={`news-tab-btn signals ${filterMode === 'suggestions_only' ? 'active' : ''}`}
           onClick={() => setFilterMode('suggestions_only')}
-          style={{ padding: '6px 14px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+          role="tab"
+          aria-selected={filterMode === 'suggestions_only'}
         >
-          <Sparkles size={13} color="var(--accent-amber)" />
-          <span>AI Rebalance Signals ({suggestions.length})</span>
+          <Sparkles size={13} className="news-tab-icon" color="var(--accent-amber)" />
+          <span>AI Rebalance Signals</span>
+          <span className="news-tab-count mono">{suggestions.length}</span>
         </button>
         <button
-          className={`tf-btn ${filterMode === 'high_impact' ? 'active' : ''}`}
+          type="button"
+          className={`news-tab-btn impact ${filterMode === 'high_impact' ? 'active' : ''}`}
           onClick={() => setFilterMode('high_impact')}
-          style={{ padding: '6px 14px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+          role="tab"
+          aria-selected={filterMode === 'high_impact'}
         >
-          <Flame size={13} color="var(--loss-red)" />
+          <Flame size={13} className="news-tab-icon" color="var(--loss-red)" />
           <span>High Market Impact</span>
         </button>
       </div>
