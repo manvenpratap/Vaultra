@@ -182,8 +182,12 @@
   background: var(--rebal-surface);
   border: 1px solid var(--rebal-border-subtle);
   border-radius: var(--radius-inner);
-  padding: 16px;
+  padding: 18px 20px;
   margin-bottom: 24px;
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.16);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  position: relative;
+  overflow: hidden;
 }
 
 .spectra-card-top {
@@ -192,36 +196,156 @@
   align-items: center;
   margin-bottom: 16px;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 12px;
+}
+
+.spectra-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
 .spectra-card-title {
   font-family: var(--font-body);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-primary);
   display: flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: -0.01em;
+}
+
+.spectra-badge-subtitle {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.spectra-header-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* View Mode Switcher Pills */
+.spectra-view-switcher {
+  display: inline-flex;
+  background: color-mix(in srgb, var(--text-primary) 4%, var(--bg-dark));
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.spectra-view-btn {
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+
+.spectra-view-btn:hover {
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+
+.spectra-view-btn.active {
+  background: color-mix(in srgb, var(--accent-cyan) 16%, var(--bg-card));
+  color: var(--accent-cyan);
+  border: 1px solid color-mix(in srgb, var(--accent-cyan) 30%, transparent);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+/* Strategy Presets & Total Tag */
+.spectra-presets-group {
+  display: inline-flex;
   align-items: center;
   gap: 8px;
 }
 
+.spectra-preset-chip {
+  background: color-mix(in srgb, var(--accent-amber) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-amber) 30%, transparent);
+  color: var(--accent-amber);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s ease;
+}
+
+.spectra-preset-chip:hover {
+  background: color-mix(in srgb, var(--accent-amber) 20%, transparent);
+  transform: translateY(-1px);
+}
+
 .spectra-total-val {
   font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.spectra-total-val strong {
   color: var(--text-primary);
+  font-weight: 800;
+}
+
+/* ── 1. Flow Canvas: Dual Tracks + Alluvial Ribbon ── */
+.spectra-flow-canvas {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* Precision Metric Ruler Scale */
+.spectra-ruler-scale {
+  position: relative;
+  width: 100%;
+  height: 14px;
+  margin-bottom: 4px;
+}
+
+.ruler-tick {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--text-muted);
+  user-select: none;
+}
+
+.ruler-tick:first-child {
+  transform: translateX(0);
+}
+
+.ruler-tick:last-child {
+  transform: translateX(-100%);
 }
 
 .spectra-bars-container {
   display: flex;
   flex-direction: column;
-  gap: 12px;
 }
 
 .spectrum-row {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .spectrum-label-row {
@@ -232,9 +356,29 @@
 
 .spectrum-label {
   font-family: var(--font-body);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.spectrum-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.spectrum-dot.live-dot {
+  background: var(--profit-green);
+  box-shadow: 0 0 6px var(--profit-green);
+}
+
+.spectrum-dot.target-dot {
+  background: var(--accent-cyan);
+  box-shadow: 0 0 6px var(--accent-cyan);
 }
 
 .spectrum-meta {
@@ -243,56 +387,575 @@
   color: var(--text-muted);
 }
 
-.spectrum-track {
-  height: 24px;
+.spectrum-meta.valid-meta {
+  color: var(--profit-green);
+  font-weight: 700;
+}
+
+.spectrum-meta.warn-meta {
+  color: var(--loss-red);
+  font-weight: 700;
+}
+
+.spectrum-track.enhanced-track {
+  height: 28px;
   display: flex;
-  border-radius: 6px;
+  border-radius: 8px;
   overflow: hidden;
   width: 100%;
-  background: var(--rebal-surface-hover);
-  border: 1px solid var(--rebal-border-subtle);
-  box-shadow: inset 0 1px 2px var(--rebal-text-shade);
+  background: color-mix(in srgb, var(--text-primary) 3%, var(--bg-card));
+  border: 1px solid var(--border-subtle);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.25);
+  position: relative;
 }
 
 .spectrum-segment {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--rebal-text-shade);
+  color: #ffffff;
   font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 11.5px;
+  font-weight: 800;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  padding: 0 4px;
+  padding: 0 6px;
   cursor: pointer;
-  opacity: 0.92;
-  transition: opacity var(--dur-micro) var(--ease-standard);
+  position: relative;
+  transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), filter 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s ease;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  border-right: 1px solid rgba(255, 255, 255, 0.15);
 }
 
-.spectrum-segment:hover {
-  opacity: 1;
-  filter: brightness(1.1);
+.spectrum-segment:last-child {
+  border-right: none;
 }
 
+.spectrum-segment:hover,
+.spectrum-segment.active-slice {
+  opacity: 1 !important;
+  filter: brightness(1.15) contrast(1.05);
+  z-index: 2;
+}
+
+.spectrum-segment.dimmed-slice {
+  opacity: 0.32 !important;
+  filter: grayscale(0.2);
+}
+
+.segment-text {
+  letter-spacing: -0.01em;
+}
+
+.segment-text.mini {
+  font-size: 10px;
+}
+
+/* Alluvial Flow SVG Bridge */
+.spectra-alluvial-bridge {
+  width: 100%;
+  height: 40px;
+  display: block;
+  margin: -1px 0;
+  position: relative;
+  z-index: 1;
+  pointer-events: auto;
+}
+
+.alluvial-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.alluvial-path {
+  cursor: pointer;
+  transition: fill-opacity 0.25s ease, stroke-opacity 0.25s ease, stroke-width 0.25s ease;
+}
+
+.alluvial-path:hover,
+.alluvial-path.active-path {
+  fill-opacity: 0.72 !important;
+  stroke-opacity: 1 !important;
+  stroke-width: 2.5px !important;
+  filter: drop-shadow(0 2px 8px rgba(0, 245, 212, 0.3));
+}
+
+.alluvial-path.dimmed-path {
+  fill-opacity: 0.08 !important;
+  stroke-opacity: 0.12 !important;
+}
+
+/* ── 2. Drift Divergence Waterfall Spectrum ── */
+.spectra-divergence-canvas {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.divergence-axis-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed var(--border-subtle);
+}
+
+.axis-label.trim-label {
+  color: var(--loss-red);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.axis-center-indicator {
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.axis-label.inflow-label {
+  color: var(--profit-green);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.divergence-rows-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.divergence-item-row {
+  display: grid;
+  grid-template-columns: 160px 1fr 140px 140px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  background: color-mix(in srgb, var(--text-primary) 2%, var(--bg-card));
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.divergence-item-row:hover,
+.divergence-item-row.highlighted {
+  border-color: color-mix(in srgb, var(--accent-cyan) 40%, var(--border-subtle));
+  background: color-mix(in srgb, var(--text-primary) 4%, var(--bg-card));
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.divergence-vault-col {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.vault-indicator-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.divergence-vault-name {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.divergence-bipolar-track {
+  height: 22px;
+  background: color-mix(in srgb, var(--text-primary) 3%, transparent);
+  border-radius: 4px;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+}
+
+.divergence-center-line {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--text-muted);
+  opacity: 0.4;
+  z-index: 2;
+}
+
+.divergence-bar {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  display: flex;
+  align-items: center;
+  padding: 0 6px;
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+.divergence-bar.trim-bar {
+  background: linear-gradient(270deg, var(--loss-red), #e11d48);
+  justify-content: flex-start;
+}
+
+.divergence-bar.inflow-bar {
+  background: linear-gradient(90deg, var(--profit-green), #059669);
+  justify-content: flex-end;
+}
+
+.divergence-bar-val {
+  font-size: 10px;
+  font-weight: 800;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.divergence-balanced-marker {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+}
+
+.divergence-metric-col {
+  text-align: right;
+  font-size: 12px;
+}
+
+.inflow-txt {
+  color: var(--profit-green);
+}
+
+.trim-txt {
+  color: var(--loss-red);
+}
+
+.balanced-txt {
+  color: var(--text-muted);
+}
+
+.divergence-stepper-col {
+  display: inline-flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.stepper-btn {
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 6px;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.stepper-btn:hover {
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+  border-color: var(--text-muted);
+}
+
+.stepper-btn.match-btn {
+  color: var(--accent-cyan);
+  border-color: color-mix(in srgb, var(--accent-cyan) 30%, transparent);
+}
+
+/* ── 3. Comparative Grid View ── */
+.spectra-comparative-canvas {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.comparative-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.comparative-card {
+  background: color-mix(in srgb, var(--text-primary) 2%, var(--bg-card));
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.comparative-card:hover,
+.comparative-card.active-comp-card {
+  border-color: color-mix(in srgb, var(--accent-cyan) 40%, var(--border-subtle));
+  background: color-mix(in srgb, var(--text-primary) 4%, var(--bg-card));
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.comparative-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.comp-vault-info {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.comp-vault-name {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.comparative-bars-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.comp-bar-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.comp-bar-labels {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.comp-track {
+  height: 8px;
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.comp-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+/* ── 4. Interactive Telemetry Inspector HUD Chip ── */
+.spectra-inspector-hud {
+  margin-top: 14px;
+  background: color-mix(in srgb, var(--accent-cyan) 4%, var(--bg-dark));
+  border: 1px solid color-mix(in srgb, var(--accent-cyan) 25%, var(--border-subtle));
+  border-radius: 10px;
+  padding: 12px 16px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+
+.hud-top-strip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 10px;
+}
+
+.hud-vault-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hud-avatar-circle {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 800;
+  font-size: 14px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  flex-shrink: 0;
+}
+
+.hud-vault-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  color: var(--text-primary);
+}
+
+.hud-user-id {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.hud-pinned-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 9.5px;
+  color: var(--accent-cyan);
+  background: color-mix(in srgb, var(--accent-cyan) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-cyan) 30%, transparent);
+  border-radius: 4px;
+  padding: 1px 5px;
+  cursor: pointer;
+}
+
+.hud-vault-sub {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.hud-controls-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.hud-adjust-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.hud-nudge-btn {
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 4px 7px;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.hud-nudge-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--text-muted);
+}
+
+.hud-nudge-btn.match-btn {
+  color: var(--accent-cyan);
+  border-color: color-mix(in srgb, var(--accent-cyan) 35%, transparent);
+}
+
+.hud-slider-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: color-mix(in srgb, var(--text-primary) 3%, transparent);
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+}
+
+.hud-range-slider {
+  width: 90px;
+  height: 4px;
+  cursor: pointer;
+}
+
+.hud-slider-val {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--accent-cyan);
+  min-width: 42px;
+  text-align: right;
+}
+
+.hud-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.hud-metric-card {
+  background: color-mix(in srgb, var(--text-primary) 2%, transparent);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hud-metric-label {
+  font-size: 10px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 700;
+}
+
+.hud-metric-val {
+  font-size: 14.5px;
+  color: var(--text-primary);
+}
+
+.hud-metric-sub {
+  font-size: 10.5px;
+  color: var(--text-secondary);
+}
+
+/* ── 5. Interactive Legend Row ── */
 .spectrum-legend-row {
   display: flex;
   align-items: center;
-  gap: 16px;
-  margin-top: 12px;
+  gap: 10px;
+  margin-top: 14px;
   padding-top: 12px;
   border-top: 1px solid var(--rebal-border-subtle);
   flex-wrap: wrap;
 }
 
 .legend-item {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   font-family: var(--font-body);
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--text-secondary);
+  background: color-mix(in srgb, var(--text-primary) 2%, transparent);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 4px 8px;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.15s ease;
+}
+
+.legend-item:hover,
+.legend-item.active-legend {
+  border-color: color-mix(in srgb, var(--accent-cyan) 45%, var(--border-subtle));
+  background: color-mix(in srgb, var(--accent-cyan) 10%, transparent);
+  color: var(--text-primary);
+  transform: translateY(-1px);
 }
 
 .legend-dot {
@@ -302,9 +965,130 @@
   flex-shrink: 0;
 }
 
-.legend-item strong {
-  color: var(--text-primary);
+.legend-name {
+  font-weight: 700;
 }
+
+.legend-arrow {
+  opacity: 0.5;
+  font-size: 10px;
+}
+
+/* ── Responsive Mobile & Tablet Rules ── */
+@media (max-width: 900px) {
+  .divergence-item-row {
+    grid-template-columns: 140px 1fr 110px auto;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+  .comparative-grid {
+    grid-template-columns: 1fr;
+  }
+  .hud-metrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .rebalance-spectra-card {
+    padding: 14px 12px;
+    margin-bottom: 16px;
+  }
+  .spectra-card-top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .spectra-header-controls {
+    justify-content: space-between;
+  }
+  .spectra-view-switcher {
+    width: 100%;
+    display: flex;
+  }
+  .spectra-view-btn {
+    flex: 1;
+    justify-content: center;
+    padding: 6px 4px;
+    font-size: 10.5px;
+  }
+  .spectra-view-btn span {
+    display: inline;
+  }
+  .divergence-item-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .divergence-vault-col {
+    justify-content: space-between;
+  }
+  .divergence-stepper-col {
+    justify-content: stretch;
+  }
+  .divergence-stepper-col .stepper-btn {
+    flex: 1;
+    padding: 6px 0;
+  }
+  .hud-top-strip {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .hud-controls-group {
+    justify-content: space-between;
+    width: 100%;
+  }
+  .hud-slider-wrap {
+    flex: 1;
+  }
+  .hud-range-slider {
+    flex: 1;
+    width: auto;
+  }
+  .spectrum-track.enhanced-track {
+    height: 32px;
+  }
+  .spectra-alluvial-bridge {
+    height: 34px;
+  }
+}
+
+/* ── Theme Adaptations for Spectra ── */
+[data-theme="light"] .rebalance-spectra-card {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.08);
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+}
+
+[data-theme="light"] .spectra-view-switcher {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="light"] .spectra-view-btn.active {
+  background: #ffffff;
+  color: #0284c7;
+  border-color: rgba(2, 132, 199, 0.3);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .spectra-inspector-hud {
+  background: #f8fafc;
+  border-color: rgba(2, 132, 199, 0.25);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+}
+
+[data-theme="light"] .hud-metric-card,
+[data-theme="light"] .divergence-item-row,
+[data-theme="light"] .comparative-card {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .spectrum-segment {
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
 
 /* ── Allocation Matrix Table (Institutional Ledger) ── */
 .rebalance-matrix-wrapper {
