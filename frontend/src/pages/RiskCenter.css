@@ -1700,15 +1700,22 @@
 
 .sip-table {
   width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
 }
 
 .sip-table th, .sip-table td {
-  padding: 12px;
+  padding: 12px 14px;
   text-align: left;
   border-bottom: 1px solid var(--border-color);
-  font-size: 14px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.sip-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 25;
 }
 
 .sip-table th {
@@ -1716,10 +1723,10 @@
   font-weight: 600;
   position: sticky;
   top: 0;
-  z-index: 20;
+  z-index: 25;
   background: var(--color-paper-2, #0d1117);
   background-color: var(--color-paper-2, #0d1117) !important;
-  background-clip: padding-box;
+  background-clip: border-box;
   box-shadow: inset 0 -1px 0 var(--border-color);
 }
 
@@ -1727,26 +1734,89 @@
   color: var(--text-primary);
 }
 
+.risk-drawer-content .sip-table thead,
 .risk-drawer-content .sip-table th {
   position: sticky;
   top: 0;
-  z-index: 20;
+  z-index: 30;
   background: #0d1117 !important;
   background-color: #0d1117 !important;
-  background-clip: padding-box;
+  background-clip: border-box;
   box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.12);
 }
 
+/* ── Trajectory Table Isolated Scroll Container ── */
+.trajectory-table-container {
+  overflow-x: auto;
+  overflow-y: auto;
+  max-height: 420px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #0d1117;
+  position: relative;
+  isolation: isolate;
+}
+
+.trajectory-table-container .sip-table {
+  width: 100%;
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+}
+
+.trajectory-table-container thead {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+
+.trajectory-table-container th {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: #0d1117 !important;
+  background-color: #0d1117 !important;
+  background-clip: border-box;
+  color: var(--text-secondary);
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.trajectory-table-container td {
+  white-space: nowrap;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.trajectory-table-container tr {
+  position: relative;
+  z-index: 1;
+}
+
+[data-theme="light"] .sip-table thead,
 [data-theme="light"] .sip-table th {
   background: #f8fafc !important;
   background-color: #f8fafc !important;
   box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.08);
 }
 
+[data-theme="light"] .risk-drawer-content .sip-table thead,
 [data-theme="light"] .risk-drawer-content .sip-table th {
   background: #ffffff !important;
   background-color: #ffffff !important;
   box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="light"] .trajectory-table-container {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="light"] .trajectory-table-container thead,
+[data-theme="light"] .trajectory-table-container th {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.08);
+  color: #475569;
 }
 
 /* ── Risk Gauge Composite Layout ─────────────────────────────────────────────── */

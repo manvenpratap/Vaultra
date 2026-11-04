@@ -2708,7 +2708,7 @@ function TrajectoryDetailPanel({ data }: { data: any }) {
 
       {/* Tables */}
       {tab === 'future' ? (
-        <div style={{ overflowX: 'auto', borderRadius: 10, border: '1px solid rgba(255,255,255,0.06)', maxHeight: '420px', overflowY: 'auto' }}>
+        <div className="trajectory-table-container">
           <table className="sip-table" style={{ fontSize: 12, width: '100%' }}>
             <thead>
               <tr>
@@ -2741,7 +2741,7 @@ function TrajectoryDetailPanel({ data }: { data: any }) {
           </table>
         </div>
       ) : (
-        <div style={{ overflowX: 'auto', borderRadius: 10, border: '1px solid rgba(255,255,255,0.06)', maxHeight: '420px', overflowY: 'auto' }}>
+        <div className="trajectory-table-container">
           <table className="sip-table" style={{ fontSize: 12, width: '100%' }}>
             <thead>
               <tr>
