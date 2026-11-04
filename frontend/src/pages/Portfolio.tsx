@@ -586,10 +586,6 @@ export function Portfolio() {
       <section className="portfolio-hero-section">
         <div className="portfolio-hero-ambient-glow" />
         <div className="portfolio-hero-container">
-          <div className="portfolio-hero-category">
-            <Activity size={13} /> Multi-Asset Capital Horizon
-          </div>
-
           <h1 className="portfolio-hero-title">
             Multi-Asset Wealth Architecture <span className="portfolio-hero-title-accent">Institutional Holdings Terminal</span>
           </h1>
@@ -647,7 +643,6 @@ export function Portfolio() {
       <section className="portfolio-bento-section">
         <div className="portfolio-section-header">
           <div>
-            <span className="portfolio-section-badge">Capital Allocation &amp; Proportions</span>
             <h2 className="portfolio-section-heading">Asset Telemetry Grid</h2>
             <p className="portfolio-section-desc">Real-time asset class distribution, top concentration exposures, and net valuation metrics.</p>
           </div>
@@ -699,7 +694,7 @@ export function Portfolio() {
                       <div className="portfolio-legend-val" style={{ color: 'var(--accent-amber)' }}>
                         {formatCurrency(totalEquityValue)}
                       </div>
-                      <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                      <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
                         {equityWeightPct.toFixed(1)}% of net portfolio
                       </span>
                     </div>
@@ -712,7 +707,7 @@ export function Portfolio() {
                       <div className="portfolio-legend-val" style={{ color: 'var(--profit-green)' }}>
                         {formatCurrency(totalMfValue)}
                       </div>
-                      <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                      <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
                         {mfWeightPct.toFixed(1)}% of net portfolio
                       </span>
                     </div>
@@ -721,7 +716,7 @@ export function Portfolio() {
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px', paddingTop: '12px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-                <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Invested: {formatCurrency(totalPortfolioInvested)}</span>
+                <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Invested: {formatCurrency(totalPortfolioInvested)}</span>
                 <span className={`mono bold ${getPnlClass(totalPortfolioPnl)}`} style={{ fontSize: '12px' }}>
                   {totalPortfolioPnl >= 0 ? '+' : ''}{formatCurrency(totalPortfolioPnl)} ({formatPercent(portfolioPnlPct)})
                 </span>
@@ -783,7 +778,7 @@ export function Portfolio() {
               </div>
 
               <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-                <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
                   Total {holdings.length} stocks · {mfHoldings.length} funds held
                 </span>
               </div>
@@ -797,7 +792,7 @@ export function Portfolio() {
               onClick={() => handleSwitchTabAndScroll('holdings')}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                <span className="mono" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Consolidated Portfolio</span>
+                <span className="mono" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Consolidated Portfolio</span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                   {activeTab === 'holdings' && <span className="portfolio-card-active-pill">Active View ✓</span>}
                   <Wallet size={14} color="var(--accent-violet)" />
@@ -806,7 +801,7 @@ export function Portfolio() {
               <div className="mono" style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.15, marginBottom: '6px' }}>
                 {formatCurrency(totalPortfolioValue)}
               </div>
-              <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+              <div className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
                 Invested: {formatCurrency(totalPortfolioInvested)}
               </div>
               <div className="portfolio-card-action-cue">
@@ -823,7 +818,7 @@ export function Portfolio() {
               onClick={() => handleSwitchTabAndScroll('analyzer')}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                <span className="mono" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Net Return P&amp;L</span>
+                <span className="mono" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Net Return P&amp;L</span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                   {activeTab === 'analyzer' && <span className="portfolio-card-active-pill">Active View ✓</span>}
                   <Percent size={14} color={totalPortfolioPnl >= 0 ? 'var(--profit-green)' : 'var(--loss-red)'} />
@@ -832,7 +827,7 @@ export function Portfolio() {
               <div className={`mono ${getPnlClass(totalPortfolioPnl)}`} style={{ fontSize: '20px', fontWeight: 800, lineHeight: 1.15, marginBottom: '6px' }}>
                 {totalPortfolioPnl >= 0 ? '+' : ''}{formatCurrency(totalPortfolioPnl)}
               </div>
-              <div className={`mono bold ${getPnlClass(totalPortfolioPnl)}`} style={{ fontSize: '11px' }}>
+              <div className={`mono bold ${getPnlClass(totalPortfolioPnl)}`} style={{ fontSize: '12px' }}>
                 {formatPercent(portfolioPnlPct)} Lifetime
               </div>
               <div className="portfolio-card-action-cue">
@@ -849,7 +844,7 @@ export function Portfolio() {
               onClick={() => handleSwitchTabAndScroll('holdings')}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                <span className="mono" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Direct Equities</span>
+                <span className="mono" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Direct Equities</span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                   {activeTab === 'holdings' && <span className="portfolio-card-active-pill">Active View ✓</span>}
                   <Layers size={14} color="var(--accent-amber)" />
@@ -858,7 +853,7 @@ export function Portfolio() {
               <div className="mono" style={{ fontSize: '20px', fontWeight: 800, color: 'var(--accent-amber)', lineHeight: 1.15, marginBottom: '6px' }}>
                 {formatCurrency(totalEquityValue)}
               </div>
-              <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+              <div className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
                 {holdings.length} Stocks ({formatPercent(equityPnlPct)}) · {equityWeightPct.toFixed(1)}% Weight
               </div>
               <div className="portfolio-card-action-cue">
@@ -875,7 +870,7 @@ export function Portfolio() {
               onClick={() => handleSwitchTabAndScroll('mf')}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                <span className="mono" style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Mutual Funds &amp; SIPs</span>
+                <span className="mono" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Mutual Funds &amp; SIPs</span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                   {activeTab === 'mf' && <span className="portfolio-card-active-pill">Active View ✓</span>}
                   <PieChart size={14} color="var(--profit-green)" />
@@ -884,7 +879,7 @@ export function Portfolio() {
               <div className="mono" style={{ fontSize: '20px', fontWeight: 800, color: 'var(--profit-green)', lineHeight: 1.15, marginBottom: '6px' }}>
                 {formatCurrency(totalMfValue)}
               </div>
-              <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+              <div className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
                 {mfHoldings.length} Funds · {sips.length} Active SIPs
               </div>
               <div className="portfolio-card-action-cue">
@@ -903,7 +898,6 @@ export function Portfolio() {
       <section id="portfolio-tabs-section" className="portfolio-tabs-section">
         <div className="portfolio-section-header" style={{ marginBottom: '14px' }}>
           <div>
-            <span className="portfolio-section-badge">Asset Sub-Systems</span>
             <h2 className="portfolio-section-heading">Detailed Holdings &amp; Exposure</h2>
           </div>
         </div>
@@ -1209,7 +1203,7 @@ export function Portfolio() {
                                   </strong>
                                   {(mf.tradingsymbol || mf.symbol || mf.isin) && (
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                      <span className="mono" style={{ fontSize: '10px', color: 'var(--accent-amber)', background: 'rgba(255, 159, 28, 0.08)', padding: '1px 6px', borderRadius: '4px', border: '1px solid rgba(255, 159, 28, 0.2)' }}>
+                                      <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-amber)', background: 'rgba(255, 159, 28, 0.08)', padding: '1px 6px', borderRadius: '4px', border: '1px solid rgba(255, 159, 28, 0.2)' }}>
                                         {mf.tradingsymbol || mf.symbol || mf.isin}
                                       </span>
                                     </div>
@@ -1229,7 +1223,7 @@ export function Portfolio() {
                                   <span>{formatCurrency(pnl)} ({formatPercent(pnlPct)})</span>
                                   <button 
                                     className="btn-secondary" 
-                                    style={{ padding: '2px 8px', fontSize: '10px', color: 'var(--accent-rose)', borderColor: 'var(--accent-rose)' }}
+                                    style={{ padding: '2px 8px', fontSize: '11px', color: 'var(--accent-rose)', borderColor: 'var(--accent-rose)' }}
                                     onClick={() => {
                                       setMfForm(prev => ({ ...prev, symbol: mf.fund_name || mf.fundName || '', accountId: mf.account_id || selectedAccountId }));
                                       setMfModalState({ isOpen: true, mode: 'redeem', symbol: mf.fund_name || mf.fundName, accountId: mf.account_id || selectedAccountId });
@@ -1298,7 +1292,7 @@ export function Portfolio() {
                             <BrokerLogo broker={getAccountBroker(accId)} size="xs" />
                             <span className="mobile-account-title">{getAccountLabel(accId)}</span>
                           </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '10px', color: 'var(--text-muted)' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--text-muted)' }}>
                             <span>{items.length} {items.length === 1 ? 'Scheme' : 'Schemes'}</span>
                             <span>·</span>
                             <span>{acctWeight.toFixed(1)}% of Portfolio</span>
@@ -1643,7 +1637,7 @@ export function Portfolio() {
                                   <strong style={{ color: 'var(--text-primary)', fontSize: '13px' }}>{fund}</strong>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                     {(sip.tradingsymbol || sip.symbol) && (
-                                      <span className="mono" style={{ fontSize: '10px', color: 'var(--accent-amber)', background: 'rgba(255, 159, 28, 0.08)', padding: '1px 5px', borderRadius: '4px', border: '1px solid rgba(255, 159, 28, 0.2)' }}>
+                                      <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-amber)', background: 'rgba(255, 159, 28, 0.08)', padding: '1px 5px', borderRadius: '4px', border: '1px solid rgba(255, 159, 28, 0.2)' }}>
                                         {sip.tradingsymbol || sip.symbol}
                                       </span>
                                     )}
@@ -1654,7 +1648,7 @@ export function Portfolio() {
                               <td className="mono right-align" style={{ fontWeight: '800', color: 'var(--accent-amber)' }}>
                                 <div>{formatCurrency(amt)}</div>
                                 {sip.frequency?.toUpperCase() === 'WEEKLY' && (
-                                  <div style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 400 }}>
+                                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 400 }}>
                                     ~{formatCurrency(getMonthlySipEquivalent(amt, sip.frequency))}/mo
                                   </div>
                                 )}
@@ -1749,7 +1743,7 @@ export function Portfolio() {
                             <BrokerLogo broker={getAccountBroker(accId)} size="xs" />
                             <span className="mobile-account-title">{getAccountLabel(accId)}</span>
                           </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '10px', color: 'var(--text-muted)' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--text-muted)' }}>
                             <span>{items.length} {items.length === 1 ? 'SIP' : 'SIPs'} · {acctCommitment.label}</span>
                             <span>·</span>
                             <span>{acctSipWeight.toFixed(1)}% Outflow</span>
@@ -1762,7 +1756,7 @@ export function Portfolio() {
                           {formatCurrency(acctCommitment.rawTotal)} {acctCommitment.suffix}
                         </span>
                         {acctCommitment.suffix !== '/ mo' && (
-                          <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
+                          <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                             ~{formatCurrency(acctCommitment.monthlyTotal)} / mo
                           </span>
                         )}
@@ -1803,7 +1797,7 @@ export function Portfolio() {
                                   <div className="mobile-card-val mono bold" style={{ color: 'var(--accent-amber)' }}>
                                     {formatCurrency(amt)}
                                   </div>
-                                  <span className={`badge ${sip.status === 'ACTIVE' ? 'badge-success' : 'badge-danger'}`} style={{ fontSize: '9.5px', padding: '1px 5px' }}>
+                                  <span className={`badge ${sip.status === 'ACTIVE' ? 'badge-success' : 'badge-danger'}`} style={{ fontSize: '11px', padding: '1px 5px' }}>
                                     {sip.status}
                                   </span>
                                 </div>
@@ -2166,7 +2160,7 @@ export function Portfolio() {
                             <BrokerLogo broker={getAccountBroker(accId)} size="xs" />
                             <span className="mobile-account-title">{getAccountLabel(accId)}</span>
                           </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '10px', color: 'var(--text-muted)' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--text-muted)' }}>
                             <span>{items.length} {items.length === 1 ? 'Order' : 'Orders'}</span>
                             {totalOpenOrdersValue > 0 && (
                               <>
@@ -2207,7 +2201,7 @@ export function Portfolio() {
                                 <div className="mobile-card-left">
                                   <div className="mobile-card-title-line">
                                     <span className="mobile-card-symbol">{ord.symbol || (ord as any).tradingsymbol}</span>
-                                    <span className={`badge ${isBuy ? 'badge-success' : 'badge-danger'}`} style={{ fontSize: '9.5px', padding: '1px 5px' }}>
+                                    <span className={`badge ${isBuy ? 'badge-success' : 'badge-danger'}`} style={{ fontSize: '11px', padding: '1px 5px' }}>
                                       {side}
                                     </span>
                                     <span className="mobile-card-tag">{ord.order_type || (ord as any).orderType || 'LIMIT'}</span>
@@ -2223,7 +2217,7 @@ export function Portfolio() {
                                   <div className="mobile-card-val mono bold" style={{ color: 'var(--accent-cyan)' }}>
                                     {formatCurrency(price * qty)}
                                   </div>
-                                  <span className="badge badge-warning" style={{ fontSize: '9.5px', padding: '1px 5px' }}>
+                                  <span className="badge badge-warning" style={{ fontSize: '11px', padding: '1px 5px' }}>
                                     {ord.status}
                                   </span>
                                 </div>
@@ -2331,7 +2325,7 @@ export function Portfolio() {
             </h3>
             <form onSubmit={handleMfSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div>
-                <label className="mono" style={{ fontSize: '10px' }}>ACCOUNT</label>
+                <label className="mono" style={{ fontSize: '11px' }}>ACCOUNT</label>
                 <select 
                   className="mono"
                   style={{ width: '100%', padding: '8px' }}
@@ -2347,7 +2341,7 @@ export function Portfolio() {
               </div>
               
               <div>
-                <label className="mono" style={{ fontSize: '10px' }}>SCHEME SYMBOL</label>
+                <label className="mono" style={{ fontSize: '11px' }}>SCHEME SYMBOL</label>
                 <input 
                   type="text" 
                   className="mono" 
@@ -2372,7 +2366,7 @@ export function Portfolio() {
 
               {(!mfModalState.mode.includes('redeem') || mfForm.type === 'amount') && (
                 <div>
-                  <label className="mono" style={{ fontSize: '10px' }}>AMOUNT (₹)</label>
+                  <label className="mono" style={{ fontSize: '11px' }}>AMOUNT (₹)</label>
                   <input 
                     type="number" 
                     className="mono" 
@@ -2386,7 +2380,7 @@ export function Portfolio() {
 
               {mfModalState.mode === 'redeem' && mfForm.type === 'qty' && (
                 <div>
-                  <label className="mono" style={{ fontSize: '10px' }}>UNITS</label>
+                  <label className="mono" style={{ fontSize: '11px' }}>UNITS</label>
                   <input 
                     type="number" 
                     className="mono" 
@@ -2401,7 +2395,7 @@ export function Portfolio() {
               {mfModalState.mode === 'sip' && (
                 <div style={{ display: 'flex', gap: '12px' }}>
                   <div style={{ flex: 1 }}>
-                    <label className="mono" style={{ fontSize: '10px' }}>FREQUENCY</label>
+                    <label className="mono" style={{ fontSize: '11px' }}>FREQUENCY</label>
                     <select className="mono" style={{ width: '100%', padding: '8px' }} value={mfForm.freq} onChange={e => setMfForm({...mfForm, freq: e.target.value})}>
                       <option value="weekly">Weekly</option>
                       <option value="monthly">Monthly</option>
@@ -2409,7 +2403,7 @@ export function Portfolio() {
                     </select>
                   </div>
                   <div style={{ flex: 1 }}>
-                    <label className="mono" style={{ fontSize: '10px' }}>INSTALLMENT DAY</label>
+                    <label className="mono" style={{ fontSize: '11px' }}>INSTALLMENT DAY</label>
                     <input type="number" min={1} max={31} className="mono" style={{ width: '100%', padding: '8px' }} value={mfForm.date} onChange={e => setMfForm({...mfForm, date: Number(e.target.value)})} />
                   </div>
                 </div>
@@ -2430,7 +2424,6 @@ export function Portfolio() {
       <section className="portfolio-action-launchpad">
         <div className="portfolio-section-header" style={{ marginBottom: 0 }}>
           <div>
-            <span className="portfolio-section-badge">Strategic Operations</span>
             <h2 className="portfolio-section-heading">Portfolio Command Hub</h2>
             <p className="portfolio-section-desc">Quick-launch multi-vault rebalancing, tax-loss harvesting, or algorithmic strategy validation.</p>
           </div>

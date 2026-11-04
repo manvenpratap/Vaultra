@@ -65,15 +65,15 @@ function AIRecommendationPill({ symbol, compact = false }: { symbol: string; com
 
   if (status === 'idle' || status === 'loading') {
     return (
-      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: 'var(--text-muted)', fontSize: compact ? '9px' : '11px' }}>
-        <Loader2 size={compact ? 9 : 11} className="spin" />
-        <span style={{ fontSize: compact ? '9px' : '10.5px' }}>Analyzing…</span>
+      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: 'var(--text-muted)', fontSize: '11px' }}>
+        <Loader2 size={11} className="spin" />
+        <span style={{ fontSize: '11px' }}>Analyzing…</span>
       </div>
     );
   }
 
   if (status === 'error' || !rec || rec.status === 'unavailable' || rec.status === 'error') {
-    return <span style={{ color: 'var(--text-muted)', fontSize: compact ? '9px' : '11px' }}>—</span>;
+    return <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>—</span>;
   }
 
   const action: string = rec.action ?? 'NEUTRAL';
@@ -87,8 +87,8 @@ function AIRecommendationPill({ symbol, compact = false }: { symbol: string; com
     STRONG_BUY: { bg: 'color-mix(in srgb, var(--profit-green) 15%, transparent)', border: 'color-mix(in srgb, var(--profit-green) 40%, transparent)', color: 'var(--profit-green)', label: 'STRONG BUY' },
     BUY:        { bg: 'color-mix(in srgb, var(--accent-cyan) 15%, transparent)', border: 'color-mix(in srgb, var(--accent-cyan) 25%, transparent)', color: 'var(--accent-cyan)', label: 'BUY' },
     NEUTRAL:    { bg: 'color-mix(in srgb, var(--accent-amber) 15%, transparent)', border: 'color-mix(in srgb, var(--accent-amber) 25%, transparent)', color: 'var(--accent-amber)', label: 'HOLD' },
-    SELL:       { bg: 'color-mix(in srgb, var(--loss-red) 15%, transparent)', border: 'color-mix(in srgb, var(--loss-red) 25%, transparent)', color: 'var(--loss-red)', label: 'SELL' },
-    STRONG_SELL:{ bg: 'color-mix(in srgb, var(--loss-red) 25%, transparent)', border: 'color-mix(in srgb, var(--loss-red) 40%, transparent)', color: 'var(--loss-red)', label: 'STRONG SELL' },
+    SELL:       { bg: 'color-mix(in srgb, var(--loss-red) 14%, transparent)', border: 'color-mix(in srgb, var(--loss-red) 25%, transparent)', color: 'color-mix(in srgb, var(--loss-red) 85%, #ffffff)', label: 'SELL' },
+    STRONG_SELL:{ bg: 'color-mix(in srgb, var(--loss-red) 20%, transparent)', border: 'color-mix(in srgb, var(--loss-red) 40%, transparent)', color: 'color-mix(in srgb, var(--loss-red) 85%, #ffffff)', label: 'STRONG SELL' },
   };
 
   const s = styleMap[action] ?? styleMap['NEUTRAL'];
@@ -101,13 +101,13 @@ function AIRecommendationPill({ symbol, compact = false }: { symbol: string; com
         style={{
           display: 'inline-flex',
           alignItems: 'center',
-          gap: compact ? '2px' : '4px',
-          padding: compact ? '1px 5px' : '3px 8px',
+          gap: '4px',
+          padding: compact ? '2px 6px' : '3px 8px',
           borderRadius: compact ? '4px' : '20px',
           background: s.bg,
           border: `1px solid ${s.border}`,
           color: s.color,
-          fontSize: compact ? '9px' : '10.5px',
+          fontSize: '11px',
           fontWeight: 700,
           letterSpacing: '0.03em',
           cursor: 'pointer',
@@ -157,7 +157,7 @@ function AIRecommendationPill({ symbol, compact = false }: { symbol: string; com
             <span style={{
               padding: '2px 8px', borderRadius: '20px',
               background: s.bg, border: `1px solid ${s.border}`,
-              color: s.color, fontSize: '10px', fontWeight: 700
+              color: s.color, fontSize: '11px', fontWeight: 700
             }}>
               {s.label} · {confidence.toFixed(0)}%
             </span>
@@ -166,17 +166,17 @@ function AIRecommendationPill({ symbol, compact = false }: { symbol: string; com
           {cmp > 0 && (
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '10px' }}>
               <div style={{ background: 'color-mix(in srgb, var(--text-primary) 5%, transparent)', borderRadius: '6px', padding: '8px' }}>
-                <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginBottom: '2px' }}>Current Price</div>
+                <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '2px' }}>Current Price</div>
                 <div style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--text-primary)', fontSize: '13px' }}>
                   ₹{cmp.toFixed(2)}
                 </div>
               </div>
               <div style={{ background: 'color-mix(in srgb, var(--text-primary) 5%, transparent)', borderRadius: '6px', padding: '8px' }}>
-                <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginBottom: '2px' }}>Target Price</div>
+                <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '2px' }}>Target Price</div>
                 <div style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: s.color, fontSize: '13px' }}>
                   ₹{target.toFixed(2)}
                   {roi !== 0 && (
-                    <span style={{ fontSize: '10px', marginLeft: '4px', opacity: 0.8 }}>
+                    <span style={{ fontSize: '11px', marginLeft: '4px', opacity: 0.8 }}>
                       ({roi > 0 ? '+' : ''}{roi.toFixed(1)}%)
                     </span>
                   )}
@@ -187,7 +187,7 @@ function AIRecommendationPill({ symbol, compact = false }: { symbol: string; com
 
           {reasons.length > 0 && (
             <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '10px' }}>
-              <div style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 600, marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600, marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                 Conviction Signals
               </div>
               {reasons.slice(0, 3).map((r, i) => (
@@ -199,7 +199,7 @@ function AIRecommendationPill({ symbol, compact = false }: { symbol: string; com
             </div>
           )}
 
-          <div style={{ marginTop: '10px', fontSize: '9.5px', color: 'var(--text-muted)', textAlign: 'center', opacity: 0.7 }}>
+          <div style={{ marginTop: '10px', fontSize: '11px', color: 'var(--text-muted)', textAlign: 'center', opacity: 0.7 }}>
             Algorithmic technical indicator • Not financial advice
           </div>
         </div>
@@ -871,7 +871,7 @@ export function PortfolioTable({
                             <div className="mono bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
                               {itemQty}
                             </div>
-                            <div className="mono sub-metric" style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
+                            <div className="mono sub-metric" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                               @ {formatCurrency(itemAvg)}
                             </div>
                           </td>
@@ -881,7 +881,7 @@ export function PortfolioTable({
                             <div className="mono bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
                               {formatCurrency(itemCur)}
                             </div>
-                            <div className={`mono ${getPnlClass(spread)}`} style={{ fontSize: '10.5px' }}>
+                            <div className={`mono ${getPnlClass(spread)}`} style={{ fontSize: '11px' }}>
                               {spread >= 0 ? '+' : ''}{formatCurrency(spread)} / sh
                             </div>
                           </td>
@@ -891,7 +891,7 @@ export function PortfolioTable({
                             <div className="mono bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
                               {formatCurrency(itemCurVal)}
                             </div>
-                            <div className="mono sub-metric" style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
+                            <div className="mono sub-metric" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                               inv {formatCurrency(itemInvested)}
                             </div>
                           </td>
@@ -916,7 +916,7 @@ export function PortfolioTable({
                             <div className={`mono bold ${getPnlClass(itemPnl)}`} style={{ fontSize: '13px' }}>
                               {itemPnl >= 0 ? '+' : ''}{formatCurrency(itemPnl)}
                             </div>
-                            <div className={`mono bold ${getPnlClass(itemPnl)}`} style={{ fontSize: '10.5px', opacity: 0.9 }}>
+                            <div className={`mono bold ${getPnlClass(itemPnl)}`} style={{ fontSize: '11px', opacity: 0.9 }}>
                               {formatPercent(itemPnlPct)}
                             </div>
                           </td>
@@ -988,7 +988,7 @@ export function PortfolioTable({
                         <td></td>
                         <td className="mono right-align bold" style={{ fontSize: '12.5px', color: 'var(--text-primary)' }}>
                           {formatCurrency(acctValue)}
-                          <div style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 500 }}>
+                          <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 500 }}>
                             inv {formatCurrency(acctInvested)}
                           </div>
                         </td>
@@ -997,7 +997,7 @@ export function PortfolioTable({
                         </td>
                         <td className={`mono right-align bold ${getPnlClass(acctPnl)}`} style={{ fontSize: '12.5px' }}>
                           {acctPnl >= 0 ? '+' : ''}{formatCurrency(acctPnl)}
-                          <div style={{ fontSize: '10.5px' }}>{formatPercent(acctPnlPct)}</div>
+                          <div style={{ fontSize: '11px' }}>{formatPercent(acctPnlPct)}</div>
                         </td>
                         <td colSpan={isHoldings ? 2 : 1}></td>
                       </tr>
@@ -1047,7 +1047,7 @@ export function PortfolioTable({
                         <div className="mono bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
                           {group.qty}
                         </div>
-                        <div className="mono sub-metric" style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
+                        <div className="mono sub-metric" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                           @ {formatCurrency(group.avgPrice)}
                         </div>
                       </td>
@@ -1064,7 +1064,7 @@ export function PortfolioTable({
                         <div className="mono bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
                           {formatCurrency(group.currentValue)}
                         </div>
-                        <div className="mono sub-metric" style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
+                        <div className="mono sub-metric" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                           inv {formatCurrency(group.invested)}
                         </div>
                       </td>
@@ -1089,7 +1089,7 @@ export function PortfolioTable({
                         <div className={`mono bold ${getPnlClass(group.pnl)}`} style={{ fontSize: '13px' }}>
                           {group.pnl >= 0 ? '+' : ''}{formatCurrency(group.pnl)}
                         </div>
-                        <div className={`mono bold ${getPnlClass(group.pnl)}`} style={{ fontSize: '10.5px', opacity: 0.9 }}>
+                        <div className={`mono bold ${getPnlClass(group.pnl)}`} style={{ fontSize: '11px', opacity: 0.9 }}>
                           {formatPercent(group.pnlPct)}
                         </div>
                       </td>
@@ -1151,7 +1151,7 @@ export function PortfolioTable({
                                 <BrokerLogo broker={getAccountBroker(itemAcc)} size="xs" />
                                 <span>{getAccountLabel(itemAcc)}</span>
                               </span>
-                              <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
+                              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                                 ({itemWeightInHolding.toFixed(0)}% of holding)
                               </span>
                             </div>
@@ -1225,7 +1225,7 @@ export function PortfolioTable({
                         <BrokerLogo broker={getAccountBroker(accId)} size="xs" />
                         <span className="mobile-account-title">{getAccountLabel(accId)}</span>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '10px', color: 'var(--text-muted)' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--text-muted)' }}>
                         <span>{items.length} {isHoldings ? 'Equities' : 'Positions'}</span>
                         <span>·</span>
                         <span>{acctWeight.toFixed(1)}% of Portfolio</span>

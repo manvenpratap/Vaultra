@@ -372,12 +372,12 @@
 
 [data-theme="light"] .mobile-tab-item.active .tab-icon {
   color: #2563eb;
-  filter: drop-shadow(0 2px 6px rgba(37, 99, 235, 0.35));
+  filter: none;
 }
 
 [data-theme="light"] .mobile-tab-item.active::after {
   background: #2563eb;
-  box-shadow: 0 0 6px rgba(37, 99, 235, 0.4);
+  box-shadow: none;
 }
 
 [data-theme="light"] .mobile-sheet-backdrop {
@@ -464,7 +464,7 @@
 [data-theme="light"] .sheet-quicktrade-cta {
   background: #2563eb;
   color: #ffffff;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
 }
 
 @media (prefers-reduced-motion: reduce) {

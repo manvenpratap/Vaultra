@@ -88,10 +88,10 @@
 }
 
 .scope-btn.active.consolidated {
-  background: rgba(0, 245, 212, 0.12);
-  color: var(--accent-cyan, #00f5d4);
-  border: 1px solid rgba(0, 245, 212, 0.32);
-  box-shadow: 0 1px 6px rgba(0, 245, 212, 0.12);
+  background: color-mix(in srgb, var(--color-accent, #9ba1ff) 14%, transparent);
+  color: var(--color-accent, #9ba1ff);
+  border: 1px solid color-mix(in srgb, var(--color-accent, #9ba1ff) 32%, transparent);
+  box-shadow: none;
   font-weight: 700;
 }
 
@@ -99,7 +99,7 @@
   background: rgba(99, 102, 241, 0.16);
   color: #a5b4fc;
   border: 1px solid rgba(99, 102, 241, 0.35);
-  box-shadow: 0 1px 6px rgba(99, 102, 241, 0.12);
+  box-shadow: none;
   font-weight: 700;
 }
 
@@ -117,7 +117,7 @@
 }
 
 .scope-badge-count {
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
   padding: 1px 4.5px;
   border-radius: 6px;
@@ -209,7 +209,7 @@
 
 .account-dropdown-header {
   padding: 6px 8px 6px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -333,7 +333,7 @@
   background: #ffffff;
   color: #6366f1;
   border-color: rgba(99, 102, 241, 0.35);
-  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.14);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
 [data-theme="light"] .scope-badge-count {

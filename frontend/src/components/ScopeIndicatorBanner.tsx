@@ -39,7 +39,7 @@ export function ScopeIndicatorBanner({
 
         {accounts.length > 0 && (
           <div className="scope-ribbon-right">
-            <span style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>Focus Vault:</span>
+            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Focus Vault:</span>
             <select
               value={selectedAccountId}
               onChange={(e) => {
@@ -73,7 +73,7 @@ export function ScopeIndicatorBanner({
           <User size={12} /> {activeAccount?.label || selectedAccountId}
         </span>
         {activeAccount && (
-          <span className="mono" style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
+          <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
             {activeAccount.broker.toUpperCase()} · {activeAccount.userId} ({Math.round((activeAccount.allocationWeight ?? 1.0) * 100)}%)
           </span>
         )}
@@ -91,13 +91,13 @@ export function ScopeIndicatorBanner({
             display: 'inline-flex',
             alignItems: 'center',
             gap: '4px',
-            fontSize: '10.5px',
+            fontSize: '11px',
             padding: '2px 8px',
             minHeight: '24px',
             fontWeight: 700,
-            background: 'rgba(0, 245, 212, 0.1)',
-            borderColor: 'rgba(0, 245, 212, 0.3)',
-            color: 'var(--accent-cyan)',
+            background: 'color-mix(in srgb, var(--color-accent, #9ba1ff) 12%, transparent)',
+            borderColor: 'color-mix(in srgb, var(--color-accent, #9ba1ff) 30%, transparent)',
+            color: 'var(--color-accent, #9ba1ff)',
           }}
         >
           <Globe size={11} /> All Vaults

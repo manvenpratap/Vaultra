@@ -299,7 +299,6 @@
 
 .legend-dot.total {
   background: var(--color-accent, #9ba1ff);
-  box-shadow: 0 0 6px oklch(77% 0.10 274 / 0.5);
 }
 
 .legend-dot.equity {

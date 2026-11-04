@@ -29,7 +29,7 @@
     radial-gradient(80% 60% at 50% 100%, color-mix(in srgb, var(--accent-cyan, #01f4ff) 6%, transparent) 0%, transparent 70%),
     var(--bg-secondary, rgba(12, 16, 29, 0.85));
   border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
-  box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
   overflow: hidden;
   text-align: center;
   box-sizing: border-box;
@@ -87,10 +87,8 @@
 }
 
 .portfolio-hero-title-accent {
-  background: linear-gradient(135deg, var(--text-primary, #ffffff) 20%, var(--accent-violet, #9d4edd) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--color-accent, #9ba1ff);
+  font-weight: 800;
 }
 
 
@@ -118,14 +116,14 @@
   gap: 8px;
   padding: 12px 24px;
   border-radius: 10px;
-  background: linear-gradient(135deg, var(--accent-cyan, #01f4ff) 0%, #00b4d8 100%);
-  color: #020617;
+  background: var(--color-accent, #9ba1ff);
+  color: #090d18;
   font-family: var(--font-body, sans-serif);
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
-  box-shadow: 0 8px 20px rgba(1, 244, 255, 0.25);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
   border: none;
   cursor: pointer;
 }
@@ -192,7 +190,7 @@
 
 .portfolio-telemetry-label {
   font-family: var(--font-mono, monospace);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--text-muted, #64748b);
   letter-spacing: 0.08em;
@@ -352,7 +350,7 @@
 
 .portfolio-bento-card.active-selection {
   border-color: var(--color-accent, #70d6ff) !important;
-  box-shadow: 0 0 0 1px var(--color-accent, #70d6ff), 0 12px 32px rgba(0, 0, 0, 0.45) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25) !important;
   background: color-mix(in srgb, var(--bg-card) 92%, var(--color-accent, #70d6ff)) !important;
 }
 
@@ -371,7 +369,7 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 800;
   padding: 2px 6px;
   border-radius: 999px;
@@ -389,7 +387,7 @@
   border-radius: 6px;
   padding: 3px 8px;
   font-family: var(--font-mono, monospace);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--accent-violet, #9d4edd);
   cursor: pointer;
@@ -419,14 +417,14 @@
   margin-top: 10px;
   padding-top: 8px;
   border-top: 1px solid var(--border-subtle);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--color-accent);
   transition: color 0.18s ease;
 }
 
 .portfolio-bento-card.active-selection .portfolio-card-action-cue {
-  color: var(--accent-cyan);
+  color: var(--color-accent);
 }
 
 .portfolio-tabs-section {
@@ -453,13 +451,11 @@
 .portfolio-alloc-bar-equity {
   height: 100%;
   background: linear-gradient(90deg, #ff9f1c, #ffb703);
-  transition: width 0.4s ease;
 }
 
 .portfolio-alloc-bar-mf {
   height: 100%;
-  background: linear-gradient(90deg, #10b981, #00f5d4);
-  transition: width 0.4s ease;
+  background: var(--profit-green, #10b981);
 }
 
 .portfolio-alloc-legend {
@@ -472,10 +468,9 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 10px 14px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.025);
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.05));
+  padding: 6px 0;
+  background: transparent;
+  border: none;
 }
 
 .portfolio-legend-header {
@@ -603,12 +598,12 @@
   color: var(--accent-violet, #9d4edd);
   font-weight: 700;
   border-color: color-mix(in srgb, var(--accent-violet, #9d4edd) 40%, transparent);
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent-violet, #9d4edd) 20%, transparent);
+  box-shadow: none;
 }
 
 .portfolio-tab-count-pill {
   font-family: var(--font-mono, monospace);
-  font-size: 10px;
+  font-size: 11px;
   padding: 2px 6px;
   border-radius: 9999px;
   background: rgba(255, 255, 255, 0.08);
@@ -631,7 +626,7 @@
   border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
   border-radius: var(--radius-card, 16px);
   padding: 32px 28px;
-  box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   box-sizing: border-box;
 }
 

@@ -180,8 +180,8 @@ export function FamilyWealthAnalyzer({
       <div className="fa-hero-card">
         <div className="fa-hero-left">
           <div>
-            <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--accent-cyan)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '4px' }}>
-              CONSOLIDATED FAMILY WEALTH AUDIT · {accounts.length} ACTIVE BROKER VAULTS
+            <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-accent, #9ba1ff)', letterSpacing: '0.02em', marginBottom: '4px' }}>
+              Consolidated family wealth audit · {accounts.length} active broker vaults
             </div>
             <div className="fa-hero-kpi-row">
               <span className="mono fa-hero-val">{formatCurrency(totalValue)}</span>
@@ -199,7 +199,7 @@ export function FamilyWealthAnalyzer({
             </div>
             <div className="fa-stat-box">
               <div className="fa-stat-label">MONTHLY SIP RUN-RATE</div>
-              <div className="mono fa-stat-val" style={{ color: 'var(--accent-cyan)' }}>
+              <div className="mono fa-stat-val" style={{ color: 'var(--color-accent, #9ba1ff)' }}>
                 {formatCurrency(totalSipCommitment)}/mo
               </div>
             </div>
@@ -250,7 +250,6 @@ export function FamilyWealthAnalyzer({
           <div className="glass-card stat-card-amber fa-donut-card" style={{ padding: '22px' }}>
             <div className="fa-card-header-flex">
               <div>
-                <span className="section-tag">Capital Allocation Telemetry</span>
                 <h3 className="section-title">Asset Allocation Donut Matrix</h3>
               </div>
               <div className="fa-view-toggle">
@@ -398,7 +397,7 @@ export function FamilyWealthAnalyzer({
                          '100% Total'}
                       </span>
                       {hoveredSlice && (
-                        <span style={{ fontSize: '9.5px', opacity: 0.85 }}>
+                        <span style={{ fontSize: '11px', opacity: 0.85 }}>
                           ({(hoveredSlice === 'stocks' ? equityDrift : hoveredSlice === 'mf' ? mfDrift : cashDrift) > 0 ? '+' : ''}
                            {(hoveredSlice === 'stocks' ? equityDrift : hoveredSlice === 'mf' ? mfDrift : cashDrift).toFixed(1)}% drift)
                         </span>
@@ -614,7 +613,7 @@ export function FamilyWealthAnalyzer({
                                 <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
                                   {acc.label || acc.user_id}
                                 </div>
-                                <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '5px', marginTop: '2px' }}>
+                                <div style={{ fontSize: '11px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '5px', marginTop: '2px' }}>
                                   <BrokerLogo broker={acc.broker} size="xs" />
                                   <span className="mono">{acc.user_id}</span>
                                 </div>
@@ -710,7 +709,7 @@ export function FamilyWealthAnalyzer({
                         <span className="mono" style={{ fontWeight: 800 }}>100.0%</span>
                       </td>
                       <td style={{ textAlign: 'center' }}>
-                        <span className="badge badge-success" style={{ fontSize: '9.5px' }}>4 VAULTS</span>
+                        <span className="badge badge-success" style={{ fontSize: '11px' }}>4 VAULTS</span>
                       </td>
                     </tr>
                   </tbody>
@@ -768,17 +767,16 @@ export function FamilyWealthAnalyzer({
           <div className="glass-card stat-card-cyan" style={{ padding: '22px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
               <div>
-                <span className="section-tag">Diversification Radar</span>
                 <h3 className="section-title">Industry Sector Exposure</h3>
               </div>
-              <span className="badge badge-success" style={{ fontSize: '10px' }}>
+              <span className="badge badge-success" style={{ fontSize: '11px' }}>
                 {sectors.length} TRACKED SECTORS
               </span>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {sectors.map((sec: any, idx: number) => {
-                const colors = ['var(--accent-cyan)', 'var(--accent-amber)', 'var(--accent-lime)', 'var(--accent-violet, #c084fc)', '#ff2a6d', '#0066ff'];
+                const colors = ['var(--color-accent, #9ba1ff)', 'var(--accent-amber)', 'var(--profit-green)', 'var(--accent-violet, #c084fc)', '#f472b6', '#60a5fa'];
                 const color = colors[idx % colors.length];
                 return (
                   <div key={sec.sector} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
@@ -794,8 +792,7 @@ export function FamilyWealthAnalyzer({
                         className="fa-progress-bar-fill" 
                         style={{ 
                           width: `${Math.min(sec.percentage * 4, 100)}%`, 
-                          background: color,
-                          boxShadow: `0 0 8px ${color}`
+                          background: color
                         }} 
                       />
                     </div>
@@ -812,13 +809,12 @@ export function FamilyWealthAnalyzer({
         <div className="glass-card stat-card-purple" style={{ padding: '24px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px', flexWrap: 'wrap', gap: '12px' }}>
             <div>
-              <span className="section-tag">Family Member Capital Matrix</span>
               <h3 className="section-title">Connected Vault Distribution &amp; Risk Spread</h3>
-              <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>
+              <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: 'var(--text-muted)', maxWidth: '72ch' }}>
                 Proportional capital contribution, asset allocation balance, and unrealized return for each family account.
               </p>
             </div>
-            <div className="mono" style={{ fontSize: '12px', color: 'var(--accent-cyan)', fontWeight: 700 }}>
+            <div className="mono" style={{ fontSize: '12px', color: 'var(--color-accent, #9ba1ff)', fontWeight: 700 }}>
               {accounts.length} Active Portfolios
             </div>
           </div>
@@ -903,7 +899,6 @@ export function FamilyWealthAnalyzer({
         <div className="glass-card" style={{ padding: '24px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
             <div>
-              <span className="section-tag">Cross-Family Equity Concentrations</span>
               <h3 className="section-title">Top 8 Equity Holdings Across All Vaults</h3>
             </div>
             <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
@@ -918,16 +913,16 @@ export function FamilyWealthAnalyzer({
                 <div key={h.symbol} className="fa-holding-item">
                   <div className="fa-holding-top">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 800 }}>#{idx + 1}</span>
+                      <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 800 }}>#{idx + 1}</span>
                       <span className="mono fa-holding-sym">{h.symbol}</span>
                     </div>
-                    <span className={`badge ${getPnlClass(h.return_pct)}`} style={{ fontSize: '10px' }}>
+                    <span className={`badge ${getPnlClass(h.return_pct)}`} style={{ fontSize: '11px' }}>
                       {formatPercent(h.return_pct)}
                     </span>
                   </div>
                   <div className="mono fa-holding-val">{formatCurrency(h.value)}</div>
                   <div className="fa-holding-bottom">
-                    <span style={{ color: 'var(--text-muted)' }}>{weightPct}% of Family Net Worth</span>
+                    <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>{weightPct}% of Family Net Worth</span>
                     <span className={`mono ${getPnlClass(h.pnl)}`} style={{ fontWeight: 700 }}>
                       {h.pnl >= 0 ? '+' : ''}{formatCurrency(h.pnl)}
                     </span>
@@ -944,7 +939,6 @@ export function FamilyWealthAnalyzer({
         <div className="glass-card" style={{ padding: '24px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
             <div>
-              <span className="section-tag">Industrial Diversification</span>
               <h3 className="section-title">Complete Sector Exposure Matrix</h3>
               <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>
                 Sectors exceeding 25% threshold trigger an automated rebalancing concentration alert.
@@ -976,7 +970,7 @@ export function FamilyWealthAnalyzer({
                     />
                   </div>
                   {isConcentrated && (
-                    <div style={{ fontSize: '10.5px', color: 'var(--accent-amber)', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '2px' }}>
+                    <div style={{ fontSize: '11px', color: 'var(--accent-amber)', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '2px' }}>
                       <AlertTriangle size={12} /> High Sector Concentration Alert
                     </div>
                   )}

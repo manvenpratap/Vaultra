@@ -5,12 +5,10 @@
 
 .sidebar-telemetry-card {
   width: 100%;
-  background: linear-gradient(180deg, rgba(20, 26, 38, 0.7) 0%, rgba(12, 16, 24, 0.85) 100%);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 9px;
-  padding: 8px 10px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 4px 2px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -18,14 +16,13 @@
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   position: relative;
   overflow: hidden;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  box-shadow: none;
 }
 
 .sidebar-telemetry-card:hover {
-  background: linear-gradient(180deg, rgba(24, 32, 46, 0.78) 0%, rgba(14, 19, 28, 0.92) 100%);
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  transform: translateY(-1px);
+  background: transparent;
+  box-shadow: none;
+  transform: none;
 }
 
 /* Radiant top hairline */
@@ -35,7 +32,7 @@
   left: 12px;
   right: 12px;
   height: 1.5px;
-  background: linear-gradient(90deg, transparent 0%, rgba(16, 185, 129, 0.6) 35%, rgba(0, 245, 212, 0.6) 65%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, rgba(16, 185, 129, 0.4) 50%, transparent 100%);
   opacity: 0.65;
   pointer-events: none;
 }
@@ -70,13 +67,11 @@
   height: 6px;
   border-radius: 50%;
   background: var(--profit-green, #10b981);
-  box-shadow: 0 0 6px var(--profit-green, #10b981);
   z-index: 1;
 }
 
 .telemetry-pulse-dot.offline {
   background: var(--loss-red, #ef4444);
-  box-shadow: 0 0 6px var(--loss-red, #ef4444);
 }
 
 .telemetry-pulse-ring {
@@ -145,12 +140,12 @@
   justify-content: center;
   gap: 3.5px;
   border-radius: 9999px;
-  height: 18px;
-  padding: 0 6.5px;
+  height: 20px;
+  padding: 0 8px;
   cursor: pointer;
   box-sizing: border-box;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1;
   transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
@@ -160,15 +155,14 @@
 }
 
 .telemetry-mode-pill.mode-auto {
-  background: rgba(0, 245, 212, 0.08);
-  border-color: rgba(0, 245, 212, 0.25);
-  color: var(--accent-cyan, #00f5d4);
+  background: color-mix(in srgb, var(--color-accent, #9ba1ff) 12%, transparent);
+  border-color: color-mix(in srgb, var(--color-accent, #9ba1ff) 25%, transparent);
+  color: var(--color-accent, #9ba1ff);
 }
 
 .telemetry-mode-pill.mode-auto:hover {
-  background: rgba(0, 245, 212, 0.18);
-  border-color: rgba(0, 245, 212, 0.5);
-  box-shadow: 0 0 8px rgba(0, 245, 212, 0.22);
+  background: color-mix(in srgb, var(--color-accent, #9ba1ff) 20%, transparent);
+  border-color: color-mix(in srgb, var(--color-accent, #9ba1ff) 40%, transparent);
 }
 
 .telemetry-mode-pill.mode-force_on {
@@ -180,7 +174,6 @@
 .telemetry-mode-pill.mode-force_on:hover {
   background: rgba(16, 185, 129, 0.18);
   border-color: rgba(16, 185, 129, 0.5);
-  box-shadow: 0 0 8px rgba(16, 185, 129, 0.22);
 }
 
 .telemetry-mode-pill.mode-paused {
@@ -192,11 +185,10 @@
 .telemetry-mode-pill.mode-paused:hover {
   background: rgba(245, 158, 11, 0.18);
   border-color: rgba(245, 158, 11, 0.5);
-  box-shadow: 0 0 8px rgba(245, 158, 11, 0.22);
 }
 
 .telemetry-mode-text {
-  font-size: 8.5px;
+  font-size: 11px;
   font-weight: 750;
   letter-spacing: 0.03em;
   line-height: 1;
@@ -235,7 +227,7 @@
 
 .telemetry-label {
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: 11px;
   color: var(--text-muted, #64748b);
   font-weight: 500;
   line-height: 1.2;
@@ -270,16 +262,14 @@
 
 .telemetry-status-pip.live {
   background: var(--profit-green, #10b981);
-  box-shadow: 0 0 5px var(--profit-green, #10b981);
 }
 
 .telemetry-status-pip.warn {
   background: var(--loss-red, #ef4444);
-  box-shadow: 0 0 5px var(--loss-red, #ef4444);
 }
 
 .telemetry-pnl-chip {
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
   padding: 1px 4px;
   border-radius: 3px;

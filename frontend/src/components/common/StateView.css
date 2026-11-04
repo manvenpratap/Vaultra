@@ -63,7 +63,6 @@
   height: 6px;
   border-radius: 50%;
   background: var(--color-accent);
-  box-shadow: 0 0 8px var(--color-accent);
 }
 
 /* ── State Primary Icon Container ── */
@@ -540,7 +539,6 @@
   height: 8px;
   border-radius: 50%;
   background: var(--color-accent-2);
-  box-shadow: 0 0 8px var(--color-accent-2);
   margin-top: 4px;
   flex-shrink: 0;
 }
