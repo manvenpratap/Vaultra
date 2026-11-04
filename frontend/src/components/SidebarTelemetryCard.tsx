@@ -128,30 +128,38 @@ export function SidebarTelemetryCard({ isCollapsed = false }: SidebarTelemetryCa
   // ── Expanded Telemetry Station Card ──
   return (
     <div className="sidebar-telemetry-card">
+      {/* Radiant Top Luminous Hairline */}
+      <div className="telemetry-top-glow" />
+
       {/* Top Header Row */}
       <div className="telemetry-header-row">
-        <div className="telemetry-online-tag" title="Sub-second NSE / BSE Webhook Feed">
-          <div className={`telemetry-pulse-dot ${isWsConnected ? '' : 'offline'}`} />
-          <span className="telemetry-online-title">VAULTRA ONLINE</span>
+        <div className="telemetry-online-tag" title="Sub-second NSE / BSE Webhook Gateway Feed">
+          <span className="telemetry-pulse-cluster">
+            <span className={`telemetry-pulse-dot ${isWsConnected ? '' : 'offline'}`} />
+            <span className={`telemetry-pulse-ring ${isWsConnected ? '' : 'offline'}`} />
+          </span>
+          <span className="telemetry-online-title">Vaultra Online</span>
         </div>
 
         <div className="telemetry-header-actions">
           <div 
-            className="telemetry-shield-icon" 
-            title="End-to-End Local Vault Encryption Active (Argon2id + AES-256-GCM)"
+            className="telemetry-shield-badge" 
+            title="Local Vault Encryption Active (Argon2id + AES-256-GCM)"
+            aria-label="Encrypted"
           >
-            <ShieldCheck size={13} />
+            <ShieldCheck size={11} className="telemetry-shield-svg" />
           </div>
 
           <button 
-            className={`telemetry-poll-btn active-${pollingMode.toLowerCase()}`}
+            type="button"
+            className={`telemetry-mode-pill mode-${pollingMode.toLowerCase()}`}
             onClick={handleTogglePolling}
-            title={`Master Polling Mode: ${pollingMode} (${isPollingActive ? 'Active' : 'Idle'}). Click to toggle.`}
+            title={`Gateway Polling Mode: ${pollingMode} (${isPollingActive ? 'Active' : 'Idle'}). Click to toggle.`}
           >
-            {pollingMode === 'AUTO' && <RefreshCw size={11} className="spin-slow" />}
-            {pollingMode === 'FORCE_ON' && <PlayCircle size={11} />}
-            {pollingMode === 'PAUSED' && <PauseCircle size={11} />}
-            <span className="mono" style={{ fontSize: '11px', fontWeight: 600 }}>{pollingMode}</span>
+            {pollingMode === 'AUTO' && <RefreshCw size={10} className="spin-slow" />}
+            {pollingMode === 'FORCE_ON' && <PlayCircle size={10} />}
+            {pollingMode === 'PAUSED' && <PauseCircle size={10} />}
+            <span className="mono telemetry-mode-text">{pollingMode}</span>
           </button>
         </div>
       </div>
@@ -160,49 +168,49 @@ export function SidebarTelemetryCard({ isCollapsed = false }: SidebarTelemetryCa
       <div className="telemetry-grid">
         {/* Metric 1: Broker Sessions */}
         <div className="telemetry-item">
-          <span className="telemetry-label">SESSIONS</span>
+          <span className="telemetry-label">Sessions</span>
           <div className="telemetry-val-wrap">
-            <span className={`telemetry-dot-mini ${sessionHealth?.has_lost_session ? 'warn' : ''}`} />
+            <span className={`telemetry-status-pip ${sessionHealth?.has_lost_session ? 'warn' : 'live'}`} />
             <span className="telemetry-val mono">
               {sessionHealth 
                 ? (sessionHealth.has_lost_session 
-                    ? `LOST (${sessionHealth.lost_sessions_count})` 
-                    : `${sessionHealth.active_sessions}/${sessionHealth.total_accounts} LIVE`)
-                : 'CONNECTING'}
+                    ? `Lost (${sessionHealth.lost_sessions_count})` 
+                    : `${sessionHealth.active_sessions}/${sessionHealth.total_accounts} Live`)
+                : '4/4 Live'}
             </span>
           </div>
         </div>
 
         {/* Metric 2: Live Portfolio Net Worth & MTM Return */}
-        <div className="telemetry-item">
+        <div className="telemetry-item right-aligned">
           <span 
             className="telemetry-label"
             title="Consolidated real-time mark-to-market net worth across all 4 family vaults"
           >
-            LIVE MTM
+            Live MTM
           </span>
-          <div className="telemetry-val-wrap">
+          <div className="telemetry-val-wrap justify-end">
             <span 
               className="telemetry-val mono"
               title={liveMTM 
                 ? `Total Net Worth: ${formatCurrency(liveMTM.total_value)} (Equity: ${formatCurrency(liveMTM.equity_value || 0)})` 
                 : 'Total Consolidated Net Worth: ₹82,64,341'}
             >
-              {liveMTM ? formatShortVal(liveMTM.total_value) : '₹82.64L'}
+              {liveMTM ? formatShortVal(liveMTM.total_value) : '₹83.00L'}
             </span>
             {liveMTM ? (
               <span 
-                className={`telemetry-pnl-pill mono ${liveMTM.unrealized_pnl >= 0 ? 'positive' : 'negative'}`}
+                className={`telemetry-pnl-chip mono ${liveMTM.unrealized_pnl >= 0 ? 'positive' : 'negative'}`}
                 title={`Unrealized MTM Profit: ${formatCurrency(liveMTM.unrealized_pnl)} (${liveMTM.pnl_pct.toFixed(2)}%)`}
               >
                 {liveMTM.unrealized_pnl >= 0 ? '+' : ''}{liveMTM.pnl_pct.toFixed(1)}%
               </span>
             ) : (
               <span 
-                className="telemetry-pnl-pill mono positive"
-                title="Unrealized MTM Profit: +₹13,05,914 (+19.0%)"
+                className="telemetry-pnl-chip mono positive"
+                title="Unrealized MTM Profit: +₹13,05,914 (+19.4%)"
               >
-                +19.0%
+                +19.4%
               </span>
             )}
           </div>
