@@ -85,17 +85,14 @@
 }
 
 .risk-hero-title-accent {
-  background: linear-gradient(135deg, var(--text-primary, #ffffff) 20%, var(--accent-amber, #f59e0b) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--accent-amber, #f59e0b);
 }
 
 .risk-hero-subtitle {
   font-family: var(--font-body, sans-serif);
   font-size: clamp(0.95rem, 1.4vw, 1.15rem);
   color: var(--text-secondary, #94a3b8);
-  max-width: 760px;
+  max-width: 58ch;
   margin: 0 auto 32px;
   line-height: 1.55;
   text-wrap: balance;
@@ -116,21 +113,22 @@
   justify-content: center;
   gap: 8px;
   padding: 12px 24px;
-  background: linear-gradient(135deg, var(--accent-rose, #ef4444) 0%, #b91c1c 100%);
+  background: #dc2626;
   color: #ffffff;
   font-weight: 700;
   font-size: 13.5px;
   border-radius: 8px;
   border: none;
   cursor: pointer;
-  box-shadow: 0 4px 16px rgba(239, 68, 68, 0.25);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   min-height: 44px;
 }
 
 .risk-btn-hero-primary:hover {
+  background: #b91c1c;
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(239, 68, 68, 0.35);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
 }
 
 .risk-btn-hero-secondary {
@@ -162,9 +160,10 @@
   justify-content: center;
   gap: 28px;
   padding: 12px 24px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.025);
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
   max-width: 960px;
   width: 100%;
   margin: 0 auto;
@@ -735,15 +734,16 @@
 .alert-item {
   display: flex;
   gap: 12px;
-  padding: 12px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--text-primary) 3%, transparent);
-  border: 1px solid var(--border-subtle);
+  padding: 10px 0;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
-.alert-high { border-color: color-mix(in srgb, var(--loss-red) 30%, transparent); background: color-mix(in srgb, var(--loss-red) 6%, transparent); }
-.alert-medium { border-color: color-mix(in srgb, var(--accent-amber) 30%, transparent); background: color-mix(in srgb, var(--accent-amber) 6%, transparent); }
-.alert-low { border-color: color-mix(in srgb, var(--accent-amber) 25%, transparent); background: color-mix(in srgb, var(--accent-amber) 4%, transparent); }
+.alert-high { border-bottom-color: color-mix(in srgb, var(--loss-red) 30%, transparent); background: transparent; }
+.alert-medium { border-bottom-color: color-mix(in srgb, var(--accent-amber) 30%, transparent); background: transparent; }
+.alert-low { border-bottom-color: color-mix(in srgb, var(--accent-amber) 25%, transparent); background: transparent; }
 
 .alert-icon {
   margin-top: 2px;
@@ -763,6 +763,7 @@
   margin: 0;
   font-size: 12px;
   color: var(--text-secondary);
+  text-wrap: pretty;
 }
 
 /* ── Sector Risk Breakdown Card ─────────────────────────────────────────── */
@@ -811,6 +812,7 @@
   font-size: 12px;
   color: var(--text-muted);
   font-family: var(--font-body);
+  text-wrap: pretty;
 }
 
 .sectors-inspect-btn {
@@ -881,16 +883,16 @@
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 9px 12px;
-  background: oklch(21% 0.016 268 / 0.45);
-  border: 1px solid var(--color-rule-subtle);
-  border-radius: var(--radius-inner);
-  transition: background-color var(--dur-micro) var(--ease-standard), border-color var(--dur-micro) var(--ease-standard);
+  padding: 9px 0;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--color-rule-subtle);
+  border-radius: 0;
+  transition: background-color var(--dur-micro) var(--ease-standard);
 }
 
 .sector-ranked-row:hover {
-  background: oklch(25% 0.018 268 / 0.65);
-  border-color: var(--color-rule);
+  background: rgba(255, 255, 255, 0.02);
 }
 
 .sector-row-left {
@@ -1005,7 +1007,7 @@
 }
 
 .sector-risk-badge {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 4px;

@@ -70,7 +70,7 @@
 }
 
 .trajectory-subtitle {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
   margin-top: 3px;
 }
@@ -177,10 +177,11 @@
 }
 
 .kpi-milestone-card {
-  background: var(--color-paper-2, rgba(255, 255, 255, 0.025));
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
-  border-radius: var(--radius-inner, 8px);
-  padding: 10px 12px;
+  background: transparent;
+  border: none;
+  border-left: 2px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-radius: 0;
+  padding: 8px 12px;
   position: relative;
   overflow: hidden;
   transition: border-color var(--dur-micro, 120ms) var(--ease-standard, ease), background-color var(--dur-micro, 120ms) var(--ease-standard, ease);
@@ -188,13 +189,13 @@
 }
 
 .kpi-milestone-card:hover {
-  background: oklch(25% 0.017 268 / 0.5);
-  border-color: var(--color-rule, rgba(255, 255, 255, 0.16));
+  background: color-mix(in srgb, var(--color-paper-2, #1e293b) 40%, transparent);
+  border-left-color: var(--color-rule, rgba(255, 255, 255, 0.16));
 }
 
 .kpi-milestone-card.active-milestone-card {
-  background: oklch(77% 0.10 274 / 0.1);
-  border-color: var(--color-accent, #9ba1ff);
+  background: color-mix(in srgb, var(--color-accent, #9ba1ff) 8%, transparent);
+  border-left-color: var(--color-accent, #9ba1ff);
   box-shadow: none;
 }
 
@@ -231,12 +232,15 @@
 }
 
 .kpi-card-subtext {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
   margin-top: 4px;
   display: flex;
   align-items: center;
   gap: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .kpi-gain-positive {
@@ -251,11 +255,12 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 10px;
-  padding: 10px 14px;
+  padding: 10px 0;
   margin-bottom: 14px;
-  background: var(--color-paper-2, rgba(255, 255, 255, 0.03));
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
-  border-radius: var(--radius-inner, 8px);
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-radius: 0;
   position: relative;
   z-index: 2;
 }
@@ -387,7 +392,8 @@
 }
 
 .trajectory-hint {
-  font-size: 11px;
+  font-size: 12px;
+  color: var(--text-secondary);
 }
 
 /* ── Light Theme Overrides ─────────────────────────────────────────────────── */

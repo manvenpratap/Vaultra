@@ -373,7 +373,7 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                             <button 
                               type="button"
                               className="btn-primary"
-                              style={{ fontSize: '11.5px', padding: '6px 12px', display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'var(--accent-amber)', color: '#000', fontWeight: 700 }}
+                              style={{ fontSize: '12px', padding: '6px 12px', display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'var(--accent-amber)', color: '#000', fontWeight: 700 }}
                               onClick={() => handleConsolidate(selectedPair)}
                               disabled={isConsolidating}
                             >
@@ -381,7 +381,7 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                               <span>{isConsolidating ? 'Routing Consolidation Orders…' : `1-Click Consolidate: Redirect SIPs into ${selectedPair.fund_a_name.split(' - ')[0]}`}</span>
                             </button>
                             {consolidationResult && (
-                              <span className="mono" style={{ fontSize: '11px', color: 'var(--profit-green)', fontWeight: 600 }}>
+                              <span className="mono" style={{ fontSize: '12px', color: 'var(--profit-green)', fontWeight: 600 }}>
                                 ✓ {consolidationResult}
                               </span>
                             )}
@@ -394,14 +394,14 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                         <div style={{ fontSize: '12px', color: 'var(--text-secondary)', flex: 1 }}>
                           <strong style={{ color: 'var(--accent-cyan)' }}>Passive Portfolio Overlap · Clean Inflow Discipline:</strong>{' '}
                           These two funds share {selectedPair.overlap_pct}% constituent overlap ({selectedPair.common_stocks_count} common stocks). However, you are <strong>not investing in both concurrently</strong>. {selectedPair.inflow_summary}
-                          <div style={{ marginTop: '5px', color: 'var(--text-muted)', fontSize: '11.5px', lineHeight: 1.45 }}>
+                          <div style={{ marginTop: '5px', color: 'var(--text-muted)', fontSize: '12px', lineHeight: 1.45 }}>
                             Management fees (TER) are only deducted from each fund's existing AUM balance — you are <em>not paying duplicate fees on incoming capital</em>. No immediate rebalancing is required unless you wish to consolidate legacy units for administrative convenience.
                           </div>
                           <div style={{ marginTop: '10px', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                             <button 
                               type="button"
                               className="btn-secondary"
-                              style={{ fontSize: '11px', padding: '5px 12px', display: 'inline-flex', alignItems: 'center', gap: '5px', fontWeight: 600 }}
+                              style={{ fontSize: '12px', padding: '5px 12px', display: 'inline-flex', alignItems: 'center', gap: '5px', fontWeight: 600 }}
                               onClick={() => handleConsolidate(selectedPair)}
                               disabled={isConsolidating}
                               title="Consolidate legacy units into primary fund"
@@ -421,10 +421,10 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
 
                     <div style={{ marginTop: '14px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                        <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                        <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
                           Shared Underlying Stock Holdings ({selectedPair.shared_holdings.length})
                         </span>
-                        <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                        <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
                           Sorted by overlapping weight
                         </span>
                       </div>

@@ -592,7 +592,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
         <div className="trajectory-controls" onClick={e => e.stopPropagation()}>
           {/* Timeframe Horizon Selector (1Y -> 20Y) */}
           <div className="control-group">
-            <span style={{ fontSize: '10px', fontWeight: 800, color: 'var(--text-muted)', padding: '4px 6px', display: 'flex', alignItems: 'center', gap: '3px' }}>
+            <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--text-muted)', padding: '4px 6px', display: 'flex', alignItems: 'center', gap: '3px' }}>
               <Clock size={11} /> HORIZON:
             </span>
             {(['1Y', '3Y', '5Y', '10Y', '15Y', '20Y'] as TimeframeHorizon[]).map(h => (
@@ -609,7 +609,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
 
           {/* Historical Range Selector */}
           <div className="control-group">
-            <span style={{ fontSize: '10px', fontWeight: 800, color: 'var(--text-muted)', padding: '4px 6px', display: 'flex', alignItems: 'center', gap: '3px' }}>
+            <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--text-muted)', padding: '4px 6px', display: 'flex', alignItems: 'center', gap: '3px' }}>
               <Calendar size={11} /> HIST:
             </span>
             {(['1Y', '2Y', '3Y', 'ALL'] as HistoryWindow[]).map(hr => (
@@ -738,7 +738,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
             {formatINR(dynamicMilestones.m60.base)}
           </div>
           <div className="kpi-card-subtext">
-            Corpus: <span className="mono" style={{ color: 'var(--color-accent-2)' }}>{formatShortINR(dynamicMilestones.m60.base)}</span> · <span className="mono">{dynamicMilestones.m60.multiple}x</span>
+            <span className="mono" style={{ color: 'var(--color-accent-2)' }}>{dynamicMilestones.m60.multiple}x Expansion</span>
           </div>
         </div>
 
@@ -757,7 +757,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
             {formatINR(dynamicMilestones.m120.base)}
           </div>
           <div className="kpi-card-subtext">
-            Corpus: <span className="mono" style={{ color: 'var(--color-accent)' }}>{formatShortINR(dynamicMilestones.m120.base)}</span> · <span className="mono">{dynamicMilestones.m120.multiple}x</span>
+            <span className="mono" style={{ color: 'var(--color-accent)' }}>{dynamicMilestones.m120.multiple}x Compounding</span>
           </div>
         </div>
 
@@ -776,7 +776,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
             {formatINR(dynamicMilestones.m240.base)}
           </div>
           <div className="kpi-card-subtext">
-            Corpus: <span className="mono" style={{ color: '#f43f5e' }}>{formatShortINR(dynamicMilestones.m240.base)}</span> · <span className="mono">{dynamicMilestones.m240.multiple}x</span>
+            <span className="mono" style={{ color: '#f43f5e' }}>{dynamicMilestones.m240.multiple}x Accumulation</span>
           </div>
         </div>
       </div>
@@ -786,7 +786,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
         <div className="sip-booster-label">
           <Zap size={14} className="sip-booster-icon" />
           <span>Interactive SIP Booster Simulator:</span>
-          <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
             (Simulate portfolio curve by stepping up monthly investments across {horizon})
           </span>
         </div>
@@ -883,7 +883,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
         </div>
 
         <div className="trajectory-hint">
-          <span className="mono" style={{ color: isLight ? '#2563eb' : '#00f5d4', fontWeight: 700 }}>
+          <span className="mono" style={{ color: 'var(--color-accent)', fontWeight: 700, fontSize: '12px' }}>
             {horizon} Projection: {formatShortINR(activeEndVal)} (+{formatShortINR(activeGain)}) · {activeMultiple}x Multiplier
           </span>
         </div>

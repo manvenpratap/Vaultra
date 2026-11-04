@@ -184,7 +184,7 @@ function SpeedometerGauge({ score, level, size = 'md' }: { score: number; level:
           stroke={levelColor}
           strokeWidth="2.5"
           strokeLinecap="round"
-          style={{ transition: 'all 0.8s cubic-bezier(0.34, 1.56, 0.64, 1)' }}
+          style={{ transition: 'all 0.8s cubic-bezier(0.16, 1, 0.3, 1)' }}
         />
         {/* Center pivot hub */}
         <circle cx="100" cy="95" r="6" fill="#0d1117" stroke={levelColor} strokeWidth="3" />
@@ -198,12 +198,12 @@ function SpeedometerGauge({ score, level, size = 'md' }: { score: number; level:
         <div style={{ 
           display: 'inline-flex', 
           alignItems: 'center', 
-          gap: '4px',
+          gap: '4px', 
           padding: '2px 8px', 
           borderRadius: '4px', 
           background: `${levelColor}18`, 
           color: levelColor, 
-          fontSize: '9.5px', 
+          fontSize: '11px', 
           fontWeight: 800, 
           letterSpacing: '0.6px',
           marginTop: '4px',
@@ -244,13 +244,13 @@ function HHISpectrumBar({ hhi }: { hhi: number }) {
             height: '18px',
             background: '#ffffff',
             borderRadius: '2px',
-            boxShadow: `0 0 8px ${markerColor}, 0 2px 4px rgba(0,0,0,0.5)`,
+            boxShadow: '0 2px 6px rgba(0,0,0,0.4)',
             border: `2px solid ${markerColor}`,
             transition: 'left 0.6s ease'
           }}
         />
       </div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '9.5px', fontFamily: 'var(--font-mono, monospace)', color: 'var(--text-muted)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', fontFamily: 'var(--font-mono, monospace)', color: 'var(--text-muted)' }}>
         <span style={{ color: isLow ? 'var(--profit-green)' : undefined, fontWeight: isLow ? 700 : 400 }}>&lt;1500 Diversified</span>
         <span style={{ color: isMed ? 'var(--accent-amber)' : undefined, fontWeight: isMed ? 700 : 400 }}>1500-2500 Mod</span>
         <span style={{ color: !isLow && !isMed ? 'var(--loss-red)' : undefined, fontWeight: !isLow && !isMed ? 700 : 400 }}>&gt;2500 High</span>
@@ -339,11 +339,11 @@ function BetaSensitivityMeter({ beta = 1.08 }: { beta?: number }) {
             height: '16px',
             background: 'var(--accent-amber)',
             borderRadius: '3px',
-            boxShadow: '0 0 8px rgba(245, 158, 11, 0.6)'
+            boxShadow: '0 2px 4px rgba(0,0,0,0.4)'
           }}
         />
       </div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '9px', fontFamily: 'var(--font-mono, monospace)', color: 'var(--text-muted)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', fontFamily: 'var(--font-mono, monospace)', color: 'var(--text-muted)' }}>
         <span>0.5 Defensive</span>
         <span style={{ color: 'var(--profit-green)' }}>1.0 Market</span>
         <span style={{ color: 'var(--accent-amber)', fontWeight: 700 }}>{beta.toFixed(2)} Active</span>
@@ -628,9 +628,7 @@ function YieldWaterfallChart({ cagr }: { cagr: any }) {
                     height: '100%',
                     width: `${widthPct}%`,
                     background: it.color,
-                    borderRadius: 4,
-                    boxShadow: it.highlight ? `0 0 12px ${it.color}` : undefined,
-                    transition: 'width 0.6s ease'
+                    borderRadius: 4
                   }}
                 />
               </div>
@@ -1099,15 +1097,11 @@ export function RiskCenter() {
       <section className="risk-hero-section">
         <div className="risk-hero-ambient-glow" />
         <div className="risk-hero-container">
-          <div className="risk-hero-category">
-            <Activity size={13} /> Portfolio Risk Cockpit · Multi-Asset Attribution
-          </div>
-
           <h1 className="risk-hero-title">
             Institutional Risk &amp; Derivatives Console <span className="risk-hero-title-accent">Multi-Asset Hedging Suite</span>
           </h1>
 
-          <p className="risk-hero-subtitle">
+          <p className="risk-hero-subtitle" style={{ maxWidth: '58ch' }}>
             Deep multi-factor risk attribution modeling portfolio beta, 8-factor institutional sub-scores, Black-Scholes Greeks, mutual fund overlap, and dynamic derivative hedging strategies.
           </p>
 
@@ -1168,14 +1162,13 @@ export function RiskCenter() {
       <section className="risk-bento-section">
         <div className="risk-section-header">
           <div>
-            <div className="risk-section-badge">QUANTITATIVE RISK RADAR</div>
             <h2 className="risk-section-title">Institutional Attribution Matrix</h2>
             <div className="risk-section-desc">
               Gapless multi-dimensional risk scorecard, concentration gauges, and hedging triggers.
             </div>
           </div>
           <div style={{ display: 'flex', gap: '8px' }}>
-            <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+            <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
               Risk Level: <strong style={{ color: riskProfile.level === 'HIGH_RISK' ? 'var(--loss-red)' : riskProfile.level === 'MODERATE' ? 'var(--accent-amber)' : 'var(--profit-green)' }}>{riskProfile.level}</strong> · Score: <strong style={{ color: 'var(--text-primary)' }}>{riskProfile.score}/100</strong>
             </span>
           </div>
@@ -1199,10 +1192,10 @@ export function RiskCenter() {
                 <div
                   className="clickable-risk-card"
                   onClick={() => setActiveDrawer({ type: 'score_detail', title: 'Institutional Risk Score Breakdown', data: rawProfileData })}
-                  style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', cursor: 'pointer', padding: '12px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '12px', border: '1px solid var(--border-subtle)', transition: 'all 0.2s ease' }}
+                  style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', cursor: 'pointer', padding: '12px 14px', background: 'transparent', borderRadius: 0, border: 'none', borderRight: '1px solid var(--border-subtle)', transition: 'all 0.2s ease' }}
                 >
                   <SpeedometerGauge score={riskProfile.score} level={riskProfile.level} size="md" />
-                  <span style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, marginTop: '6px', letterSpacing: '0.5px' }}>
+                  <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, marginTop: '6px', letterSpacing: '0.5px' }}>
                     Continuous 8-Factor Model
                   </span>
                 </div>
@@ -1211,16 +1204,16 @@ export function RiskCenter() {
                   <div
                     className="clickable-risk-card"
                     onClick={() => setActiveDrawer({ type: 'cagr_detail', title: 'Portfolio CAGR & Yield Analysis', data: rawProfileData })}
-                    style={{ padding: '12px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '10px', border: '1px solid var(--border-subtle)', cursor: 'pointer' }}
+                    style={{ padding: '10px 4px', background: 'transparent', borderRadius: 0, border: 'none', borderBottom: '1px solid var(--border-subtle)', cursor: 'pointer' }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                      <span style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Portfolio CAGR</span>
+                      <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Portfolio CAGR</span>
                       <TrendingUp size={12} color="var(--profit-green)" />
                     </div>
                     <div className="mono" style={{ fontSize: '20px', fontWeight: 900, color: 'var(--profit-green)' }}>
                       +{riskProfile.cagr}%
                     </div>
-                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
                       Equity: {riskProfile.eqCagr}% · MF: {riskProfile.mfCagr}%
                     </div>
                   </div>
@@ -1228,16 +1221,16 @@ export function RiskCenter() {
                   <div
                     className="clickable-risk-card"
                     onClick={() => setActiveDrawer({ type: 'cash_detail', title: 'Cash Buffer & Liquidity Breakdown', data: rawProfileData })}
-                    style={{ padding: '12px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '10px', border: '1px solid var(--border-subtle)', cursor: 'pointer' }}
+                    style={{ padding: '10px 4px', background: 'transparent', borderRadius: 0, border: 'none', borderBottom: '1px solid var(--border-subtle)', cursor: 'pointer' }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                      <span style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Cash Component</span>
+                      <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Cash Component</span>
                       <DollarSign size={12} color="var(--accent-cyan)" />
                     </div>
                     <div className="mono" style={{ fontSize: '20px', fontWeight: 900, color: 'var(--accent-cyan)' }}>
                       {riskProfile.cashPercent}%
                     </div>
-                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
                       Liquid margin buffer
                     </div>
                   </div>
@@ -1245,16 +1238,16 @@ export function RiskCenter() {
                   <div
                     className="clickable-risk-card"
                     onClick={() => setActiveDrawer({ type: 'drawdown_detail', title: 'Drawdown & Loss Analysis', data: rawProfileData })}
-                    style={{ padding: '12px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '10px', border: '1px solid var(--border-subtle)', cursor: 'pointer' }}
+                    style={{ padding: '10px 4px', background: 'transparent', borderRadius: 0, border: 'none', borderBottom: '1px solid var(--border-subtle)', cursor: 'pointer' }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                      <span style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Max Drawdown / Return</span>
+                      <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Max Drawdown / Return</span>
                       <Activity size={12} color={riskProfile.maxDrawdown >= 0 ? 'var(--profit-green)' : 'var(--loss-red)'} />
                     </div>
                     <div className="mono" style={{ fontSize: '20px', fontWeight: 900, color: riskProfile.maxDrawdown >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
                       {riskProfile.maxDrawdown >= 0 ? '+' : ''}{riskProfile.maxDrawdown}%
                     </div>
-                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
                       Worst Single: {riskProfile.worstSymbol || 'None'}
                     </div>
                   </div>
@@ -1262,16 +1255,16 @@ export function RiskCenter() {
                   <div
                     className="clickable-risk-card"
                     onClick={() => setActiveDrawer({ type: 'sectors_detail', title: 'Sector Exposure & Concentration Matrix', data: rawProfileData })}
-                    style={{ padding: '12px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '10px', border: '1px solid var(--border-subtle)', cursor: 'pointer' }}
+                    style={{ padding: '10px 4px', background: 'transparent', borderRadius: 0, border: 'none', borderBottom: '1px solid var(--border-subtle)', cursor: 'pointer' }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                      <span style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Top Sector Exposure</span>
+                      <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Top Sector Exposure</span>
                       <PieChart size={12} color="var(--accent-amber)" />
                     </div>
                     <div className="mono" style={{ fontSize: '20px', fontWeight: 900, color: 'var(--text-primary)' }}>
                       {riskProfile.sectors[0]?.weight || 0}%
                     </div>
-                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
                       {riskProfile.sectors[0]?.name || 'Diversified'}
                     </div>
                   </div>
@@ -1280,7 +1273,7 @@ export function RiskCenter() {
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '12px', paddingTop: '10px', borderTop: '1px solid var(--border-subtle)' }}>
-              <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+              <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
                 Sub-scores tracked: <strong style={{ color: 'var(--text-primary)' }}>{riskProfile.subScores.length} Factors</strong> · Sectors: <strong style={{ color: 'var(--accent-amber)' }}>{riskProfile.sectors.length}</strong>
               </span>
               <button
@@ -1301,47 +1294,47 @@ export function RiskCenter() {
                   <Zap size={14} color="var(--accent-cyan)" />
                   TAIL RISK &amp; CONCENTRATION
                 </span>
-                <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
+                <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                   SEBI Mandate
                 </span>
               </div>
 
               {/* HHI Spectrum Bar Gauge */}
-              <div style={{ marginBottom: '14px', padding: '10px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
+              <div style={{ marginBottom: '14px', padding: '8px 0', background: 'transparent', borderRadius: 0, border: 'none', borderBottom: '1px solid var(--border-subtle)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                  <span style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>HHI Spectrum Scale</span>
+                  <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>HHI Spectrum Scale</span>
                   <span className="mono" style={{ fontSize: '12px', fontWeight: 800, color: 'var(--accent-cyan)' }}>{riskProfile.hhi} pts</span>
                 </div>
                 <HHISpectrumBar hhi={riskProfile.hhi} />
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 <div
                   className="clickable-risk-card"
                   onClick={() => setActiveDrawer({ type: 'hhi_detail', title: 'HHI Concentration Analysis', data: rawProfileData })}
-                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', cursor: 'pointer' }}
+                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', background: 'transparent', borderRadius: 0, borderBottom: '1px solid var(--border-subtle)', cursor: 'pointer' }}
                 >
                   <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>CR-5 Concentration</span>
                   <span className="mono" style={{ fontSize: '13px', fontWeight: 800, color: 'var(--accent-cyan)' }}>
-                    {riskProfile.cr5 || '8.4'}% <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>(Top 5)</span>
+                    {riskProfile.cr5 || '8.4'}% <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>(Top 5)</span>
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', background: 'transparent', borderRadius: 0, borderBottom: '1px solid var(--border-subtle)' }}>
                   <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Worst Loss Asset</span>
                   <span className="mono" style={{ fontSize: '13px', fontWeight: 800, color: 'var(--loss-red)' }}>
-                    {riskProfile.worstSymbol || 'None'} <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>({riskProfile.worstLoss}%)</span>
+                    {riskProfile.worstSymbol || 'None'} <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>({riskProfile.worstLoss}%)</span>
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', background: 'transparent', borderRadius: 0, borderBottom: '1px solid var(--border-subtle)' }}>
                   <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Active SIPs</span>
                   <span className="mono" style={{ fontSize: '13px', fontWeight: 800, color: 'var(--profit-green)' }}>
                     {riskProfile.sipProjections.length} Schemes
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', background: 'transparent', borderRadius: 0, borderBottom: '1px solid var(--border-subtle)' }}>
                   <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Active Warnings</span>
                   <span className="mono" style={{ fontSize: '13px', fontWeight: 800, color: riskProfile.alerts.length > 0 ? 'var(--accent-amber)' : 'var(--profit-green)' }}>
                     {riskProfile.alerts.length} Alerts
@@ -1351,7 +1344,7 @@ export function RiskCenter() {
             </div>
 
             <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
+              <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
                 Status: Verified Healthy
               </span>
               <button
@@ -1387,7 +1380,7 @@ export function RiskCenter() {
             <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)', margin: '4px 0 2px' }}>
               10Y: ₹3.42 Cr · 20Y: ₹11.85 Cr
             </div>
-            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+            <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
               Monte Carlo compounding simulations and wealth cone projections.
             </div>
           </div>
@@ -1409,7 +1402,7 @@ export function RiskCenter() {
             <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)', margin: '4px 0 2px' }}>
               21 Overlaps · 3 Dual Active SIPs
             </div>
-            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+            <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
               Detect hidden stock duplication across equity and hybrid scheme portfolios.
             </div>
           </div>
@@ -1431,7 +1424,7 @@ export function RiskCenter() {
             <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)', margin: '4px 0 2px' }}>
               Beta: 1.08 · 4 Lots NIFTY Put
             </div>
-            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+            <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
               Size delta-neutral index puts and futures to hedge market tail risk.
             </div>
           </div>
@@ -1450,20 +1443,20 @@ export function RiskCenter() {
               <ArrowRight size={12} color="var(--text-muted)" />
             </div>
             <div style={{ display: 'flex', gap: '6px', margin: '6px 0 8px' }}>
-              <span style={{ fontSize: '10px', fontWeight: 800, padding: '2px 8px', borderRadius: '4px', background: 'rgba(239,68,68,0.15)', color: 'var(--loss-red)', border: '1px solid rgba(239,68,68,0.3)' }}>
+              <span style={{ fontSize: '11px', fontWeight: 800, padding: '2px 8px', borderRadius: '4px', background: 'rgba(239,68,68,0.15)', color: 'var(--loss-red)', border: '1px solid rgba(239,68,68,0.3)' }}>
                 3 HIGH
               </span>
-              <span style={{ fontSize: '10px', fontWeight: 800, padding: '2px 8px', borderRadius: '4px', background: 'rgba(245,158,11,0.15)', color: 'var(--accent-amber)', border: '1px solid rgba(245,158,11,0.3)' }}>
+              <span style={{ fontSize: '11px', fontWeight: 800, padding: '2px 8px', borderRadius: '4px', background: 'rgba(245,158,11,0.15)', color: 'var(--accent-amber)', border: '1px solid rgba(245,158,11,0.3)' }}>
                 2 MED
               </span>
-              <span style={{ fontSize: '10px', fontWeight: 800, padding: '2px 8px', borderRadius: '4px', background: 'rgba(59,130,246,0.15)', color: 'var(--accent-blue, #3b82f6)', border: '1px solid rgba(59,130,246,0.3)' }}>
+              <span style={{ fontSize: '11px', fontWeight: 800, padding: '2px 8px', borderRadius: '4px', background: 'rgba(59,130,246,0.15)', color: 'var(--accent-blue, #3b82f6)', border: '1px solid rgba(59,130,246,0.3)' }}>
                 1 INFO
               </span>
             </div>
             <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '2px' }}>
               {riskProfile.alerts.length} Action Items
             </div>
-            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+            <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
               Actionable alerts for sector over-allocation, single-stock caps, and cash drag.
             </div>
           </div>
@@ -1500,7 +1493,7 @@ export function RiskCenter() {
           >
             <span className="metric-label">HHI Index (Concentration)</span>
             <span className="metric-value">{riskProfile.hhi}</span>
-            <span style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>Lower is better (&lt;1500 = Diversified)</span>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>Lower is better (&lt;1500 = Diversified)</span>
           </div>
 
           <div 
@@ -1509,7 +1502,7 @@ export function RiskCenter() {
           >
             <span className="metric-label">Portfolio CAGR</span>
             <span className="metric-value" style={{ color: 'var(--profit-green)' }}>{riskProfile.cagr}%</span>
-            <span style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>Equity: {riskProfile.eqCagr}% · MF: {riskProfile.mfCagr}%</span>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>Equity: {riskProfile.eqCagr}% · MF: {riskProfile.mfCagr}%</span>
           </div>
 
           <div 
@@ -1520,7 +1513,7 @@ export function RiskCenter() {
             <span className="metric-value" style={{ color: riskProfile.maxDrawdown >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
               {riskProfile.maxDrawdown >= 0 ? '+' : ''}{riskProfile.maxDrawdown}%
             </span>
-            <span style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>Worst Single: {riskProfile.worstSymbol || 'None'}</span>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>Worst Single: {riskProfile.worstSymbol || 'None'}</span>
           </div>
 
           <div 
@@ -1529,7 +1522,7 @@ export function RiskCenter() {
           >
             <span className="metric-label">Cash Component</span>
             <span className="metric-value">{riskProfile.cashPercent}%</span>
-            <span style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>Liquid margin across linked vaults</span>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>Liquid margin across linked vaults</span>
           </div>
         </div>
       </div>
@@ -1538,7 +1531,7 @@ export function RiskCenter() {
       <div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
           <h3 style={{ fontSize: 16, margin: 0, color: 'var(--text-primary)' }}>8-Factor Institutional Sub-scores</h3>
-          <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Click any sub-score for mathematical breakdown</span>
+          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Click any sub-score for mathematical breakdown</span>
         </div>
         <div className="subscores-grid">
           {riskProfile.subScores.map((score: SubScore) => (
@@ -1757,7 +1750,6 @@ export function RiskCenter() {
       <section className="risk-action-launchpad">
         <div className="risk-section-header">
           <div>
-            <div className="risk-section-badge">INTEGRATED WORKFLOW</div>
             <h2 className="risk-section-title">Institutional Risk &amp; Wealth Hub</h2>
             <div className="risk-section-desc">
               Seamlessly connect risk attribution and hedging signals to live execution, backtest simulation, and family wealth allocation.
@@ -1970,9 +1962,9 @@ function ScoreDetailPanel({ data }: { data: any }) {
                 </div>
               </div>
               <div style={{ height: 4, background: 'rgba(255,255,255,0.08)', borderRadius: 2, marginBottom: 8 }}>
-                <div style={{ height: '100%', width: `${s.score}%`, background: barColor, borderRadius: 2, transition: 'width 0.3s ease' }} />
+                <div style={{ height: '100%', width: `${s.score}%`, background: barColor, borderRadius: 2 }} />
               </div>
-              <div style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.4 }}>{s.description}</div>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.4 }}>{s.description}</div>
             </div>
           );
         })}
@@ -2668,27 +2660,27 @@ function TrajectoryDetailPanel({ data }: { data: any }) {
       {/* Summary KPI Milestone Deck */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10, marginBottom: 20 }}>
         <div style={{ background: 'rgba(255,255,255,0.03)', padding: '12px 14px', borderRadius: 10, border: '1px solid rgba(255,255,255,0.06)', textAlign: 'center' }}>
-          <div style={{ fontSize: 9, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 4 }}>Current Assets</div>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 4 }}>Current Assets</div>
           <div className="mono" style={{ fontSize: 16, fontWeight: 800, color: 'var(--text-primary)' }}>₹{Number(summary.total_current || 0).toLocaleString('en-IN')}</div>
         </div>
         <div style={{ background: 'rgba(139,92,246,0.08)', padding: '12px 14px', borderRadius: 10, border: '1px solid rgba(139,92,246,0.2)', textAlign: 'center' }}>
-          <div style={{ fontSize: 9, color: 'var(--accent-violet, #8b5cf6)', textTransform: 'uppercase', marginBottom: 4 }}>1-Year (12M)</div>
+          <div style={{ fontSize: 11, color: 'var(--accent-violet, #8b5cf6)', textTransform: 'uppercase', marginBottom: 4 }}>1-Year (12M)</div>
           <div className="mono" style={{ fontSize: 16, fontWeight: 800, color: 'var(--accent-violet, #8b5cf6)' }}>₹{Number(summary.projected_corpus_12m || milestones.projected_corpus_12m || 0).toLocaleString('en-IN')}</div>
         </div>
         <div style={{ background: 'rgba(0,245,212,0.06)', padding: '12px 14px', borderRadius: 10, border: '1px solid rgba(0,245,212,0.2)', textAlign: 'center' }}>
-          <div style={{ fontSize: 9, color: 'var(--accent-cyan)', textTransform: 'uppercase', marginBottom: 4 }}>3-Year (36M)</div>
+          <div style={{ fontSize: 11, color: 'var(--accent-cyan)', textTransform: 'uppercase', marginBottom: 4 }}>3-Year (36M)</div>
           <div className="mono" style={{ fontSize: 16, fontWeight: 800, color: 'var(--accent-cyan)' }}>₹{Number(summary.projected_corpus_36m || milestones.projected_corpus_36m || 0).toLocaleString('en-IN')}</div>
         </div>
         <div style={{ background: 'rgba(255,159,28,0.06)', padding: '12px 14px', borderRadius: 10, border: '1px solid rgba(255,159,28,0.2)', textAlign: 'center' }}>
-          <div style={{ fontSize: 9, color: 'var(--accent-amber)', textTransform: 'uppercase', marginBottom: 4 }}>5-Year (60M)</div>
+          <div style={{ fontSize: 11, color: 'var(--accent-amber)', textTransform: 'uppercase', marginBottom: 4 }}>5-Year (60M)</div>
           <div className="mono" style={{ fontSize: 16, fontWeight: 800, color: 'var(--accent-amber)' }}>₹{Number(summary.projected_corpus_60m || milestones.projected_corpus_60m || 0).toLocaleString('en-IN')}</div>
         </div>
         <div style={{ background: 'rgba(56,189,248,0.08)', padding: '12px 14px', borderRadius: 10, border: '1px solid rgba(56,189,248,0.2)', textAlign: 'center' }}>
-          <div style={{ fontSize: 9, color: '#38bdf8', textTransform: 'uppercase', marginBottom: 4 }}>10-Year (120M)</div>
+          <div style={{ fontSize: 11, color: '#38bdf8', textTransform: 'uppercase', marginBottom: 4 }}>10-Year (120M)</div>
           <div className="mono" style={{ fontSize: 16, fontWeight: 800, color: '#38bdf8' }}>₹{Number(summary.projected_corpus_120m || milestones.projected_corpus_120m || 0).toLocaleString('en-IN')}</div>
         </div>
         <div style={{ background: 'rgba(244,63,94,0.08)', padding: '12px 14px', borderRadius: 10, border: '1px solid rgba(244,63,94,0.2)', textAlign: 'center' }}>
-          <div style={{ fontSize: 9, color: '#f43f5e', textTransform: 'uppercase', marginBottom: 4 }}>20-Year (240M)</div>
+          <div style={{ fontSize: 11, color: '#f43f5e', textTransform: 'uppercase', marginBottom: 4 }}>20-Year (240M)</div>
           <div className="mono" style={{ fontSize: 16, fontWeight: 800, color: '#f43f5e' }}>₹{Number(summary.projected_corpus_240m || milestones.projected_corpus_240m || 0).toLocaleString('en-IN')}</div>
         </div>
       </div>
