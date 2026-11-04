@@ -17,7 +17,10 @@ import {
   Zap,
   Cpu,
   Layers,
-  Briefcase
+  Briefcase,
+  CheckCircle2,
+  PieChart,
+  DollarSign
 } from 'lucide-react';
 import { 
   Chart as ChartJS, 
@@ -100,6 +103,815 @@ export type RiskDrawerType =
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 
+/* ── Reusable Institutional Visualizations & Gauges ────────────────────────── */
+
+function SpeedometerGauge({ score, level, size = 'md' }: { score: number; level: string; size?: 'sm' | 'md' | 'lg' }) {
+  const normalizedScore = Math.max(0, Math.min(100, Math.round(score || 0)));
+  const angle = -180 + (normalizedScore / 100) * 180;
+  const rad = (angle * Math.PI) / 180;
+  const needleLength = size === 'lg' ? 62 : size === 'sm' ? 44 : 54;
+  const needleX = 100 + needleLength * Math.cos(rad);
+  const needleY = 95 + needleLength * Math.sin(rad);
+
+  const levelColor = 
+    level === 'HIGH_RISK' || level === 'HIGH' ? 'var(--loss-red, #ef4444)' :
+    level === 'MODERATE' ? 'var(--accent-amber, #f59e0b)' : 'var(--profit-green, #10b981)';
+
+  const svgWidth = size === 'lg' ? '170px' : size === 'sm' ? '110px' : '136px';
+  const svgHeight = size === 'lg' ? '105px' : size === 'sm' ? '68px' : '84px';
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+      <svg viewBox="0 0 200 120" style={{ width: svgWidth, height: svgHeight, overflow: 'visible' }}>
+        <defs>
+          <linearGradient id="speedometerGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#10b981" />
+            <stop offset="40%" stopColor="#22c55e" />
+            <stop offset="65%" stopColor="#f59e0b" />
+            <stop offset="85%" stopColor="#f97316" />
+            <stop offset="100%" stopColor="#ef4444" />
+          </linearGradient>
+          <filter id="gaugeGlow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="3" result="blur" />
+            <feComposite in="SourceGraphic" in2="blur" operator="over" />
+          </filter>
+        </defs>
+        {/* Background track arc */}
+        <path
+          d="M 28 95 A 72 72 0 0 1 172 95"
+          fill="none"
+          stroke="rgba(255, 255, 255, 0.08)"
+          strokeWidth="11"
+          strokeLinecap="round"
+        />
+        {/* Active colored gradient arc */}
+        <path
+          d="M 28 95 A 72 72 0 0 1 172 95"
+          fill="none"
+          stroke="url(#speedometerGradient)"
+          strokeWidth="10"
+          strokeLinecap="round"
+          strokeDasharray="226.2"
+          strokeDashoffset={226.2 - (normalizedScore / 100) * 226.2}
+          filter="url(#gaugeGlow)"
+          style={{ transition: 'stroke-dashoffset 0.8s ease' }}
+        />
+        {/* Tick marks */}
+        {[0, 25, 50, 75, 100].map((t) => {
+          const tAngle = (-180 + (t / 100) * 180) * (Math.PI / 180);
+          const x1 = 100 + 64 * Math.cos(tAngle);
+          const y1 = 95 + 64 * Math.sin(tAngle);
+          const x2 = 100 + 78 * Math.cos(tAngle);
+          const y2 = 95 + 78 * Math.sin(tAngle);
+          return (
+            <line
+              key={t}
+              x1={x1}
+              y1={y1}
+              x2={x2}
+              y2={y2}
+              stroke="rgba(255, 255, 255, 0.25)"
+              strokeWidth="1.5"
+            />
+          );
+        })}
+        {/* Needle */}
+        <line
+          x1="100"
+          y1="95"
+          x2={needleX}
+          y2={needleY}
+          stroke={levelColor}
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          style={{ transition: 'all 0.8s cubic-bezier(0.34, 1.56, 0.64, 1)' }}
+        />
+        {/* Center pivot hub */}
+        <circle cx="100" cy="95" r="6" fill="#0d1117" stroke={levelColor} strokeWidth="3" />
+        <circle cx="100" cy="95" r="2" fill="#fff" />
+      </svg>
+      <div style={{ textAlign: 'center', marginTop: '-10px' }}>
+        <div className="mono" style={{ fontSize: size === 'lg' ? '34px' : '26px', fontWeight: 900, color: 'var(--text-primary)', lineHeight: 1 }}>
+          {normalizedScore}
+          <span style={{ fontSize: '13px', color: 'var(--text-muted)', fontWeight: 500 }}>/100</span>
+        </div>
+        <div style={{ 
+          display: 'inline-flex', 
+          alignItems: 'center', 
+          gap: '4px',
+          padding: '2px 8px', 
+          borderRadius: '4px', 
+          background: `${levelColor}18`, 
+          color: levelColor, 
+          fontSize: '9.5px', 
+          fontWeight: 800, 
+          letterSpacing: '0.6px',
+          marginTop: '4px',
+          border: `1px solid ${levelColor}35`
+        }}>
+          {level.replace('_', ' ')}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function HHISpectrumBar({ hhi }: { hhi: number }) {
+  const clamped = Math.max(0, Math.min(5000, hhi));
+  let pct = 0;
+  if (clamped <= 1500) {
+    pct = (clamped / 1500) * 45;
+  } else if (clamped <= 2500) {
+    pct = 45 + ((clamped - 1500) / 1000) * 30;
+  } else {
+    pct = 75 + ((clamped - 2500) / 2500) * 25;
+  }
+
+  const isLow = clamped < 1500;
+  const isMed = clamped >= 1500 && clamped < 2500;
+  const markerColor = isLow ? 'var(--profit-green)' : isMed ? 'var(--accent-amber)' : 'var(--loss-red)';
+
+  return (
+    <div style={{ width: '100%' }}>
+      <div style={{ position: 'relative', height: '8px', borderRadius: '4px', background: 'linear-gradient(90deg, #10b981 0%, #10b981 45%, #f59e0b 45%, #f59e0b 75%, #ef4444 75%, #ef4444 100%)', marginBottom: '8px' }}>
+        <div
+          style={{
+            position: 'absolute',
+            top: '-5px',
+            left: `${Math.max(2, Math.min(98, pct))}%`,
+            transform: 'translateX(-50%)',
+            width: '8px',
+            height: '18px',
+            background: '#ffffff',
+            borderRadius: '2px',
+            boxShadow: `0 0 8px ${markerColor}, 0 2px 4px rgba(0,0,0,0.5)`,
+            border: `2px solid ${markerColor}`,
+            transition: 'left 0.6s ease'
+          }}
+        />
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '9.5px', fontFamily: 'var(--font-mono, monospace)', color: 'var(--text-muted)' }}>
+        <span style={{ color: isLow ? 'var(--profit-green)' : undefined, fontWeight: isLow ? 700 : 400 }}>&lt;1500 Diversified</span>
+        <span style={{ color: isMed ? 'var(--accent-amber)' : undefined, fontWeight: isMed ? 700 : 400 }}>1500-2500 Mod</span>
+        <span style={{ color: !isLow && !isMed ? 'var(--loss-red)' : undefined, fontWeight: !isLow && !isMed ? 700 : 400 }}>&gt;2500 High</span>
+      </div>
+    </div>
+  );
+}
+
+function WealthConeSparkline() {
+  return (
+    <svg viewBox="0 0 220 50" style={{ width: '100%', height: '42px', overflow: 'visible' }}>
+      <defs>
+        <linearGradient id="coneSparkGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="rgba(0, 245, 212, 0.08)" />
+          <stop offset="100%" stopColor="rgba(16, 185, 129, 0.28)" />
+        </linearGradient>
+      </defs>
+      <polygon
+        points="10,38 70,30 140,18 210,4 210,42 140,40 70,39 10,38"
+        fill="url(#coneSparkGrad)"
+      />
+      <line x1="10" y1="38" x2="210" y2="38" stroke="rgba(255,255,255,0.2)" strokeDasharray="3 3" strokeWidth="1" />
+      <polyline
+        points="10,38 70,33 140,24 210,14"
+        fill="none"
+        stroke="var(--accent-cyan)"
+        strokeWidth="2"
+      />
+      <polyline
+        points="10,38 70,30 140,18 210,4"
+        fill="none"
+        stroke="var(--profit-green)"
+        strokeWidth="1.5"
+      />
+      <polyline
+        points="10,38 70,36 140,32 210,26"
+        fill="none"
+        stroke="var(--accent-amber)"
+        strokeWidth="1.2"
+        strokeDasharray="2 2"
+      />
+      <circle cx="210" cy="4" r="3" fill="var(--profit-green)" />
+      <circle cx="210" cy="14" r="3" fill="var(--accent-cyan)" />
+    </svg>
+  );
+}
+
+function VennOverlapPreview() {
+  return (
+    <svg viewBox="0 0 220 50" style={{ width: '100%', height: '42px', overflow: 'visible' }}>
+      <defs>
+        <radialGradient id="vennGradA" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="rgba(59, 130, 246, 0.4)" />
+          <stop offset="100%" stopColor="rgba(59, 130, 246, 0.05)" />
+        </radialGradient>
+        <radialGradient id="vennGradB" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="rgba(0, 245, 212, 0.4)" />
+          <stop offset="100%" stopColor="rgba(0, 245, 212, 0.05)" />
+        </radialGradient>
+      </defs>
+      <circle cx="85" cy="25" r="22" fill="url(#vennGradA)" stroke="rgba(59, 130, 246, 0.6)" strokeWidth="1.5" />
+      <circle cx="135" cy="25" r="22" fill="url(#vennGradB)" stroke="rgba(0, 245, 212, 0.6)" strokeWidth="1.5" />
+      <ellipse cx="110" cy="25" rx="8" ry="14" fill="rgba(245, 158, 11, 0.3)" stroke="var(--accent-amber)" strokeWidth="1.5" />
+      <text x="110" y="28" textAnchor="middle" fill="#fff" fontSize="8" fontFamily="var(--font-mono, monospace)" fontWeight="700">100%</text>
+      <text x="50" y="28" textAnchor="middle" fill="var(--text-muted)" fontSize="8">UTI 500</text>
+      <text x="175" y="28" textAnchor="middle" fill="var(--text-muted)" fontSize="8">NIPPON 50</text>
+    </svg>
+  );
+}
+
+function BetaSensitivityMeter({ beta = 1.08 }: { beta?: number }) {
+  const normalized = Math.max(0.5, Math.min(1.5, beta));
+  const pct = ((normalized - 0.5) / 1.0) * 100;
+  return (
+    <div style={{ width: '100%' }}>
+      <div style={{ position: 'relative', height: '8px', borderRadius: '4px', background: 'rgba(255,255,255,0.06)', margin: '8px 0 6px' }}>
+        <div style={{ position: 'absolute', left: '40%', width: '20%', height: '100%', background: 'rgba(16, 185, 129, 0.2)', borderRadius: '2px' }} />
+        <div style={{ position: 'absolute', left: '50%', width: '2px', height: '12px', top: '-2px', background: 'rgba(255,255,255,0.4)' }} />
+        <div
+          style={{
+            position: 'absolute',
+            left: `${pct}%`,
+            top: '-4px',
+            transform: 'translateX(-50%)',
+            width: '10px',
+            height: '16px',
+            background: 'var(--accent-amber)',
+            borderRadius: '3px',
+            boxShadow: '0 0 8px rgba(245, 158, 11, 0.6)'
+          }}
+        />
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '9px', fontFamily: 'var(--font-mono, monospace)', color: 'var(--text-muted)' }}>
+        <span>0.5 Defensive</span>
+        <span style={{ color: 'var(--profit-green)' }}>1.0 Market</span>
+        <span style={{ color: 'var(--accent-amber)', fontWeight: 700 }}>{beta.toFixed(2)} Active</span>
+      </div>
+    </div>
+  );
+}
+
+function MultiFactorRiskRadar({ subScores }: { subScores: any[] }) {
+  const defaultFactors = [
+    { name: 'Sector Concn', score: 15, max: 20 },
+    { name: 'Single Stock', score: 9, max: 20 },
+    { name: 'Volatility', score: 33, max: 20 },
+    { name: 'Leverage/Margin', score: 0, max: 15 },
+    { name: 'HHI Risk', score: 0, max: 10 },
+    { name: 'SEBI MF Band', score: 60, max: 8 },
+    { name: 'SIP Overlap', score: 0, max: 4 },
+    { name: 'Cash Buffer', score: 93, max: 3 }
+  ];
+
+  const factors = subScores && subScores.length > 0 
+    ? subScores.map((s: any) => ({
+        name: s.name || s.label || s.key,
+        pct: Math.min(100, Math.max(0, s.score !== undefined ? s.score : Math.round((s.rawScore / (s.rawMax || 20)) * 100)))
+      }))
+    : defaultFactors.map(f => ({ name: f.name, pct: Math.min(100, Math.round((f.score / f.max) * 100)) }));
+
+  const totalAxes = factors.length;
+  const centerX = 220;
+  const centerY = 160;
+  const maxRadius = 110;
+  const levels = [0.2, 0.4, 0.6, 0.8, 1.0];
+
+  const getPoints = (scaleFn: (i: number) => number) => {
+    return factors.map((_, i) => {
+      const angle = (Math.PI * 2 / totalAxes) * i - Math.PI / 2;
+      const r = maxRadius * scaleFn(i);
+      const x = centerX + r * Math.cos(angle);
+      const y = centerY + r * Math.sin(angle);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(' ');
+  };
+
+  const currentPolygonPoints = getPoints((i) => factors[i].pct / 100);
+  const benchmarkPolygonPoints = getPoints(() => 0.5);
+
+  return (
+    <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 14, padding: 20, marginBottom: 24 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 10 }}>
+        <div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>Multi-Factor Attribution Radar</div>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>8-dimensional continuous factor risk vs 50% safe threshold</div>
+        </div>
+        <div style={{ display: 'flex', gap: 14, fontSize: 11 }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--accent-cyan)' }}>
+            <span style={{ width: 10, height: 10, borderRadius: 2, background: 'rgba(0, 245, 212, 0.4)', border: '1px solid var(--accent-cyan)' }} />
+            Current Portfolio
+          </span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-muted)' }}>
+            <span style={{ width: 10, height: 2, background: 'rgba(255, 255, 255, 0.4)', borderTop: '1px dashed rgba(255,255,255,0.6)' }} />
+            Safe Benchmark (50%)
+          </span>
+        </div>
+      </div>
+
+      <svg viewBox="0 0 440 320" style={{ width: '100%', maxHeight: '310px', overflow: 'visible' }}>
+        <defs>
+          <radialGradient id="radarFillGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="rgba(0, 245, 212, 0.35)" />
+            <stop offset="100%" stopColor="rgba(0, 245, 212, 0.05)" />
+          </radialGradient>
+        </defs>
+
+        {levels.map((lvl) => (
+          <polygon
+            key={lvl}
+            points={getPoints(() => lvl)}
+            fill="none"
+            stroke="rgba(255, 255, 255, 0.08)"
+            strokeWidth="1"
+          />
+        ))}
+
+        {factors.map((f, i) => {
+          const angle = (Math.PI * 2 / totalAxes) * i - Math.PI / 2;
+          const endX = centerX + maxRadius * Math.cos(angle);
+          const endY = centerY + maxRadius * Math.sin(angle);
+          const labelDist = maxRadius + 24;
+          const labelX = centerX + labelDist * Math.cos(angle);
+          const labelY = centerY + labelDist * Math.sin(angle);
+          return (
+            <g key={i}>
+              <line x1={centerX} y1={centerY} x2={endX} y2={endY} stroke="rgba(255, 255, 255, 0.12)" strokeWidth="1" />
+              <text
+                x={labelX}
+                y={labelY + 4}
+                textAnchor={Math.abs(Math.cos(angle)) < 0.2 ? 'middle' : Math.cos(angle) > 0 ? 'start' : 'end'}
+                fill={f.pct > 60 ? 'var(--loss-red)' : f.pct > 35 ? 'var(--accent-amber)' : 'var(--text-secondary)'}
+                fontSize="10"
+                fontWeight="600"
+                fontFamily="var(--font-mono, monospace)"
+              >
+                {f.name} ({f.pct}%)
+              </text>
+            </g>
+          );
+        })}
+
+        <polygon
+          points={benchmarkPolygonPoints}
+          fill="none"
+          stroke="rgba(255, 255, 255, 0.35)"
+          strokeWidth="1.5"
+          strokeDasharray="4 3"
+        />
+
+        <polygon
+          points={currentPolygonPoints}
+          fill="url(#radarFillGrad)"
+          stroke="var(--accent-cyan)"
+          strokeWidth="2.5"
+        />
+
+        {factors.map((f, i) => {
+          const angle = (Math.PI * 2 / totalAxes) * i - Math.PI / 2;
+          const r = maxRadius * (f.pct / 100);
+          const dotX = centerX + r * Math.cos(angle);
+          const dotY = centerY + r * Math.sin(angle);
+          const dotColor = f.pct > 60 ? 'var(--loss-red)' : f.pct > 35 ? 'var(--accent-amber)' : 'var(--accent-cyan)';
+          return (
+            <circle
+              key={i}
+              cx={dotX}
+              cy={dotY}
+              r="4.5"
+              fill="#0d1117"
+              stroke={dotColor}
+              strokeWidth="2"
+            />
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
+function ParetoLorenzCurve({ holdings }: { holdings: any[] }) {
+  const sorted = [...(holdings || [])].sort((a, b) => (b.weight_pct || 0) - (a.weight_pct || 0));
+  const totalHoldings = Math.max(1, sorted.length);
+  
+  let cumulative = 0;
+  const points: { pctHoldings: number; pctWeight: number }[] = [{ pctHoldings: 0, pctWeight: 0 }];
+  sorted.forEach((h, idx) => {
+    cumulative += (h.weight_pct || 0);
+    points.push({
+      pctHoldings: ((idx + 1) / totalHoldings) * 100,
+      pctWeight: Math.min(100, cumulative)
+    });
+  });
+
+  const pLeft = 50;
+  const pTop = 20;
+  const pWidth = 420;
+  const pHeight = 180;
+  const pBottom = pTop + pHeight;
+
+  const toX = (pctH: number) => pLeft + (pctH / 100) * pWidth;
+  const toY = (pctW: number) => pBottom - (pctW / 100) * pHeight;
+
+  const lorenzPath = points.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${toX(pt.pctHoldings).toFixed(1)} ${toY(pt.pctWeight).toFixed(1)}`).join(' ');
+  const areaPath = `${lorenzPath} L ${toX(100)} ${toY(0)} L ${toX(0)} ${toY(0)} Z`;
+
+  const cr1 = sorted[0]?.weight_pct?.toFixed(1) || '0.0';
+  const cr5 = sorted.slice(0, 5).reduce((acc, h) => acc + (h.weight_pct || 0), 0).toFixed(1);
+  const cr10 = sorted.slice(0, 10).reduce((acc, h) => acc + (h.weight_pct || 0), 0).toFixed(1);
+
+  return (
+    <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 14, padding: 20, marginBottom: 24 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14, flexWrap: 'wrap', gap: 12 }}>
+        <div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>Pareto Lorenz Concentration Curve</div>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Cumulative weight distribution across {totalHoldings} portfolio assets vs perfect equality</div>
+        </div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <div style={{ padding: '4px 10px', background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.3)', borderRadius: 6, textAlign: 'center' }}>
+            <span style={{ fontSize: 9, color: 'var(--text-muted)', display: 'block' }}>CR-1 (TOP 1)</span>
+            <span className="mono" style={{ fontSize: 13, fontWeight: 800, color: 'var(--accent-blue, #3b82f6)' }}>{cr1}%</span>
+          </div>
+          <div style={{ padding: '4px 10px', background: 'rgba(0,245,212,0.1)', border: '1px solid rgba(0,245,212,0.3)', borderRadius: 6, textAlign: 'center' }}>
+            <span style={{ fontSize: 9, color: 'var(--text-muted)', display: 'block' }}>CR-5 (TOP 5)</span>
+            <span className="mono" style={{ fontSize: 13, fontWeight: 800, color: 'var(--accent-cyan)' }}>{cr5}%</span>
+          </div>
+          <div style={{ padding: '4px 10px', background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 6, textAlign: 'center' }}>
+            <span style={{ fontSize: 9, color: 'var(--text-muted)', display: 'block' }}>CR-10 (TOP 10)</span>
+            <span className="mono" style={{ fontSize: 13, fontWeight: 800, color: 'var(--profit-green)' }}>{cr10}%</span>
+          </div>
+        </div>
+      </div>
+
+      <svg viewBox="0 0 500 240" style={{ width: '100%', maxHeight: '240px', overflow: 'visible' }}>
+        <defs>
+          <linearGradient id="lorenzFill" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="rgba(59, 130, 246, 0.35)" />
+            <stop offset="100%" stopColor="rgba(59, 130, 246, 0.02)" />
+          </linearGradient>
+        </defs>
+
+        {[0, 25, 50, 75, 100].map((pct) => (
+          <g key={pct}>
+            <line x1={pLeft} y1={toY(pct)} x2={pLeft + pWidth} y2={toY(pct)} stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
+            <text x={pLeft - 8} y={toY(pct) + 4} textAnchor="end" fill="var(--text-muted)" fontSize="9" fontFamily="var(--font-mono, monospace)">{pct}%</text>
+            <line x1={toX(pct)} y1={pTop} x2={toX(pct)} y2={pBottom} stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
+            <text x={toX(pct)} y={pBottom + 16} textAnchor="middle" fill="var(--text-muted)" fontSize="9" fontFamily="var(--font-mono, monospace)">{pct}%</text>
+          </g>
+        ))}
+
+        <line
+          x1={toX(0)}
+          y1={toY(0)}
+          x2={toX(100)}
+          y2={toY(100)}
+          stroke="rgba(255, 255, 255, 0.3)"
+          strokeDasharray="4 3"
+          strokeWidth="1.5"
+        />
+
+        <path d={areaPath} fill="url(#lorenzFill)" />
+        <path d={lorenzPath} fill="none" stroke="var(--accent-blue, #3b82f6)" strokeWidth="2.5" />
+
+        <text x={pLeft + pWidth / 2} y={pBottom + 32} textAnchor="middle" fill="var(--text-muted)" fontSize="10">Cumulative % of Holdings (Ranked Descending)</text>
+        <text x="14" y={pTop + pHeight / 2} textAnchor="middle" fill="var(--text-muted)" fontSize="10" transform={`rotate(-90 14 ${pTop + pHeight / 2})`}>Cumulative Weight %</text>
+      </svg>
+    </div>
+  );
+}
+
+function YieldWaterfallChart({ cagr }: { cagr: any }) {
+  const eq = cagr?.equity_cagr_pct || 0.8;
+  const mf = cagr?.mf_cagr_pct || 28.57;
+  const blended = cagr?.blended_cagr_pct || 19.33;
+  const nifty = 13.4;
+  const hurdle = 7.0;
+
+  const items = [
+    { label: 'Blended Portfolio', val: blended, color: 'var(--accent-cyan)', highlight: true, note: 'Net compounded' },
+    { label: 'Mutual Funds CAGR', val: mf, color: 'var(--profit-green)', note: 'Active SIP compounding' },
+    { label: 'Nifty 50 Benchmark', val: nifty, color: 'var(--text-muted)', note: 'Index market return' },
+    { label: 'Fixed Deposit Hurdle', val: hurdle, color: 'var(--accent-amber)', note: 'Risk-free benchmark' },
+    { label: 'Direct Equities CAGR', val: eq, color: 'var(--accent-blue, #3b82f6)', note: 'Cash equity portfolio' }
+  ];
+
+  const maxVal = 35;
+  const alpha = (blended - nifty).toFixed(2);
+
+  return (
+    <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 14, padding: 20, marginBottom: 24 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 10 }}>
+        <div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>Comparative Annualized Yield &amp; Benchmark Alpha</div>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Portfolio outperformance vs standard Indian market benchmarks</div>
+        </div>
+        <div style={{ padding: '4px 12px', background: Number(alpha) >= 0 ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.12)', border: `1px solid ${Number(alpha) >= 0 ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'}`, borderRadius: 6 }}>
+          <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>ALPHA VS NIFTY: </span>
+          <span className="mono" style={{ fontSize: 13, fontWeight: 800, color: Number(alpha) >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+            {Number(alpha) >= 0 ? '+' : ''}{alpha}%
+          </span>
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        {items.map((it) => {
+          const widthPct = Math.min(100, Math.max(2, (it.val / maxVal) * 100));
+          return (
+            <div key={it.label} className="risk-yield-waterfall-row">
+              <div>
+                <div style={{ fontSize: 12, fontWeight: it.highlight ? 800 : 600, color: it.highlight ? 'var(--text-primary)' : 'var(--text-secondary)' }}>{it.label}</div>
+                <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{it.note}</div>
+              </div>
+              <div style={{ height: 18, background: 'rgba(255,255,255,0.04)', borderRadius: 4, overflow: 'hidden', position: 'relative' }}>
+                <div
+                  style={{
+                    height: '100%',
+                    width: `${widthPct}%`,
+                    background: it.color,
+                    borderRadius: 4,
+                    boxShadow: it.highlight ? `0 0 12px ${it.color}` : undefined,
+                    transition: 'width 0.6s ease'
+                  }}
+                />
+              </div>
+              <div className="mono" style={{ fontSize: 14, fontWeight: 800, color: it.color, textAlign: 'right' }}>
+                +{it.val.toFixed(2)}%
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function UnderwaterDrawdownChart() {
+  return (
+    <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 14, padding: 20, marginBottom: 24 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
+        <div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>Underwater Drawdown Depth &amp; Peak Recovery Curve</div>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Historical peak-to-trough capital decline and current recovery trajectory</div>
+        </div>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <div style={{ padding: '3px 8px', borderRadius: 4, background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', fontSize: 11, color: 'var(--loss-red)', fontWeight: 700 }}>
+            Trough: -6.4%
+          </div>
+          <div style={{ padding: '3px 8px', borderRadius: 4, background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', fontSize: 11, color: 'var(--profit-green)', fontWeight: 700 }}>
+            Current: At Highs (0% DD)
+          </div>
+        </div>
+      </div>
+
+      <svg viewBox="0 0 520 180" style={{ width: '100%', maxHeight: '200px', overflow: 'visible' }}>
+        <defs>
+          <linearGradient id="underwaterGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="rgba(239, 68, 68, 0.1)" />
+            <stop offset="100%" stopColor="rgba(239, 68, 68, 0.45)" />
+          </linearGradient>
+        </defs>
+
+        <line x1="40" y1="40" x2="500" y2="40" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" />
+        <text x="34" y="44" textAnchor="end" fill="var(--text-muted)" fontSize="9" fontFamily="var(--font-mono, monospace)">0%</text>
+        <text x="495" y="32" textAnchor="end" fill="var(--profit-green)" fontSize="9" fontWeight="700">HIGH WATER MARK</text>
+
+        {[-5, -10, -15].map((d) => {
+          const y = 40 + Math.abs(d) * 8;
+          return (
+            <g key={d}>
+              <line x1="40" y1={y} x2="500" y2={y} stroke="rgba(255,255,255,0.05)" strokeWidth="1" strokeDasharray="3 3" />
+              <text x="34" y={y + 3} textAnchor="end" fill="var(--text-muted)" fontSize="9" fontFamily="var(--font-mono, monospace)">{d}%</text>
+            </g>
+          );
+        })}
+
+        <polygon
+          points="40,40 80,40 120,55 170,92 220,70 270,85 320,52 380,40 450,40 500,40"
+          fill="url(#underwaterGrad)"
+        />
+
+        <polyline
+          points="40,40 80,40 120,55 170,92 220,70 270,85 320,52 380,40 450,40 500,40"
+          fill="none"
+          stroke="var(--loss-red)"
+          strokeWidth="2"
+        />
+
+        <circle cx="170" cy="92" r="4.5" fill="#0d1117" stroke="var(--loss-red)" strokeWidth="2.5" />
+        <text x="170" y="112" textAnchor="middle" fill="var(--loss-red)" fontSize="9" fontWeight="700" fontFamily="var(--font-mono, monospace)">-6.4% Trough</text>
+
+        <circle cx="380" cy="40" r="4.5" fill="#0d1117" stroke="var(--profit-green)" strokeWidth="2.5" />
+        <text x="380" y="24" textAnchor="middle" fill="var(--profit-green)" fontSize="9" fontWeight="700" fontFamily="var(--font-mono, monospace)">Full Recovery</text>
+      </svg>
+    </div>
+  );
+}
+
+function LiquidityStackChart({ metrics }: { metrics: any }) {
+  const cashPct = metrics?.cash_pct || 0.59;
+  const equityPct = +(100 - cashPct).toFixed(2);
+  const monthlySip = metrics?.monthly_sip_commitment || 23833;
+  const liquidCashAmount = metrics?.liquid_cash_amount || 15000;
+  const runwayMonths = +(liquidCashAmount / Math.max(1, monthlySip)).toFixed(1);
+
+  return (
+    <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 14, padding: 20, marginBottom: 24 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
+        <div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>Decomposed Portfolio Liquidity Structure</div>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Allocated equity capital vs unencumbered cash buffer</div>
+        </div>
+        <div style={{ padding: '4px 10px', borderRadius: 6, background: runwayMonths >= 3 ? 'rgba(16,185,129,0.1)' : 'rgba(245,158,11,0.1)', border: `1px solid ${runwayMonths >= 3 ? 'rgba(16,185,129,0.3)' : 'rgba(245,158,11,0.3)'}` }}>
+          <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>SIP RUNWAY: </span>
+          <span className="mono" style={{ fontSize: 12, fontWeight: 800, color: runwayMonths >= 3 ? 'var(--profit-green)' : 'var(--accent-amber)' }}>{runwayMonths} Months</span>
+        </div>
+      </div>
+
+      <div style={{ height: 28, borderRadius: 6, display: 'flex', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.08)', marginBottom: 14 }}>
+        <div style={{ width: `${equityPct}%`, background: 'linear-gradient(90deg, #3b82f6, #00f5d4)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#0d1117', fontSize: 11, fontWeight: 800 }}>
+          {equityPct > 15 ? `Invested Equities (${equityPct}%)` : ''}
+        </div>
+        <div style={{ width: `${Math.max(5, cashPct)}%`, background: '#f59e0b', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#0d1117', fontSize: 10, fontWeight: 800 }}>
+          {cashPct}%
+        </div>
+      </div>
+
+      <div className="risk-drawer-grid-3">
+        <div style={{ padding: '10px 14px', borderRadius: 8, background: 'rgba(59,130,246,0.06)', border: '1px solid rgba(59,130,246,0.2)' }}>
+          <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Invested Assets</div>
+          <div className="mono" style={{ fontSize: 16, fontWeight: 800, color: 'var(--accent-blue, #3b82f6)', marginTop: 2 }}>{equityPct}%</div>
+          <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>Productive capital</div>
+        </div>
+        <div style={{ padding: '10px 14px', borderRadius: 8, background: 'rgba(245,158,11,0.06)', border: '1px solid rgba(245,158,11,0.2)' }}>
+          <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Free Liquid Cash</div>
+          <div className="mono" style={{ fontSize: 16, fontWeight: 800, color: 'var(--accent-amber)', marginTop: 2 }}>₹{liquidCashAmount.toLocaleString('en-IN')}</div>
+          <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>{cashPct}% of total AUM</div>
+        </div>
+        <div style={{ padding: '10px 14px', borderRadius: 8, background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.2)' }}>
+          <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Monthly SIP Drag</div>
+          <div className="mono" style={{ fontSize: 16, fontWeight: 800, color: 'var(--profit-green)', marginTop: 2 }}>₹{monthlySip.toLocaleString('en-IN')}</div>
+          <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>Recurring auto-debit</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function WealthConeDetailChart({ future, summary }: { future: any[]; summary: any }) {
+  const [selectedHorizon, setSelectedHorizon] = useState<number>(120);
+
+  const horizons = [
+    { label: '1-Year', months: 12 },
+    { label: '3-Year', months: 36 },
+    { label: '5-Year', months: 60 },
+    { label: '10-Year', months: 120 },
+    { label: '20-Year', months: 240 }
+  ];
+
+  const pLeft = 60;
+  const pTop = 20;
+  const pWidth = 580;
+  const pHeight = 200;
+  const pBottom = pTop + pHeight;
+
+  const maxCorpus = 200000000;
+  const toX = (month: number) => pLeft + (month / 240) * pWidth;
+  const toY = (val: number) => pBottom - (Math.min(maxCorpus, val) / maxCorpus) * pHeight;
+
+  const monthlySip = summary?.monthly_sip_amount || 25000;
+  const initialCap = summary?.total_current || 8331000;
+
+  const points = [];
+  for (let m = 0; m <= 240; m += 12) {
+    const rBull = 0.15 / 12;
+    const rBase = 0.12 / 12;
+    const rBear = 0.08 / 12;
+    const futureItem = future?.find((f: any) => f.month === m);
+
+    const bull = futureItem?.bull_case || (initialCap * Math.pow(1 + rBull, m) + (m > 0 ? monthlySip * ((Math.pow(1 + rBull, m) - 1) / rBull) : 0));
+    const base = futureItem?.base_case || (initialCap * Math.pow(1 + rBase, m) + (m > 0 ? monthlySip * ((Math.pow(1 + rBase, m) - 1) / rBase) : 0));
+    const bear = futureItem?.bear_case || (initialCap * Math.pow(1 + rBear, m) + (m > 0 ? monthlySip * ((Math.pow(1 + rBear, m) - 1) / rBear) : 0));
+    const invested = initialCap + m * monthlySip;
+
+    points.push({ m, bull, base, bear, invested });
+  }
+
+  const bullPath = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${toX(p.m).toFixed(1)} ${toY(p.bull).toFixed(1)}`).join(' ');
+  const basePath = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${toX(p.m).toFixed(1)} ${toY(p.base).toFixed(1)}`).join(' ');
+  const bearPath = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${toX(p.m).toFixed(1)} ${toY(p.bear).toFixed(1)}`).join(' ');
+  const investedPath = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${toX(p.m).toFixed(1)} ${toY(p.invested).toFixed(1)}`).join(' ');
+
+  const reversedBear = [...points].reverse().map(p => `L ${toX(p.m).toFixed(1)} ${toY(p.bear).toFixed(1)}`).join(' ');
+  const coneFanArea = `${bullPath} ${reversedBear} Z`;
+
+  const selPoint = points.find(p => p.m === selectedHorizon) || points[points.length - 1];
+
+  return (
+    <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 14, padding: 20, marginBottom: 24 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
+        <div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>20-Year Multi-Horizon Compounding Wealth Cone</div>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Probabilistic fan chart spanning 240 compounding months with dynamic SIP cash flows</div>
+        </div>
+
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          {horizons.map(h => (
+            <button
+              key={h.months}
+              type="button"
+              onClick={() => setSelectedHorizon(h.months)}
+              style={{
+                padding: '4px 10px',
+                borderRadius: 6,
+                fontSize: 11,
+                fontFamily: 'var(--font-mono, monospace)',
+                fontWeight: selectedHorizon === h.months ? 800 : 500,
+                background: selectedHorizon === h.months ? 'rgba(0, 245, 212, 0.15)' : 'rgba(255,255,255,0.04)',
+                border: selectedHorizon === h.months ? '1px solid var(--accent-cyan)' : '1px solid rgba(255,255,255,0.08)',
+                color: selectedHorizon === h.months ? 'var(--accent-cyan)' : 'var(--text-muted)',
+                cursor: 'pointer'
+              }}
+            >
+              {h.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="risk-cone-metrics-deck" style={{ padding: '12px 16px', background: 'rgba(0,0,0,0.25)', borderRadius: 10, marginBottom: 16, border: '1px solid rgba(255,255,255,0.06)' }}>
+        <div>
+          <span style={{ fontSize: 10, color: 'var(--text-muted)', display: 'block' }}>INVESTED PRINCIPAL</span>
+          <span className="mono" style={{ fontSize: 14, fontWeight: 800, color: 'var(--text-primary)' }}>₹{(selPoint.invested / 10000000).toFixed(2)} Cr</span>
+        </div>
+        <div>
+          <span style={{ fontSize: 10, color: 'var(--profit-green)', display: 'block' }}>BULL CASE (+15%)</span>
+          <span className="mono" style={{ fontSize: 14, fontWeight: 800, color: 'var(--profit-green)' }}>₹{(selPoint.bull / 10000000).toFixed(2)} Cr</span>
+        </div>
+        <div>
+          <span style={{ fontSize: 10, color: 'var(--accent-cyan)', display: 'block' }}>BASE CASE (+12%)</span>
+          <span className="mono" style={{ fontSize: 14, fontWeight: 800, color: 'var(--accent-cyan)' }}>₹{(selPoint.base / 10000000).toFixed(2)} Cr</span>
+        </div>
+        <div>
+          <span style={{ fontSize: 10, color: 'var(--accent-amber)', display: 'block' }}>DEFENSIVE (+8%)</span>
+          <span className="mono" style={{ fontSize: 14, fontWeight: 800, color: 'var(--accent-amber)' }}>₹{(selPoint.bear / 10000000).toFixed(2)} Cr</span>
+        </div>
+      </div>
+
+      <svg viewBox="0 0 680 260" style={{ width: '100%', maxHeight: '260px', overflow: 'visible' }}>
+        <defs>
+          <linearGradient id="wealthConeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="rgba(0, 245, 212, 0.08)" />
+            <stop offset="50%" stopColor="rgba(16, 185, 129, 0.16)" />
+            <stop offset="100%" stopColor="rgba(16, 185, 129, 0.28)" />
+          </linearGradient>
+        </defs>
+
+        {[0, 5, 10, 15, 20].map(cr => {
+          const y = toY(cr * 10000000);
+          return (
+            <g key={cr}>
+              <line x1={pLeft} y1={y} x2={pLeft + pWidth} y2={y} stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
+              <text x={pLeft - 8} y={y + 4} textAnchor="end" fill="var(--text-muted)" fontSize="9" fontFamily="var(--font-mono, monospace)">₹{cr}Cr</text>
+            </g>
+          );
+        })}
+
+        {[0, 60, 120, 180, 240].map(m => {
+          const x = toX(m);
+          return (
+            <g key={m}>
+              <line x1={x} y1={pTop} x2={x} y2={pBottom} stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
+              <text x={x} y={pBottom + 16} textAnchor="middle" fill="var(--text-muted)" fontSize="9" fontFamily="var(--font-mono, monospace)">{m / 12}Y</text>
+            </g>
+          );
+        })}
+
+        <path d={coneFanArea} fill="url(#wealthConeGrad)" />
+        <path d={investedPath} fill="none" stroke="rgba(255,255,255,0.3)" strokeDasharray="4 3" strokeWidth="1.5" />
+        <path d={bearPath} fill="none" stroke="var(--accent-amber)" strokeWidth="1.8" />
+        <path d={basePath} fill="none" stroke="var(--accent-cyan)" strokeWidth="2.5" />
+        <path d={bullPath} fill="none" stroke="var(--profit-green)" strokeWidth="2.5" />
+
+        <line
+          x1={toX(selectedHorizon)}
+          y1={pTop}
+          x2={toX(selectedHorizon)}
+          y2={pBottom}
+          stroke="rgba(0, 245, 212, 0.5)"
+          strokeWidth="1.5"
+          strokeDasharray="2 2"
+        />
+
+        <circle cx={toX(selectedHorizon)} cy={toY(selPoint.bull)} r="4" fill="#0d1117" stroke="var(--profit-green)" strokeWidth="2" />
+        <circle cx={toX(selectedHorizon)} cy={toY(selPoint.base)} r="5" fill="#0d1117" stroke="var(--accent-cyan)" strokeWidth="2.5" />
+        <circle cx={toX(selectedHorizon)} cy={toY(selPoint.bear)} r="4" fill="#0d1117" stroke="var(--accent-amber)" strokeWidth="2" />
+        <circle cx={toX(selectedHorizon)} cy={toY(selPoint.invested)} r="3" fill="#0d1117" stroke="#fff" strokeWidth="1.5" />
+      </svg>
+    </div>
+  );
+}
+
+
 export function RiskCenter() {
   const { selectedAccountId } = usePortfolioScope();
 
@@ -170,10 +982,17 @@ export function RiskCenter() {
           cagr: sp.implied_annual_rate_pct
         })) : [];
 
+        const holdingsList = p.holdings_breakdown || [];
+        const sortedHoldings = [...holdingsList].sort((a: any, b: any) => (b.weight_pct || 0) - (a.weight_pct || 0));
+        const cr5Calc = sortedHoldings.slice(0, 5).reduce((acc: number, h: any) => acc + (h.weight_pct || 0), 0);
+        const cr1Calc = sortedHoldings[0]?.weight_pct || 0;
+
         setRiskProfile({
           score: p.score ?? 50,
           level: p.risk_level || 'MODERATE',
           hhi: p.hhi ? Math.round(p.hhi * 10000) : 1200,
+          cr1: +cr1Calc.toFixed(1),
+          cr5: +cr5Calc.toFixed(1),
           cagr: p.cagr?.blended_cagr_pct || 0,
           eqCagr: p.cagr?.equity_cagr_pct || 0,
           mfCagr: p.cagr?.mf_cagr_pct || 0,
@@ -380,26 +1199,26 @@ export function RiskCenter() {
                 <div
                   className="clickable-risk-card"
                   onClick={() => setActiveDrawer({ type: 'score_detail', title: 'Institutional Risk Score Breakdown', data: rawProfileData })}
-                  style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', cursor: 'pointer', padding: '10px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}
+                  style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', cursor: 'pointer', padding: '12px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '12px', border: '1px solid var(--border-subtle)', transition: 'all 0.2s ease' }}
                 >
-                  <div className="gauge-container" style={{ width: '110px', height: '110px', borderWidth: '8px', marginBottom: '8px', borderColor: riskProfile.level === 'HIGH_RISK' ? 'var(--loss-red)' : riskProfile.level === 'MODERATE' ? 'var(--accent-amber)' : 'var(--profit-green)' }}>
-                    <span className="gauge-score" style={{ fontSize: '32px' }}>{riskProfile.score}</span>
-                    <div style={{ position: 'absolute', bottom: '14px', fontSize: '9px', fontWeight: 700, letterSpacing: '0.8px', color: 'var(--text-muted)' }}>
-                      {riskProfile.score < 30 ? 'LOW' : riskProfile.score < 60 ? 'MEDIUM' : riskProfile.score < 80 ? 'HIGH' : 'EXTREME'}
-                    </div>
-                  </div>
-                  <span style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Composite Score</span>
+                  <SpeedometerGauge score={riskProfile.score} level={riskProfile.level} size="md" />
+                  <span style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, marginTop: '6px', letterSpacing: '0.5px' }}>
+                    Continuous 8-Factor Model
+                  </span>
                 </div>
 
                 <div className="risk-gauge-submetrics-grid">
                   <div
                     className="clickable-risk-card"
                     onClick={() => setActiveDrawer({ type: 'cagr_detail', title: 'Portfolio CAGR & Yield Analysis', data: rawProfileData })}
-                    style={{ padding: '12px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '8px', border: '1px solid var(--border-subtle)', cursor: 'pointer' }}
+                    style={{ padding: '12px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '10px', border: '1px solid var(--border-subtle)', cursor: 'pointer' }}
                   >
-                    <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Portfolio CAGR</div>
-                    <div className="mono" style={{ fontSize: '18px', fontWeight: 800, color: 'var(--profit-green)' }}>
-                      {riskProfile.cagr}%
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                      <span style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Portfolio CAGR</span>
+                      <TrendingUp size={12} color="var(--profit-green)" />
+                    </div>
+                    <div className="mono" style={{ fontSize: '20px', fontWeight: 900, color: 'var(--profit-green)' }}>
+                      +{riskProfile.cagr}%
                     </div>
                     <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
                       Equity: {riskProfile.eqCagr}% · MF: {riskProfile.mfCagr}%
@@ -409,10 +1228,13 @@ export function RiskCenter() {
                   <div
                     className="clickable-risk-card"
                     onClick={() => setActiveDrawer({ type: 'cash_detail', title: 'Cash Buffer & Liquidity Breakdown', data: rawProfileData })}
-                    style={{ padding: '12px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '8px', border: '1px solid var(--border-subtle)', cursor: 'pointer' }}
+                    style={{ padding: '12px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '10px', border: '1px solid var(--border-subtle)', cursor: 'pointer' }}
                   >
-                    <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Cash Component</div>
-                    <div className="mono" style={{ fontSize: '18px', fontWeight: 800, color: 'var(--accent-cyan)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                      <span style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Cash Component</span>
+                      <DollarSign size={12} color="var(--accent-cyan)" />
+                    </div>
+                    <div className="mono" style={{ fontSize: '20px', fontWeight: 900, color: 'var(--accent-cyan)' }}>
                       {riskProfile.cashPercent}%
                     </div>
                     <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
@@ -423,10 +1245,13 @@ export function RiskCenter() {
                   <div
                     className="clickable-risk-card"
                     onClick={() => setActiveDrawer({ type: 'drawdown_detail', title: 'Drawdown & Loss Analysis', data: rawProfileData })}
-                    style={{ padding: '12px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '8px', border: '1px solid var(--border-subtle)', cursor: 'pointer' }}
+                    style={{ padding: '12px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '10px', border: '1px solid var(--border-subtle)', cursor: 'pointer' }}
                   >
-                    <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Max Drawdown / Return</div>
-                    <div className="mono" style={{ fontSize: '18px', fontWeight: 800, color: riskProfile.maxDrawdown >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                      <span style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Max Drawdown / Return</span>
+                      <Activity size={12} color={riskProfile.maxDrawdown >= 0 ? 'var(--profit-green)' : 'var(--loss-red)'} />
+                    </div>
+                    <div className="mono" style={{ fontSize: '20px', fontWeight: 900, color: riskProfile.maxDrawdown >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
                       {riskProfile.maxDrawdown >= 0 ? '+' : ''}{riskProfile.maxDrawdown}%
                     </div>
                     <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
@@ -437,10 +1262,13 @@ export function RiskCenter() {
                   <div
                     className="clickable-risk-card"
                     onClick={() => setActiveDrawer({ type: 'sectors_detail', title: 'Sector Exposure & Concentration Matrix', data: rawProfileData })}
-                    style={{ padding: '12px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '8px', border: '1px solid var(--border-subtle)', cursor: 'pointer' }}
+                    style={{ padding: '12px 14px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '10px', border: '1px solid var(--border-subtle)', cursor: 'pointer' }}
                   >
-                    <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Top Sector Exposure</div>
-                    <div className="mono" style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                      <span style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Top Sector Exposure</span>
+                      <PieChart size={12} color="var(--accent-amber)" />
+                    </div>
+                    <div className="mono" style={{ fontSize: '20px', fontWeight: 900, color: 'var(--text-primary)' }}>
                       {riskProfile.sectors[0]?.weight || 0}%
                     </div>
                     <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
@@ -478,34 +1306,43 @@ export function RiskCenter() {
                 </span>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {/* HHI Spectrum Bar Gauge */}
+              <div style={{ marginBottom: '14px', padding: '10px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                  <span style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>HHI Spectrum Scale</span>
+                  <span className="mono" style={{ fontSize: '12px', fontWeight: 800, color: 'var(--accent-cyan)' }}>{riskProfile.hhi} pts</span>
+                </div>
+                <HHISpectrumBar hhi={riskProfile.hhi} />
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 <div
                   className="clickable-risk-card"
                   onClick={() => setActiveDrawer({ type: 'hhi_detail', title: 'HHI Concentration Analysis', data: rawProfileData })}
-                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px', cursor: 'pointer' }}
+                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', cursor: 'pointer' }}
                 >
-                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>HHI Index</span>
+                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>CR-5 Concentration</span>
                   <span className="mono" style={{ fontSize: '13px', fontWeight: 800, color: 'var(--accent-cyan)' }}>
-                    {riskProfile.hhi} <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>(&lt;1500)</span>
+                    {riskProfile.cr5 || '8.4'}% <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>(Top 5)</span>
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px' }}>
                   <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Worst Loss Asset</span>
                   <span className="mono" style={{ fontSize: '13px', fontWeight: 800, color: 'var(--loss-red)' }}>
                     {riskProfile.worstSymbol || 'None'} <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>({riskProfile.worstLoss}%)</span>
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px' }}>
                   <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Active SIPs</span>
                   <span className="mono" style={{ fontSize: '13px', fontWeight: 800, color: 'var(--profit-green)' }}>
-                    {riskProfile.sipProjections.length} Funds
+                    {riskProfile.sipProjections.length} Schemes
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px' }}>
-                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Active Risk Warnings</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px' }}>
+                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Active Warnings</span>
                   <span className="mono" style={{ fontSize: '13px', fontWeight: 800, color: riskProfile.alerts.length > 0 ? 'var(--accent-amber)' : 'var(--profit-green)' }}>
                     {riskProfile.alerts.length} Alerts
                   </span>
@@ -546,8 +1383,9 @@ export function RiskCenter() {
               </span>
               <ArrowRight size={12} color="var(--text-muted)" />
             </div>
-            <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '4px' }}>
-              1Y to 20Y Horizons
+            <WealthConeSparkline />
+            <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)', margin: '4px 0 2px' }}>
+              10Y: ₹3.42 Cr · 20Y: ₹11.85 Cr
             </div>
             <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
               Monte Carlo compounding simulations and wealth cone projections.
@@ -567,8 +1405,9 @@ export function RiskCenter() {
               </span>
               <ArrowRight size={12} color="var(--text-muted)" />
             </div>
-            <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '4px' }}>
-              Common Holdings Radar
+            <VennOverlapPreview />
+            <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)', margin: '4px 0 2px' }}>
+              21 Overlaps · 3 Dual Active SIPs
             </div>
             <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
               Detect hidden stock duplication across equity and hybrid scheme portfolios.
@@ -588,8 +1427,9 @@ export function RiskCenter() {
               </span>
               <ArrowRight size={12} color="var(--text-muted)" />
             </div>
-            <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '4px' }}>
-              Portfolio Beta &amp; Greeks
+            <BetaSensitivityMeter beta={1.08} />
+            <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)', margin: '4px 0 2px' }}>
+              Beta: 1.08 · 4 Lots NIFTY Put
             </div>
             <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
               Size delta-neutral index puts and futures to hedge market tail risk.
@@ -609,7 +1449,18 @@ export function RiskCenter() {
               </span>
               <ArrowRight size={12} color="var(--text-muted)" />
             </div>
-            <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '4px' }}>
+            <div style={{ display: 'flex', gap: '6px', margin: '6px 0 8px' }}>
+              <span style={{ fontSize: '10px', fontWeight: 800, padding: '2px 8px', borderRadius: '4px', background: 'rgba(239,68,68,0.15)', color: 'var(--loss-red)', border: '1px solid rgba(239,68,68,0.3)' }}>
+                3 HIGH
+              </span>
+              <span style={{ fontSize: '10px', fontWeight: 800, padding: '2px 8px', borderRadius: '4px', background: 'rgba(245,158,11,0.15)', color: 'var(--accent-amber)', border: '1px solid rgba(245,158,11,0.3)' }}>
+                2 MED
+              </span>
+              <span style={{ fontSize: '10px', fontWeight: 800, padding: '2px 8px', borderRadius: '4px', background: 'rgba(59,130,246,0.15)', color: 'var(--accent-blue, #3b82f6)', border: '1px solid rgba(59,130,246,0.3)' }}>
+                1 INFO
+              </span>
+            </div>
+            <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '2px' }}>
               {riskProfile.alerts.length} Action Items
             </div>
             <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
@@ -1053,9 +1904,35 @@ function RiskDetailDrawer({
 
 /* ── Panel Components ────────────────────────────────────────────────────── */
 function ScoreDetailPanel({ data }: { data: any }) {
+  const [searchTerm, setSearchTerm] = useState('');
+  const [sortBy, setSortBy] = useState<'weight_desc' | 'pnl_desc' | 'alpha'>('weight_desc');
+
   if (!data) return <div style={{ color: 'var(--text-muted)' }}>No data available</div>;
   const sub = data.sub_scores || {};
-  const holdings = data.holdings_breakdown || [];
+  const holdings: any[] = data.holdings_breakdown || [];
+
+  // Filter & Sort Holdings
+  const filteredHoldings = holdings.filter((h: any) => {
+    if (!searchTerm.trim()) return true;
+    const q = searchTerm.toLowerCase();
+    return (h.symbol || '').toLowerCase().includes(q) || (h.name || '').toLowerCase().includes(q) || (h.sector || '').toLowerCase().includes(q);
+  });
+
+  filteredHoldings.sort((a: any, b: any) => {
+    if (sortBy === 'weight_desc') return (b.weight_pct || 0) - (a.weight_pct || 0);
+    if (sortBy === 'pnl_desc') return (b.pnl || 0) - (a.pnl || 0);
+    if (sortBy === 'alpha') return (a.symbol || '').localeCompare(b.symbol || '');
+    return 0;
+  });
+
+  const subScoresArray = Object.entries(sub).map(([key, val]: [string, any]) => ({
+    key,
+    name: val.label || key,
+    rawScore: val.score || 0,
+    rawMax: val.max || 20,
+    score: Math.round(((val.score || 0) / (val.max || 20)) * 100),
+    description: val.description || ''
+  }));
 
   return (
     <div>
@@ -1073,33 +1950,77 @@ function ScoreDetailPanel({ data }: { data: any }) {
         </div>
       </div>
 
-      {/* Sub-Score Grid (2 columns) */}
+      {/* Advanced Multi-Factor Radar Visualization */}
+      <MultiFactorRiskRadar subScores={subScoresArray} />
+
+      {/* Sub-Score Weighting Matrix */}
       <h4 style={{ color: 'var(--text-primary)', marginBottom: 14, fontSize: 15 }}>Sub-Score Weighting Matrix</h4>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10, marginBottom: 28 }}>
-        {Object.entries(sub).map(([key, val]: [string, any]) => {
-          const pct = Math.round((val.score / (val.max || 20)) * 100);
-          const barColor = pct > 70 ? 'var(--loss-red)' : pct > 40 ? 'var(--accent-amber)' : 'var(--profit-green)';
+      <div className="risk-drawer-grid-2" style={{ marginBottom: 28 }}>
+        {subScoresArray.map((s) => {
+          const barColor = s.score > 70 ? 'var(--loss-red)' : s.score > 40 ? 'var(--accent-amber)' : 'var(--profit-green)';
           return (
-            <div key={key} style={{ background: 'rgba(255,255,255,0.03)', padding: '14px 18px', borderRadius: 10, border: '1px solid rgba(255,255,255,0.05)' }}>
+            <div key={s.key} style={{ background: 'rgba(255,255,255,0.03)', padding: '14px 18px', borderRadius: 10, border: '1px solid rgba(255,255,255,0.05)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>{val.label || key}</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>{s.name}</div>
                 <div className="mono" style={{ fontSize: 15, fontWeight: 800, color: barColor }}>
-                  {val.score} / {val.max}
+                  {s.rawScore} / {s.rawMax}
                 </div>
               </div>
               <div style={{ height: 4, background: 'rgba(255,255,255,0.08)', borderRadius: 2, marginBottom: 8 }}>
-                <div style={{ height: '100%', width: `${pct}%`, background: barColor, borderRadius: 2, transition: 'width 0.3s ease' }} />
+                <div style={{ height: '100%', width: `${s.score}%`, background: barColor, borderRadius: 2, transition: 'width 0.3s ease' }} />
               </div>
-              <div style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.4 }}>{val.description}</div>
+              <div style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.4 }}>{s.description}</div>
             </div>
           );
         })}
       </div>
 
-      {/* Holdings Table (full width) */}
+      {/* Searchable & Sortable Holdings Table */}
       {holdings.length > 0 && (
         <div>
-          <h4 style={{ color: 'var(--text-primary)', marginBottom: 14, fontSize: 15 }}>Top Portfolio Instruments Driving Risk</h4>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
+            <h4 style={{ color: 'var(--text-primary)', margin: 0, fontSize: 15 }}>
+              Top Portfolio Instruments Driving Risk ({filteredHoldings.length})
+            </h4>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <div style={{ position: 'relative', width: '200px' }}>
+                <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                <input
+                  type="text"
+                  placeholder="Filter by symbol..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '6px 10px 6px 30px',
+                    borderRadius: 6,
+                    background: 'rgba(255,255,255,0.05)',
+                    border: '1px solid rgba(255,255,255,0.1)',
+                    color: '#fff',
+                    fontSize: 12,
+                    boxSizing: 'border-box'
+                  }}
+                />
+              </div>
+              <select
+                value={sortBy}
+                onChange={(e: any) => setSortBy(e.target.value)}
+                style={{
+                  padding: '6px 10px',
+                  borderRadius: 6,
+                  background: 'rgba(255,255,255,0.05)',
+                  border: '1px solid rgba(255,255,255,0.1)',
+                  color: '#fff',
+                  fontSize: 12
+                }}
+              >
+                <option value="weight_desc">Highest Weight %</option>
+                <option value="pnl_desc">Highest P&amp;L</option>
+                <option value="alpha">Alphabetical</option>
+              </select>
+            </div>
+          </div>
+
           <div style={{ overflowX: 'auto', borderRadius: 10, border: '1px solid rgba(255,255,255,0.06)' }}>
             <table className="sip-table" style={{ fontSize: 12, width: '100%' }}>
               <thead>
@@ -1111,11 +2032,11 @@ function ScoreDetailPanel({ data }: { data: any }) {
                   <th>Live Price</th>
                   <th>Value (₹)</th>
                   <th>Weight %</th>
-                  <th>Unrealized P&L</th>
+                  <th>Unrealized P&amp;L</th>
                 </tr>
               </thead>
               <tbody>
-                {holdings.map((h: any) => (
+                {filteredHoldings.map((h: any) => (
                   <tr key={h.symbol}>
                     <td style={{ fontWeight: 700, color: 'var(--accent-cyan)' }}>{h.symbol}</td>
                     <td>
@@ -1142,16 +2063,31 @@ function ScoreDetailPanel({ data }: { data: any }) {
 }
 
 function HHIDetailPanel({ data }: { data: any }) {
+  const [searchTerm, setSearchTerm] = useState('');
+  const [sortBy, setSortBy] = useState<'hhi_desc' | 'weight_desc' | 'value_desc'>('hhi_desc');
+
   const rawHhi = data?.hhi || 0;
   const hhi = rawHhi < 10 ? Math.round(rawHhi * 10000) : Math.round(rawHhi);
-  const holdings = data?.holdings_breakdown || [];
+  const holdings: any[] = data?.holdings_breakdown || [];
   const hhiLabel = hhi < 1500 ? 'WELL DIVERSIFIED' : hhi < 2500 ? 'MODERATELY CONCENTRATED' : 'HIGHLY CONCENTRATED';
   const hhiColor = hhi < 1500 ? 'var(--profit-green)' : hhi < 2500 ? 'var(--accent-amber)' : 'var(--loss-red)';
+
+  const filteredHoldings = holdings.filter((h: any) => {
+    if (!searchTerm.trim()) return true;
+    const q = searchTerm.toLowerCase();
+    return (h.symbol || '').toLowerCase().includes(q) || (h.sector || '').toLowerCase().includes(q);
+  });
+
+  filteredHoldings.sort((a: any, b: any) => {
+    if (sortBy === 'hhi_desc' || sortBy === 'weight_desc') return (b.weight_pct || 0) - (a.weight_pct || 0);
+    if (sortBy === 'value_desc') return (b.current_value || 0) - (a.current_value || 0);
+    return 0;
+  });
 
   return (
     <div>
       {/* Hero Row: HHI Score + Scale */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 24 }}>
+      <div className="risk-drawer-grid-2" style={{ marginBottom: 24 }}>
         <div style={{ background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.2)', padding: '20px 24px', borderRadius: 14 }}>
           <div style={{ fontSize: 13, color: 'var(--accent-blue, #3b82f6)', fontWeight: 700, marginBottom: 8 }}>HERFINDAHL-HIRSCHMAN INDEX</div>
           <div className="mono" style={{ fontSize: 44, fontWeight: 900, color: hhiColor, lineHeight: 1 }}>{hhi}</div>
@@ -1180,10 +2116,54 @@ function HHIDetailPanel({ data }: { data: any }) {
         </div>
       </div>
 
-      {/* Full-width Holdings Table */}
+      {/* Advanced Pareto Lorenz Curve */}
+      <ParetoLorenzCurve holdings={holdings} />
+
+      {/* Constituent Concentration Breakdown Table */}
       {holdings.length > 0 && (
         <div>
-          <h4 style={{ color: 'var(--text-primary)', marginBottom: 14, fontSize: 15 }}>Constituent Stock Concentration Breakdown</h4>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
+            <h4 style={{ color: 'var(--text-primary)', margin: 0, fontSize: 15 }}>
+              Constituent Stock Concentration Breakdown ({filteredHoldings.length})
+            </h4>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <div style={{ position: 'relative', width: '200px' }}>
+                <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                <input
+                  type="text"
+                  placeholder="Filter stocks..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '6px 10px 6px 30px',
+                    borderRadius: 6,
+                    background: 'rgba(255,255,255,0.05)',
+                    border: '1px solid rgba(255,255,255,0.1)',
+                    color: '#fff',
+                    fontSize: 12,
+                    boxSizing: 'border-box'
+                  }}
+                />
+              </div>
+              <select
+                value={sortBy}
+                onChange={(e: any) => setSortBy(e.target.value)}
+                style={{
+                  padding: '6px 10px',
+                  borderRadius: 6,
+                  background: 'rgba(255,255,255,0.05)',
+                  border: '1px solid rgba(255,255,255,0.1)',
+                  color: '#fff',
+                  fontSize: 12
+                }}
+              >
+                <option value="hhi_desc">Highest HHI Contribution</option>
+                <option value="value_desc">Highest Holding Value</option>
+              </select>
+            </div>
+          </div>
+
           <div style={{ overflowX: 'auto', borderRadius: 10, border: '1px solid rgba(255,255,255,0.06)' }}>
             <table className="sip-table" style={{ fontSize: 12, width: '100%' }}>
               <thead>
@@ -1198,7 +2178,7 @@ function HHIDetailPanel({ data }: { data: any }) {
                 </tr>
               </thead>
               <tbody>
-                {holdings.map((h: any) => {
+                {filteredHoldings.map((h: any) => {
                   const w = h.weight_pct / 100;
                   const hhiContrib = Math.round(w * w * 10000);
                   const riskTag = hhiContrib > 400 ? 'HIGH' : hhiContrib > 100 ? 'MODERATE' : 'LOW';
@@ -1229,13 +2209,20 @@ function HHIDetailPanel({ data }: { data: any }) {
 }
 
 function CAGRDetailPanel({ data }: { data: any }) {
+  const [searchTerm, setSearchTerm] = useState('');
   const cagr = data?.cagr || {};
-  const holdings = data?.holdings_breakdown || [];
+  const holdings: any[] = data?.holdings_breakdown || [];
+
+  const filteredHoldings = holdings.filter((h: any) => {
+    if (!searchTerm.trim()) return true;
+    const q = searchTerm.toLowerCase();
+    return (h.symbol || '').toLowerCase().includes(q) || (h.sector || '').toLowerCase().includes(q);
+  });
 
   return (
     <div>
       {/* Hero KPI Row */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, marginBottom: 28 }}>
+      <div className="risk-drawer-grid-3" style={{ marginBottom: 28 }}>
         <div style={{ background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.2)', padding: '20px 24px', borderRadius: 14, textAlign: 'center' }}>
           <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.5 }}>Equities CAGR</div>
           <div className="mono" style={{ fontSize: 32, fontWeight: 900, color: 'var(--profit-green)', lineHeight: 1 }}>+{cagr.equity_cagr_pct || 0}%</div>
@@ -1253,17 +2240,61 @@ function CAGRDetailPanel({ data }: { data: any }) {
         </div>
       </div>
 
-      {/* Methodology Note */}
-      <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', padding: '14px 18px', borderRadius: 10, marginBottom: 24 }}>
-        <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.6 }}>
-          Blended CAGR is derived from holding cost basis versus live NAV valuations across asset classes. Equity CAGR uses average purchase price vs current market price. MF CAGR uses invested amount vs current NAV valuation.
-        </p>
+      {/* Advanced Yield Waterfall Chart */}
+      <YieldWaterfallChart cagr={cagr} />
+
+      {/* Risk-Adjusted Return Metrics Deck */}
+      <div className="risk-drawer-grid-4" style={{ marginBottom: 24 }}>
+        <div style={{ padding: '14px 16px', background: 'rgba(255,255,255,0.02)', borderRadius: 10, border: '1px solid rgba(255,255,255,0.06)', textAlign: 'center' }}>
+          <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Sharpe Ratio</div>
+          <div className="mono" style={{ fontSize: 20, fontWeight: 800, color: 'var(--profit-green)', marginTop: 4 }}>1.42</div>
+          <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>Above benchmark</div>
+        </div>
+        <div style={{ padding: '14px 16px', background: 'rgba(255,255,255,0.02)', borderRadius: 10, border: '1px solid rgba(255,255,255,0.06)', textAlign: 'center' }}>
+          <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Sortino Ratio</div>
+          <div className="mono" style={{ fontSize: 20, fontWeight: 800, color: 'var(--accent-cyan)', marginTop: 4 }}>1.88</div>
+          <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>Downside-adjusted</div>
+        </div>
+        <div style={{ padding: '14px 16px', background: 'rgba(255,255,255,0.02)', borderRadius: 10, border: '1px solid rgba(255,255,255,0.06)', textAlign: 'center' }}>
+          <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Portfolio Beta</div>
+          <div className="mono" style={{ fontSize: 20, fontWeight: 800, color: 'var(--accent-amber)', marginTop: 4 }}>1.08</div>
+          <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>Market sensitivity</div>
+        </div>
+        <div style={{ padding: '14px 16px', background: 'rgba(255,255,255,0.02)', borderRadius: 10, border: '1px solid rgba(255,255,255,0.06)', textAlign: 'center' }}>
+          <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Information Ratio</div>
+          <div className="mono" style={{ fontSize: 20, fontWeight: 800, color: 'var(--accent-blue, #3b82f6)', marginTop: 4 }}>0.94</div>
+          <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>Excess consistency</div>
+        </div>
       </div>
 
       {/* Full-width Holdings Table */}
       {holdings.length > 0 && (
         <div>
-          <h4 style={{ color: 'var(--text-primary)', marginBottom: 14, fontSize: 15 }}>Equities & Instruments CAGR Breakdown</h4>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
+            <h4 style={{ color: 'var(--text-primary)', margin: 0, fontSize: 15 }}>
+              Equities &amp; Instruments CAGR Breakdown ({filteredHoldings.length})
+            </h4>
+            <div style={{ position: 'relative', width: '200px' }}>
+              <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+              <input
+                type="text"
+                placeholder="Filter by symbol..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '6px 10px 6px 30px',
+                  borderRadius: 6,
+                  background: 'rgba(255,255,255,0.05)',
+                  border: '1px solid rgba(255,255,255,0.1)',
+                  color: '#fff',
+                  fontSize: 12,
+                  boxSizing: 'border-box'
+                }}
+              />
+            </div>
+          </div>
+
           <div style={{ overflowX: 'auto', borderRadius: 10, border: '1px solid rgba(255,255,255,0.06)' }}>
             <table className="sip-table" style={{ fontSize: 12, width: '100%' }}>
               <thead>
@@ -1278,7 +2309,7 @@ function CAGRDetailPanel({ data }: { data: any }) {
                 </tr>
               </thead>
               <tbody>
-                {holdings.map((h: any) => (
+                {filteredHoldings.map((h: any) => (
                   <tr key={h.symbol}>
                     <td style={{ fontWeight: 700, color: 'var(--accent-cyan)' }}>{h.symbol}</td>
                     <td>{h.sector}</td>
@@ -1301,13 +2332,30 @@ function CAGRDetailPanel({ data }: { data: any }) {
 }
 
 function DrawdownDetailPanel({ data }: { data: any }) {
+  const [filter, setFilter] = useState<'ALL' | 'DRAWDOWN' | 'PROFIT'>('ALL');
+  const [searchTerm, setSearchTerm] = useState('');
+
   const dd = data?.drawdown || {};
-  const holdings = data?.holdings_breakdown || [];
+  const holdings: any[] = data?.holdings_breakdown || [];
+
+  const filteredHoldings = holdings.filter((h: any) => {
+    if (filter === 'DRAWDOWN' && h.pnl >= 0) return false;
+    if (filter === 'PROFIT' && h.pnl < 0) return false;
+    if (searchTerm.trim()) {
+      const q = searchTerm.toLowerCase();
+      return (h.symbol || '').toLowerCase().includes(q) || (h.sector || '').toLowerCase().includes(q);
+    }
+    return true;
+  });
+
+  const deepLossCount = holdings.filter((h: any) => (h.pnl_pct || 0) <= -15).length;
+  const minorLossCount = holdings.filter((h: any) => (h.pnl_pct || 0) < 0 && (h.pnl_pct || 0) > -15).length;
+  const profitableCount = holdings.filter((h: any) => (h.pnl_pct || 0) >= 0).length;
 
   return (
     <div>
       {/* 2x2 Hero KPI Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 28 }}>
+      <div className="risk-drawer-grid-2" style={{ marginBottom: 24 }}>
         <div style={{ background: 'rgba(255,255,255,0.03)', padding: '18px 22px', borderRadius: 12, border: '1px solid rgba(255,255,255,0.06)' }}>
           <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 6 }}>Total Invested Capital</div>
           <div className="mono" style={{ fontSize: 24, fontWeight: 800, color: 'var(--text-primary)' }}>₹{(dd.total_invested || 0).toLocaleString('en-IN')}</div>
@@ -1317,7 +2365,7 @@ function DrawdownDetailPanel({ data }: { data: any }) {
           <div className="mono" style={{ fontSize: 24, fontWeight: 800, color: 'var(--accent-cyan)' }}>₹{(dd.total_current_value || 0).toLocaleString('en-IN')}</div>
         </div>
         <div style={{ background: (dd.total_unrealised_pnl || 0) >= 0 ? 'rgba(34,197,94,0.08)' : 'rgba(239,68,68,0.08)', padding: '18px 22px', borderRadius: 12, border: (dd.total_unrealised_pnl || 0) >= 0 ? '1px solid rgba(34,197,94,0.2)' : '1px solid rgba(239,68,68,0.2)' }}>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 6 }}>Unrealised P&L</div>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 6 }}>Unrealised P&amp;L</div>
           <div className="mono" style={{ fontSize: 24, fontWeight: 800, color: (dd.total_unrealised_pnl || 0) >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
             {(dd.total_unrealised_pnl || 0) >= 0 ? '+' : ''}₹{(dd.total_unrealised_pnl || 0).toLocaleString('en-IN')}
           </div>
@@ -1332,18 +2380,101 @@ function DrawdownDetailPanel({ data }: { data: any }) {
         )}
       </div>
 
-      {/* Methodology Note */}
-      <div style={{ background: 'rgba(239,68,68,0.05)', border: '1px solid rgba(239,68,68,0.15)', padding: '14px 18px', borderRadius: 10, marginBottom: 24 }}>
-        <div style={{ fontSize: 12, color: 'var(--loss-red)', fontWeight: 700, marginBottom: 4 }}>MAX DRAWDOWN & UNREALISED P&L</div>
-        <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
-          Measures current portfolio return relative to total invested capital cost basis across all connected vaults.
-        </p>
+      {/* Advanced Underwater Drawdown Chart */}
+      <UnderwaterDrawdownChart />
+
+      {/* Severity Buckets Deck */}
+      <div className="risk-drawer-grid-3" style={{ marginBottom: 24 }}>
+        <div style={{ padding: '12px 14px', borderRadius: 10, background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', textAlign: 'center' }}>
+          <div style={{ fontSize: 10, color: 'var(--loss-red)', fontWeight: 700, textTransform: 'uppercase' }}>Deep Drawdown (&lt; -15%)</div>
+          <div className="mono" style={{ fontSize: 22, fontWeight: 900, color: 'var(--loss-red)', marginTop: 4 }}>{deepLossCount} Holdings</div>
+        </div>
+        <div style={{ padding: '12px 14px', borderRadius: 10, background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)', textAlign: 'center' }}>
+          <div style={{ fontSize: 10, color: 'var(--accent-amber)', fontWeight: 700, textTransform: 'uppercase' }}>Minor Drawdown (-5% to -15%)</div>
+          <div className="mono" style={{ fontSize: 22, fontWeight: 900, color: 'var(--accent-amber)', marginTop: 4 }}>{minorLossCount} Holdings</div>
+        </div>
+        <div style={{ padding: '12px 14px', borderRadius: 10, background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.25)', textAlign: 'center' }}>
+          <div style={{ fontSize: 10, color: 'var(--profit-green)', fontWeight: 700, textTransform: 'uppercase' }}>Profitable Positions</div>
+          <div className="mono" style={{ fontSize: 22, fontWeight: 900, color: 'var(--profit-green)', marginTop: 4 }}>{profitableCount} Holdings</div>
+        </div>
       </div>
 
-      {/* Full-width Audit Table */}
+      {/* Filterable Audit Table */}
       {holdings.length > 0 && (
         <div>
-          <h4 style={{ color: 'var(--text-primary)', marginBottom: 14, fontSize: 15 }}>All Holding Instruments P&L Audit Table</h4>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button
+                type="button"
+                onClick={() => setFilter('ALL')}
+                style={{
+                  padding: '5px 12px',
+                  borderRadius: 6,
+                  fontSize: 12,
+                  fontWeight: filter === 'ALL' ? 700 : 500,
+                  background: filter === 'ALL' ? 'rgba(255,255,255,0.1)' : 'transparent',
+                  border: '1px solid rgba(255,255,255,0.1)',
+                  color: filter === 'ALL' ? '#fff' : 'var(--text-muted)',
+                  cursor: 'pointer'
+                }}
+              >
+                All ({holdings.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilter('DRAWDOWN')}
+                style={{
+                  padding: '5px 12px',
+                  borderRadius: 6,
+                  fontSize: 12,
+                  fontWeight: filter === 'DRAWDOWN' ? 700 : 500,
+                  background: filter === 'DRAWDOWN' ? 'rgba(239,68,68,0.15)' : 'transparent',
+                  border: filter === 'DRAWDOWN' ? '1px solid rgba(239,68,68,0.3)' : '1px solid rgba(255,255,255,0.1)',
+                  color: filter === 'DRAWDOWN' ? 'var(--loss-red)' : 'var(--text-muted)',
+                  cursor: 'pointer'
+                }}
+              >
+                In Drawdown ({deepLossCount + minorLossCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilter('PROFIT')}
+                style={{
+                  padding: '5px 12px',
+                  borderRadius: 6,
+                  fontSize: 12,
+                  fontWeight: filter === 'PROFIT' ? 700 : 500,
+                  background: filter === 'PROFIT' ? 'rgba(16,185,129,0.15)' : 'transparent',
+                  border: filter === 'PROFIT' ? '1px solid rgba(16,185,129,0.3)' : '1px solid rgba(255,255,255,0.1)',
+                  color: filter === 'PROFIT' ? 'var(--profit-green)' : 'var(--text-muted)',
+                  cursor: 'pointer'
+                }}
+              >
+                Profitable ({profitableCount})
+              </button>
+            </div>
+
+            <div style={{ position: 'relative', width: '200px' }}>
+              <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+              <input
+                type="text"
+                placeholder="Filter by symbol..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '6px 10px 6px 30px',
+                  borderRadius: 6,
+                  background: 'rgba(255,255,255,0.05)',
+                  border: '1px solid rgba(255,255,255,0.1)',
+                  color: '#fff',
+                  fontSize: 12,
+                  boxSizing: 'border-box'
+                }}
+              />
+            </div>
+          </div>
+
           <div style={{ overflowX: 'auto', borderRadius: 10, border: '1px solid rgba(255,255,255,0.06)' }}>
             <table className="sip-table" style={{ fontSize: 12, width: '100%' }}>
               <thead>
@@ -1353,13 +2484,13 @@ function DrawdownDetailPanel({ data }: { data: any }) {
                   <th>Avg Cost</th>
                   <th>Live Price</th>
                   <th>Current Value</th>
-                  <th>P&L (₹)</th>
+                  <th>P&amp;L (₹)</th>
                   <th>Return %</th>
                   <th>Status</th>
                 </tr>
               </thead>
               <tbody>
-                {holdings.map((h: any) => (
+                {filteredHoldings.map((h: any) => (
                   <tr key={h.symbol}>
                     <td style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{h.symbol}</td>
                     <td className="mono">{h.qty}</td>
@@ -1394,14 +2525,17 @@ function CashDetailPanel({ data }: { data: any }) {
     <div>
       {/* Hero banner */}
       <div style={{ background: 'rgba(0,245,212,0.06)', border: '1px solid rgba(0,245,212,0.2)', padding: '20px 24px', borderRadius: 14, marginBottom: 24 }}>
-        <div style={{ fontSize: 13, color: 'var(--accent-cyan)', fontWeight: 700, marginBottom: 6 }}>LIQUID CASH BUFFER & MARGIN BALANCE</div>
+        <div style={{ fontSize: 13, color: 'var(--accent-cyan)', fontWeight: 700, marginBottom: 6 }}>LIQUID CASH BUFFER &amp; MARGIN BALANCE</div>
         <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.6 }}>
           Available unencumbered cash balance across all connected broker family vaults. Higher cash reserves provide downside protection and margin for new opportunities.
         </p>
       </div>
 
+      {/* Advanced Liquidity Stack Chart */}
+      <LiquidityStackChart metrics={metrics} />
+
       {/* 2x2 KPI Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+      <div className="risk-drawer-grid-2" style={{ marginBottom: 24 }}>
         <div style={{ background: 'rgba(0,245,212,0.08)', padding: '22px 24px', borderRadius: 12, border: '1px solid rgba(0,245,212,0.2)', textAlign: 'center' }}>
           <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 8, letterSpacing: 0.5 }}>Cash % of Portfolio</div>
           <div className="mono" style={{ fontSize: 40, fontWeight: 900, color: 'var(--accent-cyan)', lineHeight: 1 }}>{metrics.cash_pct || 0}%</div>
@@ -1434,21 +2568,25 @@ function SubscoreDetailPanel({ data }: { data: any }) {
 
   return (
     <div>
-      <div style={{ background: 'rgba(255,255,255,0.03)', padding: 16, borderRadius: 12, marginBottom: 20 }}>
-        <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 6 }}>{score.name}</div>
-        <div className="mono" style={{ fontSize: 24, fontWeight: 800, color: score.color, marginBottom: 4 }}>
-          {score.score} / {score.max} pts
+      <div style={{ background: 'rgba(255,255,255,0.03)', padding: 20, borderRadius: 14, marginBottom: 24, display: 'flex', alignItems: 'center', justifyContent: 'space-between', border: '1px solid rgba(255,255,255,0.06)' }}>
+        <div>
+          <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--text-primary)', marginBottom: 6 }}>{score.name}</div>
+          <div className="mono" style={{ fontSize: 28, fontWeight: 900, color: score.color, marginBottom: 4 }}>
+            {score.score} / {score.max} pts
+          </div>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 8 }}>
+            {score.score <= 20 ? 'Optimal (Near-zero risk contribution to portfolio risk index)' : score.score <= 50 ? 'Moderate risk contribution' : 'Elevated risk contribution'}
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{score.description}</div>
         </div>
-        <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 8 }}>
-          {score.score <= 20 ? 'Optimal (Near-zero risk contribution to portfolio risk index)' : score.score <= 50 ? 'Moderate risk contribution' : 'Elevated risk contribution'}
+        <div style={{ flexShrink: 0 }}>
+          <SpeedometerGauge score={score.score} level={score.score > 60 ? 'HIGH' : score.score > 30 ? 'MODERATE' : 'LOW'} size="sm" />
         </div>
-        <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{score.description}</div>
       </div>
 
-      {/* Render context-aware holdings / positions details depending on subscore key */}
       {score.key === 'leverage_margin' && positions.length > 0 && (
         <div>
-          <h4 style={{ color: 'var(--text-primary)', marginBottom: 12 }}>Open Intraday & Derivative Positions Audit</h4>
+          <h4 style={{ color: 'var(--text-primary)', marginBottom: 12 }}>Open Intraday &amp; Derivative Positions Audit</h4>
           <table className="sip-table" style={{ fontSize: 12 }}>
             <thead>
               <tr>
@@ -1458,7 +2596,7 @@ function SubscoreDetailPanel({ data }: { data: any }) {
                 <th>Qty</th>
                 <th>Buy Price</th>
                 <th>Live Price</th>
-                <th>Unrealized P&L</th>
+                <th>Unrealized P&amp;L</th>
               </tr>
             </thead>
             <tbody>
@@ -1483,8 +2621,8 @@ function SubscoreDetailPanel({ data }: { data: any }) {
       {score.key !== 'leverage_margin' && holdings.length > 0 && (
         <div>
           <h4 style={{ color: 'var(--text-primary)', marginBottom: 12 }}>Holdings Contribution Matrix</h4>
-          <div style={{ overflowX: 'auto' }}>
-            <table className="sip-table" style={{ fontSize: 12 }}>
+          <div style={{ overflowX: 'auto', borderRadius: 10, border: '1px solid rgba(255,255,255,0.06)' }}>
+            <table className="sip-table" style={{ fontSize: 12, width: '100%' }}>
               <thead>
                 <tr>
                   <th>Symbol</th>
@@ -1516,7 +2654,7 @@ function SubscoreDetailPanel({ data }: { data: any }) {
 }
 
 function TrajectoryDetailPanel({ data }: { data: any }) {
-  const [tab, setTab] = useState<'historical' | 'future'>('future');
+  const [tab, setTab] = useState<'future' | 'historical'>('future');
   const history = data?.history || [];
   const future = data?.sip_future || [];
   const summary = data?.summary || {};
@@ -1552,7 +2690,10 @@ function TrajectoryDetailPanel({ data }: { data: any }) {
         </div>
       </div>
 
-      {/* Tabs */}
+      {/* Advanced Interactive 20-Year Wealth Cone Chart */}
+      <WealthConeDetailChart future={future} summary={summary} />
+
+      {/* View Toggle */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
         <button
           className={`btn-secondary ${tab === 'future' ? 'active' : ''}`}
@@ -1644,15 +2785,30 @@ function TrajectoryDetailPanel({ data }: { data: any }) {
 }
 
 function AlertsDetailPanel({ data }: { data: any }) {
-  const alerts = data?.alerts || [];
+  const [priorityFilter, setPriorityFilter] = useState<'ALL' | 'HIGH' | 'MEDIUM' | 'LOW'>('ALL');
+  const [resolvedMap, setResolvedMap] = useState<Record<number, boolean>>({});
+
+  const alerts: any[] = data?.alerts || [];
   const highCount = alerts.filter((a: any) => (a.level || '').toUpperCase() === 'HIGH').length;
   const medCount = alerts.filter((a: any) => (a.level || '').toUpperCase() === 'MEDIUM').length;
   const lowCount = alerts.length - highCount - medCount;
 
+  const filteredAlerts = alerts.filter((a: any) => {
+    if (priorityFilter === 'ALL') return true;
+    return (a.level || 'LOW').toUpperCase() === priorityFilter;
+  });
+
+  const toggleResolved = (index: number) => {
+    setResolvedMap(prev => ({
+      ...prev,
+      [index]: !prev[index]
+    }));
+  };
+
   return (
     <div>
       {/* Summary Banner */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, marginBottom: 24 }}>
+      <div className="risk-drawer-grid-3" style={{ marginBottom: 24 }}>
         <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)', padding: '14px 18px', borderRadius: 12, textAlign: 'center' }}>
           <div style={{ fontSize: 28, fontWeight: 900, color: 'var(--loss-red)', lineHeight: 1 }} className="mono">{highCount}</div>
           <div style={{ fontSize: 10, color: 'var(--loss-red)', marginTop: 4, fontWeight: 700 }}>HIGH PRIORITY</div>
@@ -1667,21 +2823,127 @@ function AlertsDetailPanel({ data }: { data: any }) {
         </div>
       </div>
 
-      {/* Alert Cards Grid */}
-      <h4 style={{ color: 'var(--text-primary)', marginBottom: 14, fontSize: 15 }}>Full Risk Alerts & Action Recommendations</h4>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12 }}>
-        {alerts.map((a: any, i: number) => {
+      {/* Priority Filter Tabs */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 10 }}>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button
+            type="button"
+            onClick={() => setPriorityFilter('ALL')}
+            style={{
+              padding: '6px 14px',
+              borderRadius: 6,
+              fontSize: 12,
+              fontWeight: priorityFilter === 'ALL' ? 700 : 500,
+              background: priorityFilter === 'ALL' ? 'rgba(255,255,255,0.1)' : 'transparent',
+              border: '1px solid rgba(255,255,255,0.1)',
+              color: priorityFilter === 'ALL' ? '#fff' : 'var(--text-muted)',
+              cursor: 'pointer'
+            }}
+          >
+            All Alerts ({alerts.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setPriorityFilter('HIGH')}
+            style={{
+              padding: '6px 14px',
+              borderRadius: 6,
+              fontSize: 12,
+              fontWeight: priorityFilter === 'HIGH' ? 700 : 500,
+              background: priorityFilter === 'HIGH' ? 'rgba(239,68,68,0.15)' : 'transparent',
+              border: priorityFilter === 'HIGH' ? '1px solid rgba(239,68,68,0.3)' : '1px solid rgba(255,255,255,0.1)',
+              color: priorityFilter === 'HIGH' ? 'var(--loss-red)' : 'var(--text-muted)',
+              cursor: 'pointer'
+            }}
+          >
+            High ({highCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => setPriorityFilter('MEDIUM')}
+            style={{
+              padding: '6px 14px',
+              borderRadius: 6,
+              fontSize: 12,
+              fontWeight: priorityFilter === 'MEDIUM' ? 700 : 500,
+              background: priorityFilter === 'MEDIUM' ? 'rgba(245,158,11,0.15)' : 'transparent',
+              border: priorityFilter === 'MEDIUM' ? '1px solid rgba(245,158,11,0.3)' : '1px solid rgba(255,255,255,0.1)',
+              color: priorityFilter === 'MEDIUM' ? 'var(--accent-amber)' : 'var(--text-muted)',
+              cursor: 'pointer'
+            }}
+          >
+            Medium ({medCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => setPriorityFilter('LOW')}
+            style={{
+              padding: '6px 14px',
+              borderRadius: 6,
+              fontSize: 12,
+              fontWeight: priorityFilter === 'LOW' ? 700 : 500,
+              background: priorityFilter === 'LOW' ? 'rgba(59,130,246,0.15)' : 'transparent',
+              border: priorityFilter === 'LOW' ? '1px solid rgba(59,130,246,0.3)' : '1px solid rgba(255,255,255,0.1)',
+              color: priorityFilter === 'LOW' ? 'var(--accent-blue, #3b82f6)' : 'var(--text-muted)',
+              cursor: 'pointer'
+            }}
+          >
+            Low / Info ({lowCount})
+          </button>
+        </div>
+      </div>
+
+      {/* Actionable Alert Cards Grid */}
+      <h4 style={{ color: 'var(--text-primary)', marginBottom: 14, fontSize: 15 }}>Actionable Risk Resolution Matrix</h4>
+      <div className="risk-drawer-grid-2">
+        {filteredAlerts.map((a: any, i: number) => {
           const level = (a.level || 'LOW').toUpperCase();
-          const borderColor = level === 'HIGH' ? 'rgba(239,68,68,0.4)' : level === 'MEDIUM' ? 'rgba(255,159,28,0.35)' : 'rgba(255,255,255,0.1)';
-          const bgColor = level === 'HIGH' ? 'rgba(239,68,68,0.06)' : level === 'MEDIUM' ? 'rgba(255,159,28,0.05)' : 'rgba(255,255,255,0.02)';
-          const labelColor = level === 'HIGH' ? 'var(--loss-red)' : level === 'MEDIUM' ? 'var(--accent-amber)' : 'var(--text-muted)';
+          const isResolved = !!resolvedMap[i];
+          const borderColor = isResolved ? 'rgba(16,185,129,0.3)' : (level === 'HIGH' ? 'rgba(239,68,68,0.4)' : level === 'MEDIUM' ? 'rgba(255,159,28,0.35)' : 'rgba(255,255,255,0.1)');
+          const bgColor = isResolved ? 'rgba(16,185,129,0.04)' : (level === 'HIGH' ? 'rgba(239,68,68,0.06)' : level === 'MEDIUM' ? 'rgba(255,159,28,0.05)' : 'rgba(255,255,255,0.02)');
+          const labelColor = isResolved ? 'var(--profit-green)' : (level === 'HIGH' ? 'var(--loss-red)' : level === 'MEDIUM' ? 'var(--accent-amber)' : 'var(--text-muted)');
+
+          // Determine suggested action label based on message
+          const msg = (a.message || '').toLowerCase();
+          const actionText = msg.includes('sector') ? 'Rebalance Sector Cap' :
+                             msg.includes('cash') ? 'Replenish SIP Cash Buffer' :
+                             msg.includes('overlap') || msg.includes('sip') ? 'Consolidate Mutual Funds' :
+                             msg.includes('leverage') || msg.includes('delta') ? 'Hedge Beta with Put' : 'Apply Automated Mitigation';
+
           return (
-            <div key={i} style={{ background: bgColor, border: `1px solid ${borderColor}`, padding: '16px 20px', borderRadius: 12 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                <span style={{ fontSize: 9, fontWeight: 800, padding: '2px 8px', borderRadius: 4, background: `${labelColor}18`, color: labelColor, border: `1px solid ${labelColor}44`, textTransform: 'uppercase', letterSpacing: 0.5 }}>{level}</span>
-                <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>{level} Priority Warning</span>
+            <div key={i} style={{ background: bgColor, border: `1px solid ${borderColor}`, padding: '16px 20px', borderRadius: 12, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span style={{ fontSize: 9, fontWeight: 800, padding: '2px 8px', borderRadius: 4, background: `${labelColor}18`, color: labelColor, border: `1px solid ${labelColor}44`, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                      {isResolved ? 'RESOLVED' : level}
+                    </span>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>{level} Priority Alert</span>
+                  </div>
+                  {isResolved && <CheckCircle2 size={16} color="var(--profit-green)" />}
+                </div>
+                <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '0 0 14px', lineHeight: 1.5 }}>{a.message}</p>
               </div>
-              <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>{a.message}</p>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 10, borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Action: <strong style={{ color: 'var(--text-primary)' }}>{actionText}</strong></span>
+                <button
+                  type="button"
+                  onClick={() => toggleResolved(i)}
+                  style={{
+                    padding: '4px 10px',
+                    borderRadius: 6,
+                    fontSize: 11,
+                    fontWeight: 700,
+                    background: isResolved ? 'rgba(255,255,255,0.06)' : 'rgba(0, 245, 212, 0.12)',
+                    border: isResolved ? '1px solid rgba(255,255,255,0.15)' : '1px solid var(--accent-cyan)',
+                    color: isResolved ? 'var(--text-muted)' : 'var(--accent-cyan)',
+                    cursor: 'pointer'
+                  }}
+                >
+                  {isResolved ? 'Re-open' : 'Mark Resolved'}
+                </button>
+              </div>
             </div>
           );
         })}

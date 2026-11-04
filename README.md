@@ -33,6 +33,14 @@ A multi-broker, multi-login trader workstation for managing multiple Zerodha and
 - **Dynamic Holdings-Based Allocation & Consolidated Rebalancing**: Account percentage allocations are dynamically derived from real-time portfolio holdings (`(stock_value + mf_value) / family_holdings * 100`) rather than arbitrary hardcoded values. When rebalancing family accounts together, target allocations are fully modifiable via interactive sliders, number inputs, and presets ("Match Holdings", "Equalize") with live drift indicators and consolidated capital realignment.
 - **Proportional Order Dispatch**: Orders can be dispatched proportionally across family accounts based on holdings weights or custom rebalancing target allocations concurrently via non-blocking asynchronous event loops.
 - **Unified Real-time Market Ticker**: Aggregates WebSocket market streams from Zerodha and Upstox into a single pooled WebSocket connection.
+- **Institutional Attribution Matrix & Quantitative Risk Visualizations**: Gapless 6-cell bento risk scorecard featuring an SVG radial speedometer gauge, continuous Herfindahl-Hirschman (HHI) spectrum scale with CR-5 concentration ratios, multi-horizon Monte Carlo wealth cone sparklines, mutual fund overlap radar, portfolio beta sensitivity meter ($\beta = 1.08$), and live priority alert stacks. Expands into 8 slide-in inspection drawers equipped with vector SVG data visualizations:
+  - Multi-Factor Attribution Radar (8-dimensional spider chart against 50% benchmark limits).
+  - Pareto Lorenz Concentration Curve with cumulative portfolio weight distribution and Gini index area.
+  - Comparative Yield & Alpha Waterfall Chart benchmarked against Nifty 50 and risk-free hurdles.
+  - Underwater Drawdown Depth Area Chart with peak recovery tracking and drawdown severity categorization.
+  - Decomposed Portfolio Liquidity Structure Stack Chart with SIP runway in months.
+  - Interactive 20-Year Multi-Horizon Compounding Wealth Cone with dynamic horizon scrubbers.
+  - Actionable Risk Resolution Matrix with 1-click mitigation triggers and resolution state tracking.
 - **Risk Management & Stop Loss**: AFL-style trailing stop-loss with peak P&L tracking, daily loss circuit breaker, and position sizing limits.
 - **Resilient Investment Profiling**: Per-vault investment personality scoring (goals, horizon, risk appetite, SIP budget) with automatic strategy assignment and local workspace persistence.
 - **Native iOS & Android Apps**: 100% feature parity powered by Capacitor. Pre-configured native Xcode project (`frontend/ios`) and Android Studio project (`frontend/android`) with notch/dynamic-island safe-area handling, responsive touch ergonomics, and automatic LAN/emulator API routing.

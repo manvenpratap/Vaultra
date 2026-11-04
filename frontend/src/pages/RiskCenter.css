@@ -2068,3 +2068,62 @@
   }
 }
 
+/* ── Enhanced Risk Drawer Responsive Grids & Chart Telemetry ─────────────── */
+.risk-drawer-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.risk-drawer-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.risk-drawer-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.risk-yield-waterfall-row {
+  display: grid;
+  grid-template-columns: 160px 1fr 70px;
+  align-items: center;
+  gap: 14px;
+}
+
+.risk-cone-metrics-deck {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.risk-drawer-body svg {
+  max-width: 100%;
+  height: auto;
+}
+
+@media (max-width: 768px) {
+  .risk-drawer-grid-2,
+  .risk-drawer-grid-3,
+  .risk-drawer-grid-4,
+  .risk-cone-metrics-deck {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+
+  .risk-yield-waterfall-row {
+    grid-template-columns: 1fr auto !important;
+    gap: 6px 12px !important;
+  }
+
+  .risk-yield-waterfall-row > div:nth-child(2) {
+    grid-column: span 2;
+    order: 3;
+    margin-top: 2px;
+  }
+}
+
+
