@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { fetchDerivativesOIAnalysis, fetchPortfolioHedgeWizard, placeOrder } from '../utils/api';
 import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
+import { OrderPreFlightModal, PreFlightInstruction } from './common/OrderPreFlightModal';
 import './DerivativesHedgingConsole.css';
 
 interface DerivativesHedgingConsoleProps {
@@ -24,6 +25,9 @@ export function DerivativesHedgingConsole({ accountId = 'ALL', onDeployOrder }: 
   const [loading, setLoading] = useState<boolean>(true);
   const [deployingId, setDeployingId] = useState<string | null>(null);
   const [dispatchToast, setDispatchToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  const [pendingPreFlight, setPendingPreFlight] = useState<PreFlightInstruction | null>(null);
+  const [pendingDeployment, setPendingDeployment] = useState<{ strategyId: string; orderPayload: any; label: string } | null>(null);
+  const [isDeployingPreFlight, setIsDeployingPreFlight] = useState(false);
 
   // Position Matrix filters
   const [matrixFilter, setMatrixFilter] = useState<'ALL' | 'EQUITY' | 'DERIVATIVE'>('ALL');
@@ -49,14 +53,7 @@ export function DerivativesHedgingConsole({ accountId = 'ALL', onDeployOrder }: 
     loadData();
   }, [underlying, accountId, hedgeTargetPct]);
 
-  const handleDeployOrderPayload = async (strategyId: string, orderPayload: any, label: string) => {
-    if (!orderPayload) return;
-
-    if (onDeployOrder) {
-      onDeployOrder(orderPayload);
-      return;
-    }
-
+  const executeOrderDeployment = async (strategyId: string, orderPayload: any, label: string) => {
     setDeployingId(strategyId);
     try {
       await placeOrder({
@@ -80,7 +77,65 @@ export function DerivativesHedgingConsole({ accountId = 'ALL', onDeployOrder }: 
       setTimeout(() => setDispatchToast(null), 6000);
     } finally {
       setDeployingId(null);
+      setPendingPreFlight(null);
+      setPendingDeployment(null);
+      setIsDeployingPreFlight(false);
     }
+  };
+
+  const handleDeployOrderPayload = async (strategyId: string, orderPayload: any, label: string) => {
+    if (!orderPayload) return;
+
+    if (onDeployOrder) {
+      onDeployOrder(orderPayload);
+      return;
+    }
+
+    const isAutoApprove = typeof window !== 'undefined' && localStorage.getItem('multitrader_auto_approve') === 'true';
+
+    if (isAutoApprove) {
+      executeOrderDeployment(strategyId, orderPayload, label);
+    } else {
+      const estPrice = orderPayload.price || (orderPayload.symbol?.includes('CE') || orderPayload.symbol?.includes('PE') ? 125 : 1000);
+      const estTotal = orderPayload.estimated_value || (orderPayload.quantity * estPrice);
+      setPendingDeployment({ strategyId, orderPayload, label });
+      setPendingPreFlight({
+        type: 'PLACE',
+        symbol: orderPayload.symbol,
+        exchange: 'NFO',
+        side: orderPayload.transaction_type || 'BUY',
+        orderType: orderPayload.order_type || 'MARKET',
+        product: orderPayload.product || 'NRML',
+        price: orderPayload.price || estPrice,
+        quantity: orderPayload.quantity,
+        estTotalValue: estTotal,
+        allocations: [
+          {
+            accountId: accountId === 'ALL' ? 'LV5439' : accountId,
+            label: accountId === 'ALL' ? 'Family Vaults (All)' : `Vault ${accountId}`,
+            broker: 'Zerodha',
+            qty: orderPayload.quantity,
+            weight: 100,
+            estValue: estTotal
+          }
+        ],
+        chargesBreakdown: {
+          brokerage: 20,
+          stt: Math.round(estTotal * 0.000625),
+          exchange_turnover_charge: Math.round(estTotal * 0.0005),
+          stamp_duty: Math.round(estTotal * 0.00003),
+          sebi_turnover_charge: Math.round(estTotal * 0.00001),
+          gst: Math.round(20 * 0.18),
+          total: Math.round(20 + (estTotal * 0.0012))
+        }
+      });
+    }
+  };
+
+  const handleConfirmPreFlight = async () => {
+    if (!pendingDeployment) return;
+    setIsDeployingPreFlight(true);
+    await executeOrderDeployment(pendingDeployment.strategyId, pendingDeployment.orderPayload, pendingDeployment.label);
   };
 
   const getBuildupClass = (buildup: string) => {
@@ -866,6 +921,17 @@ export function DerivativesHedgingConsole({ accountId = 'ALL', onDeployOrder }: 
           </div>
         </div>
       )}
+      {/* Pre-Flight Order Verification Modal */}
+      <OrderPreFlightModal
+        isOpen={Boolean(pendingPreFlight)}
+        instruction={pendingPreFlight}
+        isSubmitting={isDeployingPreFlight}
+        onConfirm={handleConfirmPreFlight}
+        onCancel={() => {
+          setPendingPreFlight(null);
+          setPendingDeployment(null);
+        }}
+      />
     </div>
   );
 }

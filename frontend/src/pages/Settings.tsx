@@ -75,7 +75,7 @@ export function Settings() {
     return (localStorage.getItem('multitrader_feed_rate') as 'realtime' | 'polling_1s') || 'realtime';
   });
   const [autoApprove, setAutoApprove] = useState<boolean>(() => {
-    return localStorage.getItem('multitrader_auto_approve') !== 'false';
+    return localStorage.getItem('multitrader_auto_approve') === 'true';
   });
   const [maxDrawdown, setMaxDrawdown] = useState<number>(() => {
     return parseFloat(localStorage.getItem('multitrader_max_drawdown') || '2.5');

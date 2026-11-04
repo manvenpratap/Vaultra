@@ -1,11 +1,12 @@
 import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Zap, ShieldCheck, ArrowUpRight, ArrowDownRight, Layers, Clock, ShieldAlert } from 'lucide-react';
+import { X, Zap, ShieldCheck, ArrowUpRight, ArrowDownRight, Layers, Clock } from 'lucide-react';
 import { useAccounts } from '../hooks/useAccounts';
 import { placeOrder, fetchHoldings } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
 import { calculateProRataSplit, SplitResult } from '../utils/orderSplit';
 import { FormValidationBadge, SuccessStateModal } from './common/StateView';
+import { OrderPreFlightModal, PreFlightInstruction } from './common/OrderPreFlightModal';
 import './QuickTradeDrawer.css';
 
 interface QuickTradeDrawerProps {
@@ -32,7 +33,7 @@ export function QuickTradeDrawer({
   const [price, setPrice] = useState<number>(initialPrice);
   const [selectedAccount, setSelectedAccount] = useState<string>('ALL');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showSafetyConfirm, setShowSafetyConfirm] = useState(false);
+  const [pendingPreFlight, setPendingPreFlight] = useState<PreFlightInstruction | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [successModalData, setSuccessModalData] = useState<any | null>(null);
 
@@ -131,13 +132,35 @@ export function QuickTradeDrawer({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const isHighValue = estTotalValue >= 100000;
-    const isMultiAccount = selectedAccount === 'ALL' && connectedAccounts.length > 1;
+    if (!symbol || !qty || qty <= 0) return;
 
-    if (isHighValue || isMultiAccount) {
-      setShowSafetyConfirm(true);
-    } else {
+    const isAutoApprove = typeof window !== 'undefined' && localStorage.getItem('multitrader_auto_approve') === 'true';
+
+    if (isAutoApprove) {
       executeOrder();
+    } else {
+      setPendingPreFlight({
+        type: 'PLACE',
+        symbol: symbol.toUpperCase(),
+        exchange: 'NSE',
+        side: txType,
+        orderType,
+        product,
+        price: orderType === 'LIMIT' ? price : undefined,
+        quantity: qty,
+        estTotalValue,
+        allocations: activeAccounts.map(a => {
+          const alloc = proRataAllocations.find(p => p.accountId === a.id);
+          return {
+            accountId: a.id,
+            label: a.label,
+            broker: a.broker,
+            qty: alloc ? alloc.qty : qty,
+            weight: alloc ? alloc.weight : (1 / Math.max(1, activeAccounts.length)),
+            estValue: alloc ? alloc.estValue : (estTotalValue / Math.max(1, activeAccounts.length))
+          };
+        })
+      });
     }
   };
 
@@ -410,76 +433,17 @@ export function QuickTradeDrawer({
           </div>
         </form>
 
-        {/* High-Value / Multi-Account Safety Confirmation Modal */}
-        {showSafetyConfirm && (
-          <div className="order-safety-modal-overlay" onClick={() => setShowSafetyConfirm(false)}>
-            <div className="order-safety-modal" onClick={e => e.stopPropagation()}>
-              <div className="safety-modal-header">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--accent-amber)' }}>
-                  <ShieldAlert size={18} />
-                  <span style={{ fontWeight: 800, fontSize: '13px', letterSpacing: '0.04em' }}>ORDER SAFETY VERIFICATION</span>
-                </div>
-                <button 
-                  type="button" 
-                  className="btn-secondary" 
-                  style={{ padding: '4px', border: 'none', background: 'transparent' }} 
-                  onClick={() => setShowSafetyConfirm(false)}
-                >
-                  <X size={16} />
-                </button>
-              </div>
-
-              <div className="safety-modal-body">
-                <div className="safety-stat-banner">
-                  <div>
-                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '2px' }}>Total Capital</div>
-                    <div className="mono bold" style={{ fontSize: '16px', color: 'var(--text-primary)' }}>{formatCurrency(estTotalValue)}</div>
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '2px' }}>Action &amp; Product</div>
-                    <span className={`badge ${txType === 'BUY' ? 'badge-success' : 'badge-danger'}`} style={{ fontWeight: 800 }}>
-                      {txType} · {product}
-                    </span>
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '2px' }}>Symbol</div>
-                    <span className="mono bold" style={{ fontSize: '14px', color: 'var(--accent-cyan)' }}>{symbol}</span>
-                  </div>
-                </div>
-
-                <div style={{ marginTop: '14px' }}>
-                  <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                    Target Accounts Split ({activeAccounts.length} Vaults)
-                  </div>
-                  <div className="safety-breakdown-table">
-                    {proRataAllocations.map(alloc => (
-                      <div key={alloc.accountId} className="safety-breakdown-row mono">
-                        <span style={{ fontWeight: 600 }}>{alloc.label} ({alloc.broker.toUpperCase()})</span>
-                        <span className="mono">{Math.round(alloc.weight * 100)}%</span>
-                        <span className="mono bold" style={{ color: 'var(--accent-cyan)' }}>{alloc.qty} shares</span>
-                        <span className="mono">{formatCurrency(alloc.estValue)}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="safety-modal-actions">
-                <button type="button" className="btn-secondary" onClick={() => setShowSafetyConfirm(false)}>
-                  Back / Adjust Order
-                </button>
-                <button 
-                  type="button" 
-                  className={`btn-primary ${txType === 'BUY' ? 'btn-buy' : 'btn-sell'}`} 
-                  onClick={() => { setShowSafetyConfirm(false); executeOrder(); }} 
-                  disabled={isSubmitting}
-                >
-                  {isSubmitting ? 'Dispatching...' : `Confirm & Dispatch to ${activeAccounts.length} Vaults`}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        {/* Pre-Flight Order & Instruction Verification Modal */}
+        <OrderPreFlightModal
+          isOpen={!!pendingPreFlight}
+          instruction={pendingPreFlight}
+          isSubmitting={isSubmitting}
+          onConfirm={() => {
+            setPendingPreFlight(null);
+            executeOrder();
+          }}
+          onCancel={() => setPendingPreFlight(null)}
+        />
 
         {/* ── State 10: Celebratory Success State Modal ── */}
         {successModalData && (

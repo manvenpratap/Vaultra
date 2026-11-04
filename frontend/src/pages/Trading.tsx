@@ -12,6 +12,7 @@ import { EmptyState } from '../components/common/StateView';
 import { useMarketData } from '../hooks/useMarketData';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 import { BrokerLogo } from '../components/BrokerLogo';
+import { OrderPreFlightModal, PreFlightInstruction } from '../components/common/OrderPreFlightModal';
 import { fetchInstrumentAnalytics, fetchHoldings, fetchWatchlists, cancelAllOrders, fetchPositions, fetchAllOrders, cancelOrder, modifyOrder, fetchAccounts } from '../utils/api';
 import { formatCurrency, formatPercent } from '../utils/formatters';
 import { 
@@ -244,6 +245,8 @@ export function Trading() {
   const [modifyPrice, setModifyPrice] = useState<number>(0);
   const [modifyTriggerPrice, setModifyTriggerPrice] = useState<number>(0);
   const [isSubmittingModify, setIsSubmittingModify] = useState<boolean>(false);
+  const [preFlightInstruction, setPreFlightInstruction] = useState<PreFlightInstruction | null>(null);
+  const [isSubmittingPreFlight, setIsSubmittingPreFlight] = useState<boolean>(false);
   const [accountsList, setAccountsList] = useState<any[]>([]);
   const [isRefreshingOrders, setIsRefreshingOrders] = useState<boolean>(false);
 
@@ -371,6 +374,30 @@ export function Trading() {
     }
   };
 
+  const handlePromptCancelSingleOrder = (ord: ExecutionRecord) => {
+    const isAutoApprove = typeof window !== 'undefined' && localStorage.getItem('multitrader_auto_approve') === 'true';
+    if (isAutoApprove) {
+      handleCancelSingleOrder(ord.id, ord.accountId || 'LV5439', ord.symbol);
+    } else {
+      const estVal = ord.estValue || (ord.qty * (ord.price || ord.avgPrice || 0));
+      setPreFlightInstruction({
+        type: 'CANCEL',
+        symbol: ord.symbol,
+        exchange: 'NSE',
+        side: ord.txType,
+        orderType: ord.orderType,
+        product: ord.product,
+        quantity: ord.qty,
+        price: ord.price || ord.avgPrice,
+        estTotalValue: estVal,
+        orderId: ord.id,
+        exchangeOrderId: ord.exchangeOrderId,
+        accountId: ord.accountId || 'LV5439',
+        broker: ord.broker
+      });
+    }
+  };
+
   const handleOpenModifyModal = (ord: ExecutionRecord) => {
     setIsModifyingOrder(ord);
     setModifyQty(ord.qty);
@@ -378,9 +405,10 @@ export function Trading() {
     setModifyTriggerPrice(ord.triggerPrice || 0);
   };
 
-  const handleConfirmModify = async () => {
+  const executeModification = async () => {
     if (!isModifyingOrder) return;
     setIsSubmittingModify(true);
+    setIsSubmittingPreFlight(true);
     try {
       await modifyOrder(isModifyingOrder.id, isModifyingOrder.accountId || 'LV5439', {
         quantity: modifyQty,
@@ -399,6 +427,7 @@ export function Trading() {
         message: 'Modified by user'
       } : o));
       setIsModifyingOrder(null);
+      setPreFlightInstruction(null);
       loadPositionsData();
     } catch (err: any) {
       setPanicToast({
@@ -407,6 +436,42 @@ export function Trading() {
       });
     } finally {
       setIsSubmittingModify(false);
+      setIsSubmittingPreFlight(false);
+    }
+  };
+
+  const handleConfirmModify = async () => {
+    if (!isModifyingOrder) return;
+    const isAutoApprove = typeof window !== 'undefined' && localStorage.getItem('multitrader_auto_approve') === 'true';
+    if (isAutoApprove) {
+      executeModification();
+    } else {
+      setPreFlightInstruction({
+        type: 'MODIFY',
+        symbol: isModifyingOrder.symbol,
+        exchange: 'NSE',
+        side: isModifyingOrder.txType,
+        orderType: isModifyingOrder.orderType,
+        product: isModifyingOrder.product,
+        quantity: modifyQty,
+        price: modifyPrice,
+        triggerPrice: modifyTriggerPrice > 0 ? modifyTriggerPrice : undefined,
+        estTotalValue: modifyQty * modifyPrice,
+        orderId: isModifyingOrder.id,
+        exchangeOrderId: isModifyingOrder.exchangeOrderId,
+        accountId: isModifyingOrder.accountId || 'LV5439',
+        broker: isModifyingOrder.broker,
+        originalOrder: {
+          orderId: isModifyingOrder.id,
+          accountId: isModifyingOrder.accountId,
+          broker: isModifyingOrder.broker,
+          qty: isModifyingOrder.qty,
+          price: isModifyingOrder.price || isModifyingOrder.avgPrice || 0,
+          triggerPrice: isModifyingOrder.triggerPrice,
+          orderType: isModifyingOrder.orderType,
+          product: isModifyingOrder.product
+        }
+      });
     }
   };
 
@@ -414,6 +479,63 @@ export function Trading() {
     setIsRefreshingOrders(true);
     await loadPositionsData();
     setTimeout(() => setIsRefreshingOrders(false), 500);
+  };
+
+  const handlePromptCancelAll = () => {
+    const isAutoApprove = typeof window !== 'undefined' && localStorage.getItem('multitrader_auto_approve') === 'true';
+    if (isAutoApprove) {
+      setShowPanicModal(true);
+    } else {
+      const openOrders = executionLogs.filter(o => o.status === 'OPEN' || o.status === 'TRIGGER_PENDING');
+      const totalExposure = openOrders.reduce((sum, o) => sum + (o.estValue || (o.qty * (o.price || o.avgPrice || 0))), 0);
+      setPreFlightInstruction({
+        type: 'CANCEL_ALL',
+        symbol: 'ALL OPEN ORDERS',
+        exchange: 'NSE',
+        side: 'SELL',
+        orderType: 'CANCEL_ALL',
+        product: 'EMERGENCY_KILL_SWITCH',
+        quantity: openOrders.reduce((sum, o) => sum + o.qty, 0),
+        estTotalValue: totalExposure,
+        bulkOrders: openOrders.map(o => ({
+          orderId: o.id,
+          symbol: o.symbol,
+          side: o.txType,
+          qty: o.qty,
+          price: o.price || o.avgPrice || 0,
+          accountId: o.accountId || 'LV5439',
+          broker: o.broker
+        }))
+      });
+    }
+  };
+
+  const handleConfirmPreFlight = async () => {
+    if (!preFlightInstruction) return;
+    setIsSubmittingPreFlight(true);
+    try {
+      if (preFlightInstruction.type === 'CANCEL') {
+        await cancelOrder(preFlightInstruction.orderId!, preFlightInstruction.accountId || 'LV5439');
+        setPanicToast({
+          msg: `Cancelled order ${preFlightInstruction.orderId} for ${preFlightInstruction.symbol}.`,
+          type: 'success'
+        });
+        setExecutionLogs(prev => prev.map(o => o.id === preFlightInstruction.orderId ? { ...o, status: 'CANCELLED', message: 'Order cancelled by user' } : o));
+        loadPositionsData();
+      } else if (preFlightInstruction.type === 'MODIFY') {
+        await executeModification();
+      } else if (preFlightInstruction.type === 'CANCEL_ALL') {
+        await handleCancelAllOrders();
+      }
+    } catch (err: any) {
+      setPanicToast({
+        msg: `Action failed: ${err?.message || err}`,
+        type: 'error'
+      });
+    } finally {
+      setIsSubmittingPreFlight(false);
+      setPreFlightInstruction(null);
+    }
   };
 
   const handleCancelAllOrders = async () => {
@@ -688,7 +810,7 @@ export function Trading() {
               <button
                 type="button"
                 className="btn-panic-cancel"
-                onClick={() => setShowPanicModal(true)}
+                onClick={handlePromptCancelAll}
                 title="Cancel all open orders across vaults"
                 style={{ padding: '4px 8px', fontSize: '11px' }}
               >
@@ -945,7 +1067,7 @@ export function Trading() {
                                 type="button"
                                 className="btn-secondary"
                                 style={{ padding: '2px 7px', fontSize: '11px', color: 'var(--accent-rose)', borderColor: 'rgba(239,68,68,0.3)' }}
-                                onClick={() => handleCancelSingleOrder(ord.id, ord.accountId || 'LV5439', ord.symbol)}
+                                onClick={() => handlePromptCancelSingleOrder(ord)}
                                 title="Cancel Order"
                               >
                                 <X size={11} />
@@ -1472,7 +1594,7 @@ export function Trading() {
             </button>
             <button 
               className="trading-btn-hero-secondary"
-              onClick={() => setShowPanicModal(true)}
+              onClick={handlePromptCancelAll}
             >
               <AlertOctagon size={16} /> Emergency Kill-Switch (All Vaults)
             </button>
@@ -1947,7 +2069,7 @@ export function Trading() {
                   <button
                     type="button"
                     className="btn-panic-cancel"
-                    onClick={() => setShowPanicModal(true)}
+                    onClick={handlePromptCancelAll}
                     title="Emergency Panic Switch: Cancel all open/pending orders across all connected vaults"
                   >
                     <AlertOctagon size={13} /> Cancel All Orders
@@ -2043,7 +2165,7 @@ export function Trading() {
                     <button
                       type="button"
                       className="btn-panic-cancel"
-                      onClick={() => setShowPanicModal(true)}
+                      onClick={handlePromptCancelAll}
                       title="Emergency Panic Switch: Cancel all open/pending orders across all connected vaults"
                     >
                       <AlertOctagon size={13} /> Cancel All Orders
@@ -2091,7 +2213,7 @@ export function Trading() {
                   <button
                     type="button"
                     className="btn-panic-cancel"
-                    onClick={() => setShowPanicModal(true)}
+                    onClick={handlePromptCancelAll}
                     title="Emergency Panic Switch: Cancel all open/pending orders across all connected vaults"
                   >
                     <AlertOctagon size={12} /> Cancel All
@@ -2348,6 +2470,14 @@ export function Trading() {
         </div>,
         document.body
       )}
+      {/* Universal Pre-Flight Instruction Verification Modal */}
+      <OrderPreFlightModal
+        isOpen={Boolean(preFlightInstruction)}
+        instruction={preFlightInstruction}
+        isSubmitting={isSubmittingPreFlight}
+        onConfirm={handleConfirmPreFlight}
+        onCancel={() => setPreFlightInstruction(null)}
+      />
     </main>
   );
 }

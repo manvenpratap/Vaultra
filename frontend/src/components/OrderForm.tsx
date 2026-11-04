@@ -7,12 +7,13 @@ import { formatCurrency } from '../utils/formatters';
 import { calculateProRataSplit, SplitResult } from '../utils/orderSplit';
 import { 
   Zap, Info, CheckCircle2, AlertTriangle, Layers, 
-  Receipt, X, Clock, ShieldAlert, Plus, Minus, ArrowUpRight, 
+  Receipt, X, Clock, Plus, Minus, ArrowUpRight, 
   ArrowDownRight, RefreshCw, ChevronDown, ChevronUp,
   SplitSquareVertical
 } from 'lucide-react';
 import { InstrumentDetailsModal } from './InstrumentDetailsModal';
 import { FormValidationBadge, SuccessStateModal, SessionExpiredModal } from './common/StateView';
+import { OrderPreFlightModal, PreFlightInstruction } from './common/OrderPreFlightModal';
 import { TickerAutocomplete } from './TickerAutocomplete';
 import { BrokerLogo } from './BrokerLogo';
 import './OrderForm.css';
@@ -44,7 +45,7 @@ export function OrderForm({
   const [selectedAccounts, setSelectedAccounts] = useState<string[]>([]);
   const [isAllAccounts, setIsAllAccounts] = useState(true);
   const [loading, setLoading] = useState(false);
-  const [showSafetyConfirm, setShowSafetyConfirm] = useState(false);
+  const [pendingPreFlight, setPendingPreFlight] = useState<PreFlightInstruction | null>(null);
   const [toast, setToast] = useState<{msg: string, type: 'success'|'error'} | null>(null);
   const [selectedAnalyticsSymbol, setSelectedAnalyticsSymbol] = useState<string | null>(null);
   const [requiredMargin, setRequiredMargin] = useState<number | null>(null);
@@ -124,18 +125,17 @@ export function OrderForm({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Escape key listener for Charges Breakdown & Safety modals
+  // Escape key listener for Charges Breakdown modal
   useEffect(() => {
-    if (!showChargesModal && !showSafetyConfirm) return;
+    if (!showChargesModal) return;
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (showChargesModal) setShowChargesModal(false);
-        if (showSafetyConfirm) setShowSafetyConfirm(false);
+        setShowChargesModal(false);
       }
     };
     window.addEventListener('keydown', handleEscape);
     return () => window.removeEventListener('keydown', handleEscape);
-  }, [showChargesModal, showSafetyConfirm]);
+  }, [showChargesModal]);
 
   // Connected Active Accounts
   const activeAccounts = accounts.filter(a => a.status === 'connected');
@@ -313,13 +313,47 @@ export function OrderForm({
     e.preventDefault();
     if (!symbol || !qty || qty <= 0) return;
 
-    const isHighValue = estTotalValue >= 100000;
-    const isMultiAccount = targetAccounts.length > 1;
+    // Check if autoApprove is explicitly enabled in settings (defaults to requiring verification)
+    const isAutoApprove = typeof window !== 'undefined' && localStorage.getItem('multitrader_auto_approve') === 'true';
 
-    if (isHighValue || isMultiAccount) {
-      setShowSafetyConfirm(true);
-    } else {
+    if (isAutoApprove) {
       executeOrder();
+    } else {
+      // Construct comprehensive pre-flight verification instruction
+      const instruction: PreFlightInstruction = {
+        type: 'PLACE',
+        symbol: symbol.toUpperCase(),
+        exchange: 'NSE',
+        side: txType,
+        orderType,
+        product,
+        price: orderType === 'LIMIT' || orderType === 'SL' ? Number(price) : undefined,
+        triggerPrice: orderType === 'SL' || orderType === 'SL-M' ? Number(triggerPrice) : undefined,
+        quantity: Number(qty),
+        estTotalValue,
+        requiredMargin: requiredMargin || undefined,
+        allocations: targetAccounts.map(a => {
+          const alloc = proRataAllocations.find(p => p.accountId === a.id);
+          return {
+            accountId: a.id,
+            label: a.label,
+            broker: a.broker,
+            qty: alloc ? alloc.qty : Math.round(Number(qty) / Math.max(1, targetAccounts.length)),
+            weight: a.allocationWeight,
+            estValue: alloc ? alloc.estValue : (Number(qty) / Math.max(1, targetAccounts.length)) * effectivePrice
+          };
+        }),
+        chargesBreakdown: activeNote?.charges ? {
+          brokerage: activeNote.charges.brokerage,
+          stt: activeNote.charges.stt,
+          exchange_turnover_charge: activeNote.charges.exchange_turnover_charge,
+          stamp_duty: activeNote.charges.stamp_duty,
+          sebi_turnover_charge: activeNote.charges.sebi_turnover_charge,
+          gst: activeNote.charges.gst,
+          total: activeNote.charges.total
+        } : undefined
+      };
+      setPendingPreFlight(instruction);
     }
   };
 
@@ -1067,82 +1101,17 @@ export function OrderForm({
         document.body
       )}
 
-      {/* High-Value / Multi-Vault Order Safety Guard Modal */}
-      {showSafetyConfirm && typeof document !== 'undefined' && createPortal(
-        <div className="order-safety-modal-overlay" onClick={() => setShowSafetyConfirm(false)}>
-          <div className="order-safety-modal glass-card" onClick={e => e.stopPropagation()}>
-            <div className="safety-modal-header">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <ShieldAlert size={18} color="var(--accent-amber)" />
-                <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)' }}>
-                  Institutional Order Transmission Safety Confirmation
-                </h4>
-              </div>
-              <button 
-                type="button" 
-                className="dialog-close-btn" 
-                onClick={() => setShowSafetyConfirm(false)}
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            <div className="safety-modal-body">
-              <div className="safety-stat-banner">
-                <div>
-                  <div className="stat-label">Total Capital</div>
-                  <div className="mono bold stat-val">{formatCurrency(estTotalValue)}</div>
-                </div>
-                <div>
-                  <div className="stat-label">Action &amp; Product</div>
-                  <span className={`badge ${txType === 'BUY' ? 'badge-success' : 'badge-danger'}`} style={{ fontWeight: 800 }}>
-                    {txType} · {product}
-                  </span>
-                </div>
-                <div>
-                  <div className="stat-label">Instrument</div>
-                  <span className="mono bold stat-val" style={{ color: 'var(--accent-cyan)' }}>{symbol}</span>
-                </div>
-              </div>
-
-              <div style={{ marginTop: '14px' }}>
-                <div className="breakdown-table-label mono">
-                  TARGET ACCOUNTS PRO-RATA SPLIT ({targetAccounts.length} VAULTS)
-                </div>
-                <div className="safety-breakdown-table">
-                  {proRataAllocations.map(alloc => (
-                    <div key={alloc.accountId} className="safety-breakdown-row mono">
-                      <span style={{ fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                        <BrokerLogo broker={alloc.broker} size="xs" />
-                        <span>{alloc.label}</span>
-                      </span>
-                      <span className="mono">{Math.round(alloc.weight * 100)}%</span>
-                      <span className="mono bold" style={{ color: 'var(--accent-cyan)' }}>{alloc.qty} shares</span>
-                      <span className="mono">{formatCurrency(alloc.estValue)}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="safety-modal-actions">
-              <button type="button" className="btn-secondary" onClick={() => setShowSafetyConfirm(false)}>
-                Back / Adjust Order
-              </button>
-              <button 
-                type="button" 
-                className={`execute-order-btn ${txType.toLowerCase()}`}
-                style={{ minHeight: '40px', padding: '10px 18px', fontSize: '13px' }}
-                onClick={() => { setShowSafetyConfirm(false); executeOrder(); }} 
-                disabled={loading}
-              >
-                {loading ? 'Dispatching...' : `Confirm & Transmit to ${targetAccounts.length} Vaults`}
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
+      {/* Pre-Flight Order & Instruction Verification Modal */}
+      <OrderPreFlightModal
+        isOpen={!!pendingPreFlight}
+        instruction={pendingPreFlight}
+        isSubmitting={loading}
+        onConfirm={() => {
+          setPendingPreFlight(null);
+          executeOrder();
+        }}
+        onCancel={() => setPendingPreFlight(null)}
+      />
 
       {/* ── State 10: Celebratory Multi-Broker Success Receipt Modal ── */}
       {successModalData && (

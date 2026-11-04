@@ -1,0 +1,549 @@
+import React, { useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
+import { 
+  ShieldCheck, 
+  ShieldAlert, 
+  X, 
+  Zap, 
+  TrendingUp, 
+  TrendingDown, 
+  Layers, 
+  Lock, 
+  Sliders, 
+  Trash2, 
+  AlertOctagon, 
+  ArrowRight,
+  Info
+} from 'lucide-react';
+import { BrokerLogo } from '../BrokerLogo';
+import { formatCurrency } from '../../utils/formatters';
+import './OrderPreFlightModal.css';
+
+export type PreFlightInstructionType = 'PLACE' | 'MODIFY' | 'CANCEL' | 'CANCEL_ALL';
+
+export interface PreFlightAllocation {
+  accountId: string;
+  label: string;
+  broker: string;
+  qty: number;
+  weight: number;
+  estValue: number;
+  availableCash?: number;
+}
+
+export interface PreFlightCharges {
+  brokerage?: number;
+  stt?: number;
+  exchange_turnover_charge?: number;
+  stamp_duty?: number;
+  sebi_turnover_charge?: number;
+  gst?: number;
+  total?: number;
+}
+
+export interface PreFlightInstruction {
+  type: PreFlightInstructionType;
+  symbol: string;
+  exchange?: string;
+  side: 'BUY' | 'SELL';
+  orderType: string;
+  product: string;
+  price?: number;
+  triggerPrice?: number;
+  quantity: number;
+  estTotalValue: number;
+  requiredMargin?: number;
+  allocations?: PreFlightAllocation[];
+  chargesBreakdown?: PreFlightCharges;
+  // For Modify
+  originalOrder?: {
+    orderId: string;
+    accountId?: string;
+    broker?: string;
+    qty: number;
+    price: number;
+    triggerPrice?: number;
+    orderType: string;
+    product: string;
+  };
+  // For Cancel
+  orderId?: string;
+  exchangeOrderId?: string;
+  accountId?: string;
+  broker?: string;
+  // For Bulk Cancel
+  bulkOrders?: {
+    orderId: string;
+    symbol: string;
+    side: 'BUY' | 'SELL';
+    qty: number;
+    price: number;
+    accountId: string;
+    broker?: string;
+  }[];
+}
+
+interface OrderPreFlightModalProps {
+  isOpen: boolean;
+  instruction: PreFlightInstruction | null;
+  isSubmitting?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}
+
+export const OrderPreFlightModal: React.FC<OrderPreFlightModalProps> = ({
+  isOpen,
+  instruction,
+  isSubmitting = false,
+  onConfirm,
+  onCancel
+}) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isSubmitting) {
+        onCancel();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, isSubmitting, onCancel]);
+
+  const diffData = useMemo(() => {
+    if (!instruction || instruction.type !== 'MODIFY' || !instruction.originalOrder) return null;
+    const orig = instruction.originalOrder;
+    const origQty = orig.qty;
+    const newQty = instruction.quantity;
+    const deltaQty = newQty - origQty;
+
+    const origPrice = orig.price;
+    const newPrice = instruction.price || 0;
+    const deltaPrice = newPrice - origPrice;
+
+    const origValue = origQty * origPrice;
+    const newValue = instruction.estTotalValue;
+    const deltaValue = newValue - origValue;
+
+    return {
+      origQty,
+      newQty,
+      deltaQty,
+      origPrice,
+      newPrice,
+      deltaPrice,
+      origValue,
+      newValue,
+      deltaValue,
+      origTrigger: orig.triggerPrice,
+      newTrigger: instruction.triggerPrice
+    };
+  }, [instruction]);
+
+  if (!isOpen || !instruction) return null;
+
+  const isBuy = instruction.side === 'BUY';
+  const type = instruction.type;
+
+  const modalContent = (
+    <div 
+      className="preflight-modal-backdrop" 
+      onClick={() => { if (!isSubmitting) onCancel(); }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="preflight-modal-title"
+    >
+      <div className="preflight-modal-card" onClick={e => e.stopPropagation()}>
+        {/* Top Header Badge */}
+        <div className="preflight-modal-header">
+          <div className="preflight-badge-group">
+            {type === 'PLACE' && (
+              <span className="preflight-type-badge place">
+                <ShieldCheck size={13} />
+                <span>ORDER INSTRUCTION // PRE-FLIGHT VERIFICATION</span>
+              </span>
+            )}
+            {type === 'MODIFY' && (
+              <span className="preflight-type-badge modify">
+                <Sliders size={13} />
+                <span>EXCHANGE INSTRUCTION // MODIFICATION FLIGHT CHECK</span>
+              </span>
+            )}
+            {type === 'CANCEL' && (
+              <span className="preflight-type-badge cancel">
+                <ShieldAlert size={13} />
+                <span>EXCHANGE INSTRUCTION // ORDER REVOCATION</span>
+              </span>
+            )}
+            {type === 'CANCEL_ALL' && (
+              <span className="preflight-type-badge cancel-all">
+                <AlertOctagon size={13} />
+                <span>EMERGENCY KILL-SWITCH // BULK CANCELLATION</span>
+              </span>
+            )}
+            <h2 id="preflight-modal-title" className="preflight-modal-title">
+              {type === 'PLACE' && 'Authorize & Transmit Order'}
+              {type === 'MODIFY' && 'Confirm Order Modification'}
+              {type === 'CANCEL' && 'Revoke & Cancel Order'}
+              {type === 'CANCEL_ALL' && 'Confirm Emergency Order Revocation'}
+            </h2>
+          </div>
+          <button 
+            type="button" 
+            className="preflight-close-btn"
+            onClick={onCancel}
+            disabled={isSubmitting}
+            aria-label="Close dialog"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        <div className="preflight-modal-body">
+          {/* 1. Core Summary Banner (Instrument + Action + Price + Qty) */}
+          {type !== 'CANCEL_ALL' && (
+            <div className="preflight-summary-banner">
+              <div className="preflight-summary-left">
+                <div className="preflight-symbol-row">
+                  <span className={`preflight-side-pill ${isBuy ? 'buy' : 'sell'}`}>
+                    {isBuy ? <TrendingUp size={13} /> : <TrendingDown size={13} />}
+                    {instruction.side}
+                  </span>
+                  <span className="preflight-symbol-name mono">{instruction.symbol}</span>
+                  <span className="preflight-exchange-tag">{instruction.exchange || 'NSE'}</span>
+                </div>
+                <div className="preflight-spec-chips">
+                  <span className="preflight-spec-chip mono">
+                    {instruction.orderType}
+                    {instruction.price && instruction.price > 0 ? ` @ ₹${instruction.price.toLocaleString('en-IN', { minimumFractionDigits: 2 })}` : ''}
+                  </span>
+                  <span className="preflight-spec-chip">{instruction.product}</span>
+                  {instruction.triggerPrice && instruction.triggerPrice > 0 && (
+                    <span className="preflight-spec-chip trigger mono">
+                      Trig: ₹{instruction.triggerPrice.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    </span>
+                  )}
+                  {instruction.orderId && (
+                    <span className="preflight-spec-chip id mono">#{instruction.orderId}</span>
+                  )}
+                </div>
+              </div>
+
+              <div className="preflight-summary-right">
+                <div className="preflight-stat-label">
+                  {type === 'CANCEL' ? 'Capital To Release' : 'Gross Value'}
+                </div>
+                <div className="preflight-stat-val mono">
+                  {formatCurrency(instruction.estTotalValue)}
+                </div>
+                <div className="preflight-stat-sub mono">
+                  {instruction.quantity} Total Shares
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 2. Before vs After Diff View (For Modification) */}
+          {type === 'MODIFY' && diffData && (
+            <div className="preflight-diff-section">
+              <div className="preflight-section-heading">
+                <Sliders size={13} /> Exchange Parameter Diff
+              </div>
+              <div className="preflight-diff-grid">
+                <div className="preflight-diff-card old">
+                  <span className="diff-card-tag">Current on Exchange</span>
+                  <div className="diff-card-row">
+                    <span>Quantity:</span>
+                    <strong className="mono">{diffData.origQty} sh</strong>
+                  </div>
+                  <div className="diff-card-row">
+                    <span>Price:</span>
+                    <strong className="mono">{diffData.origPrice > 0 ? `₹${diffData.origPrice}` : 'MARKET'}</strong>
+                  </div>
+                  {diffData.origTrigger && diffData.origTrigger > 0 && (
+                    <div className="diff-card-row">
+                      <span>Trigger:</span>
+                      <strong className="mono">₹{diffData.origTrigger}</strong>
+                    </div>
+                  )}
+                  <div className="diff-card-row">
+                    <span>Order Value:</span>
+                    <strong className="mono">{formatCurrency(diffData.origValue)}</strong>
+                  </div>
+                </div>
+
+                <div className="preflight-diff-arrow">
+                  <ArrowRight size={18} />
+                </div>
+
+                <div className="preflight-diff-card new">
+                  <span className="diff-card-tag highlight">Modified Instruction</span>
+                  <div className="diff-card-row">
+                    <span>Quantity:</span>
+                    <strong className="mono">
+                      {diffData.newQty} sh
+                      {diffData.deltaQty !== 0 && (
+                        <span className={`diff-delta ${diffData.deltaQty > 0 ? 'pos' : 'neg'}`}>
+                          ({diffData.deltaQty > 0 ? '+' : ''}{diffData.deltaQty})
+                        </span>
+                      )}
+                    </strong>
+                  </div>
+                  <div className="diff-card-row">
+                    <span>Price:</span>
+                    <strong className="mono">
+                      {diffData.newPrice > 0 ? `₹${diffData.newPrice}` : 'MARKET'}
+                      {diffData.deltaPrice !== 0 && (
+                        <span className={`diff-delta ${diffData.deltaPrice > 0 ? 'pos' : 'neg'}`}>
+                          ({diffData.deltaPrice > 0 ? '+' : ''}₹{diffData.deltaPrice.toFixed(2)})
+                        </span>
+                      )}
+                    </strong>
+                  </div>
+                  {diffData.newTrigger && diffData.newTrigger > 0 && (
+                    <div className="diff-card-row">
+                      <span>Trigger:</span>
+                      <strong className="mono">₹{diffData.newTrigger}</strong>
+                    </div>
+                  )}
+                  <div className="diff-card-row">
+                    <span>Order Value:</span>
+                    <strong className="mono">
+                      {formatCurrency(diffData.newValue)}
+                      {diffData.deltaValue !== 0 && (
+                        <span className={`diff-delta ${diffData.deltaValue > 0 ? 'pos' : 'neg'}`}>
+                          ({diffData.deltaValue > 0 ? '+' : ''}{formatCurrency(diffData.deltaValue)})
+                        </span>
+                      )}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+              <div className="preflight-notice-pill">
+                <Info size={13} />
+                <span>
+                  Exchange order priority may be reset in the NSE/BSE matching queue upon price or quantity alteration.
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* 3. Cancellation Details (For Single Order Cancel) */}
+          {type === 'CANCEL' && (
+            <div className="preflight-cancel-section">
+              <div className="preflight-capital-release-box">
+                <div className="cr-header">
+                  <ShieldCheck size={16} />
+                  <span>Margin &amp; Capital Release Schedule</span>
+                </div>
+                <div className="cr-body">
+                  <span>Blocked Capital to Restore:</span>
+                  <strong className="mono cr-amount">{formatCurrency(instruction.estTotalValue)}</strong>
+                </div>
+                <div className="cr-sub">
+                  Full cash allocation will immediately revert to available buying power upon broker confirmation.
+                </div>
+              </div>
+
+              <div className="preflight-cancel-account-meta">
+                <div className="cancel-meta-item">
+                  <span className="meta-lbl">Target Vault</span>
+                  <span className="meta-val mono">
+                    {instruction.accountId || 'Primary'} ({instruction.broker || 'ZERODHA'})
+                  </span>
+                </div>
+                {instruction.orderId && (
+                  <div className="cancel-meta-item">
+                    <span className="meta-lbl">Exchange Ref</span>
+                    <span className="meta-val mono">{instruction.orderId}</span>
+                  </div>
+                )}
+                <div className="cancel-meta-item">
+                  <span className="meta-lbl">Open Exposure</span>
+                  <span className="meta-val mono">{instruction.quantity} shares</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 4. Multi-Vault Routing Table (For Order Placement & Allocations) */}
+          {type === 'PLACE' && instruction.allocations && instruction.allocations.length > 0 && (
+            <div className="preflight-allocations-section">
+              <div className="preflight-section-heading">
+                <Layers size={13} /> Target Vault Allocation Matrix ({instruction.allocations.length} Vaults Armed)
+              </div>
+              <div className="preflight-alloc-table-wrapper">
+                <table className="preflight-alloc-table">
+                  <thead>
+                    <tr>
+                      <th>Vault Account</th>
+                      <th style={{ textAlign: 'center' }}>Target Weight</th>
+                      <th style={{ textAlign: 'right' }}>Shares</th>
+                      <th style={{ textAlign: 'right' }}>Est. Outlay</th>
+                      <th style={{ textAlign: 'center' }}>Gateway</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {instruction.allocations.map(alloc => (
+                      <tr key={alloc.accountId}>
+                        <td>
+                          <div className="alloc-account-cell">
+                            <BrokerLogo broker={alloc.broker} size="xs" />
+                            <span className="alloc-account-name">{alloc.label}</span>
+                            <span className="alloc-account-id mono">({alloc.accountId})</span>
+                          </div>
+                        </td>
+                        <td style={{ textAlign: 'center' }}>
+                          <span className="mono bold alloc-weight">
+                            {(alloc.weight * 100).toFixed(1)}%
+                          </span>
+                        </td>
+                        <td style={{ textAlign: 'right' }}>
+                          <span className="mono bold alloc-qty">
+                            {alloc.qty} sh
+                          </span>
+                        </td>
+                        <td style={{ textAlign: 'right' }}>
+                          <span className="mono alloc-val">
+                            {formatCurrency(alloc.estValue)}
+                          </span>
+                        </td>
+                        <td style={{ textAlign: 'center' }}>
+                          <span className="alloc-status-pill">
+                            <span className="pulse-dot-green" /> Live
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* 5. Statutory Charges & Taxes Preview (On Order Placement) */}
+          {type === 'PLACE' && instruction.chargesBreakdown && (
+            <div className="preflight-charges-section">
+              <div className="preflight-section-heading">
+                <ShieldCheck size={13} /> Statutory Levies &amp; Exchange Fee Schedule
+              </div>
+              <div className="preflight-charges-grid">
+                <div className="charge-mini-item">
+                  <span className="charge-mini-label">Brokerage:</span>
+                  <span className="charge-mini-val mono">{formatCurrency(instruction.chargesBreakdown.brokerage || 0)}</span>
+                </div>
+                <div className="charge-mini-item">
+                  <span className="charge-mini-label">STT / CTT:</span>
+                  <span className="charge-mini-val mono">{formatCurrency(instruction.chargesBreakdown.stt || 0)}</span>
+                </div>
+                <div className="charge-mini-item">
+                  <span className="charge-mini-label">Exchange Turnover:</span>
+                  <span className="charge-mini-val mono">{formatCurrency(instruction.chargesBreakdown.exchange_turnover_charge || 0)}</span>
+                </div>
+                <div className="charge-mini-item">
+                  <span className="charge-mini-label">Stamp Duty:</span>
+                  <span className="charge-mini-val mono">{formatCurrency(instruction.chargesBreakdown.stamp_duty || 0)}</span>
+                </div>
+                <div className="charge-mini-item">
+                  <span className="charge-mini-label">SEBI Fees:</span>
+                  <span className="charge-mini-val mono">{formatCurrency(instruction.chargesBreakdown.sebi_turnover_charge || 0)}</span>
+                </div>
+                <div className="charge-mini-item">
+                  <span className="charge-mini-label">GST (18%):</span>
+                  <span className="charge-mini-val mono">{formatCurrency(instruction.chargesBreakdown.gst || 0)}</span>
+                </div>
+              </div>
+              <div className="preflight-charges-total-row">
+                <span>Total Estimated Statutory Taxes &amp; Fees:</span>
+                <span className="mono bold">{formatCurrency(instruction.chargesBreakdown.total || 0)}</span>
+              </div>
+            </div>
+          )}
+
+          {/* 6. Bulk Orders Table (For Cancel All) */}
+          {type === 'CANCEL_ALL' && instruction.bulkOrders && (
+            <div className="preflight-bulk-section">
+              <div className="preflight-section-heading">
+                <AlertOctagon size={13} /> {instruction.bulkOrders.length} Orders Targeted Across Vaults
+              </div>
+              <div className="preflight-alloc-table-wrapper">
+                <table className="preflight-alloc-table">
+                  <thead>
+                    <tr>
+                      <th>Symbol</th>
+                      <th>Order ID</th>
+                      <th>Vault</th>
+                      <th style={{ textAlign: 'right' }}>Qty</th>
+                      <th style={{ textAlign: 'right' }}>Price</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {instruction.bulkOrders.map(ord => (
+                      <tr key={ord.orderId}>
+                        <td>
+                          <span className="mono bold">{ord.symbol}</span>
+                          <span className={`bulk-side ${ord.side.toLowerCase()}`}>{ord.side}</span>
+                        </td>
+                        <td className="mono text-muted">{ord.orderId}</td>
+                        <td className="mono">{ord.accountId}</td>
+                        <td style={{ textAlign: 'right' }} className="mono bold">{ord.qty}</td>
+                        <td style={{ textAlign: 'right' }} className="mono">₹{ord.price}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="preflight-bulk-total-banner">
+                <span>Total Exposure to Terminate:</span>
+                <span className="mono bold">{formatCurrency(instruction.estTotalValue)}</span>
+              </div>
+            </div>
+          )}
+
+          {/* Security & Isolation Seal */}
+          <div className="preflight-security-footer">
+            <Lock size={12} />
+            <span>Direct Broker API Routing · Hardware-Isolated Master Keystore · Zero Cloud Storage</span>
+          </div>
+        </div>
+
+        {/* Modal Action Controls */}
+        <div className="preflight-modal-actions">
+          <button 
+            type="button" 
+            className="btn-secondary preflight-cancel-btn" 
+            onClick={onCancel}
+            disabled={isSubmitting}
+          >
+            {type === 'CANCEL' ? 'Keep Order Open' : type === 'CANCEL_ALL' ? 'Abort / Keep Active' : 'Back / Adjust Order'}
+          </button>
+          
+          <button 
+            type="button" 
+            className={`btn-primary preflight-confirm-btn ${type.toLowerCase()} ${isBuy ? 'buy' : 'sell'}`} 
+            onClick={onConfirm}
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? (
+              <span>Transmitting to Broker Gateway…</span>
+            ) : (
+              <>
+                {type === 'PLACE' && <Zap size={15} />}
+                {type === 'MODIFY' && <Sliders size={15} />}
+                {type === 'CANCEL' && <Trash2 size={15} />}
+                {type === 'CANCEL_ALL' && <AlertOctagon size={15} />}
+                <span>
+                  {type === 'PLACE' && `Authorize & Transmit to ${instruction.allocations?.length || 1} Vault(s)`}
+                  {type === 'MODIFY' && 'Transmit Modification to Exchange'}
+                  {type === 'CANCEL' && 'Confirm & Revoke Order'}
+                  {type === 'CANCEL_ALL' && `Confirm Cancel All (${instruction.bulkOrders?.length || 0} Orders)`}
+                </span>
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
+};

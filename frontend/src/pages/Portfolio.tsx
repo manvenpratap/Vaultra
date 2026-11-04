@@ -12,6 +12,7 @@ import { useAppModal } from '../context/AppModalContext';
 import { fetchHoldings, fetchMFHoldings, fetchPositions, fetchPortfolioSummary, fetchPortfolioAnalyzer, fetchSips, fetchOpenOrders, placeMFOrder, placeMFSIP, cancelMFSIP, modifyMFSIP, cancelOrder } from '../utils/api';
 import { Holding, MFHolding, Position, PortfolioSummary, Account, SIPItem, OpenOrder } from '../types';
 import { formatCurrency, formatPercent, getPnlClass, calculateSipCommitment, getMonthlySipEquivalent } from '../utils/formatters';
+import { OrderPreFlightModal, PreFlightInstruction } from '../components/common/OrderPreFlightModal';
 import { 
   Layers, Activity, PieChart, BarChart3, Calendar, Clock, Plus, 
   RefreshCw, X, Play, Pause, AlignJustify, LayoutList, GanttChart,
@@ -72,6 +73,8 @@ export function Portfolio() {
   const [sips, setSips] = useState<SIPItem[]>([]);
   const [positions, setPositions] = useState<Position[]>([]);
   const [openOrders, setOpenOrders] = useState<OpenOrder[]>([]);
+  const [preFlightInstruction, setPreFlightInstruction] = useState<PreFlightInstruction | null>(null);
+  const [isSubmittingPreFlight, setIsSubmittingPreFlight] = useState(false);
   const [summary, setSummary] = useState<PortfolioSummary | null>(null);
   const [analyzerData, setAnalyzerData] = useState<any>(null);
 
@@ -504,39 +507,61 @@ export function Portfolio() {
     }
   };
 
-  const handleCancelOrder = (orderId: string, accId: string, tradingsymbol?: string) => {
-    showConfirm({
-      title: `Cancel Open Order #${orderId}?`,
-      badge: 'ORDER_MANAGEMENT // CANCEL',
-      message: `Are you sure you want to cancel open order #${orderId}${tradingsymbol ? ` for ${tradingsymbol}` : ''}? Once cancelled, it will not be executed on the exchange.`,
-      confirmLabel: 'Confirm & Cancel Order',
-      cancelLabel: 'Keep Order Open',
-      danger: true,
-      onConfirm: async () => {
-        try {
-          await cancelOrder(orderId, accId);
-          setOpenOrders(prev => prev.filter(o => (o.order_id || (o as any).orderId) !== orderId));
-          loadData(true);
-          showSuccess({
-            title: 'Order Cancelled on Exchange',
-            badge: 'ORDER // CANCELLED',
-            message: `Open order #${orderId} was cancelled successfully.`,
-            receipt: [
-              { label: 'ORDER ID', value: orderId },
-              { label: 'SYMBOL', value: tradingsymbol || 'N/A' },
-              { label: 'STATUS', value: 'CANCELLED' },
-              { label: 'VAULT ACCOUNT', value: accId },
-            ]
-          });
-        } catch (err: any) {
-          showError({
-            title: 'Failed to Cancel Order',
-            badge: 'ORDER // CANCEL_FAILED',
-            message: err?.message || String(err)
-          });
-        }
-      }
-    });
+  const executeCancelOrder = async (orderId: string, accId: string, tradingsymbol?: string) => {
+    try {
+      await cancelOrder(orderId, accId);
+      setOpenOrders(prev => prev.filter(o => (o.order_id || (o as any).orderId) !== orderId));
+      loadData(true);
+      showSuccess({
+        title: 'Order Cancelled on Exchange',
+        badge: 'ORDER // CANCELLED',
+        message: `Open order #${orderId} was cancelled successfully.`,
+        receipt: [
+          { label: 'ORDER ID', value: orderId },
+          { label: 'SYMBOL', value: tradingsymbol || 'N/A' },
+          { label: 'STATUS', value: 'CANCELLED' },
+          { label: 'VAULT ACCOUNT', value: accId },
+        ]
+      });
+    } catch (err: any) {
+      showError({
+        title: 'Failed to Cancel Order',
+        badge: 'ORDER // CANCEL_FAILED',
+        message: err?.message || String(err)
+      });
+    }
+  };
+
+  const handleCancelOrder = (orderId: string, accId: string, tradingsymbol?: string, ordObj?: any) => {
+    const isAutoApprove = typeof window !== 'undefined' && localStorage.getItem('multitrader_auto_approve') === 'true';
+    if (isAutoApprove) {
+      executeCancelOrder(orderId, accId, tradingsymbol);
+    } else {
+      const qty = ordObj?.quantity || ordObj?.qty || 1;
+      const price = ordObj?.price || ordObj?.average_price || 0;
+      setPreFlightInstruction({
+        type: 'CANCEL',
+        symbol: tradingsymbol || ordObj?.symbol || 'N/A',
+        exchange: ordObj?.exchange || 'NSE',
+        side: (ordObj?.transaction_type || ordObj?.txType || 'BUY').toUpperCase() as 'BUY' | 'SELL',
+        orderType: ordObj?.order_type || ordObj?.orderType || 'LIMIT',
+        product: ordObj?.product || 'CNC',
+        quantity: qty,
+        price,
+        estTotalValue: qty * price,
+        orderId,
+        accountId: accId,
+        broker: ordObj?.broker || getAccountBroker(accId)
+      });
+    }
+  };
+
+  const handleConfirmPreFlight = async () => {
+    if (!preFlightInstruction) return;
+    setIsSubmittingPreFlight(true);
+    await executeCancelOrder(preFlightInstruction.orderId!, preFlightInstruction.accountId || '', preFlightInstruction.symbol);
+    setPreFlightInstruction(null);
+    setIsSubmittingPreFlight(false);
   };
 
   const getAccountBroker = (accId: string) => {
@@ -2077,7 +2102,7 @@ export function Portfolio() {
                                     className="btn-secondary"
                                     style={{ padding: '2px 8px', fontSize: '11px', color: 'var(--accent-rose)', borderColor: 'var(--accent-rose)' }}
                                     title="Cancel Order"
-                                    onClick={() => handleCancelOrder(ord.order_id || (ord as any).orderId, ord.account_id || (ord as any).accountId || accId, ord.symbol || (ord as any).tradingsymbol)}
+                                    onClick={() => handleCancelOrder(ord.order_id || (ord as any).orderId, ord.account_id || (ord as any).accountId || accId, ord.symbol || (ord as any).tradingsymbol, ord)}
                                   >
                                     <X size={12} color="var(--accent-rose)" />
                                     <span style={{ marginLeft: '4px' }}>Cancel</span>
@@ -2247,7 +2272,7 @@ export function Portfolio() {
                                       type="button"
                                       className="mobile-action-btn sell"
                                       style={{ width: '100%' }}
-                                      onClick={() => handleCancelOrder(ord.order_id || (ord as any).orderId, ord.account_id || (ord as any).accountId || accId, ord.symbol || (ord as any).tradingsymbol)}
+                                      onClick={() => handleCancelOrder(ord.order_id || (ord as any).orderId, ord.account_id || (ord as any).accountId || accId, ord.symbol || (ord as any).tradingsymbol, ord)}
                                     >
                                       CANCEL ORDER
                                     </button>
@@ -2481,6 +2506,14 @@ export function Portfolio() {
         initialSymbol={tradeModal.symbol}
         initialTxType={tradeModal.side}
         initialPrice={tradeModal.price}
+      />
+      {/* Pre-Flight Order Verification Modal */}
+      <OrderPreFlightModal
+        isOpen={Boolean(preFlightInstruction)}
+        instruction={preFlightInstruction}
+        isSubmitting={isSubmittingPreFlight}
+        onConfirm={handleConfirmPreFlight}
+        onCancel={() => setPreFlightInstruction(null)}
       />
     </main>
   );
