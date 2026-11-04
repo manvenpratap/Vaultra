@@ -235,18 +235,18 @@ export function WealthDashboard({ onSwitchToRebalance, onSwitchToAllocationEdito
                   <tr key={ast.account_id} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
                     <td style={{ padding: '12px 14px' }}>
                       <strong style={{ color: 'var(--text-primary)' }}>{ast.label}</strong>
-                      <div style={{ fontSize: '11px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
+                      <div style={{ fontSize: '12px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
                         <BrokerLogo broker={ast.broker} size="xs" />
                         <span className="mono">{ast.user_id}</span>
                       </div>
                     </td>
                     <td style={{ padding: '12px 14px' }}>
                       <span style={{ color: 'var(--color-accent)', fontWeight: 700 }}>{ast.strategy_name}</span>
-                      <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Goal: {ast.goal.replace(/_/g, ' ')}</div>
+                      <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Goal: {ast.goal.replace(/_/g, ' ')}</div>
                     </td>
                     <td style={{ padding: '12px 14px' }}>
                       <span style={{ fontSize: '12px', color: 'var(--color-accent-2)' }}>{ast.horizon}</span>
-                      <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{ast.risk_tolerance}</div>
+                      <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{ast.risk_tolerance}</div>
                     </td>
                     <td style={{ padding: '12px 14px', textAlign: 'right' }} className="mono">
                       <strong>{formatCurrency(ast.total_value)}</strong>

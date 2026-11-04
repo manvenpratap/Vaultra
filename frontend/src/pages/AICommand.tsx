@@ -278,13 +278,7 @@ export function AICommand() {
     <main className="ai-page-shell overflow-x-hidden w-full max-w-full">
       {/* ── 1. Attention: Cinematic Hero ────────────────────────── */}
       <section className="ai-hero-section">
-        <div className="ai-hero-ambient-glow" />
         <div className="ai-hero-container">
-          <div className="ai-hero-category ai-hero-badge">
-            <Activity size={13} />
-            <span>Autonomous Intelligence // Multi-Factor Alpha Engine</span>
-          </div>
-
           <h1 className="ai-hero-title">
             Autonomous Wealth Intelligence{' '}
             <span className="ai-hero-title-accent">AI Allocation &amp; Heuristic Engine</span>
@@ -319,7 +313,7 @@ export function AICommand() {
               }}
               disabled={portfolioScanLoading}
             >
-              <ShieldCheck size={16} color="var(--ai-cyan)" />
+              <ShieldCheck size={16} />
               <span>{portfolioScanLoading ? 'Evaluating Vaults...' : 'Scan Portfolio & Hedging'}</span>
             </button>
 
@@ -328,7 +322,7 @@ export function AICommand() {
               className="ai-btn-hero-secondary ai-btn-secondary"
               onClick={scrollToDiagnostics}
             >
-              <Cpu size={16} color="var(--ai-purple)" />
+              <Cpu size={16} />
               <span>Instant AI Diagnostics</span>
             </button>
           </div>
@@ -341,7 +335,7 @@ export function AICommand() {
             </div>
             <div className="ai-telemetry-item">
               <span className="ai-telemetry-lbl">Mean Signal Confidence</span>
-              <span className="ai-telemetry-val mono" style={{ color: 'var(--ai-cyan)' }}>
+              <span className="ai-telemetry-val mono">
                 {activeSignals.length > 0 
                   ? Math.round(activeSignals.reduce((acc: number, s: any) => acc + (s.confidence || 0), 0) / activeSignals.length) 
                   : 88}%
@@ -349,11 +343,11 @@ export function AICommand() {
             </div>
             <div className="ai-telemetry-item">
               <span className="ai-telemetry-lbl">Inference Latency</span>
-              <span className="ai-telemetry-val mono" style={{ color: 'var(--ai-green)' }}>38ms local</span>
+              <span className="ai-telemetry-val mono" style={{ color: 'var(--profit-green)' }}>38ms local</span>
             </div>
             <div className="ai-telemetry-item">
               <span className="ai-telemetry-lbl">Policy Alignment</span>
-              <span className="ai-telemetry-val mono" style={{ color: 'var(--ai-purple)' }}>
+              <span className="ai-telemetry-val mono">
                 {profile?.completed ? `${profile.risk_tolerance}` : '98.4% Optimal'}
               </span>
             </div>
@@ -365,10 +359,6 @@ export function AICommand() {
       <section className="ai-bento-section">
         <div className="ai-bento-container">
           <div className="ai-bento-header">
-            <div className="ai-bento-badge">
-              <Sparkles size={12} />
-              <span>Multi-Factor Alpha Radar</span>
-            </div>
             <h2 className="ai-bento-title">Quantitative Intelligence Architecture</h2>
             <p className="ai-bento-sub">
               Live heuristic telemetry, institutional factor screening, and autonomous capital allocation diagnostics.
@@ -385,7 +375,7 @@ export function AICommand() {
                   </div>
                   <div>
                     <h3 className="ai-bento-card-title">Multi-Factor Quantitative Intelligence Radar</h3>
-                    <div style={{ fontSize: '11.5px', color: 'var(--ai-text-muted)' }}>Real-time factor decomposition &amp; predictive confidence</div>
+                    <div style={{ fontSize: '12px', color: 'var(--ai-text-muted)' }}>Real-time factor decomposition &amp; predictive confidence</div>
                   </div>
                 </div>
                 <span className="ai-bento-pill">Autonomous Inference</span>
@@ -394,19 +384,19 @@ export function AICommand() {
               <div className="ai-radar-hero-stats">
                 <div className="ai-radar-stat-tile">
                   <span className="ai-radar-stat-lbl">High Confidence Signals</span>
-                  <span className="ai-radar-stat-val mono" style={{ color: 'var(--ai-green)' }}>
+                  <span className="ai-radar-stat-val mono" style={{ color: 'var(--profit-green)' }}>
                     {activeSignals.filter((s: any) => (s.confidence || 0) >= 80).length} High Tier (&ge;80%)
                   </span>
                 </div>
                 <div className="ai-radar-stat-tile">
                   <span className="ai-radar-stat-lbl">Inference Latency</span>
-                  <span className="ai-radar-stat-val mono" style={{ color: 'var(--ai-cyan)' }}>
+                  <span className="ai-radar-stat-val mono" style={{ color: 'var(--color-accent)' }}>
                     38ms Engine
                   </span>
                 </div>
                 <div className="ai-radar-stat-tile">
                   <span className="ai-radar-stat-lbl">Audit Decision Log</span>
-                  <span className="ai-radar-stat-val mono" style={{ color: 'var(--ai-purple)' }}>
+                  <span className="ai-radar-stat-val mono">
                     {history.length} Stamped Logs
                   </span>
                 </div>
@@ -415,7 +405,7 @@ export function AICommand() {
               <div className="ai-radar-factors-grid">
                 <div className="ai-radar-factor-item">
                   <div className="ai-radar-factor-header">
-                    <TrendingUp size={14} color="var(--ai-green)" />
+                    <TrendingUp size={14} color="var(--profit-green)" />
                     <span>Volatility &amp; Momentum</span>
                   </div>
                   <div className="ai-radar-factor-desc">
@@ -425,7 +415,7 @@ export function AICommand() {
 
                 <div className="ai-radar-factor-item">
                   <div className="ai-radar-factor-header">
-                    <BarChart2 size={14} color="var(--ai-cyan)" />
+                    <BarChart2 size={14} color="var(--color-accent)" />
                     <span>Fundamental Valuation</span>
                   </div>
                   <div className="ai-radar-factor-desc">
@@ -435,7 +425,7 @@ export function AICommand() {
 
                 <div className="ai-radar-factor-item">
                   <div className="ai-radar-factor-header">
-                    <Shield size={14} color="var(--ai-purple)" />
+                    <Shield size={14} color="var(--accent-amber)" />
                     <span>Institutional Flow &amp; OI</span>
                   </div>
                   <div className="ai-radar-factor-desc">
@@ -454,10 +444,10 @@ export function AICommand() {
                   </div>
                   <div>
                     <h3 className="ai-bento-card-title">Capital Allocation Health</h3>
-                    <div style={{ fontSize: '11.5px', color: 'var(--ai-text-muted)' }}>Target drift &amp; rebalancing score</div>
+                    <div style={{ fontSize: '12px', color: 'var(--ai-text-muted)' }}>Target drift &amp; rebalancing score</div>
                   </div>
                 </div>
-                <span className="ai-bento-pill" style={{ color: 'var(--ai-green)' }}>
+                <span className="ai-bento-pill" style={{ color: 'var(--profit-green)' }}>
                   Active Cadence
                 </span>
               </div>
@@ -465,7 +455,7 @@ export function AICommand() {
               <div className="ai-scorecard-gauge-box">
                 <div className="ai-scorecard-score-wrap">
                   <span className="ai-scorecard-score-big mono">96/100</span>
-                  <span style={{ fontSize: '11.5px', color: 'var(--ai-text-muted)' }}>Composite Portfolio Score</span>
+                  <span style={{ fontSize: '12px', color: 'var(--ai-text-muted)' }}>Composite Portfolio Score</span>
                 </div>
                 <span className="ai-scorecard-tier-tag">Optimal Alignment</span>
               </div>
@@ -473,11 +463,11 @@ export function AICommand() {
               <div className="ai-scorecard-details">
                 <div className="ai-scorecard-detail-row">
                   <span style={{ color: 'var(--ai-text-muted)' }}>Allocation Drift:</span>
-                  <span className="mono" style={{ fontWeight: 700, color: 'var(--ai-green)' }}>&lt; 1.8% Error</span>
+                  <span className="mono" style={{ fontWeight: 700, color: 'var(--profit-green)' }}>&lt; 1.8% Error</span>
                 </div>
                 <div className="ai-scorecard-detail-row">
                   <span style={{ color: 'var(--ai-text-muted)' }}>Investor Risk Profile:</span>
-                  <span style={{ fontWeight: 700, color: 'var(--ai-cyan)' }}>
+                  <span style={{ fontWeight: 700, color: 'var(--color-accent)' }}>
                     {profile?.risk_tolerance || 'Dynamic Growth'}
                   </span>
                 </div>
@@ -540,13 +530,13 @@ export function AICommand() {
               }}
             >
               <div className="ai-trigger-content">
-                <div className="ai-bento-icon-box" style={{ marginBottom: '10px', color: 'var(--ai-green)' }}>
+                <div className="ai-bento-icon-box" style={{ marginBottom: '10px', color: 'var(--profit-green)' }}>
                   <Activity size={16} />
                 </div>
                 <div className="ai-trigger-title">Universe Heuristic Scanner</div>
                 <div className="ai-trigger-sub">Batch scan 110+ liquid equities across Nifty 50, Banking, IT, and Auto sectors.</div>
               </div>
-              <div className="ai-trigger-action-row" style={{ color: 'var(--ai-green)' }}>
+              <div className="ai-trigger-action-row" style={{ color: 'var(--profit-green)' }}>
                 <span>Run Heuristic Scan</span>
                 <ArrowRight size={14} />
               </div>
@@ -561,13 +551,13 @@ export function AICommand() {
               }}
             >
               <div className="ai-trigger-content">
-                <div className="ai-bento-icon-box" style={{ marginBottom: '10px', color: 'var(--ai-cyan)' }}>
+                <div className="ai-bento-icon-box" style={{ marginBottom: '10px', color: 'var(--color-accent)' }}>
                   <Newspaper size={16} />
                 </div>
                 <div className="ai-trigger-title">Financial Catalyst Feed</div>
                 <div className="ai-trigger-sub">Live verified NSE corporate filings, quarterly earnings, and macro rebalance alerts.</div>
               </div>
-              <div className="ai-trigger-action-row" style={{ color: 'var(--ai-cyan)' }}>
+              <div className="ai-trigger-action-row" style={{ color: 'var(--color-accent)' }}>
                 <span>View News Feed</span>
                 <ArrowRight size={14} />
               </div>
@@ -579,13 +569,13 @@ export function AICommand() {
               onClick={() => setShowWizard(true)}
             >
               <div className="ai-trigger-content">
-                <div className="ai-bento-icon-box" style={{ marginBottom: '10px', color: 'var(--ai-purple)' }}>
+                <div className="ai-bento-icon-box" style={{ marginBottom: '10px', color: 'var(--color-accent)' }}>
                   <Sliders size={16} />
                 </div>
                 <div className="ai-trigger-title">Risk &amp; Policy Wizard</div>
                 <div className="ai-trigger-sub">Calibrate personal wealth horizons, risk tolerance, and max drawdown limits.</div>
               </div>
-              <div className="ai-trigger-action-row" style={{ color: 'var(--ai-purple)' }}>
+              <div className="ai-trigger-action-row" style={{ color: 'var(--color-accent)' }}>
                 <span>Configure Profile</span>
                 <ArrowRight size={14} />
               </div>
@@ -957,7 +947,7 @@ export function AICommand() {
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
                           {getCategoryBadge(sig.category)}
                           {sig.exchange && (
-                            <span style={{ fontSize: '10px', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.06)', padding: '1px 6px', borderRadius: '4px', fontWeight: 600 }}>
+                            <span style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.06)', padding: '1px 6px', borderRadius: '4px', fontWeight: 600 }}>
                               {sig.exchange}
                             </span>
                           )}
@@ -976,7 +966,7 @@ export function AICommand() {
                     <div style={{ marginBottom: '14px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'var(--text-muted)' }}>
                         <span>AI Confidence Score</span>
-                        <span className="mono" style={{ fontWeight: 700, color: 'var(--accent-cyan)' }}>{sig.confidence}%</span>
+                        <span className="mono" style={{ fontWeight: 700, color: 'var(--color-accent)' }}>{sig.confidence}%</span>
                       </div>
                       <div className="confidence-bar-bg">
                         <div className="confidence-bar-fill" style={{ width: `${sig.confidence}%` }}></div>
@@ -987,11 +977,11 @@ export function AICommand() {
                     {sig.option_details && (
                       <div className="option-details-box">
                         <div>
-                          <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>OPTION CONTRACT HEDGE</div>
-                          <strong style={{ color: '#ba68c8' }}>{sig.symbol} {sig.option_details.strike_price} {sig.option_details.option_type} ({sig.option_details.expiry})</strong>
+                          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>OPTION CONTRACT HEDGE</div>
+                          <strong style={{ color: 'var(--accent-amber)' }}>{sig.symbol} {sig.option_details.strike_price} {sig.option_details.option_type} ({sig.option_details.expiry})</strong>
                         </div>
                         <div style={{ textAlign: 'right' }}>
-                          <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>EST. MONTHLY YIELD</div>
+                          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>EST. MONTHLY YIELD</div>
                           <strong className="mono text-success">+₹{sig.option_details.estimated_income?.toLocaleString()}</strong>
                         </div>
                       </div>
@@ -1015,7 +1005,7 @@ export function AICommand() {
                     <div className="reasoning-list">
                       {sig.reasoning?.map((r: string, idx: number) => (
                         <div key={idx} className="reasoning-item">
-                          <span style={{ color: sig.category === 'PORTFOLIO_REBALANCE' ? 'var(--accent-amber)' : sig.category === 'DERIVATIVES_HEDGE' ? '#ba68c8' : 'var(--accent-cyan)' }}>❖</span> {r}
+                          <span style={{ color: sig.category === 'PORTFOLIO_REBALANCE' ? 'var(--accent-amber)' : sig.category === 'DERIVATIVES_HEDGE' ? 'var(--accent-amber)' : 'var(--color-accent)' }}>❖</span> {r}
                         </div>
                       ))}
                     </div>
@@ -1135,14 +1125,14 @@ export function AICommand() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>#{h.ticket_id}</span>
                       <strong style={{ fontSize: '13.5px', color: 'var(--text-primary)' }}>{h.symbol}</strong>
-                      <span className={h.action.includes('BUY') ? 'badge-success' : 'badge-danger'} style={{ padding: '1px 6px', borderRadius: '4px', fontSize: '10px', fontWeight: 700 }}>
+                      <span className={h.action.includes('BUY') ? 'badge-success' : 'badge-danger'} style={{ padding: '1px 6px', borderRadius: '4px', fontSize: '11px', fontWeight: 700 }}>
                         {h.action}
                       </span>
                     </div>
                     <span style={{ 
                       padding: '2px 8px', 
                       borderRadius: '4px', 
-                      fontSize: '10px', 
+                      fontSize: '11px', 
                       fontWeight: 800,
                       background: h.status === 'APPROVED' ? 'rgba(0, 230, 118, 0.15)' : 'rgba(255, 23, 68, 0.15)',
                       color: h.status === 'APPROVED' ? '#00e676' : '#ff1744'
@@ -1153,7 +1143,7 @@ export function AICommand() {
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', color: 'var(--text-muted)' }}>
                     <span>{h.actioned_at || h.timestamp}</span>
-                    <span className="mono">Conf: <strong style={{ color: 'var(--accent-cyan)' }}>{h.confidence}%</strong></span>
+                    <span className="mono">Conf: <strong style={{ color: 'var(--color-accent)' }}>{h.confidence}%</strong></span>
                   </div>
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', background: 'rgba(255,255,255,0.03)', padding: '5px 8px', borderRadius: '4px' }}>
@@ -1179,7 +1169,7 @@ export function AICommand() {
         background: 'var(--color-paper-2)',
         border: '1px solid var(--border-color)',
         borderRadius: 'var(--radius-inner, 8px)',
-        fontSize: '11px', 
+        fontSize: '12px', 
         color: 'var(--text-muted)',
         display: 'flex', 
         alignItems: 'center', 
@@ -1196,10 +1186,6 @@ export function AICommand() {
       <section className="ai-launchpad-section">
         <div className="ai-launchpad-container">
           <div className="ai-launchpad-header">
-            <div className="ai-launchpad-badge">
-              <Activity size={12} />
-              <span>Integrated Execution Suite</span>
-            </div>
             <h2 className="ai-launchpad-title">Institutional Command &amp; Execution</h2>
             <p className="ai-launchpad-sub">
               Execute approved AI signals, validate mathematical alpha, and continuously monitor risk parameters across all family vaults.
@@ -1209,10 +1195,12 @@ export function AICommand() {
           <div className="ai-launchpad-grid">
             <Link to="/trading" className="ai-launchpad-card">
               <div>
-                <div className="ai-launchpad-icon-wrap">
-                  <TrendingUp size={20} />
+                <div className="ai-launchpad-card-header">
+                  <div className="ai-launchpad-icon-wrap">
+                    <TrendingUp size={18} />
+                  </div>
+                  <h3 className="ai-launchpad-card-title">Trading Terminal</h3>
                 </div>
-                <h3 className="ai-launchpad-card-title">Trading Terminal</h3>
                 <p className="ai-launchpad-card-desc">
                   Dispatch approved AI orders into live broker order books with sub-millisecond bracket execution.
                 </p>
@@ -1225,15 +1213,17 @@ export function AICommand() {
 
             <Link to="/backtest" className="ai-launchpad-card">
               <div>
-                <div className="ai-launchpad-icon-wrap" style={{ color: 'var(--ai-purple)' }}>
-                  <BarChart2 size={20} />
+                <div className="ai-launchpad-card-header">
+                  <div className="ai-launchpad-icon-wrap">
+                    <BarChart2 size={18} />
+                  </div>
+                  <h3 className="ai-launchpad-card-title">Quant Backtest</h3>
                 </div>
-                <h3 className="ai-launchpad-card-title">Quant Backtest</h3>
                 <p className="ai-launchpad-card-desc">
                   Stress-test multi-factor trading heuristics across 10 years of historical tick data with zero look-ahead bias.
                 </p>
               </div>
-              <div className="ai-launchpad-card-link" style={{ color: 'var(--ai-purple)' }}>
+              <div className="ai-launchpad-card-link">
                 <span>Validate Edge</span>
                 <ArrowRight size={14} />
               </div>
@@ -1241,15 +1231,17 @@ export function AICommand() {
 
             <Link to="/risk" className="ai-launchpad-card">
               <div>
-                <div className="ai-launchpad-icon-wrap" style={{ color: 'var(--ai-amber)' }}>
-                  <Shield size={20} />
+                <div className="ai-launchpad-card-header">
+                  <div className="ai-launchpad-icon-wrap">
+                    <Shield size={18} />
+                  </div>
+                  <h3 className="ai-launchpad-card-title">Risk Center</h3>
                 </div>
-                <h3 className="ai-launchpad-card-title">Risk Center</h3>
                 <p className="ai-launchpad-card-desc">
                   Parametric VaR limits, automated drawdown circuit breakers, and Black Swan stress scenario audits.
                 </p>
               </div>
-              <div className="ai-launchpad-card-link" style={{ color: 'var(--ai-amber)' }}>
+              <div className="ai-launchpad-card-link">
                 <span>Audit Risk</span>
                 <ArrowRight size={14} />
               </div>
@@ -1257,15 +1249,17 @@ export function AICommand() {
 
             <Link to="/portfolio" className="ai-launchpad-card">
               <div>
-                <div className="ai-launchpad-icon-wrap" style={{ color: 'var(--ai-green)' }}>
-                  <PieChart size={20} />
+                <div className="ai-launchpad-card-header">
+                  <div className="ai-launchpad-icon-wrap">
+                    <PieChart size={18} />
+                  </div>
+                  <h3 className="ai-launchpad-card-title">Portfolio Allocator</h3>
                 </div>
-                <h3 className="ai-launchpad-card-title">Portfolio Allocator</h3>
                 <p className="ai-launchpad-card-desc">
                   Monitor consolidated family holdings, sectoral concentration limits, and automated drift rebalancing.
                 </p>
               </div>
-              <div className="ai-launchpad-card-link" style={{ color: 'var(--ai-green)' }}>
+              <div className="ai-launchpad-card-link">
                 <span>View Portfolio</span>
                 <ArrowRight size={14} />
               </div>
