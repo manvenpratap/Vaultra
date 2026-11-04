@@ -656,42 +656,29 @@ class PortfolioManager:
             tasks = [client.get_holdings() for client in clients]
             results = await asyncio.gather(*tasks, return_exceptions=True)
             
-            aggregated: Dict[str, Dict[str, Any]] = {}
+            holdings_list: List[Dict[str, Any]] = []
             for account_holdings in results:
                 if isinstance(account_holdings, Exception):
                     logger.error(f"Error fetching holdings from broker: {account_holdings}")
                     continue
                 for holding in (account_holdings or []):
-                    if holding.symbol not in aggregated:
-                        aggregated[holding.symbol] = {
-                            "symbol": holding.symbol,
-                            "qty": 0,
-                            "total_qty": 0,
-                            "avgPrice": 0.0,
-                            "avg_price": 0.0,
-                            "currentPrice": holding.current_price,
-                            "current_price": holding.current_price,
-                            "pnl": 0.0,
-                            "total_pnl": 0.0,
-                            "pnlPct": 0.0,
-                            "pnl_pct": 0.0,
-                            "broker": holding.broker,
-                            "accountId": holding.account_id,
-                            "account_id": holding.account_id
-                        }
-                    agg = aggregated[holding.symbol]
-                    total_cost = agg["qty"] * agg["avgPrice"] + holding.qty * holding.avg_price
-                    agg["qty"] += holding.qty
-                    agg["total_qty"] += holding.qty
-                    agg["pnl"] += holding.pnl
-                    agg["total_pnl"] += holding.pnl
-                    if agg["qty"] > 0:
-                        agg["avgPrice"] = total_cost / agg["qty"]
-                        agg["avg_price"] = agg["avgPrice"]
-                        invested = agg["qty"] * agg["avgPrice"]
-                        agg["pnlPct"] = round((agg["pnl"] / invested * 100), 2) if invested > 0 else 0.0
-                        agg["pnl_pct"] = agg["pnlPct"]
-            return list(aggregated.values())
+                    holdings_list.append({
+                        "symbol": holding.symbol,
+                        "qty": holding.qty,
+                        "total_qty": holding.qty,
+                        "avgPrice": holding.avg_price,
+                        "avg_price": holding.avg_price,
+                        "currentPrice": holding.current_price,
+                        "current_price": holding.current_price,
+                        "pnl": holding.pnl,
+                        "total_pnl": holding.pnl,
+                        "pnlPct": holding.pnl_pct,
+                        "pnl_pct": holding.pnl_pct,
+                        "broker": holding.broker,
+                        "accountId": holding.account_id,
+                        "account_id": holding.account_id
+                    })
+            return holdings_list
 
         return await self._cached_call(key, _fetch, force_refresh=force_refresh)
 
@@ -793,34 +780,28 @@ class PortfolioManager:
             tasks = [client.get_positions() for client in clients]
             results = await asyncio.gather(*tasks, return_exceptions=True)
             
-            aggregated: Dict[str, Dict[str, Any]] = {}
+            positions_list: List[Dict[str, Any]] = []
             for account_positions in results:
                 if isinstance(account_positions, Exception):
                     logger.error(f"Error fetching positions from broker: {account_positions}")
                     continue
                 for pos in (account_positions or []):
-                    if pos.symbol not in aggregated:
-                        aggregated[pos.symbol] = {
-                            "symbol": pos.symbol,
-                            "qty": 0,
-                            "total_qty": 0,
-                            "avgPrice": pos.avg_price,
-                            "avg_price": pos.avg_price,
-                            "currentPrice": pos.current_price,
-                            "current_price": pos.current_price,
-                            "pnl": 0.0,
-                            "total_pnl": 0.0,
-                            "product": pos.product,
-                            "broker": pos.broker,
-                            "accountId": pos.account_id,
-                            "account_id": pos.account_id
-                        }
-                    agg = aggregated[pos.symbol]
-                    agg["qty"] += pos.qty
-                    agg["total_qty"] += pos.qty
-                    agg["pnl"] += pos.pnl
-                    agg["total_pnl"] += pos.pnl
-            return list(aggregated.values())
+                    positions_list.append({
+                        "symbol": pos.symbol,
+                        "qty": pos.qty,
+                        "total_qty": pos.qty,
+                        "avgPrice": pos.avg_price,
+                        "avg_price": pos.avg_price,
+                        "currentPrice": pos.current_price,
+                        "current_price": pos.current_price,
+                        "pnl": pos.pnl,
+                        "total_pnl": pos.pnl,
+                        "product": pos.product,
+                        "broker": pos.broker,
+                        "accountId": pos.account_id,
+                        "account_id": pos.account_id
+                    })
+            return positions_list
 
         return await self._cached_call(key, _fetch, force_refresh=force_refresh)
 
