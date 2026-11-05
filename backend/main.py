@@ -43,7 +43,7 @@ async def lifespan(app: FastAPI):
     app.state.market_broadcaster = market_broadcaster
     
     # Start background tasks
-    bg_task = asyncio.create_task(market_broadcaster.start_mock_stream())
+    bg_task = asyncio.create_task(market_broadcaster.start_market_stream())
     
     yield
     

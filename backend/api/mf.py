@@ -45,8 +45,7 @@ def _get_zerodha_broker(request: Request, account_id: Optional[str] = None):
     return None
 
 
-_LOCAL_MF_ORDERS: Dict[str, Dict[str, Any]] = {}
-_LOCAL_MF_SIPS: Dict[str, Dict[str, Any]] = {}
+# Mutual Funds API router
 
 FALLBACK_MF_INSTRUMENTS = [
     {
@@ -209,7 +208,6 @@ async def get_mf_orders(request: Request, account_id: Optional[str] = Query(None
                 orders.extend(raw)
         except Exception as e:
             logger.warning(f"Error fetching live MF orders: {e}")
-    orders.extend(list(_LOCAL_MF_ORDERS.values()))
     return {"status": "success", "count": len(orders), "data": orders}
 
 
@@ -221,36 +219,22 @@ async def place_mf_order(payload: MFOrderPlaceRequest, request: Request):
         pm.invalidate_cache()
 
     broker = _get_zerodha_broker(request, payload.account_id)
-    if broker and hasattr(broker, "kite") and broker.kite and getattr(broker, "is_authenticated", False):
-        try:
-            res = await asyncio.to_thread(
-                broker.kite.place_mf_order,
-                tradingsymbol=payload.tradingsymbol,
-                transaction_type=payload.transaction_type,
-                amount=payload.amount,
-                quantity=payload.quantity,
-                tag=payload.tag
-            )
-            return {"status": "success", "order_id": res.get("order_id") if isinstance(res, dict) else str(res), "data": res}
-        except Exception as e:
-            logger.warning(f"Live Kite MF order placement failed: {e}. Recording in simulated order store.")
+    if not broker or not hasattr(broker, "kite") or not broker.kite or not getattr(broker, "is_authenticated", False):
+        raise HTTPException(status_code=400, detail=f"Broker account '{payload.account_id or 'default'}' is not authenticated with Zerodha Kite for Coin Mutual Fund orders.")
 
-    import uuid
-    import datetime
-    sim_order_id = f"MF-{uuid.uuid4().hex[:8].upper()}"
-    order_data = {
-        "order_id": sim_order_id,
-        "tradingsymbol": payload.tradingsymbol,
-        "transaction_type": payload.transaction_type.upper(),
-        "amount": payload.amount or 0.0,
-        "quantity": payload.quantity or 0.0,
-        "status": "COMPLETE",
-        "order_timestamp": datetime.datetime.now().isoformat(),
-        "tag": payload.tag or "coin_zero_cost",
-        "account_id": payload.account_id
-    }
-    _LOCAL_MF_ORDERS[sim_order_id] = order_data
-    return {"status": "success", "order_id": sim_order_id, "data": order_data, "mode": "simulated"}
+    try:
+        res = await asyncio.to_thread(
+            broker.kite.place_mf_order,
+            tradingsymbol=payload.tradingsymbol,
+            transaction_type=payload.transaction_type,
+            amount=payload.amount,
+            quantity=payload.quantity,
+            tag=payload.tag
+        )
+        return {"status": "success", "order_id": res.get("order_id") if isinstance(res, dict) else str(res), "data": res}
+    except Exception as e:
+        logger.error(f"Live Kite MF order placement failed: {e}")
+        raise HTTPException(status_code=400, detail=f"Kite MF order placement failed: {e}")
 
 
 @router.delete("/order/{order_id}")
@@ -261,16 +245,15 @@ async def cancel_mf_order(order_id: str, account_id: str, request: Request):
         pm.invalidate_cache()
 
     broker = _get_zerodha_broker(request, account_id)
-    if broker and hasattr(broker, "kite") and broker.kite and getattr(broker, "is_authenticated", False):
-        try:
-            res = await asyncio.to_thread(broker.kite.cancel_mf_order, order_id)
-            return {"status": "success", "data": res}
-        except Exception as e:
-            logger.warning(f"Live Kite cancel MF order failed: {e}")
-    if order_id in _LOCAL_MF_ORDERS:
-        _LOCAL_MF_ORDERS[order_id]["status"] = "CANCELLED"
-        return {"status": "success", "data": _LOCAL_MF_ORDERS[order_id]}
-    return {"status": "success", "message": f"Order {order_id} cancelled"}
+    if not broker or not hasattr(broker, "kite") or not broker.kite or not getattr(broker, "is_authenticated", False):
+        raise HTTPException(status_code=400, detail=f"Broker account '{account_id}' is not authenticated to cancel orders.")
+
+    try:
+        res = await asyncio.to_thread(broker.kite.cancel_mf_order, order_id)
+        return {"status": "success", "data": res}
+    except Exception as e:
+        logger.error(f"Live Kite cancel MF order failed: {e}")
+        raise HTTPException(status_code=400, detail=f"Kite cancel MF order failed: {e}")
 
 
 @router.post("/sip/place")
@@ -281,37 +264,23 @@ async def place_mf_sip(payload: MFSIPPlaceRequest, request: Request):
         pm.invalidate_cache()
 
     broker = _get_zerodha_broker(request, payload.account_id)
-    if broker and hasattr(broker, "kite") and broker.kite and getattr(broker, "is_authenticated", False):
-        try:
-            res = await asyncio.to_thread(
-                broker.kite.place_mf_sip,
-                tradingsymbol=payload.tradingsymbol,
-                amount=payload.amount,
-                frequency=payload.frequency,
-                instalment_day=payload.instalment_day,
-                instalments=payload.instalments or -1,
-                initial_amount=payload.initial_amount
-            )
-            return {"status": "success", "sip_id": res.get("sip_id") if isinstance(res, dict) else str(res), "data": res}
-        except Exception as e:
-            logger.warning(f"Live Kite MF SIP creation failed: {e}. Simulating locally.")
+    if not broker or not hasattr(broker, "kite") or not broker.kite or not getattr(broker, "is_authenticated", False):
+        raise HTTPException(status_code=400, detail=f"Broker account '{payload.account_id or 'default'}' is not authenticated with Zerodha Kite for Coin SIPs.")
 
-    import uuid
-    import datetime
-    sim_sip_id = f"SIP-{uuid.uuid4().hex[:8].upper()}"
-    sip_data = {
-        "sip_id": sim_sip_id,
-        "tradingsymbol": payload.tradingsymbol,
-        "amount": payload.amount,
-        "frequency": payload.frequency,
-        "instalment_day": payload.instalment_day,
-        "instalments": payload.instalments or -1,
-        "status": "ACTIVE",
-        "created_at": datetime.datetime.now().isoformat(),
-        "account_id": payload.account_id
-    }
-    _LOCAL_MF_SIPS[sim_sip_id] = sip_data
-    return {"status": "success", "sip_id": sim_sip_id, "data": sip_data, "mode": "simulated"}
+    try:
+        res = await asyncio.to_thread(
+            broker.kite.place_mf_sip,
+            tradingsymbol=payload.tradingsymbol,
+            amount=payload.amount,
+            frequency=payload.frequency,
+            instalment_day=payload.instalment_day,
+            instalments=payload.instalments or -1,
+            initial_amount=payload.initial_amount
+        )
+        return {"status": "success", "sip_id": res.get("sip_id") if isinstance(res, dict) else str(res), "data": res}
+    except Exception as e:
+        logger.error(f"Live Kite MF SIP creation failed: {e}")
+        raise HTTPException(status_code=400, detail=f"Kite MF SIP creation failed: {e}")
 
 
 @router.put("/sip/modify")
@@ -322,32 +291,23 @@ async def modify_mf_sip(payload: MFSIPModifyRequest, request: Request):
         pm.invalidate_cache()
 
     broker = _get_zerodha_broker(request, payload.account_id)
-    if broker and hasattr(broker, "kite") and broker.kite and getattr(broker, "is_authenticated", False):
-        try:
-            res = await asyncio.to_thread(
-                broker.kite.modify_mf_sip,
-                sip_id=payload.sip_id,
-                amount=payload.amount,
-                frequency=payload.frequency,
-                instalment_day=payload.instalment_day,
-                instalments=payload.instalments,
-                status=payload.status.lower() if payload.status else None
-            )
-            return {"status": "success", "data": res}
-        except Exception as e:
-            logger.warning(f"Live Kite modify MF SIP failed: {e}")
-    if payload.sip_id in _LOCAL_MF_SIPS:
-        sip = _LOCAL_MF_SIPS[payload.sip_id]
-        if payload.amount is not None:
-            sip["amount"] = payload.amount
-        if payload.frequency is not None:
-            sip["frequency"] = payload.frequency
-        if payload.instalment_day is not None:
-            sip["instalment_day"] = payload.instalment_day
-        if payload.status is not None:
-            sip["status"] = payload.status.upper()
-        return {"status": "success", "data": sip}
-    return {"status": "success", "message": f"SIP {payload.sip_id} modified"}
+    if not broker or not hasattr(broker, "kite") or not broker.kite or not getattr(broker, "is_authenticated", False):
+        raise HTTPException(status_code=400, detail=f"Broker account '{payload.account_id or 'default'}' is not authenticated to modify SIPs.")
+
+    try:
+        res = await asyncio.to_thread(
+            broker.kite.modify_mf_sip,
+            sip_id=payload.sip_id,
+            amount=payload.amount,
+            frequency=payload.frequency,
+            instalment_day=payload.instalment_day,
+            instalments=payload.instalments,
+            status=payload.status.lower() if payload.status else None
+        )
+        return {"status": "success", "data": res}
+    except Exception as e:
+        logger.error(f"Live Kite modify MF SIP failed: {e}")
+        raise HTTPException(status_code=400, detail=f"Kite modify MF SIP failed: {e}")
 
 
 @router.delete("/sip/{sip_id}")
@@ -358,16 +318,15 @@ async def cancel_mf_sip(sip_id: str, account_id: str, request: Request):
         pm.invalidate_cache()
 
     broker = _get_zerodha_broker(request, account_id)
-    if broker and hasattr(broker, "kite") and broker.kite and getattr(broker, "is_authenticated", False):
-        try:
-            res = await asyncio.to_thread(broker.kite.cancel_mf_sip, sip_id)
-            return {"status": "success", "data": res}
-        except Exception as e:
-            logger.warning(f"Live Kite cancel MF SIP failed: {e}")
-    if sip_id in _LOCAL_MF_SIPS:
-        _LOCAL_MF_SIPS[sip_id]["status"] = "CANCELLED"
-        return {"status": "success", "data": _LOCAL_MF_SIPS[sip_id]}
-    return {"status": "success", "message": f"SIP {sip_id} cancelled"}
+    if not broker or not hasattr(broker, "kite") or not broker.kite or not getattr(broker, "is_authenticated", False):
+        raise HTTPException(status_code=400, detail=f"Broker account '{account_id}' is not authenticated to cancel SIPs.")
+
+    try:
+        res = await asyncio.to_thread(broker.kite.cancel_mf_sip, sip_id)
+        return {"status": "success", "data": res}
+    except Exception as e:
+        logger.error(f"Live Kite cancel MF SIP failed: {e}")
+        raise HTTPException(status_code=400, detail=f"Kite cancel MF SIP failed: {e}")
 
 
 # ── "Buy-the-Dip" Smart SIP Engine ───────────────────────────────────────────
@@ -455,7 +414,7 @@ async def consolidate_overlapping_schemes(req: SchemeConsolidateRequest, request
     broker = _get_zerodha_broker(request, req.account_id)
 
     # Find source fund holdings to compute exact value
-    src_val = 65000.0
+    src_val = 0.0
     if pm:
         try:
             mf_holdings = await pm.get_consolidated_mf_holdings()
@@ -468,32 +427,35 @@ async def consolidate_overlapping_schemes(req: SchemeConsolidateRequest, request
             logger.debug(f"Holdings check error during consolidation: {me}")
 
     amount_to_shift = req.redeem_amount if (not req.redeem_all and req.redeem_amount) else src_val
+    if amount_to_shift <= 0:
+        raise HTTPException(status_code=400, detail=f"No active balance or redemption amount specified for {req.source_fund_symbol}.")
 
-    # Place redemption order
-    redemption_id = f"MFR-{len(_LOCAL_MF_ORDERS) + 1:04d}"
-    _LOCAL_MF_ORDERS[redemption_id] = {
-        "order_id": redemption_id,
-        "tradingsymbol": req.source_fund_symbol,
-        "fund_name": req.source_fund_name or req.source_fund_symbol,
-        "transaction_type": "SELL",
-        "amount": amount_to_shift,
-        "status": "COMPLETE",
-        "created_at": "Just now",
-        "type": "overlap_remediation_redemption"
-    }
+    if not broker or not hasattr(broker, "kite") or not broker.kite or not getattr(broker, "is_authenticated", False):
+        raise HTTPException(status_code=400, detail="Zerodha Kite account is not authenticated to execute mutual fund consolidation orders.")
 
-    # Place reinvestment purchase order into target scheme
-    purchase_id = f"MFP-{len(_LOCAL_MF_ORDERS) + 1:04d}"
-    _LOCAL_MF_ORDERS[purchase_id] = {
-        "order_id": purchase_id,
-        "tradingsymbol": req.target_fund_symbol,
-        "fund_name": req.target_fund_name or req.target_fund_symbol,
-        "transaction_type": "BUY",
-        "amount": amount_to_shift,
-        "status": "COMPLETE",
-        "created_at": "Just now",
-        "type": "overlap_remediation_reallocation"
-    }
+    try:
+        # Place redemption order
+        red_res = await asyncio.to_thread(
+            broker.kite.place_mf_order,
+            tradingsymbol=req.source_fund_symbol,
+            transaction_type="SELL",
+            amount=amount_to_shift,
+            tag="overlap_redemption"
+        )
+        redemption_id = red_res.get("order_id") if isinstance(red_res, dict) else str(red_res)
+
+        # Place reinvestment purchase order into target scheme
+        buy_res = await asyncio.to_thread(
+            broker.kite.place_mf_order,
+            tradingsymbol=req.target_fund_symbol,
+            transaction_type="BUY",
+            amount=amount_to_shift,
+            tag="overlap_reallocation"
+        )
+        purchase_id = buy_res.get("order_id") if isinstance(buy_res, dict) else str(buy_res)
+    except Exception as e:
+        logger.error(f"Live Kite MF consolidation orders failed: {e}")
+        raise HTTPException(status_code=400, detail=f"Consolidation order placement failed: {e}")
 
     sip_redirect_msg = ""
     if req.redirect_sip:

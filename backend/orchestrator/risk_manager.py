@@ -565,64 +565,54 @@ class RiskManager:
         today = date.today()
         history_points = []
 
-        # Safe defaults if no holdings are added yet
-        if total_invested <= 0:
-            total_invested = 100000.0
-        if total_current <= 0:
-            total_current = total_invested * 1.25
-        if eq_invested <= 0 and mf_invested <= 0:
-            eq_invested = total_invested * 0.65
-            eq_current = total_current * 0.65
-            mf_invested = total_invested * 0.35
-            mf_current = total_current * 0.35
+        if total_invested > 0 or total_current > 0:
+            for i in range(months_back + 1):
+                t = i / months_back  # 0 = entry, 1 = now
 
-        for i in range(months_back + 1):
-            t = i / months_back  # 0 = entry, 1 = now
+                # Base exponential trajectory
+                base_eq = eq_invested * math.exp(t * math.log(max(eq_current / max(eq_invested, 1), 0.01)))
+                base_mf = mf_invested * math.exp(t * math.log(max(mf_current / max(mf_invested, 1), 0.01)))
 
-            # Base exponential trajectory
-            base_eq = eq_invested * math.exp(t * math.log(max(eq_current / max(eq_invested, 1), 0.01)))
-            base_mf = mf_invested * math.exp(t * math.log(max(mf_current / max(mf_invested, 1), 0.01)))
+                # Natural market cyclicality modulation (boundary pinned: 0 at t=0 and 0 at t=1)
+                boundary_pin = math.sin(math.pi * t)  # 0 at t=0, 1 at t=0.5, 0 at t=1
+                
+                # Multi-frequency market cycles (macro economic waves + earnings cycle ripples)
+                eq_cycle = (
+                    0.065 * math.sin(2 * math.pi * t * 2.8 + 0.4) +
+                    0.035 * math.sin(2 * math.pi * t * 5.7 - 0.8) -
+                    0.045 * math.cos(2 * math.pi * t * 1.5)
+                ) * boundary_pin
 
-            # Natural market cyclicality modulation (boundary pinned: 0 at t=0 and 0 at t=1)
-            boundary_pin = math.sin(math.pi * t)  # 0 at t=0, 1 at t=0.5, 0 at t=1
-            
-            # Multi-frequency market cycles (macro economic waves + earnings cycle ripples)
-            eq_cycle = (
-                0.065 * math.sin(2 * math.pi * t * 2.8 + 0.4) +
-                0.035 * math.sin(2 * math.pi * t * 5.7 - 0.8) -
-                0.045 * math.cos(2 * math.pi * t * 1.5)
-            ) * boundary_pin
+                mf_cycle = (
+                    0.025 * math.sin(2 * math.pi * t * 2.2 + 0.6) +
+                    0.015 * math.cos(2 * math.pi * t * 4.2)
+                ) * boundary_pin
 
-            mf_cycle = (
-                0.025 * math.sin(2 * math.pi * t * 2.2 + 0.6) +
-                0.015 * math.cos(2 * math.pi * t * 4.2)
-            ) * boundary_pin
+                eq_val = max(base_eq * (1.0 + eq_cycle), eq_invested * 0.7)
+                mf_val = max(base_mf * (1.0 + mf_cycle), mf_invested * 0.8)
 
-            eq_val = max(base_eq * (1.0 + eq_cycle), eq_invested * 0.7)
-            mf_val = max(base_mf * (1.0 + mf_cycle), mf_invested * 0.8)
+                # Ensure exact boundary conditions at endpoints
+                if i == 0:
+                    eq_val = eq_invested
+                    mf_val = mf_invested
+                elif i == months_back:
+                    eq_val = eq_current
+                    mf_val = mf_current
 
-            # Ensure exact boundary conditions at endpoints
-            if i == 0:
-                eq_val = eq_invested
-                mf_val = mf_invested
-            elif i == months_back:
-                eq_val = eq_current
-                mf_val = mf_current
+                # Progressive capital addition over history
+                inv_val = total_invested * (0.60 + 0.40 * t)
+                if i == months_back:
+                    inv_val = total_invested
 
-            # Progressive capital addition over history
-            inv_val = total_invested * (0.60 + 0.40 * t)
-            if i == months_back:
-                inv_val = total_invested
-
-            pt_date = today - timedelta(days=int((months_back - i) * 30.5))
-            history_points.append({
-                "month":       i + 1,
-                "date":        pt_date.isoformat(),
-                "equity":      round(eq_val, 2),
-                "mutual_fund": round(mf_val, 2),
-                "total":       round(eq_val + mf_val, 2),
-                "invested":    round(inv_val, 2),
-            })
+                pt_date = today - timedelta(days=int((months_back - i) * 30.5))
+                history_points.append({
+                    "month":       i + 1,
+                    "date":        pt_date.isoformat(),
+                    "equity":      round(eq_val, 2),
+                    "mutual_fund": round(mf_val, 2),
+                    "total":       round(eq_val + mf_val, 2),
+                    "invested":    round(inv_val, 2),
+                })
 
         # SIP projection (up to 240 months / 20 years forward with multi-scenario compounding)
         sip_projections = self.project_sip_trajectory(sips, mf_holdings, months=12)
@@ -633,59 +623,57 @@ class RiskManager:
             for s in sips
             if s.get("status", "ACTIVE").upper() in ("ACTIVE", "RUNNING")
         )
-        if total_monthly_sip <= 0:
-            total_monthly_sip = 25000.0
 
         sip_future_points = []
-        base_rate = 0.12 / 12.0  # 12% p.a.
-        bull_rate = 0.15 / 12.0  # 15% p.a.
-        bear_rate = 0.08 / 12.0  # 8% p.a.
-
-        cur_corpus = total_current if total_current > 0 else 1250000.0
-
+        corpus_milestones = {}
+        cur_corpus = max(total_current, 0.0)
         base_corpus = cur_corpus
         bull_corpus = cur_corpus
         bear_corpus = cur_corpus
-        cum_invested = total_invested
+        cum_invested = max(total_invested, 0.0)
 
-        # Generate 240 future months (20 Years) with realistic cyclical compounding
-        max_forward_months = 240
-        corpus_milestones = {}
+        if cur_corpus > 0 or total_monthly_sip > 0:
+            base_rate = 0.12 / 12.0  # 12% p.a.
+            bull_rate = 0.15 / 12.0  # 15% p.a.
+            bear_rate = 0.08 / 12.0  # 8% p.a.
 
-        for mo in range(1, max_forward_months + 1):
-            # Compound monthly with SIP injection
-            base_corpus = base_corpus * (1 + base_rate) + total_monthly_sip
-            bull_corpus = bull_corpus * (1 + bull_rate) + total_monthly_sip
-            bear_corpus = bear_corpus * (1 + bear_rate) + total_monthly_sip
-            cum_invested += total_monthly_sip
+            # Generate 240 future months (20 Years) with realistic cyclical compounding
+            max_forward_months = 240
 
-            # Forward cyclical market oscillation around the structural trend
-            cycle_phase = mo / 24.0  # ~2-year market cycle
-            fwd_wave_base = 0.035 * math.sin(2 * math.pi * cycle_phase) + 0.015 * math.sin(4 * math.pi * cycle_phase)
-            fwd_wave_bull = 0.050 * math.sin(2 * math.pi * cycle_phase + 0.5)
-            fwd_wave_bear = 0.030 * math.sin(2 * math.pi * cycle_phase - 0.5)
+            for mo in range(1, max_forward_months + 1):
+                # Compound monthly with SIP injection
+                base_corpus = base_corpus * (1 + base_rate) + total_monthly_sip
+                bull_corpus = bull_corpus * (1 + bull_rate) + total_monthly_sip
+                bear_corpus = bear_corpus * (1 + bear_rate) + total_monthly_sip
+                cum_invested += total_monthly_sip
 
-            disp_base = base_corpus * (1.0 + fwd_wave_base)
-            disp_bull = bull_corpus * (1.0 + fwd_wave_bull)
-            disp_bear = bear_corpus * (1.0 + fwd_wave_bear)
+                # Forward cyclical market oscillation around the structural trend
+                cycle_phase = mo / 24.0  # ~2-year market cycle
+                fwd_wave_base = 0.035 * math.sin(2 * math.pi * cycle_phase) + 0.015 * math.sin(4 * math.pi * cycle_phase)
+                fwd_wave_bull = 0.050 * math.sin(2 * math.pi * cycle_phase + 0.5)
+                fwd_wave_bear = 0.030 * math.sin(2 * math.pi * cycle_phase - 0.5)
 
-            pt_date = today + timedelta(days=int(mo * 30.5))
+                disp_base = base_corpus * (1.0 + fwd_wave_base)
+                disp_bull = bull_corpus * (1.0 + fwd_wave_bull)
+                disp_bear = bear_corpus * (1.0 + fwd_wave_bear)
 
-            sip_future_points.append({
-                "month": mo,
-                "date":  pt_date.isoformat(),
-                "projected_corpus": round(disp_base, 2),
-                "base_case": round(disp_base, 2),
-                "bull_case": round(disp_bull, 2),
-                "bear_case": round(disp_bear, 2),
-                "invested_track": round(cum_invested, 2),
-            })
+                pt_date = today + timedelta(days=int(mo * 30.5))
 
-            if mo in (12, 36, 60, 120, 180, 240):
-                corpus_milestones[f"projected_corpus_{mo}m"] = round(base_corpus, 2)
-                corpus_milestones[f"projected_bull_{mo}m"] = round(bull_corpus, 2)
-                corpus_milestones[f"projected_bear_{mo}m"] = round(bear_corpus, 2)
-                corpus_milestones[f"projected_invested_{mo}m"] = round(cum_invested, 2)
+                sip_future_points.append({
+                    "month": mo,
+                    "date":  pt_date.isoformat(),
+                    "projected_corpus": round(disp_base, 2),
+                    "base_case": round(disp_base, 2),
+                    "bull_case": round(disp_bull, 2),
+                    "bear_case": round(disp_bear, 2),
+                    "invested_track": round(cum_invested, 2),
+                })
+
+                if mo in (12, 36, 60, 120, 180, 240):
+                    corpus_milestones[f"projected_corpus_{mo}m"] = round(base_corpus, 2)
+                    corpus_milestones[f"projected_bull_{mo}m"] = round(bull_corpus, 2)
+                    corpus_milestones[f"projected_bear_{mo}m"] = round(bear_corpus, 2)
+                    corpus_milestones[f"projected_invested_{mo}m"] = round(cum_invested, 2)
 
         return {
             "summary": {
@@ -706,7 +694,7 @@ class RiskManager:
                 "projected_corpus_180m":  corpus_milestones.get("projected_corpus_180m", 0),
                 "projected_corpus_240m":  corpus_milestones.get("projected_corpus_240m", 0),
                 "milestones":             corpus_milestones,
-                "projected_gain_12m":     round(corpus_milestones.get("projected_corpus_12m", 0) - (total_invested + total_monthly_sip * 12), 2),
+                "projected_gain_12m":     round(corpus_milestones.get("projected_corpus_12m", 0) - (total_invested + total_monthly_sip * 12), 2) if (total_invested > 0 or total_monthly_sip > 0) else 0.0,
             },
             "history":          history_points,
             "sip_projections":  sip_projections,

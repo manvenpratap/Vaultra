@@ -45,7 +45,7 @@ import {
   ActiveIndicatorsConfig, 
   DEFAULT_INDICATORS_CONFIG 
 } from './IndicatorSelectorModal';
-import { fetchInstrumentAnalytics, generateFallbackOHLC } from '../utils/api';
+import { fetchInstrumentAnalytics } from '../utils/api';
 import { TickerAutocomplete } from './TickerAutocomplete';
 import './TradingViewChart.css';
 
@@ -165,17 +165,19 @@ export function TradingViewChart({
       return;
     }
 
-    // Immediately seed with symbol-specific base to prevent stale candle bleed across ticker switches
-    setInternalOhlc(generateFallbackOHLC(symbol, 120, currentPrice));
+    setInternalOhlc([]);
     setLoadingHistory(true);
     fetchInstrumentAnalytics(symbol)
       .then(res => {
         if (res && Array.isArray(res.ohlc_history) && res.ohlc_history.length > 0) {
           setInternalOhlc(res.ohlc_history);
+        } else {
+          setInternalOhlc([]);
         }
       })
       .catch((err) => {
-        console.warn('fetchInstrumentAnalytics error, retaining fallback OHLC', err);
+        console.warn('fetchInstrumentAnalytics notice:', err);
+        setInternalOhlc([]);
       })
       .finally(() => setLoadingHistory(false));
   }, [symbol, externalOhlc]);
@@ -840,7 +842,12 @@ export function TradingViewChart({
         {loadingHistory && (
           <div className="chart-loading-overlay mono">
             <Sparkles size={16} className="spin" style={{ color: 'var(--accent-cyan)', marginRight: 8 }} />
-            Loading {symbol} high-frequency candlestick data...
+            Loading {symbol} candlestick data...
+          </div>
+        )}
+        {!loadingHistory && filteredData.length === 0 && (
+          <div className="chart-loading-overlay mono" style={{ color: 'var(--text-secondary)' }}>
+            No historical candle data available for {symbol}.
           </div>
         )}
       </div>

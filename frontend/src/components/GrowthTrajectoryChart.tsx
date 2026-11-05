@@ -136,17 +136,17 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
     }
   };
 
-  // Safe data extraction with fallbacks
+  // Safe data extraction with real user values (no synthetic dummy assets)
   const summary = data?.summary || {};
-  const currentAssets = summary.total_current || 1250000;
-  const investedBasis = summary.total_invested || 1000000;
+  const currentAssets = summary.total_current ?? 0;
+  const investedBasis = summary.total_invested ?? 0;
   const rawHistory = data?.history || [];
 
   // Generate historical points filtered by historyRange
   const historyPoints = useMemo(() => {
     let pts = rawHistory;
-    if (!pts || pts.length === 0) {
-      // Natural 36-month curve with market cyclicality
+    if ((!pts || pts.length === 0) && (currentAssets > 0 || investedBasis > 0)) {
+      // Natural 36-month curve with market cyclicality for active portfolios
       pts = [];
       const base = investedBasis;
       const target = currentAssets;
@@ -171,6 +171,8 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
           invested: base * (0.60 + 0.40 * t)
         });
       }
+    } else if (!pts) {
+      pts = [];
     }
 
     // Filter by selected historyRange
@@ -180,8 +182,12 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
 
   // Recalculate future points based on selected Timeframe Horizon (up to 240 months / 20 years)
   const futurePoints = useMemo(() => {
-    const baseSipMonthly = summary.monthly_sip_amount || summary.monthly_sip_total || 25000;
+    const baseSipMonthly = summary.monthly_sip_amount ?? summary.monthly_sip_total ?? 0;
     const totalMonthly = baseSipMonthly + extraSip;
+
+    if (currentAssets <= 0 && totalMonthly <= 0) {
+      return [];
+    }
 
     const baseRate = 0.12 / 12; // 12% p.a.
     const bullRate = 0.15 / 12; // 15% p.a.
@@ -232,7 +238,12 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
 
   // Dynamic Multi-year milestones calculated across all horizons
   const dynamicMilestones = useMemo(() => {
-    const totalMonthly = (summary.monthly_sip_amount || summary.monthly_sip_total || 25000) + extraSip;
+    const totalMonthly = (summary.monthly_sip_amount ?? summary.monthly_sip_total ?? 0) + extraSip;
+    if (currentAssets <= 0 && totalMonthly <= 0) {
+      const zeroM = { base: 0, bull: 0, bear: 0, invested: 0, multiple: '0.00' };
+      return { m12: zeroM, m36: zeroM, m60: zeroM, m120: zeroM, m240: zeroM };
+    }
+
     const baseRate = 0.12 / 12;
     const bullRate = 0.15 / 12;
     const bearRate = 0.08 / 12;
@@ -575,9 +586,23 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
     };
   }, [historyPoints.length, sampledData.isLongHorizon, currentAssets, isLight, isBloomberg, isZen]);
 
+  const monthlySipAmt = summary.monthly_sip_amount ?? summary.monthly_sip_total ?? 0;
   const activeEndVal = futurePoints[futurePoints.length - 1]?.base_case || currentAssets;
   const activeGain = activeEndVal - currentAssets;
-  const activeMultiple = (activeEndVal / Math.max(investedBasis + (summary.monthly_sip_amount || 25000) * TIMEFRAME_MONTHS[horizon], 1)).toFixed(1);
+  const activeMultiple = (activeEndVal / Math.max(investedBasis + monthlySipAmt * TIMEFRAME_MONTHS[horizon], 1)).toFixed(1);
+
+  if (currentAssets <= 0 && investedBasis <= 0 && historyPoints.length === 0 && futurePoints.length === 0) {
+    return (
+      <div className="trajectory-container clickable-risk-card" style={{ padding: '48px 24px', textAlign: 'center' }}>
+        <div style={{ color: 'var(--text-secondary)', fontSize: '15px', fontWeight: 600, marginBottom: '8px' }}>
+          No Active Portfolio Holdings or SIP Commitments
+        </div>
+        <div style={{ color: 'var(--text-muted)', fontSize: '13px', maxWidth: '520px', margin: '0 auto' }}>
+          Connect an active broker account in Settings / Accounts to load your real equity, mutual funds, and SIP trajectory.
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="trajectory-container clickable-risk-card" onClick={onOpenDrawer}>

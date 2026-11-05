@@ -41,76 +41,6 @@ VERIFIED_NEWS_FEEDS = [
   }
 ]
 
-# Fallback verified news feed items in case of offline/external feed timeout
-REALTIME_VERIFIED_NEWS = [
-  {
-    "id": "news_101",
-    "title": "RBI Keeps Repo Rate Unchanged at 6.5%; Financial Sector Capitalization Remains Strong",
-    "summary": "Reserve Bank of India Monetary Policy Committee keeps key repo rate steady. Banking sector margins expected to normalize while credit growth stays robust at 14.2% YoY.",
-    "source": "Economic Times",
-    "category": "Monetary Policy & Banking",
-    "published_at": "2026-08-11T06:30:00Z",
-    "url": "https://economictimes.indiatimes.com/markets",
-    "keywords": ["rbi", "repo rate", "banking", "hdfcbank", "icicibank", "sbin", "axisbank"],
-    "trust_score": 98
-  },
-  {
-    "id": "news_102",
-    "title": "HDFC Bank Reports Q1 Net Profit Growth of 19.5% YoY; Asset Quality Improves to 1.22%",
-    "summary": "India's largest private lender beats analyst estimates as gross NPA drops 8 bps. Net interest income expands 16.2% driven by retail credit demand.",
-    "source": "Moneycontrol",
-    "category": "Corporate Earnings",
-    "published_at": "2026-08-11T05:45:00Z",
-    "url": "https://www.moneycontrol.com/news/business/earnings",
-    "keywords": ["hdfcbank", "hdfc", "earnings", "npa", "banking"],
-    "trust_score": 96
-  },
-  {
-    "id": "news_103",
-    "title": "Reliance Industries Signs $2.2B Green Energy & Solar Gigafactory Agreement",
-    "summary": "RIL expands green hydrogen & renewable footprint with new tech integration. Analysts project long-term EBITDA expansion of 450 bps across clean energy segment.",
-    "source": "Livemint",
-    "category": "Clean Energy & Oil",
-    "published_at": "2026-08-11T04:15:00Z",
-    "url": "https://www.livemint.com/companies",
-    "keywords": ["reliance", "ril", "green energy", "oil", "petrochemicals"],
-    "trust_score": 95
-  },
-  {
-    "id": "news_104",
-    "title": "TCS Wins $1.4B Multi-Year Cloud Transformation Deal with Major US Financial Institution",
-    "summary": "Tata Consultancy Services secures largest IT contract of Q2 FY27. Management forecasts acceleration in North American BFSI digital tech spending.",
-    "source": "Business Standard",
-    "category": "IT Services & Software",
-    "published_at": "2026-08-11T03:50:00Z",
-    "url": "https://www.business-standard.com/markets",
-    "keywords": ["tcs", "infy", "it services", "cloud", "tech"],
-    "trust_score": 94
-  },
-  {
-    "id": "news_105",
-    "title": "Govt Announces Infra Capital Outlay Bump; Steel & Cement Sectors See Heavy Buying",
-    "summary": "Ministry of Infrastructure releases Q2 capital expenditure plan, boosting domestic order books. Tata Steel, UltraTech, and JSW Steel rally 3-5%.",
-    "source": "Economic Times",
-    "category": "Infrastructure & Commodities",
-    "published_at": "2026-08-11T02:10:00Z",
-    "url": "https://economictimes.indiatimes.com/markets",
-    "keywords": ["tatasteel", "ultracemco", "infrastructure", "steel", "commodities"],
-    "trust_score": 98
-  },
-  {
-    "id": "news_106",
-    "title": "US Fed Signals Potential Rate Cut in Upcoming FOMC Meeting; FII Inflows Resume",
-    "summary": "Federal Reserve Chair comments hint at easing inflation metrics, triggering $480M single-day Foreign Portfolio Investment into Indian equity markets.",
-    "source": "Reuters India",
-    "category": "Global Macro & FII",
-    "published_at": "2026-08-11T01:15:00Z",
-    "url": "https://www.reuters.com/markets",
-    "keywords": ["fed", "fii", "macro", "inflation", "nifty", "sensex"],
-    "trust_score": 99
-  }
-]
-
 BULLISH_KEYWORDS = ["profit", "beat", "growth", "rally", "outperform", "surge", "gain", "contract", "buy", "deal", "expansion", "dividend", "rate cut", "inflow", "upgrade"]
 BEARISH_KEYWORDS = ["loss", "miss", "drop", "plunge", "down", "warning", "cut", "sell", "default", "npa", "tariff", "investigation", "downgrade", "outflow", "rate hike"]
 LONG_TERM_KEYWORDS = ["capex", "expansion", "guidance", "order book", "dividend", "buyback",
@@ -121,17 +51,15 @@ class NewsAggregator:
   """Aggregates market news and correlates with user holdings for AI rebalancing."""
   
   def __init__(self):
-    self._cached_news: List[Dict[str, Any]] = list(REALTIME_VERIFIED_NEWS)
-    self._last_fetch_time: Optional[datetime] = datetime.now(timezone.utc)
+    self._cached_news: List[Dict[str, Any]] = []
+    self._last_fetch_time: Optional[datetime] = None
     self._is_fetching: bool = False
 
   def fetch_live_news(self) -> List[Dict[str, Any]]:
-    """Fetch live news with automatic fallback and memory cache to ensure instant loading."""
-    # Always return cached news immediately for instant response
-    if self._cached_news:
-      return self._cached_news
-
-    return list(REALTIME_VERIFIED_NEWS)
+    """Fetch live market news from verified Indian financial RSS feeds."""
+    if not self._cached_news:
+      self.refresh_news_cache_sync()
+    return self._cached_news
 
   def refresh_news_cache_sync(self):
     """Background helper to update RSS feed items without blocking web requests."""
@@ -173,8 +101,7 @@ class NewsAggregator:
           continue
 
       if news_items:
-        # Merge live RSS items with verified base items
-        self._cached_news = news_items + list(REALTIME_VERIFIED_NEWS)
+        self._cached_news = news_items
         self._last_fetch_time = datetime.now(timezone.utc)
     finally:
       self._is_fetching = False

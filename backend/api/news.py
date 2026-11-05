@@ -84,22 +84,17 @@ async def execute_ai_news_rebalance(
   
   # Fetch latest price
   ltp_map = await orchestrator.get_ltp([f"NSE:{req.symbol}"])
-  last_price = ltp_map.get(f"NSE:{req.symbol}", 1000.0)
-  qty = max(1, int(req.amount / last_price)) if last_price > 0 else 1
+  last_price = ltp_map.get(f"NSE:{req.symbol}", 0.0)
+  if last_price <= 0:
+    last_price = ltp_map.get(req.symbol, 0.0)
+  if last_price <= 0:
+    raise HTTPException(status_code=400, detail=f"Unable to fetch live price for {req.symbol}. Ensure market data feed is active.")
+  qty = max(1, int(req.amount / last_price))
 
   # Dispatch order across active accounts
   active_accounts = orchestrator.token_manager.get_active_accounts()
   if not active_accounts:
-    # Demo execution response
-    return {
-      "status": "QUEUED_SIMULATED",
-      "symbol": req.symbol,
-      "action": req.action,
-      "transaction_type": tx_type,
-      "quantity": qty,
-      "estimated_value": qty * last_price,
-      "message": f"AI News Rebalance order ({tx_type} {qty} {req.symbol}) queued successfully across active vaults."
-    }
+    raise HTTPException(status_code=400, detail="No active broker accounts authenticated. Connect your broker in Accounts to execute orders.")
 
   target_acc = active_accounts[0]["account_id"] if req.account_id == "ALL" else req.account_id
   order_res = await orchestrator.place_order(

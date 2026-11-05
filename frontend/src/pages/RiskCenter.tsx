@@ -986,9 +986,9 @@ export function RiskCenter() {
         const cr1Calc = sortedHoldings[0]?.weight_pct || 0;
 
         setRiskProfile({
-          score: p.score ?? 50,
-          level: p.risk_level || 'MODERATE',
-          hhi: p.hhi ? Math.round(p.hhi * 10000) : 1200,
+          score: p.score ?? 0,
+          level: p.risk_level || 'LOW',
+          hhi: p.hhi ? Math.round(p.hhi * 10000) : 0,
           cr1: +cr1Calc.toFixed(1),
           cr5: +cr5Calc.toFixed(1),
           cagr: p.cagr?.blended_cagr_pct || 0,
@@ -1015,9 +1015,9 @@ export function RiskCenter() {
           }
         };
 
-        const histLabels = t.history ? t.history.map((h: any) => formatMonthYear(h.date)) : ['M1', 'M2', 'M3'];
+        const histLabels = t.history ? t.history.map((h: any) => formatMonthYear(h.date)) : [];
         const futureLabels = t.sip_future ? t.sip_future.map((f: any) => formatMonthYear(f.date)) : [];
-        const historicalVals = t.history ? t.history.map((h: any) => h.total) : [0, 0, 0];
+        const historicalVals = t.history ? t.history.map((h: any) => h.total) : [];
 
         setTrajectory({
           labels: [...histLabels, ...futureLabels],
@@ -1025,29 +1025,9 @@ export function RiskCenter() {
           rawFuture: t.sip_future || []
         });
       } catch (err) {
-        console.warn('Notice fetching risk data (using fallback):', err);
-        // Fallback default profile to prevent blank lock
-        setRiskProfile({
-          score: 45,
-          level: 'MODERATE',
-          hhi: 1250,
-          cagr: 14.5,
-          eqCagr: 16.2,
-          mfCagr: 12.8,
-          maxDrawdown: -4.2,
-          worstLoss: -8.5,
-          worstSymbol: '—',
-          cashPercent: 8.5,
-          subScores: [],
-          alerts: [],
-          sectors: [],
-          sipProjections: []
-        });
-        setTrajectory({
-          labels: ['Oct 25', 'Nov 25', 'Dec 25', 'Jan 26', 'Feb 26', 'Mar 26'],
-          historical: [1000000, 1050000, 1080000, 1120000, 1150000, 1200000],
-          rawFuture: []
-        });
+        console.warn('Notice fetching risk data:', err);
+        setRiskProfile(null);
+        setTrajectory(null);
       } finally {
         setLoading(false);
       }
@@ -1060,7 +1040,18 @@ export function RiskCenter() {
       <div className="risk-center" style={{ padding: 60, textAlign: 'center' }}>
         <ScopeIndicatorBanner />
         <div style={{ color: 'var(--accent-cyan)', fontSize: '15px', fontWeight: 700, marginTop: '20px' }}>
-          Initializing Deep Risk & Multi-Asset Trajectory Matrix...
+          Loading live portfolio risk matrix...
+        </div>
+      </div>
+    );
+  }
+
+  if (!riskProfile || !trajectory) {
+    return (
+      <div className="risk-center" style={{ padding: 60, textAlign: 'center' }}>
+        <ScopeIndicatorBanner />
+        <div style={{ color: 'var(--text-secondary)', fontSize: '15px', marginTop: '20px' }}>
+          No risk profile data available. Authenticate your broker account in Settings / Accounts to load live portfolio analytics.
         </div>
       </div>
     );

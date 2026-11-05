@@ -248,9 +248,17 @@ async def get_tax_loss_harvesting_opportunities(
     holdings = await pm.get_consolidated_holdings(None if is_all else account_id)
 
     # 1. Realized capital gains baseline for current Financial Year
-    # Default benchmark realized capital gains for portfolio
-    realized_stcg = 145000.0
-    realized_ltcg = 280000.0
+    realized_stcg = 0.0
+    realized_ltcg = 0.0
+    try:
+        positions = await pm.get_consolidated_positions(None if is_all else account_id)
+        for pos in positions:
+            pos_realised = float(_extract_val(pos, "realised", "realized", "realised_pnl", default=0.0))
+            if pos_realised > 0:
+                realized_stcg += pos_realised
+    except Exception:
+        pass
+
     ltcg_exemption_limit = 125000.0  # FY 24-25/25-26 Union Budget limit
 
     taxable_stcg = max(0.0, realized_stcg)

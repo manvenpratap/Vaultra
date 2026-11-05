@@ -177,9 +177,9 @@ class MarketDataBroadcaster:
         except Exception as e:
             logger.warning(f"Error fetching ticks: {e}")
 
-    async def start_mock_stream(self):
+    async def start_market_stream(self):
         self.is_running = True
-        logger.info("Starting market data WebSocket manager...")
+        logger.info("Starting live market data WebSocket manager...")
         
         while self.is_running:
             market_active = is_market_open()
@@ -196,3 +196,6 @@ class MarketDataBroadcaster:
                 
                 # Sleep in a suspended idle state until next market check (checking every 30s if market opened)
                 await asyncio.sleep(30.0)
+
+    # Backward compatibility alias
+    start_mock_stream = start_market_stream

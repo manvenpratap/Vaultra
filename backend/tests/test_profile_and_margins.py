@@ -6,7 +6,7 @@ import os
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from api.profile import save_profile, load_profile, _get_strategy_name
-from api.market import _compute_local_order_margins, _compute_local_contract_note, _get_fallback_price
+from api.market import _compute_local_order_margins, _compute_local_contract_note, _get_fallback_price, QUOTE_CACHE
 
 
 def test_profile_strategy_name():
@@ -36,6 +36,7 @@ def test_profile_save_and_load():
 
 
 def test_zero_cost_margin_engine():
+    QUOTE_CACHE["NIFTY 50"] = {"ltp": 24250.0}
     price = _get_fallback_price("NIFTY 50")
     assert price > 0, "Fallback price should be positive"
 

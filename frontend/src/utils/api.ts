@@ -33,148 +33,30 @@ if (typeof window !== 'undefined' && Capacitor.isNativePlatform() && !localStora
   }).catch(() => {});
 }
 
-export const FALLBACK_MARKET_QUOTES: Record<string, Quote> = {
-  'NIFTY 50': { symbol: 'NIFTY 50', ltp: 24250.80, open: 24190.0, high: 24310.5, low: 24150.2, close: 24210.0, volume: 15420000, changePct: 0.17 },
-  'BANKNIFTY': { symbol: 'BANKNIFTY', ltp: 51320.40, open: 51100.0, high: 51480.0, low: 51050.0, close: 51180.0, volume: 8940000, changePct: 0.27 },
-  'RELIANCE': { symbol: 'RELIANCE', ltp: 2985.50, open: 2960.0, high: 2998.0, low: 2955.0, close: 2962.0, volume: 4320000, changePct: 0.79 },
-  'HDFCBANK': { symbol: 'HDFCBANK', ltp: 1642.30, open: 1635.0, high: 1649.0, low: 1630.0, close: 1638.0, volume: 6210000, changePct: 0.26 },
-  'ICICIBANK': { symbol: 'ICICIBANK', ltp: 1184.75, open: 1175.0, high: 1190.0, low: 1172.0, close: 1178.0, volume: 5100000, changePct: 0.57 },
-  'INFY': { symbol: 'INFY', ltp: 1824.10, open: 1835.0, high: 1842.0, low: 1818.0, close: 1832.0, volume: 3890000, changePct: -0.43 },
-  'TCS': { symbol: 'TCS', ltp: 3954.00, open: 3970.0, high: 3985.0, low: 3940.0, close: 3965.0, volume: 1980000, changePct: -0.28 },
-  'ITC': { symbol: 'ITC', ltp: 486.20, open: 484.0, high: 488.5, low: 483.0, close: 484.5, volume: 7450000, changePct: 0.35 },
-  'LT': { symbol: 'LT', ltp: 3612.00, open: 3590.0, high: 3630.0, low: 3585.0, close: 3595.0, volume: 1420000, changePct: 0.47 },
-  'SBIN': { symbol: 'SBIN', ltp: 822.45, open: 818.0, high: 826.0, low: 815.0, close: 819.0, volume: 9810000, changePct: 0.42 },
-};
-
 export function getFallbackQuote(symbol: string): Quote {
   const upper = symbol.toUpperCase();
   if (typeof window !== 'undefined') {
     try {
       const cached = JSON.parse(localStorage.getItem('multitrader_direct_quotes_cache') || '{}');
-      if (cached[upper] && cached[upper].ltp) {
+      if (cached[upper] && cached[upper].ltp > 0) {
         return { ...cached[upper] };
       }
     } catch {}
   }
-  if (FALLBACK_MARKET_QUOTES[upper]) {
-    return { ...FALLBACK_MARKET_QUOTES[upper] };
-  }
-
-  // Intelligent derivatives pricing anchor (Futures & Options)
-  const cleanU = upper.replace(/^NFO:/, '');
-  const isFut = cleanU.endsWith('FUT');
-  const isCe = cleanU.endsWith('CE');
-  const isPe = cleanU.endsWith('PE');
-
-  if (isFut || isCe || isPe) {
-    let spot = 23053.10;
-    let chg = 0.51;
-    if (cleanU.includes('BANKNIFTY')) {
-      spot = 54686.95;
-      chg = -0.41;
-    } else if (cleanU.includes('FINNIFTY')) {
-      spot = 24780.00;
-      chg = 0.35;
-    } else if (cleanU.includes('MIDCP')) {
-      spot = 12650.00;
-      chg = 0.62;
-    } else if (cleanU.includes('RELIANCE')) {
-      spot = 1335.00;
-      chg = 0.65;
-    }
-
-    if (isFut) {
-      const ltp = Math.round((spot * 1.0028) * 100) / 100;
-      return {
-        symbol: upper,
-        ltp,
-        open: Math.round(ltp * 0.998 * 100) / 100,
-        high: Math.round(ltp * 1.004 * 100) / 100,
-        low: Math.round(ltp * 0.995 * 100) / 100,
-        close: Math.round((ltp / (1 + chg / 100)) * 100) / 100,
-        volume: 420000,
-        changePct: chg
-      };
-    }
-
-    // Option contracts
-    const m = cleanU.match(/(\d{4,6})(CE|PE)$/);
-    const strike = m ? Number(m[1]) : spot;
-    const intrinsic = isCe ? Math.max(0, spot - strike) : Math.max(0, strike - spot);
-    const diffPct = Math.abs(spot - strike) / spot;
-    const timeVal = Math.max(18.5, Math.round((0.012 * spot) * Math.exp(-Math.min(diffPct * 18, 5)) * 100) / 100);
-    const ltp = Math.round((intrinsic + timeVal) * 100) / 100;
-    const optChg = Math.round(chg * (isCe ? 2.2 : -2.2) * 100) / 100;
-
-    return {
-      symbol: upper,
-      ltp,
-      open: Math.round(ltp * 0.96 * 100) / 100,
-      high: Math.round(ltp * 1.08 * 100) / 100,
-      low: Math.round(ltp * 0.92 * 100) / 100,
-      close: Math.round((ltp / (1 + optChg / 100)) * 100) / 100,
-      volume: 1200000,
-      changePct: optChg
-    };
-  }
-
-  let hash = 0;
-  for (let i = 0; i < symbol.length; i++) hash = (hash * 31 + symbol.charCodeAt(i)) % 10000;
-  const base = 500 + (hash % 2000);
-  const changePct = Number(((hash % 500 - 250) / 100).toFixed(2));
   return {
-    symbol,
-    ltp: base,
-    open: Math.round(base * 0.99 * 100) / 100,
-    high: Math.round(base * 1.015 * 100) / 100,
-    low: Math.round(base * 0.985 * 100) / 100,
-    close: Math.round(base * (1 - changePct / 100) * 100) / 100,
-    volume: 500000 + hash * 100,
-    changePct
+    symbol: upper,
+    ltp: 0,
+    open: 0,
+    high: 0,
+    low: 0,
+    close: 0,
+    volume: 0,
+    changePct: 0
   };
 }
 
-export function generateFallbackOHLC(symbol: string, days = 120, basePrice?: number): Array<{date: string, open: number, high: number, low: number, close: number, volume: number}> {
-  const quote = getFallbackQuote(symbol);
-  const startPrice = basePrice && basePrice > 0 ? basePrice : (quote.ltp || 1200);
-  const points: Array<{date: string, open: number, high: number, low: number, close: number, volume: number}> = [];
-  const now = new Date();
-  let currentClose = startPrice * 0.92;
-
-  let seed = 0;
-  for (let i = 0; i < symbol.length; i++) seed = (seed * 31 + symbol.charCodeAt(i)) % 100000;
-  const pseudoRand = () => {
-    seed = (seed * 9301 + 49297) % 233280;
-    return seed / 233280;
-  };
-
-  for (let i = days; i >= 0; i--) {
-    const d = new Date(now);
-    d.setDate(d.getDate() - i);
-    if (d.getDay() === 0 || d.getDay() === 6) continue;
-
-    const dateStr = d.toISOString().split('T')[0];
-    const dailyVolatility = 0.014;
-    const drift = (pseudoRand() - 0.48) * dailyVolatility;
-    const open = Math.round(currentClose * 100) / 100;
-    const close = Math.round(open * (1 + drift) * 100) / 100;
-    const high = Math.round(Math.max(open, close) * (1 + pseudoRand() * 0.012) * 100) / 100;
-    const low = Math.round(Math.min(open, close) * (1 - pseudoRand() * 0.012) * 100) / 100;
-    const volume = Math.floor(100000 + pseudoRand() * 900000);
-
-    points.push({
-      date: dateStr,
-      open,
-      high,
-      low,
-      close,
-      volume
-    });
-
-    currentClose = close;
-  }
-
-  return points;
+export function generateFallbackOHLC(_symbol: string, _days = 120, _basePrice?: number): Array<{date: string, open: number, high: number, low: number, close: number, volume: number}> {
+  return [];
 }
 
 interface CacheEntry<T> {
@@ -1046,10 +928,10 @@ export const fetchInstrumentAnalytics = async (symbol: string): Promise<any> => 
     console.warn('[AnalyticsRouter] Direct internet analytics failed:', err);
   }
 
-  // 3. Fallback
+  // 3. Clean empty history when unreached
   return {
     symbol,
-    ohlc_history: generateFallbackOHLC(symbol)
+    ohlc_history: []
   };
 };
 

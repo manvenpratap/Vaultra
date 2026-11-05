@@ -736,17 +736,7 @@ def _get_fallback_price(symbol: str) -> float:
     cached = QUOTE_CACHE.get(symbol.upper(), {})
     if isinstance(cached, dict) and "ltp" in cached and cached["ltp"] > 0:
         return float(cached["ltp"])
-    fallback_map = {
-        "NIFTY 50": 24250.0,
-        "BANKNIFTY": 51300.0,
-        "RELIANCE": 2980.0,
-        "TCS": 3950.0,
-        "HDFCBANK": 1640.0,
-        "INFY": 1820.0,
-        "ICICIBANK": 1180.0,
-        "SBIN": 820.0,
-    }
-    return fallback_map.get(symbol.upper(), 1335.0)
+    return 0.0
 
 
 def _compute_local_order_margins(orders: list) -> list:
@@ -1073,14 +1063,9 @@ async def get_auction_opportunities(request: Request, account_id: Optional[str] 
         except Exception as ae:
             logger.debug(f"Live auction fetch fallback: {ae}")
 
-    # Standard simulated auction items for NSE short-delivery auction session
+    # Live exchange short-delivery auction items
     if not raw_auction_items:
-        raw_auction_items = [
-            {"tradingsymbol": "SBIN", "exchange": "NSE", "auction_number": "AUC-2024-8841", "last_price": 820.0, "penalty_rate": 0.045, "settlement_time": "14:00 - 14:45 IST"},
-            {"tradingsymbol": "TATASTEEL", "exchange": "NSE", "auction_number": "AUC-2024-8842", "last_price": 148.0, "penalty_rate": 0.052, "settlement_time": "14:00 - 14:45 IST"},
-            {"tradingsymbol": "BEL", "exchange": "NSE", "auction_number": "AUC-2024-8843", "last_price": 295.0, "penalty_rate": 0.038, "settlement_time": "14:00 - 14:45 IST"},
-            {"tradingsymbol": "TATAMOTORS", "exchange": "NSE", "auction_number": "AUC-2024-8844", "last_price": 860.0, "penalty_rate": 0.042, "settlement_time": "14:00 - 14:45 IST"}
-        ]
+        raw_auction_items = []
 
     opportunities = []
     total_potential_yield = 0.0
