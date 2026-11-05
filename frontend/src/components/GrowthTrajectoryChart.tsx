@@ -22,6 +22,7 @@ import {
 } from 'chart.js';
 import { Line } from 'react-chartjs-2';
 import { useTheme } from '../context/ThemeContext';
+import { getThemeToken } from '../utils/themeHelper';
 import './GrowthTrajectoryChart.css';
 
 ChartJS.register(
@@ -291,10 +292,15 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
     const ds: any[] = [];
 
     if (viewMode === 'consolidated') {
+      const histColor = getThemeToken('--accent-cyan', isLight ? '#2563eb' : '#00f5d4');
+      const bullColor = getThemeToken('--profit-green', isLight ? '#059669' : '#10b981');
+      const baseColor = getThemeToken('--accent-blue', isLight ? '#6366f1' : '#818cf8');
+      const bearColor = getThemeToken('--accent-amber', isLight ? '#d97706' : '#f59e0b');
+
       ds.push({
         label: 'Historical Asset Growth',
         data: [...historyPoints.map(h => h.total), ...new Array(sampledData.sampledFuture.length).fill(null)],
-        borderColor: isLight ? '#2563eb' : '#00f5d4',
+        borderColor: histColor,
         borderWidth: 3,
         backgroundColor: (context: ScriptableContext<'line'>) => {
           const ctx = context.chart.ctx;
@@ -314,7 +320,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
         tension: 0.38,
         pointRadius: (ctx: any) => (ctx.dataIndex === lastHistIndex ? 6 : 0),
         pointHoverRadius: 7,
-        pointBackgroundColor: isLight ? '#2563eb' : '#9ba1ff',
+        pointBackgroundColor: histColor,
         pointBorderColor: '#ffffff',
         pointBorderWidth: 2,
         order: 2
@@ -324,7 +330,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
         ds.push({
           label: 'Bull Case (+15% CAGR)',
           data: [...nullPadding, lastHistVal, ...sampledData.sampledFuture.map(f => f.bull_case)],
-          borderColor: isLight ? '#059669' : '#10b981',
+          borderColor: bullColor,
           borderWidth: 2.5,
           borderDash: [5, 4],
           backgroundColor: (context: ScriptableContext<'line'>) => {
@@ -338,7 +344,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
           tension: 0.35,
           pointRadius: 0,
           pointHoverRadius: 6,
-          pointBackgroundColor: isLight ? '#059669' : '#10b981',
+          pointBackgroundColor: bullColor,
           order: 3
         });
       }
@@ -347,7 +353,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
         ds.push({
           label: 'Base Case (+12% CAGR)',
           data: [...nullPadding, lastHistVal, ...sampledData.sampledFuture.map(f => f.base_case)],
-          borderColor: isLight ? '#6366f1' : '#818cf8',
+          borderColor: baseColor,
           borderWidth: 2.5,
           borderDash: [6, 4],
           backgroundColor: (context: ScriptableContext<'line'>) => {
@@ -361,7 +367,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
           tension: 0.35,
           pointRadius: 0,
           pointHoverRadius: 6,
-          pointBackgroundColor: isLight ? '#6366f1' : '#818cf8',
+          pointBackgroundColor: baseColor,
           order: 4
         });
       }
@@ -370,7 +376,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
         ds.push({
           label: 'Defensive Case (+8% CAGR)',
           data: [...nullPadding, lastHistVal, ...sampledData.sampledFuture.map(f => f.bear_case)],
-          borderColor: isLight ? '#d97706' : '#f59e0b',
+          borderColor: bearColor,
           borderWidth: 2,
           borderDash: [3, 3],
           backgroundColor: 'transparent',
@@ -378,7 +384,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
           tension: 0.35,
           pointRadius: 0,
           pointHoverRadius: 6,
-          pointBackgroundColor: isLight ? '#d97706' : '#f59e0b',
+          pointBackgroundColor: bearColor,
           order: 5
         });
       }

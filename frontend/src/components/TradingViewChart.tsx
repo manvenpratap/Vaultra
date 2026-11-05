@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useMemo } from 'react';
 import { useTheme } from '../context/ThemeContext';
+import { getThemeToken } from '../utils/themeHelper';
 import { 
   createChart, 
   IChartApi, 
@@ -264,7 +265,7 @@ export function TradingViewChart({
       height: height,
       layout: {
         background: { color: isLight ? '#ffffff' : 'transparent' },
-        textColor: isLight ? '#475569' : '#94a3b8',
+        textColor: getThemeToken('--text-secondary', isLight ? '#475569' : '#94a3b8'),
         fontSize: 11,
         fontFamily: "'JetBrains Mono', monospace",
       },
@@ -274,8 +275,8 @@ export function TradingViewChart({
       },
       crosshair: {
         mode: 1,
-        vertLine: { color: isLight ? '#2563eb' : '#00f5d4', width: 1, style: 3, labelBackgroundColor: isLight ? '#1e293b' : '#0c101d' },
-        horzLine: { color: isLight ? '#2563eb' : '#00f5d4', width: 1, style: 3, labelBackgroundColor: isLight ? '#1e293b' : '#0c101d' },
+        vertLine: { color: getThemeToken('--accent-cyan', isLight ? '#2563eb' : '#00f5d4'), width: 1, style: 3, labelBackgroundColor: isLight ? '#1e293b' : '#0c101d' },
+        horzLine: { color: getThemeToken('--accent-cyan', isLight ? '#2563eb' : '#00f5d4'), width: 1, style: 3, labelBackgroundColor: isLight ? '#1e293b' : '#0c101d' },
       },
       rightPriceScale: {
         borderColor: isLight ? 'rgba(15, 23, 42, 0.12)' : 'rgba(255, 255, 255, 0.08)',
@@ -297,13 +298,15 @@ export function TradingViewChart({
     chartInstanceRef.current = chart;
 
     // 1. Candlestick Series
+    const upColor = getThemeToken('--profit-green', isLight ? '#047857' : '#10b981');
+    const downColor = getThemeToken('--loss-red', isLight ? '#dc2626' : '#fb7185');
     candlestickSeriesRef.current = chart.addSeries(CandlestickSeries, {
-      upColor: isLight ? '#047857' : '#00f5d4',
-      downColor: isLight ? '#dc2626' : '#ff2a6d',
-      borderUpColor: isLight ? '#047857' : '#00f5d4',
-      borderDownColor: isLight ? '#dc2626' : '#ff2a6d',
-      wickUpColor: isLight ? '#047857' : '#00f5d4',
-      wickDownColor: isLight ? '#dc2626' : '#ff2a6d',
+      upColor,
+      downColor,
+      borderUpColor: upColor,
+      borderDownColor: downColor,
+      wickUpColor: upColor,
+      wickDownColor: downColor,
     } as Partial<CandlestickSeriesOptions>);
 
     // 2. Volume Series
