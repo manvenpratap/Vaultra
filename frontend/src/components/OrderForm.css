@@ -877,8 +877,8 @@
 }
 
 .execute-order-btn.buy {
-  background: var(--profit-green);
-  color: var(--color-ink, #ffffff);
+  background: #047857;
+  color: #ffffff;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
@@ -889,8 +889,8 @@
 }
 
 .execute-order-btn.sell {
-  background: var(--loss-red);
-  color: var(--color-ink, #ffffff);
+  background: #b91c1c;
+  color: #ffffff;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 

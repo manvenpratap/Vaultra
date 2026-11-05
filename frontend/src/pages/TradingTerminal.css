@@ -128,8 +128,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: var(--profit-green);
-  color: var(--color-ink, #ffffff);
+  background: #047857;
+  color: #ffffff;
   border: none;
   border-radius: var(--radius-inner, 8px);
   padding: 6px 14px;
@@ -156,8 +156,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: var(--loss-red);
-  color: var(--color-ink, #ffffff);
+  background: #b91c1c;
+  color: #ffffff;
   border: none;
   border-radius: var(--radius-inner, 8px);
   padding: 6px 14px;
