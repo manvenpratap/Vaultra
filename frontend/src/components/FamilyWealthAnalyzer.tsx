@@ -136,7 +136,6 @@ export function FamilyWealthAnalyzer({
 
   // Accounts list metrics
   const totalSipCommitment = accounts.reduce((sum: number, acc: any) => sum + (acc.sip_commitment || 0), 0);
-  const sectors = (analyzerData.sector_breakdown || []).slice(0, 8);
   const topHoldings = (analyzerData.top_holdings || []).slice(0, 8);
   const yieldStats = analyzerData.yield_by_asset_class || {};
 
@@ -166,7 +165,7 @@ export function FamilyWealthAnalyzer({
           className={`fa-nav-pill ${activeSection === 'sectors' ? 'active' : ''}`}
           onClick={() => setActiveSection('sectors')}
         >
-          <Layers size={14} /> Sector Diversification
+          <Layers size={14} /> Sector Exposure &amp; Concentration Matrix
         </button>
         <button 
           className={`fa-nav-pill ${activeSection === 'holdings' ? 'active' : ''}`}
@@ -762,47 +761,6 @@ export function FamilyWealthAnalyzer({
               </div>
             </div>
           </div>
-
-          {/* Sector Diversification Snapshot (Full Width - Overview Tab) */}
-          {activeSection === 'overview' && (
-            <div className="glass-card stat-card-cyan w-full" style={{ padding: '24px', width: '100%' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                <div>
-                  <h3 className="section-title">Industry Sector Exposure</h3>
-                </div>
-                <span className="badge badge-success" style={{ fontSize: '11px' }}>
-                  {sectors.length} TRACKED SECTORS
-                </span>
-              </div>
-
-              <div className="fa-sectors-grid">
-                {sectors.map((sec: any, idx: number) => {
-                  const colors = ['var(--color-accent, #9ba1ff)', 'var(--accent-amber)', 'var(--profit-green)', 'var(--accent-violet, #c084fc)', '#f472b6', '#60a5fa'];
-                  const color = colors[idx % colors.length];
-                  return (
-                    <div key={sec.sector} className="fa-sector-card">
-                      <div className="fa-sector-top">
-                        <span className="fa-sector-name">{sec.sector}</span>
-                        <div className="fa-sector-stats">
-                          <span className="mono" style={{ color: 'var(--text-secondary)', fontSize: '12px', marginRight: '8px' }}>{formatCurrency(sec.value)}</span>
-                          <strong className="mono" style={{ color, fontSize: '13px' }}>{sec.percentage}%</strong>
-                        </div>
-                      </div>
-                      <div className="fa-progress-bar-bg">
-                        <div 
-                          className="fa-progress-bar-fill" 
-                          style={{ 
-                            width: `${Math.min(sec.percentage * 4, 100)}%`, 
-                            background: color
-                          }} 
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
         </div>
       )}
 
@@ -941,7 +899,7 @@ export function FamilyWealthAnalyzer({
         <div className="glass-card" style={{ padding: '24px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
             <div>
-              <h3 className="section-title">Complete Sector Exposure Matrix</h3>
+              <h3 className="section-title">Sector Exposure &amp; Concentration Matrix</h3>
               <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>
                 Sectors exceeding 25% threshold trigger an automated rebalancing concentration alert.
               </p>
