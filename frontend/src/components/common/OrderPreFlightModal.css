@@ -612,28 +612,28 @@
 }
 
 .preflight-confirm-btn.place.buy {
-  background: linear-gradient(135deg, #059669 0%, #047857 100%);
-  color: #ffffff;
-  box-shadow: 0 4px 14px rgba(5, 150, 105, 0.35);
+  background: var(--profit-green);
+  color: var(--color-ink, #ffffff);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--profit-green) 35%, transparent);
 }
 
 .preflight-confirm-btn.place.sell {
-  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
-  color: #ffffff;
-  box-shadow: 0 4px 14px rgba(220, 38, 38, 0.35);
+  background: var(--loss-red);
+  color: var(--color-ink, #ffffff);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--loss-red) 35%, transparent);
 }
 
 .preflight-confirm-btn.modify {
-  background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
-  color: #ffffff;
-  box-shadow: 0 4px 14px rgba(217, 119, 6, 0.35);
+  background: var(--accent-amber);
+  color: var(--color-ink, #ffffff);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent-amber) 35%, transparent);
 }
 
 .preflight-confirm-btn.cancel,
 .preflight-confirm-btn.cancel_all {
-  background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
-  color: #ffffff;
-  box-shadow: 0 4px 14px rgba(225, 29, 72, 0.35);
+  background: var(--loss-red);
+  color: var(--color-ink, #ffffff);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--loss-red) 35%, transparent);
 }
 
 .preflight-confirm-btn:disabled,

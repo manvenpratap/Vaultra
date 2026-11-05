@@ -230,26 +230,26 @@
 }
 
 .tx-toggle-btn.buy:hover {
-  color: #34d399;
-  background: rgba(16, 185, 129, 0.08);
+  color: var(--profit-green);
+  background: color-mix(in srgb, var(--profit-green) 8%, transparent);
 }
 
 .tx-toggle-btn.buy.active {
   background: color-mix(in srgb, var(--profit-green, #10b981) 22%, transparent);
-  color: #34d399;
-  border-color: rgba(16, 185, 129, 0.6);
+  color: var(--profit-green);
+  border-color: color-mix(in srgb, var(--profit-green) 60%, transparent);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }
 
 .tx-toggle-btn.sell:hover {
-  color: #fca5a5;
-  background: rgba(239, 68, 68, 0.08);
+  color: var(--loss-red);
+  background: color-mix(in srgb, var(--loss-red) 8%, transparent);
 }
 
 .tx-toggle-btn.sell.active {
   background: color-mix(in srgb, var(--loss-red, #ef4444) 22%, transparent);
-  color: #fca5a5;
-  border-color: rgba(239, 68, 68, 0.6);
+  color: var(--loss-red);
+  border-color: color-mix(in srgb, var(--loss-red) 60%, transparent);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }
 
@@ -713,15 +713,15 @@
 }
 
 .vault-broker-badge.zerodha {
-  background: rgba(245, 158, 11, 0.15);
-  color: #f59e0b;
-  border: 1px solid rgba(245, 158, 11, 0.3);
+  background: color-mix(in srgb, var(--accent-amber) 15%, transparent);
+  color: var(--accent-amber);
+  border: 1px solid color-mix(in srgb, var(--accent-amber) 30%, transparent);
 }
 
 .vault-broker-badge.upstox {
-  background: rgba(168, 85, 247, 0.15);
-  color: #a855f7;
-  border: 1px solid rgba(168, 85, 247, 0.3);
+  background: color-mix(in srgb, var(--accent-violet) 15%, transparent);
+  color: var(--accent-violet);
+  border: 1px solid color-mix(in srgb, var(--accent-violet) 30%, transparent);
 }
 
 .vault-account-label {
@@ -877,8 +877,8 @@
 }
 
 .execute-order-btn.buy {
-  background: linear-gradient(135deg, #047857 0%, #065f46 100%);
-  color: #ffffff;
+  background: var(--profit-green);
+  color: var(--color-ink, #ffffff);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
@@ -889,8 +889,8 @@
 }
 
 .execute-order-btn.sell {
-  background: linear-gradient(135deg, #b91c1c 0%, #991b1b 100%);
-  color: #ffffff;
+  background: var(--loss-red);
+  color: var(--color-ink, #ffffff);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
@@ -1316,21 +1316,21 @@
 }
 
 .broker-tag.zerodha {
-  background: rgba(245, 158, 11, 0.12);
-  color: #f59e0b;
-  border: 1px solid rgba(245, 158, 11, 0.3);
+  background: color-mix(in srgb, var(--accent-amber) 12%, transparent);
+  color: var(--accent-amber);
+  border: 1px solid color-mix(in srgb, var(--accent-amber) 30%, transparent);
 }
 
 .broker-tag.angelone {
-  background: rgba(59, 130, 246, 0.12);
-  color: #60a5fa;
-  border: 1px solid rgba(59, 130, 246, 0.3);
+  background: color-mix(in srgb, var(--accent-blue, #60a5fa) 12%, transparent);
+  color: var(--accent-blue, #60a5fa);
+  border: 1px solid color-mix(in srgb, var(--accent-blue, #60a5fa) 30%, transparent);
 }
 
 .broker-tag.upstox {
-  background: rgba(168, 85, 247, 0.12);
-  color: #c084fc;
-  border: 1px solid rgba(168, 85, 247, 0.3);
+  background: color-mix(in srgb, var(--accent-violet) 12%, transparent);
+  color: var(--accent-violet);
+  border: 1px solid color-mix(in srgb, var(--accent-violet) 30%, transparent);
 }
 
 .vault-name {
