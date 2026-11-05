@@ -1341,6 +1341,12 @@
 }
 
 @media (max-width: 768px) {
+  .reports-table-card {
+    padding: 12px 10px !important;
+    border-radius: 10px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
   .desktop-table-view {
     display: none !important;
   }

@@ -181,6 +181,13 @@
 }
 
 @media (max-width: 768px) {
+  .auction-scanner-card {
+    padding: 14px 10px !important;
+    border-radius: 10px !important;
+    margin: 14px 0 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
   .asc-table-wrapper {
     overflow-x: visible;
   }

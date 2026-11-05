@@ -213,6 +213,13 @@
 }
 
 @media (max-width: 768px) {
+  .allocation-chart {
+    padding: 14px 10px !important;
+    border-radius: 10px !important;
+    margin-bottom: 14px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
   .wealth-kpi-main-row {
     grid-template-columns: 1fr;
     gap: 16px;

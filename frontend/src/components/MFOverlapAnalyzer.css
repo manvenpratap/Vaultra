@@ -903,7 +903,12 @@
 
 @media (max-width: 768px) {
   .mf-overlap-card {
-    padding: 16px;
+    padding: 14px 10px !important;
+    margin: 12px 0 0 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    border-radius: 10px !important;
   }
 
   .scheme-details-cell {

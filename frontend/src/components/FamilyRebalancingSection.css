@@ -1408,10 +1408,19 @@
     padding: 12px;
   }
   .family-rebalance-section {
-    padding: 12px;
-    width: 100%;
-    max-width: 100%;
-    box-sizing: border-box;
+    padding: 12px 10px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    margin: 14px 0 0 0 !important;
+    border-radius: 10px !important;
+  }
+  .rebalance-spectra-card {
+    padding: 14px 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    margin-bottom: 16px !important;
   }
   .rebalance-header-row,
   .rebalance-title-group,

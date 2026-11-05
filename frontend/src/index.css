@@ -765,6 +765,16 @@ a:hover { opacity: 0.8; }
   .risk-workspace-section,
   .risk-bento-section,
   .risk-action-launchpad,
+  .risk-center,
+  .risk-hero,
+  .hero-metrics,
+  .subscores-grid,
+  .trajectory-fullwidth-row,
+  .risk-secondary-row,
+  .risk-side-cards-col,
+  #risk-cockpit-workspace,
+  #mf-overlap-analyzer,
+  #derivatives-hedging-console,
   .backtest-workspace-section,
   .backtest-bento-section,
   .backtest-action-launchpad,
@@ -777,7 +787,8 @@ a:hover { opacity: 0.8; }
   .ai-workspace-section,
   .ai-workspace-container,
   .ai-bento-section,
-  .ai-launchpad-section {
+  .ai-launchpad-section,
+  .mobile-cards-view {
     padding-left: 0 !important;
     padding-right: 0 !important;
     margin-left: 0 !important;
@@ -793,9 +804,26 @@ a:hover { opacity: 0.8; }
   [class*="-bento-card"]:not([class*="-bento-card-"]),
   [class*="-action-card"]:not([class*="-action-card-"]),
   .dashboard-vault-row-card,
-  .family-rebalance-section {
+  .family-rebalance-section,
+  .subscore-card,
+  .hero-metric-card,
+  .risk-score-card,
+  .trajectory-container,
+  .valuation-growth-card,
+  .sectors-card,
+  .alerts-card,
+  .sip-table-card,
+  .mf-overlap-card,
+  .derivatives-console-card,
+  .reports-table-card,
+  .auction-scanner-card,
+  .allocation-chart,
+  .backtest-config-card {
     width: 100% !important;
+    max-width: 100% !important;
     box-sizing: border-box !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
   }
 }
 

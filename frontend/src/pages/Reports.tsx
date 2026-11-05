@@ -673,7 +673,7 @@ export function Reports() {
               </div>
 
               {/* Mobile Realized P&L Cards */}
-              <div className="mobile-cards-view" style={{ padding: '12px' }}>
+              <div className="mobile-cards-view">
                 {pnlData?.data && pnlData.data.length > 0 ? sortData(pnlData.data).map((row: any, i: number) => (
                   <div key={i} className="report-row-compact">
                     <div className="mobile-card-row-top">
@@ -759,7 +759,7 @@ export function Reports() {
             </div>
 
             {/* Mobile Tradebook Cards View */}
-            <div className="mobile-cards-view" style={{ padding: '12px' }}>
+            <div className="mobile-cards-view">
               {tradebookData?.data && tradebookData.data.length > 0 ? 
                 sortData(tradebookData.data)
                   .filter((r: any) => !searchQuery || r.tradingsymbol?.toLowerCase().includes(searchQuery.toLowerCase()))
@@ -979,7 +979,7 @@ export function Reports() {
                 </div>
 
                 {/* Mobile Ledger Cards View */}
-                <div className="mobile-cards-view" style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div className="mobile-cards-view" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {filteredEntries.length > 0 ? filteredEntries.map((row: any, i: number) => (
                     <div key={i} className="report-row-compact">
                       <div className="mobile-card-row-top">
@@ -1059,7 +1059,7 @@ export function Reports() {
             </div>
 
             {/* Mobile Cards View for Today's Trades */}
-            <div className="mobile-cards-view" style={{ padding: '12px' }}>
+            <div className="mobile-cards-view">
               {todayTrades.length > 0 ? sortData(todayTrades).map((row: any, i: number) => (
                 <div key={i} className="report-row-compact">
                   <div className="mobile-card-row-top">

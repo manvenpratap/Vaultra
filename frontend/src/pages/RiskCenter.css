@@ -1986,8 +1986,12 @@
   }
 
   .risk-center {
-    padding: 14px 14px calc(76px + var(--safe-bottom, 0px)) 14px;
-    gap: 16px;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    gap: 12px !important;
   }
 
   .risk-header {
@@ -2263,6 +2267,29 @@
     grid-template-columns: 1fr !important;
     gap: 10px !important;
     width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .subscore-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 12px 14px !important;
+    border-radius: 10px !important;
+    margin: 0 !important;
+  }
+  .risk-score-card,
+  .hero-metric-card,
+  .sectors-card,
+  .alerts-card,
+  .sip-table-card,
+  .trajectory-fullwidth-row,
+  .trajectory-fullwidth-row .trajectory-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
   }
   .sectors-kpi-deck {
     grid-template-columns: 1fr !important;
