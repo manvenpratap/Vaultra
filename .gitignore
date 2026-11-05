@@ -51,6 +51,8 @@ frontend/.vite/
 *.apk
 *.aab
 *.ipa
+**/xcshareddata/
+**/xcuserdata/
 
 # IDEs & System Files
 .vscode/
