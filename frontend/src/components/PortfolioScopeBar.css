@@ -63,9 +63,9 @@
 
 @media (max-width: 768px) {
   .scope-btn {
-    min-height: 38px;
-    padding: 8px 10px;
-    font-size: 11.5px;
+    min-height: 42px;
+    padding: 9px 12px;
+    font-size: 12px;
   }
 }
 

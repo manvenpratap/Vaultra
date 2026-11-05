@@ -616,7 +616,7 @@ export function Settings() {
 
             <div className="settings-controls-stack">
               {/* Control 1: Market Feed Engine */}
-              <div className="settings-control-row">
+              <div className="settings-control-row settings-stacked-row">
                 <div className="settings-control-text-group">
                   <div className="settings-control-label">Market Feed Engine</div>
                   <div className="settings-control-hint">High-throughput WebSocket streaming vs HTTP polling</div>
@@ -639,7 +639,7 @@ export function Settings() {
               </div>
 
               {/* Control 2: Max Daily Drawdown */}
-              <div className="settings-control-row">
+              <div className="settings-control-row settings-stacked-row">
                 <div className="settings-control-text-group">
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <div className="settings-control-label">Max Daily Drawdown</div>
@@ -687,7 +687,7 @@ export function Settings() {
               </div>
 
               {/* Control 3: Auto Square-off Time */}
-              <div className="settings-control-row">
+              <div className="settings-control-row settings-stacked-row">
                 <div className="settings-control-text-group">
                   <div className="settings-control-label">Auto Square-off Time</div>
                   <div className="settings-control-hint">Intraday MIS contract liquidation (NSE close: 15:30)</div>
@@ -727,12 +727,12 @@ export function Settings() {
               </div>
 
               {/* Control 4: Direct Execution Auto-Approve (AppleSwitch) */}
-              <div className="settings-control-row">
+              <div className="settings-control-row settings-toggle-row">
                 <div className="settings-control-text-group">
                   <div className="settings-control-label">Execution Auto-Approve</div>
                   <div className="settings-control-hint">Direct pass-through without dialog prompt</div>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div className="settings-switch-group" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <span className={`settings-switch-badge ${autoApprove ? 'enabled' : 'disabled'}`}>
                     {autoApprove ? 'Direct Pass' : 'Confirm Prompt'}
                   </span>
@@ -749,12 +749,12 @@ export function Settings() {
               </div>
 
               {/* Control 5: Pre-Trade Contract Note (AppleSwitch) */}
-              <div className="settings-control-row">
+              <div className="settings-control-row settings-toggle-row">
                 <div className="settings-control-text-group">
                   <div className="settings-control-label">Pre-Trade Contract Note</div>
                   <div className="settings-control-hint">Preview STT, GST, SEBI turnover, and stamp duty</div>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div className="settings-switch-group" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <span className={`settings-switch-badge ${statutoryPreview ? 'enabled' : 'disabled'}`}>
                     {statutoryPreview ? 'Preview Active' : 'Bypass Note'}
                   </span>
