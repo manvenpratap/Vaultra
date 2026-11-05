@@ -266,22 +266,30 @@
 
 .fa-donut-grid {
   display: grid;
-  grid-template-columns: 210px 1fr;
-  gap: 20px;
+  grid-template-columns: 240px 1fr;
+  gap: 32px;
   align-items: center;
+}
+
+@media (min-width: 1024px) {
+  .fa-donut-grid {
+    grid-template-columns: 260px 1fr;
+    gap: 40px;
+  }
 }
 
 @media (max-width: 860px) {
   .fa-donut-grid {
     grid-template-columns: 1fr;
     justify-items: center;
+    gap: 24px;
   }
 }
 
 .fa-donut-svg-wrapper {
   position: relative;
-  width: 210px;
-  height: 210px;
+  width: 240px;
+  height: 240px;
   display: flex;
   align-items: center;
   justify-content: center;

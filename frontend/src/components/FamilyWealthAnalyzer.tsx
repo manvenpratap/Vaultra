@@ -243,11 +243,11 @@ export function FamilyWealthAnalyzer({
         </div>
       </div>
 
-      {/* ── SECTION: EXECUTIVE BRIEF (COMBINED GRAPHS) ── */}
+      {/* ── SECTION: ASSET ALLOCATION DONUT MATRIX (FULL WIDTH) ── */}
       {(activeSection === 'overview' || activeSection === 'allocation') && (
-        <div className={`grid ${donutViewMode === 'matrix' ? 'grid-cols-1' : 'grid-cols-2'}`} style={{ gap: '20px' }}>
-          {/* Interactive Donut Matrix Card */}
-          <div className="glass-card stat-card-amber fa-donut-card" style={{ padding: '22px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', width: '100%' }}>
+          {/* Interactive Donut Matrix Card (Full Width) */}
+          <div className="glass-card stat-card-amber fa-donut-card w-full" style={{ padding: '24px', width: '100%' }}>
             <div className="fa-card-header-flex">
               <div>
                 <h3 className="section-title">Asset Allocation Donut Matrix</h3>
@@ -763,44 +763,46 @@ export function FamilyWealthAnalyzer({
             </div>
           </div>
 
-          {/* Sector Diversification Snapshot */}
-          <div className="glass-card stat-card-cyan" style={{ padding: '22px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <div>
-                <h3 className="section-title">Industry Sector Exposure</h3>
+          {/* Sector Diversification Snapshot (Full Width - Overview Tab) */}
+          {activeSection === 'overview' && (
+            <div className="glass-card stat-card-cyan w-full" style={{ padding: '24px', width: '100%' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                <div>
+                  <h3 className="section-title">Industry Sector Exposure</h3>
+                </div>
+                <span className="badge badge-success" style={{ fontSize: '11px' }}>
+                  {sectors.length} TRACKED SECTORS
+                </span>
               </div>
-              <span className="badge badge-success" style={{ fontSize: '11px' }}>
-                {sectors.length} TRACKED SECTORS
-              </span>
-            </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {sectors.map((sec: any, idx: number) => {
-                const colors = ['var(--color-accent, #9ba1ff)', 'var(--accent-amber)', 'var(--profit-green)', 'var(--accent-violet, #c084fc)', '#f472b6', '#60a5fa'];
-                const color = colors[idx % colors.length];
-                return (
-                  <div key={sec.sector} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px' }}>
-                      <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{sec.sector}</span>
-                      <span className="mono">
-                        <span style={{ color: 'var(--text-secondary)', marginRight: '8px' }}>{formatCurrency(sec.value)}</span>
-                        <strong style={{ color }}>{sec.percentage}%</strong>
-                      </span>
+              <div className="fa-sectors-grid">
+                {sectors.map((sec: any, idx: number) => {
+                  const colors = ['var(--color-accent, #9ba1ff)', 'var(--accent-amber)', 'var(--profit-green)', 'var(--accent-violet, #c084fc)', '#f472b6', '#60a5fa'];
+                  const color = colors[idx % colors.length];
+                  return (
+                    <div key={sec.sector} className="fa-sector-card">
+                      <div className="fa-sector-top">
+                        <span className="fa-sector-name">{sec.sector}</span>
+                        <div className="fa-sector-stats">
+                          <span className="mono" style={{ color: 'var(--text-secondary)', fontSize: '12px', marginRight: '8px' }}>{formatCurrency(sec.value)}</span>
+                          <strong className="mono" style={{ color, fontSize: '13px' }}>{sec.percentage}%</strong>
+                        </div>
+                      </div>
+                      <div className="fa-progress-bar-bg">
+                        <div 
+                          className="fa-progress-bar-fill" 
+                          style={{ 
+                            width: `${Math.min(sec.percentage * 4, 100)}%`, 
+                            background: color
+                          }} 
+                        />
+                      </div>
                     </div>
-                    <div className="fa-progress-bar-bg">
-                      <div 
-                        className="fa-progress-bar-fill" 
-                        style={{ 
-                          width: `${Math.min(sec.percentage * 4, 100)}%`, 
-                          background: color
-                        }} 
-                      />
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       )}
 
