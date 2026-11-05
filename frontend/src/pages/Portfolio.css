@@ -343,9 +343,9 @@
 }
 
 .portfolio-bento-card:hover {
-  transform: translateY(-4px) scale(1.01);
+  transform: translateY(-2px);
   border-color: var(--accent-violet, #9d4edd);
-  box-shadow: 0 16px 36px -8px color-mix(in srgb, var(--accent-violet, #9d4edd) 16%, transparent), 0 0 0 1px color-mix(in srgb, var(--accent-violet, #9d4edd) 25%, transparent);
+  box-shadow: 0 12px 30px -6px color-mix(in srgb, var(--accent-violet, #9d4edd) 14%, transparent), 0 0 0 1px color-mix(in srgb, var(--accent-violet, #9d4edd) 20%, transparent);
 }
 
 .portfolio-bento-card.active-selection {

@@ -711,6 +711,224 @@ a:hover { opacity: 0.8; }
   }
 }
 
+/* ==========================================================================
+   UI/UX PRO MAX — GLOBAL COMMON DESIGN SYSTEM SPECIFICATION
+   Universal Harmonization for All 9 Application Pages & Shell Components
+   ========================================================================== */
+
+/* ── 1. Universal Page Shell & Vertical Rhythm ────────────────────────────── */
+.page-shell,
+[class*="-page-shell"] {
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 769px) {
+  .page-shell,
+  [class*="-page-shell"] {
+    padding: 24px 28px calc(48px + var(--safe-bottom, 0px)) 28px;
+    gap: 24px;
+  }
+}
+
+@media (max-width: 768px) {
+  .page-shell,
+  [class*="-page-shell"] {
+    padding: 12px 14px calc(88px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))) 14px !important;
+    gap: 16px !important;
+  }
+}
+
+/* ── 2. Universal Hero Section Architecture ────────────────────────────────── */
+[class*="-hero-section"] {
+  position: relative;
+  width: 100%;
+  border-radius: var(--radius-card, 16px);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+@media (min-width: 769px) {
+  [class*="-hero-section"] {
+    padding: 44px 24px 36px;
+    margin-bottom: 8px;
+  }
+}
+
+/* ── 3. Universal Hero Eyebrow Pill Chips ───────────────────────────────────── */
+[class*="-hero-badge"],
+[class*="-hero-category"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill, 999px);
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+  color: var(--text-secondary);
+  margin-bottom: 14px;
+  user-select: none;
+}
+
+/* ── 4. Universal Hero Title & Accent Gradients ────────────────────────────── */
+[class*="-hero-title"] {
+  font-family: var(--font-display, inherit);
+  font-size: clamp(24px, 2.8vw, 36px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--text-primary);
+  margin: 0 auto 12px;
+  max-width: 840px;
+}
+
+[class*="-hero-title-accent"] {
+  color: var(--accent-cyan);
+}
+
+/* ── 5. Universal Hero Actions ──────────────────────────────────────────────── */
+[class*="-hero-actions"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+
+[class*="-btn-hero-primary"],
+button.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: var(--control-height, 40px);
+  padding: 0 20px;
+  border-radius: var(--control-radius, 8px);
+  background: var(--accent-cyan);
+  color: var(--color-shade, #05070f);
+  font-family: var(--font-body, inherit);
+  font-size: 13px;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  transition: transform var(--dur-micro) var(--ease-standard), background var(--dur-micro) var(--ease-standard), box-shadow var(--dur-micro) var(--ease-standard);
+  touch-action: manipulation;
+  user-select: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [class*="-btn-hero-primary"]:hover,
+  button.btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  }
+}
+
+[class*="-btn-hero-secondary"],
+button.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: var(--control-height, 40px);
+  padding: 0 20px;
+  border-radius: var(--control-radius, 8px);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-primary);
+  font-family: var(--font-body, inherit);
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid var(--border-color);
+  cursor: pointer;
+  transition: background var(--dur-micro) var(--ease-standard), border-color var(--dur-micro) var(--ease-standard), transform var(--dur-micro) var(--ease-standard);
+  touch-action: manipulation;
+  user-select: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [class*="-btn-hero-secondary"]:hover,
+  button.btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: var(--glass-border-bright);
+    transform: translateY(-1px);
+  }
+}
+
+/* ── 6. Universal Bento Card Elevation & Hover Physics ──────────────────────── */
+[class*="-bento-card"] {
+  position: relative;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-card, 14px);
+  box-shadow: var(--shadow-card);
+  box-sizing: border-box;
+  overflow: hidden;
+  transition: transform var(--dur-short, 160ms) var(--ease-standard),
+              border-color var(--dur-short, 160ms) ease,
+              box-shadow var(--dur-short, 160ms) ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [class*="-bento-card"]:hover {
+    transform: translateY(-2px);
+    border-color: var(--glass-border-bright);
+    box-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.45);
+  }
+}
+
+/* ── 7. Universal Action Launchpad Grids ─────────────────────────────────────── */
+[class*="-action-launchpad"] {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+[class*="-launchpad-grid"] {
+  display: grid;
+  gap: 16px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+@media (min-width: 1025px) {
+  [class*="-launchpad-grid"] {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (max-width: 1024px) and (min-width: 769px) {
+  [class*="-launchpad-grid"] {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  [class*="-launchpad-grid"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  [class*="-action-card"],
+  [class*="-launchpad-card"] {
+    padding: 10px 10px !important;
+    min-height: 64px !important;
+    border-radius: 10px !important;
+  }
+}
+
 /* ── Portfolio Summary Bar — Institutional 4-Pillar Executive Deck ── */
 .portfolio-summary-bar {
   display: grid;

@@ -1274,11 +1274,13 @@
     gap: 20px;
   }
   .settings-hero-section {
-    padding: 32px 16px 28px;
+    padding: 16px 14px 14px;
   }
   .settings-telemetry-strip {
-    grid-template-columns: 1fr;
-    padding: 12px 14px;
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px !important;
+    padding: 10px 12px;
   }
   .settings-bento-grid {
     display: flex !important;
@@ -1294,6 +1296,24 @@
     max-width: 100% !important;
     box-sizing: border-box !important;
     padding: 14px 12px !important;
+  }
+
+  .settings-bento-header {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    margin-bottom: 12px !important;
+  }
+
+  .settings-bento-title-group {
+    flex: 1 1 calc(100% - 50px) !important;
+    min-width: 0 !important;
+  }
+
+  .settings-preset-btn {
+    width: 100% !important;
+    justify-content: center !important;
+    min-height: 38px !important;
+    margin-top: 4px !important;
   }
 
   /* Flatten nested card inception inside Settings bento */
@@ -1352,7 +1372,8 @@
     padding: 2rem 1rem 2.5rem;
   }
   .settings-launchpad-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
   }
 }
 

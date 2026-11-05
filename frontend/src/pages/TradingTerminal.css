@@ -1099,11 +1099,14 @@
   }
 
   .trading-hero-section {
-    padding: 32px 16px 28px;
+    padding: 16px 14px 14px;
   }
 
   .trading-hero-telemetry-bar {
-    grid-template-columns: repeat(2, 1fr);
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px !important;
+    padding: 10px 12px;
   }
 }
 
@@ -1250,9 +1253,9 @@
 }
 
 .trading-bento-card:hover {
-  transform: translateY(-4px) scale(1.01);
+  transform: translateY(-2px);
   border-color: var(--accent-cyan, #01f4ff);
-  box-shadow: 0 16px 36px -8px color-mix(in srgb, var(--accent-cyan, #01f4ff) 16%, transparent), 0 0 0 1px color-mix(in srgb, var(--accent-cyan, #01f4ff) 25%, transparent);
+  box-shadow: 0 12px 30px -6px color-mix(in srgb, var(--accent-cyan, #01f4ff) 14%, transparent), 0 0 0 1px color-mix(in srgb, var(--accent-cyan, #01f4ff) 20%, transparent);
 }
 
 /* Radar Details inside Cell 1 */
