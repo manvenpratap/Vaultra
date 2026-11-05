@@ -922,6 +922,89 @@
   .config-grid-secondary {
     grid-template-columns: 1fr;
   }
+  .config-input,
+  .config-select,
+  input[type="text"],
+  input[type="date"],
+  input[type="number"],
+  select {
+    font-size: 16px !important;
+    min-height: 44px !important;
+    height: 44px !important;
+  }
+  input[type="range"] {
+    height: 38px !important;
+    min-height: 38px !important;
+    touch-action: pan-x !important;
+    cursor: pointer !important;
+  }
+  .quick-symbols-bar {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 8px !important;
+    padding: 10px 12px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .quick-symbols-label {
+    font-size: 11px !important;
+    margin-bottom: 2px !important;
+  }
+  .quick-symbols-list {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    width: 100% !important;
+    padding-bottom: 4px !important;
+    gap: 8px !important;
+    -webkit-overflow-scrolling: touch !important;
+    scroll-snap-type: x mandatory !important;
+    touch-action: pan-x !important;
+    scrollbar-width: none !important;
+  }
+  .quick-symbols-list::-webkit-scrollbar {
+    display: none !important;
+  }
+  .symbol-chip {
+    flex: 0 0 auto !important;
+    scroll-snap-align: start !important;
+    min-height: 40px !important;
+    min-width: 44px !important;
+    padding: 0 14px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 12px !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+    touch-action: manipulation !important;
+  }
+  .kpi-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px !important;
+    margin-bottom: 16px !important;
+  }
+  .kpi-card {
+    padding: 10px 12px !important;
+    border-radius: 10px !important;
+    min-height: 90px !important;
+  }
+  .kpi-title {
+    font-size: 10px !important;
+    letter-spacing: 0.5px !important;
+    margin-bottom: 4px !important;
+  }
+  .kpi-value {
+    font-size: 16px !important;
+    line-height: 1.2 !important;
+  }
+  .kpi-sub {
+    font-size: 10px !important;
+    margin-top: 4px !important;
+    flex-direction: column !important;
+    gap: 2px !important;
+  }
   .backtest-launchpad-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 8px !important;
@@ -940,27 +1023,43 @@
   }
 
   .backtest-workspace-tabs {
-    display: grid !important;
-    grid-template-columns: repeat(2, 1fr) !important;
-    gap: 6px !important;
-    overflow-x: visible !important;
-    border-bottom: none !important;
-    margin-bottom: 16px !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    gap: 8px !important;
+    padding: 4px 2px 8px 2px !important;
     width: 100% !important;
     box-sizing: border-box !important;
+    -webkit-overflow-scrolling: touch !important;
+    scroll-snap-type: x mandatory !important;
+    touch-action: pan-x !important;
+    scrollbar-width: none !important;
+    border-bottom: 1px solid var(--border-subtle) !important;
+    margin-bottom: 16px !important;
+  }
+  .backtest-workspace-tabs::-webkit-scrollbar {
+    display: none !important;
   }
 
   .backtest-workspace-tab-btn {
-    width: 100% !important;
-    justify-content: center !important;
-    padding: 8px 10px !important;
-    font-size: 11.5px !important;
-    white-space: normal !important;
-    text-align: center !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    scroll-snap-align: start !important;
+    min-height: 44px !important;
+    padding: 0 16px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    white-space: nowrap !important;
     border-radius: 8px !important;
     border: 1px solid var(--border-subtle) !important;
     background: var(--bg-card) !important;
-    min-height: 40px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+    touch-action: manipulation !important;
   }
 
   .backtest-workspace-tab-btn.active {
@@ -970,6 +1069,29 @@
   .backtest-radar-metrics-grid {
     grid-template-columns: repeat(2, 1fr) !important;
     gap: 8px !important;
+  }
+  .universe-subnav {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    width: 100% !important;
+    scrollbar-width: none !important;
+    -webkit-overflow-scrolling: touch !important;
+    scroll-snap-type: x mandatory !important;
+    touch-action: pan-x !important;
+    gap: 6px !important;
+    padding: 4px !important;
+  }
+  .universe-subnav::-webkit-scrollbar {
+    display: none !important;
+  }
+  .universe-subnav-btn {
+    flex: 0 0 auto !important;
+    scroll-snap-align: start !important;
+    min-height: 44px !important;
+    padding: 0 14px !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
   }
 }
 

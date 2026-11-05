@@ -610,7 +610,7 @@ export function Reports() {
         
         {!loading && activeTab === 'pnl' && (
           <div>
-            <div className="glass-card" style={{ padding: '24px', marginBottom: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div className="glass-card reports-pnl-summary-bar" style={{ padding: '24px', marginBottom: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <h3 style={{ color: 'var(--text-muted)', marginBottom: '4px', fontSize: '12px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 1 }}>Realized P&L Summary</h3>
                 <div className="mono" style={{ 
@@ -621,7 +621,7 @@ export function Reports() {
                   {(pnlData?.total_realized_pnl || 0) >= 0 ? '+' : ''}₹{(pnlData?.total_realized_pnl || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                 </div>
               </div>
-              <div style={{ fontSize: 12, color: 'var(--text-muted)', textAlign: 'right', maxWidth: 300 }}>
+              <div className="reports-realized-pnl-desc" style={{ fontSize: 12, color: 'var(--text-muted)', textAlign: 'right', maxWidth: 300 }}>
                 Realized gains/losses from fully closed trades in FY {fromDate.substring(0, 4)}-{toDate.substring(2, 4)}. Paper gains are shown under Consolidated Assets.
               </div>
             </div>
