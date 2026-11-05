@@ -1184,10 +1184,11 @@
 }
 
 .universe-pattern-card {
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
+  padding: 8px 10px;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  border-left: 2px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -1208,11 +1209,12 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding: 8px 10px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid var(--border-subtle);
-  margin-bottom: 6px;
+  padding: 8px 0;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 4px;
 }
 
 .universe-champion-grid {
@@ -1223,19 +1225,19 @@
 }
 
 .universe-champion-card {
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
+  padding: 10px 4px;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
   gap: 6px;
-  transition: border-color 0.2s ease, transform 0.2s ease;
+  transition: background 0.15s ease;
 }
 
 .universe-champion-card:hover {
-  border-color: rgba(0, 245, 212, 0.3);
-  transform: translateY(-2px);
+  background: color-mix(in srgb, var(--text-primary) 3%, transparent);
 }
 
 .matrix-cell {
@@ -1287,19 +1289,48 @@
 
 .mobile-trade-card,
 .mobile-strategy-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: 10px;
-  padding: 10px 12px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  padding: 10px 4px;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: background 0.15s ease;
+}
+
+.mobile-trade-card:last-child,
+.mobile-strategy-card:last-child {
+  border-bottom: none;
 }
 
 .mobile-trade-card:active,
 .mobile-strategy-card:active {
-  background: color-mix(in srgb, var(--text-primary) 3%, var(--bg-card));
+  background: color-mix(in srgb, var(--text-primary) 3%, transparent);
+}
+
+.mc-stat-tile {
+  padding: 12px 14px;
+  background: transparent;
+  border-left: 2px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+}
+
+.mc-horizon-cell {
+  padding: 12px 8px;
+  background: transparent;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: center;
+}
+
+.wfo-metric-tile {
+  padding: 14px 16px;
+  background: transparent;
+  border-left: 2px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
 }
 
 @media (max-width: 768px) {

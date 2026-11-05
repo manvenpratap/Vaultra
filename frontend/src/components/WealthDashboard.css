@@ -99,15 +99,29 @@
 }
 
 .drift-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-inner, 8px);
-  padding: 18px 20px;
+  background: transparent;
+  border: none;
+  border-left: 3px solid var(--border-color);
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  padding: 14px 16px;
   transition: border-color var(--dur-micro, 120ms) var(--ease-standard, ease);
 }
 
+.drift-card.severity-CRITICAL {
+  border-left-color: var(--loss-red);
+}
+
+.drift-card.severity-WARNING {
+  border-left-color: var(--accent-amber);
+}
+
+.drift-card.severity-ALIGNED {
+  border-left-color: var(--profit-green);
+}
+
 .drift-card:hover {
-  border-color: var(--color-rule, rgba(255, 255, 255, 0.16));
+  background: color-mix(in srgb, var(--text-primary) 3%, transparent);
 }
 
 .drift-header {
@@ -133,10 +147,12 @@
 }
 
 .schedule-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  padding: 20px;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  padding: 16px 0;
   margin-bottom: 24px;
   display: flex;
   justify-content: space-between;

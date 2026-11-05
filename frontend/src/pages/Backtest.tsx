@@ -1149,7 +1149,7 @@ export function Backtest() {
 
               {/* Monte Carlo Stats Grid */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '14px', marginBottom: '24px' }}>
-                <div className="glass-card" style={{ padding: '16px' }}>
+                <div className="mc-stat-tile">
                   <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Expected Max Drawdown</span>
                   <div className="mono" style={{ fontSize: '20px', fontWeight: 800, color: 'var(--accent-amber)', marginTop: '4px' }}>
                     {monteCarlo.expected_max_dd}%
@@ -1157,7 +1157,7 @@ export function Backtest() {
                   <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Median: {monteCarlo.median_max_dd}%</span>
                 </div>
 
-                <div className="glass-card" style={{ padding: '16px' }}>
+                <div className="mc-stat-tile">
                   <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Worst 95% Confidence DD</span>
                   <div className="mono" style={{ fontSize: '20px', fontWeight: 800, color: 'var(--loss-red)', marginTop: '4px' }}>
                     -{monteCarlo.worst_95pct_dd}%
@@ -1165,7 +1165,7 @@ export function Backtest() {
                   <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>5% tail risk scenario</span>
                 </div>
 
-                <div className="glass-card" style={{ padding: '16px' }}>
+                <div className="mc-stat-tile">
                   <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>1-Year Loss Probability</span>
                   <div className="mono" style={{ fontSize: '20px', fontWeight: 800, color: (monteCarlo.prob_loss_1y || 0) < 20 ? 'var(--profit-green)' : 'var(--accent-amber)', marginTop: '4px' }}>
                     {monteCarlo.prob_loss_1y}%
@@ -1173,7 +1173,7 @@ export function Backtest() {
                   <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Risk of net negative year</span>
                 </div>
 
-                <div className="glass-card" style={{ padding: '16px' }}>
+                <div className="mc-stat-tile">
                   <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>90% Confidence Return Range</span>
                   <div className="mono" style={{ fontSize: '16px', fontWeight: 800, color: 'var(--text-primary)', marginTop: '6px' }}>
                     {monteCarlo.confidence_intervals?.p5_return}% to +{monteCarlo.confidence_intervals?.p95_return}%
@@ -1194,7 +1194,7 @@ export function Backtest() {
                     { label: '6 Months (24 Trades)', prob: monteCarlo.prob_loss_6m },
                     { label: '1 Full Year (Annual)', prob: monteCarlo.prob_loss_1y }
                   ].map((h, i) => (
-                    <div key={i} className="glass-card" style={{ padding: '14px', textAlign: 'center' }}>
+                    <div key={i} className="mc-horizon-cell">
                       <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginBottom: '4px' }}>{h.label}</div>
                       <div className="mono" style={{ fontSize: '18px', fontWeight: 800, color: (h.prob || 0) < 25 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
                         {h.prob}%
@@ -1259,7 +1259,7 @@ export function Backtest() {
 
               {/* WFO Metric Cards */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', marginBottom: '24px' }}>
-                <div className="glass-card" style={{ padding: '18px' }}>
+                <div className="wfo-metric-tile">
                   <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Walk-Forward Efficiency (WFE)</span>
                   <div className="mono" style={{ fontSize: '24px', fontWeight: 800, color: (walkForward.wfe_ratio || 0) >= 60 ? 'var(--profit-green)' : 'var(--accent-amber)', marginTop: '6px' }}>
                     {walkForward.wfe_ratio}%
@@ -1267,7 +1267,7 @@ export function Backtest() {
                   <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Target threshold: &gt;55% for robust systems</span>
                 </div>
 
-                <div className="glass-card" style={{ padding: '18px' }}>
+                <div className="wfo-metric-tile">
                   <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>In-Sample CAGR (Training 70%)</span>
                   <div className="mono" style={{ fontSize: '24px', fontWeight: 800, color: 'var(--accent-cyan)', marginTop: '6px' }}>
                     {walkForward.train_cagr}%
@@ -1275,7 +1275,7 @@ export function Backtest() {
                   <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Period: {walkForward.train_period}</span>
                 </div>
 
-                <div className="glass-card" style={{ padding: '18px' }}>
+                <div className="wfo-metric-tile">
                   <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Out-of-Sample CAGR (Test 30%)</span>
                   <div className="mono" style={{ fontSize: '24px', fontWeight: 800, color: (walkForward.test_cagr || 0) >= 0 ? 'var(--profit-green)' : 'var(--loss-red)', marginTop: '6px' }}>
                     {walkForward.test_cagr}%
@@ -1285,7 +1285,7 @@ export function Backtest() {
               </div>
 
               {/* Verdict Explanation Box */}
-              <div className="glass-card" style={{ padding: '18px', background: 'rgba(255, 255, 255, 0.02)', borderLeft: `4px solid ${walkForward.verdict === 'ROBUST' ? 'var(--profit-green)' : walkForward.verdict === 'MODERATE' ? 'var(--accent-amber)' : 'var(--loss-red)'}` }}>
+              <div style={{ padding: '16px 18px', background: 'transparent', borderLeft: `3px solid ${walkForward.verdict === 'ROBUST' ? 'var(--profit-green)' : walkForward.verdict === 'MODERATE' ? 'var(--accent-amber)' : 'var(--loss-red)'}`, borderTop: '1px solid var(--border-subtle)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
                   {walkForward.verdict === 'ROBUST' ? (
                     <CheckCircle2 size={16} color="var(--profit-green)" />
@@ -2093,10 +2093,11 @@ export function Backtest() {
                   {monthlyMatrix.map((m: any, idx: number) => (
                     <div 
                       key={idx} 
-                      className="glass-card"
+                      className="matrix-tile"
                       style={{ 
-                        padding: '16px 12px', 
+                        padding: '12px 10px', 
                         textAlign: 'center',
+                        borderRadius: '4px',
                         background: m.return_pct >= 0 ? `rgba(0, 230, 118, ${Math.min(Math.abs(m.return_pct)/15 + 0.1, 0.4)})` : `rgba(255, 23, 68, ${Math.min(Math.abs(m.return_pct)/15 + 0.1, 0.4)})`,
                         border: m.return_pct >= 0 ? '1px solid rgba(0, 230, 118, 0.3)' : '1px solid rgba(255, 23, 68, 0.3)'
                       }}

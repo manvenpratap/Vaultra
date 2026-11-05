@@ -1048,14 +1048,18 @@
   }
 
   .dc-pos-mobile-card {
-    background: rgba(255, 255, 255, 0.025);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 8px;
-    padding: 12px;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 0;
+    padding: 12px 4px;
     display: flex;
     flex-direction: column;
     gap: 10px;
     min-width: 0;
+  }
+  .dc-pos-mobile-card:last-child {
+    border-bottom: none;
   }
 
   .dc-pmc-header {

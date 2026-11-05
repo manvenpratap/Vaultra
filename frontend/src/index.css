@@ -790,8 +790,8 @@ a:hover { opacity: 0.8; }
   .glass-card,
   .account-card,
   [class*="-hero-section"],
-  [class*="-bento-card"],
-  [class*="-action-card"],
+  [class*="-bento-card"]:not([class*="-bento-card-"]),
+  [class*="-action-card"]:not([class*="-action-card-"]),
   .dashboard-vault-row-card,
   .family-rebalance-section {
     width: 100% !important;
@@ -984,7 +984,7 @@ button.btn-secondary {
   margin-bottom: 12px;
 }
 
-[class*="-bento-card"] {
+[class*="-bento-card"]:not([class*="-bento-card-"]) {
   position: relative;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
@@ -999,7 +999,7 @@ button.btn-secondary {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  [class*="-bento-card"]:hover {
+  [class*="-bento-card"]:not([class*="-bento-card-"]):hover {
     transform: translateY(-2px);
     border-color: var(--glass-border-bright);
     box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.35);
@@ -1037,8 +1037,8 @@ button.btn-secondary {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 8px !important;
   }
-  [class*="-action-card"],
-  [class*="-launchpad-card"] {
+  [class*="-action-card"]:not([class*="-action-card-"]),
+  [class*="-launchpad-card"]:not([class*="-launchpad-card-"]) {
     padding: 10px 10px !important;
     min-height: 52px !important;
     border-radius: 8px !important;

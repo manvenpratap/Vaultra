@@ -765,13 +765,15 @@
 }
 
 .fa-sector-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-  padding: 12px 16px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  padding: 10px 4px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  box-shadow: none;
 }
 
 .fa-sector-top {
@@ -800,19 +802,20 @@
 }
 
 .fa-holding-item {
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-  padding: 12px 14px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  padding: 10px 4px;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  transition: all 0.15s ease;
+  box-shadow: none;
+  transition: background 0.15s ease;
 }
 
 .fa-holding-item:hover {
-  border-color: var(--accent-amber);
-  transform: translateY(-2px);
+  background: color-mix(in srgb, var(--text-primary) 3%, transparent);
 }
 
 .fa-holding-top {

@@ -711,19 +711,20 @@
 }
 
 .scheme-profile-card {
-  background: var(--color-paper-2);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-inner);
-  padding: 16px 18px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  padding: 14px 4px;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  box-shadow: var(--shadow-card);
-  transition: border-color var(--dur-micro) var(--ease-standard);
+  box-shadow: none;
+  transition: background var(--dur-micro) var(--ease-standard);
 }
 
 .scheme-profile-card:hover {
-  border-color: var(--color-rule);
+  background: color-mix(in srgb, var(--text-primary) 2%, transparent);
 }
 
 .scheme-profile-head {
@@ -761,10 +762,11 @@
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  background: var(--color-shade);
-  border-radius: 6px;
-  padding: 8px 12px;
-  border: 1px solid var(--border-subtle);
+  background: transparent;
+  border-radius: 0;
+  padding: 6px 0;
+  border: none;
+  border-top: 1px solid var(--border-subtle);
 }
 
 .scheme-profile-val {
@@ -840,26 +842,28 @@
 }
 
 .obs-card {
-  border-radius: var(--radius-inner);
-  padding: 16px;
-  background: var(--color-paper-2);
-  border: 1px solid var(--border-color);
-  box-shadow: var(--shadow-card);
+  border-radius: 0;
+  padding: 14px 16px;
+  background: transparent;
+  border: none;
+  border-left: 3px solid var(--border-color);
+  border-bottom: 1px solid var(--border-subtle);
+  box-shadow: none;
 }
 
 .obs-card.critical {
-  background: rgba(251, 113, 133, 0.06);
-  border-color: rgba(251, 113, 133, 0.28);
+  background: transparent;
+  border-left-color: var(--loss-red);
 }
 
 .obs-card.warning {
-  background: rgba(245, 158, 11, 0.06);
-  border-color: rgba(245, 158, 11, 0.28);
+  background: transparent;
+  border-left-color: var(--accent-amber);
 }
 
 .obs-card.positive {
-  background: rgba(16, 185, 129, 0.06);
-  border-color: rgba(16, 185, 129, 0.28);
+  background: transparent;
+  border-left-color: var(--profit-green);
 }
 
 .obs-card-header {
