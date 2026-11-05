@@ -521,10 +521,114 @@ a:hover { opacity: 0.8; }
     border-radius: 10px !important;
   }
 
-  /* Touch-first minimum tap target */
-  button, select, input, .nav-item, .dock-tab-btn {
-    min-height: 40px;
-    -webkit-tap-highlight-color: transparent;
+  /* ── Touch-First Tactile Ergonomics & Zero Tap Lag ── */
+  html, body {
+    -webkit-tap-highlight-color: transparent !important;
+    touch-action: manipulation;
+  }
+
+  button, select, input, .nav-item, .dock-tab-btn, a, .mobile-tab-item, .bento-interactive-card, .mobile-holding-card, .dashboard-vault-row-card, .dashboard-action-card, .portfolio-action-card, .account-card, .view-mode-pill-btn {
+    min-height: 44px;
+    -webkit-tap-highlight-color: transparent !important;
+    touch-action: manipulation !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+  }
+
+  button:active, 
+  .mobile-tab-item:active, 
+  .bento-interactive-card:active, 
+  .mobile-holding-card:active, 
+  .dashboard-vault-row-card:active,
+  .dashboard-action-card:active,
+  .portfolio-action-card:active,
+  .account-card:active {
+    transform: scale(0.97) !important;
+    transition: transform 0.08s ease-out !important;
+  }
+
+  /* ── Mobile Progressive Disclosure & Text Suppression ── */
+  /* Hide verbose marketing subtitle paragraphs, kickers, and section descriptions on mobile */
+  [class*="-hero-category"],
+  [class*="-hero-subtitle"],
+  [class*="-section-desc"],
+  [class*="-bento-sub"],
+  [class*="-launchpad-sub"],
+  .bento-metric-sub,
+  .accounts-trigger-sub,
+  .ai-trigger-sub,
+  .sectors-card-subtitle,
+  .settings-vault-sec-sub,
+  [class*="-action-card-desc"],
+  .risk-launchpad-desc {
+    display: none !important;
+  }
+
+  /* Compact Hero Footprint on Mobile — Visual Capital HUD */
+  [class*="-hero-section"] {
+    padding: 16px 14px 14px !important;
+    border-radius: 14px !important;
+    margin-bottom: 0 !important;
+    text-align: center !important;
+  }
+
+  [class*="-hero-title"] {
+    font-size: clamp(17px, 4.8vw, 21px) !important;
+    line-height: 1.22 !important;
+    margin: 0 auto 8px !important;
+    text-align: center !important;
+    letter-spacing: -0.02em !important;
+    max-width: 100% !important;
+  }
+
+  [class*="-hero-actions"] {
+    display: none !important;
+  }
+
+  /* Telemetry Bar inside Hero on Mobile: Compact 2x2 Visual Grid */
+  [class*="-hero-telemetry-bar"],
+  [class*="-telemetry-strip"] {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+    padding: 10px 12px !important;
+    background: rgba(0, 0, 0, 0.25) !important;
+    border: 1px solid var(--glass-border) !important;
+    border-radius: 10px !important;
+    margin-top: 10px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  [class*="-telemetry-item"] {
+    padding: 4px 6px !important;
+    border: none !important;
+    align-items: flex-start !important;
+    text-align: left !important;
+  }
+
+  [class*="-telemetry-label"] {
+    font-size: 9.5px !important;
+    letter-spacing: 0.05em !important;
+    color: var(--text-muted) !important;
+    margin-bottom: 2px !important;
+  }
+
+  [class*="-telemetry-value"] {
+    font-size: 14.5px !important;
+    font-weight: 800 !important;
+  }
+
+  /* Section Spacing on Mobile */
+  .dashboard-page-shell,
+  .portfolio-page-shell,
+  .risk-page-shell,
+  .accounts-page-shell,
+  .reports-page-shell,
+  .backtest-page-shell,
+  .settings-page-shell,
+  .ai-page-shell {
+    gap: 18px !important;
   }
 
   .desktop-table-view {

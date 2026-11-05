@@ -169,11 +169,11 @@
 @media (max-width: 768px) {
   .portfolio-page-shell {
     padding: 12px 14px calc(88px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
-    gap: 20px;
+    gap: 18px;
   }
 
   .portfolio-hero-section {
-    padding: 32px 16px 28px;
+    padding: 16px 14px 14px;
   }
 
   .portfolio-hero-telemetry-bar {

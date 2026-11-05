@@ -2167,14 +2167,37 @@
 @media (max-width: 768px) {
   .risk-page-shell {
     padding: 12px 14px calc(88px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
-    gap: 20px;
+    gap: 18px;
   }
   .risk-hero-section {
-    padding: 32px 16px 28px;
+    padding: 16px 14px 14px;
   }
+  .risk-hero-telemetry-bar,
   .risk-telemetry-strip {
-    grid-template-columns: 1fr;
-    padding: 12px 14px;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 10px !important;
+    padding: 10px 12px !important;
+    border-top: none !important;
+  }
+  .risk-telemetry-item {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 2px !important;
+    min-width: 0 !important;
+  }
+  .risk-telemetry-label {
+    font-size: 10px !important;
+    color: var(--text-muted) !important;
+  }
+  .risk-telemetry-value {
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    word-break: break-word !important;
   }
   .risk-bento-grid {
     display: flex !important;
