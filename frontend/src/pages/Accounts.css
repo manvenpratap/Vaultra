@@ -25,9 +25,9 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 36px;
+  gap: 12px;
   overflow-x: hidden;
-  padding: 16px 24px 64px;
+  padding: 14px 18px 28px;
 }
 
 .accounts-page-shell > * {
@@ -38,17 +38,18 @@
 .accounts-hero-section {
   position: relative;
   width: 100%;
-  padding: 48px 24px 40px;
-  border-radius: var(--radius-card, 16px);
+  padding: 20px 20px 16px;
+  border-radius: var(--radius-card, 10px);
   background: 
     radial-gradient(120% 100% at 50% 0%, color-mix(in srgb, var(--acc-green, #10b981) 8%, transparent) 0%, transparent 60%),
     radial-gradient(80% 60% at 50% 100%, color-mix(in srgb, var(--acc-cyan, #00f5d4) 5%, transparent) 0%, transparent 70%),
     var(--bg-secondary, rgba(12, 16, 29, 0.85));
   border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
-  box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.1);
   overflow: hidden;
   text-align: center;
   box-sizing: border-box;
+  margin-bottom: 2px;
 }
 
 .accounts-hero-ambient-glow {
@@ -80,11 +81,11 @@
 }
 
 .accounts-live-dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background-color: var(--acc-green);
-  box-shadow: 0 0 10px var(--acc-green);
+  box-shadow: 0 0 8px var(--acc-green);
   animation: pulse-acc-dot 2s infinite ease-in-out;
 }
 
@@ -95,13 +96,13 @@
 
 .accounts-hero-title {
   font-family: "Outfit", var(--font-display, sans-serif);
-  font-size: clamp(2.2rem, 4.2vw, 3.8rem);
+  font-size: clamp(19px, 2vw, 24px);
   font-weight: 800;
-  line-height: 1.12;
-  letter-spacing: -0.03em;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
   color: var(--text-primary, #f1f5f9);
-  max-width: 1040px;
-  margin: 0 auto 20px;
+  max-width: 800px;
+  margin: 0 auto 6px;
   text-wrap: balance;
 }
 
@@ -115,11 +116,11 @@
 
 .accounts-hero-subtitle {
   font-family: var(--font-body, sans-serif);
-  font-size: clamp(0.95rem, 1.4vw, 1.15rem);
+  font-size: 12px;
   color: var(--text-secondary, #94a3b8);
-  max-width: 58ch;
-  margin: 0 auto 32px;
-  line-height: 1.55;
+  max-width: 680px;
+  margin: 0 auto 10px;
+  line-height: 1.45;
   text-wrap: pretty;
 }
 
@@ -127,9 +128,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 8px;
   flex-wrap: wrap;
-  margin-bottom: 28px;
+  margin-bottom: 12px;
 }
 
 .accounts-btn-hero-primary,
@@ -137,18 +138,19 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 12px 24px;
+  gap: 6px;
+  height: var(--control-height, 34px);
+  padding: 0 16px;
   background: #0369a1;
   color: #ffffff;
   font-weight: 700;
-  font-size: 13.5px;
-  border-radius: 8px;
+  font-size: 12px;
+  border-radius: var(--control-radius, 6px);
   border: 1px solid rgba(255, 255, 255, 0.15);
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  min-height: 44px;
+  min-height: 34px;
   text-decoration: none;
 }
 
@@ -164,17 +166,18 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 12px 20px;
+  gap: 6px;
+  height: var(--control-height, 34px);
+  padding: 0 16px;
   background: rgba(255, 255, 255, 0.05);
   color: var(--text-primary, #f1f5f9);
   font-weight: 600;
-  font-size: 13.5px;
-  border-radius: 8px;
+  font-size: 12px;
+  border-radius: var(--control-radius, 6px);
   border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  min-height: 44px;
+  min-height: 34px;
   text-decoration: none;
 }
 
@@ -190,8 +193,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 28px;
-  padding: 16px 24px 0;
+  gap: 12px;
+  padding: 6px 12px 0;
   border-radius: 0;
   background: transparent;
   border: none;
@@ -206,9 +209,9 @@
 .accounts-telemetry-item {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   text-align: left;
-  padding: 0 12px;
+  padding: 0 10px;
   border-right: 1px solid var(--acc-border-subtle);
 }
 
@@ -217,7 +220,7 @@
 }
 
 .accounts-telemetry-lbl {
-  font-size: 11px;
+  font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -225,7 +228,7 @@
 }
 
 .accounts-telemetry-val {
-  font-size: 1.35rem;
+  font-size: 1.15rem;
   font-weight: 800;
   color: var(--acc-text-primary);
   letter-spacing: -0.02em;
@@ -234,7 +237,7 @@
 /* ── Bento Section (Interest) ─────────────────────────────────── */
 .accounts-bento-section {
   width: 100%;
-  padding: 4rem 1.5rem;
+  padding: 12px 0 16px;
   background: var(--acc-bg);
   border-bottom: 1px solid var(--acc-border-subtle);
   box-sizing: border-box;
@@ -247,7 +250,7 @@
 }
 
 .accounts-bento-header {
-  margin-bottom: 2rem;
+  margin-bottom: 8px;
   text-align: left;
 }
 
@@ -256,34 +259,34 @@
 }
 
 .accounts-bento-title {
-  font-size: clamp(1.5rem, 2.5vw, 2.1rem);
+  font-size: 20px;
   font-weight: 800;
   color: var(--acc-text-primary);
   letter-spacing: -0.02em;
-  margin: 0 0 0.5rem 0;
+  margin: 0 0 2px 0;
 }
 
 .accounts-bento-sub {
-  font-size: 0.95rem;
+  font-size: 12px;
   color: var(--acc-text-secondary);
   margin: 0;
   max-width: 680px;
 }
 
-/* 12-Column Dense Gapless Bento Grid: 16 + 8 + 3 + 3 + 3 + 3 = 36 Units */
+/* 12-Column Dense Gapless Bento Grid */
 .accounts-bento-grid {
   display: grid;
   grid-template-columns: repeat(12, 1fr);
   grid-auto-flow: dense;
-  gap: 1.25rem;
+  gap: 10px;
   width: 100%;
 }
 
 .accounts-bento-card {
   background: var(--acc-surface);
   border: 1px solid var(--acc-border);
-  border-radius: 14px;
-  padding: 1.5rem;
+  border-radius: var(--radius-card, 10px);
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
   position: relative;
@@ -293,7 +296,7 @@
 
 .accounts-bento-card:hover {
   border-color: rgba(0, 245, 212, 0.3);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
   transform: translateY(-2px);
 }
 
@@ -301,19 +304,19 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 1.25rem;
+  margin-bottom: 8px;
 }
 
 .accounts-bento-card-title-wrap {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .accounts-bento-icon-box {
-  width: 36px;
-  height: 36px;
-  border-radius: 9px;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -323,16 +326,16 @@
 }
 
 .accounts-bento-card-title {
-  font-size: 1.05rem;
+  font-size: 13.5px;
   font-weight: 700;
   color: var(--acc-text-primary);
   margin: 0;
 }
 
 .accounts-bento-pill {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
-  padding: 3px 9px;
+  padding: 2px 7px;
   border-radius: 9999px;
   background: rgba(16, 185, 129, 0.1);
   border: 1px solid rgba(16, 185, 129, 0.25);
@@ -341,7 +344,7 @@
   letter-spacing: 0.05em;
 }
 
-/* Card 1: Security & Multi-Broker Radar (Cols 1-8, Rows 1-2 = 16 units) */
+/* Card 1: Security & Multi-Broker Radar */
 .accounts-bento-c1 {
   grid-column: span 8;
   grid-row: span 2;
@@ -350,8 +353,8 @@
 .accounts-radar-hero-stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 1rem;
-  margin-bottom: 1.5rem;
+  gap: 8px;
+  margin-bottom: 8px;
 }
 
 .accounts-radar-stat-tile {
@@ -359,14 +362,14 @@
   border: none;
   border-left: 2px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
   border-radius: 0;
-  padding: 4px 0 4px 14px;
+  padding: 2px 0 2px 8px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
 .accounts-radar-stat-lbl {
-  font-size: 11px;
+  font-size: 9.5px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -374,7 +377,7 @@
 }
 
 .accounts-radar-stat-val {
-  font-size: 1.25rem;
+  font-size: 1.15rem;
   font-weight: 800;
   color: var(--acc-text-primary);
 }
@@ -382,7 +385,7 @@
 .accounts-radar-architecture-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 1rem;
+  gap: 8px;
   margin-top: auto;
 }
 
@@ -391,10 +394,10 @@
   border: none;
   border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
   border-radius: 0;
-  padding: 10px 0 0;
+  padding: 6px 0 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .accounts-radar-arch-header {

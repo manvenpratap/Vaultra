@@ -49,12 +49,12 @@
   --tracking-caps:       0.045em;
   --display-weight:      700;
 
-  /* ── Geometry & Layout Tokens ─────────────────────────────────────────── */
-  --radius-card:         14px;
-  --radius-inner:        8px;
+  /* ── Geometry & Layout Tokens (Data-Dense Institutional Scale) ───────── */
+  --radius-card:         10px;
+  --radius-inner:        6px;
   --radius-pill:         999px;
-  --control-height:      36px;
-  --control-radius:      8px;
+  --control-height:      34px;
+  --control-radius:      6px;
 
   /* ── Apple Fluid Spring Timing & Durations ─────────────────────────────── */
   --dur-micro:           100ms;

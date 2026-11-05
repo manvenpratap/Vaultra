@@ -716,7 +716,7 @@ a:hover { opacity: 0.8; }
    Universal Harmonization for All 9 Application Pages & Shell Components
    ========================================================================== */
 
-/* ── 1. Universal Page Shell & Vertical Rhythm ────────────────────────────── */
+/* ── 1. Universal Page Shell & Vertical Rhythm (High-Density Institutional Spec) ── */
 .page-shell,
 [class*="-page-shell"] {
   width: 100%;
@@ -730,27 +730,27 @@ a:hover { opacity: 0.8; }
 @media (min-width: 769px) {
   .page-shell,
   [class*="-page-shell"] {
-    padding: 24px 28px calc(48px + var(--safe-bottom, 0px)) 28px;
-    gap: 24px;
+    padding: 14px 18px calc(28px + var(--safe-bottom, 0px)) 18px;
+    gap: 12px;
   }
 }
 
 @media (max-width: 768px) {
   .page-shell,
   [class*="-page-shell"] {
-    padding: 12px 14px calc(88px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))) 14px !important;
-    gap: 16px !important;
+    padding: 10px 12px calc(80px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))) 12px !important;
+    gap: 12px !important;
   }
 }
 
-/* ── 2. Universal Hero Section Architecture ────────────────────────────────── */
+/* ── 2. Universal Hero Section Architecture (Compact Data HUD) ─────────────── */
 [class*="-hero-section"] {
   position: relative;
   width: 100%;
-  border-radius: var(--radius-card, 16px);
+  border-radius: var(--radius-card, 10px);
   background: var(--bg-card);
   border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   overflow: hidden;
   text-align: center;
   box-sizing: border-box;
@@ -758,8 +758,8 @@ a:hover { opacity: 0.8; }
 
 @media (min-width: 769px) {
   [class*="-hero-section"] {
-    padding: 44px 24px 36px;
-    margin-bottom: 8px;
+    padding: 20px 20px 16px;
+    margin-bottom: 2px;
   }
 }
 
@@ -768,35 +768,43 @@ a:hover { opacity: 0.8; }
 [class*="-hero-category"] {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 12px;
+  gap: 5px;
+  padding: 2px 10px;
   border-radius: var(--radius-pill, 999px);
   font-family: var(--font-mono, monospace);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
   color: var(--text-secondary);
-  margin-bottom: 14px;
+  margin-bottom: 6px;
   user-select: none;
 }
 
 /* ── 4. Universal Hero Title & Accent Gradients ────────────────────────────── */
 [class*="-hero-title"] {
   font-family: var(--font-display, inherit);
-  font-size: clamp(24px, 2.8vw, 36px);
+  font-size: clamp(19px, 2vw, 24px);
   font-weight: 800;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
   line-height: 1.15;
   color: var(--text-primary);
-  margin: 0 auto 12px;
-  max-width: 840px;
+  margin: 0 auto 6px;
+  max-width: 800px;
 }
 
 [class*="-hero-title-accent"] {
   color: var(--accent-cyan);
+}
+
+[class*="-hero-subtitle"] {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.4;
+  margin: 0 auto 10px;
+  max-width: 680px;
 }
 
 /* ── 5. Universal Hero Actions ──────────────────────────────────────────────── */
@@ -804,8 +812,8 @@ a:hover { opacity: 0.8; }
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  margin-bottom: 24px;
+  gap: 8px;
+  margin-bottom: 12px;
   flex-wrap: wrap;
 }
 
@@ -814,19 +822,19 @@ button.btn-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  height: var(--control-height, 40px);
-  padding: 0 20px;
-  border-radius: var(--control-radius, 8px);
+  gap: 6px;
+  height: var(--control-height, 34px);
+  padding: 0 16px;
+  border-radius: var(--control-radius, 6px);
   background: var(--accent-cyan);
   color: var(--color-shade, #05070f);
   font-family: var(--font-body, inherit);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   border: none;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
-  transition: transform var(--dur-micro) var(--ease-standard), background var(--dur-micro) var(--ease-standard), box-shadow var(--dur-micro) var(--ease-standard);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  transition: transform var(--dur-micro) var(--ease-standard), background var(--dur-micro) var(--ease-standard);
   touch-action: manipulation;
   user-select: none;
 }
@@ -835,7 +843,7 @@ button.btn-primary {
   [class*="-btn-hero-primary"]:hover,
   button.btn-primary:hover {
     transform: translateY(-1px);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
   }
 }
 
@@ -844,18 +852,18 @@ button.btn-secondary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  height: var(--control-height, 40px);
-  padding: 0 20px;
-  border-radius: var(--control-radius, 8px);
+  gap: 6px;
+  height: var(--control-height, 34px);
+  padding: 0 16px;
+  border-radius: var(--control-radius, 6px);
   background: rgba(255, 255, 255, 0.04);
   color: var(--text-primary);
   font-family: var(--font-body, inherit);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   border: 1px solid var(--border-color);
   cursor: pointer;
-  transition: background var(--dur-micro) var(--ease-standard), border-color var(--dur-micro) var(--ease-standard), transform var(--dur-micro) var(--ease-standard);
+  transition: background var(--dur-micro) var(--ease-standard), border-color var(--dur-micro) var(--ease-standard);
   touch-action: manipulation;
   user-select: none;
 }
@@ -869,15 +877,66 @@ button.btn-secondary {
   }
 }
 
+/* ── Universal Telemetry Strip (Inline Compact HUD) ────────────────────────── */
+[class*="-hero-telemetry-bar"],
+[class*="-telemetry-strip"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 6px 12px;
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-inner, 6px);
+  margin-top: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+[class*="-telemetry-item"] {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 0 12px;
+  border-right: 1px solid var(--border-subtle);
+}
+
+[class*="-telemetry-item"]:last-child {
+  border-right: none;
+}
+
+[class*="-telemetry-label"] {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+[class*="-telemetry-value"] {
+  font-family: var(--font-mono, monospace);
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
 /* ── 6. Universal Bento Card Elevation & Hover Physics ──────────────────────── */
+[class*="-bento-grid"] {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
 [class*="-bento-card"] {
   position: relative;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-card, 14px);
+  border-radius: var(--radius-card, 10px);
   box-shadow: var(--shadow-card);
   box-sizing: border-box;
   overflow: hidden;
+  padding: 14px 16px;
   transition: transform var(--dur-short, 160ms) var(--ease-standard),
               border-color var(--dur-short, 160ms) ease,
               box-shadow var(--dur-short, 160ms) ease;
@@ -887,19 +946,20 @@ button.btn-secondary {
   [class*="-bento-card"]:hover {
     transform: translateY(-2px);
     border-color: var(--glass-border-bright);
-    box-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.35);
   }
 }
 
-/* ── 7. Universal Action Launchpad Grids ─────────────────────────────────────── */
+/* ── 7. Universal Action Launchpad Grids (Compact Footer Tier) ─────────────── */
 [class*="-action-launchpad"] {
   width: 100%;
+  padding: 1.25rem 1rem 1.5rem !important;
   box-sizing: border-box;
 }
 
 [class*="-launchpad-grid"] {
   display: grid;
-  gap: 16px;
+  gap: 10px;
   max-width: 1400px;
   margin: 0 auto;
 }
@@ -924,9 +984,27 @@ button.btn-secondary {
   [class*="-action-card"],
   [class*="-launchpad-card"] {
     padding: 10px 10px !important;
-    min-height: 64px !important;
-    border-radius: 10px !important;
+    min-height: 52px !important;
+    border-radius: 8px !important;
   }
+}
+
+/* ── 8. Universal Table Cell Density Standard ──────────────────────────────── */
+.data-table th,
+.reports-data-table th,
+.portfolio-table th,
+.trades-table-container th {
+  padding: 8px 12px !important;
+  font-size: 10.5px !important;
+  letter-spacing: 0.04em !important;
+}
+
+.data-table td,
+.reports-data-table td,
+.portfolio-table td,
+.trades-table-container td {
+  padding: 8px 12px !important;
+  font-size: 12px !important;
 }
 
 /* ── Portfolio Summary Bar — Institutional 4-Pillar Executive Deck ── */

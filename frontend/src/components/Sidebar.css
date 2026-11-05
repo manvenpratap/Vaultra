@@ -106,7 +106,7 @@
 
 /* ── Header ──────────────────────────────────────────────────────────────── */
 .sidebar-header {
-  padding: 18px 16px 16px;
+  padding: 12px 14px 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -306,17 +306,17 @@
 
 /* ── Nav Section Headers ─────────────────────────────────────────────────── */
 .sidebar-section {
-  margin-top: 14px;
+  margin-top: 8px;
   margin-bottom: 2px;
 }
 
 .sidebar-section:first-child {
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
 .sidebar-section-header {
-  padding: 6px 10px 6px;
-  font-size: 11px;
+  padding: 4px 10px 4px;
+  font-size: 10.5px;
   font-weight: 800;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -346,8 +346,8 @@
 }
 
 .sidebar.collapsed .sidebar-section {
-  margin-top: 8px;
-  padding-top: 8px;
+  margin-top: 6px;
+  padding-top: 6px;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 
@@ -377,12 +377,12 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px;
-  border-radius: 8px;
+  padding: 7px 10px;
+  border-radius: 6px;
   color: var(--text-secondary, #94a3b8);
   text-decoration: none;
   font-weight: 500;
-  font-size: 13px;
+  font-size: 12.5px;
   transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
   border-left: 3px solid transparent;
   cursor: pointer;

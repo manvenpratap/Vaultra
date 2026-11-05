@@ -3,10 +3,10 @@
 /* Theme: Hallmark Dusk & Pure Day Light Support                             */
 
 .order-form-container {
-  padding: 16px 20px;
+  padding: 10px 14px;
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-card, 12px);
+  border-radius: var(--radius-card, 10px);
   position: relative;
   overflow-x: hidden;
   transition: border-color var(--dur-micro) var(--ease-standard), box-shadow var(--dur-micro) var(--ease-standard);
@@ -18,7 +18,7 @@
   border: none;
   border-radius: 0;
   box-shadow: none;
-  padding: 14px 16px;
+  padding: 8px 10px;
 }
 
 .order-form-container.action-buy {

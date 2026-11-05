@@ -6,9 +6,9 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 36px;
+  gap: 12px;
   overflow-x: hidden;
-  padding: 16px 24px 64px;
+  padding: 14px 18px 28px;
 }
 
 .risk-page-shell > * {
@@ -19,17 +19,18 @@
 .risk-hero-section {
   position: relative;
   width: 100%;
-  padding: 48px 24px 40px;
-  border-radius: var(--radius-card, 16px);
+  padding: 20px 20px 16px;
+  border-radius: var(--radius-card, 10px);
   background: 
     radial-gradient(120% 100% at 50% 0%, color-mix(in srgb, var(--accent-rose, #ef4444) 8%, transparent) 0%, transparent 60%),
     radial-gradient(80% 60% at 50% 100%, color-mix(in srgb, var(--accent-amber, #f59e0b) 5%, transparent) 0%, transparent 70%),
     var(--bg-secondary, rgba(12, 16, 29, 0.85));
   border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
-  box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.1);
   overflow: hidden;
   text-align: center;
   box-sizing: border-box;
+  margin-bottom: 2px;
 }
 
 .risk-hero-ambient-glow {
@@ -58,29 +59,29 @@
 .risk-hero-category {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
   font-family: var(--font-mono, monospace);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  padding: 6px 14px;
+  letter-spacing: 0.06em;
+  padding: 2px 10px;
   border-radius: 999px;
   background: rgba(239, 68, 68, 0.08);
   border: 1px solid rgba(239, 68, 68, 0.25);
   color: var(--accent-rose, #ef4444);
-  margin-bottom: 18px;
+  margin-bottom: 6px;
 }
 
 .risk-hero-title {
   font-family: "Outfit", var(--font-display, sans-serif);
-  font-size: clamp(2.2rem, 4.2vw, 3.8rem);
+  font-size: clamp(19px, 2vw, 24px);
   font-weight: 800;
-  line-height: 1.12;
-  letter-spacing: -0.03em;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
   color: var(--text-primary, #f1f5f9);
-  max-width: 1040px;
-  margin: 0 auto 20px;
+  max-width: 800px;
+  margin: 0 auto 6px;
   text-wrap: balance;
 }
 
@@ -90,11 +91,11 @@
 
 .risk-hero-subtitle {
   font-family: var(--font-body, sans-serif);
-  font-size: clamp(0.95rem, 1.4vw, 1.15rem);
+  font-size: 12px;
   color: var(--text-secondary, #94a3b8);
-  max-width: 58ch;
-  margin: 0 auto 32px;
-  line-height: 1.55;
+  max-width: 680px;
+  margin: 0 auto 10px;
+  line-height: 1.45;
   text-wrap: balance;
 }
 
@@ -102,50 +103,52 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 8px;
   flex-wrap: wrap;
-  margin-bottom: 28px;
+  margin-bottom: 12px;
 }
 
 .risk-btn-hero-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 12px 24px;
+  gap: 6px;
+  height: var(--control-height, 34px);
+  padding: 0 16px;
   background: #dc2626;
   color: #ffffff;
   font-weight: 700;
-  font-size: 13.5px;
-  border-radius: 8px;
+  font-size: 12px;
+  border-radius: var(--control-radius, 6px);
   border: none;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  min-height: 44px;
+  min-height: 34px;
 }
 
 .risk-btn-hero-primary:hover {
   background: #b91c1c;
   transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
 }
 
 .risk-btn-hero-secondary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 12px 20px;
+  gap: 6px;
+  height: var(--control-height, 34px);
+  padding: 0 16px;
   background: rgba(255, 255, 255, 0.05);
   color: var(--text-primary, #f1f5f9);
   font-weight: 600;
-  font-size: 13.5px;
-  border-radius: 8px;
+  font-size: 12px;
+  border-radius: var(--control-radius, 6px);
   border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  min-height: 44px;
+  min-height: 34px;
 }
 
 .risk-btn-hero-secondary:hover {
@@ -158,12 +161,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 28px;
-  padding: 12px 24px;
-  border-radius: 0;
-  background: transparent;
-  border: none;
-  border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
+  gap: 12px;
+  padding: 6px 12px;
+  border-radius: var(--radius-inner, 6px);
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
   max-width: 960px;
   width: 100%;
   margin: 0 auto;
@@ -198,7 +200,7 @@
 /* ── Bento Grid Section (Interest) ────────────────────────────── */
 .risk-bento-section {
   width: 100%;
-  padding: 3rem 1.5rem 3.5rem;
+  padding: 12px 0 16px;
   box-sizing: border-box;
   background: rgba(255, 255, 255, 0.01);
   border-bottom: 1px solid var(--border-subtle);
@@ -206,39 +208,39 @@
 
 .risk-section-header {
   max-width: 1280px;
-  margin: 0 auto 1.75rem;
+  margin: 0 auto 8px;
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
 }
 
 .risk-section-badge {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--accent-amber);
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .risk-section-title {
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 800;
   color: var(--text-primary);
   margin: 0;
 }
 
 .risk-section-desc {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--text-muted);
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
 .risk-bento-grid {
   display: grid;
   grid-template-columns: repeat(12, 1fr);
   grid-auto-flow: dense;
-  gap: 16px;
+  gap: 10px;
   max-width: 1280px;
   margin: 0 auto;
 }
@@ -246,8 +248,8 @@
 .risk-bento-card {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 14px;
-  padding: 20px;
+  border-radius: var(--radius-card, 10px);
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
   transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
@@ -267,7 +269,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 280px;
+  min-height: 220px;
 }
 
 .risk-card-tail {
@@ -276,7 +278,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 280px;
+  min-height: 220px;
 }
 
 .risk-card-trajectory,
@@ -289,7 +291,7 @@
 
 .risk-bento-card.active-selection {
   border-color: var(--accent-amber, #f59e0b) !important;
-  box-shadow: 0 0 0 1px var(--accent-amber, #f59e0b), 0 12px 32px rgba(0, 0, 0, 0.45) !important;
+  box-shadow: 0 0 0 1px var(--accent-amber, #f59e0b), 0 8px 24px rgba(0, 0, 0, 0.35) !important;
   background: color-mix(in srgb, var(--bg-card) 92%, var(--accent-amber, #f59e0b)) !important;
 }
 
@@ -328,12 +330,12 @@
 }
 
 .risk-bento-title {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text-muted);
-  margin-bottom: 12px;
+  margin-bottom: 6px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -342,23 +344,24 @@
 /* ── Interactive Workspace Section (Desire) ────────────────────── */
 .risk-workspace-section {
   width: 100%;
-  padding: 2rem 1.5rem 4rem;
+  padding: 12px 0 16px;
   box-sizing: border-box;
 }
 
 /* ── Launchpad Section (Action) ────────────────────────────────── */
 .risk-action-launchpad {
   width: 100%;
-  padding: 3rem 1.5rem 4rem;
+  padding: 16px 18px;
   background: radial-gradient(circle at 50% 80%, rgba(239, 68, 68, 0.06) 0%, transparent 60%);
   border-top: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card, 10px);
   box-sizing: border-box;
 }
 
 .risk-launchpad-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
+  gap: 10px;
   max-width: 1280px;
   margin: 0 auto;
 }
@@ -366,8 +369,8 @@
 .risk-launchpad-card {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 14px;
-  padding: 22px;
+  border-radius: var(--radius-inner, 6px);
+  padding: 10px 14px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -375,36 +378,37 @@
   transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
   position: relative;
   overflow: hidden;
+  min-height: 52px;
 }
 
 .risk-launchpad-card:hover {
-  transform: translateY(-3px);
+  transform: translateY(-2px);
   border-color: rgba(239, 68, 68, 0.4);
-  box-shadow: 0 10px 30px -4px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.35);
 }
 
 .risk-launchpad-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 16px;
-}
-
-.risk-launchpad-title {
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--text-primary);
   margin-bottom: 6px;
 }
 
+.risk-launchpad-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin-bottom: 2px;
+}
+
 .risk-launchpad-desc {
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--text-secondary);
-  line-height: 1.5;
-  margin-bottom: 16px;
+  line-height: 1.4;
+  margin-bottom: 6px;
 }
 
 .risk-launchpad-action {
