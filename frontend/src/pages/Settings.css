@@ -1276,11 +1276,15 @@
 
 @media (max-width: 768px) {
   .settings-page-shell {
-    padding: 12px 14px calc(88px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
-    gap: 20px;
+    padding: 8px 8px calc(88px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))) 8px !important;
+    gap: 12px;
+    width: 100% !important;
+    max-width: 100% !important;
   }
   .settings-hero-section {
-    padding: 16px 14px 14px;
+    padding: 14px 10px 12px !important;
+    width: 100% !important;
+    border-radius: 10px !important;
   }
   .settings-telemetry-strip {
     display: grid !important;
@@ -1375,7 +1379,13 @@
   .settings-workspace-section,
   .settings-bento-section,
   .settings-action-launchpad {
-    padding: 2rem 1rem 2.5rem;
+    padding: 8px 0 !important;
+    width: 100% !important;
+  }
+  .settings-section-header {
+    padding: 0 !important;
+    margin-bottom: 8px !important;
+    width: 100% !important;
   }
   .settings-launchpad-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;

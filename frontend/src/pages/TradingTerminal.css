@@ -1097,12 +1097,27 @@
 
 @media (max-width: 768px) {
   .trading-page-shell {
-    padding: 12px 14px calc(88px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
-    gap: 20px;
+    padding: 8px 8px calc(130px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))) 8px !important;
+    gap: 12px;
+    width: 100% !important;
+    max-width: 100% !important;
   }
 
   .trading-hero-section {
-    padding: 16px 14px 14px;
+    padding: 14px 10px 12px !important;
+    width: 100% !important;
+    border-radius: 10px !important;
+  }
+
+  .trading-bento-section {
+    padding: 8px 0 !important;
+    width: 100% !important;
+  }
+
+  .trading-section-header {
+    padding: 0 !important;
+    margin-bottom: 8px !important;
+    width: 100% !important;
   }
 
   .trading-hero-telemetry-bar {

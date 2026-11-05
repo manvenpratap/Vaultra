@@ -616,11 +616,15 @@
 
 @media (max-width: 768px) {
   .reports-page-shell {
-    padding: 12px 14px calc(88px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
-    gap: 18px;
+    padding: 8px 8px calc(88px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))) 8px !important;
+    gap: 12px;
+    width: 100% !important;
+    max-width: 100% !important;
   }
   .reports-hero-section {
-    padding: 16px 14px 14px;
+    padding: 14px 10px 12px !important;
+    width: 100% !important;
+    border-radius: 10px !important;
   }
   .reports-telemetry-strip {
     grid-template-columns: repeat(2, 1fr) !important;
@@ -672,7 +676,13 @@
   .reports-workspace-section,
   .reports-bento-section,
   .reports-action-launchpad {
-    padding: 2rem 1rem 2.5rem;
+    padding: 8px 0 !important;
+    width: 100% !important;
+  }
+  .reports-section-header {
+    padding: 0 !important;
+    margin-bottom: 8px !important;
+    width: 100% !important;
   }
   .reports-launchpad-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;

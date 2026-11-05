@@ -512,13 +512,18 @@ a:hover { opacity: 0.8; }
   }
 
   .page-container {
-    padding: 8px 12px calc(72px + var(--safe-bottom, 0px)) 12px !important;
+    padding: 8px 8px calc(72px + var(--safe-bottom, 0px)) 8px !important;
     gap: 10px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
   }
 
   .glass-card {
-    padding: 12px !important;
+    padding: 12px 10px !important;
     border-radius: 10px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
   }
 
   /* ── Touch-First Tactile Ergonomics & Zero Tap Lag ── */
@@ -738,8 +743,59 @@ a:hover { opacity: 0.8; }
 @media (max-width: 768px) {
   .page-shell,
   [class*="-page-shell"] {
-    padding: 10px 12px calc(80px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))) 12px !important;
-    gap: 12px !important;
+    padding: 8px 8px calc(80px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))) 8px !important;
+    gap: 10px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Universal Elimination of Nested Side Gutters on Mobile Screens */
+  [class*="-workspace-section"],
+  [class*="-workspace-container"],
+  [class*="-bento-section"],
+  [class*="-action-launchpad"],
+  [class*="-launchpad-section"],
+  .dashboard-vault-section,
+  .dashboard-bento-section,
+  .portfolio-bento-section,
+  .portfolio-tabs-section,
+  .accounts-workspace-section,
+  .accounts-workspace-container,
+  .risk-workspace-section,
+  .risk-bento-section,
+  .risk-action-launchpad,
+  .backtest-workspace-section,
+  .backtest-bento-section,
+  .backtest-action-launchpad,
+  .reports-workspace-section,
+  .reports-bento-section,
+  .reports-action-launchpad,
+  .settings-workspace-section,
+  .settings-bento-section,
+  .settings-action-launchpad,
+  .ai-workspace-section,
+  .ai-workspace-container,
+  .ai-bento-section,
+  .ai-launchpad-section {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .glass-card,
+  .account-card,
+  [class*="-hero-section"],
+  [class*="-bento-card"],
+  [class*="-action-card"],
+  .dashboard-vault-row-card,
+  .family-rebalance-section {
+    width: 100% !important;
+    box-sizing: border-box !important;
   }
 }
 
@@ -1183,12 +1239,18 @@ button.btn-secondary {
   .grid-cols-4, .grid-cols-5, .grid-cols-6 { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 768px) {
+  .grid {
+    gap: 10px !important;
+    width: 100% !important;
+  }
   .grid-cols-4 {
     grid-template-columns: repeat(2, 1fr) !important;
     gap: 8px !important;
   }
   .grid-cols-2, .grid-cols-3, .grid-cols-5, .grid-cols-6 {
     grid-template-columns: 1fr;
+    gap: 10px !important;
+    width: 100% !important;
   }
   .stat-card-compact {
     padding: 8px 10px !important;

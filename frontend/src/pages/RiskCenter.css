@@ -2170,11 +2170,15 @@
 
 @media (max-width: 768px) {
   .risk-page-shell {
-    padding: 12px 14px calc(88px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
-    gap: 18px;
+    padding: 8px 8px calc(88px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))) 8px !important;
+    gap: 12px;
+    width: 100% !important;
+    max-width: 100% !important;
   }
   .risk-hero-section {
-    padding: 16px 14px 14px;
+    padding: 14px 10px 12px !important;
+    width: 100% !important;
+    border-radius: 10px !important;
   }
   .risk-hero-telemetry-bar,
   .risk-telemetry-strip {
@@ -2226,7 +2230,13 @@
   .risk-workspace-section,
   .risk-bento-section,
   .risk-action-launchpad {
-    padding: 2rem 1rem 2.5rem;
+    padding: 8px 0 !important;
+    width: 100% !important;
+  }
+  .risk-section-header {
+    padding: 0 !important;
+    margin-bottom: 8px !important;
+    width: 100% !important;
   }
   .risk-launchpad-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;

@@ -171,12 +171,29 @@
 
 @media (max-width: 768px) {
   .portfolio-page-shell {
-    padding: 12px 14px calc(88px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
-    gap: 18px;
+    padding: 8px 8px calc(88px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))) 8px !important;
+    gap: 12px;
+    width: 100% !important;
+    max-width: 100% !important;
   }
 
   .portfolio-hero-section {
-    padding: 16px 14px 14px;
+    padding: 14px 10px 12px !important;
+    width: 100% !important;
+    border-radius: 10px !important;
+  }
+
+  .portfolio-bento-section,
+  .portfolio-tabs-section,
+  .portfolio-action-launchpad {
+    padding: 8px 0 !important;
+    width: 100% !important;
+  }
+
+  .portfolio-section-header {
+    padding: 0 !important;
+    margin-bottom: 8px !important;
+    width: 100% !important;
   }
 
   .portfolio-hero-telemetry-bar {

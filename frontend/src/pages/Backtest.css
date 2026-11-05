@@ -872,11 +872,15 @@
 
 @media (max-width: 768px) {
   .backtest-page-shell {
-    padding: 12px 14px calc(88px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
-    gap: 20px;
+    padding: 8px 8px calc(88px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))) 8px !important;
+    gap: 12px;
+    width: 100% !important;
+    max-width: 100% !important;
   }
   .backtest-hero-section {
-    padding: 16px 14px 14px;
+    padding: 14px 10px 12px !important;
+    width: 100% !important;
+    border-radius: 10px !important;
   }
   .backtest-telemetry-strip {
     display: grid !important;
@@ -922,7 +926,13 @@
   .backtest-workspace-section,
   .backtest-bento-section,
   .backtest-action-launchpad {
-    padding: 2rem 1rem 2.5rem;
+    padding: 8px 0 !important;
+    width: 100% !important;
+  }
+  .backtest-section-header {
+    padding: 0 !important;
+    margin-bottom: 8px !important;
+    width: 100% !important;
   }
   .config-grid-primary,
   .config-grid-secondary {
