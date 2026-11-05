@@ -8,15 +8,15 @@ import { useAppModal } from '../context/AppModalContext';
 import { Account } from '../types';
 import { apiFetch } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
-import { 
-  Plus, 
-  RefreshCw, 
-  ShieldCheck, 
-  Smartphone, 
-  Copy, 
-  Check, 
-  X, 
-  ExternalLink, 
+import {
+  Plus,
+  RefreshCw,
+  ShieldCheck,
+  Smartphone,
+  Copy,
+  Check,
+  X,
+  ExternalLink,
   Wifi,
   Lock,
   Key,
@@ -313,20 +313,20 @@ export function Accounts() {
           </p>
 
           <div className="accounts-hero-actions">
-            <button 
-              className="accounts-btn-hero-primary accounts-btn-primary" 
+            <button
+              className="accounts-btn-hero-primary accounts-btn-primary"
               onClick={handleOpenAddModal}
             >
               <Plus size={16} /> Add Broker Vault
             </button>
-            <button 
-              className="accounts-btn-hero-secondary accounts-btn-secondary" 
+            <button
+              className="accounts-btn-hero-secondary accounts-btn-secondary"
               onClick={() => setShowPairModal(true)}
             >
               <Smartphone size={16} /> Pair Mobile Device
             </button>
-            <button 
-              className="accounts-btn-hero-secondary accounts-btn-secondary" 
+            <button
+              className="accounts-btn-hero-secondary accounts-btn-secondary"
               onClick={handleReconnectAll}
               disabled={isReconnectingAll}
             >
@@ -495,16 +495,16 @@ export function Accounts() {
               </div>
 
               <div style={{ marginTop: 'auto', display: 'flex', gap: '8px' }}>
-                <button 
-                  className="btn-secondary" 
-                  onClick={handleEqualize} 
+                <button
+                  className="btn-secondary"
+                  onClick={handleEqualize}
                   style={{ flex: 1, fontSize: '11px', padding: '6px 8px' }}
                 >
                   Equalize All
                 </button>
-                <button 
-                  className="btn-secondary" 
-                  onClick={handleResetToHoldings} 
+                <button
+                  className="btn-secondary"
+                  onClick={handleResetToHoldings}
                   style={{ flex: 1, fontSize: '11px', padding: '6px 8px' }}
                 >
                   Match Live
@@ -620,8 +620,8 @@ export function Accounts() {
             </div>
 
             <div className="accounts-workspace-actions">
-              <button 
-                className="btn-secondary" 
+              <button
+                className="btn-secondary"
                 onClick={() => setShowPairModal(true)}
                 style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '11px', padding: '6px 12px' }}
                 title="Connect your mobile phone to this desktop vault"
@@ -629,8 +629,8 @@ export function Accounts() {
                 <Smartphone size={14} /> Pair Mobile
               </button>
 
-              <button 
-                className="btn-secondary" 
+              <button
+                className="btn-secondary"
                 onClick={handleReconnectAll}
                 disabled={isReconnectingAll}
                 style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '11px', padding: '6px 12px' }}
@@ -638,9 +638,9 @@ export function Accounts() {
                 <RefreshCw size={14} className={isReconnectingAll ? 'spin' : ''} />
                 {isReconnectingAll ? 'Reconnecting...' : 'Reconnect All'}
               </button>
-              
-              <button 
-                className="btn-primary" 
+
+              <button
+                className="btn-primary"
                 onClick={handleOpenAddModal}
                 style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '11px', padding: '6px 12px' }}
               >
@@ -657,8 +657,8 @@ export function Accounts() {
                 If you already added your accounts on your desktop workstation, sync them directly to this device over your local network without re-entering credentials.
               </p>
               <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
-                <button 
-                  className="btn-primary" 
+                <button
+                  className="btn-primary"
                   onClick={() => {
                     localStorage.setItem('multitrader_api_base', 'http://192.168.1.5:8001');
                     window.location.reload();
@@ -667,9 +667,9 @@ export function Accounts() {
                 >
                   <RefreshCw size={16} /> Sync Desktop Vault
                 </button>
-                <a 
-                  href="/settings" 
-                  className="btn-secondary" 
+                <a
+                  href="/settings"
+                  className="btn-secondary"
                   style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', textDecoration: 'none' }}
                 >
                   <Smartphone size={16} /> Server Settings
@@ -682,10 +682,10 @@ export function Accounts() {
           ) : (
             <div className="grid grid-cols-3" style={{ marginBottom: '2.5rem' }}>
               {accounts.map(acc => (
-                <AccountCard 
-                  key={acc.id} 
-                  account={acc} 
-                  margin={margins[acc.id]} 
+                <AccountCard
+                  key={acc.id}
+                  account={acc}
+                  margin={margins[acc.id]}
                   onReconnect={reconnect}
                   onEdit={handleOpenEditModal}
                   onDelete={handleDeleteAccount}
@@ -831,9 +831,9 @@ export function Accounts() {
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               {/* Live Server Telemetry Banner */}
-              <div style={{ 
-                display: 'flex', 
-                alignItems: 'center', 
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
                 justifyContent: 'space-between',
                 background: serverPingMs !== null ? 'rgba(0, 230, 118, 0.08)' : 'rgba(255, 171, 0, 0.08)',
                 border: `1px solid ${serverPingMs !== null ? 'rgba(0, 230, 118, 0.3)' : 'rgba(255, 171, 0, 0.3)'}`,
@@ -842,12 +842,12 @@ export function Accounts() {
                 fontSize: '12px'
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ 
-                    width: '8px', 
-                    height: '8px', 
-                    borderRadius: '50%', 
+                  <span style={{
+                    width: '8px',
+                    height: '8px',
+                    borderRadius: '50%',
                     background: serverPingMs !== null ? 'var(--acc-green)' : 'var(--acc-amber)',
-                    boxShadow: serverPingMs !== null ? '0 0 8px var(--acc-green)' : 'none' 
+                    boxShadow: serverPingMs !== null ? '0 0 8px var(--acc-green)' : 'none'
                   }} />
                   <span style={{ fontWeight: 700, color: serverPingMs !== null ? 'var(--acc-green)' : 'var(--acc-amber)' }}>
                     {serverTesting ? 'Probing Vault Server...' : serverPingMs !== null ? `DESKTOP VAULT ONLINE (${serverPingMs}ms)` : 'SERVER PROBE TIMED OUT'}
@@ -875,9 +875,9 @@ export function Accounts() {
                   <div style={{ fontSize: '11px', color: 'var(--acc-cyan)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', display: 'flex', alignItems: 'center', gap: '5px' }}>
                     <Wifi size={13} /> Local Wi-Fi Endpoint (Physical Phones)
                   </div>
-                  <a 
-                    href={`http://${serverInfo?.lan_ip || '192.168.1.5'}:8001/`} 
-                    target="_blank" 
+                  <a
+                    href={`http://${serverInfo?.lan_ip || '192.168.1.5'}:8001/`}
+                    target="_blank"
                     rel="noreferrer"
                     style={{ fontSize: '11px', color: 'var(--acc-cyan)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '3px' }}
                   >
@@ -888,7 +888,7 @@ export function Accounts() {
                   <span className="mono" style={{ fontSize: '14px', fontWeight: 700, color: 'var(--acc-text-primary)' }}>
                     http://{serverInfo?.lan_ip || '192.168.1.5'}:8001
                   </span>
-                  <button 
+                  <button
                     type="button"
                     className="btn-secondary"
                     style={{ padding: '4px 10px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '4px' }}
@@ -915,7 +915,7 @@ export function Accounts() {
                   <span className="mono" style={{ fontSize: '13px', fontWeight: 600, color: 'var(--acc-text-secondary)' }}>
                     http://10.0.2.2:8001
                   </span>
-                  <button 
+                  <button
                     type="button"
                     className="btn-secondary"
                     style={{ padding: '3px 8px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '4px' }}

@@ -12,7 +12,7 @@
   padding: 16px 24px 64px;
 }
 
-.dashboard-page-shell > * {
+.dashboard-page-shell>* {
   flex-shrink: 0;
 }
 
@@ -24,7 +24,7 @@
   width: 100%;
   padding: 48px 24px 40px;
   border-radius: var(--radius-card, 16px);
-  background: 
+  background:
     radial-gradient(120% 100% at 50% 0%, color-mix(in srgb, var(--accent-cyan, #01f4ff) 8%, transparent) 0%, transparent 60%),
     radial-gradient(80% 60% at 50% 100%, color-mix(in srgb, var(--accent-amber, #ff9f1c) 5%, transparent) 0%, transparent 70%),
     var(--bg-secondary, rgba(12, 16, 29, 0.85));
@@ -48,7 +48,8 @@
 }
 
 .dashboard-hero-container {
-  max-width: 1152px; /* max-w-6xl */
+  max-width: 1152px;
+  /* max-w-6xl */
   margin: 0 auto;
   position: relative;
   z-index: 2;
@@ -165,7 +166,7 @@
   gap: 16px;
   width: 100%;
   padding-top: 24px;
-  border-top: 1px solid color-mix(in srgb, var(--border-color, rgba(255,255,255,0.08)) 70%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--border-color, rgba(255, 255, 255, 0.08)) 70%, transparent);
 }
 
 @media (max-width: 768px) {
@@ -288,10 +289,12 @@
   .bento-cell-chart {
     grid-column: span 12;
   }
+
   .bento-cell-gauge {
     grid-column: span 12;
     min-height: auto;
   }
+
   .bento-cell-metric-1,
   .bento-cell-metric-2,
   .bento-cell-metric-3,
@@ -301,6 +304,7 @@
 }
 
 @media (max-width: 640px) {
+
   .bento-cell-metric-1,
   .bento-cell-metric-2,
   .bento-cell-metric-3,
@@ -582,7 +586,7 @@
   font-weight: 800;
   font-size: 18px;
   color: #fff;
-  box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
   flex-shrink: 0;
 }
 
@@ -685,6 +689,7 @@
     grid-template-columns: 1fr 1fr;
     gap: 16px;
   }
+
   .vault-row-arrow-box {
     display: none;
   }
@@ -703,7 +708,7 @@
    ────────────────────────────────────────────────────────────────────────── */
 .dashboard-action-launchpad {
   position: relative;
-  background: 
+  background:
     linear-gradient(135deg, color-mix(in srgb, var(--bg-card, #0c101d) 90%, transparent) 0%, color-mix(in srgb, var(--bg-secondary, #05070f) 95%, transparent) 100%);
   border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
   border-radius: var(--radius-card, 16px);

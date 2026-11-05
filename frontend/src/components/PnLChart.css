@@ -107,7 +107,7 @@
   white-space: nowrap;
   user-select: none;
   transition: background-color var(--dur-micro, 120ms) var(--ease-standard, ease),
-              color var(--dur-micro, 120ms) var(--ease-standard, ease);
+    color var(--dur-micro, 120ms) var(--ease-standard, ease);
 }
 
 .mode-pill-btn:hover {
@@ -154,7 +154,7 @@
   white-space: nowrap;
   user-select: none;
   transition: background-color var(--dur-micro, 120ms) var(--ease-standard, ease),
-              color var(--dur-micro, 120ms) var(--ease-standard, ease);
+    color var(--dur-micro, 120ms) var(--ease-standard, ease);
 }
 
 .timeframe-pill-btn:hover {
@@ -331,7 +331,7 @@
   color: var(--color-accent, #9ba1ff);
   cursor: pointer;
   transition: background-color var(--dur-micro, 120ms) var(--ease-standard, ease),
-              border-color var(--dur-micro, 120ms) var(--ease-standard, ease);
+    border-color var(--dur-micro, 120ms) var(--ease-standard, ease);
 }
 
 .valuation-details-btn:hover {

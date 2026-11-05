@@ -9,7 +9,7 @@ interface MarketTickerProps {
 
 export function MarketTicker({ quotes }: MarketTickerProps) {
   const quoteList = Object.values(quotes);
-  
+
   if (quoteList.length === 0) return null;
 
   return (

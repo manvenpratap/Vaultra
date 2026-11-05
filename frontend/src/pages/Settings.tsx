@@ -351,15 +351,15 @@ export function Settings() {
           </div>
           <div className="settings-header-telemetry-chips">
             <div className="settings-header-telemetry-chip">
-              <span className="pulse-dot-green" />
+              <span className="settings-status-pip-static green" />
               <span>AES-128 Hardware Crypt</span>
             </div>
             <div className="settings-header-telemetry-chip">
-              <span className="pulse-dot-amber" />
+              <span className="settings-status-pip-static amber" />
               <span>Halt: {maxDrawdown}% Drawdown</span>
             </div>
             <div className="settings-header-telemetry-chip">
-              <span className="pulse-dot-purple" />
+              <span className="settings-status-pip-static purple" />
               <span>{profileCompleteness}% Calibrated</span>
             </div>
           </div>
@@ -477,7 +477,7 @@ export function Settings() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <h3 className="settings-bento-card-title">Encrypted Credential Vault</h3>
                   <span className="settings-vault-chip-live">
-                    <span className="pulse-dot-green" /> ACTIVE
+                    <span className="settings-status-pip-static green" /> ACTIVE
                   </span>
                 </div>
                 <p className="settings-bento-card-desc">Zero-trust local key derivation and credential isolation.</p>
@@ -607,7 +607,7 @@ export function Settings() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <h3 className="settings-bento-card-title">Execution &amp; Risk Guardrails</h3>
                   <span className="settings-guardrail-armed-badge">
-                    <span className="pulse-dot-green" /> ARMED
+                    <span className="settings-status-pip-static green" /> ARMED
                   </span>
                 </div>
                 <p className="settings-bento-card-desc">Intraday circuit breakers and order routing limits.</p>
@@ -804,7 +804,7 @@ export function Settings() {
                 <p className="settings-section-desc">Instantly shift between 5 spatial themes calibrated for execution focus and lighting conditions.</p>
               </div>
             </div>
-            <div className="settings-gateway-card">
+            <div className="settings-themes-wrapper">
               <ThemeSwitcher />
             </div>
           </div>

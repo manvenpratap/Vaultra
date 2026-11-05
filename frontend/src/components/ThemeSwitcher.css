@@ -32,10 +32,10 @@
 .theme-card {
   background: var(--glass, rgba(255, 255, 255, 0.03));
   border: 1px solid var(--border-color, var(--glass-border));
-  border-radius: var(--card-radius);
+  border-radius: var(--card-radius, 12px);
   padding: 16px;
   cursor: pointer;
-  transition: background-color var(--dur-micro) var(--ease-standard), border-color var(--dur-micro) var(--ease-standard), transform var(--dur-micro) var(--ease-standard), box-shadow var(--dur-micro) var(--ease-standard);
+  transition: background-color var(--dur-micro) var(--ease-standard), border-color var(--dur-micro) var(--ease-standard), box-shadow var(--dur-micro) var(--ease-standard);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -43,15 +43,14 @@
 }
 
 .theme-card:hover {
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.05);
   border-color: var(--glass-border-bright);
-  transform: translateY(-2px);
 }
 
 .theme-card.active {
-  border-color: var(--accent-cyan);
-  background: rgba(1, 244, 255, 0.05);
-  box-shadow: 0 0 20px rgba(1, 244, 255, 0.15);
+  border-color: var(--accent-blue, #3b82f6);
+  background: rgba(59, 130, 246, 0.06);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
 }
 
 .theme-card-header {
@@ -78,8 +77,9 @@
 .theme-desc {
   font-size: 12px;
   color: var(--text-secondary);
-  line-height: 1.4;
+  line-height: 1.45;
   margin-bottom: 12px;
+  text-wrap: pretty;
 }
 
 .theme-preview-bar {
@@ -97,7 +97,8 @@
 }
 
 .preview-label {
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   color: var(--text-muted);
-  letter-spacing: 0.5px;
 }
