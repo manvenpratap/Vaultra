@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { PortfolioTable } from '../components/PortfolioTable';
 import '../components/PortfolioTable.css';
 import { QuickTradeDrawer } from '../components/QuickTradeDrawer';
@@ -7,9 +8,28 @@ import { AuctionYieldScanner } from '../components/AuctionYieldScanner';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 import { EmptyState, NoSearchResults } from '../components/common/StateView';
 import { BrokerLogo } from '../components/BrokerLogo';
+import { MFOverlapAnalyzer } from '../components/MFOverlapAnalyzer';
+import { GrowthTrajectoryChart } from '../components/GrowthTrajectoryChart';
+import { FamilyRebalancingSection } from '../components/FamilyRebalancingSection';
+import { RiskCenter } from './RiskCenter';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { useAppModal } from '../context/AppModalContext';
-import { fetchHoldings, fetchMFHoldings, fetchPositions, fetchPortfolioSummary, fetchPortfolioAnalyzer, fetchSips, fetchOpenOrders, placeMFOrder, placeMFSIP, cancelMFSIP, modifyMFSIP, cancelOrder } from '../utils/api';
+import { 
+  fetchHoldings, 
+  fetchMFHoldings, 
+  fetchPositions, 
+  fetchPortfolioSummary, 
+  fetchPortfolioAnalyzer, 
+  fetchSips, 
+  fetchOpenOrders, 
+  placeMFOrder, 
+  placeMFSIP, 
+  cancelMFSIP, 
+  modifyMFSIP, 
+  cancelOrder,
+  fetchRiskTrajectory,
+  updateWeights
+} from '../utils/api';
 import { Holding, MFHolding, Position, PortfolioSummary, Account, SIPItem, OpenOrder } from '../types';
 import { formatCurrency, formatPercent, getPnlClass, calculateSipCommitment, getMonthlySipEquivalent } from '../utils/formatters';
 import { OrderPreFlightModal, PreFlightInstruction } from '../components/common/OrderPreFlightModal';
@@ -17,7 +37,7 @@ import {
   Layers, Activity, PieChart, BarChart3, Calendar, Clock, Plus, 
   RefreshCw, X, Play, Pause, AlignJustify, LayoutList, GanttChart,
   Search, ChevronRight, ChevronsDownUp, ChevronsUpDown, ArrowUpDown, Gavel,
-  Wallet, Percent, ArrowDown
+  Wallet, Percent, ArrowDown, ShieldAlert, Scale
 } from 'lucide-react';
 import './Portfolio.css';
 
@@ -37,18 +57,121 @@ export function Portfolio() {
   const [mfForm, setMfForm] = useState({ symbol: '', amount: 1000, qty: 0, type: 'amount', freq: 'monthly', date: 1, accountId: '' });
   const [mfLoading, setMfLoading] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<'holdings' | 'mf' | 'sips' | 'positions' | 'open_orders' | 'analyzer' | 'auctions'>(() => {
-    if (typeof window !== 'undefined' && window.location.hash) {
-      const h = window.location.hash.replace(/^#/, '').toLowerCase();
-      if (['holdings', 'mf', 'sips', 'positions', 'open_orders', 'analyzer', 'auctions'].includes(h)) {
-        return h as any;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlTab = searchParams.get('tab');
+
+  const [trajectoryData, setTrajectoryData] = useState<any>(null);
+  const [targetWeights, setTargetWeights] = useState<Record<string, number>>({});
+  const [isSavingTargets, setIsSavingTargets] = useState(false);
+
+  type PortfolioTab = 'holdings' | 'mf' | 'sips' | 'analyzer' | 'risk' | 'rebalance' | 'positions' | 'open_orders' | 'auctions';
+
+  const [activeTab, setActiveTab] = useState<PortfolioTab>(() => {
+    if (typeof window !== 'undefined') {
+      const search = new URLSearchParams(window.location.search);
+      const qTab = search.get('tab');
+      if (qTab && ['holdings', 'mf', 'sips', 'analyzer', 'risk', 'rebalance', 'positions', 'open_orders', 'auctions'].includes(qTab)) {
+        return qTab as PortfolioTab;
+      }
+      if (window.location.hash) {
+        const h = window.location.hash.replace(/^#/, '').toLowerCase();
+        if (['holdings', 'mf', 'sips', 'analyzer', 'risk', 'rebalance', 'positions', 'open_orders', 'auctions'].includes(h)) {
+          return h as PortfolioTab;
+        }
       }
     }
     return 'holdings';
   });
 
-  const handleSwitchTabAndScroll = useCallback((tab: 'holdings' | 'mf' | 'sips' | 'positions' | 'open_orders' | 'analyzer' | 'auctions') => {
+  useEffect(() => {
+    if (urlTab && ['holdings', 'mf', 'sips', 'analyzer', 'risk', 'rebalance', 'positions', 'open_orders', 'auctions'].includes(urlTab)) {
+      setActiveTab(urlTab as PortfolioTab);
+    }
+  }, [urlTab]);
+
+  useEffect(() => {
+    fetchRiskTrajectory(selectedAccountId || 'ALL')
+      .then(d => setTrajectoryData(d))
+      .catch(() => {});
+  }, [selectedAccountId]);
+
+  useEffect(() => {
+    if (accounts.length > 0) {
+      const initial: Record<string, number> = {};
+      accounts.forEach(acc => {
+        initial[acc.id] = (acc as any).allocationWeight !== undefined ? (acc as any).allocationWeight : ((acc as any).allocation_weight ?? 0);
+      });
+      setTargetWeights(initial);
+    }
+  }, [accounts]);
+
+  const totalTargetSum = useMemo(() => {
+    return Object.values(targetWeights).reduce((a, b) => a + (Number(b) || 0), 0);
+  }, [targetWeights]);
+
+  const isTargetSumValid = Math.abs(totalTargetSum - 100) < 0.01;
+
+  const handleTargetWeightChange = (accId: string, val: number) => {
+    setTargetWeights(prev => ({ ...prev, [accId]: val }));
+  };
+
+  const handleEqualize = () => {
+    if (!accounts.length) return;
+    const count = accounts.length;
+    const base = Math.floor(1000 / count) / 10;
+    const remainder = Math.round((100 - base * count) * 10) / 10;
+    const next: Record<string, number> = {};
+    accounts.forEach((acc, i) => {
+      next[acc.id] = i === 0 ? Math.round((base + remainder) * 10) / 10 : base;
+    });
+    setTargetWeights(next);
+  };
+
+  const handleResetToHoldings = () => {
+    const totalVal = accounts.reduce((acc, a) => acc + (a.holdingsValue || 0), 0);
+    if (totalVal <= 0) return;
+    const next: Record<string, number> = {};
+    accounts.forEach(acc => {
+      const pct = Math.round(((acc.holdingsValue || 0) / totalVal) * 1000) / 10;
+      next[acc.id] = pct;
+    });
+    setTargetWeights(next);
+  };
+
+  const handleSaveRebalanceTargets = async () => {
+    if (!isTargetSumValid) {
+      showError({
+        title: 'Target Allocations Invalid',
+        badge: 'REBALANCE // VALIDATION_ERROR',
+        message: 'The sum of all vault target weights must equal exactly 100.0% before saving.',
+        actionLabel: 'Understood'
+      });
+      return;
+    }
+    try {
+      setIsSavingTargets(true);
+      await updateWeights(targetWeights);
+      showSuccess({
+        title: 'Target Allocations Saved',
+        badge: 'REBALANCE // COMMITTED',
+        message: 'Family vault weights have been updated and synchronized.',
+        actionLabel: 'Dismiss'
+      });
+    } catch (err: any) {
+      showError({
+        title: 'Failed to Save Allocations',
+        badge: 'REBALANCE // ERROR',
+        message: err?.message || 'Failed to update target weights',
+        actionLabel: 'Dismiss'
+      });
+    } finally {
+      setIsSavingTargets(false);
+    }
+  };
+
+  const handleSwitchTabAndScroll = useCallback((tab: PortfolioTab) => {
     setActiveTab(tab);
+    setSearchParams({ tab });
     if (typeof window !== 'undefined') {
       const el = document.getElementById('portfolio-tabs-section');
       if (el) {
@@ -63,7 +186,7 @@ export function Portfolio() {
         }
       }
     }
-  }, []);
+  }, [setSearchParams]);
   const [density, setDensity] = useState<'compact' | 'default' | 'comfortable'>('default');
   const [expandedMfId, setExpandedMfId] = useState<string | null>(null);
   const [expandedSipId, setExpandedSipId] = useState<string | null>(null);
@@ -905,7 +1028,7 @@ export function Portfolio() {
         <div className="portfolio-tab-bar">
           <button 
             className={`portfolio-tab-btn ${activeTab === 'holdings' ? 'active' : ''}`}
-            onClick={() => setActiveTab('holdings')}
+            onClick={() => handleSwitchTabAndScroll('holdings')}
           >
             <Layers size={15} /> 
             <span>Equity Holdings</span>
@@ -913,7 +1036,7 @@ export function Portfolio() {
           </button>
           <button 
             className={`portfolio-tab-btn ${activeTab === 'mf' ? 'active' : ''}`}
-            onClick={() => setActiveTab('mf')}
+            onClick={() => handleSwitchTabAndScroll('mf')}
           >
             <PieChart size={15} /> 
             <span>Mutual Funds</span>
@@ -921,15 +1044,36 @@ export function Portfolio() {
           </button>
           <button 
             className={`portfolio-tab-btn ${activeTab === 'sips' ? 'active' : ''}`}
-            onClick={() => setActiveTab('sips')}
+            onClick={() => handleSwitchTabAndScroll('sips')}
           >
             <Calendar size={15} /> 
             <span>Active SIPs</span>
             <span className="portfolio-tab-count-pill">{sips.length}</span>
           </button>
           <button 
+            className={`portfolio-tab-btn ${activeTab === 'analyzer' ? 'active' : ''}`}
+            onClick={() => handleSwitchTabAndScroll('analyzer')}
+          >
+            <BarChart3 size={15} /> 
+            <span>Allocation &amp; Trajectory</span>
+          </button>
+          <button 
+            className={`portfolio-tab-btn ${activeTab === 'risk' ? 'active' : ''}`}
+            onClick={() => handleSwitchTabAndScroll('risk')}
+          >
+            <ShieldAlert size={15} /> 
+            <span>Risk &amp; Overlap</span>
+          </button>
+          <button 
+            className={`portfolio-tab-btn ${activeTab === 'rebalance' ? 'active' : ''}`}
+            onClick={() => handleSwitchTabAndScroll('rebalance')}
+          >
+            <Scale size={15} /> 
+            <span>Family Rebalancing</span>
+          </button>
+          <button 
             className={`portfolio-tab-btn ${activeTab === 'positions' ? 'active' : ''}`}
-            onClick={() => setActiveTab('positions')}
+            onClick={() => handleSwitchTabAndScroll('positions')}
           >
             <Activity size={15} /> 
             <span>Open Positions</span>
@@ -937,25 +1081,18 @@ export function Portfolio() {
           </button>
           <button 
             className={`portfolio-tab-btn ${activeTab === 'open_orders' ? 'active' : ''}`}
-            onClick={() => setActiveTab('open_orders')}
+            onClick={() => handleSwitchTabAndScroll('open_orders')}
           >
             <Clock size={15} /> 
             <span>Open Orders</span>
             <span className="portfolio-tab-count-pill">{openOrders.length}</span>
           </button>
           <button 
-            className={`portfolio-tab-btn ${activeTab === 'analyzer' ? 'active' : ''}`}
-            onClick={() => setActiveTab('analyzer')}
-          >
-            <BarChart3 size={15} /> 
-            <span>Charts &amp; Analyzer</span>
-          </button>
-          <button 
             className={`portfolio-tab-btn ${activeTab === 'auctions' ? 'active' : ''}`}
-            onClick={() => setActiveTab('auctions')}
+            onClick={() => handleSwitchTabAndScroll('auctions')}
           >
             <Gavel size={15} /> 
-            <span>Auction Yield Scanner</span>
+            <span>Auction Yields</span>
           </button>
         </div>
       </section>
@@ -976,7 +1113,8 @@ export function Portfolio() {
 
       {/* Tab 2: Mutual Funds */}
       {activeTab === 'mf' && (
-        <div className="glass-card portfolio-table-container">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          <div className="glass-card portfolio-table-container">
           {/* ── Toolbar: Search, Count, Collapse All, Actions & Density ── */}
           <div className="table-toolbar">
             <div className="toolbar-left-group">
@@ -1421,7 +1559,9 @@ export function Portfolio() {
             )}
           </div>
         </div>
-      )}
+        <MFOverlapAnalyzer accountId={selectedAccountId} />
+      </div>
+    )}
 
       {/* Tab 3: Systematic Investment Plans (SIPs) */}
       {activeTab === 'sips' && (
@@ -2286,32 +2426,62 @@ export function Portfolio() {
         </div>
       )}
 
-      {/* Tab 6: Advanced Portfolio Analytics & Visual Family Wealth Analyzer */}
+      {/* Tab: Advanced Portfolio Analytics & Visual Family Wealth Analyzer */}
       {activeTab === 'analyzer' && (
-        analyzerData ? (
-          <FamilyWealthAnalyzer 
-            analyzerData={analyzerData}
-            onSelectAccountScope={(accId) => {
-              setIndividualScope(accId);
-              setActiveTab('holdings');
-            }}
-            onSwitchToRebalance={(accId) => {
-              window.location.href = `/ai?tab=rebalance&account_id=${accId || 'ALL'}`;
-            }}
-            onSwitchToAllocationEditor={(accId) => {
-              window.location.href = `/ai?tab=rebalance&account_id=${accId || 'ALL'}&mode=targets`;
-            }}
-          />
-        ) : (
-          <div style={{ padding: '60px 20px', textAlign: 'center', color: 'var(--text-muted)' }}>
-            <Activity size={28} className="animate-spin" style={{ margin: '0 auto 12px', display: 'block', color: 'var(--accent-cyan)' }} />
-            <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>Loading Wealth Architecture &amp; Analytics...</div>
-            <div style={{ fontSize: '12px', marginTop: '4px' }}>Calculating multi-vault weights and exposure curves</div>
-          </div>
-        )
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          {analyzerData ? (
+            <FamilyWealthAnalyzer 
+              analyzerData={analyzerData}
+              onSelectAccountScope={(accId) => {
+                setIndividualScope(accId);
+                handleSwitchTabAndScroll('holdings');
+              }}
+              onSwitchToRebalance={() => {
+                handleSwitchTabAndScroll('rebalance');
+              }}
+              onSwitchToAllocationEditor={() => {
+                handleSwitchTabAndScroll('rebalance');
+              }}
+            />
+          ) : (
+            <div style={{ padding: '60px 20px', textAlign: 'center', color: 'var(--text-muted)' }}>
+              <Activity size={28} className="animate-spin" style={{ margin: '0 auto 12px', display: 'block', color: 'var(--accent-cyan)' }} />
+              <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>Loading Wealth Architecture &amp; Analytics...</div>
+              <div style={{ fontSize: '12px', marginTop: '4px' }}>Calculating multi-vault weights and exposure curves</div>
+            </div>
+          )}
+          {trajectoryData && (
+            <GrowthTrajectoryChart data={trajectoryData} />
+          )}
+        </div>
       )}
 
-      {/* Tab 7: Exchange Auction Market Yield Scanner (Kite v3) */}
+      {/* Tab: Institutional Risk Matrix & Overlap */}
+      {activeTab === 'risk' && (
+        <div className="portfolio-risk-tab-wrap">
+          <RiskCenter />
+        </div>
+      )}
+
+      {/* Tab: Family Vault Target Allocations & Drift Rebalancing */}
+      {activeTab === 'rebalance' && (
+        <div className="portfolio-rebalance-tab-wrap">
+          <FamilyRebalancingSection 
+            accounts={accounts}
+            totalHoldingsValue={totalPortfolioValue}
+            targetWeights={targetWeights}
+            totalTargetSum={totalTargetSum}
+            isTargetSumValid={isTargetSumValid}
+            isSavingTargets={isSavingTargets}
+            onResetToHoldings={handleResetToHoldings}
+            onEqualize={handleEqualize}
+            onTargetWeightChange={handleTargetWeightChange}
+            onSaveTargets={handleSaveRebalanceTargets}
+          />
+        </div>
+      )}
+
+      {/* Tab: Exchange Auction Market Yield Scanner (Kite v3) */}
       {activeTab === 'auctions' && (
         <AuctionYieldScanner accountId={selectedAccountId} />
       )}

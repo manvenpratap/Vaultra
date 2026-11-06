@@ -17,7 +17,6 @@ import { ErrorBoundary } from './components/common/ErrorBoundary';
 const Dashboard = lazy(() => import('./pages/Dashboard').then(m => ({ default: m.Dashboard })));
 const Trading = lazy(() => import('./pages/Trading').then(m => ({ default: m.Trading })));
 const Portfolio = lazy(() => import('./pages/Portfolio').then(m => ({ default: m.Portfolio })));
-const RiskCenter = lazy(() => import('./pages/RiskCenter').then(m => ({ default: m.RiskCenter })));
 const QuantLab = lazy(() => import('./pages/QuantLab').then(m => ({ default: m.QuantLab })));
 const VaultsManagement = lazy(() => import('./pages/VaultsManagement').then(m => ({ default: m.VaultsManagement })));
 
@@ -64,7 +63,7 @@ function AppInner() {
                 <Route path="/reports" element={<Navigate to="/vaults?tab=tax" replace />} />
                 <Route path="/backtest" element={<Navigate to="/lab?tab=backtest" replace />} />
                 <Route path="/ai" element={<Navigate to="/lab?tab=signals" replace />} />
-                <Route path="/risk" element={<RiskCenter />} />
+                <Route path="/risk" element={<Navigate to="/portfolio?tab=risk" replace />} />
               </Routes>
             </Suspense>
           </ErrorBoundary>

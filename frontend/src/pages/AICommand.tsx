@@ -34,7 +34,6 @@ import './AICommand.css';
 import { MarketNewsFeed } from '../components/MarketNewsFeed';
 import { useProfile } from '../context/ProfileContext';
 import { WealthDashboard } from '../components/WealthDashboard';
-import { RebalancePlanner } from '../components/RebalancePlanner';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 import { EmptyState, LoadingState, NoSearchResults } from '../components/common/StateView';
 import { TickerAutocomplete } from '../components/TickerAutocomplete';
@@ -757,7 +756,22 @@ export function AICommand() {
       )}
 
       {/* Rebalance Planner */}
-      {filterTab === 'rebalance' && <RebalancePlanner initialAccountId={activeVault} />}
+      {filterTab === 'rebalance' && (
+        <div style={{ padding: '32px 20px', textAlign: 'center', background: 'var(--bg-card)', borderRadius: '12px', border: '1px solid var(--border-color)' }}>
+          <h3 style={{ fontSize: '18px', fontWeight: 700, marginBottom: '8px' }}>Family Portfolio Rebalancing</h3>
+          <p style={{ color: 'var(--text-muted)', fontSize: '13px', maxWidth: '480px', margin: '0 auto 16px' }}>
+            Portfolio target weights, drift monitoring, and pro-rata rebalancing orders are managed in the central Portfolio &amp; Wealth Hub.
+          </p>
+          <a
+            href="/portfolio?tab=rebalance"
+            className="ai-btn-hero-primary"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '8px 18px', textDecoration: 'none' }}
+          >
+            <span>Open Portfolio Rebalancing</span>
+            <ArrowRight size={14} />
+          </a>
+        </div>
+      )}
 
       {/* Verified Market News & Rebalancing Tab */}
       {filterTab === 'news' && (

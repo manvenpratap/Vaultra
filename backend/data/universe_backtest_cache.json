@@ -1,6 +1,6 @@
 {
   "status": "success",
-  "timestamp": "2026-11-05T20:02:20.827976",
+  "timestamp": "2026-11-06T07:17:54.895889",
   "initial_capital": 100000.0,
   "total_instruments": 1,
   "total_strategies": 2,
@@ -50,8 +50,8 @@
       "strategy_id": "connors_rsi2",
       "strategy_name": "Larry Connors RSI(2) Mean Reversion",
       "category": "Mean Reversion",
-      "mean_cagr": -7.07,
-      "median_cagr": -7.07,
+      "mean_cagr": -7.08,
+      "median_cagr": -7.08,
       "mean_calmar": -0.3,
       "median_calmar": -0.3,
       "mean_sharpe": -1.84,
@@ -63,7 +63,7 @@
       "profitable_assets_pct": 0.0,
       "best_instrument": "RELIANCE",
       "best_instrument_calmar": -0.3,
-      "best_instrument_cagr": -7.07,
+      "best_instrument_cagr": -7.08,
       "rank": 2
     }
   ],
@@ -107,7 +107,7 @@
   "matrix": {
     "RELIANCE": {
       "connors_rsi2": {
-        "cagr": -7.07,
+        "cagr": -7.08,
         "total_return_pct": -19.73,
         "calmar_ratio": -0.3,
         "sharpe_ratio": -1.84,
