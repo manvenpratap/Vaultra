@@ -145,3 +145,16 @@ stateDiagram-v2
     Market_Closed --> Workstation_Stop: EOD Ledger Saved & Quit
     Workstation_Stop --> [*]
 ```
+
+---
+
+## 🧭 6. Consolidated 5-Hub Workstation Navigation
+
+MultiTrader is organized into 5 cohesive institutional workstation hubs:
+
+1. **Cockpit (`/`)**: Executive multi-account overview, consolidated net worth, real-time WebSocket telemetry, and active alerts.
+2. **Portfolio & Wealth (`/portfolio`)**: Multi-broker equity holdings, mutual fund folios, active SIPs, asset allocation breakdown, 20-year multi-horizon compounding projections, institutional risk matrix, and family rebalancing.
+3. **Execution Terminal (`/trading`)**: Multi-chart grid, L2 market depth, Hamilton proportional order routing, trailing stop ratchets, active positions, and F&O portfolio beta hedging wizard.
+4. **Quant Lab (`/lab`)**: Institutional strategy backtesting with Indian statutory costs, Monte Carlo bootstrap, live quantitative signals, and real-time market sentiment.
+5. **Vaults & Governance (`/vaults`)**: Connected broker vault credentials, automated TOTP session refresh, intraday circuit breakers, and tax-loss harvesting ledger.
+

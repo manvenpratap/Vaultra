@@ -90,6 +90,16 @@
   min-height: 400px;
 }
 
+.vaults-mgmt-content .accounts-page-shell,
+.vaults-mgmt-content .settings-page-shell,
+.vaults-mgmt-content .reports-page-shell {
+  padding: 0 !important;
+  margin: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  background: transparent !important;
+}
+
 .vaults-mgmt-loading {
   display: flex;
   align-items: center;

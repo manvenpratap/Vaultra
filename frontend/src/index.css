@@ -743,11 +743,21 @@ a:hover { opacity: 0.8; }
 @media (max-width: 768px) {
   .page-shell,
   [class*="-page-shell"] {
-    padding: 8px 8px calc(80px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))) 8px !important;
-    gap: 10px !important;
+    padding: 6px 4px calc(80px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))) 4px !important;
+    gap: 8px !important;
     width: 100% !important;
     max-width: 100% !important;
     box-sizing: border-box !important;
+  }
+
+  /* Universal Anti-Nesting Rule: child page-shells nested in parent hubs have zero margin/padding */
+  [class*="-page-shell"] [class*="-page-shell"] {
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    background: transparent !important;
+    gap: 8px !important;
   }
 
   /* Universal Elimination of Nested Side Gutters on Mobile Screens */

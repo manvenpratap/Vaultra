@@ -90,6 +90,15 @@
   min-height: 400px;
 }
 
+.quant-lab-content .backtest-page-shell,
+.quant-lab-content .ai-page-shell {
+  padding: 0 !important;
+  margin: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  background: transparent !important;
+}
+
 .quant-lab-loading {
   display: flex;
   align-items: center;

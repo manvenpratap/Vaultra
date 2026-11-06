@@ -83,17 +83,17 @@
   3. `Risk & Overlap`: Institutional risk gauge, 8 sub-scores, Pareto concentration curve, and Mutual Fund overlap matrix.
   4. `Rebalancing`: Unified family target allocation and drift rebalancing.
 
-- [ ] **Step 1: Delete redundant RebalancePlanner.tsx component**
+- [x] **Step 1: Delete redundant RebalancePlanner.tsx component**
   Remove `frontend/src/components/RebalancePlanner.tsx` and ensure `FamilyRebalancingSection.tsx` handles all target allocation and drift needs.
-- [ ] **Step 2: Integrate Risk & Overlap tabs into Portfolio.tsx**
+- [x] **Step 2: Integrate Risk & Overlap tabs into Portfolio.tsx**
   Add tab switching state (`holdings` | `allocation` | `risk` | `rebalance`) with URL query sync (`?tab=...`).
-- [ ] **Step 3: Embed MFOverlapAnalyzer and GrowthTrajectoryChart into Portfolio tabs**
+- [x] **Step 3: Embed MFOverlapAnalyzer and GrowthTrajectoryChart into Portfolio tabs**
   Place `MFOverlapAnalyzer` directly accessible next to Mutual Funds, and `GrowthTrajectoryChart` next to Asset Allocation.
-- [ ] **Step 4: Remove redundant positions and open orders from Portfolio**
+- [x] **Step 4: Remove redundant positions and open orders from Portfolio**
   Keep Portfolio dedicated to long-term wealth assets. Provide a single-line link to open active intraday positions in Terminal.
-- [ ] **Step 5: Verify build and test suite**
+- [x] **Step 5: Verify build and test suite**
   Run `npm --prefix frontend run build` and `backend/venv/bin/python3 backend/tests/run_all.py`.
-- [ ] **Step 6: Git commit portfolio consolidation**
+- [x] **Step 6: Git commit portfolio consolidation**
   Commit message: `refactor(portfolio): consolidate holdings, mutual funds, risk overlap, and wealth allocation into single hub`.
 
 ---
@@ -116,13 +116,13 @@
     - Tab 3: `Portfolio Beta Hedge` (`DerivativesHedgingConsole` for one-click Nifty/BankNifty short hedges).
     - Tab 4: `Tradebook Log` (Today's executed fills with execution timing).
 
-- [ ] **Step 1: Embed DerivativesHedgingConsole as a first-class drawer/tab inside Trading.tsx**
+- [x] **Step 1: Embed DerivativesHedgingConsole as a first-class drawer/tab inside Trading.tsx**
   Users viewing intraday market volatility can evaluate portfolio beta and trigger hedge orders immediately without leaving the terminal.
-- [ ] **Step 2: Streamline order and position actions**
+- [x] **Step 2: Streamline order and position actions**
   Consolidate all active trading lifecycle actions (order placement, GTT ratchet, position square-off, hedging) inside Terminal.
-- [ ] **Step 3: Verify build and test suite**
+- [x] **Step 3: Verify build and test suite**
   Run `npm --prefix frontend run build` and `backend/venv/bin/python3 backend/tests/run_all.py`.
-- [ ] **Step 4: Git commit terminal consolidation**
+- [x] **Step 4: Git commit terminal consolidation**
   Commit message: `feat(trading): integrate portfolio beta hedging and unified position management into terminal`.
 
 ---
@@ -142,15 +142,15 @@
   2. `Quant Signals`: Live algorithmic buy/sell signal scanner with one-click order approval.
   3. `Market News & Sentiment`: Real-time news feed with AI sentiment analysis.
 
-- [ ] **Step 1: Create QuantLab.tsx combining Backtest and AI Signal capabilities**
+- [x] **Step 1: Create QuantLab.tsx combining Backtest and AI Signal capabilities**
   Unify quantitative strategy development with live signal generation.
-- [ ] **Step 2: Wire up legacy redirects**
+- [x] **Step 2: Wire up legacy redirects**
   Ensure `/backtest` and `/ai` redirect to `/lab?tab=backtest` and `/lab?tab=signals`.
-- [ ] **Step 3: Remove duplicate WealthDashboard and RebalancePlanner from the signals view**
+- [x] **Step 3: Remove duplicate WealthDashboard and RebalancePlanner from the signals view**
   Strip out the redundant wealth analyzer cards that belonged in Portfolio.
-- [ ] **Step 4: Verify build and test suite**
+- [x] **Step 4: Verify build and test suite**
   Run `npm --prefix frontend run build` and `backend/venv/bin/python3 backend/tests/run_all.py`.
-- [ ] **Step 5: Git commit Quant Lab creation**
+- [x] **Step 5: Git commit Quant Lab creation**
   Commit message: `feat(lab): unite strategy backtesting, quant signals, and market news into quant lab hub`.
 
 ---
@@ -170,15 +170,15 @@
   3. `Tax & Ledger`: Realized/Unrealized fiscal PnL, Tax-loss harvesting STCG/LTCG budgets, Dividend income with Section 194 TDS, Backoffice ledger.
   4. `Preferences & System`: Theme switcher, Investor profile wizard, API diagnostics.
 
-- [ ] **Step 1: Create VaultsManagement.tsx unifying broker connectivity, risk guardrails, and tax reporting**
+- [x] **Step 1: Create VaultsManagement.tsx unifying broker connectivity, risk guardrails, and tax reporting**
   Organize into 4 cohesive sub-tabs with URL query sync (`?tab=vaults`, `?tab=guardrails`, `?tab=tax`, `?tab=system`).
-- [ ] **Step 2: Eliminate duplicate margin and tradebook views**
+- [x] **Step 2: Eliminate duplicate margin and tradebook views**
   Show margin once under Connected Vaults; show tradebook tax contract notes under Tax & Ledger.
-- [ ] **Step 3: Wire up legacy redirects**
+- [x] **Step 3: Wire up legacy redirects**
   Ensure `/accounts` -> `/vaults?tab=vaults`, `/settings` -> `/vaults?tab=guardrails`, and `/reports` -> `/vaults?tab=tax`.
-- [ ] **Step 4: Verify build and test suite**
+- [x] **Step 4: Verify build and test suite**
   Run `npm --prefix frontend run build` and `backend/venv/bin/python3 backend/tests/run_all.py`.
-- [ ] **Step 5: Git commit Vaults & Governance hub**
+- [x] **Step 5: Git commit Vaults & Governance hub**
   Commit message: `feat(vaults): consolidate broker vaults, execution guardrails, and tax ledger into governance hub`.
 
 ---
@@ -190,12 +190,12 @@
 - Modify: `wiki/Architecture.md`
 - Recompile: `MultiTrader-debug.apk`
 
-- [ ] **Step 1: Test complete mobile viewport responsiveness across all 5 hubs**
+- [x] **Step 1: Test complete mobile viewport responsiveness across all 5 hubs**
   Verify full-width card rendering on 375px-430px mobile viewports with zero horizontal overflow or wasted gutters.
-- [ ] **Step 2: Recompile Android debug APK**
+- [x] **Step 2: Recompile Android debug APK**
   Run `npm --prefix frontend run cap:build` and `./gradlew assembleDebug`, copying output to `MultiTrader-debug.apk`.
-- [ ] **Step 3: Update documentation and architecture references**
+- [x] **Step 3: Update documentation and architecture references**
   Update `README.md` and wiki documentation to reflect the consolidated 5-hub structure.
-- [ ] **Step 4: Final verification and commit**
+- [x] **Step 4: Final verification and commit**
   Verify clean git status and zero emojis.
 
