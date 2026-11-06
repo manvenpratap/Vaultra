@@ -1,5 +1,4 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
 import { 
   fetchPnlReport, 
   fetchTradebook, 
@@ -28,7 +27,6 @@ import {
   ArrowRight,
   TrendingUp,
   Cpu,
-  ShieldCheck,
   Activity
 } from 'lucide-react';
 import { formatCurrency } from '../utils/formatters';
@@ -1718,81 +1716,6 @@ export function Reports() {
         )}
 
       </div>
-        </div>
-      </section>
-
-      {/* Action: Executive Command Launchpad */}
-      <section className="reports-action-launchpad">
-        <div className="reports-section-header">
-          <div>
-            <div className="reports-section-badge">INTEGRATED WORKFLOW</div>
-            <h2 className="reports-section-title">Institutional Financial Command Hub</h2>
-            <div className="reports-section-desc">
-              Seamlessly link audit reports and tax harvesting decisions to live execution, strategy backtesting, and portfolio rebalancing.
-            </div>
-          </div>
-        </div>
-
-        <div className="reports-launchpad-grid">
-          <Link to="/trading" className="reports-launchpad-card">
-            <div>
-              <div className="reports-launchpad-icon" style={{ background: 'rgba(56, 189, 248, 0.1)', color: 'var(--accent-cyan)' }}>
-                <Cpu size={20} />
-              </div>
-              <div className="reports-launchpad-title">Kite Trading Terminal</div>
-              <div className="reports-launchpad-desc">
-                Execute tax-loss harvesting orders and position rebalancing directly into Zerodha Kite OMS with pre-trade margin checks.
-              </div>
-            </div>
-            <div className="reports-launchpad-action" style={{ color: 'var(--accent-cyan)' }}>
-              Launch Trading Suite <ArrowRight size={14} />
-            </div>
-          </Link>
-
-          <Link to="/backtest" className="reports-launchpad-card">
-            <div>
-              <div className="reports-launchpad-icon" style={{ background: 'rgba(245, 158, 11, 0.1)', color: 'var(--accent-amber)' }}>
-                <Activity size={20} />
-              </div>
-              <div className="reports-launchpad-title">Strategy Backtest Engine</div>
-              <div className="reports-launchpad-desc">
-                Evaluate algorithmic trading strategies with historical statutory costs (STT, GST, Stamp Duty) and Monte Carlo stress testing.
-              </div>
-            </div>
-            <div className="reports-launchpad-action" style={{ color: 'var(--accent-amber)' }}>
-              Simulate Quant Engine <ArrowRight size={14} />
-            </div>
-          </Link>
-
-          <Link to="/risk" className="reports-launchpad-card">
-            <div>
-              <div className="reports-launchpad-icon" style={{ background: 'rgba(239, 68, 68, 0.1)', color: 'var(--loss-red)' }}>
-                <ShieldCheck size={20} />
-              </div>
-              <div className="reports-launchpad-title">Risk &amp; Derivatives Console</div>
-              <div className="reports-launchpad-desc">
-                Audit tail risk, portfolio beta, Black-Scholes Greeks, and execute delta-neutral index hedges when drawdowns alert.
-              </div>
-            </div>
-            <div className="reports-launchpad-action" style={{ color: 'var(--loss-red)' }}>
-              Open Risk Center <ArrowRight size={14} />
-            </div>
-          </Link>
-
-          <Link to="/portfolio" className="reports-launchpad-card">
-            <div>
-              <div className="reports-launchpad-icon" style={{ background: 'rgba(16, 185, 129, 0.1)', color: 'var(--profit-green)' }}>
-                <TrendingUp size={20} />
-              </div>
-              <div className="reports-launchpad-title">Portfolio Holdings Allocator</div>
-              <div className="reports-launchpad-desc">
-                Review real asset weights, sector concentration radar, and active drift against tactical rebalance targets.
-              </div>
-            </div>
-            <div className="reports-launchpad-action" style={{ color: 'var(--profit-green)' }}>
-              Explore Asset Allocator <ArrowRight size={14} />
-            </div>
-          </Link>
         </div>
       </section>
     </main>

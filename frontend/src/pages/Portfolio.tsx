@@ -17,7 +17,7 @@ import {
   Layers, Activity, PieChart, BarChart3, Calendar, Clock, Plus, 
   RefreshCw, X, Play, Pause, AlignJustify, LayoutList, GanttChart,
   Search, ChevronRight, ChevronsDownUp, ChevronsUpDown, ArrowUpDown, Gavel,
-  ArrowRight, TrendingUp, Sliders, FileSpreadsheet, Terminal, Wallet, Percent, ArrowDown
+  Wallet, Percent, ArrowDown
 } from 'lucide-react';
 import './Portfolio.css';
 
@@ -2416,81 +2416,6 @@ export function Portfolio() {
           </div>
         </div>
       )}
-
-      {/* ──────────────────────────────────────────────────────────────────
-          AIDA STEP 4: ACTION — STRATEGIC OPERATIONS LAUNCHPAD
-          High-contrast action cards leading to execution hubs
-          ────────────────────────────────────────────────────────────────── */}
-      <section className="portfolio-action-launchpad">
-        <div className="portfolio-section-header" style={{ marginBottom: 0 }}>
-          <div>
-            <h2 className="portfolio-section-heading">Portfolio Command Hub</h2>
-            <p className="portfolio-section-desc">Quick-launch multi-vault rebalancing, tax-loss harvesting, or algorithmic strategy validation.</p>
-          </div>
-        </div>
-
-        <div className="portfolio-launchpad-grid">
-          <a href="/accounts" className="portfolio-action-card">
-            <div>
-              <div className="portfolio-action-card-title">
-                <span>Multi-Vault Rebalancing</span>
-                <Sliders size={16} color="var(--accent-amber)" />
-              </div>
-              <div className="portfolio-action-card-desc">
-                Equalize or calibrate capital weightings across all 4 family vaults with 1-click execution.
-              </div>
-            </div>
-            <div className="portfolio-action-card-arrow" style={{ color: 'var(--accent-amber)' }}>
-              Configure Weights <ArrowRight size={13} />
-            </div>
-          </a>
-
-          <a href="/reports" className="portfolio-action-card">
-            <div>
-              <div className="portfolio-action-card-title">
-                <span>Tax &amp; Harvesting Suite</span>
-                <FileSpreadsheet size={16} color="var(--profit-green)" />
-              </div>
-              <div className="portfolio-action-card-desc">
-                Institutional STCG / LTCG schedules, tax harvesting engine, and dividend backoffice.
-              </div>
-            </div>
-            <div className="portfolio-action-card-arrow" style={{ color: 'var(--profit-green)' }}>
-              View Tax Reports <ArrowRight size={13} />
-            </div>
-          </a>
-
-          <a href="/backtest" className="portfolio-action-card">
-            <div>
-              <div className="portfolio-action-card-title">
-                <span>Strategy Backtesting</span>
-                <TrendingUp size={16} color="var(--accent-violet)" />
-              </div>
-              <div className="portfolio-action-card-desc">
-                VectorBT quant testing with Walk-Forward analysis and Monte Carlo parameter sweeps.
-              </div>
-            </div>
-            <div className="portfolio-action-card-arrow" style={{ color: 'var(--accent-violet)' }}>
-              Run Quant Engine <ArrowRight size={13} />
-            </div>
-          </a>
-
-          <a href="/trading" className="portfolio-action-card">
-            <div>
-              <div className="portfolio-action-card-title">
-                <span>Kite Terminal Suite</span>
-                <Terminal size={16} color="var(--accent-cyan)" />
-              </div>
-              <div className="portfolio-action-card-desc">
-                Integrated trading console with real-time order routing and live order book execution.
-              </div>
-            </div>
-            <div className="portfolio-action-card-arrow" style={{ color: 'var(--accent-cyan)' }}>
-              Launch Terminal <ArrowRight size={13} />
-            </div>
-          </a>
-        </div>
-      </section>
 
       {/* Quick Trade Portal Drawer */}
       <QuickTradeDrawer

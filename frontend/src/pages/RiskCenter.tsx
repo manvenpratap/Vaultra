@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { 
   AlertTriangle, 
   Info,
@@ -17,7 +16,6 @@ import {
   Zap,
   Cpu,
   Layers,
-  Briefcase,
   CheckCircle2,
   PieChart,
   DollarSign
@@ -1734,80 +1732,6 @@ export function RiskCenter() {
           onClose={() => setActiveDrawer(null)}
         />
       )}
-        </div>
-      </section>
-
-      {/* Action: Executive Command Launchpad */}
-      <section className="risk-action-launchpad">
-        <div className="risk-section-header">
-          <div>
-            <h2 className="risk-section-title">Institutional Risk &amp; Wealth Hub</h2>
-            <div className="risk-section-desc">
-              Seamlessly connect risk attribution and hedging signals to live execution, backtest simulation, and family wealth allocation.
-            </div>
-          </div>
-        </div>
-
-        <div className="risk-launchpad-grid">
-          <Link to="/trading" className="risk-launchpad-card">
-            <div>
-              <div className="risk-launchpad-icon" style={{ background: 'rgba(56, 189, 248, 0.1)', color: 'var(--accent-cyan)' }}>
-                <Cpu size={20} />
-              </div>
-              <div className="risk-launchpad-title">Kite Trading Terminal</div>
-              <div className="risk-launchpad-desc">
-                Deploy hedge orders and trailing GTT stops directly into Zerodha Kite OMS with instant margin and position validation.
-              </div>
-            </div>
-            <div className="risk-launchpad-action" style={{ color: 'var(--accent-cyan)' }}>
-              Launch Trading Suite <ArrowRight size={14} />
-            </div>
-          </Link>
-
-          <Link to="/backtest" className="risk-launchpad-card">
-            <div>
-              <div className="risk-launchpad-icon" style={{ background: 'rgba(245, 158, 11, 0.1)', color: 'var(--accent-amber)' }}>
-                <Activity size={20} />
-              </div>
-              <div className="risk-launchpad-title">Strategy Backtest Engine</div>
-              <div className="risk-launchpad-desc">
-                Stress-test hedging algorithms, Monte Carlo drawdowns, and Walk-Forward efficiency with zero look-ahead bias.
-              </div>
-            </div>
-            <div className="risk-launchpad-action" style={{ color: 'var(--accent-amber)' }}>
-              Simulate Quant Engine <ArrowRight size={14} />
-            </div>
-          </Link>
-
-          <Link to="/" className="risk-launchpad-card">
-            <div>
-              <div className="risk-launchpad-icon" style={{ background: 'rgba(139, 92, 246, 0.1)', color: 'var(--accent-violet, #8b5cf6)' }}>
-                <Briefcase size={20} />
-              </div>
-              <div className="risk-launchpad-title">Multi-Vault Horizon</div>
-              <div className="risk-launchpad-desc">
-                Review family wealth vaults (Conservative, Aggressive, Hedging) to rebalance capital away from high-beta sectors.
-              </div>
-            </div>
-            <div className="risk-launchpad-action" style={{ color: 'var(--accent-violet, #8b5cf6)' }}>
-              Open Multi-Vault Matrix <ArrowRight size={14} />
-            </div>
-          </Link>
-
-          <Link to="/portfolio" className="risk-launchpad-card">
-            <div>
-              <div className="risk-launchpad-icon" style={{ background: 'rgba(16, 185, 129, 0.1)', color: 'var(--profit-green)' }}>
-                <TrendingUp size={20} />
-              </div>
-              <div className="risk-launchpad-title">Portfolio Holdings Allocator</div>
-              <div className="risk-launchpad-desc">
-                Audit underlying stock and mutual fund holdings, sector concentration radar, and active drift against targets.
-              </div>
-            </div>
-            <div className="risk-launchpad-action" style={{ color: 'var(--profit-green)' }}>
-              Explore Asset Allocator <ArrowRight size={14} />
-            </div>
-          </Link>
         </div>
       </section>
     </main>

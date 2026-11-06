@@ -19,7 +19,7 @@ import {
   CheckCircle2, ShieldCheck, Target, Zap, Activity, BarChart2, 
   LayoutGrid, Eye, EyeOff, Maximize2, SplitSquareVertical,
   TrendingUp, TrendingDown, AlertOctagon, AlertTriangle, X,
-  ArrowRight, FileSpreadsheet, Sliders, Layers, BookOpen, Clock,
+  Layers, BookOpen, Clock,
   Edit3, Search, RefreshCw
 } from 'lucide-react';
 import './TradingTerminal.css';
@@ -2182,81 +2182,6 @@ export function Trading() {
           </div>
         </div>
       )}
-
-      {/* ──────────────────────────────────────────────────────────────────
-          AIDA STEP 4: ACTION — STRATEGIC OPERATIONS LAUNCHPAD
-          High-contrast action cards leading to execution hubs
-          ────────────────────────────────────────────────────────────────── */}
-      <section className="trading-action-launchpad">
-        <div className="trading-section-header" style={{ marginBottom: 0 }}>
-          <div>
-            <h2 className="trading-section-heading">Terminal Command Hub</h2>
-            <p className="trading-section-desc">Quick-launch multi-vault rebalancing, tax-loss harvesting, or algorithmic strategy validation.</p>
-          </div>
-        </div>
-
-        <div className="trading-launchpad-grid">
-          <a href="/accounts" className="trading-action-card">
-            <div>
-              <div className="trading-action-card-title">
-                <span>Multi-Vault Rebalancing</span>
-                <Sliders size={16} color="var(--accent-amber)" />
-              </div>
-              <div className="trading-action-card-desc">
-                Equalize or calibrate capital weightings across all 4 family vaults with 1-click execution.
-              </div>
-            </div>
-            <div className="trading-action-card-arrow" style={{ color: 'var(--accent-amber)' }}>
-              Configure Weights <ArrowRight size={13} />
-            </div>
-          </a>
-
-          <a href="/reports" className="trading-action-card">
-            <div>
-              <div className="trading-action-card-title">
-                <span>Tax &amp; Harvesting Suite</span>
-                <FileSpreadsheet size={16} color="var(--profit-green)" />
-              </div>
-              <div className="trading-action-card-desc">
-                Institutional STCG / LTCG schedules, tax harvesting engine, and dividend backoffice.
-              </div>
-            </div>
-            <div className="trading-action-card-arrow" style={{ color: 'var(--profit-green)' }}>
-              View Tax Reports <ArrowRight size={13} />
-            </div>
-          </a>
-
-          <a href="/backtest" className="trading-action-card">
-            <div>
-              <div className="trading-action-card-title">
-                <span>Strategy Backtesting</span>
-                <TrendingUp size={16} color="var(--accent-violet)" />
-              </div>
-              <div className="trading-action-card-desc">
-                VectorBT quant testing with Walk-Forward analysis and Monte Carlo parameter sweeps.
-              </div>
-            </div>
-            <div className="trading-action-card-arrow" style={{ color: 'var(--accent-violet)' }}>
-              Run Quant Engine <ArrowRight size={13} />
-            </div>
-          </a>
-
-          <a href="/portfolio" className="trading-action-card">
-            <div>
-              <div className="trading-action-card-title">
-                <span>Portfolio Allocator</span>
-                <Layers size={16} color="var(--accent-cyan)" />
-              </div>
-              <div className="trading-action-card-desc">
-                Consolidated asset allocation radar, sector exposure, and multi-vault holdings breakdown.
-              </div>
-            </div>
-            <div className="trading-action-card-arrow" style={{ color: 'var(--accent-cyan)' }}>
-              View Allocations <ArrowRight size={13} />
-            </div>
-          </a>
-        </div>
-      </section>
 
       {/* Quick Trade Floating Drawer */}
       <QuickTradeDrawer 

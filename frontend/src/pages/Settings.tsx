@@ -3,7 +3,6 @@ import { useState, useMemo } from 'react';
 import { 
   ShieldCheck, 
   Lock, 
-  Users, 
   User, 
   Sliders, 
   Smartphone, 
@@ -13,11 +12,8 @@ import {
   CheckCircle2, 
   AlertTriangle, 
   Save, 
-  TrendingUp, 
   Layers, 
-  ArrowRight,
   RefreshCw,
-  Terminal,
   Clock,
   Palette,
   Copy,
@@ -910,77 +906,6 @@ export function Settings() {
                   <span>{testStatus.msg}</span>
                 </div>
               )}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── 4. Action: System Navigation Launchpad ──────────────────── */}
-      <section className="settings-action-launchpad">
-        <div className="settings-section-header">
-          <div>
-            <div className="settings-section-badge">
-              <Activity size={13} /> Institutional Navigation
-            </div>
-            <h2 className="settings-section-title">Connected System Modules</h2>
-            <p className="settings-section-desc">Quickly pivot to live portfolio execution, risk modeling, and account governance.</p>
-          </div>
-        </div>
-
-        <div className="settings-launchpad-grid">
-          <div className="settings-launchpad-card" onClick={() => navigate('/accounts')}>
-            <div className="settings-launchpad-icon-wrap">
-              <Users size={18} />
-            </div>
-            <div className="settings-launchpad-title">Connected Vaults</div>
-            <div className="settings-launchpad-desc">
-              Manage Zerodha Kite &amp; Upstox API credentials, 2FA TOTP automation, and family vault allocation.
-            </div>
-            <div className="settings-launchpad-action">
-              <span>Inspect Vaults</span>
-              <ArrowRight size={13} />
-            </div>
-          </div>
-
-          <div className="settings-launchpad-card" onClick={() => navigate('/risk')}>
-            <div className="settings-launchpad-icon-wrap" style={{ color: 'var(--set-green)' }}>
-              <ShieldCheck size={18} />
-            </div>
-            <div className="settings-launchpad-title">Risk &amp; Overlap Radar</div>
-            <div className="settings-launchpad-desc">
-              Monitor portfolio beta, mutual fund overlap matrix, and growth trajectory compounding projections.
-            </div>
-            <div className="settings-launchpad-action" style={{ color: 'var(--set-green)' }}>
-              <span>Open Risk Radar</span>
-              <ArrowRight size={13} />
-            </div>
-          </div>
-
-          <div className="settings-launchpad-card" onClick={() => navigate('/trading')}>
-            <div className="settings-launchpad-icon-wrap" style={{ color: 'var(--set-amber)' }}>
-              <TrendingUp size={18} />
-            </div>
-            <div className="settings-launchpad-title">Execution Terminal</div>
-            <div className="settings-launchpad-desc">
-              Multi-chart candlestick workspace with real-time L2 depth, trailing GTT ratchets, and quick orders.
-            </div>
-            <div className="settings-launchpad-action" style={{ color: 'var(--set-amber)' }}>
-              <span>Launch Terminal</span>
-              <ArrowRight size={13} />
-            </div>
-          </div>
-
-          <div className="settings-launchpad-card" onClick={() => navigate('/reports')}>
-            <div className="settings-launchpad-icon-wrap" style={{ color: 'var(--set-purple)' }}>
-              <Terminal size={18} />
-            </div>
-            <div className="settings-launchpad-title">Tax &amp; Backoffice Ledger</div>
-            <div className="settings-launchpad-desc">
-              Realized P&amp;L attribution, STCG/LTCG tax-loss harvesting, and dividend compliance tracking.
-            </div>
-            <div className="settings-launchpad-action" style={{ color: 'var(--set-purple)' }}>
-              <span>Audit Reports</span>
-              <ArrowRight size={13} />
             </div>
           </div>
         </div>

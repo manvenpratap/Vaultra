@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { 
   fetchAISignals, 
   analyzeSymbolAI, 
@@ -28,8 +27,7 @@ import {
   Sliders,
   Cpu,
   BarChart2,
-  TrendingUp,
-  PieChart
+  TrendingUp
 } from 'lucide-react';
 import './AICommand.css';
 
@@ -1179,92 +1177,6 @@ export function AICommand() {
         <span>All AI suggestions are aligned to your personal investment profile and long-term horizon. Not financial advice.</span>
         {profile?.completed && <span style={{ color: 'var(--color-accent)', fontWeight: 600 }}>Profile: {profile.goal?.replace(/_/g, ' ')} · {profile.horizon}</span>}
       </div>
-        </div>
-      </section>
-
-      {/* ── 4. Action: Action Launchpad ──────────────────────────── */}
-      <section className="ai-launchpad-section">
-        <div className="ai-launchpad-container">
-          <div className="ai-launchpad-header">
-            <h2 className="ai-launchpad-title">Institutional Command &amp; Execution</h2>
-            <p className="ai-launchpad-sub">
-              Execute approved AI signals, validate mathematical alpha, and continuously monitor risk parameters across all family vaults.
-            </p>
-          </div>
-
-          <div className="ai-launchpad-grid">
-            <Link to="/trading" className="ai-launchpad-card">
-              <div>
-                <div className="ai-launchpad-card-header">
-                  <div className="ai-launchpad-icon-wrap">
-                    <TrendingUp size={18} />
-                  </div>
-                  <h3 className="ai-launchpad-card-title">Trading Terminal</h3>
-                </div>
-                <p className="ai-launchpad-card-desc">
-                  Dispatch approved AI orders into live broker order books with sub-millisecond bracket execution.
-                </p>
-              </div>
-              <div className="ai-launchpad-card-link">
-                <span>Open Terminal</span>
-                <ArrowRight size={14} />
-              </div>
-            </Link>
-
-            <Link to="/backtest" className="ai-launchpad-card">
-              <div>
-                <div className="ai-launchpad-card-header">
-                  <div className="ai-launchpad-icon-wrap">
-                    <BarChart2 size={18} />
-                  </div>
-                  <h3 className="ai-launchpad-card-title">Quant Backtest</h3>
-                </div>
-                <p className="ai-launchpad-card-desc">
-                  Stress-test multi-factor trading heuristics across 10 years of historical tick data with zero look-ahead bias.
-                </p>
-              </div>
-              <div className="ai-launchpad-card-link">
-                <span>Validate Edge</span>
-                <ArrowRight size={14} />
-              </div>
-            </Link>
-
-            <Link to="/risk" className="ai-launchpad-card">
-              <div>
-                <div className="ai-launchpad-card-header">
-                  <div className="ai-launchpad-icon-wrap">
-                    <Shield size={18} />
-                  </div>
-                  <h3 className="ai-launchpad-card-title">Risk Center</h3>
-                </div>
-                <p className="ai-launchpad-card-desc">
-                  Parametric VaR limits, automated drawdown circuit breakers, and Black Swan stress scenario audits.
-                </p>
-              </div>
-              <div className="ai-launchpad-card-link">
-                <span>Audit Risk</span>
-                <ArrowRight size={14} />
-              </div>
-            </Link>
-
-            <Link to="/portfolio" className="ai-launchpad-card">
-              <div>
-                <div className="ai-launchpad-card-header">
-                  <div className="ai-launchpad-icon-wrap">
-                    <PieChart size={18} />
-                  </div>
-                  <h3 className="ai-launchpad-card-title">Portfolio Allocator</h3>
-                </div>
-                <p className="ai-launchpad-card-desc">
-                  Monitor consolidated family holdings, sectoral concentration limits, and automated drift rebalancing.
-                </p>
-              </div>
-              <div className="ai-launchpad-card-link">
-                <span>View Portfolio</span>
-                <ArrowRight size={14} />
-              </div>
-            </Link>
-          </div>
         </div>
       </section>
     </main>

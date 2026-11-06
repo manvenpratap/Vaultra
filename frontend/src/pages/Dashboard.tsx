@@ -13,9 +13,6 @@ import {
   Layers,
   ArrowRight,
   TrendingUp,
-  Sliders,
-  FileSpreadsheet,
-  Terminal,
   LayoutGrid,
   Rows3
 } from 'lucide-react';
@@ -594,82 +591,6 @@ export function Dashboard() {
 
       {/* Component Arsenal: Market Intelligence & Sentiment Feed */}
       <MarketNewsFeed />
-
-      {/* ──────────────────────────────────────────────────────────────────
-          AIDA STEP 4: ACTION — STRATEGIC OPERATIONS LAUNCHPAD
-          High-contrast action cards leading to execution hubs
-          ────────────────────────────────────────────────────────────────── */}
-      <section className="dashboard-action-launchpad">
-        <div className="dashboard-section-header" style={{ marginBottom: 0 }}>
-          <div>
-            <span className="dashboard-section-badge">Strategic Operations</span>
-            <h2 className="dashboard-section-heading">Executive Command Hub</h2>
-            <p className="dashboard-section-desc">Quick-launch multi-account rebalancing, backtesting runs, or tax-loss harvesting.</p>
-          </div>
-        </div>
-
-        <div className="dashboard-launchpad-grid">
-          <a href="/accounts" className="dashboard-action-card">
-            <div>
-              <div className="dashboard-action-card-title">
-                <span>Multi-Vault Rebalancing</span>
-                <Sliders size={16} color="var(--accent-amber)" />
-              </div>
-              <div className="dashboard-action-card-desc">
-                Equalize or calibrate capital weightings across all 4 family vaults with 1-click execution.
-              </div>
-            </div>
-            <div className="dashboard-action-card-arrow" style={{ color: 'var(--accent-amber)' }}>
-              Configure Weights <ArrowRight size={13} />
-            </div>
-          </a>
-
-          <a href="/reports" className="dashboard-action-card">
-            <div>
-              <div className="dashboard-action-card-title">
-                <span>Tax &amp; Harvesting Suite</span>
-                <FileSpreadsheet size={16} color="var(--profit-green)" />
-              </div>
-              <div className="dashboard-action-card-desc">
-                Institutional STCG / LTCG schedules, tax harvesting engine, and dividend backoffice.
-              </div>
-            </div>
-            <div className="dashboard-action-card-arrow" style={{ color: 'var(--profit-green)' }}>
-              View Tax Reports <ArrowRight size={13} />
-            </div>
-          </a>
-
-          <a href="/backtest" className="dashboard-action-card">
-            <div>
-              <div className="dashboard-action-card-title">
-                <span>Strategy Backtesting</span>
-                <TrendingUp size={16} color="var(--accent-violet)" />
-              </div>
-              <div className="dashboard-action-card-desc">
-                VectorBT quant testing with Walk-Forward analysis and Monte Carlo parameter sweeps.
-              </div>
-            </div>
-            <div className="dashboard-action-card-arrow" style={{ color: 'var(--accent-violet)' }}>
-              Run Quant Engine <ArrowRight size={13} />
-            </div>
-          </a>
-
-          <a href="/trading" className="dashboard-action-card">
-            <div>
-              <div className="dashboard-action-card-title">
-                <span>Kite Terminal Suite</span>
-                <Terminal size={16} color="var(--accent-cyan)" />
-              </div>
-              <div className="dashboard-action-card-desc">
-                Integrated trading console with real-time order routing and live order book execution.
-              </div>
-            </div>
-            <div className="dashboard-action-card-arrow" style={{ color: 'var(--accent-cyan)' }}>
-              Launch Terminal <ArrowRight size={13} />
-            </div>
-          </a>
-        </div>
-      </section>
 
       {/* Return Breakdown Modal (legacy / direct diagnostic) */}
       {showReturnModal && (

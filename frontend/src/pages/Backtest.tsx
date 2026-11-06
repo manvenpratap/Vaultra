@@ -1,5 +1,4 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
 import { 
   runBacktest, 
   compareStrategies, 
@@ -15,7 +14,7 @@ import {
 import { 
   Play, Sparkles, ArrowRight,
   Shuffle, Layers, Activity, AlertTriangle, CheckCircle2, SplitSquareVertical,
-  TrendingUp, ShieldCheck, Cpu, Briefcase, Zap, Globe, Target, Flame, Compass, RefreshCw, XCircle, Search
+  TrendingUp, ShieldCheck, Cpu, Zap, Globe, Target, Flame, Compass, RefreshCw, XCircle, Search
 } from 'lucide-react';
 import { TickerAutocomplete } from '../components/TickerAutocomplete';
 import { ErrorState, LoadingState, EmptyState } from '../components/common/StateView';
@@ -2263,81 +2262,6 @@ export function Backtest() {
           </div>
         </div>
       )}
-        </div>
-      </section>
-
-      {/* Action: Executive Command Launchpad */}
-      <section className="backtest-action-launchpad">
-        <div className="backtest-section-header">
-          <div>
-            <div className="backtest-section-badge">INTEGRATED WORKFLOW</div>
-            <h2 className="backtest-section-title">Institutional Trading Command Hub</h2>
-            <div className="backtest-section-desc">
-              Seamlessly bridge quant backtested alpha into live broker execution, family vault rebalancing, and derivatives risk control.
-            </div>
-          </div>
-        </div>
-
-        <div className="backtest-launchpad-grid">
-          <Link to="/trading" className="backtest-launchpad-card">
-            <div>
-              <div className="backtest-launchpad-icon" style={{ background: 'rgba(56, 189, 248, 0.1)', color: 'var(--accent-cyan)' }}>
-                <Cpu size={20} />
-              </div>
-              <div className="backtest-launchpad-title">Kite Trading Terminal</div>
-              <div className="backtest-launchpad-desc">
-                Deploy tested strategy entry rules directly to Zerodha Kite OMS with trailing GTT ratchets and pre-trade margin verification.
-              </div>
-            </div>
-            <div className="backtest-launchpad-action" style={{ color: 'var(--accent-cyan)' }}>
-              Launch Trading Suite <ArrowRight size={14} />
-            </div>
-          </Link>
-
-          <Link to="/" className="backtest-launchpad-card">
-            <div>
-              <div className="backtest-launchpad-icon" style={{ background: 'rgba(255, 171, 0, 0.1)', color: 'var(--accent-amber)' }}>
-                <Briefcase size={20} />
-              </div>
-              <div className="backtest-launchpad-title">Multi-Vault Horizon</div>
-              <div className="backtest-launchpad-desc">
-                Allocate capital across family vaults (Conservative, Aggressive, Hedging) to size quant strategies without compromising core reserves.
-              </div>
-            </div>
-            <div className="backtest-launchpad-action" style={{ color: 'var(--accent-amber)' }}>
-              Open Multi-Vault Matrix <ArrowRight size={14} />
-            </div>
-          </Link>
-
-          <Link to="/risk" className="backtest-launchpad-card">
-            <div>
-              <div className="backtest-launchpad-icon" style={{ background: 'rgba(239, 68, 68, 0.1)', color: 'var(--loss-red)' }}>
-                <ShieldCheck size={20} />
-              </div>
-              <div className="backtest-launchpad-title">Risk & Derivatives Console</div>
-              <div className="backtest-launchpad-desc">
-                Audit tail risk, portfolio beta, Black-Scholes Greeks, and execute delta-hedging index options when backtest drawdowns alert.
-              </div>
-            </div>
-            <div className="backtest-launchpad-action" style={{ color: 'var(--loss-red)' }}>
-              Open Risk Center <ArrowRight size={14} />
-            </div>
-          </Link>
-
-          <Link to="/portfolio" className="backtest-launchpad-card">
-            <div>
-              <div className="backtest-launchpad-icon" style={{ background: 'rgba(16, 185, 129, 0.1)', color: 'var(--profit-green)' }}>
-                <TrendingUp size={20} />
-              </div>
-              <div className="backtest-launchpad-title">Portfolio Holdings Allocator</div>
-              <div className="backtest-launchpad-desc">
-                Review real asset weights, sector concentration radar, and active drift against tactical rebalance targets across 7 asset sub-systems.
-              </div>
-            </div>
-            <div className="backtest-launchpad-action" style={{ color: 'var(--profit-green)' }}>
-              Explore Asset Allocator <ArrowRight size={14} />
-            </div>
-          </Link>
         </div>
       </section>
     </main>

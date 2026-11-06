@@ -23,7 +23,6 @@ import {
   Shield,
   Activity,
   ArrowRight,
-  TrendingUp,
   Sliders,
   Cpu,
   BarChart2
@@ -709,96 +708,6 @@ export function Accounts() {
               onSaveTargets={handleSaveRebalanceTargets}
             />
           )}
-        </div>
-      </section>
-
-      {/* ── 4. Action: Executive Command Launchpad ──────────────── */}
-      <section className="accounts-launchpad-section">
-        <div className="accounts-launchpad-container">
-          <div className="accounts-launchpad-header">
-            <div className="accounts-launchpad-badge">
-              <TrendingUp size={13} />
-              <span>Multi-Module Navigation</span>
-            </div>
-            <h2 className="accounts-launchpad-title">MultiTrader Production Command Hub</h2>
-            <p className="accounts-launchpad-sub">
-              Execute live trades across family accounts, run algorithmic backtests, or hedge systemic portfolio tail risk.
-            </p>
-          </div>
-
-          <div className="accounts-launchpad-grid">
-            <a href="/trading" className="accounts-launchpad-card">
-              <div>
-                <div className="accounts-launchpad-card-header">
-                  <div className="accounts-launchpad-icon-wrap">
-                    <Activity size={18} />
-                  </div>
-                  <h3 className="accounts-launchpad-card-title">Trading Terminal Suite</h3>
-                </div>
-                <p className="accounts-launchpad-card-desc">
-                  Low-latency live DOM, Hamilton algorithm order routing, and rapid options ladder execution.
-                </p>
-              </div>
-              <div className="accounts-launchpad-card-link">
-                <span>Launch Terminal</span>
-                <ArrowRight size={14} />
-              </div>
-            </a>
-
-            <a href="/backtest" className="accounts-launchpad-card">
-              <div>
-                <div className="accounts-launchpad-card-header">
-                  <div className="accounts-launchpad-icon-wrap" style={{ color: 'var(--acc-green)' }}>
-                    <BarChart2 size={18} />
-                  </div>
-                  <h3 className="accounts-launchpad-card-title">Quant Backtest Engine</h3>
-                </div>
-                <p className="accounts-launchpad-card-desc">
-                  VectorBT high-performance historical strategy simulation and Monte Carlo risk validation.
-                </p>
-              </div>
-              <div className="accounts-launchpad-card-link" style={{ color: 'var(--acc-green)' }}>
-                <span>Run Strategy Backtest</span>
-                <ArrowRight size={14} />
-              </div>
-            </a>
-
-            <a href="/risk" className="accounts-launchpad-card">
-              <div>
-                <div className="accounts-launchpad-card-header">
-                  <div className="accounts-launchpad-icon-wrap" style={{ color: 'var(--acc-amber)' }}>
-                    <Shield size={18} />
-                  </div>
-                  <h3 className="accounts-launchpad-card-title">Risk Center & Hedging</h3>
-                </div>
-                <p className="accounts-launchpad-card-desc">
-                  Family portfolio tail risk scores, mutual fund overlap radar, and derivatives hedge planner.
-                </p>
-              </div>
-              <div className="accounts-launchpad-card-link" style={{ color: 'var(--acc-amber)' }}>
-                <span>Open Risk Center</span>
-                <ArrowRight size={14} />
-              </div>
-            </a>
-
-            <a href="/portfolio" className="accounts-launchpad-card">
-              <div>
-                <div className="accounts-launchpad-card-header">
-                  <div className="accounts-launchpad-icon-wrap" style={{ color: 'var(--acc-purple)' }}>
-                    <Sliders size={18} />
-                  </div>
-                  <h3 className="accounts-launchpad-card-title">Portfolio Holdings & Allocator</h3>
-                </div>
-                <p className="accounts-launchpad-card-desc">
-                  Consolidated multi-vault asset allocation, sector concentration metrics, and performance analytics.
-                </p>
-              </div>
-              <div className="accounts-launchpad-card-link" style={{ color: 'var(--acc-purple)' }}>
-                <span>Inspect Portfolios</span>
-                <ArrowRight size={14} />
-              </div>
-            </a>
-          </div>
         </div>
       </section>
 
