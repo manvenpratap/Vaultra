@@ -443,6 +443,12 @@
   border-color: rgba(16, 185, 129, 0.3);
 }
 
+.dock-tab-btn.hedge.active {
+  background: rgba(16, 185, 129, 0.12);
+  color: #34d399;
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
 .dock-badge-count {
   font-size: 10px;
   padding: 1px 6px;
@@ -483,6 +489,12 @@
   background: rgba(4, 120, 87, 0.08);
   color: #047857;
   border-color: rgba(4, 120, 87, 0.3);
+}
+
+[data-theme="light"] .dock-tab-btn.hedge.active {
+  background: rgba(5, 150, 105, 0.08);
+  color: #059669;
+  border-color: rgba(5, 150, 105, 0.3);
 }
 
 [data-theme="light"] .dock-badge-count {
