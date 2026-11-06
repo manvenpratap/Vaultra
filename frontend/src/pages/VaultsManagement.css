@@ -1,0 +1,137 @@
+/* VaultsManagement.css — Consolidated Vaults & Governance Hub */
+
+.vaults-mgmt-page-shell {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-x: hidden;
+  padding: 12px 16px 28px;
+}
+
+.vaults-mgmt-nav-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  background: var(--bg-card, rgba(15, 23, 42, 0.75));
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  border-radius: 10px;
+  flex-wrap: wrap;
+}
+
+.vaults-mgmt-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.vaults-mgmt-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent-emerald, #10b981);
+}
+
+.vaults-mgmt-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text-primary, #f8fafc);
+  letter-spacing: -0.015em;
+}
+
+.vaults-mgmt-tab-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(0, 0, 0, 0.35);
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.vaults-mgmt-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary, #94a3b8);
+  cursor: pointer;
+  transition: all 0.15s ease-out;
+  white-space: nowrap;
+}
+
+.vaults-mgmt-tab-btn:hover {
+  color: var(--text-primary, #ffffff);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.vaults-mgmt-tab-btn.active {
+  background: var(--accent-emerald, #10b981);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.35);
+}
+
+.vaults-mgmt-content {
+  width: 100%;
+  min-height: 400px;
+}
+
+.vaults-mgmt-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 320px;
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  color: var(--text-muted, #64748b);
+}
+
+@media (max-width: 768px) {
+  .vaults-mgmt-page-shell {
+    padding: 6px 4px calc(80px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))) 4px !important;
+    gap: 8px !important;
+  }
+
+  .vaults-mgmt-nav-header {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    padding: 10px 10px !important;
+    gap: 10px !important;
+  }
+
+  .vaults-mgmt-tab-bar {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 4px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 3px !important;
+  }
+
+  .vaults-mgmt-tab-btn {
+    justify-content: center !important;
+    padding: 8px 4px !important;
+    font-size: 11px !important;
+    min-height: 38px !important;
+  }
+
+  .vaults-mgmt-tab-btn span {
+    display: inline-block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

@@ -53,15 +53,15 @@
   - `/vaults` -> `VaultsManagement` (Brokers, Margins, Guardrails, Tax & Reports)
   - Legacy redirects: `/risk` -> `/portfolio?tab=risk`, `/ai` -> `/lab?tab=signals`, `/backtest` -> `/lab?tab=backtest`, `/reports` -> `/vaults?tab=reports`, `/accounts` -> `/vaults?tab=accounts`, `/settings` -> `/vaults?tab=settings`.
 
-- [ ] **Step 1: Update App.tsx routing with consolidated routes and backward-compatible redirects**
+- [x] **Step 1: Update App.tsx routing with consolidated routes and backward-compatible redirects**
   Configure the 5 routes and ensure all existing links gracefully navigate to their new unified tabs.
-- [ ] **Step 2: Restructure Sidebar.tsx navigation links**
+- [x] **Step 2: Restructure Sidebar.tsx navigation links**
   Streamline the sidebar to show the 5 primary hubs: Cockpit, Portfolio & Wealth, Execution Terminal, Quant Lab, and Vaults & Governance.
-- [ ] **Step 3: Eliminate the "More" drawer from MobileTabBar.tsx**
+- [x] **Step 3: Eliminate the "More" drawer from MobileTabBar.tsx**
   Replace the 5th "More" tab button with direct access to the 5 hubs: Cockpit, Portfolio, Terminal, Quant Lab, and Vaults. Remove `isMoreOpen` state and dropdown overlay.
-- [ ] **Step 4: Verify navigation with build test**
+- [x] **Step 4: Verify navigation with build test**
   Run `npm --prefix frontend run build` to ensure all routes and imports compile cleanly.
-- [ ] **Step 5: Git commit navigation restructuring**
+- [x] **Step 5: Git commit navigation restructuring**
   Commit message: `refactor(nav): consolidate routes into 5 primary hubs and remove mobile more drawer`.
 
 ---
@@ -198,3 +198,4 @@
   Update `README.md` and wiki documentation to reflect the consolidated 5-hub structure.
 - [ ] **Step 4: Final verification and commit**
   Verify clean git status and zero emojis.
+
