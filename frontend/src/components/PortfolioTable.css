@@ -684,25 +684,29 @@ table[data-density="comfortable"] td {
   outline-offset: 1px;
 }
 
-.btn-table-action.btn-buy {
+.btn-table-action.btn-buy,
+.btn-table-action.btn-add {
   background: color-mix(in srgb, var(--profit-green) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--profit-green) 35%, transparent);
   color: var(--profit-green);
 }
 
-.btn-table-action.btn-buy:hover {
+.btn-table-action.btn-buy:hover,
+.btn-table-action.btn-add:hover {
   background: color-mix(in srgb, var(--profit-green) 24%, transparent);
   border-color: var(--profit-green);
   color: var(--profit-green);
 }
 
-.btn-table-action.btn-sell {
+.btn-table-action.btn-sell,
+.btn-table-action.btn-exit {
   background: color-mix(in srgb, var(--loss-red) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--loss-red) 35%, transparent);
   color: color-mix(in srgb, var(--loss-red) 85%, #ffffff);
 }
 
-.btn-table-action.btn-sell:hover {
+.btn-table-action.btn-sell:hover,
+.btn-table-action.btn-exit:hover {
   background: color-mix(in srgb, var(--loss-red) 24%, transparent);
   border-color: var(--loss-red);
   color: var(--loss-red);
@@ -1166,24 +1170,28 @@ table[data-density="comfortable"] td {
     transform: scale(0.96);
   }
 
-  .mobile-action-btn.buy {
+  .mobile-action-btn.buy,
+  .mobile-action-btn.add {
     background: color-mix(in srgb, var(--profit-green) 16%, transparent);
     color: var(--profit-green);
     border: 1px solid color-mix(in srgb, var(--profit-green) 40%, transparent);
   }
 
-  .mobile-action-btn.buy:active {
+  .mobile-action-btn.buy:active,
+  .mobile-action-btn.add:active {
     background: var(--profit-green);
     color: #000;
   }
 
-  .mobile-action-btn.sell {
+  .mobile-action-btn.sell,
+  .mobile-action-btn.exit {
     background: color-mix(in srgb, var(--loss-red) 16%, transparent);
     color: var(--loss-red);
     border: 1px solid color-mix(in srgb, var(--loss-red) 40%, transparent);
   }
 
-  .mobile-action-btn.sell:active {
+  .mobile-action-btn.sell:active,
+  .mobile-action-btn.exit:active {
     background: var(--loss-red);
     color: #fff;
   }

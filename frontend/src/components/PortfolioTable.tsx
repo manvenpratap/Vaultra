@@ -16,7 +16,7 @@ import './PortfolioTable.css';
 interface PortfolioTableProps {
   data: (Holding | Position | any)[];
   type: 'holdings' | 'positions';
-  onQuickTrade?: (symbol: string, side?: 'BUY' | 'SELL', price?: number) => void;
+  onQuickTrade?: (symbol: string, side?: 'BUY' | 'SELL', price?: number, quantity?: number) => void;
   onRefresh?: () => void;
   accounts?: Account[];
   selectedAccountId?: string;
@@ -954,25 +954,25 @@ export function PortfolioTable({
                             <div className="table-actions-cell">
                               <button
                                 type="button"
-                                className="btn-table-action btn-buy"
+                                className={`btn-table-action ${isHoldings ? 'btn-add' : 'btn-buy'}`}
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   onQuickTrade?.(item.symbol, 'BUY', itemCur);
                                 }}
-                                title={`Quick Buy ${item.symbol}`}
+                                title={isHoldings ? `Add ${item.symbol}` : `Quick Buy ${item.symbol}`}
                               >
-                                BUY
+                                {isHoldings ? 'ADD' : 'BUY'}
                               </button>
                               <button
                                 type="button"
-                                className="btn-table-action btn-sell"
+                                className={`btn-table-action ${isHoldings ? 'btn-exit' : 'btn-sell'}`}
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  onQuickTrade?.(item.symbol, 'SELL', itemCur);
+                                  onQuickTrade?.(item.symbol, 'SELL', itemCur, itemQty);
                                 }}
-                                title={`Quick Sell ${item.symbol}`}
+                                title={isHoldings ? `Exit ${item.symbol} (${itemQty} held units)` : `Quick Sell ${item.symbol}`}
                               >
-                                SELL
+                                {isHoldings ? 'EXIT' : 'SELL'}
                               </button>
 
                               {!isHoldings && item.product === 'MIS' && (
@@ -1127,25 +1127,25 @@ export function PortfolioTable({
                         <div className="table-actions-cell">
                           <button
                             type="button"
-                            className="btn-table-action btn-buy"
+                            className={`btn-table-action ${isHoldings ? 'btn-add' : 'btn-buy'}`}
                             onClick={(e) => {
                               e.stopPropagation();
                               onQuickTrade?.(group.symbol, 'BUY', group.currentPrice);
                             }}
-                            title={`Quick Buy ${group.symbol}`}
+                            title={isHoldings ? `Add ${group.symbol}` : `Quick Buy ${group.symbol}`}
                           >
-                            BUY
+                            {isHoldings ? 'ADD' : 'BUY'}
                           </button>
                           <button
                             type="button"
-                            className="btn-table-action btn-sell"
+                            className={`btn-table-action ${isHoldings ? 'btn-exit' : 'btn-sell'}`}
                             onClick={(e) => {
                               e.stopPropagation();
-                              onQuickTrade?.(group.symbol, 'SELL', group.currentPrice);
+                              onQuickTrade?.(group.symbol, 'SELL', group.currentPrice, group.qty);
                             }}
-                            title={`Quick Sell ${group.symbol}`}
+                            title={isHoldings ? `Exit ${group.symbol} (${group.qty} held units)` : `Quick Sell ${group.symbol}`}
                           >
-                            SELL
+                            {isHoldings ? 'EXIT' : 'SELL'}
                           </button>
                         </div>
                       </td>
@@ -1349,17 +1349,17 @@ export function PortfolioTable({
                               <div className="mobile-drawer-actions">
                                 <button 
                                   type="button" 
-                                  className="mobile-action-btn buy"
+                                  className={`mobile-action-btn ${isHoldings ? 'add' : 'buy'}`}
                                   onClick={() => onQuickTrade?.(item.symbol, 'BUY', itemCur)}
                                 >
-                                  BUY
+                                  {isHoldings ? 'ADD' : 'BUY'}
                                 </button>
                                 <button 
                                   type="button" 
-                                  className="mobile-action-btn sell"
-                                  onClick={() => onQuickTrade?.(item.symbol, 'SELL', itemCur)}
+                                  className={`mobile-action-btn ${isHoldings ? 'exit' : 'sell'}`}
+                                  onClick={() => onQuickTrade?.(item.symbol, 'SELL', itemCur, itemQty)}
                                 >
-                                  SELL
+                                  {isHoldings ? 'EXIT' : 'SELL'}
                                 </button>
                                 {!isHoldings && item.product === 'MIS' && (
                                   <button
@@ -1487,17 +1487,17 @@ export function PortfolioTable({
                     <div className="mobile-drawer-actions" style={{ marginTop: '8px' }}>
                       <button 
                         type="button" 
-                        className="mobile-action-btn buy"
+                        className={`mobile-action-btn ${isHoldings ? 'add' : 'buy'}`}
                         onClick={() => onQuickTrade?.(group.symbol, 'BUY', group.currentPrice)}
                       >
-                        BUY
+                        {isHoldings ? 'ADD' : 'BUY'}
                       </button>
                       <button 
                         type="button" 
-                        className="mobile-action-btn sell"
-                        onClick={() => onQuickTrade?.(group.symbol, 'SELL', group.currentPrice)}
+                        className={`mobile-action-btn ${isHoldings ? 'exit' : 'sell'}`}
+                        onClick={() => onQuickTrade?.(group.symbol, 'SELL', group.currentPrice, group.qty)}
                       >
-                        SELL
+                        {isHoldings ? 'EXIT' : 'SELL'}
                       </button>
                       <button 
                         type="button" 

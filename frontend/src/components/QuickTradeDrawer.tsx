@@ -15,6 +15,7 @@ interface QuickTradeDrawerProps {
   initialSymbol?: string;
   initialTxType?: 'BUY' | 'SELL';
   initialPrice?: number;
+  initialQuantity?: number;
 }
 
 export function QuickTradeDrawer({ 
@@ -22,11 +23,12 @@ export function QuickTradeDrawer({
   onClose,
   initialSymbol,
   initialTxType = 'BUY',
-  initialPrice = 0
+  initialPrice = 0,
+  initialQuantity
 }: QuickTradeDrawerProps) {
   const { accounts } = useAccounts();
   const [symbol, setSymbol] = useState(initialSymbol || '');
-  const [qty, setQty] = useState<number>(100);
+  const [qty, setQty] = useState<number>(initialQuantity && initialQuantity > 0 ? initialQuantity : 100);
   const [txType, setTxType] = useState<'BUY' | 'SELL'>(initialTxType);
   const [orderType, setOrderType] = useState<'MARKET' | 'LIMIT'>(initialPrice > 0 ? 'LIMIT' : 'MARKET');
   const [product, setProduct] = useState<'CNC' | 'MIS'>('CNC');
@@ -69,6 +71,16 @@ export function QuickTradeDrawer({
       setOrderType('LIMIT');
     }
   }, [initialPrice, isOpen]);
+
+  useEffect(() => {
+    if (isOpen) {
+      if (initialQuantity && initialQuantity > 0) {
+        setQty(initialQuantity);
+      } else {
+        setQty(100);
+      }
+    }
+  }, [initialQuantity, isOpen]);
 
   const connectedAccounts = accounts.filter(a => a.status === 'connected');
   const activeAccounts = selectedAccount === 'ALL' 
@@ -272,20 +284,30 @@ export function QuickTradeDrawer({
               />
             </div>
 
-            {/* Quantity Slider */}
+            {/* Quantity Slider & Direct Input */}
             <div className="form-field">
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                <label className="field-label">Total quantity</label>
-                <span className="mono" style={{ fontWeight: '800', color: 'var(--accent-amber)' }}>{qty} Shares</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                <label className="field-label" style={{ margin: 0 }}>Total quantity</label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <input
+                    type="number"
+                    className="mono"
+                    style={{ width: '84px', padding: '4px 8px', fontSize: '13px', textAlign: 'right', fontWeight: '800', color: 'var(--accent-amber)', borderRadius: '6px', border: '1px solid var(--border-color, rgba(255,255,255,0.1))', background: 'rgba(0,0,0,0.3)' }}
+                    min="1"
+                    value={qty}
+                    onChange={e => setQty(Math.max(1, parseInt(e.target.value) || 0))}
+                  />
+                  <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Shares</span>
+                </div>
               </div>
               <input
                 type="range"
                 min="1"
-                max="1000"
-                step="5"
+                max={Math.max(1000, qty)}
+                step="1"
                 value={qty}
                 onChange={e => setQty(Number(e.target.value))}
-                style={{ accentColor: 'var(--accent-amber)', cursor: 'pointer' }}
+                style={{ accentColor: 'var(--accent-amber)', cursor: 'pointer', width: '100%' }}
               />
               <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
                 {[10, 50, 100, 250, 500].map(val => (

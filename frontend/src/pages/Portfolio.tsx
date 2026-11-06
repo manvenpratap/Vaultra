@@ -53,7 +53,7 @@ export function Portfolio() {
   const { showSuccess, showError, showConfirm } = useAppModal();
 
   const [mfModalState, setMfModalState] = useState<{ isOpen: boolean; mode: 'buy' | 'redeem' | 'sip'; symbol?: string; accountId?: string } | null>(null);
-  const [tradeModal, setTradeModal] = useState<{ isOpen: boolean; symbol: string; side: 'BUY' | 'SELL'; price: number }>({ isOpen: false, symbol: 'NIFTY 50', side: 'BUY', price: 0 });
+  const [tradeModal, setTradeModal] = useState<{ isOpen: boolean; symbol: string; side: 'BUY' | 'SELL'; price: number; quantity?: number }>({ isOpen: false, symbol: 'NIFTY 50', side: 'BUY', price: 0, quantity: undefined });
   const [mfForm, setMfForm] = useState({ symbol: '', amount: 1000, qty: 0, type: 'amount', freq: 'monthly', date: 1, accountId: '' });
   const [mfLoading, setMfLoading] = useState(false);
 
@@ -1198,7 +1198,7 @@ export function Portfolio() {
             type="holdings" 
             accounts={accounts} 
             selectedAccountId={selectedAccountId} 
-            onQuickTrade={(sym, side, px) => setTradeModal({ isOpen: true, symbol: sym, side: side || 'BUY', price: px || 0 })}
+            onQuickTrade={(sym, side, px, qty) => setTradeModal({ isOpen: true, symbol: sym, side: side || 'BUY', price: px || 0, quantity: qty })}
           />
           <AuctionYieldScanner accountId={selectedAccountId} />
         </>
@@ -2113,7 +2113,7 @@ export function Portfolio() {
           type="positions" 
           accounts={accounts} 
           selectedAccountId={selectedAccountId} 
-          onQuickTrade={(sym, side, px) => setTradeModal({ isOpen: true, symbol: sym, side: side || 'BUY', price: px || 0 })}
+          onQuickTrade={(sym, side, px, qty) => setTradeModal({ isOpen: true, symbol: sym, side: side || 'BUY', price: px || 0, quantity: qty })}
         />
       )}
 
@@ -2689,6 +2689,7 @@ export function Portfolio() {
         initialSymbol={tradeModal.symbol}
         initialTxType={tradeModal.side}
         initialPrice={tradeModal.price}
+        initialQuantity={tradeModal.quantity}
       />
       {/* Pre-Flight Order Verification Modal */}
       <OrderPreFlightModal
