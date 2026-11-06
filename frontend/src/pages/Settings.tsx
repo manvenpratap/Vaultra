@@ -82,6 +82,9 @@ export function Settings() {
   const [statutoryPreview, setStatutoryPreview] = useState<boolean>(() => {
     return localStorage.getItem('multitrader_statutory_preview') !== 'false';
   });
+  const [defaultTablesCollapsed, setDefaultTablesCollapsed] = useState<boolean>(() => {
+    return localStorage.getItem('multitrader_tables_collapsed_default') !== 'false';
+  });
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -762,6 +765,29 @@ export function Settings() {
                       showToast(`Pre-trade statutory preview ${val ? 'enabled' : 'disabled'}`);
                     }}
                     ariaLabel="Pre-Trade Contract Note Preview"
+                  />
+                </div>
+              </div>
+
+              {/* Control 6: Collapse Tables by Default (AppleSwitch) */}
+              <div className="settings-control-row settings-toggle-row">
+                <div className="settings-control-text-group">
+                  <div className="settings-control-label">Collapse Tables by Default</div>
+                  <div className="settings-control-hint">Auto-collapse account vaults in Equities, Mutual Funds, SIPs &amp; Orders</div>
+                </div>
+                <div className="settings-switch-group" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <span className={`settings-switch-badge ${defaultTablesCollapsed ? 'enabled' : 'disabled'}`}>
+                    {defaultTablesCollapsed ? 'Collapsed' : 'Expanded'}
+                  </span>
+                  <AppleSwitch
+                    checked={defaultTablesCollapsed}
+                    onChange={(val) => {
+                      setDefaultTablesCollapsed(val);
+                      localStorage.setItem('multitrader_tables_collapsed_default', val.toString());
+                      window.dispatchEvent(new Event('storage'));
+                      showToast(`Tables set to ${val ? 'collapsed' : 'expanded'} by default`);
+                    }}
+                    ariaLabel="Collapse Tables by Default"
                   />
                 </div>
               </div>

@@ -432,20 +432,35 @@ export function Portfolio() {
     : activeAccount ? `${activeAccount.label} (${activeAccount.broker.toUpperCase()} - ${activeAccount.userId})` : selectedAccountId;
 
   // ── Mutual Funds Search, Sorting & Collapsible State ────────────────────────
+  const [isDefaultTablesCollapsed, setIsDefaultTablesCollapsed] = useState<boolean>(() => {
+    return typeof window !== 'undefined' ? localStorage.getItem('multitrader_tables_collapsed_default') !== 'false' : true;
+  });
+
+  useEffect(() => {
+    const handleStorage = () => {
+      setIsDefaultTablesCollapsed(localStorage.getItem('multitrader_tables_collapsed_default') !== 'false');
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
+
   const [mfFilter, setMfFilter] = useState('');
   const [mfSortCol, setMfSortCol] = useState<'fundName' | 'units' | 'invested' | 'currentValue' | 'pnl'>('currentValue');
   const [mfSortAsc, setMfSortAsc] = useState(false);
   const [mfCollapsedGroups, setMfCollapsedGroups] = useState<Set<string>>(new Set());
+  const [hasInitMfCollapse, setHasInitMfCollapse] = useState(false);
 
   // ── SIPs Search, Sorting & Collapsible State ────────────────────────────────
   const [sipsFilter, setSipsFilter] = useState('');
   const [sipsSortCol, setSipsSortCol] = useState<'fundName' | 'amount' | 'date' | 'installments' | 'status'>('amount');
   const [sipsSortAsc, setSipsSortAsc] = useState(false);
   const [sipsCollapsedGroups, setSipsCollapsedGroups] = useState<Set<string>>(new Set());
+  const [hasInitSipsCollapse, setHasInitSipsCollapse] = useState(false);
 
   // ── Open Orders Search & Collapsible State ──────────────────────────────────
   const [ordersFilter, setOrdersFilter] = useState('');
   const [ordersCollapsedGroups, setOrdersCollapsedGroups] = useState<Set<string>>(new Set());
+  const [hasInitOrdersCollapse, setHasInitOrdersCollapse] = useState(false);
 
   // ── Filtered & Grouped Mutual Funds ─────────────────────────────────────────
   const filteredMfHoldings = useMemo(() => {
@@ -502,6 +517,15 @@ export function Portfolio() {
 
   const allMfAccountKeys = useMemo(() => Object.keys(mfByAccount), [mfByAccount]);
   const isAllMfCollapsed = allMfAccountKeys.length > 0 && allMfAccountKeys.every(k => mfCollapsedGroups.has(k));
+
+  useEffect(() => {
+    if (!hasInitMfCollapse && allMfAccountKeys.length > 0) {
+      if (isDefaultTablesCollapsed) {
+        setMfCollapsedGroups(new Set(allMfAccountKeys));
+      }
+      setHasInitMfCollapse(true);
+    }
+  }, [allMfAccountKeys, hasInitMfCollapse, isDefaultTablesCollapsed]);
 
   const toggleMfGroupCollapse = (groupId: string) => {
     setMfCollapsedGroups(prev => {
@@ -581,6 +605,15 @@ export function Portfolio() {
   const allSipsAccountKeys = useMemo(() => Object.keys(sipsByAccount), [sipsByAccount]);
   const isAllSipsCollapsed = allSipsAccountKeys.length > 0 && allSipsAccountKeys.every(k => sipsCollapsedGroups.has(k));
 
+  useEffect(() => {
+    if (!hasInitSipsCollapse && allSipsAccountKeys.length > 0) {
+      if (isDefaultTablesCollapsed) {
+        setSipsCollapsedGroups(new Set(allSipsAccountKeys));
+      }
+      setHasInitSipsCollapse(true);
+    }
+  }, [allSipsAccountKeys, hasInitSipsCollapse, isDefaultTablesCollapsed]);
+
   const toggleSipsGroupCollapse = (groupId: string) => {
     setSipsCollapsedGroups(prev => {
       const next = new Set(prev);
@@ -633,6 +666,15 @@ export function Portfolio() {
 
   const allOrdersAccountKeys = useMemo(() => Object.keys(openOrdersByAccount), [openOrdersByAccount]);
   const isAllOrdersCollapsed = allOrdersAccountKeys.length > 0 && allOrdersAccountKeys.every(k => ordersCollapsedGroups.has(k));
+
+  useEffect(() => {
+    if (!hasInitOrdersCollapse && allOrdersAccountKeys.length > 0) {
+      if (isDefaultTablesCollapsed) {
+        setOrdersCollapsedGroups(new Set(allOrdersAccountKeys));
+      }
+      setHasInitOrdersCollapse(true);
+    }
+  }, [allOrdersAccountKeys, hasInitOrdersCollapse, isDefaultTablesCollapsed]);
 
   const toggleOrdersGroupCollapse = (groupId: string) => {
     setOrdersCollapsedGroups(prev => {

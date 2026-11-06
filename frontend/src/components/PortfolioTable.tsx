@@ -225,7 +225,11 @@ export function PortfolioTable({
   const [filter, setFilter] = useState('');
   const [sortCol, setSortCol] = useState<string>('currentValue');
   const [sortAsc, setSortAsc] = useState(false);
+  const [isDefaultTablesCollapsed, setIsDefaultTablesCollapsed] = useState<boolean>(() => {
+    return typeof window !== 'undefined' ? localStorage.getItem('multitrader_tables_collapsed_default') !== 'false' : true;
+  });
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
+  const [hasInitializedCollapse, setHasInitializedCollapse] = useState(false);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [expandedMobileCards, setExpandedMobileCards] = useState<Set<string>>(new Set());
   const [selectedSymbolAnalytics, setSelectedSymbolAnalytics] = useState<string | null>(null);
@@ -504,6 +508,23 @@ export function PortfolioTable({
   // Master Collapse/Expand logic
   const allAccountKeys = useMemo(() => Object.keys(dataByAccount), [dataByAccount]);
   const isAllAccountsCollapsed = allAccountKeys.length > 0 && allAccountKeys.every(k => collapsedGroups.has(k));
+
+  useEffect(() => {
+    const handleStorage = () => {
+      setIsDefaultTablesCollapsed(localStorage.getItem('multitrader_tables_collapsed_default') !== 'false');
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
+
+  useEffect(() => {
+    if (!hasInitializedCollapse && allAccountKeys.length > 0) {
+      if (isDefaultTablesCollapsed) {
+        setCollapsedGroups(new Set(allAccountKeys));
+      }
+      setHasInitializedCollapse(true);
+    }
+  }, [allAccountKeys, hasInitializedCollapse, isDefaultTablesCollapsed]);
 
   const allSymbolKeys = useMemo(() => dataBySymbol.map(s => s.symbol), [dataBySymbol]);
   const isAllSymbolsExpanded = allSymbolKeys.length > 0 && allSymbolKeys.every(k => expandedRows.has(k));
