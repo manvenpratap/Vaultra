@@ -36,7 +36,7 @@ import { OrderPreFlightModal, PreFlightInstruction } from '../components/common/
 import { 
   Layers, Activity, PieChart, BarChart3, Calendar, Clock, Plus, 
   RefreshCw, X, Play, Pause, AlignJustify, LayoutList, GanttChart,
-  Search, ChevronRight, ChevronsDownUp, ChevronsUpDown, ArrowUpDown, Gavel,
+  Search, ChevronRight, ChevronDown, ChevronsDownUp, ChevronsUpDown, ArrowUpDown, Gavel,
   Wallet, Percent, ArrowDown, ShieldAlert, Scale
 } from 'lucide-react';
 import './Portfolio.css';
@@ -83,9 +83,27 @@ export function Portfolio() {
     return 'holdings';
   });
 
+  const [isDetailedCollapsed, setIsDetailedCollapsed] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      const search = new URLSearchParams(window.location.search);
+      const qTab = search.get('tab');
+      if (qTab && ['holdings', 'mf', 'sips', 'analyzer', 'risk', 'rebalance', 'positions', 'open_orders', 'auctions'].includes(qTab)) {
+        return false;
+      }
+      if (window.location.hash) {
+        const h = window.location.hash.replace(/^#/, '').toLowerCase();
+        if (['holdings', 'mf', 'sips', 'analyzer', 'risk', 'rebalance', 'positions', 'open_orders', 'auctions'].includes(h)) {
+          return false;
+        }
+      }
+    }
+    return true;
+  });
+
   useEffect(() => {
     if (urlTab && ['holdings', 'mf', 'sips', 'analyzer', 'risk', 'rebalance', 'positions', 'open_orders', 'auctions'].includes(urlTab)) {
       setActiveTab(urlTab as PortfolioTab);
+      setIsDetailedCollapsed(false);
     }
   }, [urlTab]);
 
@@ -170,21 +188,24 @@ export function Portfolio() {
   };
 
   const handleSwitchTabAndScroll = useCallback((tab: PortfolioTab) => {
+    setIsDetailedCollapsed(false);
     setActiveTab(tab);
     setSearchParams({ tab });
     if (typeof window !== 'undefined') {
-      const el = document.getElementById('portfolio-tabs-section');
-      if (el) {
-        const shell = el.closest('.portfolio-page-shell') as HTMLElement | null;
-        if (shell) {
-          const elRect = el.getBoundingClientRect();
-          const shellRect = shell.getBoundingClientRect();
-          const targetScroll = elRect.top - shellRect.top + shell.scrollTop - 12;
-          shell.scrollTo({ top: Math.max(0, targetScroll), behavior: 'smooth' });
-        } else {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setTimeout(() => {
+        const el = document.getElementById('portfolio-tabs-section');
+        if (el) {
+          const shell = el.closest('.portfolio-page-shell') as HTMLElement | null;
+          if (shell) {
+            const elRect = el.getBoundingClientRect();
+            const shellRect = shell.getBoundingClientRect();
+            const targetScroll = elRect.top - shellRect.top + shell.scrollTop - 12;
+            shell.scrollTo({ top: Math.max(0, targetScroll), behavior: 'smooth' });
+          } else {
+            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
         }
-      }
+      }, 50);
     }
   }, [setSearchParams]);
   const [density, setDensity] = useState<'compact' | 'default' | 'comfortable'>('default');
@@ -937,13 +958,13 @@ export function Portfolio() {
           {/* Cell 4: Aggregated Net Return Pillar (3 cols x 1 row = 3 units) */}
           <div className="portfolio-cell-metric-2">
             <div 
-              className={`portfolio-bento-card ${activeTab === 'analyzer' ? 'active-selection' : ''}`}
+              className={`portfolio-bento-card ${!isDetailedCollapsed && activeTab === 'analyzer' ? 'active-selection' : ''}`}
               onClick={() => handleSwitchTabAndScroll('analyzer')}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                 <span className="mono" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Net Return P&amp;L</span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  {activeTab === 'analyzer' && <span className="portfolio-card-active-pill">Active View ✓</span>}
+                  {!isDetailedCollapsed && activeTab === 'analyzer' && <span className="portfolio-card-active-pill">Active View ✓</span>}
                   <Percent size={14} color={totalPortfolioPnl >= 0 ? 'var(--profit-green)' : 'var(--loss-red)'} />
                 </div>
               </div>
@@ -954,7 +975,7 @@ export function Portfolio() {
                 {formatPercent(portfolioPnlPct)} Lifetime
               </div>
               <div className="portfolio-card-action-cue">
-                <span>{activeTab === 'analyzer' ? 'Viewing Analytics Below' : 'Inspect Analytics'}</span>
+                <span>{isDetailedCollapsed ? 'Inspect Analytics' : (activeTab === 'analyzer' ? 'Viewing Analytics Below' : 'Inspect Analytics')}</span>
                 <ArrowDown size={11} />
               </div>
             </div>
@@ -963,13 +984,13 @@ export function Portfolio() {
           {/* Cell 5: Direct Equities Pillar (3 cols x 1 row = 3 units) */}
           <div className="portfolio-cell-metric-3">
             <div 
-              className={`portfolio-bento-card ${activeTab === 'holdings' ? 'active-selection' : ''}`}
+              className={`portfolio-bento-card ${!isDetailedCollapsed && activeTab === 'holdings' ? 'active-selection' : ''}`}
               onClick={() => handleSwitchTabAndScroll('holdings')}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                 <span className="mono" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Direct Equities</span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  {activeTab === 'holdings' && <span className="portfolio-card-active-pill">Active View ✓</span>}
+                  {!isDetailedCollapsed && activeTab === 'holdings' && <span className="portfolio-card-active-pill">Active View ✓</span>}
                   <Layers size={14} color="var(--accent-amber)" />
                 </div>
               </div>
@@ -980,7 +1001,7 @@ export function Portfolio() {
                 {holdings.length} Stocks ({formatPercent(equityPnlPct)}) · {equityWeightPct.toFixed(1)}% Weight
               </div>
               <div className="portfolio-card-action-cue">
-                <span>{activeTab === 'holdings' ? 'Viewing Equities Below' : `Inspect ${holdings.length} Equities`}</span>
+                <span>{isDetailedCollapsed ? `Inspect ${holdings.length} Equities` : (activeTab === 'holdings' ? 'Viewing Equities Below' : `Inspect ${holdings.length} Equities`)}</span>
                 <ArrowDown size={11} />
               </div>
             </div>
@@ -989,13 +1010,13 @@ export function Portfolio() {
           {/* Cell 6: Mutual Funds & SIPs Pillar (3 cols x 1 row = 3 units) */}
           <div className="portfolio-cell-metric-4">
             <div 
-              className={`portfolio-bento-card ${activeTab === 'mf' ? 'active-selection' : ''}`}
+              className={`portfolio-bento-card ${!isDetailedCollapsed && activeTab === 'mf' ? 'active-selection' : ''}`}
               onClick={() => handleSwitchTabAndScroll('mf')}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                 <span className="mono" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Mutual Funds &amp; SIPs</span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  {activeTab === 'mf' && <span className="portfolio-card-active-pill">Active View ✓</span>}
+                  {!isDetailedCollapsed && activeTab === 'mf' && <span className="portfolio-card-active-pill">Active View ✓</span>}
                   <PieChart size={14} color="var(--profit-green)" />
                 </div>
               </div>
@@ -1006,7 +1027,7 @@ export function Portfolio() {
                 {mfHoldings.length} Funds · {sips.length} Active SIPs
               </div>
               <div className="portfolio-card-action-cue">
-                <span>{activeTab === 'mf' ? 'Viewing Funds Below' : `Inspect ${mfHoldings.length} Funds`}</span>
+                <span>{isDetailedCollapsed ? `Inspect ${mfHoldings.length} Funds` : (activeTab === 'mf' ? 'Viewing Funds Below' : `Inspect ${mfHoldings.length} Funds`)}</span>
                 <ArrowDown size={11} />
               </div>
             </div>
@@ -1018,14 +1039,41 @@ export function Portfolio() {
           AIDA STEP 3: DESIRE — INTERACTIVE MULTI-ASSET TABS & ANALYSIS
           Segmented glass tab bar with badge counts and smooth active states
           ────────────────────────────────────────────────────────────────── */}
-      <section id="portfolio-tabs-section" className="portfolio-tabs-section">
-        <div className="portfolio-section-header" style={{ marginBottom: '14px' }}>
-          <div>
-            <h2 className="portfolio-section-heading">Detailed Holdings &amp; Exposure</h2>
+      <section id="portfolio-tabs-section" className={`portfolio-tabs-section ${isDetailedCollapsed ? 'is-collapsed' : 'is-expanded'}`}>
+        <div 
+          className="portfolio-collapsible-header"
+          onClick={() => setIsDetailedCollapsed(prev => !prev)}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setIsDetailedCollapsed(prev => !prev);
+            }
+          }}
+          aria-expanded={!isDetailedCollapsed}
+        >
+          <div className="portfolio-header-left">
+            <h2 className="portfolio-section-heading" style={{ margin: 0 }}>Detailed Holdings &amp; Exposure</h2>
+            <span className="portfolio-section-sub">
+              {holdings.length} Equities · {mfHoldings.length} Funds · {sips.length} SIPs · {formatCurrency(totalPortfolioValue)}
+            </span>
           </div>
+          <button 
+            type="button" 
+            className="portfolio-collapse-toggle-btn"
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsDetailedCollapsed(prev => !prev);
+            }}
+          >
+            <span>{isDetailedCollapsed ? 'Expand Details' : 'Collapse Details'}</span>
+            {isDetailedCollapsed ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
+          </button>
         </div>
 
-        <div className="portfolio-tab-bar">
+        {!isDetailedCollapsed && (
+          <div className="portfolio-tab-bar">
           <button 
             className={`portfolio-tab-btn ${activeTab === 'holdings' ? 'active' : ''}`}
             onClick={() => handleSwitchTabAndScroll('holdings')}
@@ -1095,9 +1143,12 @@ export function Portfolio() {
             <span>Auction Yields</span>
           </button>
         </div>
+        )}
       </section>
 
-      {/* Tab 1: Equity Holdings */}
+      {!isDetailedCollapsed && (
+        <>
+          {/* Tab 1: Equity Holdings */}
       {activeTab === 'holdings' && (
         <>
           <PortfolioTable 
@@ -2484,6 +2535,8 @@ export function Portfolio() {
       {/* Tab: Exchange Auction Market Yield Scanner (Kite v3) */}
       {activeTab === 'auctions' && (
         <AuctionYieldScanner accountId={selectedAccountId} />
+      )}
+        </>
       )}
       {/* MF Modal */}
       {mfModalState?.isOpen && (
