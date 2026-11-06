@@ -147,9 +147,9 @@ MultiTrader/
 │   └── src/
 │       ├── index.css                # Premium dark glassmorphism design system
 │       ├── tokens.css               # Hallmark Dusk design tokens & mobile safe areas
-│       ├── App.tsx                  # React Router setup
-│       ├── components/              # 10 UI components (OrderForm, AccountCard, etc.)
-│       ├── pages/                   # 7 Pages (Dashboard, Accounts, Trading, etc.)
+│       ├── App.tsx                  # React Router setup with 5 Core Hubs & backward redirects
+│       ├── components/              # UI components (OrderForm, AccountCard, MFOverlapAnalyzer, etc.)
+│       ├── pages/                   # 5 Core Hubs (Cockpit, Portfolio, Trading, QuantLab, VaultsManagement)
 │       ├── hooks/                   # Custom WebSocket & API hooks
 │       ├── types/                   # TypeScript interfaces
 │       └── utils/                   # Currency formatters, native API & WS routers
