@@ -655,11 +655,15 @@ export function AICommand() {
               <div style={{ marginBottom: '16px' }}>
                 <h4 style={{ margin: '0 0 8px 0', fontSize: '13px', color: 'var(--text-secondary)' }}>AI Technical Analysis Setup</h4>
                 <div className="reasoning-list">
-                  {searchResult.reasoning?.map((r: string, idx: number) => (
-                    <div key={idx} className="reasoning-item">
-                      <span style={{ color: 'var(--accent-amber)' }}>❖</span> {r}
-                    </div>
-                  ))}
+                  {searchResult.reasoning?.map((r: string, idx: number) => {
+                    const cleanText = r.replace(/^[🟢🟡🔴]\s*/, '');
+                    return (
+                      <div key={idx} className="reasoning-item">
+                        <span style={{ color: 'var(--accent-amber)', flexShrink: 0, fontSize: '11px', lineHeight: '1.4' }}>▸</span>
+                        <span>{cleanText}</span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -944,11 +948,24 @@ export function AICommand() {
                     </div>
 
                     <div className="reasoning-list">
-                      {sig.reasoning?.map((r: string, idx: number) => (
-                        <div key={idx} className="reasoning-item">
-                          <span style={{ color: sig.category === 'PORTFOLIO_REBALANCE' ? 'var(--accent-amber)' : sig.category === 'DERIVATIVES_HEDGE' ? 'var(--accent-amber)' : 'var(--color-accent)' }}>❖</span> {r}
-                        </div>
-                      ))}
+                      {sig.reasoning?.map((r: string, idx: number) => {
+                        const cleanText = r.replace(/^[🟢🟡🔴]\s*/, '');
+                        return (
+                          <div key={idx} className="reasoning-item">
+                            <span 
+                              style={{ 
+                                color: sig.category === 'PORTFOLIO_REBALANCE' ? 'var(--accent-amber)' : sig.category === 'DERIVATIVES_HEDGE' ? '#ba68c8' : 'var(--accent-cyan)',
+                                flexShrink: 0,
+                                fontSize: '11px',
+                                lineHeight: '1.4'
+                              }}
+                            >
+                              ▸
+                            </span>
+                            <span>{cleanText}</span>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
 

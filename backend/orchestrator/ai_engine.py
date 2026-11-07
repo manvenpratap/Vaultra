@@ -363,165 +363,165 @@ class AIEngine:
         if cmp > sma200 and ma_stack_bull:
             score += 8
             bullish_signals += 1
-            analysis_notes.append(f"🟢 Long-term uptrend: Price ₹{cmp:,.1f} > SMA200 ₹{sma200:,.1f} with aligned moving average stack.")
+            analysis_notes.append(f"Long-term uptrend: Price ₹{cmp:,.1f} > SMA200 ₹{sma200:,.1f} with aligned moving average stack.")
         elif cmp < sma200 and ma_stack_bear:
             score -= 8
             bearish_signals += 1
-            analysis_notes.append(f"🔴 Long-term downtrend: Price ₹{cmp:,.1f} below SMA200 ₹{sma200:,.1f}. Structural weakness.")
+            analysis_notes.append(f"Long-term downtrend: Price ₹{cmp:,.1f} below SMA200 ₹{sma200:,.1f}. Structural weakness.")
         else:
-            analysis_notes.append(f"🟡 Mixed long-term trend. SMA200: ₹{sma200:,.1f}. Await clearer directional confirmation.")
+            analysis_notes.append(f"Mixed long-term trend. SMA200: ₹{sma200:,.1f}. Await clearer directional confirmation.")
 
         # Dimension 2: Medium-term momentum (SMA20/50)
         if cmp > sma20 > sma50:
             score += 6
             bullish_signals += 1
-            analysis_notes.append(f"🟢 Medium-term momentum positive. SMA20 ₹{sma20:,.1f} > SMA50 ₹{sma50:,.1f}.")
+            analysis_notes.append(f"Medium-term momentum positive. SMA20 ₹{sma20:,.1f} > SMA50 ₹{sma50:,.1f}.")
         elif cmp < sma20 < sma50:
             score -= 6
             bearish_signals += 1
-            analysis_notes.append(f"🔴 Medium-term momentum negative. SMA20 ₹{sma20:,.1f} < SMA50 ₹{sma50:,.1f}.")
+            analysis_notes.append(f"Medium-term momentum negative. SMA20 ₹{sma20:,.1f} < SMA50 ₹{sma50:,.1f}.")
         else:
-            analysis_notes.append(f"🟡 Medium-term trend transitioning. SMA20: ₹{sma20:,.1f}, SMA50: ₹{sma50:,.1f}.")
+            analysis_notes.append(f"Medium-term trend transitioning. SMA20: ₹{sma20:,.1f}, SMA50: ₹{sma50:,.1f}.")
 
         # Dimension 3: RSI with context
         if rsi < 30:
             score += 8
             bullish_signals += 1
-            analysis_notes.append(f"🟢 RSI {rsi:.0f} — deeply oversold. Statistical mean-reversion probability elevated.")
+            analysis_notes.append(f"RSI {rsi:.0f} — deeply oversold. Statistical mean-reversion probability elevated.")
         elif rsi < 40 and rsi < rsi_prev:
             score += 4
             bullish_signals += 1
-            analysis_notes.append(f"🟢 RSI {rsi:.0f} approaching oversold territory with declining momentum — potential accumulation zone.")
+            analysis_notes.append(f"RSI {rsi:.0f} approaching oversold territory with declining momentum — potential accumulation zone.")
         elif rsi > 75:
             score -= 8
             bearish_signals += 1
-            analysis_notes.append(f"🔴 RSI {rsi:.0f} — significantly overbought. Elevated risk of mean-reversion pullback.")
+            analysis_notes.append(f"RSI {rsi:.0f} — significantly overbought. Elevated risk of mean-reversion pullback.")
         elif rsi > 65:
             score -= 3
-            analysis_notes.append(f"🟡 RSI {rsi:.0f} — elevated but not extreme. Monitor for distribution signals.")
+            analysis_notes.append(f"RSI {rsi:.0f} — elevated but not extreme. Monitor for distribution signals.")
         else:
-            analysis_notes.append(f"🟡 RSI {rsi:.0f} — neutral range. No extreme reading to act on.")
+            analysis_notes.append(f"RSI {rsi:.0f} — neutral range. No extreme reading to act on.")
 
         # Dimension 4: MACD momentum quality
         if macd_val > sig_val and hist_now > 0 and macd_momentum == "ACCELERATING":
             score += 6
             bullish_signals += 1
-            analysis_notes.append(f"🟢 MACD bullish with accelerating histogram momentum. Trend strength increasing.")
+            analysis_notes.append(f"MACD bullish with accelerating histogram momentum. Trend strength increasing.")
         elif macd_val > sig_val and hist_now > 0:
             score += 3
             bullish_signals += 1
-            analysis_notes.append(f"🟢 MACD bullish crossover in place, histogram decelerating — trend intact but maturing.")
+            analysis_notes.append(f"MACD bullish crossover in place, histogram decelerating — trend intact but maturing.")
         elif macd_val < sig_val and hist_now < 0 and macd_momentum == "ACCELERATING":
             score -= 6
             bearish_signals += 1
-            analysis_notes.append(f"🔴 MACD bearish with accelerating downside momentum.")
+            analysis_notes.append(f"MACD bearish with accelerating downside momentum.")
         elif macd_val < sig_val:
             score -= 3
             bearish_signals += 1
-            analysis_notes.append(f"🔴 MACD below signal line. Bearish momentum prevails.")
+            analysis_notes.append(f"MACD below signal line. Bearish momentum prevails.")
         else:
-            analysis_notes.append(f"🟡 MACD neutral — no clear momentum signal.")
+            analysis_notes.append(f"MACD neutral — no clear momentum signal.")
 
         # Dimension 5: Volume confirmation
         if vol_ratio > 1.3 and obv_slope > 0:
             score += 5
             bullish_signals += 1
-            analysis_notes.append(f"🟢 Volume surge confirmed ({vol_ratio:.1f}x avg) with positive OBV trend. Institutional interest likely.")
+            analysis_notes.append(f"Volume surge confirmed ({vol_ratio:.1f}x avg) with positive OBV trend. Institutional interest likely.")
         elif vol_ratio < 0.7 and obv_slope < 0:
             score -= 4
             bearish_signals += 1
-            analysis_notes.append(f"🔴 Below-average volume ({vol_ratio:.1f}x avg) with declining OBV. Distribution or disinterest.")
+            analysis_notes.append(f"Below-average volume ({vol_ratio:.1f}x avg) with declining OBV. Distribution or disinterest.")
         elif vol_ratio > 1.2:
             score += 2
-            analysis_notes.append(f"🟡 Volume elevated ({vol_ratio:.1f}x avg) but OBV mixed. Watch for directional confirmation.")
+            analysis_notes.append(f"Volume elevated ({vol_ratio:.1f}x avg) but OBV mixed. Watch for directional confirmation.")
         else:
-            analysis_notes.append(f"🟡 Volume in normal range ({vol_ratio:.1f}x avg). No volume conviction signal.")
+            analysis_notes.append(f"Volume in normal range ({vol_ratio:.1f}x avg). No volume conviction signal.")
 
         # Dimension 6: Volatility regime
         if atr_pct < 1.5:
             score += 3
             bullish_signals += 1
-            analysis_notes.append(f"🟢 Low volatility regime (ATR {atr_pct:.1f}%). Favorable for position building — predictable price action.")
+            analysis_notes.append(f"Low volatility regime (ATR {atr_pct:.1f}%). Favorable for position building — predictable price action.")
         elif atr_pct > 3.5:
             score -= 4
             bearish_signals += 1
-            analysis_notes.append(f"🔴 High volatility regime (ATR {atr_pct:.1f}%). Elevated risk — wide stop-losses required.")
+            analysis_notes.append(f"High volatility regime (ATR {atr_pct:.1f}%). Elevated risk — wide stop-losses required.")
         else:
-            analysis_notes.append(f"🟡 Moderate volatility (ATR {atr_pct:.1f}%). Standard risk environment.")
+            analysis_notes.append(f"Moderate volatility (ATR {atr_pct:.1f}%). Standard risk environment.")
 
         # Dimension 7: 52-week range context
         if range_position > 85:
             score -= 3
-            analysis_notes.append(f"🟡 Near 52-week high (within {pct_from_high:.1f}%). Momentum strong but limited upside before resistance.")
+            analysis_notes.append(f"Near 52-week high (within {pct_from_high:.1f}%). Momentum strong but limited upside before resistance.")
         elif range_position < 25:
             score += 5
             bullish_signals += 1
-            analysis_notes.append(f"🟢 Near 52-week low. Trading {pct_from_low:.0f}% above lows, {pct_from_high:.0f}% below highs — potential value territory.")
+            analysis_notes.append(f"Near 52-week low. Trading {pct_from_low:.0f}% above lows, {pct_from_high:.0f}% below highs — potential value territory.")
         elif range_position < 40:
             score += 3
-            analysis_notes.append(f"🟡 Lower half of 52-week range. {pct_from_high:.0f}% below highs — potential accumulation zone if fundamentals intact.")
+            analysis_notes.append(f"Lower half of 52-week range. {pct_from_high:.0f}% below highs — potential accumulation zone if fundamentals intact.")
         else:
-            analysis_notes.append(f"🟡 Mid-range positioning in 52-week band ({range_position:.0f}th percentile).")
+            analysis_notes.append(f"Mid-range positioning in 52-week band ({range_position:.0f}th percentile).")
 
         # Dimension 8: Trend strength (ADX)
         if adx > 30:
             score += 3
             bullish_signals += 1
-            analysis_notes.append(f"🟢 Strong trend in force (ADX {adx:.0f}). Directional conviction is high.")
+            analysis_notes.append(f"Strong trend in force (ADX {adx:.0f}). Directional conviction is high.")
         elif adx < 15:
             score -= 2
-            analysis_notes.append(f"🟡 Weak/choppy trend (ADX {adx:.0f}). No clear direction — avoid momentum entries.")
+            analysis_notes.append(f"Weak/choppy trend (ADX {adx:.0f}). No clear direction — avoid momentum entries.")
         else:
-            analysis_notes.append(f"🟡 Moderate trend strength (ADX {adx:.0f}).")
+            analysis_notes.append(f"Moderate trend strength (ADX {adx:.0f}).")
 
         # Dimension 9: Drawdown assessment
         if max_drawdown < -25:
             score -= 5
             bearish_signals += 1
-            analysis_notes.append(f"🔴 Significant recent drawdown ({max_drawdown:.1f}% from 6-month peak). Recovery risk elevated.")
+            analysis_notes.append(f"Significant recent drawdown ({max_drawdown:.1f}% from 6-month peak). Recovery risk elevated.")
         elif max_drawdown < -15:
             score -= 2
-            analysis_notes.append(f"🟡 Notable drawdown ({max_drawdown:.1f}%). Evaluate whether correction has bottomed.")
+            analysis_notes.append(f"Notable drawdown ({max_drawdown:.1f}%). Evaluate whether correction has bottomed.")
         elif max_drawdown > -5:
             score += 3
             bullish_signals += 1
-            analysis_notes.append(f"🟢 Minimal drawdown ({max_drawdown:.1f}%). Price resilience indicates demand support.")
+            analysis_notes.append(f"Minimal drawdown ({max_drawdown:.1f}%). Price resilience indicates demand support.")
         else:
-            analysis_notes.append(f"🟡 Moderate drawdown ({max_drawdown:.1f}%). Within normal correction range.")
+            analysis_notes.append(f"Moderate drawdown ({max_drawdown:.1f}%). Within normal correction range.")
 
         # Dimension 10: Weekly trend alignment (multi-timeframe)
         if weekly_trend_aligned and cmp > sma50:
             score += 5
             bullish_signals += 1
-            analysis_notes.append(f"🟢 Weekly trend confirmed bullish — daily and weekly timeframes aligned upward.")
+            analysis_notes.append(f"Weekly trend confirmed bullish — daily and weekly timeframes aligned upward.")
         elif not weekly_trend_aligned and cmp < sma50:
             score -= 4
             bearish_signals += 1
-            analysis_notes.append(f"🔴 Weekly trend bearish — multi-timeframe weakness confirmed.")
+            analysis_notes.append(f"Weekly trend bearish — multi-timeframe weakness confirmed.")
         else:
-            analysis_notes.append(f"🟡 Daily and weekly timeframes not fully aligned. Mixed conviction.")
+            analysis_notes.append(f"Daily and weekly timeframes not fully aligned. Mixed conviction.")
 
         # Dimension 11: Bollinger Band context
         if bb_position < 10:
             score += 4
             bullish_signals += 1
-            analysis_notes.append(f"🟢 Price at lower Bollinger Band ({bb_position:.0f}th %-ile). Statistically likely to revert upward.")
+            analysis_notes.append(f"Price at lower Bollinger Band ({bb_position:.0f}th %-ile). Statistically likely to revert upward.")
         elif bb_position > 90:
             score -= 3
             bearish_signals += 1
-            analysis_notes.append(f"🔴 Price at upper Bollinger Band ({bb_position:.0f}th %-ile). Overextended — pullback probable.")
+            analysis_notes.append(f"Price at upper Bollinger Band ({bb_position:.0f}th %-ile). Overextended — pullback probable.")
         else:
-            analysis_notes.append(f"🟡 Price within Bollinger Bands ({bb_position:.0f}th %-ile). No extreme positioning.")
+            analysis_notes.append(f"Price within Bollinger Bands ({bb_position:.0f}th %-ile). No extreme positioning.")
 
         # Dimension 12: Moving average convergence quality
         ma_spread = abs(sma20 - sma50) / cmp * 100
         if ma_spread < 1.0 and cmp > sma50:
             score += 3
             bullish_signals += 1
-            analysis_notes.append(f"🟢 Moving averages converging tightly ({ma_spread:.1f}% spread). Potential breakout setup forming.")
+            analysis_notes.append(f"Moving averages converging tightly ({ma_spread:.1f}% spread). Potential breakout setup forming.")
         elif ma_spread > 8.0 and cmp > sma50:
             score -= 2
-            analysis_notes.append(f"🟡 Moving averages widely spread ({ma_spread:.1f}%). Trend extended — mean reversion risk.")
+            analysis_notes.append(f"Moving averages widely spread ({ma_spread:.1f}%). Trend extended — mean reversion risk.")
 
         # ═══════════════════════════════════════════════════════════════════
         #  DECISION ENGINE — Profile-Aware Action Determination
