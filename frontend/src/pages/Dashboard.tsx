@@ -24,6 +24,8 @@ import { BrokerLogo } from '../components/BrokerLogo';
 import { ReturnBreakdownModal } from '../components/ReturnBreakdownModal';
 import { DashboardDetailDrawer, DrawerType } from '../components/DashboardDetailDrawer';
 import { MarketNewsFeed } from '../components/MarketNewsFeed';
+import { MarketMoodWidget } from '../components/MarketMoodWidget';
+import { SectorPulseWidget } from '../components/SectorPulseWidget';
 
 import { useAccounts } from '../hooks/useAccounts';
 import { useMarketData } from '../hooks/useMarketData';
@@ -473,6 +475,15 @@ export function Dashboard() {
             </ClickableCard>
           </div>
         </div>
+      </section>
+
+      {/* ──────────────────────────────────────────────────────────────────
+          INSTITUTIONAL MARKET MOOD & SECTOR SCOPE RADAR
+          TradeFinder & Tredye Macro Intelligence Suite
+          ────────────────────────────────────────────────────────────────── */}
+      <section className="dashboard-institutional-radar-section" style={{ marginBottom: '28px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        <MarketMoodWidget />
+        <SectorPulseWidget />
       </section>
 
       {/* ──────────────────────────────────────────────────────────────────

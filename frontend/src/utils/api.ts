@@ -1234,6 +1234,16 @@ export const fetchOptionApex = (underlying: string = 'NIFTY', strike?: number) =
 export const fetchFuturesCarry = () =>
   apiFetch<any>('/derivatives/futures-carry', {}, { contracts: [], total_contracts: 0 });
 
+// Sector Scope, Market Mood & Delivery Accumulation APIs
+export const fetchSectorScope = () =>
+  apiFetch<any>('/market/sector-scope', {}, null);
+
+export const fetchMarketMood = () =>
+  apiFetch<any>('/market/market-mood', {}, null);
+
+export const fetchDeliveryAccumulation = () =>
+  apiFetch<any>('/market/delivery-accumulation', {}, { all_stocks: [], accumulation_candidates: [] });
+
 // Exchange Auction Opportunities API
 export const fetchAuctionOpportunities = (accountId?: string) => {
   const query = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';

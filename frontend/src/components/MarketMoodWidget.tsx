@@ -1,0 +1,213 @@
+import { useState, useEffect, useCallback } from 'react';
+import { 
+  RefreshCw, AlertCircle, BarChart2
+} from 'lucide-react';
+import { fetchMarketMood, fetchDeliveryAccumulation } from '../utils/api';
+import { formatCurrency } from '../utils/formatters';
+import './MarketMoodWidget.css';
+
+export function MarketMoodWidget() {
+  const [moodData, setMoodData] = useState<any>(null);
+  const [deliveryData, setDeliveryData] = useState<any>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  const [showDeliveryModal, setShowDeliveryModal] = useState<boolean>(false);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [moodRes, delivRes] = await Promise.all([
+        fetchMarketMood(),
+        fetchDeliveryAccumulation()
+      ]);
+      setMoodData(moodRes);
+      setDeliveryData(delivRes);
+    } catch (err: any) {
+      setError(err?.message || 'Failed to load market mood data');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadData();
+    const interval = setInterval(loadData, 45000);
+    return () => clearInterval(interval);
+  }, [loadData]);
+
+  if (error) {
+    return (
+      <div className="market-mood-error">
+        <AlertCircle size={14} />
+        <span>{error}</span>
+      </div>
+    );
+  }
+
+  if (loading && !moodData) {
+    return (
+      <div className="market-mood-loading">
+        <RefreshCw size={18} className="spinning" />
+        <span>Synthesizing macro market mood &amp; breadth radar...</span>
+      </div>
+    );
+  }
+
+  if (!moodData) return null;
+
+  const score = moodData.market_mood_score;
+  const isGreed = score >= 50;
+  const sentiment = moodData.sentiment.replace(/_/g, ' ');
+
+  return (
+    <div className="market-mood-card">
+      <div className="market-mood-header">
+        <div className="market-mood-title-group">
+          <span className="market-mood-badge">MACRO RISK RADAR</span>
+          <h3 className="market-mood-title">Market Mood &amp; Breadth</h3>
+        </div>
+        <div className="market-mood-actions">
+          <button 
+            className="market-delivery-btn"
+            onClick={() => setShowDeliveryModal(true)}
+            title="Inspect Institutional Delivery Accumulation"
+          >
+            <BarChart2 size={13} />
+            <span>Delivery Radar</span>
+          </button>
+          <button onClick={loadData} disabled={loading} className="market-mood-refresh-btn" title="Refresh Feed">
+            <RefreshCw size={12} className={loading ? 'spinning' : ''} />
+          </button>
+        </div>
+      </div>
+
+      {/* Main Radar Layout */}
+      <div className="market-mood-body">
+        {/* Left: Gauge & Sentiment */}
+        <div className="mood-gauge-box">
+          <div className="mood-score-circle">
+            <span className={`mood-score-number font-mono ${isGreed ? 'text-emerald' : 'text-rose'}`}>
+              {score}
+            </span>
+            <span className="mood-score-max">/100</span>
+          </div>
+          <div className="mood-sentiment-text">
+            <span className={`sentiment-label font-bold ${isGreed ? 'text-emerald' : 'text-rose'}`}>
+              {sentiment}
+            </span>
+            <span className="volatility-regime text-muted">
+              {moodData.volatility_regime.replace(/_/g, ' ')}
+            </span>
+          </div>
+        </div>
+
+        {/* Right: Breadth & Advance/Decline Ratio */}
+        <div className="mood-breadth-box">
+          <div className="breadth-header">
+            <span className="breadth-label">MARKET BREADTH (NSE CASH)</span>
+            <span className="ad-ratio font-mono font-bold">
+              A/D: {moodData.breadth.advance_decline_ratio}
+            </span>
+          </div>
+          <div className="breadth-bar-container">
+            <div 
+              className="breadth-adv-bar" 
+              style={{ width: `${moodData.breadth.advances_pct}%` }}
+              title={`Advances: ${moodData.breadth.advances}`}
+            />
+            <div 
+              className="breadth-dec-bar" 
+              style={{ width: `${100 - moodData.breadth.advances_pct}%` }}
+              title={`Declines: ${moodData.breadth.declines}`}
+            />
+          </div>
+          <div className="breadth-counts">
+            <span className="text-emerald font-mono">Advances: {moodData.breadth.advances}</span>
+            <span className="text-muted font-mono">Unchanged: {moodData.breadth.unchanged}</span>
+            <span className="text-rose font-mono">Declines: {moodData.breadth.declines}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Benchmarks Tickers Row */}
+      <div className="mood-benchmarks-row">
+        {moodData.indices.map((idx: any) => {
+          const isUp = idx.change >= 0;
+          return (
+            <div key={idx.name} className="benchmark-chip">
+              <span className="bench-name">{idx.name}</span>
+              <span className="bench-ltp font-mono">{formatCurrency(idx.ltp)}</span>
+              <span className={`bench-chg font-mono ${isUp ? 'text-emerald' : 'text-rose'}`}>
+                {isUp ? `+${idx.change_pct}%` : `${idx.change_pct}%`}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Delivery Accumulation Modal */}
+      {showDeliveryModal && deliveryData && (
+        <div className="market-delivery-overlay" onClick={() => setShowDeliveryModal(false)}>
+          <div className="market-delivery-card" onClick={e => e.stopPropagation()}>
+            <div className="market-delivery-modal-header">
+              <div>
+                <span className="market-mood-badge">TRADEFINDER DELIVERY RADAR</span>
+                <h3 className="modal-title">Institutional Cash Delivery Accumulation</h3>
+              </div>
+              <button className="modal-close-btn" onClick={() => setShowDeliveryModal(false)}>✕</button>
+            </div>
+
+            <p className="modal-desc">
+              Highlights cash equity stocks where daily delivery volume percentage substantially exceeds their 10-day moving average.
+            </p>
+
+            <div className="modal-table-wrap">
+              <table className="modal-data-table">
+                <thead>
+                  <tr>
+                    <th>SYMBOL</th>
+                    <th>LTP</th>
+                    <th>PRICE CHANGE</th>
+                    <th>DELIVERY %</th>
+                    <th>10D AVG %</th>
+                    <th>SURGE MULTIPLIER</th>
+                    <th>VERDICT</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {deliveryData.all_stocks.map((item: any) => {
+                    const isAcc = item.institutional_action === 'INSTITUTIONAL_ACCUMULATION';
+                    return (
+                      <tr key={item.symbol}>
+                        <td className="font-bold">{item.symbol}</td>
+                        <td className="font-mono">{formatCurrency(item.ltp)}</td>
+                        <td className={`font-mono ${item.price_change_pct >= 0 ? 'text-emerald' : 'text-rose'}`}>
+                          {item.price_change_pct > 0 ? `+${item.price_change_pct}%` : `${item.price_change_pct}%`}
+                        </td>
+                        <td className="font-mono font-bold">{item.delivery_pct}%</td>
+                        <td className="font-mono text-muted">{item.sma_10d_delivery_pct}%</td>
+                        <td className="font-mono text-amber font-bold">{item.delivery_surge_multiplier}x</td>
+                        <td>
+                          <span className={`action-pill ${isAcc ? 'pill-acc' : 'pill-norm'}`}>
+                            {item.institutional_action.replace(/_/g, ' ')}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="modal-footer">
+              <button className="modal-done-btn" onClick={() => setShowDeliveryModal(false)}>
+                Close Radar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
