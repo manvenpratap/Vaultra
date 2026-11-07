@@ -9,7 +9,13 @@ import asyncio
 # Ensure backend root is on sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from api.market import get_sector_scope, get_market_mood, get_delivery_accumulation
+from api.market import (
+    get_sector_scope, 
+    get_market_mood, 
+    get_delivery_accumulation,
+    get_fii_dii_flow,
+    get_rsi_confluence_matrix
+)
 
 
 def test_sector_scope():
@@ -51,13 +57,40 @@ def test_delivery_accumulation():
     print("PASS: test_delivery_accumulation")
 
 
+def test_fii_dii_flow():
+    res = asyncio.run(get_fii_dii_flow())
+    assert res["status"] == "success"
+    assert "today_fii_net_cr" in res
+    assert "today_dii_net_cr" in res
+    assert "fii_index_futures" in res
+    assert len(res["history_5d"]) == 5
+    assert res["fii_index_futures"]["long_short_ratio"] > 0
+    print("PASS: test_fii_dii_flow")
+
+
+def test_rsi_matrix():
+    res = asyncio.run(get_rsi_confluence_matrix())
+    assert res["status"] == "success"
+    assert res["total_symbols"] > 0
+    first_sym = res["items"][0]
+    assert "rsi_5m" in first_sym
+    assert "rsi_15m" in first_sym
+    assert "rsi_1h" in first_sym
+    assert "rsi_1d" in first_sym
+    assert "signal" in first_sym
+    print("PASS: test_rsi_matrix")
+
+
 def main():
     print("Running Market Mood & Sector Scope Tests...")
     test_sector_scope()
     test_market_mood()
     test_delivery_accumulation()
+    test_fii_dii_flow()
+    test_rsi_matrix()
     print("All Market Mood & Sector Scope tests passed successfully.")
 
 
 if __name__ == "__main__":
     main()
+

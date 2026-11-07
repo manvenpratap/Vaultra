@@ -535,6 +535,76 @@
   font-size: 13px;
 }
 
+/* Multi-Timeframe RSI Confluence Matrix */
+.rsi-matrix-table .text-center {
+  text-align: center;
+}
+
+.rsi-heat-cell {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  min-width: 44px;
+}
+
+.rsi-overbought {
+  background: color-mix(in srgb, #9333ea 20%, transparent);
+  color: #c084fc;
+  border: 1px solid color-mix(in srgb, #9333ea 40%, transparent);
+}
+
+.rsi-bullish {
+  background: color-mix(in srgb, var(--accent-emerald, #10b981) 18%, transparent);
+  color: var(--accent-emerald, #10b981);
+  border: 1px solid color-mix(in srgb, var(--accent-emerald, #10b981) 35%, transparent);
+}
+
+.rsi-neutral {
+  background: var(--border-subtle, #242b3d);
+  color: var(--text-secondary, #94a3b8);
+}
+
+.rsi-bearish {
+  background: color-mix(in srgb, var(--accent-amber, #f59e0b) 18%, transparent);
+  color: var(--accent-amber, #f59e0b);
+  border: 1px solid color-mix(in srgb, var(--accent-amber, #f59e0b) 35%, transparent);
+}
+
+.rsi-oversold {
+  background: color-mix(in srgb, var(--accent-rose, #f43f5e) 20%, transparent);
+  color: var(--accent-rose, #f43f5e);
+  border: 1px solid color-mix(in srgb, var(--accent-rose, #f43f5e) 40%, transparent);
+}
+
+.rsi-signal-badge {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 4px;
+  letter-spacing: 0.04em;
+}
+
+.signal-buy {
+  background: color-mix(in srgb, var(--accent-emerald, #10b981) 20%, transparent);
+  color: var(--accent-emerald, #10b981);
+  border: 1px solid var(--accent-emerald, #10b981);
+}
+
+.signal-short {
+  background: color-mix(in srgb, var(--accent-rose, #f43f5e) 20%, transparent);
+  color: var(--accent-rose, #f43f5e);
+  border: 1px solid var(--accent-rose, #f43f5e);
+}
+
+.signal-neutral {
+  background: var(--bg-surface, #1a202c);
+  color: var(--text-muted, #64748b);
+  border: 1px solid var(--border-subtle, #242b3d);
+}
+
 @media (max-width: 768px) {
   .om-header {
     flex-direction: column;
@@ -549,3 +619,4 @@
     align-items: flex-start;
   }
 }
+

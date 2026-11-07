@@ -2,13 +2,14 @@ import { useState, useEffect, useCallback } from 'react';
 import { 
   RefreshCw, AlertCircle, BarChart2
 } from 'lucide-react';
-import { fetchMarketMood, fetchDeliveryAccumulation } from '../utils/api';
+import { fetchMarketMood, fetchDeliveryAccumulation, fetchFIIDIIFlow } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
 import './MarketMoodWidget.css';
 
 export function MarketMoodWidget() {
   const [moodData, setMoodData] = useState<any>(null);
   const [deliveryData, setDeliveryData] = useState<any>(null);
+  const [fiiDiiData, setFiiDiiData] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [showDeliveryModal, setShowDeliveryModal] = useState<boolean>(false);
@@ -17,12 +18,14 @@ export function MarketMoodWidget() {
     setLoading(true);
     setError(null);
     try {
-      const [moodRes, delivRes] = await Promise.all([
+      const [moodRes, delivRes, fiiRes] = await Promise.all([
         fetchMarketMood(),
-        fetchDeliveryAccumulation()
+        fetchDeliveryAccumulation(),
+        fetchFIIDIIFlow()
       ]);
       setMoodData(moodRes);
       setDeliveryData(delivRes);
+      setFiiDiiData(fiiRes);
     } catch (err: any) {
       setError(err?.message || 'Failed to load market mood data');
     } finally {
@@ -145,6 +148,63 @@ export function MarketMoodWidget() {
           );
         })}
       </div>
+
+      {/* FII / DII Institutional Net Flow Radar */}
+      {fiiDiiData && (
+        <div className="fii-dii-card-section">
+          <div className="fii-dii-header">
+            <div className="fii-dii-title-group">
+              <span className="market-mood-badge">INSTITUTIONAL CAPITAL FLOW</span>
+              <h4 className="fii-dii-title">FII &amp; DII Net Positioning</h4>
+            </div>
+            <span className="fii-dii-regime-pill">
+              {fiiDiiData.regime.replace(/_/g, ' ')}
+            </span>
+          </div>
+
+          <div className="fii-dii-metrics-row">
+            <div className="fii-metric-item">
+              <span className="fii-label">FII CASH (TODAY)</span>
+              <span className={`fii-val font-mono ${fiiDiiData.today_fii_net_cr >= 0 ? 'text-emerald' : 'text-rose'}`}>
+                {fiiDiiData.today_fii_net_cr >= 0 ? `+₹${fiiDiiData.today_fii_net_cr.toLocaleString()} Cr` : `-₹${Math.abs(fiiDiiData.today_fii_net_cr).toLocaleString()} Cr`}
+              </span>
+            </div>
+
+            <div className="fii-metric-item">
+              <span className="fii-label">DII CASH (TODAY)</span>
+              <span className={`fii-val font-mono ${fiiDiiData.today_dii_net_cr >= 0 ? 'text-emerald' : 'text-rose'}`}>
+                {fiiDiiData.today_dii_net_cr >= 0 ? `+₹${fiiDiiData.today_dii_net_cr.toLocaleString()} Cr` : `-₹${Math.abs(fiiDiiData.today_dii_net_cr).toLocaleString()} Cr`}
+              </span>
+            </div>
+
+            <div className="fii-metric-item">
+              <span className="fii-label">NET COMPOSITE</span>
+              <span className={`fii-val font-mono ${fiiDiiData.today_net_total_cr >= 0 ? 'text-emerald' : 'text-rose'}`}>
+                {fiiDiiData.today_net_total_cr >= 0 ? `+₹${fiiDiiData.today_net_total_cr.toLocaleString()} Cr` : `-₹${Math.abs(fiiDiiData.today_net_total_cr).toLocaleString()} Cr`}
+              </span>
+            </div>
+
+            <div className="fii-metric-item futures">
+              <span className="fii-label">INDEX FUTURES RATIO</span>
+              <div className="fii-futures-bar-wrap">
+                <div 
+                  className="fii-futures-long-bar" 
+                  style={{ width: `${fiiDiiData.fii_index_futures.long_pct}%` }}
+                  title={`Long: ${fiiDiiData.fii_index_futures.long_pct}%`}
+                />
+                <div 
+                  className="fii-futures-short-bar" 
+                  style={{ width: `${fiiDiiData.fii_index_futures.short_pct}%` }}
+                  title={`Short: ${fiiDiiData.fii_index_futures.short_pct}%`}
+                />
+              </div>
+              <span className="fii-futures-sub font-mono">
+                {fiiDiiData.fii_index_futures.long_pct}% L / {fiiDiiData.fii_index_futures.short_pct}% S
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Delivery Accumulation Modal */}
       {showDeliveryModal && deliveryData && (

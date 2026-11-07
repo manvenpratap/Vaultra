@@ -1,19 +1,20 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { 
   Clock, Activity, Layers, TrendingUp,
-  RefreshCw, AlertCircle, Zap
+  RefreshCw, AlertCircle, Zap, Gauge
 } from 'lucide-react';
 import { 
   fetchOptionClock, 
   fetchOptionApex, 
   fetchFuturesCarry, 
-  fetchDerivativesOIAnalysis 
+  fetchDerivativesOIAnalysis,
+  fetchRSIMatrix
 } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
 import { QuickTradeDrawer } from './QuickTradeDrawer';
 import './OptionsMatrix.css';
 
-type MatrixSubView = 'clock' | 'apex' | 'chain' | 'carry';
+type MatrixSubView = 'clock' | 'apex' | 'chain' | 'carry' | 'rsi';
 
 export function OptionsMatrix() {
   const [activeView, setActiveView] = useState<MatrixSubView>('clock');
@@ -24,6 +25,7 @@ export function OptionsMatrix() {
   const [apexData, setApexData] = useState<any>(null);
   const [chainData, setChainData] = useState<any>(null);
   const [carryData, setCarryData] = useState<any>(null);
+  const [rsiData, setRsiData] = useState<any>(null);
   
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -57,6 +59,9 @@ export function OptionsMatrix() {
       } else if (activeView === 'carry') {
         const res = await fetchFuturesCarry();
         setCarryData(res);
+      } else if (activeView === 'rsi') {
+        const res = await fetchRSIMatrix();
+        setRsiData(res);
       }
       setLastRefreshed(new Date().toLocaleTimeString('en-IN', { hour12: false }));
     } catch (err: any) {
@@ -161,6 +166,14 @@ export function OptionsMatrix() {
         >
           <TrendingUp size={14} />
           <span>Futures Basis &amp; Carry Screener</span>
+        </button>
+
+        <button
+          className={`om-tab-btn ${activeView === 'rsi' ? 'active' : ''}`}
+          onClick={() => setActiveView('rsi')}
+        >
+          <Gauge size={14} />
+          <span>Multi-Timeframe RSI Radar</span>
         </button>
       </div>
 
@@ -491,6 +504,128 @@ export function OptionsMatrix() {
                           className="om-table-trade-btn"
                           onClick={() => handleLaunchTrade(`${c.symbol}FUT`, isPrem ? 'BUY' : 'SELL', c.futures_price)}
                           title="Quick Trade Futures"
+                        >
+                          <Zap size={12} />
+                          <span>Trade</span>
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* SUB-VIEW 5: MULTI-TIMEFRAME RSI CONFLUENCE RADAR */}
+      {activeView === 'rsi' && rsiData && (
+        <div className="om-view-content">
+          <div className="om-clock-overview-card">
+            <div className="om-overview-item">
+              <span className="om-overview-label">TOTAL SYMBOLS</span>
+              <span className="om-overview-val font-mono">{rsiData.total_symbols}</span>
+            </div>
+            <div className="om-overview-item">
+              <span className="om-overview-label">QUAD BULLISH MOMENTUM</span>
+              <span className="om-overview-val font-mono text-emerald">
+                {rsiData.confluence_summary?.bullish_quad_count || 0}
+              </span>
+            </div>
+            <div className="om-overview-item">
+              <span className="om-overview-label">QUAD BEARISH MOMENTUM</span>
+              <span className="om-overview-val font-mono text-rose">
+                {rsiData.confluence_summary?.bearish_quad_count || 0}
+              </span>
+            </div>
+            <div className="om-overview-item">
+              <span className="om-overview-label">TIMEFRAME DIVERGENCE</span>
+              <span className="om-overview-val font-mono text-amber">
+                {rsiData.confluence_summary?.divergence_count || 0}
+              </span>
+            </div>
+          </div>
+
+          <div className="om-table-container">
+            <table className="om-data-table rsi-matrix-table">
+              <thead>
+                <tr>
+                  <th>SYMBOL</th>
+                  <th>LTP</th>
+                  <th>CHANGE %</th>
+                  <th className="text-center">5M RSI</th>
+                  <th className="text-center">15M RSI</th>
+                  <th className="text-center">1H RSI</th>
+                  <th className="text-center">DAILY RSI</th>
+                  <th className="text-center">AVG RSI</th>
+                  <th>CONFLUENCE BIAS</th>
+                  <th>SIGNAL</th>
+                  <th className="text-right">ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rsiData.items.map((item: any) => {
+                  const getRsiColorClass = (val: number) => {
+                    if (val >= 70) return 'rsi-overbought';
+                    if (val >= 60) return 'rsi-bullish';
+                    if (val <= 30) return 'rsi-oversold';
+                    if (val <= 40) return 'rsi-bearish';
+                    return 'rsi-neutral';
+                  };
+
+                  const isChangePositive = item.change_pct >= 0;
+
+                  return (
+                    <tr key={item.symbol}>
+                      <td className="font-bold">{item.symbol}</td>
+                      <td className="font-mono">{formatCurrency(item.ltp)}</td>
+                      <td className={`font-mono ${isChangePositive ? 'text-emerald' : 'text-rose'}`}>
+                        {isChangePositive ? `+${item.change_pct}%` : `${item.change_pct}%`}
+                      </td>
+                      <td className="text-center">
+                        <span className={`rsi-heat-cell font-mono ${getRsiColorClass(item.rsi_5m)}`}>
+                          {item.rsi_5m.toFixed(1)}
+                        </span>
+                      </td>
+                      <td className="text-center">
+                        <span className={`rsi-heat-cell font-mono ${getRsiColorClass(item.rsi_15m)}`}>
+                          {item.rsi_15m.toFixed(1)}
+                        </span>
+                      </td>
+                      <td className="text-center">
+                        <span className={`rsi-heat-cell font-mono ${getRsiColorClass(item.rsi_1h)}`}>
+                          {item.rsi_1h.toFixed(1)}
+                        </span>
+                      </td>
+                      <td className="text-center">
+                        <span className={`rsi-heat-cell font-mono ${getRsiColorClass(item.rsi_1d)}`}>
+                          {item.rsi_1d.toFixed(1)}
+                        </span>
+                      </td>
+                      <td className="text-center font-mono font-bold">
+                        {item.avg_rsi.toFixed(1)}
+                      </td>
+                      <td>
+                        <span className={`om-tag-pill ${
+                          item.confluence_bias === 'BULLISH_QUAD_CONFLUENCE' ? 'tag-bull' : 
+                          item.confluence_bias === 'BEARISH_QUAD_CONFLUENCE' ? 'tag-bear' : 'tag-neutral'
+                        }`}>
+                          {item.confluence_bias.replace(/_/g, ' ')}
+                        </span>
+                      </td>
+                      <td>
+                        <span className={`rsi-signal-badge ${
+                          item.signal.includes('BUY') ? 'signal-buy' : 
+                          item.signal.includes('SHORT') ? 'signal-short' : 'signal-neutral'
+                        }`}>
+                          {item.signal.replace(/_/g, ' ')}
+                        </span>
+                      </td>
+                      <td className="text-right">
+                        <button
+                          className="om-table-trade-btn"
+                          onClick={() => handleLaunchTrade(item.symbol, item.signal.includes('SHORT') ? 'SELL' : 'BUY', item.ltp)}
+                          title="Quick Trade Symbol"
                         >
                           <Zap size={12} />
                           <span>Trade</span>

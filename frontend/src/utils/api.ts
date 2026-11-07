@@ -1244,6 +1244,12 @@ export const fetchMarketMood = () =>
 export const fetchDeliveryAccumulation = () =>
   apiFetch<any>('/market/delivery-accumulation', {}, { all_stocks: [], accumulation_candidates: [] });
 
+export const fetchFIIDIIFlow = () =>
+  apiFetch<any>('/market/fii-dii-flow', {}, null);
+
+export const fetchRSIMatrix = () =>
+  apiFetch<any>('/market/rsi-matrix', {}, { items: [], total_symbols: 0 });
+
 // Exchange Auction Opportunities API
 export const fetchAuctionOpportunities = (accountId?: string) => {
   const query = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';

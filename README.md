@@ -57,6 +57,13 @@ A multi-broker, multi-login trader workstation for managing multiple Zerodha and
   - Actionable Risk Resolution Matrix with 1-click mitigation triggers and resolution state tracking.
 - **Risk Management & Stop Loss**: AFL-style trailing stop-loss with peak P&L tracking, daily loss circuit breaker, and position sizing limits.
 - **Resilient Investment Profiling**: Per-vault investment personality scoring (goals, horizon, risk appetite, SIP budget) with automatic strategy assignment and local workspace persistence.
+- **Institutional Trading & Derivatives Intelligence Suite**:
+  - **Smart Money Concepts (SMC) & Order Blocks**: Vectorized algorithmic detection of institutional demand/supply order blocks, 3-candle Fair Value Gaps (FVG), Break of Structure (BOS), and Change of Character (CHoCH) with live F&O universe scoring and interactive 2D Cartesian Dispersion map (`/lab`).
+  - **Option Clock & Option Apex**: 15m time-window net delta flow tracking for NIFTY, BANKNIFTY, FINNIFTY, strike-level candle-by-candle OI buildup classification (Long Buildup, Short Buildup, Short Covering, Long Unwinding), and Max Pain wall calculator.
+  - **Futures Basis & Carry Screener**: Spot vs Futures premium/discount tracking, annualized cost of carry (% p.a.), and rollover velocity.
+  - **Market Mood & Sector Scope (R-Factor)**: 0-100 composite risk radar, Advance/Decline ratio, India VIX intraday trajectory, sectoral relative strength ranking via R-Factor alpha formula, and NSE cash delivery volume accumulation radar (`/`).
+  - **FII / DII Institutional Flow & Multi-Timeframe RSI Radar**: Foreign & domestic institutional net cash tracking, index futures long/short hedge ratios, and 4-timeframe (5m, 15m, 1h, Daily) RSI confluence matrix.
+  - **1-Click Interactive SMC Chart Overlay**: Instantaneous toggle in TradingView chart toolbar rendering dynamic demand/supply order block price lines and FVG boundaries.
 - **Native iOS & Android Apps**: 100% feature parity powered by Capacitor. Pre-configured native Xcode project (`frontend/ios`) and Android Studio project (`frontend/android`) with notch/dynamic-island safe-area handling, responsive touch ergonomics, and automatic LAN/emulator API routing.
 - **Hallmark Dusk Design System**: High-craft financial workstation engineered under Hallmark standards — slate paper ground (`oklch(17.5% 0.014 268)`), smoked glass cards with lit top edges (`var(--glass-hi)`), Wix Madefor Display & Text typography, restrained periwinkle/apricot dual signals, instant focus rings (`:focus-visible`), and zero transition bloat.
 
@@ -129,7 +136,8 @@ MultiTrader/
 │   ├── orchestrator/
 │   │   ├── multi_broker.py          # Concurrent proportional order dispatcher
 │   │   ├── portfolio_manager.py     # Multi-account holdings & positions aggregator
-│   │   └── risk_manager.py          # Trailing stop-loss & risk checks
+│   │   ├── risk_manager.py          # Trailing stop-loss & risk checks
+│   │   └── smc_engine.py            # Vectorized Smart Money Concepts & Order Block engine
 │   ├── market_data/
 │   │   ├── websocket_proxy.py       # Unified market data streamer
 │   │   ├── historical.py            # Free NSE historical data (jugaad-data)
@@ -138,9 +146,10 @@ MultiTrader/
 │       ├── accounts.py
 │       ├── orders.py
 │       ├── portfolio.py
-│       ├── market.py
+│       ├── market.py                # Market mood, sector scope, delivery radar, FII/DII flow
 │       ├── ai_signals.py
-│       ├── derivatives.py           # Institutional F&O analytics & portfolio beta hedging
+│       ├── smc.py                   # SMC Order Block scanner & zone coordinates
+│       ├── derivatives.py           # Institutional Option Clock, Apex & carry screener
 │       ├── gtt.py                   # Dynamic trailing GTT & multi-vault replicator
 │       ├── mf.py                    # Mutual Fund Smart SIP dip engine & scheme consolidation
 │       ├── reports.py               # FY25/26 Tax-Loss harvesting engine & P&L statements

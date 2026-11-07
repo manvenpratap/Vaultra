@@ -653,6 +653,105 @@
 .font-bold { font-weight: 700; }
 .text-right { text-align: right; }
 
+/* Cartesian OrderBlock Dispersion Map */
+.smc-scatter-container {
+  background: var(--bg-card, #131722);
+  border: 1px solid var(--border-subtle, #242b3d);
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.smc-scatter-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.smc-scatter-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.smc-scatter-heading {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary, #f8fafc);
+}
+
+.smc-scatter-desc {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary, #94a3b8);
+  max-width: 580px;
+}
+
+.smc-scatter-hover-card {
+  background: var(--bg-surface, #1a202c);
+  border: 1px solid var(--border-subtle, #242b3d);
+  border-radius: 8px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.scatter-hover-sym {
+  font-size: 14px;
+  color: var(--text-primary, #f8fafc);
+}
+
+.scatter-hover-metrics {
+  display: flex;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.scatter-hover-trade-btn {
+  background: var(--accent-emerald, #10b981);
+  color: #000;
+  border: none;
+  border-radius: 4px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.scatter-hover-trade-btn:hover {
+  opacity: 0.9;
+}
+
+.smc-scatter-canvas-wrap {
+  width: 100%;
+  background: var(--bg-surface, #1a202c);
+  border: 1px solid var(--border-subtle, #242b3d);
+  border-radius: 8px;
+  padding: 12px;
+  overflow: hidden;
+}
+
+.smc-scatter-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.scatter-node:hover .scatter-circle {
+  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.4));
+}
+
 @media (max-width: 768px) {
   .smc-telemetry-header {
     flex-direction: column;
@@ -671,3 +770,4 @@
     width: 100%;
   }
 }
+

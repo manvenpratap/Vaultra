@@ -24,7 +24,8 @@ import {
   Search, 
   ChevronDown,
   TrendingUp,
-  TrendingDown
+  TrendingDown,
+  Layers
 } from 'lucide-react';
 import { 
   OHLCPoint, 
@@ -826,6 +827,28 @@ export function TradingViewChart({
 
         {/* Action Controls & Indicators Modal Button */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }} onClick={e => e.stopPropagation()}>
+          {/* 1-Click SMC Zones Quick Toggle */}
+          <button
+            className={`tf-btn smc-zone-toggle-btn ${(indicatorsConfig.smcOrderBlocks || indicatorsConfig.smcFVG) ? 'active' : ''}`}
+            onClick={() => {
+              const currentActive = !!(indicatorsConfig.smcOrderBlocks || indicatorsConfig.smcFVG);
+              const nextState = !currentActive;
+              const updated = {
+                ...indicatorsConfig,
+                smcOrderBlocks: nextState,
+                smcFVG: nextState,
+              };
+              setIndicatorsConfig(updated);
+              try {
+                localStorage.setItem(`vaultra_chart_ind_${symbol}`, JSON.stringify(updated));
+              } catch (e) {}
+            }}
+            title="1-Click Toggle Institutional SMC Order Blocks & FVG Zones"
+          >
+            <Layers size={12} color={(indicatorsConfig.smcOrderBlocks || indicatorsConfig.smcFVG) ? 'var(--accent-emerald)' : 'currentColor'} />
+            <span>SMC Zones</span>
+          </button>
+
           {/* Indicators Trigger */}
           <button
             className={`tf-btn indicator-trigger ${activeIndicatorCount > 0 ? 'active' : ''}`}

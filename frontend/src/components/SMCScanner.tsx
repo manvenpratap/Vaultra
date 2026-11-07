@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { 
   ShieldCheck, ArrowUpRight, ArrowDownRight, RefreshCw, Search,
-  Layers, BarChart2, Eye, Zap, AlertCircle, Clock
+  Layers, BarChart2, Eye, Zap, AlertCircle, Clock, Crosshair
 } from 'lucide-react';
 import { fetchSMCScanner } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
@@ -36,7 +36,8 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading }: SMCScannerProps) {
   const [setupType, setSetupType] = useState<'ALL' | 'ORDER_BLOCK' | 'FVG'>('ALL');
   const [minScore, setMinScore] = useState<number>(50);
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
+  const [viewMode, setViewMode] = useState<'grid' | 'table' | 'scatter'>('grid');
+  const [hoveredSetup, setHoveredSetup] = useState<SMCSetup | null>(null);
 
   const [setups, setSetups] = useState<SMCSetup[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -250,6 +251,13 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading }: SMCScannerProps) {
             >
               <BarChart2 size={14} />
             </button>
+            <button
+              className={`smc-view-btn ${viewMode === 'scatter' ? 'active' : ''}`}
+              onClick={() => setViewMode('scatter')}
+              title="Cartesian Dispersion Map"
+            >
+              <Crosshair size={14} />
+            </button>
           </div>
 
           <button
@@ -366,7 +374,7 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading }: SMCScannerProps) {
             );
           })}
         </div>
-      ) : (
+      ) : viewMode === 'table' ? (
         <div className="smc-table-wrapper">
           <table className="smc-table">
             <thead>
@@ -437,6 +445,144 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading }: SMCScannerProps) {
               })}
             </tbody>
           </table>
+        </div>
+      ) : (
+        <div className="smc-scatter-container">
+          <div className="smc-scatter-header">
+            <div className="smc-scatter-title-group">
+              <span className="smc-badge-pill">CARTESIAN ORDER BLOCK DISPERSION</span>
+              <h3 className="smc-scatter-heading">Momentum vs Zone Proximity Map</h3>
+              <p className="smc-scatter-desc">
+                X-Axis: Relative Displacement Momentum (-4% to +4%). Y-Axis: Zone Distance (-3% to +3%). Hover to inspect or click to deploy a limit order.
+              </p>
+            </div>
+            {hoveredSetup && (
+              <div className="smc-scatter-hover-card">
+                <div className="scatter-hover-sym font-bold">{hoveredSetup.symbol}</div>
+                <div className="scatter-hover-metrics font-mono">
+                  <span className={hoveredSetup.direction === 'BULLISH' ? 'text-emerald' : 'text-rose'}>
+                    {hoveredSetup.direction} ({hoveredSetup.setup_type === 'ORDER_BLOCK' ? 'OB' : 'FVG'})
+                  </span>
+                  <span>Dist: {hoveredSetup.distance_pct > 0 ? `+${hoveredSetup.distance_pct}%` : `${hoveredSetup.distance_pct}%`}</span>
+                  <span>Score: {hoveredSetup.score.toFixed(0)}</span>
+                </div>
+                <button 
+                  className="scatter-hover-trade-btn"
+                  onClick={() => handleLaunchTrade(hoveredSetup)}
+                >
+                  <Zap size={11} /> Trade
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="smc-scatter-canvas-wrap">
+            <svg viewBox="0 0 800 480" className="smc-scatter-svg">
+              <defs>
+                <radialGradient id="bullGrad" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#10b981" stopOpacity="0.8" />
+                  <stop offset="100%" stopColor="#10b981" stopOpacity="0.2" />
+                </radialGradient>
+                <radialGradient id="bearGrad" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#f43f5e" stopOpacity="0.8" />
+                  <stop offset="100%" stopColor="#f43f5e" stopOpacity="0.2" />
+                </radialGradient>
+              </defs>
+
+              {/* Quadrant Tints */}
+              <rect x="400" y="40" width="360" height="200" fill="rgba(16, 185, 129, 0.03)" />
+              <rect x="400" y="240" width="360" height="200" fill="rgba(16, 185, 129, 0.06)" />
+              <rect x="40" y="40" width="360" height="200" fill="rgba(244, 63, 94, 0.06)" />
+              <rect x="40" y="240" width="360" height="200" fill="rgba(244, 63, 94, 0.03)" />
+
+              {/* Grid Lines */}
+              {[-3, -2, -1, 1, 2, 3].map(val => {
+                const y = 240 - (val / 3) * 190;
+                return (
+                  <g key={`y-${val}`}>
+                    <line x1="40" y1={y} x2="760" y2={y} stroke="var(--border-subtle, #242b3d)" strokeDasharray="3 3" />
+                    <text x="35" y={y + 3} textAnchor="end" fill="var(--text-muted, #64748b)" fontSize="9" fontFamily="monospace">
+                      {val > 0 ? `+${val}%` : `${val}%`}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {[-3, -2, -1, 1, 2, 3].map(val => {
+                const x = 400 + (val / 4) * 350;
+                return (
+                  <g key={`x-${val}`}>
+                    <line x1={x} y1="40" x2={x} y2="440" stroke="var(--border-subtle, #242b3d)" strokeDasharray="3 3" />
+                    <text x={x} y="455" textAnchor="middle" fill="var(--text-muted, #64748b)" fontSize="9" fontFamily="monospace">
+                      {val > 0 ? `+${val}%` : `${val}%`}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* Axes Origin */}
+              <line x1="40" y1="240" x2="760" y2="240" stroke="rgba(255, 255, 255, 0.2)" strokeWidth="1.5" />
+              <line x1="400" y1="40" x2="400" y2="440" stroke="rgba(255, 255, 255, 0.2)" strokeWidth="1.5" />
+
+              {/* Quadrant Labels */}
+              <text x="750" y="55" textAnchor="end" fill="var(--accent-emerald, #10b981)" fontSize="10" fontWeight="bold">
+                BULLISH EXPANSION (High Momentum)
+              </text>
+              <text x="750" y="430" textAnchor="end" fill="var(--accent-emerald, #10b981)" fontSize="10" fontWeight="bold">
+                DEMAND PULLBACK (Prime Buy Zone)
+              </text>
+              <text x="50" y="55" textAnchor="start" fill="var(--accent-rose, #f43f5e)" fontSize="10" fontWeight="bold">
+                SUPPLY RETEST (Prime Short Zone)
+              </text>
+              <text x="50" y="430" textAnchor="start" fill="var(--accent-rose, #f43f5e)" fontSize="10" fontWeight="bold">
+                BEARISH BREAKDOWN (Distribution)
+              </text>
+
+              {/* Scatter Points */}
+              {filteredSetups.map(setup => {
+                const isBull = setup.direction === 'BULLISH';
+                const xDisp = isBull 
+                  ? Math.min(3.8, Math.max(-3.8, (setup.displacement_ratio - 1.0) * 2.2))
+                  : Math.max(-3.8, Math.min(3.8, -(setup.displacement_ratio - 1.0) * 2.2));
+                const yDist = Math.min(2.8, Math.max(-2.8, setup.distance_pct));
+                const cx = 400 + (xDisp / 4) * 350;
+                const cy = 240 - (yDist / 3) * 190;
+                const r = 5 + (setup.score / 100) * 7;
+                const isHovered = hoveredSetup?.id === setup.id;
+
+                return (
+                  <g 
+                    key={setup.id} 
+                    className="scatter-node"
+                    onMouseEnter={() => setHoveredSetup(setup)}
+                    onClick={() => handleLaunchTrade(setup)}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <circle
+                      cx={cx}
+                      cy={cy}
+                      r={isHovered ? r + 3 : r}
+                      fill={isBull ? 'url(#bullGrad)' : 'url(#bearGrad)'}
+                      stroke={isBull ? '#10b981' : '#f43f5e'}
+                      strokeWidth={isHovered ? 2.5 : 1.5}
+                      className="scatter-circle"
+                    />
+                    <text
+                      x={cx}
+                      y={cy - r - 4}
+                      textAnchor="middle"
+                      fill={isHovered ? '#f8fafc' : 'var(--text-secondary, #94a3b8)'}
+                      fontSize={isHovered ? '11' : '9'}
+                      fontWeight={isHovered ? 'bold' : 'normal'}
+                      fontFamily="monospace"
+                    >
+                      {setup.symbol}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
         </div>
       )}
 
