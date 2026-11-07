@@ -446,3 +446,176 @@ export function calculateATR(data: OHLCPoint[], period = 14): LinePoint[] {
 
   return result;
 }
+
+// ─── 12. Smart Money Concepts (SMC) & Order Blocks ───────────────────────────
+
+export interface OrderBlockZone {
+  id: string;
+  direction: 'BULLISH' | 'BEARISH';
+  high: number;
+  low: number;
+  time: string;
+  mitigated: boolean;
+  score: number;
+}
+
+export interface FairValueGapZone {
+  id: string;
+  direction: 'BULLISH' | 'BEARISH';
+  top: number;
+  bottom: number;
+  time: string;
+  mitigated: boolean;
+  fillPct: number;
+}
+
+export interface SMCAnalysis {
+  orderBlocks: OrderBlockZone[];
+  fairValueGaps: FairValueGapZone[];
+  bias: 'BULLISH' | 'BEARISH' | 'NEUTRAL';
+}
+
+export function calculateSMC(data: OHLCPoint[]): SMCAnalysis {
+  if (!data || data.length < 10) {
+    return { orderBlocks: [], fairValueGaps: [], bias: 'NEUTRAL' };
+  }
+
+  const orderBlocks: OrderBlockZone[] = [];
+  const fairValueGaps: FairValueGapZone[] = [];
+
+  // Calculate quick ATR for displacement threshold
+  const atrPoints = calculateATR(data, 14);
+  const atrMap = new Map<string, number>();
+  atrPoints.forEach(p => atrMap.set(p.time, p.value));
+
+  const n = data.length;
+
+  // 1. Detect Fair Value Gaps (3-bar sequence)
+  for (let i = 2; i < n; i++) {
+    const atr = atrMap.get(data[i].date) || (data[i].high - data[i].low);
+    const minGap = 0.2 * Math.max(atr, 0.1);
+
+    // Bullish FVG
+    if (data[i].low > data[i - 2].high + minGap) {
+      let mitigated = false;
+      let fillPct = 0;
+      const top = data[i].low;
+      const bottom = data[i - 2].high;
+
+      for (let j = i + 1; j < n; j++) {
+        if (data[j].low <= bottom) {
+          mitigated = true;
+          fillPct = 100;
+          break;
+        } else if (data[j].low < top) {
+          fillPct = Math.round(((top - data[j].low) / (top - bottom)) * 100);
+          if (fillPct >= 80) mitigated = true;
+        }
+      }
+
+      fairValueGaps.push({
+        id: `fvg_bull_${i - 1}`,
+        direction: 'BULLISH',
+        top: Number(top.toFixed(2)),
+        bottom: Number(bottom.toFixed(2)),
+        time: data[i - 1].date,
+        mitigated,
+        fillPct,
+      });
+    }
+
+    // Bearish FVG
+    else if (data[i].high < data[i - 2].low - minGap) {
+      let mitigated = false;
+      let fillPct = 0;
+      const top = data[i - 2].low;
+      const bottom = data[i].high;
+
+      for (let j = i + 1; j < n; j++) {
+        if (data[j].high >= top) {
+          mitigated = true;
+          fillPct = 100;
+          break;
+        } else if (data[j].high > bottom) {
+          fillPct = Math.round(((data[j].high - bottom) / (top - bottom)) * 100);
+          if (fillPct >= 80) mitigated = true;
+        }
+      }
+
+      fairValueGaps.push({
+        id: `fvg_bear_${i - 1}`,
+        direction: 'BEARISH',
+        top: Number(top.toFixed(2)),
+        bottom: Number(bottom.toFixed(2)),
+        time: data[i - 1].date,
+        mitigated,
+        fillPct,
+      });
+    }
+  }
+
+  // 2. Detect Order Blocks (originating opposite candle before displacement move)
+  for (let i = 1; i < n; i++) {
+    const atr = atrMap.get(data[i].date) || (data[i].high - data[i].low);
+    const body = Math.abs(data[i].close - data[i].open);
+    const isDisplacement = body >= 1.25 * atr;
+
+    if (isDisplacement) {
+      if (data[i].close > data[i].open) {
+        // Bullish impulse -> look back for last down candle
+        for (let k = i - 1; k >= Math.max(0, i - 6); k--) {
+          if (data[k].close < data[k].open) {
+            let mitigated = false;
+            for (let m = i + 1; m < n; m++) {
+              if (data[m].low < data[k].low) {
+                mitigated = true;
+                break;
+              }
+            }
+            orderBlocks.push({
+              id: `ob_bull_${k}`,
+              direction: 'BULLISH',
+              high: Number(data[k].high.toFixed(2)),
+              low: Number(data[k].low.toFixed(2)),
+              time: data[k].date,
+              mitigated,
+              score: mitigated ? 50 : 85,
+            });
+            break;
+          }
+        }
+      } else if (data[i].close < data[i].open) {
+        // Bearish impulse -> look back for last up candle
+        for (let k = i - 1; k >= Math.max(0, i - 6); k--) {
+          if (data[k].close > data[k].open) {
+            let mitigated = false;
+            for (let m = i + 1; m < n; m++) {
+              if (data[m].high > data[k].high) {
+                mitigated = true;
+                break;
+              }
+            }
+            orderBlocks.push({
+              id: `ob_bear_${k}`,
+              direction: 'BEARISH',
+              high: Number(data[k].high.toFixed(2)),
+              low: Number(data[k].low.toFixed(2)),
+              time: data[k].date,
+              mitigated,
+              score: mitigated ? 50 : 85,
+            });
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  // Deduplicate closest zones
+  const activeOBs = orderBlocks.filter(ob => !ob.mitigated);
+  const bullCount = activeOBs.filter(o => o.direction === 'BULLISH').length;
+  const bearCount = activeOBs.filter(o => o.direction === 'BEARISH').length;
+  const bias = bullCount > bearCount ? 'BULLISH' : (bearCount > bullCount ? 'BEARISH' : 'NEUTRAL');
+
+  return { orderBlocks, fairValueGaps, bias };
+}

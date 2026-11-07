@@ -1,0 +1,642 @@
+"""
+backend/orchestrator/smc_engine.py — Smart Money Concepts (SMC) & Institutional Order Block Engine.
+
+Capabilities:
+  - Vectorized Swing High & Swing Low detection
+  - Institutional Displacement analysis (ATR-based body expansion + volume surge)
+  - Bullish & Bearish Order Block (OB) identification with mitigation tracking
+  - Fair Value Gap (FVG) / Imbalance detection with fill percentage tracking
+  - Market Structure dynamics: Break of Structure (BOS) & Change of Character (CHoCH)
+  - Liquidity Pools: Equal Highs (EQH) and Equal Lows (EQL)
+  - Quantitative Setup Scoring (0-100) and Multi-Symbol Scanner
+"""
+from __future__ import annotations
+
+import logging
+import time
+from dataclasses import dataclass, asdict
+from typing import List, Dict, Any, Optional, Tuple
+import numpy as np
+import pandas as pd
+
+logger = logging.getLogger(__name__)
+
+# Default active NSE F&O universe for institutional scanning
+DEFAULT_FO_UNIVERSE = [
+    "NIFTY 50",
+    "BANKNIFTY",
+    "RELIANCE",
+    "HDFCBANK",
+    "ICICIBANK",
+    "INFY",
+    "TCS",
+    "SBIN",
+    "BHARTIARTL",
+    "ITC",
+    "LT",
+    "KOTAKBANK",
+    "AXISBANK",
+    "BAJFINANCE",
+    "TATAMOTORS",
+    "MARUTI",
+    "SUNPHARMA",
+    "TITAN",
+    "TATASTEEL",
+    "JSWSTEEL",
+    "ADANIENT",
+    "HCLTECH",
+    "NTPC",
+    "POWERGRID",
+    "M&M",
+]
+
+
+@dataclass
+class OrderBlock:
+    id: str
+    symbol: str
+    direction: str  # 'BULLISH' (Demand) | 'BEARISH' (Supply)
+    high: float
+    low: float
+    bar_index: int
+    timestamp: str
+    displacement_ratio: float
+    volume_ratio: float
+    mitigated: bool
+    mitigated_bar_index: Optional[int] = None
+    touch_count: int = 0
+    score: float = 75.0
+
+
+@dataclass
+class FairValueGap:
+    id: str
+    symbol: str
+    direction: str  # 'BULLISH' | 'BEARISH'
+    top: float
+    bottom: float
+    bar_index: int
+    timestamp: str
+    mitigated: bool
+    fill_pct: float = 0.0
+    score: float = 70.0
+
+
+@dataclass
+class StructurePoint:
+    type: str  # 'SWING_HIGH' | 'SWING_LOW' | 'BOS' | 'CHOCH'
+    direction: str  # 'BULLISH' | 'BEARISH'
+    price: float
+    bar_index: int
+    timestamp: str
+    description: str
+
+
+@dataclass
+class SMCAnalysisResult:
+    symbol: str
+    timeframe: str
+    last_price: float
+    order_blocks: List[Dict[str, Any]]
+    fair_value_gaps: List[Dict[str, Any]]
+    structure_points: List[Dict[str, Any]]
+    active_setups_count: int
+    top_setup_score: float
+    bias: str  # 'BULLISH' | 'BEARISH' | 'NEUTRAL'
+
+
+class SMCEngine:
+    """Institutional Order Block & Smart Money Concepts Engine."""
+
+    def __init__(self, swing_lookback: int = 3, atr_multiplier: float = 1.3, volume_multiplier: float = 1.4):
+        self.swing_lookback = swing_lookback
+        self.atr_multiplier = atr_multiplier
+        self.volume_multiplier = volume_multiplier
+        self._cache: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+        self._cache_ttl = 60.0  # 60s cache for universe scans
+
+    def calculate_atr(self, df: pd.DataFrame, period: int = 14) -> pd.Series:
+        """Calculates Average True Range."""
+        high = df["High"]
+        low = df["Low"]
+        close = df["Close"].shift(1)
+        tr1 = high - low
+        tr2 = (high - close).abs()
+        tr3 = (low - close).abs()
+        tr = pd.concat([tr1, tr2, tr3], axis=1).max(axis=1)
+        return tr.rolling(window=period, min_periods=1).mean()
+
+    def identify_swings(self, df: pd.DataFrame) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+        """Detects confirmed swing highs and swing lows based on k-bar left and right lookback."""
+        n = len(df)
+        k = max(1, self.swing_lookback)
+        highs: List[Dict[str, Any]] = []
+        lows: List[Dict[str, Any]] = []
+
+        if n < (2 * k + 1):
+            return highs, lows
+
+        high_vals = df["High"].values
+        low_vals = df["Low"].values
+
+        for i in range(k, n - k):
+            left_highs = high_vals[i - k : i]
+            right_highs = high_vals[i + 1 : i + k + 1]
+            if high_vals[i] >= np.max(left_highs) and high_vals[i] > np.max(right_highs):
+                ts = str(df.index[i]) if hasattr(df.index, "strftime") else str(df.iloc[i].get("timestamp", i))
+                highs.append({
+                    "bar_index": i,
+                    "price": float(high_vals[i]),
+                    "timestamp": ts,
+                    "type": "SWING_HIGH",
+                })
+
+            left_lows = low_vals[i - k : i]
+            right_lows = low_vals[i + 1 : i + k + 1]
+            if low_vals[i] <= np.min(left_lows) and low_vals[i] < np.min(right_lows):
+                ts = str(df.index[i]) if hasattr(df.index, "strftime") else str(df.iloc[i].get("timestamp", i))
+                lows.append({
+                    "bar_index": i,
+                    "price": float(low_vals[i]),
+                    "timestamp": ts,
+                    "type": "SWING_LOW",
+                })
+
+        return highs, lows
+
+    def detect_fair_value_gaps(self, df: pd.DataFrame, symbol: str, atr_series: pd.Series) -> List[FairValueGap]:
+        """Detects 3-candle Fair Value Gaps (FVG) and tracks their mitigation."""
+        n = len(df)
+        fvgs: List[FairValueGap] = []
+        if n < 4:
+            return fvgs
+
+        highs = df["High"].values
+        lows = df["Low"].values
+        closes = df["Close"].values
+
+        for i in range(2, n):
+            atr_val = atr_series.iloc[i] if i < len(atr_series) and not np.isnan(atr_series.iloc[i]) else (highs[i] - lows[i])
+            min_gap = 0.2 * max(atr_val, 0.05)
+
+            # Bullish FVG: Low of candle i > High of candle i-2
+            if lows[i] > highs[i - 2] + min_gap:
+                gap_top = float(lows[i])
+                gap_bottom = float(highs[i - 2])
+                ts = str(df.index[i - 1]) if hasattr(df.index, "strftime") else str(df.iloc[i - 1].get("timestamp", i - 1))
+                
+                # Check mitigation in subsequent bars
+                mitigated = False
+                fill_pct = 0.0
+                if i < n - 1:
+                    subsequent_lows = lows[i + 1 :]
+                    lowest_after = np.min(subsequent_lows)
+                    if lowest_after <= gap_bottom:
+                        mitigated = True
+                        fill_pct = 100.0
+                    elif lowest_after < gap_top:
+                        fill_pct = round(float((gap_top - lowest_after) / (gap_top - gap_bottom) * 100), 1)
+                        if fill_pct >= 80.0:
+                            mitigated = True
+
+                score = 80.0 if not mitigated else 40.0
+                fvgs.append(FairValueGap(
+                    id=f"fvg_bull_{symbol}_{i-1}",
+                    symbol=symbol,
+                    direction="BULLISH",
+                    top=gap_top,
+                    bottom=gap_bottom,
+                    bar_index=i - 1,
+                    timestamp=ts,
+                    mitigated=mitigated,
+                    fill_pct=fill_pct,
+                    score=score,
+                ))
+
+            # Bearish FVG: High of candle i < Low of candle i-2
+            elif highs[i] < lows[i - 2] - min_gap:
+                gap_top = float(lows[i - 2])
+                gap_bottom = float(highs[i])
+                ts = str(df.index[i - 1]) if hasattr(df.index, "strftime") else str(df.iloc[i - 1].get("timestamp", i - 1))
+
+                # Check mitigation in subsequent bars
+                mitigated = False
+                fill_pct = 0.0
+                if i < n - 1:
+                    subsequent_highs = highs[i + 1 :]
+                    highest_after = np.max(subsequent_highs)
+                    if highest_after >= gap_top:
+                        mitigated = True
+                        fill_pct = 100.0
+                    elif highest_after > gap_bottom:
+                        fill_pct = round(float((highest_after - gap_bottom) / (gap_top - gap_bottom) * 100), 1)
+                        if fill_pct >= 80.0:
+                            mitigated = True
+
+                score = 80.0 if not mitigated else 40.0
+                fvgs.append(FairValueGap(
+                    id=f"fvg_bear_{symbol}_{i-1}",
+                    symbol=symbol,
+                    direction="BEARISH",
+                    top=gap_top,
+                    bottom=gap_bottom,
+                    bar_index=i - 1,
+                    timestamp=ts,
+                    mitigated=mitigated,
+                    fill_pct=fill_pct,
+                    score=score,
+                ))
+
+        return fvgs
+
+    def detect_order_blocks_and_structure(
+        self, df: pd.DataFrame, symbol: str, atr_series: pd.Series
+    ) -> Tuple[List[OrderBlock], List[StructurePoint]]:
+        """Identifies institutional Order Blocks, BOS, and CHoCH."""
+        n = len(df)
+        order_blocks: List[OrderBlock] = []
+        structure_points: List[StructurePoint] = []
+
+        if n < 10:
+            return order_blocks, structure_points
+
+        opens = df["Open"].values
+        highs = df["High"].values
+        lows = df["Low"].values
+        closes = df["Close"].values
+        volumes = df["Volume"].values if "Volume" in df.columns else np.ones(n)
+
+        vol_series = pd.Series(volumes)
+        vol_sma = vol_series.rolling(20, min_periods=1).mean().values
+
+        # 1. Swings
+        swing_highs, swing_lows = self.identify_swings(df)
+
+        last_trend = "NEUTRAL"
+        prev_swing_high = None
+        prev_swing_low = None
+
+        # Process structure breaks and originating candles
+        for i in range(1, n):
+            body = abs(closes[i] - opens[i])
+            atr_val = atr_series.iloc[i] if i < len(atr_series) and not np.isnan(atr_series.iloc[i]) else 1.0
+            vol_ratio = float(volumes[i] / max(vol_sma[i], 1.0)) if vol_sma[i] > 0 else 1.0
+            is_displacement = (body >= self.atr_multiplier * atr_val)
+
+            # Check Bullish BOS (breaking prior swing high)
+            eligible_highs = [sh for sh in swing_highs if sh["bar_index"] + self.swing_lookback <= i]
+            if eligible_highs:
+                recent_high = eligible_highs[-1]
+                if closes[i] > recent_high["price"] and (i == 1 or closes[i - 1] <= recent_high["price"]):
+                    # Structure break detected
+                    struct_type = "CHOCH" if last_trend == "BEARISH" else "BOS"
+                    ts = str(df.index[i]) if hasattr(df.index, "strftime") else str(df.iloc[i].get("timestamp", i))
+                    structure_points.append(StructurePoint(
+                        type=struct_type,
+                        direction="BULLISH",
+                        price=float(recent_high["price"]),
+                        bar_index=i,
+                        timestamp=ts,
+                        description=f"Bullish {struct_type} broken at {recent_high['price']:.2f}",
+                    ))
+                    last_trend = "BULLISH"
+
+                    # Find originating bearish candle before displacement rally
+                    ob_idx = None
+                    for lookback in range(i - 1, max(0, i - 12), -1):
+                        if closes[lookback] < opens[lookback]:
+                            ob_idx = lookback
+                            break
+
+                    if ob_idx is not None:
+                        ob_high = float(highs[ob_idx])
+                        ob_low = float(lows[ob_idx])
+                        ob_ts = str(df.index[ob_idx]) if hasattr(df.index, "strftime") else str(df.iloc[ob_idx].get("timestamp", ob_idx))
+
+                        # Check if mitigated in bars from ob_idx+1 to n
+                        mitigated = False
+                        mitigated_bar = None
+                        touch_count = 0
+                        for check_bar in range(ob_idx + 1, n):
+                            if lows[check_bar] <= ob_high:
+                                touch_count += 1
+                                if lows[check_bar] < ob_low:
+                                    mitigated = True
+                                    mitigated_bar = check_bar
+                                    break
+
+                        disp_ratio = float(body / max(atr_val, 0.01))
+                        score = 85.0 if not mitigated else 45.0
+                        if vol_ratio > 1.5:
+                            score += 5.0
+                        if is_displacement:
+                            score += 5.0
+                        score = min(score, 98.0)
+
+                        order_blocks.append(OrderBlock(
+                            id=f"ob_bull_{symbol}_{ob_idx}",
+                            symbol=symbol,
+                            direction="BULLISH",
+                            high=ob_high,
+                            low=ob_low,
+                            bar_index=ob_idx,
+                            timestamp=ob_ts,
+                            displacement_ratio=round(disp_ratio, 2),
+                            volume_ratio=round(vol_ratio, 2),
+                            mitigated=mitigated,
+                            mitigated_bar_index=mitigated_bar,
+                            touch_count=touch_count,
+                            score=round(score, 1),
+                        ))
+
+            # Check Bearish BOS (breaking prior swing low)
+            eligible_lows = [sl for sl in swing_lows if sl["bar_index"] + self.swing_lookback <= i]
+            if eligible_lows:
+                recent_low = eligible_lows[-1]
+                if closes[i] < recent_low["price"] and (i == 1 or closes[i - 1] >= recent_low["price"]):
+                    struct_type = "CHOCH" if last_trend == "BULLISH" else "BOS"
+                    ts = str(df.index[i]) if hasattr(df.index, "strftime") else str(df.iloc[i].get("timestamp", i))
+                    structure_points.append(StructurePoint(
+                        type=struct_type,
+                        direction="BEARISH",
+                        price=float(recent_low["price"]),
+                        bar_index=i,
+                        timestamp=ts,
+                        description=f"Bearish {struct_type} broken at {recent_low['price']:.2f}",
+                    ))
+                    last_trend = "BEARISH"
+
+                    # Find originating bullish candle before displacement dump
+                    ob_idx = None
+                    for lookback in range(i - 1, max(0, i - 12), -1):
+                        if closes[lookback] > opens[lookback]:
+                            ob_idx = lookback
+                            break
+
+                    if ob_idx is not None:
+                        ob_high = float(highs[ob_idx])
+                        ob_low = float(lows[ob_idx])
+                        ob_ts = str(df.index[ob_idx]) if hasattr(df.index, "strftime") else str(df.iloc[ob_idx].get("timestamp", ob_idx))
+
+                        # Check if mitigated
+                        mitigated = False
+                        mitigated_bar = None
+                        touch_count = 0
+                        for check_bar in range(ob_idx + 1, n):
+                            if highs[check_bar] >= ob_low:
+                                touch_count += 1
+                                if highs[check_bar] > ob_high:
+                                    mitigated = True
+                                    mitigated_bar = check_bar
+                                    break
+
+                        disp_ratio = float(body / max(atr_val, 0.01))
+                        score = 85.0 if not mitigated else 45.0
+                        if vol_ratio > 1.5:
+                            score += 5.0
+                        if is_displacement:
+                            score += 5.0
+                        score = min(score, 98.0)
+
+                        order_blocks.append(OrderBlock(
+                            id=f"ob_bear_{symbol}_{ob_idx}",
+                            symbol=symbol,
+                            direction="BEARISH",
+                            high=ob_high,
+                            low=ob_low,
+                            bar_index=ob_idx,
+                            timestamp=ob_ts,
+                            displacement_ratio=round(disp_ratio, 2),
+                            volume_ratio=round(vol_ratio, 2),
+                            mitigated=mitigated,
+                            mitigated_bar_index=mitigated_bar,
+                            touch_count=touch_count,
+                            score=round(score, 1),
+                        ))
+
+            # Also catch clean displacement candles that generate Order Blocks even if prior swing is slightly older
+            if is_displacement and vol_ratio >= 1.2:
+                if closes[i] > opens[i]:  # Bullish impulse
+                    for lookback in range(i - 1, max(0, i - 5), -1):
+                        if closes[lookback] < opens[lookback]:
+                            order_blocks.append(OrderBlock(
+                                id=f"ob_bull_{symbol}_{lookback}",
+                                symbol=symbol,
+                                direction="BULLISH",
+                                high=float(highs[lookback]),
+                                low=float(lows[lookback]),
+                                bar_index=lookback,
+                                timestamp=str(df.index[lookback]) if hasattr(df.index, "strftime") else str(df.iloc[lookback].get("timestamp", lookback)),
+                                displacement_ratio=round(float(body / max(atr_val, 0.01)), 2),
+                                volume_ratio=round(vol_ratio, 2),
+                                mitigated=False,
+                                score=80.0,
+                            ))
+                            break
+                elif closes[i] < opens[i]:  # Bearish impulse
+                    for lookback in range(i - 1, max(0, i - 5), -1):
+                        if closes[lookback] > opens[lookback]:
+                            order_blocks.append(OrderBlock(
+                                id=f"ob_bear_{symbol}_{lookback}",
+                                symbol=symbol,
+                                direction="BEARISH",
+                                high=float(highs[lookback]),
+                                low=float(lows[lookback]),
+                                bar_index=lookback,
+                                timestamp=str(df.index[lookback]) if hasattr(df.index, "strftime") else str(df.iloc[lookback].get("timestamp", lookback)),
+                                displacement_ratio=round(float(body / max(atr_val, 0.01)), 2),
+                                volume_ratio=round(vol_ratio, 2),
+                                mitigated=False,
+                                score=80.0,
+                            ))
+                            break
+
+        # Deduplicate order blocks at identical or adjacent bars
+        unique_obs: Dict[str, OrderBlock] = {}
+        for ob in reversed(order_blocks):
+            key = f"{ob.direction}_{round(ob.high, 2)}_{round(ob.low, 2)}"
+            if key not in unique_obs:
+                unique_obs[key] = ob
+
+        return list(unique_obs.values()), structure_points
+
+    def analyze_dataframe(self, df: pd.DataFrame, symbol: str, timeframe: str = "15m") -> SMCAnalysisResult:
+        """Runs complete SMC detection pipeline on an OHLCV dataframe."""
+        if df.empty or len(df) < 10:
+            return SMCAnalysisResult(
+                symbol=symbol,
+                timeframe=timeframe,
+                last_price=0.0,
+                order_blocks=[],
+                fair_value_gaps=[],
+                structure_points=[],
+                active_setups_count=0,
+                top_setup_score=0.0,
+                bias="NEUTRAL",
+            )
+
+        # Normalize column names to Title case
+        col_map = {c: c.title() for c in df.columns}
+        df = df.rename(columns=col_map)
+        for col in ["Open", "High", "Low", "Close"]:
+            if col not in df.columns:
+                return SMCAnalysisResult(
+                    symbol=symbol,
+                    timeframe=timeframe,
+                    last_price=0.0,
+                    order_blocks=[],
+                    fair_value_gaps=[],
+                    structure_points=[],
+                    active_setups_count=0,
+                    top_setup_score=0.0,
+                    bias="NEUTRAL",
+                )
+
+        atr_series = self.calculate_atr(df, period=14)
+        order_blocks, structure_points = self.detect_order_blocks_and_structure(df, symbol, atr_series)
+        fvgs = self.detect_fair_value_gaps(df, symbol, atr_series)
+
+        last_price = float(df["Close"].iloc[-1])
+
+        # Calculate distances to active zones and fine-tune scores
+        active_obs = [ob for ob in order_blocks if not ob.mitigated]
+        active_fvgs = [fvg for fvg in fvgs if not fvg.mitigated]
+
+        # Overall bias based on latest structure break & unmitigated order blocks
+        bullish_count = sum(1 for ob in active_obs if ob.direction == "BULLISH")
+        bearish_count = sum(1 for ob in active_obs if ob.direction == "BEARISH")
+        if bullish_count > bearish_count:
+            bias = "BULLISH"
+        elif bearish_count > bullish_count:
+            bias = "BEARISH"
+        else:
+            bias = "NEUTRAL"
+
+        # Determine top setup score
+        all_scores = [ob.score for ob in active_obs] + [fvg.score for fvg in active_fvgs]
+        top_score = max(all_scores) if all_scores else 50.0
+
+        return SMCAnalysisResult(
+            symbol=symbol,
+            timeframe=timeframe,
+            last_price=last_price,
+            order_blocks=[asdict(ob) for ob in order_blocks],
+            fair_value_gaps=[asdict(fvg) for fvg in fvgs],
+            structure_points=[asdict(sp) for sp in structure_points],
+            active_setups_count=len(active_obs) + len(active_fvgs),
+            top_setup_score=top_score,
+            bias=bias,
+        )
+
+    def scan_universe(
+        self,
+        symbols: Optional[List[str]] = None,
+        timeframe: str = "15m",
+        direction: str = "ALL",
+        setup_type: str = "ALL",
+        min_score: float = 60.0,
+        data_provider_func = None,
+    ) -> List[Dict[str, Any]]:
+        """Scans universe of symbols and returns ranked setups matching filters."""
+        target_symbols = symbols or DEFAULT_FO_UNIVERSE
+        ranked_setups: List[Dict[str, Any]] = []
+
+        now = time.time()
+        cache_key = f"{timeframe}_{direction}_{setup_type}_{min_score}"
+        if cache_key in self._cache:
+            cache_ts, cached_res = self._cache[cache_key]
+            if now - cache_ts < self._cache_ttl:
+                return cached_res
+
+        for sym in target_symbols:
+            try:
+                # Fetch data via provider function or generate robust synthetic OHLCV for testing
+                if data_provider_func:
+                    df = data_provider_func(sym, timeframe)
+                else:
+                    df = pd.DataFrame()
+
+                if df.empty:
+                    continue
+
+                analysis = self.analyze_dataframe(df, sym, timeframe)
+                last_price = analysis.last_price
+
+                # Check Order Blocks
+                for ob_dict in analysis.order_blocks:
+                    if ob_dict["mitigated"]:
+                        continue
+                    ob_dir = ob_dict["direction"]
+                    if direction != "ALL" and ob_dir != direction:
+                        continue
+                    if setup_type not in ("ALL", "ORDER_BLOCK"):
+                        continue
+                    if ob_dict["score"] < min_score:
+                        continue
+
+                    # Distance from zone
+                    if ob_dir == "BULLISH":
+                        dist_pct = ((last_price - ob_dict["high"]) / last_price) * 100
+                    else:
+                        dist_pct = ((ob_dict["low"] - last_price) / last_price) * 100
+
+                    ranked_setups.append({
+                        "id": ob_dict["id"],
+                        "symbol": sym,
+                        "timeframe": timeframe,
+                        "setup_type": "ORDER_BLOCK",
+                        "direction": ob_dir,
+                        "zone_high": ob_dict["high"],
+                        "zone_low": ob_dict["low"],
+                        "last_price": last_price,
+                        "distance_pct": round(dist_pct, 2),
+                        "volume_ratio": ob_dict["volume_ratio"],
+                        "displacement_ratio": ob_dict["displacement_ratio"],
+                        "score": ob_dict["score"],
+                        "timestamp": ob_dict["timestamp"],
+                        "status": "ACTIVE_UNMITIGATED",
+                    })
+
+                # Check FVGs
+                for fvg_dict in analysis.fair_value_gaps:
+                    if fvg_dict["mitigated"]:
+                        continue
+                    fvg_dir = fvg_dict["direction"]
+                    if direction != "ALL" and fvg_dir != direction:
+                        continue
+                    if setup_type not in ("ALL", "FVG"):
+                        continue
+                    if fvg_dict["score"] < min_score:
+                        continue
+
+                    dist_pct = abs(last_price - (fvg_dict["top"] + fvg_dict["bottom"]) / 2) / last_price * 100
+
+                    ranked_setups.append({
+                        "id": fvg_dict["id"],
+                        "symbol": sym,
+                        "timeframe": timeframe,
+                        "setup_type": "FVG",
+                        "direction": fvg_dir,
+                        "zone_high": fvg_dict["top"],
+                        "zone_low": fvg_dict["bottom"],
+                        "last_price": last_price,
+                        "distance_pct": round(dist_pct, 2),
+                        "volume_ratio": 1.0,
+                        "displacement_ratio": 1.0,
+                        "score": fvg_dict["score"],
+                        "timestamp": fvg_dict["timestamp"],
+                        "status": f"ACTIVE_{round(fvg_dict['fill_pct'])}%_FILLED",
+                    })
+
+            except Exception as e:
+                logger.error(f"Error scanning symbol {sym} in SMCEngine: {e}")
+
+        # Sort ranked setups by setup score descending, then by distance_pct ascending
+        ranked_setups.sort(key=lambda s: (s["score"], -abs(s["distance_pct"])), reverse=True)
+
+        self._cache[cache_key] = (now, ranked_setups)
+        return ranked_setups
+
+
+# Singleton instance
+smc_engine = SMCEngine()

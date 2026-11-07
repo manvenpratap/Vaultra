@@ -16,6 +16,7 @@ from .news import router as news_router
 from .profile import router as profile_router
 from .wealth import router as wealth_router
 from .derivatives import router as derivatives_router
+from .smc import router as smc_router
 
 api_router = APIRouter()
 api_router.include_router(accounts_router)
@@ -32,3 +33,4 @@ api_router.include_router(news_router)
 api_router.include_router(profile_router)
 api_router.include_router(wealth_router)
 api_router.include_router(derivatives_router)
+api_router.include_router(smc_router)

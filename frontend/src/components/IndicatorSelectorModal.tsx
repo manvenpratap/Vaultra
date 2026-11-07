@@ -27,6 +27,8 @@ export interface ActiveIndicatorsConfig {
   stochastic: boolean;
   atr: boolean;
   volume: boolean;
+  smcOrderBlocks: boolean;
+  smcFVG: boolean;
 }
 
 export const DEFAULT_INDICATORS_CONFIG: ActiveIndicatorsConfig = {
@@ -48,6 +50,8 @@ export const DEFAULT_INDICATORS_CONFIG: ActiveIndicatorsConfig = {
   stochastic: false,
   atr: false,
   volume: true,
+  smcOrderBlocks: true,
+  smcFVG: false,
 };
 
 interface IndicatorItem {
@@ -79,6 +83,8 @@ const INDICATORS_CATALOG: IndicatorItem[] = [
 
   // Levels & S&R
   { id: 'pivotPoints', name: 'Classic Pivot Points (P, R1/R2, S1/S2)', shortName: 'Pivot Points', category: 'levels', description: 'Calculated mathematical support and resistance targets', color: '#eab308' },
+  { id: 'smcOrderBlocks', name: 'Smart Money Order Blocks (Demand/Supply)', shortName: 'Order Blocks', category: 'levels', description: 'Institutional origin candles prior to aggressive displacement', color: '#10b981', badge: 'SMART MONEY' },
+  { id: 'smcFVG', name: 'Fair Value Gaps / Imbalances', shortName: 'FVG Imbalance', category: 'levels', description: '3-candle liquidity voids awaiting retest or mitigation', color: '#818cf8', badge: 'LIQUIDITY VOID' },
 
   // Oscillators
   { id: 'rsi', name: 'RSI 14 (Relative Strength Index)', shortName: 'RSI (14)', category: 'oscillators', description: 'Momentum oscillator with 70 overbought & 30 oversold zones', color: '#c084fc', badge: 'MOMENTUM' },

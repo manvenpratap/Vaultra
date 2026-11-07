@@ -1,6 +1,6 @@
 {
   "status": "success",
-  "timestamp": "2026-11-06T07:26:36.967412",
+  "timestamp": "2026-11-08T01:46:32.780103",
   "initial_capital": 100000.0,
   "total_instruments": 1,
   "total_strategies": 2,
@@ -9,20 +9,20 @@
     "strategy_id": "rsi",
     "strategy_name": "RSI(14) Mean Reversion",
     "category": "Mean Reversion",
-    "mean_cagr": 1.44,
-    "median_cagr": 1.44,
-    "mean_calmar": 0.09,
-    "median_calmar": 0.09,
-    "mean_sharpe": -0.19,
-    "mean_win_rate": 66.67,
+    "mean_cagr": 0.97,
+    "median_cagr": 0.97,
+    "mean_calmar": 0.06,
+    "median_calmar": 0.06,
+    "mean_sharpe": -0.22,
+    "mean_win_rate": 55.56,
     "mean_max_drawdown": 16.95,
-    "mean_profit_factor": 1.37,
+    "mean_profit_factor": 1.23,
     "total_simulated_trades": 9,
     "robustness_score": 0.0,
     "profitable_assets_pct": 100.0,
     "best_instrument": "RELIANCE",
-    "best_instrument_calmar": 0.09,
-    "best_instrument_cagr": 1.44,
+    "best_instrument_calmar": 0.06,
+    "best_instrument_cagr": 0.97,
     "rank": 1
   },
   "ranked_strategies": [
@@ -30,20 +30,20 @@
       "strategy_id": "rsi",
       "strategy_name": "RSI(14) Mean Reversion",
       "category": "Mean Reversion",
-      "mean_cagr": 1.44,
-      "median_cagr": 1.44,
-      "mean_calmar": 0.09,
-      "median_calmar": 0.09,
-      "mean_sharpe": -0.19,
-      "mean_win_rate": 66.67,
+      "mean_cagr": 0.97,
+      "median_cagr": 0.97,
+      "mean_calmar": 0.06,
+      "median_calmar": 0.06,
+      "mean_sharpe": -0.22,
+      "mean_win_rate": 55.56,
       "mean_max_drawdown": 16.95,
-      "mean_profit_factor": 1.37,
+      "mean_profit_factor": 1.23,
       "total_simulated_trades": 9,
       "robustness_score": 0.0,
       "profitable_assets_pct": 100.0,
       "best_instrument": "RELIANCE",
-      "best_instrument_calmar": 0.09,
-      "best_instrument_cagr": 1.44,
+      "best_instrument_calmar": 0.06,
+      "best_instrument_cagr": 0.97,
       "rank": 1
     },
     {
@@ -73,22 +73,22 @@
       "best_strategy_id": "rsi",
       "best_strategy_name": "RSI(14) Mean Reversion",
       "category": "Mean Reversion",
-      "cagr": 1.44,
-      "calmar_ratio": 0.09,
-      "win_rate": 66.67,
+      "cagr": 0.97,
+      "calmar_ratio": 0.06,
+      "win_rate": 55.56,
       "max_drawdown_pct": 16.95,
       "total_trades": 9,
       "robustness": "OVERFIT_RISK",
-      "rationale": "RELIANCE exhibits strong statistical mean-reverting tendencies; RSI(14) Mean Reversion capitalizes on oversold institutional dip exhaustion with a 66.67% win rate and a contained 16.95% max drawdown."
+      "rationale": "RELIANCE exhibits strong statistical mean-reverting tendencies; RSI(14) Mean Reversion capitalizes on oversold institutional dip exhaustion with a 55.56% win rate and a contained 16.95% max drawdown."
     }
   ],
   "regime_aggregates": [
     {
       "category": "Mean Reversion",
       "strategies_count": 2,
-      "mean_cagr": -2.82,
-      "mean_calmar": -0.1,
-      "mean_win_rate": 58.34,
+      "mean_cagr": -3.06,
+      "mean_calmar": -0.12,
+      "mean_win_rate": 52.78,
       "mean_max_drawdown": 20.19
     }
   ],
@@ -96,12 +96,12 @@
     {
       "type": "consensus_winner",
       "title": "Market Consensus Winner: RSI(14) Mean Reversion",
-      "detail": "RSI(14) Mean Reversion ranks #1 across all tested Indian assets with a median Calmar ratio of 0.09 and 0.0% cross-asset robustness. It achieves an average CAGR of 1.44% with a mean win rate of 66.67%."
+      "detail": "RSI(14) Mean Reversion ranks #1 across all tested Indian assets with a median Calmar ratio of 0.06 and 0.0% cross-asset robustness. It achieves an average CAGR of 0.97% with a mean win rate of 55.56%."
     },
     {
       "type": "sweet_spot_mean_reversion",
       "title": "Mean Reversion Prime Target: RELIANCE",
-      "detail": "RELIANCE acts as the premier mean-reversion instrument in the universe. RSI(14) Mean Reversion achieves a 66.67% win rate and a 0.09 Calmar ratio by buying short-term panic dips."
+      "detail": "RELIANCE acts as the premier mean-reversion instrument in the universe. RSI(14) Mean Reversion achieves a 55.56% win rate and a 0.06 Calmar ratio by buying short-term panic dips."
     }
   ],
   "matrix": {
@@ -120,17 +120,17 @@
         "wfe_ratio": 0.0
       },
       "rsi": {
-        "cagr": 1.44,
-        "total_return_pct": 4.38,
-        "calmar_ratio": 0.09,
-        "sharpe_ratio": -0.19,
-        "sortino_ratio": -0.22,
+        "cagr": 0.97,
+        "total_return_pct": 2.94,
+        "calmar_ratio": 0.06,
+        "sharpe_ratio": -0.22,
+        "sortino_ratio": -0.25,
         "max_drawdown_pct": 16.95,
-        "win_rate": 66.67,
-        "profit_factor": 1.37,
+        "win_rate": 55.56,
+        "profit_factor": 1.23,
         "total_trades": 9,
         "robustness": "OVERFIT_RISK",
-        "wfe_ratio": -31.1
+        "wfe_ratio": -95.4
       }
     }
   }

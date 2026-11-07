@@ -1,13 +1,15 @@
 import { Suspense } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Activity, Sparkles, Newspaper } from 'lucide-react';
+import { useSearchParams, useNavigate } from 'react-router-dom';
+import { Activity, Sparkles, Newspaper, Crosshair } from 'lucide-react';
 import { Backtest } from './Backtest';
 import { AICommand } from './AICommand';
+import { SMCScanner } from '../components/SMCScanner';
 import { MarketNewsFeed } from '../components/MarketNewsFeed';
 import './QuantLab.css';
 
 export function QuantLab() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const currentTab = searchParams.get('tab') || 'backtest';
 
   const setTab = (tab: string) => {
@@ -26,6 +28,17 @@ export function QuantLab() {
         </div>
 
         <div className="quant-lab-tab-bar" role="tablist" aria-label="Quant Lab Sections">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={currentTab === 'smc'}
+            className={`quant-lab-tab-btn ${currentTab === 'smc' ? 'active' : ''}`}
+            onClick={() => setTab('smc')}
+          >
+            <Crosshair size={14} />
+            <span>SMC &amp; Order Blocks</span>
+          </button>
+
           <button
             type="button"
             role="tab"
@@ -66,6 +79,11 @@ export function QuantLab() {
         <Suspense fallback={
           <div className="quant-lab-loading mono">LOADING QUANT WORKSPACE…</div>
         }>
+          {currentTab === 'smc' && (
+            <SMCScanner 
+              onOpenTrading={(sym) => navigate(`/trading?symbol=${encodeURIComponent(sym)}`)}
+            />
+          )}
           {currentTab === 'backtest' && <Backtest />}
           {currentTab === 'signals' && <AICommand />}
           {currentTab === 'news' && (

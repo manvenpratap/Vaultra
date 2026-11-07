@@ -38,7 +38,8 @@ import {
   calculateRSI, 
   calculateMACD, 
   calculateStochastic, 
-  calculateATR 
+  calculateATR,
+  calculateSMC
 } from '../utils/indicators';
 import { 
   IndicatorSelectorModal, 
@@ -124,6 +125,7 @@ export function TradingViewChart({
   const stochKRef = useRef<ISeriesApi<'Line'> | null>(null);
   const stochDRef = useRef<ISeriesApi<'Line'> | null>(null);
   const atrRef = useRef<ISeriesApi<'Line'> | null>(null);
+  const smcLinesRef = useRef<any[]>([]);
 
   // State
   const [internalOhlc, setInternalOhlc] = useState<OHLCPoint[]>([]);
@@ -248,6 +250,12 @@ export function TradingViewChart({
   const macdData = useMemo(() => indicatorsConfig.macd ? calculateMACD(filteredData, 12, 26, 9) : { macd: [], signal: [], histogram: [] }, [filteredData, indicatorsConfig.macd]);
   const stochData = useMemo(() => indicatorsConfig.stochastic ? calculateStochastic(filteredData, 14, 3, 3) : { k: [], d: [] }, [filteredData, indicatorsConfig.stochastic]);
   const atrData = useMemo(() => indicatorsConfig.atr ? calculateATR(filteredData, 14) : [], [filteredData, indicatorsConfig.atr]);
+  const smcData = useMemo(() => {
+    if (indicatorsConfig.smcOrderBlocks || indicatorsConfig.smcFVG) {
+      return calculateSMC(filteredData);
+    }
+    return { orderBlocks: [], fairValueGaps: [], bias: 'NEUTRAL' as const };
+  }, [filteredData, indicatorsConfig.smcOrderBlocks, indicatorsConfig.smcFVG]);
 
   // Determine whether any oscillator is active to reserve bottom sub-pane margin
   const hasOscillator = indicatorsConfig.rsi || indicatorsConfig.macd || indicatorsConfig.stochastic || indicatorsConfig.atr;
@@ -530,6 +538,74 @@ export function TradingViewChart({
     if (stochDRef.current) stochDRef.current.setData(indicatorsConfig.stochastic ? stochData.d as any : []);
     if (atrRef.current) atrRef.current.setData(indicatorsConfig.atr ? atrData as any : []);
 
+    // 9. SMC Dynamic Order Blocks & Fair Value Gaps
+    smcLinesRef.current.forEach(line => {
+      try {
+        candlestickSeriesRef.current?.removePriceLine(line);
+      } catch (e) {
+        // Ignored
+      }
+    });
+    smcLinesRef.current = [];
+
+    if (candlestickSeriesRef.current) {
+      if (indicatorsConfig.smcOrderBlocks && smcData.orderBlocks.length > 0) {
+        const unmitigated = smcData.orderBlocks.filter(o => !o.mitigated).slice(-3);
+        unmitigated.forEach(ob => {
+          const isBull = ob.direction === 'BULLISH';
+          const color = isBull ? '#10b981' : '#f43f5e';
+          try {
+            const lineTop = candlestickSeriesRef.current!.createPriceLine({
+              price: ob.high,
+              color,
+              lineWidth: 1,
+              lineStyle: 0,
+              axisLabelVisible: true,
+              title: isBull ? 'DEMAND OB' : 'SUPPLY OB',
+            });
+            const lineBottom = candlestickSeriesRef.current!.createPriceLine({
+              price: ob.low,
+              color,
+              lineWidth: 1,
+              lineStyle: 2,
+              axisLabelVisible: true,
+              title: isBull ? 'DEMAND INV' : 'SUPPLY INV',
+            });
+            smcLinesRef.current.push(lineTop, lineBottom);
+          } catch (e) {
+            // Price line creation error
+          }
+        });
+      }
+
+      if (indicatorsConfig.smcFVG && smcData.fairValueGaps.length > 0) {
+        const activeFVGs = smcData.fairValueGaps.filter(f => !f.mitigated).slice(-2);
+        activeFVGs.forEach(fvg => {
+          try {
+            const lineTop = candlestickSeriesRef.current!.createPriceLine({
+              price: fvg.top,
+              color: '#818cf8',
+              lineWidth: 1,
+              lineStyle: 1,
+              axisLabelVisible: true,
+              title: 'FVG TOP',
+            });
+            const lineBottom = candlestickSeriesRef.current!.createPriceLine({
+              price: fvg.bottom,
+              color: '#818cf8',
+              lineWidth: 1,
+              lineStyle: 1,
+              axisLabelVisible: true,
+              title: 'FVG BOT',
+            });
+            smcLinesRef.current.push(lineTop, lineBottom);
+          } catch (e) {
+            // Price line creation error
+          }
+        });
+      }
+    }
+
     if (chartInstanceRef.current && cData.length > 0) {
       chartInstanceRef.current.timeScale().fitContent();
     }
@@ -538,7 +614,7 @@ export function TradingViewChart({
     sma20Data, sma50Data, sma100Data, sma200Data,
     ema9Data, ema21Data, ema50Data, ema200Data, vwapData,
     bbData, supertrendData, donchianData, pivotData,
-    rsiData, macdData, stochData, atrData
+    rsiData, macdData, stochData, atrData, smcData
   ]);
 
   // Derived price stats

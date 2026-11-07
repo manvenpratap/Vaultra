@@ -19,6 +19,11 @@ A multi-broker, multi-login trader workstation for managing multiple Zerodha and
   - **Dynamic Trailing Stop-Loss GTT Engine & Multi-Vault Replicator**: Ratchets GTT stop-loss triggers upward as market prices advance and offers 1-click proportional replication of GTT rules across all family vaults.
   - **Mutual Fund "Buy-the-Dip" Smart SIP & 1-Click Overlap Remediation**: Intelligently scales SIP installments during market dips (>2% pullback from 52W high) and consolidates redundant overlapping schemes (>35% portfolio overlap).
   - **Institutional Derivatives Analytics & Portfolio Beta Hedging**: Real-time Nifty/BankNifty/FinNifty Put-Call Ratio (PCR), Max Pain strike calculation, F&O Open Interest Buildup matrix, and an automated portfolio beta hedging wizard calculating delta-neutral hedge instruments.
+  - **Smart Money Concepts (SMC) & Institutional Order Block Engine**:
+    - **Algorithmic Order Block Detection**: Identifies institutional bullish demand and bearish supply zones from displacement candles and structural breaks (BOS / CHoCH) across the NSE F&O universe.
+    - **Fair Value Gap (FVG) Imbalance Tracker**: Detects 3-candle price voids and tracks live mitigation and retest fill percentages.
+    - **Live Confluence Ranking**: Real-time scanner in Quant Lab sorting F&O tickers by zone proximity %, volume expansion ratio, and institutional setup score (0–100).
+    - **Interactive Execution Dock & Chart Overlays**: Dynamic price lines on TradingView candlestick charts with 1-click QuickTrade order dock pre-populating limit entries and structural invalidation stop-losses.
   - **Exchange Short-Delivery Auction Market Opportunity Scanner**: Scans NSE/BSE auction markets for short-delivery settlement penalties offering 15–20% annualized yield arbitrage on pre-existing family holdings.
   - **Holdings Dividend Income & Cashflow Studio (Section 194 TDS Compliant)**: Full portfolio cashflow telemetry projecting annual dividend inflows, weighted portfolio dividend yield (vs Nifty 50 benchmark), Yield on Cost (YoC), monthly run-rate distributions across the 12-month Indian financial year, and Section 194 TDS tracking (>₹5,000 threshold @ 10%).
   - **Institutional Strategy Backtesting & Robustness Engine**:

@@ -13,26 +13,27 @@ SUITES = [
     ("Holdings Rebalancing & Drift", "backend/tests/test_holdings_allocation_rebalance.py"),
     ("Investor Profiles & Margins", "backend/tests/test_profile_and_margins.py"),
     ("Zerodha Auto-Reauthentication", "backend/tests/test_zerodha_autoreauth.py"),
+    ("Smart Money Concepts & Order Block Engine", "backend/tests/test_smc_engine.py"),
 ]
 
 def main():
     py_exec = sys.executable
     root_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
     print("\n=======================================================")
-    print("🚀 RUNNING MULTITRADER CONSOLIDATED TEST SUITES")
+    print("RUNNING MULTITRADER CONSOLIDATED TEST SUITES")
     print("=======================================================\n")
     
     passed = 0
     failed = 0
     for name, rel_path in SUITES:
         full_path = os.path.join(root_dir, rel_path)
-        print(f"▶ Running: {name} ({rel_path})...")
+        print(f"Running: {name} ({rel_path})...")
         res = subprocess.run([py_exec, full_path], cwd=root_dir)
         if res.returncode == 0:
-            print(f"  ✓ {name} PASSED\n")
+            print(f"  PASS: {name}\n")
             passed += 1
         else:
-            print(f"  ✗ {name} FAILED (exit code {res.returncode})\n")
+            print(f"  FAIL: {name} (exit code {res.returncode})\n")
             failed += 1
 
     print("=======================================================")

@@ -1594,3 +1594,26 @@ export const fetchRebalanceHistory = (accountId?: string) => {
   return apiFetch<any[]>(`/wealth/history${params}`, {}, []);
 };
 
+// ─── Smart Money Concepts (SMC) & Order Blocks ────────────────────────────────
+export interface SMCScannerParams {
+  timeframe?: string;
+  direction?: 'ALL' | 'BULLISH' | 'BEARISH';
+  setup_type?: 'ALL' | 'ORDER_BLOCK' | 'FVG';
+  min_score?: number;
+}
+
+export const fetchSMCScanner = (params: SMCScannerParams = {}) => {
+  const query = new URLSearchParams();
+  if (params.timeframe) query.append('timeframe', params.timeframe);
+  if (params.direction) query.append('direction', params.direction);
+  if (params.setup_type) query.append('setup_type', params.setup_type);
+  if (params.min_score !== undefined) query.append('min_score', params.min_score.toString());
+  const qs = query.toString() ? `?${query.toString()}` : '';
+  return apiFetch<any>(`/smc/scanner${qs}`, {}, { setups: [], total_setups: 0 });
+};
+
+export const fetchSMCZones = (symbol: string, timeframe: string = '15m') => {
+  return apiFetch<any>(`/smc/zones/${encodeURIComponent(symbol)}?timeframe=${timeframe}`, {}, null);
+};
+
+
