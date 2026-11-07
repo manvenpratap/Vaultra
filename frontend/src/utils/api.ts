@@ -1221,6 +1221,19 @@ export const fetchPortfolioHedgeWizard = (accountId?: string, hedgeTargetPct: nu
   return apiFetch<any>(`/derivatives/hedge-wizard${query}`, {}, null);
 };
 
+export const fetchOptionClock = (underlying: string = 'NIFTY', targetDate?: string) => {
+  const q = targetDate ? `?underlying=${underlying}&target_date=${targetDate}` : `?underlying=${underlying}`;
+  return apiFetch<any>(`/derivatives/option-clock${q}`, {}, null);
+};
+
+export const fetchOptionApex = (underlying: string = 'NIFTY', strike?: number) => {
+  const q = strike ? `?underlying=${underlying}&strike=${strike}` : `?underlying=${underlying}`;
+  return apiFetch<any>(`/derivatives/option-apex${q}`, {}, null);
+};
+
+export const fetchFuturesCarry = () =>
+  apiFetch<any>('/derivatives/futures-carry', {}, { contracts: [], total_contracts: 0 });
+
 // Exchange Auction Opportunities API
 export const fetchAuctionOpportunities = (accountId?: string) => {
   const query = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';

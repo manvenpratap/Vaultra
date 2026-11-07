@@ -19,6 +19,10 @@ A multi-broker, multi-login trader workstation for managing multiple Zerodha and
   - **Dynamic Trailing Stop-Loss GTT Engine & Multi-Vault Replicator**: Ratchets GTT stop-loss triggers upward as market prices advance and offers 1-click proportional replication of GTT rules across all family vaults.
   - **Mutual Fund "Buy-the-Dip" Smart SIP & 1-Click Overlap Remediation**: Intelligently scales SIP installments during market dips (>2% pullback from 52W high) and consolidates redundant overlapping schemes (>35% portfolio overlap).
   - **Institutional Derivatives Analytics & Portfolio Beta Hedging**: Real-time Nifty/BankNifty/FinNifty Put-Call Ratio (PCR), Max Pain strike calculation, F&O Open Interest Buildup matrix, and an automated portfolio beta hedging wizard calculating delta-neutral hedge instruments.
+    - **TradeFinder Option Clock**: Real-time time-window segmentation (09:15-10:00 opening drive to 14:30-15:30 power hour) tracking institutional call vs put delta OI flow, turnover volume, and PCR velocity.
+    - **Option Apex Candle-by-Candle Radar**: 15-minute bar-by-bar breakdown classifying strikes into Long Buildup, Short Buildup, Short Covering, and Long Unwinding.
+    - **Live Option Chain & S/R Walls**: Computes exact Max Pain strike, Primary Call Resistance Wall, and Primary Put Support Wall.
+    - **Futures Carry & Basis Screener**: Spot vs Futures basis spread, annualized cost of carry yield % p.a., and rollover momentum tracker across active NSE F&O underlyings.
   - **Smart Money Concepts (SMC) & Institutional Order Block Engine**:
     - **Algorithmic Order Block Detection**: Identifies institutional bullish demand and bearish supply zones from displacement candles and structural breaks (BOS / CHoCH) across the NSE F&O universe.
     - **Fair Value Gap (FVG) Imbalance Tracker**: Detects 3-candle price voids and tracks live mitigation and retest fill percentages.

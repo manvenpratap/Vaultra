@@ -1,16 +1,17 @@
 import { Suspense } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Activity, Sparkles, Newspaper, Crosshair } from 'lucide-react';
+import { Activity, Sparkles, Newspaper, Crosshair, Clock } from 'lucide-react';
 import { Backtest } from './Backtest';
 import { AICommand } from './AICommand';
 import { SMCScanner } from '../components/SMCScanner';
+import { OptionsMatrix } from '../components/OptionsMatrix';
 import { MarketNewsFeed } from '../components/MarketNewsFeed';
 import './QuantLab.css';
 
 export function QuantLab() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-  const currentTab = searchParams.get('tab') || 'backtest';
+  const currentTab = searchParams.get('tab') || 'smc';
 
   const setTab = (tab: string) => {
     setSearchParams({ tab });
@@ -37,6 +38,17 @@ export function QuantLab() {
           >
             <Crosshair size={14} />
             <span>SMC &amp; Order Blocks</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={currentTab === 'options'}
+            className={`quant-lab-tab-btn ${currentTab === 'options' ? 'active' : ''}`}
+            onClick={() => setTab('options')}
+          >
+            <Clock size={14} />
+            <span>Options &amp; Flow Matrix</span>
           </button>
 
           <button
@@ -84,6 +96,7 @@ export function QuantLab() {
               onOpenTrading={(sym) => navigate(`/trading?symbol=${encodeURIComponent(sym)}`)}
             />
           )}
+          {currentTab === 'options' && <OptionsMatrix />}
           {currentTab === 'backtest' && <Backtest />}
           {currentTab === 'signals' && <AICommand />}
           {currentTab === 'news' && (

@@ -14,6 +14,7 @@ SUITES = [
     ("Investor Profiles & Margins", "backend/tests/test_profile_and_margins.py"),
     ("Zerodha Auto-Reauthentication", "backend/tests/test_zerodha_autoreauth.py"),
     ("Smart Money Concepts & Order Block Engine", "backend/tests/test_smc_engine.py"),
+    ("Institutional Options & Flow Suite", "backend/tests/test_options_suite.py"),
 ]
 
 def main():
