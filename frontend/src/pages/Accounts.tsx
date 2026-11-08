@@ -2,7 +2,6 @@ import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { AccountCard } from '../components/AccountCard';
 import { AccountModal } from '../components/AccountModal';
-import { FamilyRebalancingSection } from '../components/FamilyRebalancingSection';
 import { useAccounts } from '../hooks/useAccounts';
 import { useAppModal } from '../context/AppModalContext';
 import { Account } from '../types';
@@ -23,21 +22,19 @@ import {
   Shield,
   Activity,
   ArrowRight,
-  Sliders,
   Cpu,
-  BarChart2
+  BarChart2,
+  Scale
 } from 'lucide-react';
 import './Accounts.css';
 
 export function Accounts() {
-  const { accounts, margins, reconnect, saveAccount, deleteAccount, updateWeights, reconnectAll } = useAccounts();
+  const { accounts, margins, reconnect, saveAccount, deleteAccount, reconnectAll } = useAccounts();
   const { showSuccess, showError, showConfirm } = useAppModal();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingAccount, setEditingAccount] = useState<Account | null>(null);
   const [isReconnectingAll, setIsReconnectingAll] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [targetWeights, setTargetWeights] = useState<Record<string, number>>({});
-  const [isSavingTargets, setIsSavingTargets] = useState(false);
   const [showPairModal, setShowPairModal] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [copiedEmulatorUrl, setCopiedEmulatorUrl] = useState(false);
@@ -86,22 +83,6 @@ export function Accounts() {
     }
   }, [showPairModal]);
 
-  // Sync target weights from accounts when loaded - default to current holdings weights!
-  useEffect(() => {
-    if (accounts.length > 0) {
-      setTargetWeights(prev => {
-        const hasExistingNonZero = Object.values(prev).some(v => v > 0);
-        const next: Record<string, number> = { ...prev };
-        accounts.forEach(a => {
-          const hPct = a.holdingsAllocationPct !== undefined ? a.holdingsAllocationPct : 0;
-          if (next[a.id] === undefined || !hasExistingNonZero) {
-            next[a.id] = Number(hPct.toFixed(1));
-          }
-        });
-        return next;
-      });
-    }
-  }, [accounts]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -191,77 +172,12 @@ export function Accounts() {
     let maxD = 0;
     accounts.forEach(a => {
       const cur = a.holdingsAllocationPct || 0;
-      const tgt = targetWeights[a.id] ?? cur;
+      const tgt = (a.allocationWeight ? (a.allocationWeight <= 1 ? a.allocationWeight * 100 : a.allocationWeight) : (accounts.length ? 100 / accounts.length : cur));
       const diff = Math.abs(tgt - cur);
       if (diff > maxD) maxD = diff;
     });
     return maxD;
-  }, [accounts, targetWeights]);
-
-  const totalTargetSum = useMemo(() => {
-    return Object.values(targetWeights).reduce((sum, val) => sum + (Number(val) || 0), 0);
-  }, [targetWeights]);
-
-  const isTargetSumValid = Math.abs(totalTargetSum - 100) <= 0.5;
-
-  const handleResetToHoldings = () => {
-    const matched: Record<string, number> = {};
-    accounts.forEach(a => {
-      matched[a.id] = Number((a.holdingsAllocationPct || 0).toFixed(1));
-    });
-    setTargetWeights(matched);
-    showToast('Target rebalancing allocations reset to match current live holdings.');
-  };
-
-  const handleEqualize = () => {
-    if (accounts.length === 0) return;
-    const eq = Number((100 / accounts.length).toFixed(1));
-    const equalized: Record<string, number> = {};
-    accounts.forEach(a => {
-      equalized[a.id] = eq;
-    });
-    setTargetWeights(equalized);
-    showToast(`Target rebalancing allocations equalized to ${eq}% each.`);
-  };
-
-  const handleTargetWeightChange = (accId: string, value: number) => {
-    setTargetWeights(prev => ({
-      ...prev,
-      [accId]: Math.max(0, Math.min(100, Number(value) || 0))
-    }));
-  };
-
-  const handleSaveRebalanceTargets = async () => {
-    if (!isTargetSumValid) {
-      showError({
-        title: 'Target Allocations Invalid',
-        badge: 'REBALANCE // VALIDATION_ERROR',
-        message: `Target allocations currently sum to ${totalTargetSum.toFixed(1)}%. They must equal exactly 100.0% before saving.`
-      });
-      return;
-    }
-    setIsSavingTargets(true);
-    try {
-      const weightsMap: Record<string, number> = {};
-      Object.entries(targetWeights).forEach(([accId, pct]) => {
-        weightsMap[accId] = Number((pct / 100).toFixed(4));
-      });
-      await updateWeights(weightsMap);
-      showSuccess({
-        title: 'Rebalancing Allocations Saved',
-        badge: 'REBALANCE // SAVED',
-        message: 'Family vault rebalancing target weights have been saved successfully.'
-      });
-    } catch {
-      showError({
-        title: 'Failed to Save Allocations',
-        badge: 'REBALANCE // ERROR',
-        message: 'Could not persist target rebalancing allocations to server.'
-      });
-    } finally {
-      setIsSavingTargets(false);
-    }
-  };
+  }, [accounts]);
 
   const scrollToWorkspace = () => {
     const el = document.getElementById('accounts-workspace');
@@ -444,27 +360,27 @@ export function Accounts() {
               </div>
             </div>
 
-            {/* Card 2 (Cols 9-12, Rows 1-2 = 8 units): Vault Rebalancing & Drift Scorecard */}
+            {/* Card 2 (Cols 9-12, Rows 1-2 = 8 units): Vault Rebalancing & Drift Overview */}
             <div className="accounts-bento-card accounts-bento-c2">
               <div className="accounts-bento-card-header">
                 <div className="accounts-bento-card-title-wrap">
-                  <div className="accounts-bento-icon-box" style={{ color: 'var(--acc-amber)' }}>
-                    <Sliders size={18} />
+                  <div className="accounts-bento-icon-box" style={{ color: 'var(--acc-cyan)' }}>
+                    <Scale size={18} />
                   </div>
                   <div>
-                    <h3 className="accounts-bento-card-title">Family Allocation Drift</h3>
-                    <div style={{ fontSize: '12px', color: 'var(--acc-text-muted)' }}>Target vs actual equity weights</div>
+                    <h3 className="accounts-bento-card-title">Family Allocation &amp; Drift</h3>
+                    <div style={{ fontSize: '12px', color: 'var(--acc-text-muted)' }}>Managed centrally in Portfolio Hub</div>
                   </div>
                 </div>
-                <span className="accounts-bento-pill" style={{ color: isTargetSumValid ? 'var(--acc-green)' : 'var(--acc-amber)' }}>
-                  {totalTargetSum.toFixed(0)}% Budgeted
+                <span className="accounts-bento-pill" style={{ color: 'var(--acc-cyan)' }}>
+                  {accounts.length} Active Vaults
                 </span>
               </div>
 
               <div className="accounts-rebalance-member-list">
                 {accounts.map(acc => {
                   const cur = acc.holdingsAllocationPct || 0;
-                  const tgt = targetWeights[acc.id] ?? cur;
+                  const tgt = (acc.allocationWeight ? (acc.allocationWeight <= 1 ? acc.allocationWeight * 100 : acc.allocationWeight) : (accounts.length ? 100 / accounts.length : cur));
                   const drift = tgt - cur;
                   const initial = acc.label ? acc.label.charAt(0).toUpperCase() : 'A';
                   return (
@@ -493,21 +409,25 @@ export function Accounts() {
                 })}
               </div>
 
-              <div style={{ marginTop: 'auto', display: 'flex', gap: '8px' }}>
-                <button
-                  className="btn-secondary"
-                  onClick={handleEqualize}
-                  style={{ flex: 1, fontSize: '11px', padding: '6px 8px' }}
+              <div style={{ marginTop: 'auto', paddingTop: '8px' }}>
+                <a
+                  href="/portfolio?tab=rebalance"
+                  className="btn-primary"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '8px',
+                    width: '100%',
+                    padding: '8px 12px',
+                    fontSize: '12px',
+                    textDecoration: 'none'
+                  }}
                 >
-                  Equalize All
-                </button>
-                <button
-                  className="btn-secondary"
-                  onClick={handleResetToHoldings}
-                  style={{ flex: 1, fontSize: '11px', padding: '6px 8px' }}
-                >
-                  Match Live
-                </button>
+                  <Scale size={14} />
+                  <span>Execute Family Rebalancing</span>
+                  <ArrowRight size={14} />
+                </a>
               </div>
             </div>
 
@@ -693,21 +613,6 @@ export function Accounts() {
             </div>
           )}
 
-          {/* Family Holdings Allocation & Consolidated Rebalancing Section */}
-          {accounts.length > 0 && (
-            <FamilyRebalancingSection
-              accounts={accounts}
-              totalHoldingsValue={totalHoldingsValue}
-              targetWeights={targetWeights}
-              totalTargetSum={totalTargetSum}
-              isTargetSumValid={isTargetSumValid}
-              isSavingTargets={isSavingTargets}
-              onResetToHoldings={handleResetToHoldings}
-              onEqualize={handleEqualize}
-              onTargetWeightChange={handleTargetWeightChange}
-              onSaveTargets={handleSaveRebalanceTargets}
-            />
-          )}
         </div>
       </section>
 
