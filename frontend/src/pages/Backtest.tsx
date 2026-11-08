@@ -14,7 +14,7 @@ import {
 import { 
   Play, Sparkles, ArrowRight,
   Shuffle, Layers, Activity, AlertTriangle, CheckCircle2, SplitSquareVertical,
-  TrendingUp, ShieldCheck, Cpu, Zap, Globe, Target, Flame, Compass, RefreshCw, XCircle, Search
+  TrendingUp, ShieldCheck, Cpu, Globe, Target, Flame, Compass, RefreshCw, XCircle, Search
 } from 'lucide-react';
 import { TickerAutocomplete } from '../components/TickerAutocomplete';
 import { ErrorState, LoadingState, EmptyState } from '../components/common/StateView';
@@ -304,84 +304,6 @@ export function Backtest() {
 
   return (
     <main className="backtest-page-shell overflow-x-hidden w-full max-w-full">
-      {/* Attention: Hero Section */}
-      <section className="backtest-hero-section">
-        <div className="backtest-hero-ambient-glow" />
-        <div className="backtest-hero-container">
-          <div className="backtest-hero-category">
-            <Activity size={13} /> Quantitative Backtest Suite · VectorBT Core
-          </div>
-
-          <h1 className="backtest-hero-title">
-            Quantitative Backtest Engine <span className="backtest-hero-title-accent">Institutional Simulation Suite</span>
-          </h1>
-
-          <p className="backtest-hero-subtitle">
-            Vectorized historical simulation across multi-year NSE candle matrices with point-in-time next-open signal execution, Indian statutory tax schedules (STT, GST, Stamp Duty), and 1,000-iteration Monte Carlo bootstrap distributions.
-          </p>
-
-          <div className="backtest-hero-actions">
-            <button
-              type="button"
-              className="backtest-btn-hero-primary"
-              onClick={() => {
-                scrollToWorkspace();
-                executeBacktest();
-              }}
-              disabled={loading}
-            >
-              <Play size={16} fill="currentColor" />
-              {loading ? 'Simulating Strategy...' : 'Execute Backtest Simulation'}
-            </button>
-
-            <button
-              type="button"
-              className="backtest-btn-hero-secondary"
-              onClick={() => {
-                setActiveTab('compare');
-                handleRunComparison();
-                scrollToWorkspace();
-              }}
-              disabled={comparingLoading}
-            >
-              <Layers size={16} />
-              {comparingLoading ? 'Ranking Strategies...' : 'Compare 8 Quant Strategies'}
-            </button>
-          </div>
-
-          <div className="backtest-hero-telemetry-bar">
-            <div className="backtest-telemetry-item">
-              <span className="backtest-telemetry-label">Execution Bias</span>
-              <span className="backtest-telemetry-value">
-                <CheckCircle2 size={14} color="var(--profit-green)" />
-                Point-in-Time Next Open
-              </span>
-            </div>
-            <div className="backtest-telemetry-item">
-              <span className="backtest-telemetry-label">Statistical Rigor</span>
-              <span className="backtest-telemetry-value">
-                <Shuffle size={14} color="var(--accent-cyan)" />
-                1,000 Monte Carlo Sims
-              </span>
-            </div>
-            <div className="backtest-telemetry-item">
-              <span className="backtest-telemetry-label">Statutory Charges</span>
-              <span className="backtest-telemetry-value">
-                <Zap size={14} color="var(--accent-amber)" />
-                STT 0.1% + GST + ₹20
-              </span>
-            </div>
-            <div className="backtest-telemetry-item">
-              <span className="backtest-telemetry-label">VectorBT Latency</span>
-              <span className="backtest-telemetry-value">
-                <Cpu size={14} color="#a855f7" />
-                Sub-45ms Tick Processing
-              </span>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* Interest: Mathematically Gapless Bento Grid (36 Units) */}
       <section className="backtest-bento-section">
         <div className="backtest-section-header">
@@ -389,13 +311,40 @@ export function Backtest() {
             <div className="backtest-section-badge">QUANTITATIVE COCKPIT</div>
             <h2 className="backtest-section-title">Institutional Simulation Matrix</h2>
             <div className="backtest-section-desc">
-              Gapless multi-dimensional performance radar, risk attribution scorecard, and validation modules.
+              Point-in-time VectorBT simulation, Indian statutory tax schedules (STT, GST, Stamp Duty), and Monte Carlo distributions.
             </div>
           </div>
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
             <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
               Active Instrument: <strong style={{ color: 'var(--accent-cyan)' }}>{symbol}</strong> · Strategy: <strong style={{ color: 'var(--text-primary)' }}>{strategyType.toUpperCase().replace('_', ' ')}</strong>
             </span>
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => {
+                scrollToWorkspace();
+                executeBacktest();
+              }}
+              disabled={loading}
+              style={{ fontSize: '12px', padding: '6px 12px' }}
+            >
+              <Play size={14} fill="currentColor" />
+              <span>{loading ? 'Simulating...' : 'Run Simulation'}</span>
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => {
+                setActiveTab('compare');
+                handleRunComparison();
+                scrollToWorkspace();
+              }}
+              disabled={comparingLoading}
+              style={{ fontSize: '12px', padding: '6px 12px' }}
+            >
+              <Layers size={14} />
+              <span>{comparingLoading ? 'Ranking...' : 'Compare 8'}</span>
+            </button>
           </div>
         </div>
 

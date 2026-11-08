@@ -269,93 +269,55 @@ export function AICommand() {
 
   return (
     <main className="ai-page-shell overflow-x-hidden w-full max-w-full">
-      {/* ── 1. Attention: Cinematic Hero ────────────────────────── */}
-      <section className="ai-hero-section">
-        <div className="ai-hero-container">
-          <h1 className="ai-hero-title">
-            Autonomous Wealth Intelligence{' '}
-            <span className="ai-hero-title-accent">AI Allocation &amp; Heuristic Engine</span>
-          </h1>
-
-          <p className="ai-hero-subtitle">
-            Institutional-grade quantitative scanning, deep multi-factor alpha models, automated portfolio hedging, and policy-aligned capital rebalancing across family wealth vaults.
-          </p>
-
-          <div className="ai-hero-actions">
-            <button
-              type="button"
-              className="ai-btn-hero-primary ai-btn-primary"
-              onClick={() => {
-                setFilterTab('active');
-                handleScan();
-                scrollToWorkspace();
-              }}
-              disabled={scanLoading}
-            >
-              <Activity size={16} />
-              <span>{scanLoading ? 'Scanning Universe...' : 'Scan Market Signals'}</span>
-            </button>
-
-            <button
-              type="button"
-              className="ai-btn-hero-secondary ai-btn-secondary"
-              onClick={() => {
-                handlePortfolioScan();
-                setFilterTab('active');
-                scrollToWorkspace();
-              }}
-              disabled={portfolioScanLoading}
-            >
-              <ShieldCheck size={16} />
-              <span>{portfolioScanLoading ? 'Evaluating Vaults...' : 'Scan Portfolio & Hedging'}</span>
-            </button>
-
-            <button
-              type="button"
-              className="ai-btn-hero-secondary ai-btn-secondary"
-              onClick={scrollToDiagnostics}
-            >
-              <Cpu size={16} />
-              <span>Instant AI Diagnostics</span>
-            </button>
-          </div>
-
-          {/* 4-Metric Ambient Telemetry Strip */}
-          <div className="ai-hero-telemetry-bar ai-telemetry-strip">
-            <div className="ai-telemetry-item">
-              <span className="ai-telemetry-lbl">Active Signals</span>
-              <span className="ai-telemetry-val mono">{activeSignals.length} Active</span>
-            </div>
-            <div className="ai-telemetry-item">
-              <span className="ai-telemetry-lbl">Mean Signal Confidence</span>
-              <span className="ai-telemetry-val mono">
-                {activeSignals.length > 0 
-                  ? Math.round(activeSignals.reduce((acc: number, s: any) => acc + (s.confidence || 0), 0) / activeSignals.length) 
-                  : 88}%
-              </span>
-            </div>
-            <div className="ai-telemetry-item">
-              <span className="ai-telemetry-lbl">Inference Latency</span>
-              <span className="ai-telemetry-val mono" style={{ color: 'var(--profit-green)' }}>38ms local</span>
-            </div>
-            <div className="ai-telemetry-item">
-              <span className="ai-telemetry-lbl">Policy Alignment</span>
-              <span className="ai-telemetry-val mono">
-                {profile?.completed ? `${profile.risk_tolerance}` : '98.4% Optimal'}
-              </span>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* ── 2. Interest: 36-Unit Gapless Bento Grid (16 + 8 + 3 + 3 + 3 + 3 = 36 Units) ── */}
       <section className="ai-bento-section">
         <div className="ai-bento-container">
-          <div className="ai-bento-header">
-            <h2 className="ai-bento-title">Quantitative Intelligence Architecture</h2>
-            <p className="ai-bento-sub">
-              Live heuristic telemetry, institutional factor screening, and autonomous capital allocation diagnostics.
-            </p>
+          <div className="ai-bento-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+            <div>
+              <h2 className="ai-bento-title">Quantitative Intelligence Architecture</h2>
+              <p className="ai-bento-sub">
+                Live heuristic telemetry, institutional factor screening, and autonomous capital allocation diagnostics.
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => {
+                  setFilterTab('active');
+                  handleScan();
+                  scrollToWorkspace();
+                }}
+                disabled={scanLoading}
+                style={{ fontSize: '12px', padding: '6px 12px' }}
+              >
+                <Activity size={14} />
+                <span>{scanLoading ? 'Scanning...' : 'Scan Signals'}</span>
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => {
+                  handlePortfolioScan();
+                  setFilterTab('active');
+                  scrollToWorkspace();
+                }}
+                disabled={portfolioScanLoading}
+                style={{ fontSize: '12px', padding: '6px 12px' }}
+              >
+                <ShieldCheck size={14} />
+                <span>{portfolioScanLoading ? 'Evaluating...' : 'Scan Portfolio'}</span>
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={scrollToDiagnostics}
+                style={{ fontSize: '12px', padding: '6px 12px' }}
+              >
+                <Cpu size={14} />
+                <span>Diagnostics</span>
+              </button>
+            </div>
           </div>
 
           <div className="ai-bento-grid">
