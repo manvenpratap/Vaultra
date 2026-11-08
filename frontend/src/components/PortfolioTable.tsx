@@ -11,6 +11,8 @@ import { convertPosition, analyzeSymbolAI } from '../utils/api';
 import { EmptyState, NoSearchResults } from './common/StateView';
 import { BrokerLogo } from './BrokerLogo';
 import { useAppModal } from '../context/AppModalContext';
+import { useTablePagination } from '../hooks/useTablePagination';
+import { TablePagination } from './common/TablePagination';
 import './PortfolioTable.css';
 
 interface PortfolioTableProps {
@@ -529,6 +531,9 @@ export function PortfolioTable({
   const allSymbolKeys = useMemo(() => dataBySymbol.map(s => s.symbol), [dataBySymbol]);
   const isAllSymbolsExpanded = allSymbolKeys.length > 0 && allSymbolKeys.every(k => expandedRows.has(k));
 
+  const symbolPagination = useTablePagination(dataBySymbol, 10);
+  const paginatedDataBySymbol = symbolPagination.paginatedItems;
+
   const toggleGroupCollapse = (groupId: string) => {
     setCollapsedGroups(prev => {
       const next = new Set(prev);
@@ -1028,7 +1033,7 @@ export function PortfolioTable({
               })
             ) : (
               /* ── Grouped by Symbol (Consolidated View with Expandable Rows) ── */
-              dataBySymbol.map(group => {
+              paginatedDataBySymbol.map(group => {
                 const isExpanded = expandedRows.has(group.symbol);
                 return (
                   <React.Fragment key={group.symbol}>
@@ -1393,7 +1398,7 @@ export function PortfolioTable({
           })
         ) : (
           /* Grouped by Symbol for Consolidated View */
-          dataBySymbol.map(group => {
+          paginatedDataBySymbol.map(group => {
             const isCardExpanded = expandedRows.has(group.symbol) || density === 'comfortable';
             return (
               <div 
@@ -1516,6 +1521,17 @@ export function PortfolioTable({
           })
         )}
       </div>
+
+      {groupBy === 'symbol' && dataBySymbol.length > 0 && (
+        <TablePagination
+          currentPage={symbolPagination.currentPage}
+          totalItems={symbolPagination.totalItems}
+          pageSize={symbolPagination.pageSize}
+          onPageChange={symbolPagination.setCurrentPage}
+          onPageSizeChange={symbolPagination.setPageSize}
+          pageSizeOptions={[10, 25, 50, 100]}
+        />
+      )}
 
       {/* Fundamental & Technical Details Modal */}
       {selectedSymbolAnalytics && (

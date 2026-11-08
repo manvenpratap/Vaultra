@@ -12,6 +12,8 @@ import {
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 import { BrokerLogo } from '../components/BrokerLogo';
+import { useTablePagination } from '../hooks/useTablePagination';
+import { TablePagination } from '../components/common/TablePagination';
 import { 
   Info, 
   RefreshCw, 
@@ -160,6 +162,20 @@ export function Reports() {
   const winRate = closedCount > 0 ? Math.round((winCount / closedCount) * 100) : 0;
   const buyTurnover = useMemo(() => pnlList.reduce((acc: number, r: any) => acc + (r.buy_value || 0), 0), [pnlList]);
   const sellTurnover = useMemo(() => pnlList.reduce((acc: number, r: any) => acc + (r.sell_value || 0), 0), [pnlList]);
+
+  // Pagination for Realized P&L and Tradebook tables
+  const sortedPnlList = useMemo(() => sortData(pnlData?.data || []), [pnlData, sortConfig]);
+  const pnlPagination = useTablePagination(sortedPnlList, 10);
+  const paginatedPnlList = pnlPagination.paginatedItems;
+
+  const filteredTradebookList = useMemo(() => {
+    const list = sortData(tradebookData?.data || []);
+    if (!searchQuery) return list;
+    const q = searchQuery.toLowerCase();
+    return list.filter((r: any) => r.tradingsymbol?.toLowerCase().includes(q));
+  }, [tradebookData, sortConfig, searchQuery]);
+  const tradebookPagination = useTablePagination(filteredTradebookList, 10);
+  const paginatedTradebookList = tradebookPagination.paginatedItems;
 
   return (
     <main className="reports-page-shell overflow-x-hidden w-full max-w-full">
@@ -640,7 +656,7 @@ export function Reports() {
                     </tr>
                   </thead>
                   <tbody>
-                    {pnlData?.data && pnlData.data.length > 0 ? sortData(pnlData.data).map((row: any, i: number) => (
+                    {pnlData?.data && pnlData.data.length > 0 ? paginatedPnlList.map((row: any, i: number) => (
                       <tr key={i} style={{ borderBottom: '1px solid var(--glass-border)' }}>
                         <td style={{ padding: '14px 16px' }}><strong>{row.tradingsymbol}</strong></td>
                         <td style={{ padding: '14px 16px' }}>{row.exchange}</td>
@@ -672,7 +688,7 @@ export function Reports() {
 
               {/* Mobile Realized P&L Cards */}
               <div className="mobile-cards-view">
-                {pnlData?.data && pnlData.data.length > 0 ? sortData(pnlData.data).map((row: any, i: number) => (
+                {pnlData?.data && pnlData.data.length > 0 ? paginatedPnlList.map((row: any, i: number) => (
                   <div key={i} className="report-row-compact">
                     <div className="mobile-card-row-top">
                       <div className="mobile-card-symbol-block">
@@ -700,6 +716,17 @@ export function Reports() {
                   </div>
                 )}
               </div>
+
+              {sortedPnlList.length > 0 && (
+                <TablePagination
+                  currentPage={pnlPagination.currentPage}
+                  totalItems={pnlPagination.totalItems}
+                  pageSize={pnlPagination.pageSize}
+                  onPageChange={pnlPagination.setCurrentPage}
+                  onPageSizeChange={pnlPagination.setPageSize}
+                  pageSizeOptions={[10, 25, 50, 100]}
+                />
+              )}
             </div>
           </div>
         )}
@@ -731,10 +758,8 @@ export function Reports() {
                   </tr>
                 </thead>
                 <tbody>
-                  {tradebookData?.data && tradebookData.data.length > 0 ? 
-                    sortData(tradebookData.data)
-                      .filter((r: any) => !searchQuery || r.tradingsymbol?.toLowerCase().includes(searchQuery.toLowerCase()))
-                      .map((row: any, i: number) => (
+                  {filteredTradebookList.length > 0 ? 
+                    paginatedTradebookList.map((row: any, i: number) => (
                       <tr key={i} style={{ borderBottom: '1px solid var(--glass-border)' }}>
                         <td style={{ padding: '14px 16px', fontSize: '11px', color: 'var(--text-muted)' }} className="mono">{row.trade_id}</td>
                         <td style={{ padding: '14px 16px' }}><strong>{row.tradingsymbol}</strong></td>
@@ -758,10 +783,8 @@ export function Reports() {
 
             {/* Mobile Tradebook Cards View */}
             <div className="mobile-cards-view">
-              {tradebookData?.data && tradebookData.data.length > 0 ? 
-                sortData(tradebookData.data)
-                  .filter((r: any) => !searchQuery || r.tradingsymbol?.toLowerCase().includes(searchQuery.toLowerCase()))
-                  .map((row: any, i: number) => (
+              {filteredTradebookList.length > 0 ? 
+                paginatedTradebookList.map((row: any, i: number) => (
                   <div key={i} className="report-row-compact">
                     <div className="mobile-card-row-top">
                       <div className="mobile-card-symbol-block">
@@ -798,6 +821,17 @@ export function Reports() {
                   </div>
                 )}
             </div>
+
+            {filteredTradebookList.length > 0 && (
+              <TablePagination
+                currentPage={tradebookPagination.currentPage}
+                totalItems={tradebookPagination.totalItems}
+                pageSize={tradebookPagination.pageSize}
+                onPageChange={tradebookPagination.setCurrentPage}
+                onPageSizeChange={tradebookPagination.setPageSize}
+                pageSizeOptions={[10, 25, 50, 100]}
+              />
+            )}
           </div>
         )}
 

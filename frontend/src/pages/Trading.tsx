@@ -14,6 +14,8 @@ import { useMarketData } from '../hooks/useMarketData';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 import { BrokerLogo } from '../components/BrokerLogo';
 import { OrderPreFlightModal, PreFlightInstruction } from '../components/common/OrderPreFlightModal';
+import { useTablePagination } from '../hooks/useTablePagination';
+import { TablePagination } from '../components/common/TablePagination';
 import { fetchInstrumentAnalytics, fetchHoldings, fetchWatchlists, cancelAllOrders, fetchPositions, fetchAllOrders, cancelOrder, modifyOrder, fetchAccounts } from '../utils/api';
 import { formatCurrency, formatPercent } from '../utils/formatters';
 import { 
@@ -172,6 +174,13 @@ export function Trading() {
     }
     return list;
   }, [executionLogs, orderBookSubView, orderBookAccountFilter, orderBookSearch, openOrdersList, executedOrdersList, failedOrdersList]);
+
+  // Pagination for order blotter & open positions
+  const orderPagination = useTablePagination(displayedOrders, 10);
+  const paginatedOrders = orderPagination.paginatedItems;
+
+  const positionsPagination = useTablePagination(positions, 10);
+  const paginatedPositions = positionsPagination.paginatedItems;
 
   // Executed summary metrics
   const executedMetrics = useMemo(() => {
@@ -813,7 +822,7 @@ export function Trading() {
                 </tr>
               </thead>
               <tbody>
-                {displayedOrders.map(ord => {
+                {paginatedOrders.map(ord => {
                   const isBuy = ord.txType === 'BUY';
                   const st = ord.status.toUpperCase();
                   const isComplete = ['COMPLETE', 'COMPLETED', 'FILLED'].includes(st);
@@ -983,6 +992,17 @@ export function Trading() {
                 })}
               </tbody>
             </table>
+          )}
+
+          {displayedOrders.length > 0 && (
+            <TablePagination
+              currentPage={orderPagination.currentPage}
+              totalItems={orderPagination.totalItems}
+              pageSize={orderPagination.pageSize}
+              onPageChange={orderPagination.setCurrentPage}
+              onPageSizeChange={orderPagination.setPageSize}
+              pageSizeOptions={[10, 25, 50, 100]}
+            />
           )}
         </div>
 
@@ -1254,7 +1274,7 @@ export function Trading() {
                   </thead>
                   <tbody>
                     {positions.length > 0 ? (
-                      positions.map((pos, pIdx) => {
+                      paginatedPositions.map((pos, pIdx) => {
                         const pnl = pos.pnl || pos.total_pnl || 0;
                         const avg = pos.avgPrice || pos.avg_price || 0;
                         const ltp = pos.currentPrice || pos.current_price || 0;
@@ -1351,7 +1371,7 @@ export function Trading() {
               {/* Mobile Native Position Cards (0 horizontal scroll) */}
               <div className="terminal-positions-mobile-list">
                 {positions.length > 0 ? (
-                  positions.map((pos, pIdx) => {
+                  paginatedPositions.map((pos, pIdx) => {
                     const pnl = pos.pnl || pos.total_pnl || 0;
                     const avg = pos.avgPrice || pos.avg_price || 0;
                     const ltp = pos.currentPrice || pos.current_price || 0;
@@ -1423,6 +1443,17 @@ export function Trading() {
                   })
                 )}
               </div>
+
+              {positions.length > 0 && (
+                <TablePagination
+                  currentPage={positionsPagination.currentPage}
+                  totalItems={positionsPagination.totalItems}
+                  pageSize={positionsPagination.pageSize}
+                  onPageChange={positionsPagination.setCurrentPage}
+                  onPageSizeChange={positionsPagination.setPageSize}
+                  pageSizeOptions={[10, 25, 50, 100]}
+                />
+              )}
 
               {/* Positions Summary Telemetry Footer */}
               <div className="terminal-pos-summary-bar">
