@@ -22,72 +22,13 @@ export function QuantLab() {
     <div className="quant-lab-page-shell">
       {/* ── Top Hub Segmented Switcher ──────────────────────────────── */}
       <div className="quant-lab-nav-header">
-        <div className="quant-lab-title-group">
-          <div className="quant-lab-badge">
-            <Activity size={12} /> Quantitative Research
-          </div>
-          <h1 className="quant-lab-title">Quant Lab &amp; Strategy Engine</h1>
-        </div>
-
-        <div className="quant-lab-header-right">
-          {viewMode === 'tabs' && (
-            <div className="quant-lab-tab-bar" role="tablist" aria-label="Quant Lab Sections">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={currentTab === 'smc'}
-                className={`quant-lab-tab-btn ${currentTab === 'smc' ? 'active' : ''}`}
-                onClick={() => setTab('smc')}
-              >
-                <Crosshair size={14} />
-                <span>SMC &amp; Order Blocks</span>
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected={currentTab === 'options'}
-                className={`quant-lab-tab-btn ${currentTab === 'options' ? 'active' : ''}`}
-                onClick={() => setTab('options')}
-              >
-                <Clock size={14} />
-                <span>Options &amp; Flow Matrix</span>
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected={currentTab === 'backtest'}
-                className={`quant-lab-tab-btn ${currentTab === 'backtest' ? 'active' : ''}`}
-                onClick={() => setTab('backtest')}
-              >
-                <Activity size={14} />
-                <span>Strategy Backtester</span>
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected={currentTab === 'signals'}
-                className={`quant-lab-tab-btn ${currentTab === 'signals' ? 'active' : ''}`}
-                onClick={() => setTab('signals')}
-              >
-                <Sparkles size={14} />
-                <span>Live Quant Signals</span>
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected={currentTab === 'news'}
-                className={`quant-lab-tab-btn ${currentTab === 'news' ? 'active' : ''}`}
-                onClick={() => setTab('news')}
-              >
-                <Newspaper size={14} />
-                <span>Market News &amp; Sentiment</span>
-              </button>
+        <div className="quant-lab-nav-row1">
+          <div className="quant-lab-title-group">
+            <div className="quant-lab-badge">
+              <Activity size={12} /> Quantitative Research
             </div>
-          )}
+            <h1 className="quant-lab-title">Quant Lab &amp; Strategy Engine</h1>
+          </div>
 
           {/* Mode Switch: Focus Tabs vs Dual-Pane Cockpit */}
           <div className="quant-lab-mode-switch">
@@ -111,6 +52,65 @@ export function QuantLab() {
             </button>
           </div>
         </div>
+
+        {viewMode === 'tabs' && (
+          <div className="quant-lab-tab-bar" role="tablist" aria-label="Quant Lab Sections">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={currentTab === 'smc'}
+              className={`quant-lab-tab-btn ${currentTab === 'smc' ? 'active' : ''}`}
+              onClick={() => setTab('smc')}
+            >
+              <Crosshair size={14} />
+              <span>SMC &amp; Order Blocks</span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={currentTab === 'options'}
+              className={`quant-lab-tab-btn ${currentTab === 'options' ? 'active' : ''}`}
+              onClick={() => setTab('options')}
+            >
+              <Clock size={14} />
+              <span>Options &amp; Flow Matrix</span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={currentTab === 'backtest'}
+              className={`quant-lab-tab-btn ${currentTab === 'backtest' ? 'active' : ''}`}
+              onClick={() => setTab('backtest')}
+            >
+              <Activity size={14} />
+              <span>Strategy Backtester</span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={currentTab === 'signals'}
+              className={`quant-lab-tab-btn ${currentTab === 'signals' ? 'active' : ''}`}
+              onClick={() => setTab('signals')}
+            >
+              <Sparkles size={14} />
+              <span>Live Quant Signals</span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={currentTab === 'news'}
+              className={`quant-lab-tab-btn ${currentTab === 'news' ? 'active' : ''}`}
+              onClick={() => setTab('news')}
+            >
+              <Newspaper size={14} />
+              <span>Market News &amp; Sentiment</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* ── Active View Rendering ───────────────────────────────────── */}

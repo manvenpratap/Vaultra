@@ -30,9 +30,11 @@ export function Header() {
     if (compact) {
       switch (location.pathname) {
         case '/': return 'Dashboard';
-        case '/accounts': return 'Vaults';
         case '/trading': return 'Terminal';
         case '/portfolio': return 'Portfolio';
+        case '/lab': return 'Quant Lab';
+        case '/vaults': return 'Vaults';
+        case '/accounts': return 'Vaults';
         case '/risk': return 'Risk';
         case '/ai': return 'AI Engine';
         case '/backtest': return 'Backtest';
@@ -43,9 +45,11 @@ export function Header() {
     }
     switch (location.pathname) {
       case '/': return 'Dashboard';
-      case '/accounts': return 'Account Vaults';
       case '/trading': return 'Execution Terminal';
       case '/portfolio': return scope === 'consolidated' ? 'Consolidated Portfolio' : `Portfolio (${activeAccount?.label || selectedAccountId})`;
+      case '/lab': return 'Quant Lab & Strategy Engine';
+      case '/vaults': return 'Vaults & Governance';
+      case '/accounts': return 'Account Vaults';
       case '/risk': return scope === 'consolidated' ? 'Risk & Trajectory' : `Risk (${activeAccount?.label || selectedAccountId})`;
       case '/ai': return 'Intelligence Engine';
       case '/backtest': return 'Strategy Backtest';
