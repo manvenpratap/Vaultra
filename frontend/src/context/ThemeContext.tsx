@@ -5,6 +5,8 @@ export type ThemeMode = 'dusk' | 'cyberpunk' | 'bloomberg' | 'zen' | 'light';
 export interface ThemeOption {
   id: ThemeMode;
   name: string;
+  designSystem: string;
+  principles: string[];
   tag: string;
   badge?: string;
   description: string;
@@ -34,60 +36,43 @@ interface ThemeContextType {
 export const THEME_DETAILS: Record<ThemeMode, ThemeOption> = {
   dusk: {
     id: 'dusk',
-    name: 'Hallmark Dusk',
-    tag: 'DUSK',
-    badge: 'RECOMMENDED',
-    description: 'Calm institutional wealth console in smoked slate glass, lit edges, and periwinkle signals.',
-    primaryAccent: '#a594fd',
+    name: 'Linear Geist',
+    designSystem: 'Developer Minimalist System',
+    principles: ['Hairline Borders', '8px Micro-Radii', 'Charcoal Obsidian'],
+    tag: 'LINEAR',
+    badge: 'MINIMALIST DARK',
+    description: 'Silicon Valley developer precision in charcoal graphite, hairline borders, and electric indigo signals.',
+    primaryAccent: '#6366f1',
     fontDisplay: '"Wix Madefor Display", sans-serif',
     fontBody: '"Wix Madefor Text", sans-serif',
     fontMono: '"JetBrains Mono", monospace',
     fontPairing: 'Wix Madefor + JetBrains Mono',
     palette: {
-      bg: '#0f141f',
-      surface: '#151b28',
-      accent: '#a594fd',
-      accent2: '#ffaa40',
+      bg: '#0a0e17',
+      surface: '#111726',
+      accent: '#6366f1',
+      accent2: '#f59e0b',
       profit: '#10b981',
-      loss: '#fb7185'
-    },
-    sampleText: '₹54.49L +18.4%'
-  },
-  cyberpunk: {
-    id: 'cyberpunk',
-    name: 'Cyberpunk HUD',
-    tag: 'CYBERPUNK',
-    badge: 'NEON MATRIX',
-    description: 'High-contrast cyber-industrial workstation with sharp neon glow and glass grid visuals.',
-    primaryAccent: '#01f4ff',
-    fontDisplay: "'Syne', sans-serif",
-    fontBody: "'Outfit', sans-serif",
-    fontMono: "'JetBrains Mono', monospace",
-    fontPairing: 'Syne + Outfit + JetBrains',
-    palette: {
-      bg: '#05070f',
-      surface: '#0c101d',
-      accent: '#01f4ff',
-      accent2: '#9d4edd',
-      profit: '#00f5d4',
-      loss: '#ff2a6d'
+      loss: '#f43f5e'
     },
     sampleText: '₹54.49L +18.4%'
   },
   bloomberg: {
     id: 'bloomberg',
-    name: 'Bloomberg Terminal',
+    name: 'Bloomberg Professional',
+    designSystem: 'Industrial Terminal System',
+    principles: ['Strict 0px Geometry', 'IBM Plex Mono Everywhere', 'Phosphor Amber CRT'],
     tag: 'BLOOMBERG',
     badge: 'WALL STREET',
-    description: 'Dense institutional terminal with high-contrast amber monospaced grid and sharp square borders.',
+    description: 'Dense institutional financial terminal with strict 0px square geometry, CRT scanlines, and phosphor amber typography.',
     primaryAccent: '#ffb703',
     fontDisplay: "'IBM Plex Mono', monospace",
     fontBody: "'IBM Plex Mono', monospace",
     fontMono: "'IBM Plex Mono', monospace",
     fontPairing: 'IBM Plex Mono (Pure Terminal)',
     palette: {
-      bg: '#080a0e',
-      surface: '#12151e',
+      bg: '#020408',
+      surface: '#0b101b',
       accent: '#ffb703',
       accent2: '#fb8500',
       profit: '#00ff66',
@@ -97,33 +82,60 @@ export const THEME_DETAILS: Record<ThemeMode, ThemeOption> = {
   },
   zen: {
     id: 'zen',
-    name: 'Neumorphic Zen',
-    tag: 'ZEN SLATE',
-    badge: 'SANCTUARY',
-    description: 'Clean luxury slate wealth sanctuary with soft ambient indigo lighting and pill typography.',
-    primaryAccent: '#6366f1',
-    fontDisplay: "'Outfit', sans-serif",
-    fontBody: "'Outfit', sans-serif",
+    name: 'Apple Cupertino HIG',
+    designSystem: 'Spatial Glassmorphism System',
+    principles: ['Frosted Acrylic Depth', 'Super-Ellipse Radii', 'Pill Action Switches'],
+    tag: 'APPLE HIG',
+    badge: 'SPATIAL LIQUID',
+    description: 'macOS & visionOS spatial glassmorphism with frosted acrylic depth, super-ellipse radii, and pill controls.',
+    primaryAccent: '#8b5cf6',
+    fontDisplay: "'Outfit', -apple-system, sans-serif",
+    fontBody: "'Outfit', -apple-system, sans-serif",
     fontMono: "'Fira Code', monospace",
     fontPairing: 'Outfit + Fira Code',
     palette: {
-      bg: '#070c1a',
+      bg: '#070c18',
       surface: '#101c36',
-      accent: '#6366f1',
-      accent2: '#8b5cf6',
-      profit: '#10b981',
-      loss: '#f43f5e'
+      accent: '#8b5cf6',
+      accent2: '#38bdf8',
+      profit: '#34d399',
+      loss: '#fb7185'
+    },
+    sampleText: '₹54.49L +18.4%'
+  },
+  cyberpunk: {
+    id: 'cyberpunk',
+    name: 'Cyberpunk HUD',
+    designSystem: 'Neo-Tokyo Tactical System',
+    principles: ['Conic Perimeter Beams', 'Angular 6px Geometry', 'Hyper Neon Chromatics'],
+    tag: 'CYBERPUNK',
+    badge: 'NEON MATRIX',
+    description: 'Tactical sci-fi mission control HUD with glowing laser perimeter beams, angular geometry, and hyper neon chromatic signals.',
+    primaryAccent: '#01f4ff',
+    fontDisplay: "'Syne', sans-serif",
+    fontBody: "'Outfit', sans-serif",
+    fontMono: "'JetBrains Mono', monospace",
+    fontPairing: 'Syne + Outfit + JetBrains',
+    palette: {
+      bg: '#04060c',
+      surface: '#0a0f1c',
+      accent: '#01f4ff',
+      accent2: '#ff2a6d',
+      profit: '#00f5d4',
+      loss: '#ff2a6d'
     },
     sampleText: '₹54.49L +18.4%'
   },
   light: {
     id: 'light',
-    name: 'Solar Aurora',
-    tag: 'SOLAR LIGHT',
-    badge: 'DAY LUXE',
-    description: 'Pristine high-contrast executive light mode with clean ivory cards and royal blue accents.',
+    name: 'Stripe Editorial',
+    designSystem: 'Solar Daylight System',
+    principles: ['Ivory Paper Ground', 'Deep Navy Ink', 'Royal Cobalt Accents'],
+    tag: 'STRIPE LIGHT',
+    badge: 'DAYLIGHT LUXE',
+    description: 'Pristine daylight executive publication system with clean white paper surfaces, deep navy ink, and royal cobalt blue accents.',
     primaryAccent: '#2563eb',
-    fontDisplay: '"Wix Madefor Display", sans-serif',
+    fontDisplay: '"Wix Madefor Display", Georgia, serif',
     fontBody: '"Wix Madefor Text", sans-serif',
     fontMono: '"JetBrains Mono", monospace',
     fontPairing: 'Wix Madefor + JetBrains Mono',

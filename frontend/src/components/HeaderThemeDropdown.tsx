@@ -68,10 +68,10 @@ export const HeaderThemeDropdown: React.FC = () => {
           <div className="theme-popover-header">
             <div className="header-title-flex">
               <Sparkles size={14} style={{ color: 'var(--accent-cyan)' }} />
-              <span className="header-title-text">Visual Experience & Typography</span>
+              <span className="header-title-text">5 Architectural Design Systems</span>
             </div>
             <p className="header-subtitle-text">
-              Real-time palette swatches, typography pairing & density preview.
+              Switch entire design philosophies: geometry, elevation, typography & palettes.
             </p>
           </div>
 
@@ -112,6 +112,16 @@ export const HeaderThemeDropdown: React.FC = () => {
                         {opt.tag}
                       </span>
                     )}
+                  </div>
+
+                  {/* Design System Archetype & Principles */}
+                  <div className="card-design-system-tag mono">
+                    {opt.designSystem}
+                  </div>
+                  <div className="card-principles-row mono">
+                    {opt.principles?.map((p, idx) => (
+                      <span key={idx} className="principle-chip">{p}</span>
+                    ))}
                   </div>
 
                   {/* Description */}

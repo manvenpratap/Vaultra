@@ -7,44 +7,58 @@
    VAULTRA THEME ENGINE — 5 DISTINCT VISUAL EXPERIENCES
    ========================================================================== */
 
-/* ── 0. HALLMARK DUSK THEME (DEFAULT / RECOMMENDED) ───────────────────────── */
+/* ==========================================================================
+   VAULTRA THEME ENGINE — 5 ICONIC DESIGN SYSTEMS
+   1. LINEAR GEIST (Developer Minimalist Dark System)
+   2. CYBERPUNK HUD (Neo-Tokyo Tactical Sci-Fi System)
+   3. BLOOMBERG PRO (Industrial Brutalist Terminal System)
+   4. APPLE CUPERTINO HIG (Spatial Glassmorphism System)
+   5. STRIPE EDITORIAL (Solar Daylight Financial System)
+   ========================================================================== */
+
+/* ── 1. LINEAR GEIST (DEVELOPER MINIMALIST DARK SYSTEM) ─────────────────── */
 :root,
 [data-theme="dusk"] {
-  --bg-primary:          var(--color-paper);
-  --bg-secondary:        var(--color-paper-2);
-  --bg-card:             var(--glass);
-  --bg-card-hover:       oklch(24% 0.018 268 / 0.75);
-  --glass-border:        var(--color-rule-subtle);
-  --glass-border-bright: var(--color-rule);
-  --border-color:        var(--color-rule);
-  --border-subtle:       var(--color-rule-subtle);
+  --bg-primary:          #0a0e17;
+  --bg-secondary:        #111726;
+  --bg-card:             rgba(17, 23, 38, 0.88);
+  --bg-card-hover:       rgba(23, 31, 51, 0.98);
+  --glass:               rgba(17, 23, 38, 0.88);
+  --glass-border:        rgba(255, 255, 255, 0.08);
+  --glass-border-bright: rgba(255, 255, 255, 0.18);
+  --border-color:        rgba(255, 255, 255, 0.08);
+  --border-subtle:       rgba(255, 255, 255, 0.05);
 
-  --accent-amber:        var(--color-accent-2);
-  --accent-lime:         oklch(80% 0.12 160);
-  --accent-cyan:         var(--color-accent);
-  --accent-violet:       oklch(75% 0.12 290);
-  --accent-blue:         var(--color-accent);
-  --accent-rose:         var(--loss-red);
+  --accent-amber:        #f59e0b;
+  --accent-lime:         #10b981;
+  --accent-cyan:         #6366f1;
+  --accent-violet:       #818cf8;
+  --accent-blue:         #6366f1;
+  --accent-rose:         #f43f5e;
 
   --profit-green:        #10b981;
   --profit-glow:         rgba(16, 185, 129, 0.25);
-  --loss-red:            #fb7185;
+  --loss-red:            #f43f5e;
   --loss-glow:           rgba(244, 63, 94, 0.25);
 
-  --text-primary:        var(--color-ink);
-  --text-secondary:      var(--color-ink-2);
-  --text-muted:          var(--color-muted);
+  --text-primary:        #f1f5f9;
+  --text-secondary:      #94a3b8;
+  --text-muted:          #64748b;
 
   --font-display:        "Wix Madefor Display", ui-sans-serif, system-ui, sans-serif;
   --font-body:           "Wix Madefor Text", ui-sans-serif, system-ui, sans-serif;
   --font-mono:           "JetBrains Mono", monospace;
 
-  --card-radius:         var(--radius-card);
-  --button-radius:       var(--control-radius);
-  --card-shadow:         var(--shadow-card);
-  --card-shadow-hover:   var(--shadow-card);
+  --card-radius:         8px;
+  --radius-card:         8px;
+  --button-radius:       6px;
+  --control-radius:      6px;
+  --radius-inner:        6px;
+  --radius-pill:         999px;
+  --card-shadow:         0 4px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --card-shadow-hover:   0 8px 30px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.15);
 
-  --bg-pattern:          radial-gradient(circle at 50% 0%, oklch(25% 0.02 268 / 0.3) 0%, transparent 70%);
+  --bg-pattern:          radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.08) 0%, transparent 60%);
   --bg-pattern-size:     100% 100%;
 
   --transition-fast:     var(--dur-micro) var(--ease-standard);
@@ -52,16 +66,17 @@
   --transition-slow:     var(--dur-medium) var(--ease-standard);
 }
 
-/* ── 1. CYBERPUNK HUD THEME ──────────────────────────────────────────────── */
+/* ── 2. CYBERPUNK HUD (NEO-TOKYO TACTICAL SCI-FI SYSTEM) ───────────────── */
 [data-theme="cyberpunk"] {
-  --bg-primary:      #05070f;
-  --bg-secondary:    #0c101d;
-  --bg-card:         rgba(12, 16, 29, 0.9);
-  --bg-card-hover:   rgba(18, 24, 43, 0.98);
-  --glass-border:    rgba(255, 255, 255, 0.07);
-  --glass-border-bright: rgba(255, 255, 255, 0.16);
-  --border-color:    rgba(255, 255, 255, 0.08);
-  --border-subtle:   rgba(255, 255, 255, 0.05);
+  --bg-primary:      #04060c;
+  --bg-secondary:    #0a0f1c;
+  --bg-card:         rgba(10, 15, 28, 0.92);
+  --bg-card-hover:   rgba(16, 24, 44, 0.98);
+  --glass:           rgba(10, 15, 28, 0.92);
+  --glass-border:    rgba(1, 244, 255, 0.25);
+  --glass-border-bright: rgba(1, 244, 255, 0.55);
+  --border-color:    rgba(1, 244, 255, 0.28);
+  --border-subtle:   rgba(1, 244, 255, 0.12);
 
   --accent-amber:    #ff9f1c;
   --accent-lime:     #00f5d4;
@@ -71,117 +86,133 @@
   --accent-rose:     #ff2a6d;
 
   --profit-green:    #00f5d4;
-  --profit-glow:     rgba(0, 245, 212, 0.35);
+  --profit-glow:     rgba(0, 245, 212, 0.45);
   --loss-red:        #ff2a6d;
-  --loss-glow:       rgba(255, 42, 109, 0.35);
+  --loss-glow:       rgba(255, 42, 109, 0.45);
 
-  --text-primary:    #f1f5f9;
+  --text-primary:    #ffffff;
   --text-secondary:  #94a3b8;
   --text-muted:      #475569;
 
-  --font-display: 'Syne', sans-serif;
-  --font-body:    'Outfit', sans-serif;
-  --font-mono:    'JetBrains Mono', monospace;
+  --font-display:    'Syne', sans-serif;
+  --font-body:       'Outfit', sans-serif;
+  --font-mono:       'JetBrains Mono', monospace;
 
-  --card-radius:   12px;
-  --button-radius:  8px;
-  --card-shadow:   0 12px 36px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.3);
-  --card-shadow-hover: 0 20px 48px rgba(0, 0, 0, 0.7), 0 4px 16px rgba(0, 0, 0, 0.4);
+  --card-radius:     6px;
+  --radius-card:     6px;
+  --button-radius:   4px;
+  --control-radius:  4px;
+  --radius-inner:    4px;
+  --radius-pill:     4px;
+  --card-shadow:     0 0 16px rgba(1, 244, 255, 0.18), 0 8px 32px rgba(0, 0, 0, 0.7);
+  --card-shadow-hover: 0 0 24px rgba(1, 244, 255, 0.35), 0 12px 40px rgba(0, 0, 0, 0.85);
 
-  --bg-pattern: linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
-  --bg-pattern-size: 40px 40px;
+  --bg-pattern:      linear-gradient(rgba(1,244,255,0.03) 1px, transparent 1px),
+                     linear-gradient(90deg, rgba(1,244,255,0.03) 1px, transparent 1px);
+  --bg-pattern-size: 32px 32px;
 
   --transition-fast:   0.15s cubic-bezier(0.16, 1, 0.3, 1);
   --transition-normal: 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   --transition-slow:   0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* ── 2. BLOOMBERG PRO TERMINAL THEME ────────────────────────────────────── */
+/* ── 3. BLOOMBERG PRO (INDUSTRIAL BRUTALIST TERMINAL SYSTEM) ─────────────── */
 [data-theme="bloomberg"] {
-  --bg-primary:    #080a0e;
-  --bg-secondary:  #0f1218;
-  --bg-card:       #12151e;
-  --bg-card-hover: #181d28;
-  --glass-border:  rgba(255, 183, 3, 0.22);
-  --glass-border-bright: rgba(255, 183, 3, 0.48);
-  --border-color:  rgba(255, 183, 3, 0.25);
-  --border-subtle: rgba(255, 183, 3, 0.12);
+  --bg-primary:    #020408;
+  --bg-secondary:  #080c14;
+  --bg-card:       #0b101b;
+  --bg-card-hover: #121929;
+  --glass:         #0b101b;
+  --glass-border:  rgba(255, 183, 3, 0.35);
+  --glass-border-bright: rgba(255, 183, 3, 0.65);
+  --border-color:  rgba(255, 183, 3, 0.35);
+  --border-subtle: rgba(255, 183, 3, 0.18);
 
   --accent-amber:  #ffb703;
   --accent-lime:   #fb8500;
   --accent-cyan:   #ffb703;
-  --accent-violet: #d4a373;
+  --accent-violet: #ff9e00;
   --accent-blue:   #38bdf8;
   --accent-rose:   #ff3333;
 
   --profit-green:  #00ff66;
-  --profit-glow:   rgba(0, 255, 102, 0.35);
+  --profit-glow:   rgba(0, 255, 102, 0.45);
   --loss-red:      #ff3333;
-  --loss-glow:     rgba(255, 51, 51, 0.45);
+  --loss-glow:     rgba(255, 51, 51, 0.55);
 
   --text-primary:  #ffc107;
   --text-secondary:#ffb703;
   --text-muted:    #b58300;
 
-  --font-display: 'IBM Plex Mono', monospace;
-  --font-body:    'IBM Plex Mono', monospace;
-  --font-mono:    'IBM Plex Mono', monospace;
+  --font-display: 'IBM Plex Mono', 'Courier New', monospace;
+  --font-body:    'IBM Plex Mono', 'Courier New', monospace;
+  --font-mono:    'IBM Plex Mono', 'Courier New', monospace;
 
-  --card-radius:  0px;
+  --card-radius:   0px;
+  --radius-card:   0px;
   --button-radius: 0px;
-  --card-shadow:  inset 0 0 0 1px rgba(255, 183, 3, 0.28), 0 4px 12px rgba(0, 0, 0, 0.8);
-  --card-shadow-hover: inset 0 0 0 1px rgba(255, 183, 3, 0.5), 0 8px 24px rgba(0,0,0,0.9);
-  --bg-pattern: repeating-linear-gradient(0deg, rgba(0,0,0,0.15), rgba(0,0,0,0.15) 1px, transparent 1px, transparent 2px);
-  --bg-pattern-size: 100% 4px;
-  --transition-fast:   0.12s ease;
-  --transition-normal: 0.2s ease;
-  --transition-slow:   0.35s ease;
+  --control-radius: 0px;
+  --radius-inner:  0px;
+  --radius-pill:   0px;
+  --card-shadow:   inset 0 0 0 1px rgba(255, 183, 3, 0.28);
+  --card-shadow-hover: inset 0 0 0 1px rgba(255, 183, 3, 0.6);
+  --bg-pattern: repeating-linear-gradient(0deg, rgba(255,183,3,0.03) 0px, rgba(255,183,3,0.03) 1px, transparent 1px, transparent 3px);
+  --bg-pattern-size: 100% 3px;
+  --transition-fast:   0s;
+  --transition-normal: 0s;
+  --transition-slow:   0s;
 }
 
-/* ── 3. NEUMORPHIC ZEN WEALTH SANCTUARY ─────────────────────────────────── */
+/* ── 4. APPLE CUPERTINO HIG (SPATIAL GLASSMORPHISM SYSTEM) ───────────────── */
 [data-theme="zen"] {
-  --bg-primary:    #070c1a;
-  --bg-secondary:  #0d152a;
-  --bg-card:       #101c36;
-  --bg-card-hover: #152445;
-  --glass-border:  rgba(99, 102, 241, 0.12);
-  --glass-border-bright: rgba(99, 102, 241, 0.32);
-  --border-color:  rgba(99, 102, 241, 0.15);
-  --border-subtle: rgba(99, 102, 241, 0.08);
+  --bg-primary:    #070c18;
+  --bg-secondary:  #0d1527;
+  --bg-card:       rgba(16, 26, 48, 0.65);
+  --bg-card-hover: rgba(22, 36, 66, 0.78);
+  --glass:         rgba(16, 26, 48, 0.65);
+  --glass-blur:    32px;
+  --glass-saturate: 190%;
+  --glass-border:  rgba(255, 255, 255, 0.12);
+  --glass-border-bright: rgba(255, 255, 255, 0.25);
+  --border-color:  rgba(255, 255, 255, 0.12);
+  --border-subtle: rgba(255, 255, 255, 0.06);
 
-  --accent-amber:  #f59e0b;
-  --accent-lime:   #10b981;
-  --accent-cyan:   #6366f1;
+  --accent-amber:  #fbbf24;
+  --accent-lime:   #34d399;
+  --accent-cyan:   #38bdf8;
   --accent-violet: #8b5cf6;
-  --accent-blue:   #3b82f6;
-  --accent-rose:   #f43f5e;
+  --accent-blue:   #38bdf8;
+  --accent-rose:   #fb7185;
 
-  --profit-green:  #10b981;
-  --profit-glow:   rgba(16, 185, 129, 0.3);
-  --loss-red:      #f43f5e;
-  --loss-glow:     rgba(244, 63, 94, 0.3);
+  --profit-green:  #34d399;
+  --profit-glow:   rgba(52, 211, 153, 0.35);
+  --loss-red:      #fb7185;
+  --loss-glow:     rgba(251, 113, 133, 0.35);
 
   --text-primary:  #f8fafc;
   --text-secondary:#cbd5e1;
   --text-muted:    #64748b;
 
-  --font-display: 'Outfit', sans-serif;
-  --font-body:    'Outfit', sans-serif;
+  --font-display: 'Outfit', -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+  --font-body:    'Outfit', -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
   --font-mono:    'Fira Code', monospace;
 
-  --card-radius:  16px;
-  --button-radius: 10px;
-  --card-shadow:  0 10px 30px rgba(4, 7, 16, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  --card-shadow-hover: 0 16px 40px rgba(4, 7, 16, 0.8), inset 0 1px 0 rgba(99, 102, 241, 0.25);
-  --bg-pattern: radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.12) 0%, transparent 60%);
+  --card-radius:   18px;
+  --radius-card:   18px;
+  --button-radius: 9999px;
+  --control-radius: 9999px;
+  --radius-inner:  12px;
+  --radius-pill:   9999px;
+  --card-shadow:   0 16px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --card-shadow-hover: 0 24px 56px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  --bg-pattern: radial-gradient(ellipse at 50% -20%, rgba(139, 92, 246, 0.15) 0%, transparent 70%);
   --bg-pattern-size: 100% 100%;
-  --transition-fast:   0.15s cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-normal: 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-slow:   0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-fast:   0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-normal: 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-slow:   0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* ── 4. SOLAR AURORA (PRISTINE LIGHT LUXE) ──────────────────────────────── */
+/* ── 5. STRIPE EDITORIAL (SOLAR DAYLIGHT FINANCIAL SYSTEM) ───────────────── */
 [data-theme="light"] {
   --bg-primary:    #f8fafc;
   --bg-secondary:  #ffffff;
@@ -190,11 +221,11 @@
   --bg-surface:    #ffffff;
   --glass:         #ffffff;
   --glass-blur:    0px;
-  --glass-hi:      inset 0 1px 0 rgba(255, 255, 255, 1), 0 1px 3px rgba(15, 23, 42, 0.05);
+  --glass-hi:      inset 0 1px 0 #ffffff, 0 1px 3px rgba(15, 23, 42, 0.05);
   --glass-border:  rgba(15, 23, 42, 0.08);
   --glass-border-bright: rgba(37, 99, 235, 0.28);
-  --border-color:  rgba(15, 23, 42, 0.12);
-  --border-subtle: rgba(15, 23, 42, 0.06);
+  --border-color:  rgba(15, 23, 42, 0.10);
+  --border-subtle: rgba(15, 23, 42, 0.05);
 
   --accent-amber:  #b45309;
   --accent-lime:   #047857;
@@ -204,24 +235,28 @@
   --accent-rose:   #b91c1c;
 
   --profit-green:  #047857;
-  --profit-glow:   rgba(4, 120, 87, 0.15);
+  --profit-glow:   rgba(4, 120, 87, 0.18);
   --loss-red:      #b91c1c;
-  --loss-glow:     rgba(185, 28, 28, 0.15);
+  --loss-glow:     rgba(185, 28, 28, 0.18);
 
   --text-primary:  #0f172a;
-  --text-secondary:#334155;
-  --text-muted:    #475569;
+  --text-secondary:#475569;
+  --text-muted:    #64748b;
 
-  --font-display: 'Wix Madefor Display', ui-sans-serif, system-ui, sans-serif;
-  --font-body:    'Wix Madefor Text', ui-sans-serif, system-ui, sans-serif;
-  --font-mono:    'JetBrains Mono', monospace;
+  --font-display: "Wix Madefor Display", Georgia, serif;
+  --font-body:    "Wix Madefor Text", -apple-system, sans-serif;
+  --font-mono:    "JetBrains Mono", monospace;
 
-  --card-radius:  12px;
+  --card-radius:   12px;
+  --radius-card:   12px;
   --button-radius: 8px;
-  --card-shadow:  0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 1px 3px 0 rgba(15, 23, 42, 0.04);
-  --card-shadow-hover: 0 12px 28px -4px rgba(15, 23, 42, 0.08), 0 4px 8px -2px rgba(15, 23, 42, 0.03);
-  --bg-pattern: radial-gradient(circle at 50% 0%, rgba(37, 99, 235, 0.035) 0%, rgba(248, 250, 252, 0) 65%), linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
-  --bg-pattern-size: 100% 100%;
+  --control-radius: 8px;
+  --radius-inner:  8px;
+  --radius-pill:   999px;
+  --card-shadow:   0 1px 3px rgba(15, 23, 42, 0.05), 0 8px 24px -4px rgba(15, 23, 42, 0.07), inset 0 1px 0 #ffffff;
+  --card-shadow-hover: 0 4px 6px -2px rgba(15, 23, 42, 0.05), 0 14px 32px -4px rgba(15, 23, 42, 0.12);
+  --bg-pattern: radial-gradient(rgba(15, 23, 42, 0.05) 1px, transparent 1px);
+  --bg-pattern-size: 24px 24px;
   --transition-fast:   0.15s ease;
   --transition-normal: 0.25s ease;
   --transition-slow:   0.4s ease;
@@ -2517,10 +2552,93 @@ table[data-density="comfortable"] td {
 }
 
 /* ==========================================================================
-   BLOOMBERG PRO TERMINAL OVERRIDES
+   5 ARCHITECTURAL DESIGN SYSTEMS OVERRIDES ENGINE
+   1. LINEAR GEIST (Developer Minimalist Dark) [data-theme="dusk"]
+   2. BLOOMBERG TERMINAL (Industrial Brutalist) [data-theme="bloomberg"]
+   3. APPLE CUPERTINO HIG (Spatial Glassmorphism) [data-theme="zen"]
+   4. CYBERPUNK HUD (Neo-Tokyo Tactical Sci-Fi) [data-theme="cyberpunk"]
+   5. STRIPE EDITORIAL (Solar Daylight Financial) [data-theme="light"]
    ========================================================================== */
 
+/* ── 1. LINEAR GEIST OVERRIDES ───────────────────────────────────────────── */
+[data-theme="dusk"] .glass-card,
+[data-theme="dusk"] .dashboard-hero-section,
+[data-theme="dusk"] .portfolio-hero-section,
+[data-theme="dusk"] .accounts-hero-section,
+[data-theme="dusk"] .ai-hero-section,
+[data-theme="dusk"] .risk-hero-section,
+[data-theme="dusk"] .reports-hero-section,
+[data-theme="dusk"] .quant-lab-nav-header,
+[data-theme="dusk"] .quant-lab-panel,
+[data-theme="dusk"] .bento-interactive-card,
+[data-theme="dusk"] .portfolio-bento-card,
+[data-theme="dusk"] .accounts-bento-card,
+[data-theme="dusk"] .ai-bento-card,
+[data-theme="dusk"] .risk-bento-card,
+[data-theme="dusk"] .backtest-config-card,
+[data-theme="dusk"] .signal-card,
+[data-theme="dusk"] .drift-card,
+[data-theme="dusk"] .schedule-card,
+[data-theme="dusk"] .risk-score-card,
+[data-theme="dusk"] .chart-card,
+[data-theme="dusk"] .kpi-card,
+[data-theme="dusk"] .account-card,
+[data-theme="dusk"] .alerts-card,
+[data-theme="dusk"] .sectors-card,
+[data-theme="dusk"] .sip-table-card,
+[data-theme="dusk"] .panic-modal-card,
+[data-theme="dusk"] .theme-card,
+[data-theme="dusk"] .modal-content,
+[data-theme="dusk"] .drawer-content,
+[data-theme="dusk"] .quick-trade-drawer {
+  border-radius: 8px !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+[data-theme="dusk"] .btn-primary,
+[data-theme="dusk"] .btn-secondary,
+[data-theme="dusk"] .dashboard-btn-hero-primary,
+[data-theme="dusk"] .dashboard-btn-hero-secondary,
+[data-theme="dusk"] .portfolio-btn-hero-primary,
+[data-theme="dusk"] .portfolio-btn-hero-secondary,
+[data-theme="dusk"] .badge,
+[data-theme="dusk"] .symbol-chip,
+[data-theme="dusk"] .pill-toggle-btn,
+[data-theme="dusk"] .tab-btn {
+  border-radius: 6px !important;
+}
+
+[data-theme="dusk"] .btn-primary,
+[data-theme="dusk"] .dashboard-btn-hero-primary,
+[data-theme="dusk"] .portfolio-btn-hero-primary {
+  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 10px rgba(99, 102, 241, 0.3) !important;
+}
+
+[data-theme="dusk"] .dashboard-hero-section::before,
+[data-theme="dusk"] .portfolio-hero-section::before,
+[data-theme="dusk"] .quant-lab-nav-header::before {
+  background: linear-gradient(90deg, transparent, #6366f1 50%, transparent) !important;
+  box-shadow: 0 0 12px #6366f1 !important;
+}
+
+/* ── 2. BLOOMBERG PRO TERMINAL OVERRIDES ─────────────────────────────────── */
 [data-theme="bloomberg"] .glass-card,
+[data-theme="bloomberg"] .dashboard-hero-section,
+[data-theme="bloomberg"] .portfolio-hero-section,
+[data-theme="bloomberg"] .accounts-hero-section,
+[data-theme="bloomberg"] .ai-hero-section,
+[data-theme="bloomberg"] .risk-hero-section,
+[data-theme="bloomberg"] .reports-hero-section,
+[data-theme="bloomberg"] .quant-lab-nav-header,
+[data-theme="bloomberg"] .quant-lab-panel,
+[data-theme="bloomberg"] .bento-interactive-card,
+[data-theme="bloomberg"] .portfolio-bento-card,
+[data-theme="bloomberg"] .accounts-bento-card,
+[data-theme="bloomberg"] .ai-bento-card,
+[data-theme="bloomberg"] .risk-bento-card,
 [data-theme="bloomberg"] .backtest-config-card,
 [data-theme="bloomberg"] .signal-card,
 [data-theme="bloomberg"] .symbol-analyzer-bar,
@@ -2529,18 +2647,80 @@ table[data-density="comfortable"] td {
 [data-theme="bloomberg"] .account-card,
 [data-theme="bloomberg"] .drift-card,
 [data-theme="bloomberg"] .schedule-card,
-[data-theme="bloomberg"] .risk-score-card {
+[data-theme="bloomberg"] .risk-score-card,
+[data-theme="bloomberg"] .alerts-card,
+[data-theme="bloomberg"] .sectors-card,
+[data-theme="bloomberg"] .sip-table-card,
+[data-theme="bloomberg"] .panic-modal-card,
+[data-theme="bloomberg"] .theme-card,
+[data-theme="bloomberg"] .header,
+[data-theme="bloomberg"] .sidebar,
+[data-theme="bloomberg"] .modal-content,
+[data-theme="bloomberg"] .drawer-content,
+[data-theme="bloomberg"] .quick-trade-drawer {
   border-radius: 0px !important;
-  border-color: rgba(255, 183, 3, 0.28) !important;
+  border-color: rgba(255, 183, 3, 0.35) !important;
   box-shadow: inset 0 0 0 1px rgba(255, 183, 3, 0.18) !important;
+  background: #0b101b !important;
 }
 
 [data-theme="bloomberg"] .btn-primary,
 [data-theme="bloomberg"] .btn-secondary,
+[data-theme="bloomberg"] .dashboard-btn-hero-primary,
+[data-theme="bloomberg"] .dashboard-btn-hero-secondary,
+[data-theme="bloomberg"] .portfolio-btn-hero-primary,
+[data-theme="bloomberg"] .portfolio-btn-hero-secondary,
 [data-theme="bloomberg"] .badge,
 [data-theme="bloomberg"] .symbol-chip,
-[data-theme="bloomberg"] .density-btn {
+[data-theme="bloomberg"] .density-btn,
+[data-theme="bloomberg"] .pill-toggle-btn,
+[data-theme="bloomberg"] .pill-toggle-group,
+[data-theme="bloomberg"] .tab-btn,
+[data-theme="bloomberg"] input,
+[data-theme="bloomberg"] select,
+[data-theme="bloomberg"] textarea {
   border-radius: 0px !important;
+}
+
+/* Bloomberg Pure Monospace Typography Across the entire interface */
+[data-theme="bloomberg"] h1,
+[data-theme="bloomberg"] h2,
+[data-theme="bloomberg"] h3,
+[data-theme="bloomberg"] h4,
+[data-theme="bloomberg"] .dashboard-hero-title,
+[data-theme="bloomberg"] .portfolio-hero-title,
+[data-theme="bloomberg"] .section-heading,
+[data-theme="bloomberg"] .section-title,
+[data-theme="bloomberg"] .bento-metric-val,
+[data-theme="bloomberg"] .btn-primary,
+[data-theme="bloomberg"] .btn-secondary,
+[data-theme="bloomberg"] .dashboard-btn-hero-primary,
+[data-theme="bloomberg"] .dashboard-btn-hero-secondary,
+[data-theme="bloomberg"] .nav-item,
+[data-theme="bloomberg"] .badge,
+[data-theme="bloomberg"] th,
+[data-theme="bloomberg"] td {
+  font-family: 'IBM Plex Mono', 'Courier New', monospace !important;
+  letter-spacing: 0.02em !important;
+}
+
+[data-theme="bloomberg"] .btn-primary,
+[data-theme="bloomberg"] .dashboard-btn-hero-primary,
+[data-theme="bloomberg"] .portfolio-btn-hero-primary {
+  background: #ffb703 !important;
+  color: #020408 !important;
+  font-weight: 800 !important;
+  text-transform: uppercase !important;
+  border: 1px solid #ffb703 !important;
+  box-shadow: none !important;
+  transition: none !important;
+}
+
+[data-theme="bloomberg"] .btn-primary:hover,
+[data-theme="bloomberg"] .dashboard-btn-hero-primary:hover,
+[data-theme="bloomberg"] .portfolio-btn-hero-primary:hover {
+  background: #ffc107 !important;
+  transform: none !important;
 }
 
 [data-theme="bloomberg"] th {
@@ -2554,29 +2734,227 @@ table[data-density="comfortable"] td {
   color: #ffc107 !important;
 }
 
-/* ==========================================================================
-   ZEN SANCTUARY OVERRIDES
-   ========================================================================== */
+[data-theme="bloomberg"] .app-ambient-grid {
+  background-image: repeating-linear-gradient(0deg, rgba(255, 183, 3, 0.04) 0px, rgba(255, 183, 3, 0.04) 1px, transparent 1px, transparent 3px) !important;
+  background-size: 100% 3px !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+  opacity: 0.6;
+}
 
+[data-theme="bloomberg"] .dashboard-hero-section::before,
+[data-theme="bloomberg"] .portfolio-hero-section::before,
+[data-theme="bloomberg"] .quant-lab-nav-header::before {
+  background: linear-gradient(90deg, transparent, #ffb703 50%, transparent) !important;
+  box-shadow: 0 0 12px #ffb703 !important;
+}
+
+/* ── 3. APPLE CUPERTINO HIG SPATIAL GLASS OVERRIDES ──────────────────────── */
 [data-theme="zen"] .glass-card,
+[data-theme="zen"] .dashboard-hero-section,
+[data-theme="zen"] .portfolio-hero-section,
+[data-theme="zen"] .accounts-hero-section,
+[data-theme="zen"] .ai-hero-section,
+[data-theme="zen"] .risk-hero-section,
+[data-theme="zen"] .reports-hero-section,
+[data-theme="zen"] .quant-lab-nav-header,
+[data-theme="zen"] .quant-lab-panel,
+[data-theme="zen"] .bento-interactive-card,
+[data-theme="zen"] .portfolio-bento-card,
+[data-theme="zen"] .accounts-bento-card,
+[data-theme="zen"] .ai-bento-card,
+[data-theme="zen"] .risk-bento-card,
 [data-theme="zen"] .backtest-config-card,
 [data-theme="zen"] .signal-card,
 [data-theme="zen"] .drift-card,
 [data-theme="zen"] .schedule-card,
-[data-theme="zen"] .risk-score-card {
-  border-radius: 16px !important;
-  border-color: rgba(99, 102, 241, 0.15) !important;
-  box-shadow: 0 10px 30px rgba(4, 7, 16, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+[data-theme="zen"] .risk-score-card,
+[data-theme="zen"] .chart-card,
+[data-theme="zen"] .kpi-card,
+[data-theme="zen"] .account-card,
+[data-theme="zen"] .alerts-card,
+[data-theme="zen"] .sectors-card,
+[data-theme="zen"] .sip-table-card,
+[data-theme="zen"] .panic-modal-card,
+[data-theme="zen"] .theme-card,
+[data-theme="zen"] .modal-content,
+[data-theme="zen"] .drawer-content,
+[data-theme="zen"] .quick-trade-drawer {
+  border-radius: 18px !important;
+  backdrop-filter: blur(28px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
 }
 
-[data-theme="zen"] .btn-primary {
-  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
-  color: #ffffff;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+[data-theme="zen"] .btn-primary,
+[data-theme="zen"] .btn-secondary,
+[data-theme="zen"] .dashboard-btn-hero-primary,
+[data-theme="zen"] .dashboard-btn-hero-secondary,
+[data-theme="zen"] .portfolio-btn-hero-primary,
+[data-theme="zen"] .portfolio-btn-hero-secondary,
+[data-theme="zen"] .badge,
+[data-theme="zen"] .symbol-chip,
+[data-theme="zen"] .pill-toggle-btn,
+[data-theme="zen"] .pill-toggle-group,
+[data-theme="zen"] .tab-btn {
+  border-radius: 9999px !important;
 }
 
-[data-theme="zen"] .btn-primary:hover {
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+[data-theme="zen"] .btn-primary,
+[data-theme="zen"] .dashboard-btn-hero-primary,
+[data-theme="zen"] .portfolio-btn-hero-primary {
+  background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 18px rgba(139, 92, 246, 0.35) !important;
+}
+
+[data-theme="zen"] .app-ambient-grid {
+  background-image: radial-gradient(rgba(139, 92, 246, 0.12) 1.5px, transparent 1.5px) !important;
+  background-size: 32px 32px !important;
+}
+
+[data-theme="zen"] .dashboard-hero-section::before,
+[data-theme="zen"] .portfolio-hero-section::before,
+[data-theme="zen"] .quant-lab-nav-header::before {
+  background: linear-gradient(90deg, transparent, #8b5cf6 50%, transparent) !important;
+  box-shadow: 0 0 14px #8b5cf6 !important;
+}
+
+/* ── 4. CYBERPUNK HUD TACTICAL SCI-FI OVERRIDES ─────────────────────────── */
+[data-theme="cyberpunk"] .glass-card,
+[data-theme="cyberpunk"] .dashboard-hero-section,
+[data-theme="cyberpunk"] .portfolio-hero-section,
+[data-theme="cyberpunk"] .accounts-hero-section,
+[data-theme="cyberpunk"] .ai-hero-section,
+[data-theme="cyberpunk"] .risk-hero-section,
+[data-theme="cyberpunk"] .reports-hero-section,
+[data-theme="cyberpunk"] .quant-lab-nav-header,
+[data-theme="cyberpunk"] .quant-lab-panel,
+[data-theme="cyberpunk"] .bento-interactive-card,
+[data-theme="cyberpunk"] .portfolio-bento-card,
+[data-theme="cyberpunk"] .accounts-bento-card,
+[data-theme="cyberpunk"] .ai-bento-card,
+[data-theme="cyberpunk"] .risk-bento-card,
+[data-theme="cyberpunk"] .backtest-config-card,
+[data-theme="cyberpunk"] .signal-card,
+[data-theme="cyberpunk"] .drift-card,
+[data-theme="cyberpunk"] .schedule-card,
+[data-theme="cyberpunk"] .risk-score-card,
+[data-theme="cyberpunk"] .chart-card,
+[data-theme="cyberpunk"] .kpi-card,
+[data-theme="cyberpunk"] .account-card,
+[data-theme="cyberpunk"] .alerts-card,
+[data-theme="cyberpunk"] .sectors-card,
+[data-theme="cyberpunk"] .sip-table-card,
+[data-theme="cyberpunk"] .panic-modal-card,
+[data-theme="cyberpunk"] .theme-card,
+[data-theme="cyberpunk"] .modal-content,
+[data-theme="cyberpunk"] .drawer-content,
+[data-theme="cyberpunk"] .quick-trade-drawer {
+  border-radius: 6px !important;
+  border: 1px solid rgba(1, 244, 255, 0.3) !important;
+  box-shadow: 0 0 16px rgba(1, 244, 255, 0.2), inset 0 0 12px rgba(1, 244, 255, 0.05), 0 8px 32px rgba(0, 0, 0, 0.7) !important;
+}
+
+[data-theme="cyberpunk"] .btn-primary,
+[data-theme="cyberpunk"] .btn-secondary,
+[data-theme="cyberpunk"] .dashboard-btn-hero-primary,
+[data-theme="cyberpunk"] .dashboard-btn-hero-secondary,
+[data-theme="cyberpunk"] .badge,
+[data-theme="cyberpunk"] .pill-toggle-btn {
+  border-radius: 4px !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.08em !important;
+}
+
+[data-theme="cyberpunk"] .dashboard-hero-title,
+[data-theme="cyberpunk"] .portfolio-hero-title,
+[data-theme="cyberpunk"] .section-heading,
+[data-theme="cyberpunk"] h1,
+[data-theme="cyberpunk"] h2 {
+  font-family: 'Syne', sans-serif !important;
+  letter-spacing: 0.02em !important;
+}
+
+[data-theme="cyberpunk"] .btn-primary,
+[data-theme="cyberpunk"] .dashboard-btn-hero-primary,
+[data-theme="cyberpunk"] .portfolio-btn-hero-primary {
+  background: linear-gradient(135deg, #01f4ff 0%, #00b4d8 100%) !important;
+  color: #020617 !important;
+  box-shadow: 0 0 16px rgba(1, 244, 255, 0.4) !important;
+}
+
+[data-theme="cyberpunk"] .app-ambient-grid {
+  background-image:
+    linear-gradient(rgba(1, 244, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(1, 244, 255, 0.04) 1px, transparent 1px) !important;
+  background-size: 32px 32px !important;
+}
+
+[data-theme="cyberpunk"] .dashboard-hero-section::before,
+[data-theme="cyberpunk"] .portfolio-hero-section::before,
+[data-theme="cyberpunk"] .quant-lab-nav-header::before {
+  background: linear-gradient(90deg, transparent, #01f4ff 50%, transparent) !important;
+  box-shadow: 0 0 16px #01f4ff !important;
+}
+
+/* ── 5. STRIPE EDITORIAL DAYLIGHT OVERRIDES ──────────────────────────────── */
+[data-theme="light"] .glass-card,
+[data-theme="light"] .dashboard-hero-section,
+[data-theme="light"] .portfolio-hero-section,
+[data-theme="light"] .accounts-hero-section,
+[data-theme="light"] .ai-hero-section,
+[data-theme="light"] .risk-hero-section,
+[data-theme="light"] .reports-hero-section,
+[data-theme="light"] .quant-lab-nav-header,
+[data-theme="light"] .quant-lab-panel,
+[data-theme="light"] .bento-interactive-card,
+[data-theme="light"] .portfolio-bento-card,
+[data-theme="light"] .accounts-bento-card,
+[data-theme="light"] .ai-bento-card,
+[data-theme="light"] .risk-bento-card,
+[data-theme="light"] .backtest-config-card,
+[data-theme="light"] .signal-card,
+[data-theme="light"] .drift-card,
+[data-theme="light"] .schedule-card,
+[data-theme="light"] .risk-score-card,
+[data-theme="light"] .chart-card,
+[data-theme="light"] .kpi-card,
+[data-theme="light"] .account-card,
+[data-theme="light"] .alerts-card,
+[data-theme="light"] .sectors-card,
+[data-theme="light"] .sip-table-card,
+[data-theme="light"] .panic-modal-card,
+[data-theme="light"] .theme-card,
+[data-theme="light"] .modal-content,
+[data-theme="light"] .drawer-content,
+[data-theme="light"] .quick-trade-drawer {
+  border-radius: 12px !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 8px 24px -4px rgba(15, 23, 42, 0.07), inset 0 1px 0 #ffffff !important;
+  background: #ffffff !important;
+}
+
+[data-theme="light"] .btn-primary,
+[data-theme="light"] .dashboard-btn-hero-primary,
+[data-theme="light"] .portfolio-btn-hero-primary {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  border-radius: 8px !important;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3) !important;
+}
+
+[data-theme="light"] .app-ambient-grid {
+  background-image: radial-gradient(rgba(15, 23, 42, 0.06) 1px, transparent 1px) !important;
+  background-size: 24px 24px !important;
+}
+
+[data-theme="light"] .dashboard-hero-section::before,
+[data-theme="light"] .portfolio-hero-section::before,
+[data-theme="light"] .quant-lab-nav-header::before {
+  background: linear-gradient(90deg, transparent, #2563eb 50%, transparent) !important;
+  box-shadow: 0 0 10px #2563eb !important;
 }
 
 /* ==========================================================================
