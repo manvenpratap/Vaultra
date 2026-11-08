@@ -81,7 +81,7 @@ export const HeaderThemeDropdown: React.FC = () => {
               return (
                 <div
                   key={opt.id}
-                  className={`theme-selection-card ${isSelected ? 'selected' : ''}`}
+                  className={`theme-selection-card theme-specimen-${opt.id} ${isSelected ? 'selected' : ''}`}
                   onClick={() => handleSelect(opt.id)}
                   role="option"
                   aria-selected={isSelected}
@@ -117,6 +117,10 @@ export const HeaderThemeDropdown: React.FC = () => {
                   {/* Design System Archetype & Principles */}
                   <div className="card-design-system-tag mono">
                     {opt.designSystem}
+                  </div>
+                  <div className="card-specs-row mono">
+                    <span className="card-spec-pill">{opt.geometry}</span>
+                    <span className="card-spec-pill">{opt.borderStyle}</span>
                   </div>
                   <div className="card-principles-row mono">
                     {opt.principles?.map((p, idx) => (

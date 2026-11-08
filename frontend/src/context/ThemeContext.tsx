@@ -15,6 +15,9 @@ export interface ThemeOption {
   fontBody: string;
   fontMono: string;
   fontPairing: string;
+  geometry?: string;
+  borderStyle?: string;
+  sparkline?: number[];
   palette: {
     bg: string;
     surface: string;
@@ -47,6 +50,9 @@ export const THEME_DETAILS: Record<ThemeMode, ThemeOption> = {
     fontBody: '"Wix Madefor Text", sans-serif',
     fontMono: '"JetBrains Mono", monospace',
     fontPairing: 'Wix Madefor + JetBrains Mono',
+    geometry: '8px Micro-Radii',
+    borderStyle: 'Hairline 1px Obsidian',
+    sparkline: [20, 24, 22, 30, 28, 38, 42, 40, 52],
     palette: {
       bg: '#0a0e17',
       surface: '#111726',
@@ -70,6 +76,9 @@ export const THEME_DETAILS: Record<ThemeMode, ThemeOption> = {
     fontBody: "'IBM Plex Mono', monospace",
     fontMono: "'IBM Plex Mono', monospace",
     fontPairing: 'IBM Plex Mono (Pure Terminal)',
+    geometry: 'Strict 0px Razor Square',
+    borderStyle: 'Solid Phosphor 1px',
+    sparkline: [15, 18, 25, 22, 35, 30, 44, 48, 55],
     palette: {
       bg: '#020408',
       surface: '#0b101b',
@@ -93,6 +102,9 @@ export const THEME_DETAILS: Record<ThemeMode, ThemeOption> = {
     fontBody: "'Outfit', -apple-system, sans-serif",
     fontMono: "'Fira Code', monospace",
     fontPairing: 'Outfit + Fira Code',
+    geometry: '16px Super-Ellipse Radii',
+    borderStyle: 'Frosted Glass 1.5px',
+    sparkline: [18, 22, 28, 26, 32, 38, 36, 46, 50],
     palette: {
       bg: '#070c18',
       surface: '#101c36',
@@ -116,6 +128,9 @@ export const THEME_DETAILS: Record<ThemeMode, ThemeOption> = {
     fontBody: "'Outfit', sans-serif",
     fontMono: "'JetBrains Mono', monospace",
     fontPairing: 'Syne + Outfit + JetBrains',
+    geometry: '6px Tactical Chamfer',
+    borderStyle: 'Neon Laser 1px Glow',
+    sparkline: [12, 30, 24, 45, 38, 54, 48, 62, 58],
     palette: {
       bg: '#04060c',
       surface: '#0a0f1c',
@@ -139,6 +154,9 @@ export const THEME_DETAILS: Record<ThemeMode, ThemeOption> = {
     fontBody: '"Wix Madefor Text", sans-serif',
     fontMono: '"JetBrains Mono", monospace',
     fontPairing: 'Wix Madefor + JetBrains Mono',
+    geometry: '12px Smooth Paper Radius',
+    borderStyle: 'Subtle Slate 1px Border',
+    sparkline: [22, 26, 24, 34, 30, 42, 40, 46, 54],
     palette: {
       bg: '#f8fafc',
       surface: '#ffffff',
