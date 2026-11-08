@@ -6,7 +6,6 @@ import { QuickTradeDrawer } from '../components/QuickTradeDrawer';
 import { FamilyWealthAnalyzer } from '../components/FamilyWealthAnalyzer';
 import { AuctionYieldScanner } from '../components/AuctionYieldScanner';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
-import { EmptyState, NoSearchResults } from '../components/common/StateView';
 import { BrokerLogo } from '../components/BrokerLogo';
 import { MFOverlapAnalyzer } from '../components/MFOverlapAnalyzer';
 import { GrowthTrajectoryChart } from '../components/GrowthTrajectoryChart';
@@ -26,18 +25,16 @@ import {
   placeMFSIP, 
   cancelMFSIP, 
   modifyMFSIP, 
-  cancelOrder,
   fetchRiskTrajectory,
   updateWeights
 } from '../utils/api';
 import { Holding, MFHolding, Position, PortfolioSummary, Account, SIPItem, OpenOrder } from '../types';
 import { formatCurrency, formatPercent, getPnlClass, calculateSipCommitment, getMonthlySipEquivalent } from '../utils/formatters';
-import { OrderPreFlightModal, PreFlightInstruction } from '../components/common/OrderPreFlightModal';
 import { 
-  Layers, Activity, PieChart, BarChart3, Calendar, Clock, Plus, 
+  Layers, Activity, PieChart, BarChart3, Calendar, Plus, 
   RefreshCw, X, Play, Pause, AlignJustify, LayoutList, GanttChart,
   Search, ChevronRight, ChevronDown, ChevronsDownUp, ChevronsUpDown, ArrowUpDown, Gavel,
-  Wallet, Percent, ArrowDown, ShieldAlert, Scale
+  Wallet, Percent, ArrowDown, ShieldAlert, Scale, Zap, ArrowRight
 } from 'lucide-react';
 import './Portfolio.css';
 
@@ -64,18 +61,26 @@ export function Portfolio() {
   const [targetWeights, setTargetWeights] = useState<Record<string, number>>({});
   const [isSavingTargets, setIsSavingTargets] = useState(false);
 
-  type PortfolioTab = 'holdings' | 'mf' | 'sips' | 'analyzer' | 'risk' | 'rebalance' | 'positions' | 'open_orders' | 'auctions';
+  type PortfolioTab = 'holdings' | 'mf' | 'sips' | 'analyzer' | 'risk' | 'rebalance' | 'auctions';
 
   const [activeTab, setActiveTab] = useState<PortfolioTab>(() => {
     if (typeof window !== 'undefined') {
       const search = new URLSearchParams(window.location.search);
       const qTab = search.get('tab');
-      if (qTab && ['holdings', 'mf', 'sips', 'analyzer', 'risk', 'rebalance', 'positions', 'open_orders', 'auctions'].includes(qTab)) {
+      if (qTab === 'positions' || qTab === 'open_orders') {
+        window.location.href = '/trading';
+        return 'holdings';
+      }
+      if (qTab && ['holdings', 'mf', 'sips', 'analyzer', 'risk', 'rebalance', 'auctions'].includes(qTab)) {
         return qTab as PortfolioTab;
       }
       if (window.location.hash) {
         const h = window.location.hash.replace(/^#/, '').toLowerCase();
-        if (['holdings', 'mf', 'sips', 'analyzer', 'risk', 'rebalance', 'positions', 'open_orders', 'auctions'].includes(h)) {
+        if (h === 'positions' || h === 'open_orders') {
+          window.location.href = '/trading';
+          return 'holdings';
+        }
+        if (['holdings', 'mf', 'sips', 'analyzer', 'risk', 'rebalance', 'auctions'].includes(h)) {
           return h as PortfolioTab;
         }
       }
@@ -87,12 +92,12 @@ export function Portfolio() {
     if (typeof window !== 'undefined') {
       const search = new URLSearchParams(window.location.search);
       const qTab = search.get('tab');
-      if (qTab && ['holdings', 'mf', 'sips', 'analyzer', 'risk', 'rebalance', 'positions', 'open_orders', 'auctions'].includes(qTab)) {
+      if (qTab && ['holdings', 'mf', 'sips', 'analyzer', 'risk', 'rebalance', 'auctions'].includes(qTab)) {
         return false;
       }
       if (window.location.hash) {
         const h = window.location.hash.replace(/^#/, '').toLowerCase();
-        if (['holdings', 'mf', 'sips', 'analyzer', 'risk', 'rebalance', 'positions', 'open_orders', 'auctions'].includes(h)) {
+        if (['holdings', 'mf', 'sips', 'analyzer', 'risk', 'rebalance', 'auctions'].includes(h)) {
           return false;
         }
       }
@@ -101,7 +106,11 @@ export function Portfolio() {
   });
 
   useEffect(() => {
-    if (urlTab && ['holdings', 'mf', 'sips', 'analyzer', 'risk', 'rebalance', 'positions', 'open_orders', 'auctions'].includes(urlTab)) {
+    if (urlTab === 'positions' || urlTab === 'open_orders') {
+      window.location.href = '/trading';
+      return;
+    }
+    if (urlTab && ['holdings', 'mf', 'sips', 'analyzer', 'risk', 'rebalance', 'auctions'].includes(urlTab)) {
       setActiveTab(urlTab as PortfolioTab);
       setIsDetailedCollapsed(false);
     }
@@ -211,14 +220,11 @@ export function Portfolio() {
   const [density, setDensity] = useState<'compact' | 'default' | 'comfortable'>('default');
   const [expandedMfId, setExpandedMfId] = useState<string | null>(null);
   const [expandedSipId, setExpandedSipId] = useState<string | null>(null);
-  const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
   const [holdings, setHoldings] = useState<Holding[]>([]);
   const [mfHoldings, setMfHoldings] = useState<MFHolding[]>([]);
   const [sips, setSips] = useState<SIPItem[]>([]);
   const [positions, setPositions] = useState<Position[]>([]);
   const [openOrders, setOpenOrders] = useState<OpenOrder[]>([]);
-  const [preFlightInstruction, setPreFlightInstruction] = useState<PreFlightInstruction | null>(null);
-  const [isSubmittingPreFlight, setIsSubmittingPreFlight] = useState(false);
   const [summary, setSummary] = useState<PortfolioSummary | null>(null);
   const [analyzerData, setAnalyzerData] = useState<any>(null);
 
@@ -457,10 +463,6 @@ export function Portfolio() {
   const [sipsCollapsedGroups, setSipsCollapsedGroups] = useState<Set<string>>(new Set());
   const [hasInitSipsCollapse, setHasInitSipsCollapse] = useState(false);
 
-  // ── Open Orders Search & Collapsible State ──────────────────────────────────
-  const [ordersFilter, setOrdersFilter] = useState('');
-  const [ordersCollapsedGroups, setOrdersCollapsedGroups] = useState<Set<string>>(new Set());
-  const [hasInitOrdersCollapse, setHasInitOrdersCollapse] = useState(false);
 
   // ── Filtered & Grouped Mutual Funds ─────────────────────────────────────────
   const filteredMfHoldings = useMemo(() => {
@@ -640,115 +642,6 @@ export function Portfolio() {
     }
   };
 
-  // ── Filtered & Grouped Open Orders ──────────────────────────────────────────
-  const filteredOrders = useMemo(() => {
-    if (!ordersFilter.trim()) return openOrders;
-    const term = ordersFilter.toLowerCase().trim();
-    return openOrders.filter(o => 
-      (o.symbol || (o as any).tradingsymbol || '').toLowerCase().includes(term) ||
-      (o.order_id || (o as any).orderId || '').toLowerCase().includes(term)
-    );
-  }, [openOrders, ordersFilter]);
-
-  const openOrdersByAccount = useMemo(() => {
-    const grouped = filteredOrders.reduce((acc: Record<string, OpenOrder[]>, o: OpenOrder) => {
-      const key = o.account_id || (o as any).accountId || (o as any).broker || 'default';
-      if (!acc[key]) acc[key] = [];
-      acc[key].push(o);
-      return acc;
-    }, {});
-    return grouped;
-  }, [filteredOrders]);
-
-  const totalOpenOrdersValue = useMemo(() => {
-    return openOrders.reduce((sum, ord) => sum + ((ord.price || 0) * (ord.quantity || ord.qty || 0)), 0);
-  }, [openOrders]);
-
-  const allOrdersAccountKeys = useMemo(() => Object.keys(openOrdersByAccount), [openOrdersByAccount]);
-  const isAllOrdersCollapsed = allOrdersAccountKeys.length > 0 && allOrdersAccountKeys.every(k => ordersCollapsedGroups.has(k));
-
-  useEffect(() => {
-    if (!hasInitOrdersCollapse && allOrdersAccountKeys.length > 0) {
-      if (isDefaultTablesCollapsed) {
-        setOrdersCollapsedGroups(new Set(allOrdersAccountKeys));
-      }
-      setHasInitOrdersCollapse(true);
-    }
-  }, [allOrdersAccountKeys, hasInitOrdersCollapse, isDefaultTablesCollapsed]);
-
-  const toggleOrdersGroupCollapse = (groupId: string) => {
-    setOrdersCollapsedGroups(prev => {
-      const next = new Set(prev);
-      if (next.has(groupId)) next.delete(groupId);
-      else next.add(groupId);
-      return next;
-    });
-  };
-
-  const handleToggleOrdersCollapseAll = () => {
-    if (isAllOrdersCollapsed) {
-      setOrdersCollapsedGroups(new Set());
-    } else {
-      setOrdersCollapsedGroups(new Set(allOrdersAccountKeys));
-    }
-  };
-
-  const executeCancelOrder = async (orderId: string, accId: string, tradingsymbol?: string) => {
-    try {
-      await cancelOrder(orderId, accId);
-      setOpenOrders(prev => prev.filter(o => (o.order_id || (o as any).orderId) !== orderId));
-      loadData(true);
-      showSuccess({
-        title: 'Order Cancelled on Exchange',
-        badge: 'ORDER // CANCELLED',
-        message: `Open order #${orderId} was cancelled successfully.`,
-        receipt: [
-          { label: 'ORDER ID', value: orderId },
-          { label: 'SYMBOL', value: tradingsymbol || 'N/A' },
-          { label: 'STATUS', value: 'CANCELLED' },
-          { label: 'VAULT ACCOUNT', value: accId },
-        ]
-      });
-    } catch (err: any) {
-      showError({
-        title: 'Failed to Cancel Order',
-        badge: 'ORDER // CANCEL_FAILED',
-        message: err?.message || String(err)
-      });
-    }
-  };
-
-  const handleCancelOrder = (orderId: string, accId: string, tradingsymbol?: string, ordObj?: any) => {
-    const isAutoApprove = typeof window !== 'undefined' && localStorage.getItem('multitrader_auto_approve') === 'true';
-    if (isAutoApprove) {
-      executeCancelOrder(orderId, accId, tradingsymbol);
-    } else {
-      const qty = ordObj?.quantity || ordObj?.qty || 1;
-      const price = ordObj?.price || ordObj?.average_price || 0;
-      setPreFlightInstruction({
-        type: 'CANCEL',
-        symbol: tradingsymbol || ordObj?.symbol || 'N/A',
-        exchange: ordObj?.exchange || 'NSE',
-        side: (ordObj?.transaction_type || ordObj?.txType || 'BUY').toUpperCase() as 'BUY' | 'SELL',
-        orderType: ordObj?.order_type || ordObj?.orderType || 'LIMIT',
-        product: ordObj?.product || 'CNC',
-        quantity: qty,
-        price,
-        estTotalValue: qty * price,
-        orderId,
-        accountId: accId,
-        broker: ordObj?.broker || getAccountBroker(accId)
-      });
-    }
-  };
-
-  const handleConfirmPreFlight = async () => {
-    if (!preFlightInstruction) return;
-    setIsSubmittingPreFlight(true);
-    await executeCancelOrder(preFlightInstruction.orderId!, preFlightInstruction.accountId || '', preFlightInstruction.symbol);
-    setPreFlightInstruction(null);
-    setIsSubmittingPreFlight(false);
-  };
 
   const getAccountBroker = (accId: string) => {
     const found = accounts.find((a: Account) => a.id === accId || (a as any).account_id === accId || a.userId === accId);
@@ -1162,28 +1055,22 @@ export function Portfolio() {
             <span>Family Rebalancing</span>
           </button>
           <button 
-            className={`portfolio-tab-btn ${activeTab === 'positions' ? 'active' : ''}`}
-            onClick={() => handleSwitchTabAndScroll('positions')}
-          >
-            <Activity size={15} /> 
-            <span>Open Positions</span>
-            <span className="portfolio-tab-count-pill">{positions.length}</span>
-          </button>
-          <button 
-            className={`portfolio-tab-btn ${activeTab === 'open_orders' ? 'active' : ''}`}
-            onClick={() => handleSwitchTabAndScroll('open_orders')}
-          >
-            <Clock size={15} /> 
-            <span>Open Orders</span>
-            <span className="portfolio-tab-count-pill">{openOrders.length}</span>
-          </button>
-          <button 
             className={`portfolio-tab-btn ${activeTab === 'auctions' ? 'active' : ''}`}
             onClick={() => handleSwitchTabAndScroll('auctions')}
           >
             <Gavel size={15} /> 
             <span>Auction Yields</span>
           </button>
+          <a 
+            href="/trading" 
+            className="portfolio-tab-btn portfolio-execution-pill"
+            title="Manage Intraday Positions & Live Orders in Execution Terminal"
+          >
+            <Zap size={14} style={{ color: 'var(--accent-cyan)' }} /> 
+            <span>Intraday &amp; Orders</span>
+            <span className="portfolio-tab-count-pill">{positions.length + openOrders.length}</span>
+            <ArrowRight size={12} />
+          </a>
         </div>
         )}
       </section>
@@ -2106,418 +1993,6 @@ export function Portfolio() {
         </div>
       )}
 
-      {/* Tab 4: Open Positions */}
-      {activeTab === 'positions' && (
-        <PortfolioTable 
-          data={positions} 
-          type="positions" 
-          accounts={accounts} 
-          selectedAccountId={selectedAccountId} 
-          onQuickTrade={(sym, side, px, qty) => setTradeModal({ isOpen: true, symbol: sym, side: side || 'BUY', price: px || 0, quantity: qty })}
-        />
-      )}
-
-      {/* Tab 5: Open Pending Orders */}
-      {activeTab === 'open_orders' && (
-        <div className="glass-card portfolio-table-container">
-          {/* ── Toolbar: Search, Count, Collapse All & Density ── */}
-          <div className="table-toolbar">
-            <div className="toolbar-left-group">
-              <div className="search-box">
-                <Search size={15} />
-                <input
-                  type="text"
-                  placeholder="Filter by symbol or order ID…"
-                  value={ordersFilter}
-                  onChange={e => setOrdersFilter(e.target.value)}
-                />
-                {ordersFilter && (
-                  <button 
-                    type="button" 
-                    onClick={() => setOrdersFilter('')} 
-                    className="search-clear-btn" 
-                    title="Clear filter"
-                  >
-                    <X size={13} />
-                  </button>
-                )}
-              </div>
-
-              <div className="toolbar-count-badge">
-                <span className="mono bold">{filteredOrders.length}</span>
-                <span style={{ opacity: 0.7 }}>Pending Orders</span>
-                {ordersFilter && <span className="filtered-tag">filtered</span>}
-              </div>
-            </div>
-
-            <div className="toolbar-right-group">
-              {/* Master Expand / Collapse All Toggle */}
-              <button
-                type="button"
-                className="collapse-toggle-all-btn"
-                onClick={handleToggleOrdersCollapseAll}
-                title={isAllOrdersCollapsed ? 'Expand all account orders' : 'Collapse all account orders'}
-              >
-                {isAllOrdersCollapsed ? <ChevronsUpDown size={13} /> : <ChevronsDownUp size={13} />}
-                <span>{isAllOrdersCollapsed ? 'Expand All' : 'Collapse All'}</span>
-              </button>
-
-              {/* Density Toggle */}
-              <div className="density-toggle-group">
-                <button 
-                  type="button"
-                  className={`density-btn ${density === 'compact' ? 'active' : ''}`} 
-                  onClick={() => setDensity('compact')} 
-                  title="Compact View"
-                >
-                  <AlignJustify size={13} />
-                </button>
-                <button 
-                  type="button"
-                  className={`density-btn ${density === 'default' ? 'active' : ''}`} 
-                  onClick={() => setDensity('default')} 
-                  title="Default View"
-                >
-                  <LayoutList size={13} />
-                </button>
-                <button 
-                  type="button"
-                  className={`density-btn ${density === 'comfortable' ? 'active' : ''}`} 
-                  onClick={() => setDensity('comfortable')} 
-                  title="Comfortable View"
-                >
-                  <GanttChart size={13} />
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Desktop Multi-Column Table View */}
-          <div className="table-wrapper desktop-table-view" data-density={density}>
-            <table data-density={density}>
-              <thead>
-                <tr>
-                  <th>Order ID</th>
-                  <th>Instrument Symbol</th>
-                  <th>Side</th>
-                  <th className="right-align">Quantity</th>
-                  <th className="right-align">Limit Price</th>
-                  <th className="right-align">Trigger Price</th>
-                  <th>Order Type</th>
-                  <th>Status</th>
-                  <th>Account Vault &amp; Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredOrders.length === 0 ? (
-                  <tr>
-                    <td colSpan={9} style={{ padding: '24px 16px' }}>
-                      {ordersFilter ? (
-                        <NoSearchResults
-                          query={ordersFilter}
-                          onSelectSuggestion={(s) => setOrdersFilter(s)}
-                          onClear={() => setOrdersFilter('')}
-                        />
-                      ) : (
-                        <EmptyState
-                          compact
-                          badge="ORDER_BOOK_CLEAR"
-                          title="No Pending Open Orders"
-                          description={`All broker execution queues are clear for ${selectedAccountLabel}. All limit and trigger orders have either executed or squared off.`}
-                          primaryAction={{
-                            label: "Launch Order Ticket",
-                            onClick: () => { window.location.href = '/trading'; }
-                          }}
-                          suggestions={[
-                            { label: 'Place Pro-Rata Trade', onClick: () => setTradeModal({ isOpen: true, symbol: 'RELIANCE', side: 'BUY', price: 0 }) },
-                            { label: 'Inspect Open Positions', onClick: () => setActiveTab('positions') }
-                          ]}
-                        />
-                      )}
-                    </td>
-                  </tr>
-                ) : (
-                  Object.entries(openOrdersByAccount).map(([accId, items]) => {
-                    const isCollapsed = ordersCollapsedGroups.has(accId);
-                    const acctPendingValue = items.reduce((sum, ord) => sum + ((ord.price || 0) * (ord.quantity || ord.qty || 0)), 0);
-                    const acctOrderWeight = totalOpenOrdersValue > 0 ? (acctPendingValue / totalOpenOrdersValue) * 100 : 0;
-                    const brokerName = getAccountBroker(accId);
-
-                    return (
-                      <React.Fragment key={accId}>
-                        {/* Interactive Collapsible Account Header */}
-                        <tr 
-                          className={`account-group-header-row ${isCollapsed ? 'is-collapsed' : 'is-expanded'}`}
-                          onClick={() => toggleOrdersGroupCollapse(accId)}
-                        >
-                          <td colSpan={9}>
-                            <div className="account-group-header-content">
-                              <div className="account-group-left">
-                                <button 
-                                  type="button" 
-                                  className={`group-collapse-btn ${isCollapsed ? 'collapsed' : 'expanded'}`}
-                                  aria-label={isCollapsed ? 'Expand vault' : 'Collapse vault'}
-                                >
-                                  <ChevronRight size={14} className="collapse-chevron" />
-                                </button>
-
-                                <div className="account-vault-badge">
-                                  <span className="account-avatar-mini">{getAccountLabel(accId).charAt(0)}</span>
-                                  <span className="account-vault-label">{getAccountLabel(accId)}</span>
-                                  <BrokerLogo broker={brokerName} size="sm" />
-                                </div>
-
-                                <span className="group-items-badge">
-                                  {items.length} {items.length === 1 ? 'Pending Order' : 'Pending Orders'}
-                                </span>
-
-                                {totalOpenOrdersValue > 0 && (
-                                  <span className="vault-weight-badge" title={`${acctOrderWeight.toFixed(1)}% of total pending order capital`}>
-                                    {acctOrderWeight.toFixed(1)}% Capital
-                                  </span>
-                                )}
-                              </div>
-
-                              <div className="account-group-right">
-                                <div className="vault-metric-chip">
-                                  <span className="metric-chip-label">Pending Capital</span>
-                                  <span className="metric-chip-val mono bold" style={{ color: 'var(--accent-cyan)' }}>{formatCurrency(acctPendingValue)}</span>
-                                </div>
-                                <span className="vault-toggle-pill">
-                                  {isCollapsed ? 'Expand' : 'Collapse'}
-                                </span>
-                              </div>
-                            </div>
-                          </td>
-                        </tr>
-
-                        {/* Order Rows (Visible when expanded) */}
-                        {!isCollapsed && items.map((ord, i) => {
-                          const side = ord.transaction_type || (ord as any).transactionType;
-                          const price = ord.price;
-                          const trigger = ord.trigger_price || (ord as any).triggerPrice || 0;
-                          const isBuy = side === 'BUY';
-
-                          return (
-                            <tr key={ord.order_id || (ord as any).orderId || i}>
-                              <td className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                                {ord.order_id || (ord as any).orderId}
-                              </td>
-                              <td>
-                                <strong style={{ color: 'var(--text-primary)' }}>{ord.symbol || (ord as any).tradingsymbol}</strong>
-                              </td>
-                              <td>
-                                <span className={`badge ${isBuy ? 'badge-success' : 'badge-danger'}`}>
-                                  {side}
-                                </span>
-                              </td>
-                              <td className="mono right-align">{ord.quantity || ord.qty}</td>
-                              <td className="mono right-align" style={{ fontWeight: '700' }}>{formatCurrency(price)}</td>
-                              <td className="mono right-align" style={{ color: 'var(--accent-amber)' }}>
-                                {trigger > 0 ? formatCurrency(trigger) : '—'}
-                              </td>
-                              <td className="mono">{ord.order_type || (ord as any).orderType}</td>
-                              <td>
-                                <span className="badge badge-success" style={{ background: 'rgba(255, 159, 28, 0.15)', color: 'var(--accent-amber)', borderColor: 'var(--accent-amber)' }}>
-                                  {ord.status}
-                                </span>
-                              </td>
-                              <td>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                  <BrokerLogo broker={ord.broker || 'ZERODHA'} size="xs" />
-                                  <button
-                                    className="btn-secondary"
-                                    style={{ padding: '2px 8px', fontSize: '11px', color: 'var(--accent-rose)', borderColor: 'var(--accent-rose)' }}
-                                    title="Cancel Order"
-                                    onClick={() => handleCancelOrder(ord.order_id || (ord as any).orderId, ord.account_id || (ord as any).accountId || accId, ord.symbol || (ord as any).tradingsymbol, ord)}
-                                  >
-                                    <X size={12} color="var(--accent-rose)" />
-                                    <span style={{ marginLeft: '4px' }}>Cancel</span>
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
-                          );
-                        })}
-
-                        {/* Account Subtotal Row (Visible when expanded) */}
-                        {!isCollapsed && (
-                          <tr className="vault-subtotal-row" style={{ background: 'color-mix(in srgb, var(--text-primary) 1.5%, transparent)', borderTop: '1px solid var(--border-subtle)' }}>
-                            <td colSpan={3} style={{ padding: '8px 20px', fontSize: '11px', color: 'var(--text-muted)' }}>
-                              Vault Pending Commitment
-                            </td>
-                            <td className="mono right-align" style={{ fontWeight: 700, fontSize: '12px' }}>
-                              {items.reduce((s, it) => s + (it.quantity || it.qty || 0), 0)} Qty
-                            </td>
-                            <td className="mono right-align" style={{ fontWeight: 700, fontSize: '12px', color: 'var(--accent-cyan)' }}>
-                              {formatCurrency(acctPendingValue)}
-                            </td>
-                            <td colSpan={4}></td>
-                          </tr>
-                        )}
-                      </React.Fragment>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Native Mobile High-Density Pending Order Cards View (FIXED: Real order cards instead of copied MF cards) */}
-          <div className="mobile-cards-view">
-            {filteredOrders.length === 0 ? (
-              <div className="empty-state" style={{ padding: '36px 16px', textAlign: 'center', background: 'var(--bg-card)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
-                {ordersFilter ? `No pending orders match "${ordersFilter}".` : `No pending open orders found for ${selectedAccountLabel}.`}
-              </div>
-            ) : (
-              Object.entries(openOrdersByAccount).map(([accId, items]) => {
-                const isCollapsed = ordersCollapsedGroups.has(accId);
-                const acctPendingValue = items.reduce((sum, ord) => sum + ((ord.price || 0) * (ord.quantity || ord.qty || 0)), 0);
-                const acctOrderWeight = totalOpenOrdersValue > 0 ? (acctPendingValue / totalOpenOrdersValue) * 100 : 0;
-
-                return (
-                  <div key={accId} className={`mobile-account-group ${isCollapsed ? 'is-collapsed' : 'is-expanded'}`}>
-                    {/* Collapsible Mobile Account Header Button */}
-                    <button
-                      type="button"
-                      className="mobile-account-group-header"
-                      onClick={() => toggleOrdersGroupCollapse(accId)}
-                      aria-expanded={!isCollapsed}
-                    >
-                      <div className="mobile-header-left">
-                        <span className={`mobile-chevron-icon ${isCollapsed ? 'collapsed' : 'expanded'}`}>
-                          <ChevronRight size={15} />
-                        </span>
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <BrokerLogo broker={getAccountBroker(accId)} size="xs" />
-                            <span className="mobile-account-title">{getAccountLabel(accId)}</span>
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--text-muted)' }}>
-                            <span>{items.length} {items.length === 1 ? 'Order' : 'Orders'}</span>
-                            {totalOpenOrdersValue > 0 && (
-                              <>
-                                <span>·</span>
-                                <span>{acctOrderWeight.toFixed(1)}% Capital</span>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="mobile-header-right">
-                        <span className="mobile-header-val mono bold" style={{ color: 'var(--accent-cyan)' }}>
-                          {formatCurrency(acctPendingValue)}
-                        </span>
-                      </div>
-                    </button>
-
-                    {/* Cards List (Rendered when expanded) */}
-                    {!isCollapsed && (
-                      <div className="mobile-cards-list">
-                        {items.map((ord, i) => {
-                          const side = ord.transaction_type || (ord as any).transactionType;
-                          const price = ord.price || 0;
-                          const trigger = ord.trigger_price || (ord as any).triggerPrice || 0;
-                          const qty = ord.quantity || ord.qty || 0;
-                          const isBuy = side === 'BUY';
-                          const cardKey = `ord-${ord.order_id || (ord as any).orderId || i}`;
-                          const isExpanded = expandedOrderId === cardKey;
-
-                          return (
-                            <div 
-                              key={cardKey} 
-                              className={`mobile-holding-card ${isExpanded ? 'is-expanded' : ''} density-${density}`}
-                              onClick={() => setExpandedOrderId(isExpanded ? null : cardKey)}
-                            >
-                              <div className="mobile-card-main-row">
-                                <div className="mobile-card-left">
-                                  <div className="mobile-card-title-line">
-                                    <span className="mobile-card-symbol">{ord.symbol || (ord as any).tradingsymbol}</span>
-                                    <span className={`badge ${isBuy ? 'badge-success' : 'badge-danger'}`} style={{ fontSize: '11px', padding: '1px 5px' }}>
-                                      {side}
-                                    </span>
-                                    <span className="mobile-card-tag">{ord.order_type || (ord as any).orderType || 'LIMIT'}</span>
-                                  </div>
-                                  <div className="mobile-card-sub-line">
-                                    <span>Qty: <strong className="mono">{qty}</strong></span>
-                                    <span className="dot-sep">·</span>
-                                    <span className="mono ltp-val">{formatCurrency(price)}</span>
-                                  </div>
-                                </div>
-
-                                <div className="mobile-card-right">
-                                  <div className="mobile-card-val mono bold" style={{ color: 'var(--accent-cyan)' }}>
-                                    {formatCurrency(price * qty)}
-                                  </div>
-                                  <span className="badge badge-warning" style={{ fontSize: '11px', padding: '1px 5px' }}>
-                                    {ord.status}
-                                  </span>
-                                </div>
-                              </div>
-
-                              {/* Hairline Order Tracker */}
-                              <div className="mobile-card-hairline-track">
-                                <div 
-                                  className="mobile-card-hairline-fill" 
-                                  style={{ 
-                                    width: '100%',
-                                    background: isBuy ? 'var(--profit-green)' : 'var(--loss-red)'
-                                  }} 
-                                />
-                              </div>
-
-                              {/* Expandable Action Drawer */}
-                              {isExpanded && (
-                                <div className="mobile-card-drawer" onClick={e => e.stopPropagation()}>
-                                  <div className="mobile-drawer-stats">
-                                    <div className="drawer-stat">
-                                      <span className="drawer-stat-label">Order ID</span>
-                                      <span className="drawer-stat-value mono">{ord.order_id || (ord as any).orderId}</span>
-                                    </div>
-                                    <div className="drawer-stat">
-                                      <span className="drawer-stat-label">Trigger Price</span>
-                                      <span className="drawer-stat-value mono" style={{ color: 'var(--accent-amber)' }}>
-                                        {trigger > 0 ? formatCurrency(trigger) : '—'}
-                                      </span>
-                                    </div>
-                                    <div className="drawer-stat">
-                                      <span className="drawer-stat-label">Exchange & Product</span>
-                                      <span className="drawer-stat-value mono">{(ord as any).exchange || 'NSE'} · {(ord as any).product || 'CNC'}</span>
-                                    </div>
-                                    <div className="drawer-stat">
-                                      <span className="drawer-stat-label">Vault</span>
-                                      <div style={{ display: 'flex', alignItems: 'center', gap: '5px', marginTop: '2px' }}>
-                                        <BrokerLogo broker={ord.broker || 'ZERODHA'} size="xs" />
-                                        <span className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{ord.account_id || accId}</span>
-                                      </div>
-                                    </div>
-                                  </div>
-
-                                  <div className="mobile-drawer-actions">
-                                    <button
-                                      type="button"
-                                      className="mobile-action-btn sell"
-                                      style={{ width: '100%' }}
-                                      onClick={() => handleCancelOrder(ord.order_id || (ord as any).orderId, ord.account_id || (ord as any).accountId || accId, ord.symbol || (ord as any).tradingsymbol, ord)}
-                                    >
-                                      CANCEL ORDER
-                                    </button>
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </div>
-      )}
 
       {/* Tab: Advanced Portfolio Analytics & Visual Family Wealth Analyzer */}
       {activeTab === 'analyzer' && (
@@ -2690,14 +2165,6 @@ export function Portfolio() {
         initialTxType={tradeModal.side}
         initialPrice={tradeModal.price}
         initialQuantity={tradeModal.quantity}
-      />
-      {/* Pre-Flight Order Verification Modal */}
-      <OrderPreFlightModal
-        isOpen={Boolean(preFlightInstruction)}
-        instruction={preFlightInstruction}
-        isSubmitting={isSubmittingPreFlight}
-        onConfirm={handleConfirmPreFlight}
-        onCancel={() => setPreFlightInstruction(null)}
       />
     </main>
   );

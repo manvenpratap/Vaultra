@@ -739,6 +739,22 @@
   font-weight: 800;
 }
 
+.portfolio-tab-btn.portfolio-execution-pill {
+  text-decoration: none;
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--accent-cyan, #01f4ff) 35%, transparent);
+  color: var(--text-secondary);
+  background: color-mix(in srgb, var(--accent-cyan, #01f4ff) 6%, transparent);
+  margin-left: auto;
+}
+
+.portfolio-tab-btn.portfolio-execution-pill:hover {
+  border-style: solid;
+  border-color: var(--accent-cyan, #01f4ff);
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--accent-cyan, #01f4ff) 14%, transparent);
+}
+
 .portfolio-risk-tab-wrap,
 .portfolio-rebalance-tab-wrap {
   width: 100%;
