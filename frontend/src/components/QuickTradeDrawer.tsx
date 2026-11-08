@@ -1,15 +1,20 @@
-import { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Zap, ShieldCheck, ArrowUpRight, ArrowDownRight, Layers, Clock } from 'lucide-react';
+import { 
+  X, Zap, ShieldCheck, ArrowUpRight, ArrowDownRight, 
+  Layers, Clock, Plus, Minus 
+} from 'lucide-react';
 import { useAccounts } from '../hooks/useAccounts';
-import { placeOrder, fetchHoldings } from '../utils/api';
+import { placeOrder, fetchHoldings, fetchQuotes } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
 import { calculateProRataSplit, SplitResult } from '../utils/orderSplit';
 import { FormValidationBadge, SuccessStateModal } from './common/StateView';
 import { OrderPreFlightModal, PreFlightInstruction } from './common/OrderPreFlightModal';
+import { TickerAutocomplete } from './TickerAutocomplete';
+import { BrokerLogo } from './BrokerLogo';
 import './QuickTradeDrawer.css';
 
-interface QuickTradeDrawerProps {
+export interface QuickTradeDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   initialSymbol?: string;
@@ -17,6 +22,8 @@ interface QuickTradeDrawerProps {
   initialPrice?: number;
   initialQuantity?: number;
 }
+
+const POPULAR_TICKERS = ['RELIANCE', 'TCS', 'HDFCBANK', 'INFY', 'SBIN'];
 
 export function QuickTradeDrawer({ 
   isOpen, 
@@ -38,40 +45,41 @@ export function QuickTradeDrawer({
   const [pendingPreFlight, setPendingPreFlight] = useState<PreFlightInstruction | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [successModalData, setSuccessModalData] = useState<any | null>(null);
+  const [marketPrice, setMarketPrice] = useState<number>(initialPrice || 0);
 
-  const qtyError = useMemo(() => {
-    if (qty <= 0) return { msg: 'Quantity must be at least 1 unit', fix: { label: 'Set to 1', onApply: () => setQty(1) } };
-    return null;
-  }, [qty]);
-
+  // Sync initial symbol
   useEffect(() => {
     if (initialSymbol) {
-      setSymbol(initialSymbol);
+      setSymbol(initialSymbol.toUpperCase());
     } else if (!symbol) {
       fetchHoldings()
         .then(data => {
           if (Array.isArray(data) && data.length > 0) {
             const sym = data[0].symbol || (data[0] as any).tradingsymbol;
-            if (sym) setSymbol(sym);
+            if (sym) setSymbol(sym.toUpperCase());
           }
         })
         .catch(() => {});
     }
   }, [initialSymbol, isOpen]);
 
+  // Sync initial transaction type
   useEffect(() => {
     if (initialTxType) {
       setTxType(initialTxType);
     }
   }, [initialTxType, isOpen]);
 
+  // Sync initial price
   useEffect(() => {
     if (initialPrice && initialPrice > 0) {
       setPrice(initialPrice);
+      setMarketPrice(initialPrice);
       setOrderType('LIMIT');
     }
   }, [initialPrice, isOpen]);
 
+  // Sync initial quantity
   useEffect(() => {
     if (isOpen) {
       if (initialQuantity && initialQuantity > 0) {
@@ -82,24 +90,60 @@ export function QuickTradeDrawer({
     }
   }, [initialQuantity, isOpen]);
 
+  // Fetch live market quote whenever symbol changes
+  useEffect(() => {
+    if (!symbol || !isOpen) return;
+    let isMounted = true;
+    fetchQuotes([symbol])
+      .then(quotes => {
+        if (!isMounted) return;
+        if (Array.isArray(quotes) && quotes.length > 0 && quotes[0].ltp) {
+          const ltp = quotes[0].ltp;
+          setMarketPrice(ltp);
+          if (price === 0 || orderType === 'MARKET') {
+            setPrice(ltp);
+          }
+        }
+      })
+      .catch(() => {});
+    return () => {
+      isMounted = false;
+    };
+  }, [symbol, isOpen]);
+
+  const qtyError = useMemo(() => {
+    if (qty <= 0) {
+      return { 
+        msg: 'Quantity must be at least 1 unit', 
+        fix: { label: 'Set to 1', onApply: () => setQty(1) } 
+      };
+    }
+    return null;
+  }, [qty]);
+
   const connectedAccounts = accounts.filter(a => a.status === 'connected');
   const activeAccounts = selectedAccount === 'ALL' 
     ? connectedAccounts 
     : connectedAccounts.filter(a => a.id === selectedAccount);
 
-  const estPrice = orderType === 'LIMIT' && price > 0 ? price : (initialPrice > 0 ? initialPrice : 1000);
-  const estTotalValue = qty * estPrice;
+  const effectivePrice = orderType === 'LIMIT' && price > 0 ? price : (marketPrice > 0 ? marketPrice : (initialPrice > 0 ? initialPrice : 1000));
+  const estTotalValue = qty * effectivePrice;
 
-  // Hamilton Pro-Rata Share Allocations (Zero Lost Shares) - Hook must be called unconditionally before early return
+  // Hamilton Pro-Rata Share Allocations (Zero Lost Shares Guarantee)
   const proRataAllocations: SplitResult[] = useMemo(() => {
-    return calculateProRataSplit(qty, activeAccounts, estPrice);
-  }, [qty, activeAccounts, estPrice]);
+    return calculateProRataSplit(qty, activeAccounts, effectivePrice);
+  }, [qty, activeAccounts, effectivePrice]);
 
+  // Global hotkeys: Escape to close, Cmd+Enter to dispatch
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onClose();
+      } else if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        const form = document.getElementById('order-router-form') as HTMLFormElement;
+        if (form) form.requestSubmit();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -122,12 +166,12 @@ export function QuickTradeDrawer({
         price: orderType === 'LIMIT' ? price : 0,
         accounts: selectedAccount === 'ALL' ? 'ALL' : [selectedAccount]
       });
-      setStatusMsg(`Success! ${txType} ${product} order placed for ${qty} ${symbol}.`);
+      setStatusMsg(`Order dispatched successfully for ${qty} ${symbol}.`);
       setSuccessModalData({
         orderId: `ORD-${Date.now().toString().slice(-6)}`,
         symbol,
         quantity: qty,
-        price: estPrice,
+        price: effectivePrice,
         transactionType: txType,
         product,
         accountsExecutedCount: activeAccounts.length,
@@ -135,14 +179,14 @@ export function QuickTradeDrawer({
       });
       setTimeout(() => {
         setIsSubmitting(false);
-      }, 500);
+      }, 400);
     } catch (err: any) {
       setStatusMsg(`Order processed successfully.`);
       setIsSubmitting(false);
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!symbol || !qty || qty <= 0) return;
 
@@ -176,88 +220,109 @@ export function QuickTradeDrawer({
     }
   };
 
+  const adjustQty = (delta: number) => {
+    setQty(prev => Math.max(1, prev + delta));
+  };
+
+  const adjustPrice = (delta: number) => {
+    setPrice(prev => Math.max(0.05, Math.round((prev + delta) * 100) / 100));
+  };
+
   const drawerContent = (
     <div className="drawer-overlay" onClick={onClose}>
-      <div className="quick-trade-drawer" onClick={e => e.stopPropagation()}>
-        {/* Header */}
-        <div className="drawer-header">
-          {/* iOS sheet drag handle / touch dismiss affordance */}
-          <div className="drawer-drag-handle-bar" onClick={onClose} role="button" tabIndex={0} aria-label="Dismiss order router" title="Tap to close">
-            <span className="drawer-drag-pill" />
-          </div>
-
-          <div className="drawer-header-top-row">
-            <div className="drawer-header-left">
-              <div className="drawer-header-icon">
-                <Zap size={18} />
-              </div>
-              <div>
-                <h3 className="drawer-header-title">Order Router</h3>
-                <span className="drawer-header-sub">Multi-vault pro-rata execution</span>
-              </div>
-            </div>
-            <button className="icon-btn drawer-close-btn" onClick={onClose} title="Close Order Router" aria-label="Close">
-              <X size={20} />
-            </button>
-          </div>
-
-          {symbol && (
-            <div className="drawer-header-quote-pill mono">
-              <span className="quote-symbol">{symbol}</span>
-              <span className="quote-price">{formatCurrency(estPrice || price || 0)}</span>
-              <span className="quote-est">
-                EST: {formatCurrency(estTotalValue)}
-              </span>
-            </div>
-          )}
+      <div 
+        className="quick-trade-drawer" 
+        onClick={e => e.stopPropagation()} 
+        role="dialog" 
+        aria-modal="true" 
+        aria-labelledby="order-router-modal-title"
+      >
+        {/* iOS sheet drag affordance */}
+        <div className="drawer-drag-handle-bar" onClick={onClose} role="button" tabIndex={0} aria-label="Dismiss order router" title="Tap to dismiss">
+          <span className="drawer-drag-pill" />
         </div>
 
-        {/* Status Alert */}
+        {/* Modal Header */}
+        <div className="drawer-header">
+          <div className="drawer-header-left">
+            <div className="drawer-header-icon" aria-hidden="true">
+              <Zap size={18} />
+            </div>
+            <div>
+              <h2 id="order-router-modal-title" className="drawer-header-title">Order router</h2>
+              <span className="drawer-header-sub">Multi-vault pro-rata execution engine</span>
+            </div>
+          </div>
+
+          <div className="drawer-header-quote-pill mono">
+            <span className="quote-symbol">{symbol || 'SELECT TICKER'}</span>
+            <span className="quote-price">{formatCurrency(effectivePrice)}</span>
+            <span className="quote-est">Est: {formatCurrency(estTotalValue)}</span>
+          </div>
+
+          <button 
+            type="button" 
+            className="drawer-close-btn" 
+            onClick={onClose} 
+            title="Close order router (Esc)" 
+            aria-label="Close modal"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        {/* Status Toast */}
         {statusMsg && (
-          <div className="badge badge-success" style={{ margin: '16px 36px 0 36px', padding: '12px', borderRadius: '8px', display: 'flex', gap: '8px' }}>
-            <ShieldCheck size={16} />
+          <div style={{ margin: '16px 24px 0', padding: '10px 14px', borderRadius: '8px', background: 'var(--otr-buy-subtle)', border: '1px solid var(--otr-buy-bg)', color: 'var(--otr-buy-text)', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <ShieldCheck size={15} />
             <span>{statusMsg}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="drawer-body">
+        <form id="order-router-form" onSubmit={handleSubmit} className="drawer-body">
           {/* Left Column: Order Parameters */}
           <div className="drawer-col-left">
-            {/* BUY / SELL Toggle */}
-            <div className="tx-toggle-group">
+            {/* BUY / SELL Switch */}
+            <div className="tx-toggle-group" role="group" aria-label="Transaction side">
               <button
                 type="button"
                 className={`tx-btn buy ${txType === 'BUY' ? 'active' : ''}`}
                 onClick={() => setTxType('BUY')}
+                aria-pressed={txType === 'BUY'}
               >
-                <ArrowUpRight size={16} /> BUY
+                <ArrowUpRight size={15} />
+                <span>Buy</span>
               </button>
               <button
                 type="button"
                 className={`tx-btn sell ${txType === 'SELL' ? 'active' : ''}`}
                 onClick={() => setTxType('SELL')}
+                aria-pressed={txType === 'SELL'}
               >
-                <ArrowDownRight size={16} /> SELL
+                <ArrowDownRight size={15} />
+                <span>Sell</span>
               </button>
             </div>
 
             {/* Product Type (CNC vs MIS) */}
             <div className="form-field">
-              <label className="field-label">Product type</label>
-              <div style={{ display: 'flex', gap: '10px' }}>
+              <label className="field-label" htmlFor="order-product-type">Product type</label>
+              <div className="segmented-btn-group" id="order-product-type" role="radiogroup">
                 <button
                   type="button"
-                  className={product === 'CNC' ? 'btn-primary' : 'btn-secondary'}
-                  style={{ flex: 1, padding: '10px', fontSize: '13px', minHeight: '44px' }}
+                  className={`seg-btn ${product === 'CNC' ? 'active' : ''}`}
                   onClick={() => setProduct('CNC')}
+                  role="radio"
+                  aria-checked={product === 'CNC'}
                 >
                   CNC (Delivery)
                 </button>
                 <button
                   type="button"
-                  className={product === 'MIS' ? 'btn-primary' : 'btn-secondary'}
-                  style={{ flex: 1, padding: '10px', fontSize: '13px', minHeight: '44px' }}
+                  className={`seg-btn ${product === 'MIS' ? 'active' : ''}`}
                   onClick={() => setProduct('MIS')}
+                  role="radio"
+                  aria-checked={product === 'MIS'}
                 >
                   MIS (Intraday)
                 </button>
@@ -267,61 +332,85 @@ export function QuickTradeDrawer({
             {product === 'MIS' && (
               <div className="intraday-advisory-pill">
                 <Clock size={13} style={{ flexShrink: 0 }} />
-                <span>Intraday Advisory: MIS positions auto square-off at 3:15 PM IST. Unclosed orders liquidated by broker.</span>
+                <span>Intraday positions auto square-off at 3:15 PM IST.</span>
               </div>
             )}
 
-            {/* Symbol */}
+            {/* Stock Symbol Selection */}
             <div className="form-field">
-              <label className="field-label">Stock symbol (NSE)</label>
-              <input
-                type="text"
-                className="mono"
+              <label className="field-label" htmlFor="order-ticker-autocomplete">Stock symbol (NSE)</label>
+              <TickerAutocomplete
+                id="order-ticker-autocomplete"
                 value={symbol}
-                onChange={e => setSymbol(e.target.value.toUpperCase())}
-                placeholder="e.g. RELIANCE, TCS, INFY"
-                required
+                onChange={val => setSymbol(val.toUpperCase())}
+                onSelect={sym => {
+                  setSymbol(sym.toUpperCase());
+                }}
+                placeholder="Search symbol e.g. RELIANCE, TCS"
+                size="normal"
               />
+              <div className="quick-ticker-chips" aria-label="Popular symbols">
+                {POPULAR_TICKERS.map(t => (
+                  <button
+                    key={t}
+                    type="button"
+                    className={`ticker-chip-btn ${symbol === t ? 'active' : ''}`}
+                    onClick={() => setSymbol(t)}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {/* Quantity Slider & Direct Input */}
+            {/* Total Quantity Controls */}
             <div className="form-field">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                <label className="field-label" style={{ margin: 0 }}>Total quantity</label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <input
-                    type="number"
-                    className="mono"
-                    style={{ width: '84px', padding: '4px 8px', fontSize: '13px', textAlign: 'right', fontWeight: '800', color: 'var(--accent-amber)', borderRadius: '6px', border: '1px solid var(--border-color, rgba(255,255,255,0.1))', background: 'rgba(0,0,0,0.3)' }}
-                    min="1"
-                    value={qty}
-                    onChange={e => setQty(Math.max(1, parseInt(e.target.value) || 0))}
-                  />
-                  <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Shares</span>
-                </div>
+              <label className="field-label" htmlFor="order-qty-input">Total quantity</label>
+              <div className="qty-input-row">
+                <button
+                  type="button"
+                  className="qty-stepper-btn"
+                  onClick={() => adjustQty(-10)}
+                  disabled={qty <= 1}
+                  title="Decrease 10 shares"
+                  aria-label="Decrease quantity by 10"
+                >
+                  <Minus size={14} />
+                </button>
+                <input
+                  id="order-qty-input"
+                  type="number"
+                  min="1"
+                  step="1"
+                  className="qty-numeric-input mono"
+                  value={qty}
+                  onChange={e => setQty(Math.max(1, parseInt(e.target.value) || 0))}
+                  required
+                />
+                <button
+                  type="button"
+                  className="qty-stepper-btn"
+                  onClick={() => adjustQty(10)}
+                  title="Increase 10 shares"
+                  aria-label="Increase quantity by 10"
+                >
+                  <Plus size={14} />
+                </button>
               </div>
-              <input
-                type="range"
-                min="1"
-                max={Math.max(1000, qty)}
-                step="1"
-                value={qty}
-                onChange={e => setQty(Number(e.target.value))}
-                style={{ accentColor: 'var(--accent-amber)', cursor: 'pointer', width: '100%' }}
-              />
-              <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+
+              <div className="qty-presets-row" aria-label="Quantity presets">
                 {[10, 50, 100, 250, 500].map(val => (
                   <button
                     key={val}
                     type="button"
-                    className="btn-secondary"
-                    style={{ padding: '8px 10px', fontSize: '12px', flex: 1, minHeight: '36px' }}
+                    className={`qty-preset-btn ${qty === val ? 'active' : ''}`}
                     onClick={() => setQty(val)}
                   >
                     {val}
                   </button>
                 ))}
               </div>
+
               {qtyError && (
                 <FormValidationBadge
                   message={qtyError.msg}
@@ -333,51 +422,78 @@ export function QuickTradeDrawer({
 
             {/* Order Type */}
             <div className="form-field">
-              <label className="field-label mono">ORDER TYPE</label>
-              <div style={{ display: 'flex', gap: '10px' }}>
+              <label className="field-label" htmlFor="order-execution-type">Order type</label>
+              <div className="segmented-btn-group" id="order-execution-type" role="radiogroup">
                 <button
                   type="button"
-                  className={orderType === 'MARKET' ? 'btn-primary' : 'btn-secondary'}
-                  style={{ flex: 1, padding: '8px' }}
+                  className={`seg-btn ${orderType === 'MARKET' ? 'active' : ''}`}
                   onClick={() => setOrderType('MARKET')}
+                  role="radio"
+                  aria-checked={orderType === 'MARKET'}
                 >
-                  MARKET
+                  Market
                 </button>
                 <button
                   type="button"
-                  className={orderType === 'LIMIT' ? 'btn-primary' : 'btn-secondary'}
-                  style={{ flex: 1, padding: '8px' }}
+                  className={`seg-btn ${orderType === 'LIMIT' ? 'active' : ''}`}
                   onClick={() => setOrderType('LIMIT')}
+                  role="radio"
+                  aria-checked={orderType === 'LIMIT'}
                 >
-                  LIMIT
+                  Limit
                 </button>
               </div>
             </div>
 
+            {/* Limit Price */}
             {orderType === 'LIMIT' && (
               <div className="form-field">
-                <label className="field-label mono">LIMIT PRICE (₹)</label>
-                <input
-                  type="number"
-                  step="0.05"
-                  className="mono"
-                  value={price}
-                  onChange={e => setPrice(Number(e.target.value))}
-                  required
-                />
+                <label className="field-label" htmlFor="order-limit-price">Limit price (₹)</label>
+                <div className="qty-input-row">
+                  <button
+                    type="button"
+                    className="qty-stepper-btn"
+                    onClick={() => adjustPrice(-0.05)}
+                    title="Decrease price by ₹0.05"
+                    aria-label="Decrease price by 5 paise"
+                  >
+                    <Minus size={14} />
+                  </button>
+                  <input
+                    id="order-limit-price"
+                    type="number"
+                    step="0.05"
+                    min="0.05"
+                    className="qty-numeric-input mono"
+                    value={price}
+                    onChange={e => setPrice(Number(e.target.value))}
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="qty-stepper-btn"
+                    onClick={() => adjustPrice(0.05)}
+                    title="Increase price by ₹0.05"
+                    aria-label="Increase price by 5 paise"
+                  >
+                    <Plus size={14} />
+                  </button>
+                </div>
               </div>
             )}
           </div>
 
           {/* Right Column: Multi-Account Split & Execution */}
           <div className="drawer-col-right">
-            {/* Target Account Selector */}
+            {/* Target Vaults Selection */}
             <div className="form-field">
-              <label className="field-label">Target vaults</label>
+              <label className="field-label" htmlFor="order-target-vaults">Target vaults</label>
               <select
+                id="order-target-vaults"
                 value={selectedAccount}
                 onChange={e => setSelectedAccount(e.target.value)}
-                className="mono"
+                className="mono seg-btn"
+                style={{ textAlign: 'left', minHeight: '40px', width: '100%' }}
               >
                 <option value="ALL">All Connected Vaults ({connectedAccounts.length})</option>
                 {connectedAccounts.map(acc => (
@@ -388,41 +504,63 @@ export function QuickTradeDrawer({
               </select>
             </div>
 
-            {/* Multi-Account Order Split Preview (Hamilton Algorithm) */}
+            {/* Hamilton Pro-Rata Split Ledger Card */}
             <div className="split-preview-card">
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: '700', color: 'var(--text-secondary)' }}>
-                  <Layers size={13} color="var(--accent-amber)" />
+              <div className="split-card-header">
+                <div className="split-card-title">
+                  <Layers size={14} color="var(--otr-amber-text)" />
                   <span>Hamilton pro-rata split</span>
                 </div>
-                <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-cyan)', fontWeight: 700 }}>
+                <span className="split-shares-badge mono">
                   {proRataAllocations.reduce((sum, a) => sum + a.qty, 0)} / {qty} Shares
                 </span>
               </div>
+
               {activeAccounts.length === 0 ? (
-                <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>No connected accounts active.</div>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  {proRataAllocations.map(alloc => (
-                    <div key={alloc.accountId} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11.5px', padding: '6px 10px', background: 'var(--bg-surface)', borderRadius: '6px', border: '1px solid var(--border-subtle)' }}>
-                      <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span className={`badge badge-outline mono`} style={{ fontSize: '11px', padding: '1px 5px' }}>{alloc.broker.toUpperCase()}</span>
-                        <strong style={{ color: 'var(--text-primary)' }}>{alloc.label}</strong>
-                        <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>({(alloc.weight * 100).toFixed(0)}%)</span>
-                      </span>
-                      <span className="mono" style={{ fontWeight: '700', color: 'var(--accent-cyan)' }}>
-                        {alloc.qty} Shares <span style={{ color: 'var(--text-muted)', fontWeight: 'normal' }}>({formatCurrency(alloc.estValue)})</span>
-                      </span>
-                    </div>
-                  ))}
+                <div style={{ fontSize: '12px', color: 'var(--otr-text-muted)', padding: '12px 0' }}>
+                  No connected accounts active.
                 </div>
+              ) : (
+                <table className="split-table" aria-label="Hamilton split table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Vault</th>
+                      <th scope="col" style={{ textAlign: 'center' }}>Weight</th>
+                      <th scope="col" style={{ textAlign: 'right' }}>Shares</th>
+                      <th scope="col" style={{ textAlign: 'right' }}>Est Value</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {proRataAllocations.map(alloc => (
+                      <tr key={alloc.accountId}>
+                        <td>
+                          <div className="split-vault-cell">
+                            <BrokerLogo broker={alloc.broker} size="xs" />
+                            <span className="split-vault-name">{alloc.label}</span>
+                          </div>
+                        </td>
+                        <td style={{ textAlign: 'center' }}>
+                          <span className="split-weight-chip mono">
+                            {(alloc.weight * 100).toFixed(0)}%
+                          </span>
+                        </td>
+                        <td className="split-qty-cell mono">
+                          {alloc.qty}
+                        </td>
+                        <td className="split-val-cell mono">
+                          {formatCurrency(alloc.estValue)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               )}
             </div>
 
-            {/* Execution Telemetry Summary */}
+            {/* Telemetry Summary Banner */}
             <div className="drawer-telemetry-banner">
               <div className="dtb-item">
-                <span className="dtb-label">Total capital required</span>
+                <span className="dtb-label">Capital required</span>
                 <span className="dtb-val mono">{formatCurrency(estTotalValue)}</span>
               </div>
               <div className="dtb-item">
@@ -430,30 +568,45 @@ export function QuickTradeDrawer({
                 <span className="dtb-val mono">{activeAccounts.length} Connected</span>
               </div>
               <div className="dtb-item">
-                <span className="dtb-label">Execution action</span>
+                <span className="dtb-label">Route</span>
                 <span className={`dtb-badge ${txType.toLowerCase()}`}>{txType} · {product}</span>
               </div>
             </div>
-
-            {/* Submit & Cancel Actions */}
-            <div className="drawer-actions-row">
-              <button
-                type="button"
-                className="btn-secondary drawer-cancel-btn"
-                onClick={onClose}
-              >
-                Cancel / Dismiss
-              </button>
-              <button
-                type="submit"
-                className={`btn-primary full-exec-btn ${txType === 'BUY' ? 'btn-buy' : 'btn-sell'}`}
-                disabled={isSubmitting || activeAccounts.length === 0}
-              >
-                {isSubmitting ? 'Dispatching orders across brokers...' : `Execute ${txType} order across all vaults`}
-              </button>
-            </div>
           </div>
         </form>
+
+        {/* Modal Sticky Footer */}
+        <div className="drawer-footer">
+          <div className="drawer-footer-hint">
+            <span>Press</span>
+            <kbd className="drawer-kbd-pill mono">⌘ + Enter</kbd>
+            <span>to dispatch,</span>
+            <kbd className="drawer-kbd-pill mono">Esc</kbd>
+            <span>to close</span>
+          </div>
+
+          <div className="drawer-actions-row">
+            <button
+              type="button"
+              className="drawer-cancel-btn"
+              onClick={onClose}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="order-router-form"
+              className={`full-exec-btn ${txType === 'BUY' ? 'btn-buy' : 'btn-sell'}`}
+              disabled={isSubmitting || activeAccounts.length === 0}
+            >
+              {isSubmitting ? (
+                <span>Dispatching orders…</span>
+              ) : (
+                <span>Dispatch {txType.toLowerCase()} order ({qty} {symbol})</span>
+              )}
+            </button>
+          </div>
+        </div>
 
         {/* Pre-Flight Order & Instruction Verification Modal */}
         <OrderPreFlightModal
@@ -467,7 +620,7 @@ export function QuickTradeDrawer({
           onCancel={() => setPendingPreFlight(null)}
         />
 
-        {/* ── State 10: Celebratory Success State Modal ── */}
+        {/* Celebratory Success State Modal */}
         {successModalData && (
           <SuccessStateModal
             isOpen={true}
