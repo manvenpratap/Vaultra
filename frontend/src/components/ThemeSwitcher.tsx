@@ -3,7 +3,7 @@ import { useTheme, THEME_DETAILS, ThemeMode } from '../context/ThemeContext';
 import { 
   Palette, 
   Check, 
-  Zap, 
+  LayoutGrid, 
   Terminal, 
   Sparkles, 
   Sun, 
@@ -17,7 +17,7 @@ import './ThemeSwitcher.css';
 
 const THEME_ICONS: Record<ThemeMode, React.ReactNode> = {
   dusk: <Layers size={18} />,
-  cyberpunk: <Zap size={18} />,
+  swiss: <LayoutGrid size={18} />,
   bloomberg: <Terminal size={18} />,
   zen: <Sparkles size={18} />,
   light: <Sun size={18} />

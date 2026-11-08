@@ -1,7 +1,7 @@
 /* Hallmark · redesign: full · genre: modern-minimal · theme: dusk · shape: app screen · v2.0.0 */
 /* Critique: Recomposed financial execution terminal from noisy neon cyberpunk to calm Dusk slate, Wix Madefor typography, smoked glass surfaces with lit top edges, periwinkle/apricot dual signals, zero cards-in-cards, and instant focus rings. */
 @import './tokens.css';
-@import url('https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700;800&family=Wix+Madefor+Text:wght@400;500;600&family=Syne:wght@700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Fira+Code:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700;800&family=Wix+Madefor+Text:wght@400;500;600&family=Syne:wght@700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Fira+Code:wght@400;500;600;700&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap');
 
 /* ==========================================================================
    VAULTRA THEME ENGINE — 5 DISTINCT VISUAL EXPERIENCES
@@ -10,7 +10,7 @@
 /* ==========================================================================
    VAULTRA THEME ENGINE — 5 ICONIC DESIGN SYSTEMS
    1. LINEAR GEIST (Developer Minimalist Dark System)
-   2. CYBERPUNK HUD (Neo-Tokyo Tactical Sci-Fi System)
+   2. SWISS INTERNATIONAL (Neue Grafik Typographic Grid System)
    3. BLOOMBERG PRO (Industrial Brutalist Terminal System)
    4. APPLE CUPERTINO HIG (Spatial Glassmorphism System)
    5. STRIPE EDITORIAL (Solar Daylight Financial System)
@@ -66,54 +66,55 @@
   --transition-slow:     var(--dur-medium) var(--ease-standard);
 }
 
-/* ── 2. CYBERPUNK HUD (NEO-TOKYO TACTICAL SCI-FI SYSTEM) ───────────────── */
-[data-theme="cyberpunk"] {
-  --bg-primary:      #04060c;
-  --bg-secondary:    #0a0f1c;
-  --bg-card:         rgba(10, 15, 28, 0.92);
-  --bg-card-hover:   rgba(16, 24, 44, 0.98);
-  --glass:           rgba(10, 15, 28, 0.92);
-  --glass-border:    rgba(1, 244, 255, 0.25);
-  --glass-border-bright: rgba(1, 244, 255, 0.55);
-  --border-color:    rgba(1, 244, 255, 0.28);
-  --border-subtle:   rgba(1, 244, 255, 0.12);
+/* ── 2. SWISS INTERNATIONAL (NEUE GRAFIK TYPOGRAPHIC GRID SYSTEM) ───────── */
+[data-theme="swiss"] {
+  --bg-primary:      #08090b;
+  --bg-secondary:    #0f1013;
+  --bg-card:         #121316;
+  --bg-card-hover:   #17181c;
+  --glass:           #121316;
+  --glass-border:    rgba(255, 255, 255, 0.16);
+  --glass-border-bright: rgba(255, 255, 255, 0.32);
+  --border-color:    rgba(255, 255, 255, 0.14);
+  --border-subtle:   rgba(255, 255, 255, 0.08);
 
-  --accent-amber:    #ff9f1c;
-  --accent-lime:     #00f5d4;
-  --accent-cyan:     #01f4ff;
-  --accent-violet:   #9d4edd;
-  --accent-blue:     #0066ff;
-  --accent-rose:     #ff2a6d;
+  --accent-amber:    #f59e0b;
+  --accent-lime:     #00d68f;
+  --accent-cyan:     #00d68f;
+  --accent-violet:   #e63946;
+  --accent-blue:     #3b82f6;
+  --accent-rose:     #e63946;
+  --color-accent:    #e63946;
 
-  --profit-green:    #00f5d4;
-  --profit-glow:     rgba(0, 245, 212, 0.45);
-  --loss-red:        #ff2a6d;
-  --loss-glow:       rgba(255, 42, 109, 0.45);
+  --profit-green:    #00d68f;
+  --profit-glow:     rgba(0, 214, 143, 0.25);
+  --loss-red:        #e63946;
+  --loss-glow:       rgba(230, 57, 70, 0.25);
 
-  --text-primary:    #ffffff;
+  --text-primary:    #f8fafc;
   --text-secondary:  #94a3b8;
-  --text-muted:      #475569;
+  --text-muted:      #64748b;
 
-  --font-display:    'Syne', sans-serif;
-  --font-body:       'Outfit', sans-serif;
+  --font-display:    'Space Grotesk', -apple-system, sans-serif;
+  --font-body:       'Space Grotesk', -apple-system, sans-serif;
   --font-mono:       'JetBrains Mono', monospace;
 
-  --card-radius:     6px;
-  --radius-card:     6px;
-  --button-radius:   4px;
-  --control-radius:  4px;
-  --radius-inner:    4px;
-  --radius-pill:     4px;
-  --card-shadow:     0 0 16px rgba(1, 244, 255, 0.18), 0 8px 32px rgba(0, 0, 0, 0.7);
-  --card-shadow-hover: 0 0 24px rgba(1, 244, 255, 0.35), 0 12px 40px rgba(0, 0, 0, 0.85);
+  --card-radius:     2px;
+  --radius-card:     2px;
+  --button-radius:   2px;
+  --control-radius:  2px;
+  --radius-inner:    2px;
+  --radius-pill:     2px;
+  --card-shadow:     0 2px 8px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --card-shadow-hover: 0 4px 16px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(230, 57, 70, 0.2);
 
-  --bg-pattern:      linear-gradient(rgba(1,244,255,0.03) 1px, transparent 1px),
-                     linear-gradient(90deg, rgba(1,244,255,0.03) 1px, transparent 1px);
-  --bg-pattern-size: 32px 32px;
+  --bg-pattern:      linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+                     linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  --bg-pattern-size: 24px 24px;
 
-  --transition-fast:   0.15s cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-normal: 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-slow:   0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-fast:   0.12s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-normal: 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-slow:   0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* ── 3. BLOOMBERG PRO (INDUSTRIAL BRUTALIST TERMINAL SYSTEM) ─────────────── */
@@ -2556,7 +2557,7 @@ table[data-density="comfortable"] td {
    1. LINEAR GEIST (Developer Minimalist Dark) [data-theme="dusk"]
    2. BLOOMBERG TERMINAL (Industrial Brutalist) [data-theme="bloomberg"]
    3. APPLE CUPERTINO HIG (Spatial Glassmorphism) [data-theme="zen"]
-   4. CYBERPUNK HUD (Neo-Tokyo Tactical Sci-Fi) [data-theme="cyberpunk"]
+   4. SWISS INTERNATIONAL (Neue Grafik Typographic Grid System) [data-theme="swiss"]
    5. STRIPE EDITORIAL (Solar Daylight Financial) [data-theme="light"]
    ========================================================================== */
 
@@ -2821,82 +2822,85 @@ table[data-density="comfortable"] td {
   box-shadow: 0 0 14px #8b5cf6 !important;
 }
 
-/* ── 4. CYBERPUNK HUD TACTICAL SCI-FI OVERRIDES ─────────────────────────── */
-[data-theme="cyberpunk"] .glass-card,
-[data-theme="cyberpunk"] .dashboard-hero-section,
-[data-theme="cyberpunk"] .portfolio-hero-section,
-[data-theme="cyberpunk"] .accounts-hero-section,
-[data-theme="cyberpunk"] .ai-hero-section,
-[data-theme="cyberpunk"] .risk-hero-section,
-[data-theme="cyberpunk"] .reports-hero-section,
-[data-theme="cyberpunk"] .quant-lab-nav-header,
-[data-theme="cyberpunk"] .quant-lab-panel,
-[data-theme="cyberpunk"] .bento-interactive-card,
-[data-theme="cyberpunk"] .portfolio-bento-card,
-[data-theme="cyberpunk"] .accounts-bento-card,
-[data-theme="cyberpunk"] .ai-bento-card,
-[data-theme="cyberpunk"] .risk-bento-card,
-[data-theme="cyberpunk"] .backtest-config-card,
-[data-theme="cyberpunk"] .signal-card,
-[data-theme="cyberpunk"] .drift-card,
-[data-theme="cyberpunk"] .schedule-card,
-[data-theme="cyberpunk"] .risk-score-card,
-[data-theme="cyberpunk"] .chart-card,
-[data-theme="cyberpunk"] .kpi-card,
-[data-theme="cyberpunk"] .account-card,
-[data-theme="cyberpunk"] .alerts-card,
-[data-theme="cyberpunk"] .sectors-card,
-[data-theme="cyberpunk"] .sip-table-card,
-[data-theme="cyberpunk"] .panic-modal-card,
-[data-theme="cyberpunk"] .theme-card,
-[data-theme="cyberpunk"] .modal-content,
-[data-theme="cyberpunk"] .drawer-content,
-[data-theme="cyberpunk"] .quick-trade-drawer {
-  border-radius: 6px !important;
-  border: 1px solid rgba(1, 244, 255, 0.3) !important;
-  box-shadow: 0 0 16px rgba(1, 244, 255, 0.2), inset 0 0 12px rgba(1, 244, 255, 0.05), 0 8px 32px rgba(0, 0, 0, 0.7) !important;
+/* ── 4. SWISS INTERNATIONAL TYPOGRAPHIC SYSTEM OVERRIDES ─────────────────── */
+[data-theme="swiss"] .glass-card,
+[data-theme="swiss"] .dashboard-hero-section,
+[data-theme="swiss"] .portfolio-hero-section,
+[data-theme="swiss"] .accounts-hero-section,
+[data-theme="swiss"] .ai-hero-section,
+[data-theme="swiss"] .risk-hero-section,
+[data-theme="swiss"] .reports-hero-section,
+[data-theme="swiss"] .quant-lab-nav-header,
+[data-theme="swiss"] .quant-lab-panel,
+[data-theme="swiss"] .bento-interactive-card,
+[data-theme="swiss"] .portfolio-bento-card,
+[data-theme="swiss"] .accounts-bento-card,
+[data-theme="swiss"] .ai-bento-card,
+[data-theme="swiss"] .risk-bento-card,
+[data-theme="swiss"] .backtest-config-card,
+[data-theme="swiss"] .signal-card,
+[data-theme="swiss"] .drift-card,
+[data-theme="swiss"] .schedule-card,
+[data-theme="swiss"] .risk-score-card,
+[data-theme="swiss"] .chart-card,
+[data-theme="swiss"] .kpi-card,
+[data-theme="swiss"] .account-card,
+[data-theme="swiss"] .alerts-card,
+[data-theme="swiss"] .sectors-card,
+[data-theme="swiss"] .sip-table-card,
+[data-theme="swiss"] .panic-modal-card,
+[data-theme="swiss"] .theme-card,
+[data-theme="swiss"] .modal-content,
+[data-theme="swiss"] .drawer-content,
+[data-theme="swiss"] .quick-trade-drawer {
+  border-radius: 2px !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
-[data-theme="cyberpunk"] .btn-primary,
-[data-theme="cyberpunk"] .btn-secondary,
-[data-theme="cyberpunk"] .dashboard-btn-hero-primary,
-[data-theme="cyberpunk"] .dashboard-btn-hero-secondary,
-[data-theme="cyberpunk"] .badge,
-[data-theme="cyberpunk"] .pill-toggle-btn {
-  border-radius: 4px !important;
-  text-transform: uppercase !important;
-  letter-spacing: 0.08em !important;
+[data-theme="swiss"] .btn-primary,
+[data-theme="swiss"] .btn-secondary,
+[data-theme="swiss"] .dashboard-btn-hero-primary,
+[data-theme="swiss"] .dashboard-btn-hero-secondary,
+[data-theme="swiss"] .badge,
+[data-theme="swiss"] .pill-toggle-btn {
+  border-radius: 2px !important;
+  letter-spacing: 0.04em !important;
+  text-transform: none !important;
 }
 
-[data-theme="cyberpunk"] .dashboard-hero-title,
-[data-theme="cyberpunk"] .portfolio-hero-title,
-[data-theme="cyberpunk"] .section-heading,
-[data-theme="cyberpunk"] h1,
-[data-theme="cyberpunk"] h2 {
-  font-family: 'Syne', sans-serif !important;
-  letter-spacing: 0.02em !important;
+[data-theme="swiss"] .dashboard-hero-title,
+[data-theme="swiss"] .portfolio-hero-title,
+[data-theme="swiss"] .section-heading,
+[data-theme="swiss"] h1,
+[data-theme="swiss"] h2 {
+  font-family: 'Space Grotesk', -apple-system, sans-serif !important;
+  letter-spacing: -0.02em !important;
 }
 
-[data-theme="cyberpunk"] .btn-primary,
-[data-theme="cyberpunk"] .dashboard-btn-hero-primary,
-[data-theme="cyberpunk"] .portfolio-btn-hero-primary {
-  background: linear-gradient(135deg, #01f4ff 0%, #00b4d8 100%) !important;
-  color: #020617 !important;
-  box-shadow: 0 0 16px rgba(1, 244, 255, 0.4) !important;
+[data-theme="swiss"] .btn-primary,
+[data-theme="swiss"] .dashboard-btn-hero-primary,
+[data-theme="swiss"] .portfolio-btn-hero-primary {
+  background: #e63946 !important;
+  color: #ffffff !important;
+  border: 1px solid #e63946 !important;
+  box-shadow: 0 2px 6px rgba(230, 57, 70, 0.35) !important;
 }
 
-[data-theme="cyberpunk"] .app-ambient-grid {
+[data-theme="swiss"] .app-ambient-grid {
   background-image:
-    linear-gradient(rgba(1, 244, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(1, 244, 255, 0.04) 1px, transparent 1px) !important;
-  background-size: 32px 32px !important;
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px) !important;
+  background-size: 24px 24px !important;
 }
 
-[data-theme="cyberpunk"] .dashboard-hero-section::before,
-[data-theme="cyberpunk"] .portfolio-hero-section::before,
-[data-theme="cyberpunk"] .quant-lab-nav-header::before {
-  background: linear-gradient(90deg, transparent, #01f4ff 50%, transparent) !important;
-  box-shadow: 0 0 16px #01f4ff !important;
+[data-theme="swiss"] .dashboard-hero-section::before,
+[data-theme="swiss"] .portfolio-hero-section::before,
+[data-theme="swiss"] .quant-lab-nav-header::before {
+  background: #e63946 !important;
+  box-shadow: 0 0 10px rgba(230, 57, 70, 0.4) !important;
 }
 
 /* ── 5. STRIPE EDITORIAL DAYLIGHT OVERRIDES ──────────────────────────────── */
@@ -3493,8 +3497,8 @@ input[type="radio"] {
   }
 }
 
-/* ── 3. CYBERPUNK HUD (NEON MATRIX) THEME ADAPTATION ─────────────────────── */
-[data-theme="cyberpunk"] {
+/* ── 3. SWISS INTERNATIONAL (NEUE GRAFIK) THEME ADAPTATION ───────────────── */
+[data-theme="swiss"] {
   .dashboard-hero-title,
   .portfolio-hero-title,
   .trading-hero-title,
@@ -3503,7 +3507,8 @@ input[type="radio"] {
   .reports-hero-title,
   .accounts-hero-title,
   .ai-hero-title {
-    font-family: 'Syne', sans-serif !important;
+    font-family: 'Space Grotesk', -apple-system, sans-serif !important;
+    letter-spacing: -0.02em !important;
   }
 
   .dashboard-hero-title-accent,
@@ -3514,7 +3519,7 @@ input[type="radio"] {
   .reports-hero-title-accent,
   .accounts-hero-title-accent,
   .ai-hero-title-accent {
-    color: var(--color-accent, #01f4ff) !important;
+    color: #e63946 !important;
     background: none !important;
     -webkit-text-fill-color: initial !important;
   }
@@ -3527,10 +3532,11 @@ input[type="radio"] {
   .reports-btn-hero-primary,
   .accounts-btn-hero-primary,
   .ai-btn-primary {
-    background: linear-gradient(135deg, #01f4ff 0%, #0066ff 100%) !important;
-    color: #05070f !important;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35) !important;
-    border: 1px solid rgba(255, 255, 255, 0.3) !important;
+    background: #e63946 !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 6px rgba(230, 57, 70, 0.35) !important;
+    border: 1px solid #e63946 !important;
+    border-radius: 2px !important;
   }
 
   .dashboard-hero-section,
@@ -3541,8 +3547,8 @@ input[type="radio"] {
   .reports-hero-section,
   .accounts-hero-section,
   .ai-hero-section {
-    border-color: rgba(1, 244, 255, 0.22) !important;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
   }
 
   .dashboard-bento-card:hover,
@@ -3553,8 +3559,8 @@ input[type="radio"] {
   .reports-bento-card:hover,
   .accounts-bento-card:hover,
   .ai-bento-card:hover {
-    border-color: rgba(1, 244, 255, 0.45) !important;
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.7) !important;
+    border-color: rgba(230, 57, 70, 0.45) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.8) !important;
   }
 }
 

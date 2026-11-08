@@ -1617,16 +1617,17 @@
   border-color: rgba(255, 255, 255, 0.2);
 }
 
-[data-theme="cyberpunk"] .btn-dock-action {
-  background: rgba(0, 245, 212, 0.06);
-  border-color: rgba(0, 245, 212, 0.25);
-  color: #00f5d4;
+[data-theme="swiss"] .btn-dock-action {
+  background: #111215;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f3f4f6;
+  border-radius: 2px;
 }
 
-[data-theme="cyberpunk"] .btn-dock-action:hover {
-  background: rgba(0, 245, 212, 0.15);
-  border-color: #00f5d4;
-  box-shadow: 0 0 10px rgba(0, 245, 212, 0.3);
+[data-theme="swiss"] .btn-dock-action:hover {
+  background: #17181c;
+  border-color: #e63946;
+  color: #ffffff;
 }
 
 .terminal-positions-table-wrap {

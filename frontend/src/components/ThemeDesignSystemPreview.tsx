@@ -1,4 +1,4 @@
-import { GitBranch, Terminal, Shield, Sparkles, Zap, Command, ArrowUpRight } from 'lucide-react';
+import { GitBranch, Terminal, Shield, Sparkles, LayoutGrid, Command, ArrowUpRight } from 'lucide-react';
 import { ThemeMode } from '../context/ThemeContext';
 import './ThemeDesignSystemPreview.css';
 
@@ -168,58 +168,63 @@ export function ThemeDesignSystemPreview({ themeKey, compact = false }: ThemeDes
         </div>
       );
 
-    case 'cyberpunk':
+    case 'swiss':
       return (
-        <div className={`sys-preview-wrap sys-preview-cyberpunk ${compact ? 'compact' : ''}`} aria-hidden="true">
-          <div className="cyber-grid-mesh" />
-          <div className="cyber-corner-tick tl">[+]</div>
-          <div className="cyber-corner-tick tr">[+]</div>
-
-          <div className="cyber-chrome-bar">
-            <span className="cyber-hud-title">
-              <Zap size={compact ? 9 : 11} /> // SYS.HUD: NIGHT_CITY
+        <div className={`sys-preview-wrap sys-preview-swiss ${compact ? 'compact' : ''}`} aria-hidden="true">
+          <div className="swiss-grid-guide" />
+          <div className="swiss-header-strip">
+            <span className="swiss-arch-tag">
+              <LayoutGrid size={compact ? 9 : 11} /> Swiss international // Zurich
             </span>
-            <span className="cyber-hud-coord">LAT 35.68</span>
+            <span className="swiss-grid-spec">DIN 476 · 1:1.618</span>
           </div>
 
-          <div className="cyber-telemetry-box">
-            <div className="cyber-telemetry-hdr">CORE_NAV // TELEMETRY</div>
-            <div className="cyber-val-split">
-              <span className="cyber-nav-val">₹54.49L</span>
-              <span className="cyber-surge-tag">OVERCLOCK +18.4%</span>
+          <div className="swiss-modular-grid">
+            <div className="swiss-cell main-cell">
+              <span className="swiss-cell-label">Asset valuation</span>
+              <div className="swiss-val-row">
+                <span className="swiss-display-num">₹54.49L</span>
+                <span className="swiss-signal-badge">+18.4%</span>
+              </div>
             </div>
+
+            {!compact && (
+              <div className="swiss-cell meta-cell">
+                <span className="swiss-cell-label">Heuristic ratio</span>
+                <span className="swiss-mono-stat">Alpha 2.84σ</span>
+              </div>
+            )}
           </div>
 
-          {/* Cyberpunk Sawtooth Telemetry Waveform */}
-          <div className="cyber-sparkline-wrap">
+          {/* Swiss Modernist Signal Orthogonal Waveform */}
+          <div className="swiss-sparkline-wrap">
             <svg viewBox="0 0 160 24" className="sys-spark-svg" preserveAspectRatio="none">
               <path
-                d="M 0 18 L 18 22 L 32 10 L 48 24 L 68 8 L 88 20 L 108 5 L 126 16 L 144 3 L 160 7"
+                d="M 0 20 L 24 20 L 24 14 L 52 14 L 52 18 L 84 18 L 84 8 L 118 8 L 118 12 L 140 12 L 140 4 L 160 4"
                 fill="none"
-                stroke="#01f4ff"
-                strokeWidth="1.8"
-                style={{ filter: 'drop-shadow(0 0 4px #01f4ff)' }}
+                stroke="#e63946"
+                strokeWidth="2"
               />
             </svg>
           </div>
 
           {!compact && (
-            <div className="cyber-laser-gauge">
-              <div className="cyber-gauge-track">
-                <div className="cyber-gauge-fill" />
-              </div>
-              <div className="cyber-gauge-labels">
-                <span>SIGNAL: ASYMMETRIC LONG</span>
-                <span>82% PEAK</span>
-              </div>
+            <div className="swiss-telemetry-row">
+              <span className="swiss-rule-item">Dividing rule: 1px solid</span>
+              <span className="swiss-rule-item">Kern: -0.02em</span>
             </div>
           )}
 
-          <div className="cyber-actions-row">
-            <span className="cyber-tactical-btn">
-              <span>DEPLOY HEDGE // 01</span>
+          <div className="swiss-actions-row">
+            <span className="swiss-action-btn primary">
+              <span>Dispatch order</span>
               <ArrowUpRight size={10} />
             </span>
+            {!compact && (
+              <span className="swiss-action-btn secondary">
+                <span>Audit grid</span>
+              </span>
+            )}
           </div>
         </div>
       );

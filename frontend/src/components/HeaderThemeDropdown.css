@@ -24,7 +24,7 @@
   --hdr-muted-text: #627288;
   --hdr-specimen-bloomberg: #ffb703;
   --hdr-specimen-zen: #8252ed;
-  --hdr-specimen-cyberpunk: #01f4ff;
+  --hdr-specimen-swiss: #e63946;
   --hdr-specimen-light: #2563eb;
   --hdr-light-popover-bg: #fdfefe;
   --hdr-light-popover-border: #cbd5e1;
@@ -263,32 +263,32 @@
   border-radius: 9999px !important;
 }
 
-.theme-specimen-cyberpunk {
-  border-radius: 4px !important;
-  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%) !important;
-  background: #04060c !important;
-  border: 1px solid #01f4ff !important;
-  box-shadow: 0 0 12px rgba(1, 244, 255, 0.2) !important;
-}
-
-.theme-specimen-cyberpunk.selected {
-  border-color: #01f4ff !important;
-  box-shadow: 0 0 18px rgba(1, 244, 255, 0.45) !important;
-}
-
-.theme-specimen-cyberpunk .card-theme-name {
-  color: #01f4ff !important;
-  font-family: 'Syne', sans-serif !important;
-}
-
-.theme-specimen-cyberpunk .card-spec-pill,
-.theme-specimen-cyberpunk .principle-chip,
-.theme-specimen-cyberpunk .card-theme-badge,
-.theme-specimen-cyberpunk .font-pairing-badge {
+.theme-specimen-swiss {
   border-radius: 2px !important;
-  border: 1px solid rgba(1, 244, 255, 0.35) !important;
-  background: rgba(1, 244, 255, 0.08) !important;
-  color: #01f4ff !important;
+  background: #08090b !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+.theme-specimen-swiss.selected {
+  border-color: #e63946 !important;
+  box-shadow: 0 0 16px rgba(230, 57, 70, 0.4) !important;
+}
+
+.theme-specimen-swiss .card-theme-name {
+  color: #ffffff !important;
+  font-family: 'Space Grotesk', sans-serif !important;
+  letter-spacing: -0.02em !important;
+}
+
+.theme-specimen-swiss .card-spec-pill,
+.theme-specimen-swiss .principle-chip,
+.theme-specimen-swiss .card-theme-badge,
+.theme-specimen-swiss .font-pairing-badge {
+  border-radius: 2px !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  background: #121316 !important;
+  color: #f3f4f6 !important;
   font-family: 'JetBrains Mono', monospace !important;
 }
 

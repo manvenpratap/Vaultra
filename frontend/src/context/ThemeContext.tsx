@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
-export type ThemeMode = 'dusk' | 'cyberpunk' | 'bloomberg' | 'zen' | 'light';
+export type ThemeMode = 'dusk' | 'swiss' | 'bloomberg' | 'zen' | 'light';
 
 export interface ThemeOption {
   id: ThemeMode;
@@ -115,29 +115,29 @@ export const THEME_DETAILS: Record<ThemeMode, ThemeOption> = {
     },
     sampleText: '₹54.49L +18.4%'
   },
-  cyberpunk: {
-    id: 'cyberpunk',
-    name: 'Cyberpunk HUD',
-    designSystem: 'Neo-Tokyo Tactical System',
-    principles: ['Conic Perimeter Beams', 'Angular 6px Geometry', 'Hyper Neon Chromatics'],
-    tag: 'CYBERPUNK',
-    badge: 'NEON MATRIX',
-    description: 'Tactical sci-fi mission control HUD with glowing laser perimeter beams, angular geometry, and hyper neon chromatic signals.',
-    primaryAccent: '#01f4ff',
-    fontDisplay: "'Syne', sans-serif",
-    fontBody: "'Outfit', sans-serif",
+  swiss: {
+    id: 'swiss',
+    name: 'Swiss International',
+    designSystem: 'Swiss Typographic Grid System',
+    principles: ['Mathematical 1px Grid', 'Asymmetric Grotesque Scale', 'International Signal Red'],
+    tag: 'SWISS STYLE',
+    badge: 'ZURICH GRID',
+    description: 'Rigid mid-century Swiss modernist architecture with strict 1px modular grid rules, high-contrast grotesque type hierarchy, zero gradients, and international signal vermilion accents.',
+    primaryAccent: '#e63946',
+    fontDisplay: "'Space Grotesk', -apple-system, sans-serif",
+    fontBody: "'Space Grotesk', -apple-system, sans-serif",
     fontMono: "'JetBrains Mono', monospace",
-    fontPairing: 'Syne + Outfit + JetBrains',
-    geometry: '6px Tactical Chamfer',
-    borderStyle: 'Neon Laser 1px Glow',
-    sparkline: [12, 30, 24, 45, 38, 54, 48, 62, 58],
+    fontPairing: 'Space Grotesk + JetBrains Mono',
+    geometry: 'Strict 2px Architectural Micro-Chamfer',
+    borderStyle: 'Solid 1px Carbon Hairline',
+    sparkline: [25, 20, 32, 28, 44, 40, 52, 48, 65],
     palette: {
-      bg: '#04060c',
-      surface: '#0a0f1c',
-      accent: '#01f4ff',
-      accent2: '#ff2a6d',
-      profit: '#00f5d4',
-      loss: '#ff2a6d'
+      bg: '#08090b',
+      surface: '#121316',
+      accent: '#e63946',
+      accent2: '#ffffff',
+      profit: '#00d68f',
+      loss: '#e63946'
     },
     sampleText: '₹54.49L +18.4%'
   },
@@ -176,8 +176,9 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [theme, setThemeState] = useState<ThemeMode>(() => {
     const saved = localStorage.getItem('vaultra_theme');
-    if (saved === 'holographic') return 'light';
-    return (saved as ThemeMode) || 'dusk';
+    if (saved === 'holographic' || saved === 'cyberpunk') return 'swiss';
+    if (saved && saved in THEME_DETAILS) return saved as ThemeMode;
+    return 'dusk';
   });
 
   const setTheme = (newTheme: ThemeMode) => {

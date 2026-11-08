@@ -235,27 +235,28 @@
   box-shadow: 0 2px 10px rgba(139, 92, 246, 0.4) !important;
 }
 
-/* 3. Cyberpunk HUD (Neo-Tokyo Tactical) */
-[data-theme="cyberpunk"] .table-pagination-bar {
-  background: #04060c !important;
-  border-top: 1px solid #01f4ff !important;
-  font-family: 'Syne', sans-serif !important;
+/* 3. Swiss International Style (Neue Grafik) */
+[data-theme="swiss"] .table-pagination-bar {
+  background: #08090b !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.14) !important;
+  font-family: 'Space Grotesk', sans-serif !important;
 }
 
-[data-theme="cyberpunk"] .pagination-size-select,
-[data-theme="cyberpunk"] .pagination-nav-btn,
-[data-theme="cyberpunk"] .pagination-page-pill {
+[data-theme="swiss"] .pagination-size-select,
+[data-theme="swiss"] .pagination-nav-btn,
+[data-theme="swiss"] .pagination-page-pill {
   border-radius: 2px !important;
-  border-color: #01f4ff !important;
-  color: #01f4ff !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: #f3f4f6 !important;
   font-family: 'JetBrains Mono', monospace !important;
+  background: #111215 !important;
 }
 
-[data-theme="cyberpunk"] .pagination-page-pill.active {
-  background: #01f4ff !important;
-  color: #04060c !important;
-  box-shadow: 0 0 10px rgba(1, 244, 255, 0.5) !important;
-  font-weight: 900 !important;
+[data-theme="swiss"] .pagination-page-pill.active {
+  background: #e63946 !important;
+  border-color: #e63946 !important;
+  color: #ffffff !important;
+  font-weight: 800 !important;
 }
 
 /* 4. Stripe Daylight Editorial (Pure White Paper) */

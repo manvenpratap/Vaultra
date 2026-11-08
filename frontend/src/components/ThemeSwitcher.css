@@ -28,13 +28,13 @@
   --thm-zen-loss: #fb7185;
   --thm-zen-text: #f7f9fc;
 
-  --thm-cyberpunk-bg: #04060c;
-  --thm-cyberpunk-border: rgba(1, 244, 255, 0.28);
-  --thm-cyberpunk-border-active: #01f4ff;
-  --thm-cyberpunk-accent: #01f4ff;
-  --thm-cyberpunk-profit: #00f5d4;
-  --thm-cyberpunk-loss: #ff2a6d;
-  --thm-cyberpunk-text: #e2e8f0;
+  --thm-swiss-bg: #08090b;
+  --thm-swiss-border: rgba(255, 255, 255, 0.16);
+  --thm-swiss-border-active: #e63946;
+  --thm-swiss-accent: #e63946;
+  --thm-swiss-profit: #00d68f;
+  --thm-swiss-loss: #e63946;
+  --thm-swiss-text: #f3f4f6;
 
   --thm-light-bg: #f7f9fc;
   --thm-light-card: #fdfefe;
@@ -48,7 +48,7 @@
   --thm-card-radius-dusk: 8px;
   --thm-card-radius-bloomberg: 0px;
   --thm-card-radius-zen: 16px;
-  --thm-card-radius-cyberpunk: 6px;
+  --thm-card-radius-swiss: 2px;
   --thm-card-radius-light: 12px;
 
   --thm-icon-box-bg: rgba(99, 102, 241, 0.12);
@@ -350,57 +350,56 @@
   box-shadow: 0 4px 14px rgba(139, 92, 246, 0.4) !important;
 }
 
-/* 4. Cyberpunk HUD */
-.theme-card-cyberpunk {
-  background: #04060c !important;
-  border: 1px solid #01f4ff !important;
-  border-radius: 4px !important;
-  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%) !important;
-  color: #e2e8f0 !important;
-  box-shadow: 0 0 18px rgba(1, 244, 255, 0.25), inset 0 0 12px rgba(1, 244, 255, 0.05) !important;
-  font-family: 'Syne', sans-serif !important;
-}
-
-.theme-card-cyberpunk:hover {
-  border-color: #01f4ff !important;
-  box-shadow: 0 0 24px rgba(1, 244, 255, 0.4) !important;
-}
-
-.theme-card-cyberpunk.active {
-  border-color: #01f4ff !important;
-  box-shadow: 0 0 28px rgba(1, 244, 255, 0.5) !important;
-}
-
-.theme-card-cyberpunk .theme-name {
-  color: #01f4ff !important;
-  font-family: 'Syne', sans-serif !important;
-}
-
-.theme-card-cyberpunk .theme-system-label {
-  color: #ff2a6d !important;
-  font-family: 'JetBrains Mono', monospace !important;
-}
-
-.theme-card-cyberpunk .theme-archetype-badge,
-.theme-card-cyberpunk .theme-spec-pill,
-.theme-card-cyberpunk .theme-principle-chip,
-.theme-card-cyberpunk .theme-unselected-indicator {
+/* 4. Swiss International Style */
+.theme-card-swiss {
+  background: #08090b !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
   border-radius: 2px !important;
-  border: 1px solid rgba(1, 244, 255, 0.35) !important;
-  background: rgba(1, 244, 255, 0.08) !important;
-  color: #01f4ff !important;
+  color: #f3f4f6 !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  font-family: 'Space Grotesk', -apple-system, sans-serif !important;
+}
+
+.theme-card-swiss:hover {
+  border-color: #e63946 !important;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(230, 57, 70, 0.2) !important;
+}
+
+.theme-card-swiss.active {
+  border-color: #e63946 !important;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.85), inset 0 0 0 1px #e63946 !important;
+}
+
+.theme-card-swiss .theme-name {
+  color: #ffffff !important;
+  font-family: 'Space Grotesk', sans-serif !important;
+  letter-spacing: -0.02em !important;
+}
+
+.theme-card-swiss .theme-system-label {
+  color: #e63946 !important;
+  font-family: 'JetBrains Mono', monospace !important;
+  font-weight: 700 !important;
+}
+
+.theme-card-swiss .theme-archetype-badge,
+.theme-card-swiss .theme-spec-pill,
+.theme-card-swiss .theme-principle-chip,
+.theme-card-swiss .theme-unselected-indicator {
+  border-radius: 2px !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  background: #121316 !important;
+  color: #f3f4f6 !important;
   font-family: 'JetBrains Mono', monospace !important;
 }
 
-.theme-card-cyberpunk .theme-card-footer .theme-action-btn {
-  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%) !important;
+.theme-card-swiss .theme-card-footer .theme-action-btn {
   border-radius: 2px !important;
-  background: rgba(1, 244, 255, 0.16) !important;
-  border: 1px solid #01f4ff !important;
-  color: #01f4ff !important;
-  font-family: 'JetBrains Mono', monospace !important;
-  font-weight: 800 !important;
-  box-shadow: 0 0 10px rgba(1, 244, 255, 0.2) !important;
+  background: #e63946 !important;
+  border: 1px solid #e63946 !important;
+  color: #ffffff !important;
+  font-family: 'Space Grotesk', sans-serif !important;
+  font-weight: 700 !important;
 }
 
 /* 5. Stripe Editorial */
