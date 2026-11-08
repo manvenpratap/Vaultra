@@ -50,7 +50,7 @@ export const HeaderThemeDropdown: React.FC = () => {
         title="Customize Theme, Fonts & Color Palette"
       >
         <Palette size={13} style={{ color: themeConfig.primaryAccent }} />
-        <span className="header-theme-label mono">{themeConfig.tag}</span>
+        <span className="header-theme-label">{themeConfig.tag}</span>
 
         {/* Live Mini Swatch Dots */}
         <div className="header-theme-swatches" aria-hidden="true">
@@ -68,10 +68,10 @@ export const HeaderThemeDropdown: React.FC = () => {
           <div className="theme-popover-header">
             <div className="header-title-flex">
               <Sparkles size={14} style={{ color: 'var(--accent-cyan)' }} />
-              <span className="header-title-text">5 Architectural Design Systems</span>
+              <span className="header-title-text">Architectural design systems</span>
             </div>
             <p className="header-subtitle-text">
-              Switch entire design philosophies: geometry, elevation, typography & palettes.
+              Switch entire design philosophies: geometry, elevation, typography and palettes.
             </p>
           </div>
 
@@ -98,7 +98,7 @@ export const HeaderThemeDropdown: React.FC = () => {
                     <div className="card-name-wrap">
                       <span className="card-theme-name">{opt.name}</span>
                       {opt.badge && (
-                        <span className={`card-theme-badge ${opt.id === 'dusk' ? 'badge-dusk' : ''} mono`}>
+                        <span className="card-theme-badge">
                           {opt.badge}
                         </span>
                       )}
@@ -108,21 +108,21 @@ export const HeaderThemeDropdown: React.FC = () => {
                         <Check size={14} strokeWidth={2.5} />
                       </div>
                     ) : (
-                      <span className="card-unselected-tag mono" style={{ fontSize: '10px', opacity: 0.6 }}>
+                      <span className="card-unselected-tag">
                         {opt.tag}
                       </span>
                     )}
                   </div>
 
                   {/* Design System Archetype & Principles */}
-                  <div className="card-design-system-tag mono">
+                  <div className="card-design-system-tag">
                     {opt.designSystem}
                   </div>
-                  <div className="card-specs-row mono">
+                  <div className="card-specs-row">
                     <span className="card-spec-pill">{opt.geometry}</span>
                     <span className="card-spec-pill">{opt.borderStyle}</span>
                   </div>
-                  <div className="card-principles-row mono">
+                  <div className="card-principles-row">
                     {opt.principles?.map((p, idx) => (
                       <span key={idx} className="principle-chip">{p}</span>
                     ))}
@@ -133,33 +133,33 @@ export const HeaderThemeDropdown: React.FC = () => {
 
                   {/* Color Palette Preview Swatches */}
                   <div className="palette-preview-section">
-                    <span className="preview-section-label mono">PALETTE</span>
+                    <span className="preview-section-label">Palette</span>
                     <div className="palette-pills-row">
-                      <div className="swatch-wrapper" title={`Base Ground: ${opt.palette.bg}`}>
-                        <span className="swatch-pill" style={{ background: opt.palette.bg, border: '1px solid rgba(255,255,255,0.15)' }} />
-                        <span className="swatch-micro-label mono">BASE</span>
+                      <div className="swatch-wrapper" title={`Base ground: ${opt.palette.bg}`}>
+                        <span className="swatch-pill" style={{ background: opt.palette.bg, border: '1px solid rgba(255,255,255,0.16)' }} />
+                        <span className="swatch-micro-label">Base</span>
                       </div>
-                      <div className="swatch-wrapper" title={`Card Surface: ${opt.palette.surface}`}>
-                        <span className="swatch-pill" style={{ background: opt.palette.surface, border: '1px solid rgba(255,255,255,0.15)' }} />
-                        <span className="swatch-micro-label mono">SURF</span>
+                      <div className="swatch-wrapper" title={`Card surface: ${opt.palette.surface}`}>
+                        <span className="swatch-pill" style={{ background: opt.palette.surface, border: '1px solid rgba(255,255,255,0.16)' }} />
+                        <span className="swatch-micro-label">Surf</span>
                       </div>
-                      <div className="swatch-wrapper" title={`Primary Accent: ${opt.palette.accent}`}>
+                      <div className="swatch-wrapper" title={`Primary accent: ${opt.palette.accent}`}>
                         <span className="swatch-pill" style={{ background: opt.palette.accent }} />
-                        <span className="swatch-micro-label mono">ACCENT</span>
+                        <span className="swatch-micro-label">Accent</span>
                       </div>
                       {opt.palette.accent2 && (
-                        <div className="swatch-wrapper" title={`Secondary Accent: ${opt.palette.accent2}`}>
+                        <div className="swatch-wrapper" title={`Secondary accent: ${opt.palette.accent2}`}>
                           <span className="swatch-pill" style={{ background: opt.palette.accent2 }} />
-                          <span className="swatch-micro-label mono">AMBER</span>
+                          <span className="swatch-micro-label">Amber</span>
                         </div>
                       )}
-                      <div className="swatch-wrapper" title={`Profit Signal: ${opt.palette.profit}`}>
+                      <div className="swatch-wrapper" title={`Profit signal: ${opt.palette.profit}`}>
                         <span className="swatch-pill" style={{ background: opt.palette.profit }} />
-                        <span className="swatch-micro-label mono">PROFIT</span>
+                        <span className="swatch-micro-label">Gain</span>
                       </div>
-                      <div className="swatch-wrapper" title={`Loss Signal: ${opt.palette.loss}`}>
+                      <div className="swatch-wrapper" title={`Loss signal: ${opt.palette.loss}`}>
                         <span className="swatch-pill" style={{ background: opt.palette.loss }} />
-                        <span className="swatch-micro-label mono">LOSS</span>
+                        <span className="swatch-micro-label">Loss</span>
                       </div>
                     </div>
                   </div>
@@ -167,14 +167,14 @@ export const HeaderThemeDropdown: React.FC = () => {
                   {/* Font Typography Preview */}
                   <div className="font-preview-section">
                     <div className="font-heading-row">
-                      <span className="preview-section-label mono">TYPOGRAPHY</span>
-                      <span className="font-pairing-badge mono">{opt.fontPairing}</span>
+                      <span className="preview-section-label">Typography</span>
+                      <span className="font-pairing-badge">{opt.fontPairing}</span>
                     </div>
                     <div className="font-live-sample-box" style={{ background: opt.palette.surface }}>
                       <div className="font-sample-headline" style={{ fontFamily: opt.fontDisplay }}>
                         Executive Wealth Terminal
                       </div>
-                      <div className="font-sample-metric mono" style={{ fontFamily: opt.fontMono, color: opt.palette.profit }}>
+                      <div className="font-sample-metric" style={{ fontFamily: opt.fontMono, color: opt.palette.profit }}>
                         {opt.sampleText}
                       </div>
                     </div>
@@ -188,4 +188,3 @@ export const HeaderThemeDropdown: React.FC = () => {
     </div>
   );
 };
-
