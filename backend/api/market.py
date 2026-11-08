@@ -1424,14 +1424,21 @@ async def get_rsi_confluence_matrix() -> Dict[str, Any]:
 
         if all_bull:
             signal = "STRONG_BULLISH_CONFLUENCE"
+            confluence_bias = "BULLISH_QUAD_CONFLUENCE"
         elif all_bear:
             signal = "STRONG_BEARISH_CONFLUENCE"
+            confluence_bias = "BEARISH_QUAD_CONFLUENCE"
         elif overbought:
             signal = "OVERBOUGHT_MOMENTUM_EXTREME"
+            confluence_bias = "OVERBOUGHT_EXTREME"
         elif oversold:
             signal = "OVERSOLD_MEAN_REVERSION"
+            confluence_bias = "OVERSOLD_EXTREME"
         else:
             signal = "NEUTRAL_MIXED"
+            confluence_bias = "NEUTRAL_MIXED"
+
+        avg_rsi = round((r_5m + r_15m + r_1h + r_1d) / 4.0, 1)
 
         items.append({
             "symbol": s["symbol"],
@@ -1441,6 +1448,8 @@ async def get_rsi_confluence_matrix() -> Dict[str, Any]:
             "rsi_15m": r_15m,
             "rsi_1h": r_1h,
             "rsi_1d": r_1d,
+            "avg_rsi": avg_rsi,
+            "confluence_bias": confluence_bias,
             "signal": signal,
         })
 

@@ -823,58 +823,65 @@ export function OptionsMatrix() {
                     return 'rsi-neutral';
                   };
 
-                  const isChangePositive = item.change_pct >= 0;
+                  const rsi5m = item.rsi_5m ?? 50.0;
+                  const rsi15m = item.rsi_15m ?? 50.0;
+                  const rsi1h = item.rsi_1h ?? 50.0;
+                  const rsi1d = item.rsi_1d ?? 50.0;
+                  const avgRsi = item.avg_rsi ?? ((rsi5m + rsi15m + rsi1h + rsi1d) / 4.0);
+                  const isChangePositive = (item.change_pct ?? 0) >= 0;
+                  const confluenceBias = item.confluence_bias || (item.signal?.includes('BULL') ? 'BULLISH_QUAD_CONFLUENCE' : item.signal?.includes('BEAR') ? 'BEARISH_QUAD_CONFLUENCE' : 'NEUTRAL_MIXED');
+                  const signalText = item.signal || 'NEUTRAL_MIXED';
 
                   return (
                     <tr key={item.symbol}>
                       <td className="font-bold">{item.symbol}</td>
-                      <td className="font-mono">{formatCurrency(item.ltp)}</td>
+                      <td className="font-mono">{formatCurrency(item.ltp ?? 0)}</td>
                       <td className={`font-mono ${isChangePositive ? 'text-emerald' : 'text-rose'}`}>
-                        {isChangePositive ? `+${item.change_pct}%` : `${item.change_pct}%`}
+                        {isChangePositive ? `+${item.change_pct ?? 0}%` : `${item.change_pct ?? 0}%`}
                       </td>
                       <td className="text-center">
-                        <span className={`rsi-heat-cell font-mono ${getRsiColorClass(item.rsi_5m)}`}>
-                          {item.rsi_5m.toFixed(1)}
+                        <span className={`rsi-heat-cell font-mono ${getRsiColorClass(rsi5m)}`}>
+                          {rsi5m.toFixed(1)}
                         </span>
                       </td>
                       <td className="text-center">
-                        <span className={`rsi-heat-cell font-mono ${getRsiColorClass(item.rsi_15m)}`}>
-                          {item.rsi_15m.toFixed(1)}
+                        <span className={`rsi-heat-cell font-mono ${getRsiColorClass(rsi15m)}`}>
+                          {rsi15m.toFixed(1)}
                         </span>
                       </td>
                       <td className="text-center">
-                        <span className={`rsi-heat-cell font-mono ${getRsiColorClass(item.rsi_1h)}`}>
-                          {item.rsi_1h.toFixed(1)}
+                        <span className={`rsi-heat-cell font-mono ${getRsiColorClass(rsi1h)}`}>
+                          {rsi1h.toFixed(1)}
                         </span>
                       </td>
                       <td className="text-center">
-                        <span className={`rsi-heat-cell font-mono ${getRsiColorClass(item.rsi_1d)}`}>
-                          {item.rsi_1d.toFixed(1)}
+                        <span className={`rsi-heat-cell font-mono ${getRsiColorClass(rsi1d)}`}>
+                          {rsi1d.toFixed(1)}
                         </span>
                       </td>
                       <td className="text-center font-mono font-bold">
-                        {item.avg_rsi.toFixed(1)}
+                        {avgRsi.toFixed(1)}
                       </td>
                       <td>
                         <span className={`om-tag-pill ${
-                          item.confluence_bias === 'BULLISH_QUAD_CONFLUENCE' ? 'tag-bull' : 
-                          item.confluence_bias === 'BEARISH_QUAD_CONFLUENCE' ? 'tag-bear' : 'tag-neutral'
+                          confluenceBias === 'BULLISH_QUAD_CONFLUENCE' ? 'tag-bull' : 
+                          confluenceBias === 'BEARISH_QUAD_CONFLUENCE' ? 'tag-bear' : 'tag-neutral'
                         }`}>
-                          {item.confluence_bias.replace(/_/g, ' ')}
+                          {confluenceBias.replace(/_/g, ' ')}
                         </span>
                       </td>
                       <td>
                         <span className={`rsi-signal-badge ${
-                          item.signal.includes('BUY') ? 'signal-buy' : 
-                          item.signal.includes('SHORT') ? 'signal-short' : 'signal-neutral'
+                          signalText.includes('BUY') || signalText.includes('BULL') ? 'signal-buy' : 
+                          signalText.includes('SHORT') || signalText.includes('BEAR') ? 'signal-short' : 'signal-neutral'
                         }`}>
-                          {item.signal.replace(/_/g, ' ')}
+                          {signalText.replace(/_/g, ' ')}
                         </span>
                       </td>
                       <td className="text-right">
                         <button
                           className="om-table-trade-btn"
-                          onClick={() => handleLaunchTrade(item.symbol, item.signal.includes('SHORT') ? 'SELL' : 'BUY', item.ltp)}
+                          onClick={() => handleLaunchTrade(item.symbol, signalText.includes('SHORT') || signalText.includes('BEAR') ? 'SELL' : 'BUY', item.ltp ?? 0)}
                           title="Quick Trade Symbol"
                         >
                           <Zap size={12} />
