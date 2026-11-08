@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { OrderForm } from '../components/OrderForm';
 import { TrailingStopPanel } from '../components/TrailingStopPanel';
 import { WatchlistManager } from '../components/WatchlistManager';
-import { QuickTradeDrawer } from '../components/QuickTradeDrawer';
+import { useQuickTrade } from '../context/QuickTradeContext';
 import { MultiChartGrid } from '../components/MultiChartGrid';
 import { MarketDepthMatrix } from '../components/MarketDepthMatrix';
 import { MarketTicker } from '../components/MarketTicker';
@@ -80,7 +80,7 @@ export function Trading() {
     'NIFTY 50', 'BANKNIFTY', 'NIFTY26NOVFUT', 'BANKNIFTY26NOVFUT'
   ]);
   const { quotes } = useMarketData(tickerSymbols);
-  const [isQuickTradeOpen, setIsQuickTradeOpen] = useState(false);
+  const { openQuickTrade } = useQuickTrade();
   const [ohlcHistory, setOhlcHistory] = useState<any[]>([]);
 
   const handleSelectTradeSymbol = (sym: string) => {
@@ -518,17 +518,14 @@ export function Trading() {
       .catch(err => console.warn('[Trading] Analytics notice:', err?.message || err));
   }, [tradeSymbol]);
 
-  const [quickTradeSide, setQuickTradeSide] = useState<'BUY' | 'SELL'>('BUY');
-  const [quickTradeSymbol, setQuickTradeSymbol] = useState<string>(tradeSymbol);
-  const [quickTradePrice, setQuickTradePrice] = useState<number>(0);
-
   const handleQuickTrade = (sym: string, side: 'BUY' | 'SELL' = 'BUY', price?: number) => {
     setTradeSymbol(sym);
-    setQuickTradeSymbol(sym);
-    setQuickTradeSide(side);
     const resolvedPrice = price || quotes[sym.toUpperCase()]?.ltp || currentLtp;
-    setQuickTradePrice(resolvedPrice);
-    setIsQuickTradeOpen(true);
+    openQuickTrade({
+      symbol: sym,
+      initialTxType: side,
+      initialPrice: resolvedPrice
+    });
   };
 
   const handleNewOrderExecuted = (newRecord: ExecutionRecord) => {
@@ -1967,9 +1964,7 @@ export function Trading() {
                     type="button"
                     className="btn-dock-expand"
                     onClick={() => {
-                      setQuickTradeSymbol(tradeSymbol);
-                      setQuickTradePrice(currentLtp);
-                      setIsQuickTradeOpen(true);
+                      openQuickTrade({ symbol: tradeSymbol, initialPrice: currentLtp });
                     }}
                     title="Open Order Router in Full-Width Modal"
                   >
@@ -2069,9 +2064,7 @@ export function Trading() {
                       type="button"
                       className="btn-dock-expand"
                       onClick={() => {
-                        setQuickTradeSymbol(tradeSymbol);
-                        setQuickTradePrice(currentLtp);
-                        setIsQuickTradeOpen(true);
+                        openQuickTrade({ symbol: tradeSymbol, initialPrice: currentLtp });
                       }}
                       title="Open Order Router in Full-Width Modal"
                     >
@@ -2224,15 +2217,6 @@ export function Trading() {
           </div>
         </div>
       )}
-
-      {/* Quick Trade Floating Drawer */}
-      <QuickTradeDrawer 
-        isOpen={isQuickTradeOpen} 
-        onClose={() => setIsQuickTradeOpen(false)} 
-        initialSymbol={quickTradeSymbol}
-        initialTxType={quickTradeSide}
-        initialPrice={quickTradePrice}
-      />
 
       {/* Mobile Sticky Buy/Sell Quick Bar */}
       <div className="mobile-trading-action-bar">

@@ -11,7 +11,7 @@ import {
   fetchRSIMatrix
 } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
-import { QuickTradeDrawer } from './QuickTradeDrawer';
+import { useQuickTrade } from '../context/QuickTradeContext';
 import './OptionsMatrix.css';
 
 type MatrixSubView = 'clock' | 'apex' | 'chain' | 'carry' | 'rsi';
@@ -53,11 +53,7 @@ export function OptionsMatrix() {
   // Selected strike for Apex breakdown
   const [selectedApexStrike, setSelectedApexStrike] = useState<number | undefined>(undefined);
 
-  // Quick Trade Drawer state
-  const [quickTradeOpen, setQuickTradeOpen] = useState<boolean>(false);
-  const [tradeSymbol, setTradeSymbol] = useState<string>('');
-  const [tradeSide, setTradeSide] = useState<'BUY' | 'SELL'>('BUY');
-  const [tradePrice, setTradePrice] = useState<number>(0);
+  const { openQuickTrade } = useQuickTrade();
 
   const loadViewData = useCallback(async () => {
     setLoading(true);
@@ -95,10 +91,11 @@ export function OptionsMatrix() {
   }, [loadViewData]);
 
   const handleLaunchTrade = (sym: string, side: 'BUY' | 'SELL', price: number) => {
-    setTradeSymbol(sym);
-    setTradeSide(side);
-    setTradePrice(price);
-    setQuickTradeOpen(true);
+    openQuickTrade({
+      symbol: sym,
+      initialTxType: side,
+      initialPrice: price
+    });
   };
 
   // Derive Wall strikes for Chain view
@@ -896,15 +893,6 @@ export function OptionsMatrix() {
           </div>
         </div>
       )}
-
-      {/* Quick Trade Drawer */}
-      <QuickTradeDrawer
-        isOpen={quickTradeOpen}
-        onClose={() => setQuickTradeOpen(false)}
-        initialSymbol={tradeSymbol}
-        initialTxType={tradeSide}
-        initialPrice={tradePrice}
-      />
     </div>
   );
 }

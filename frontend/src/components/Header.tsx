@@ -5,21 +5,21 @@ import {
   Zap, 
   Menu
 } from 'lucide-react';
-import { QuickTradeDrawer } from './QuickTradeDrawer';
 import { NotificationDrawer } from './NotificationDrawer';
 import { HeaderThemeDropdown } from './HeaderThemeDropdown';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { useMobileNav } from '../context/MobileNavContext';
+import { useQuickTrade } from '../context/QuickTradeContext';
 import './Header.css';
 
 export function Header() {
   const [time, setTime] = useState(new Date());
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState<number>(1);
   const location = useLocation();
   const { scope, activeAccount, selectedAccountId } = usePortfolioScope();
   const { openSidebar } = useMobileNav();
+  const { openQuickTrade } = useQuickTrade();
 
   useEffect(() => {
     const timer = setInterval(() => setTime(new Date()), 1000);
@@ -102,7 +102,7 @@ export function Header() {
           </button>
 
           {/* Quick Trade CTA */}
-          <button className="btn-primary flex-btn header-quicktrade-btn" onClick={() => setIsDrawerOpen(true)}>
+          <button className="btn-primary flex-btn header-quicktrade-btn" onClick={() => openQuickTrade()}>
             <Zap size={14} />
             <span>Quick Trade</span>
           </button>
@@ -115,9 +115,6 @@ export function Header() {
         onClose={() => setIsNotifOpen(false)} 
         onUnreadCountChange={setUnreadCount}
       />
-
-      {/* Quick Trade Overlay Drawer */}
-      <QuickTradeDrawer isOpen={isDrawerOpen} onClose={() => setIsDrawerOpen(false)} />
     </>
   );
 }

@@ -37,8 +37,7 @@ import {
   getMonthlySipEquivalent, 
   getFrequencySuffix 
 } from '../utils/formatters';
-import { MFOverlapAnalyzer } from '../components/MFOverlapAnalyzer';
-import { DerivativesHedgingConsole } from '../components/DerivativesHedgingConsole';
+import { useNavigate } from 'react-router-dom';
 import { GrowthTrajectoryChart } from '../components/GrowthTrajectoryChart';
 import './RiskCenter.css';
 
@@ -99,7 +98,6 @@ export type RiskDrawerType =
   | 'sip_detail';
 
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
-import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 
 /* ── Reusable Institutional Visualizations & Gauges ────────────────────────── */
 
@@ -910,6 +908,7 @@ function WealthConeDetailChart({ future, summary }: { future: any[]; summary: an
 
 export function RiskCenter() {
   const { selectedAccountId } = usePortfolioScope();
+  const navigate = useNavigate();
 
   const [loading, setLoading] = useState(true);
   
@@ -1036,7 +1035,6 @@ export function RiskCenter() {
   if (loading && (!riskProfile || !trajectory)) {
     return (
       <div className="risk-center" style={{ padding: 60, textAlign: 'center' }}>
-        <ScopeIndicatorBanner />
         <div style={{ color: 'var(--accent-cyan)', fontSize: '15px', fontWeight: 700, marginTop: '20px' }}>
           Loading live portfolio risk matrix...
         </div>
@@ -1047,7 +1045,6 @@ export function RiskCenter() {
   if (!riskProfile || !trajectory) {
     return (
       <div className="risk-center" style={{ padding: 60, textAlign: 'center' }}>
-        <ScopeIndicatorBanner />
         <div style={{ color: 'var(--text-secondary)', fontSize: '15px', marginTop: '20px' }}>
           No risk profile data available. Authenticate your broker account in Settings / Accounts to load live portfolio analytics.
         </div>
@@ -1455,9 +1452,6 @@ export function RiskCenter() {
       {/* Desire: Interactive Workspace Section */}
       <section id="risk-cockpit-workspace" className="risk-workspace-section">
         <div className="risk-center">
-          {/* Sleek Scope Ribbon */}
-          <ScopeIndicatorBanner />
-
           {/* Hero Section */}
           <div className="risk-hero">
         <div 
@@ -1715,14 +1709,50 @@ export function RiskCenter() {
         </div>
       </div>
 
-      {/* Mutual Fund Overlap & Underlying Composition Analyzer */}
-      <div id="mf-overlap-analyzer">
-        <MFOverlapAnalyzer accountId={selectedAccountId} />
+      {/* Mutual Fund Overlap & Concentration Link Card */}
+      <div className="risk-hub-link-card">
+        <div className="risk-hub-link-left">
+          <div className="risk-hub-link-icon-box">
+            <PieChart size={20} />
+          </div>
+          <div>
+            <div className="risk-hub-link-title">Mutual Fund Concentration &amp; Overlap Matrix</div>
+            <div className="risk-hub-link-subtitle">
+              Deep-dive fund overlap, underlying stock intersections, and portfolio concentration analytics are unified in the Mutual Funds hub.
+            </div>
+          </div>
+        </div>
+        <button
+          type="button"
+          className="risk-hub-link-btn"
+          onClick={() => navigate('/portfolio?tab=mf')}
+        >
+          <span>Open Fund Overlap Hub</span>
+          <ArrowRight size={15} />
+        </button>
       </div>
 
-      {/* Institutional Derivatives & Portfolio Beta Hedging Console */}
-      <div id="derivatives-hedging-console">
-        <DerivativesHedgingConsole accountId={selectedAccountId} />
+      {/* Institutional Derivatives & Tail Risk Hedging Link Card */}
+      <div className="risk-hub-link-card">
+        <div className="risk-hub-link-left">
+          <div className="risk-hub-link-icon-box">
+            <Zap size={20} />
+          </div>
+          <div>
+            <div className="risk-hub-link-title">Institutional Derivatives &amp; Tail Risk Hedging</div>
+            <div className="risk-hub-link-subtitle">
+              Portfolio beta sensitivity, delta-neutral hedging recommendations, and direct F&amp;O order routing are managed in the Execution Terminal.
+            </div>
+          </div>
+        </div>
+        <button
+          type="button"
+          className="risk-hub-link-btn"
+          onClick={() => navigate('/trading?tab=hedge')}
+        >
+          <span>Open Hedging Console</span>
+          <ArrowRight size={15} />
+        </button>
       </div>
 
       {/* Contextual Detail Drawer */}

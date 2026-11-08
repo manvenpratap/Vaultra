@@ -1,4 +1,4 @@
-import { useState, lazy, Suspense } from 'react';
+import { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { ProfileProvider, useProfile } from './context/ProfileContext';
@@ -6,6 +6,7 @@ import { PortfolioScopeProvider } from './context/PortfolioScopeContext';
 import { MobileNavProvider } from './context/MobileNavContext';
 import { AppModalProvider } from './context/AppModalContext';
 import { CommandPaletteProvider } from './context/CommandPaletteContext';
+import { QuickTradeProvider, useQuickTrade } from './context/QuickTradeContext';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
 import { SessionMonitorBanner } from './components/SessionMonitorBanner';
@@ -27,7 +28,7 @@ import { CommandPalette } from './components/CommandPalette';
 
 function AppInner() {
   const { showWizard, setProfile, setShowWizard } = useProfile();
-  const [isQuickTradeOpen, setIsQuickTradeOpen] = useState(false);
+  const { isOpen, params, openQuickTrade, closeQuickTrade } = useQuickTrade();
 
   return (
     <>
@@ -69,10 +70,17 @@ function AppInner() {
             </Suspense>
           </ErrorBoundary>
         </div>
-        <MobileTabBar onQuickTrade={() => setIsQuickTradeOpen(true)} />
+        <MobileTabBar onQuickTrade={() => openQuickTrade()} />
       </div>
-      <QuickTradeDrawer isOpen={isQuickTradeOpen} onClose={() => setIsQuickTradeOpen(false)} />
-      <CommandPalette onQuickTrade={() => setIsQuickTradeOpen(true)} />
+      <QuickTradeDrawer
+        isOpen={isOpen}
+        onClose={closeQuickTrade}
+        initialSymbol={params.symbol}
+        initialTxType={params.initialTxType}
+        initialPrice={params.initialPrice}
+        initialQuantity={params.initialQuantity}
+      />
+      <CommandPalette onQuickTrade={() => openQuickTrade()} />
     </>
   );
 }
@@ -84,11 +92,13 @@ function App() {
         <PortfolioScopeProvider>
           <MobileNavProvider>
             <AppModalProvider>
-              <Router>
-                <CommandPaletteProvider>
-                  <AppInner />
-                </CommandPaletteProvider>
-              </Router>
+              <QuickTradeProvider>
+                <Router>
+                  <CommandPaletteProvider>
+                    <AppInner />
+                  </CommandPaletteProvider>
+                </Router>
+              </QuickTradeProvider>
             </AppModalProvider>
           </MobileNavProvider>
         </PortfolioScopeProvider>

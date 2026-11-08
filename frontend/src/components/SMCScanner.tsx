@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { fetchSMCScanner } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
-import { QuickTradeDrawer } from './QuickTradeDrawer';
+import { useQuickTrade } from '../context/QuickTradeContext';
 import './SMCScanner.css';
 
 export interface SMCSetup {
@@ -44,12 +44,7 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading }: SMCScannerProps) {
   const [error, setError] = useState<string | null>(null);
   const [lastRefreshed, setLastRefreshed] = useState<string>('');
   const [autoRefresh, setAutoRefresh] = useState<boolean>(true);
-
-  // Quick Trade Drawer state
-  const [quickTradeOpen, setQuickTradeOpen] = useState<boolean>(false);
-  const [tradeSymbol, setTradeSymbol] = useState<string>('');
-  const [tradeSide, setTradeSide] = useState<'BUY' | 'SELL'>('BUY');
-  const [tradePrice, setTradePrice] = useState<number>(0);
+  const { openQuickTrade } = useQuickTrade();
 
   // Detailed zone preview modal
   const [previewSetup, setPreviewSetup] = useState<SMCSetup | null>(null);
@@ -107,13 +102,13 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading }: SMCScannerProps) {
   }, [filteredSetups]);
 
   const handleLaunchTrade = (setup: SMCSetup) => {
-    setTradeSymbol(setup.symbol);
     const side: 'BUY' | 'SELL' = setup.direction === 'BULLISH' ? 'BUY' : 'SELL';
-    setTradeSide(side);
-    // Entry price at zone boundary for limit order
     const entryPrice = side === 'BUY' ? setup.zone_high : setup.zone_low;
-    setTradePrice(entryPrice);
-    setQuickTradeOpen(true);
+    openQuickTrade({
+      symbol: setup.symbol,
+      initialTxType: side,
+      initialPrice: entryPrice
+    });
   };
 
   const handleInspectChart = (symbol: string) => {
@@ -700,15 +695,6 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading }: SMCScannerProps) {
           </div>
         </div>
       )}
-
-      {/* Quick Trade Drawer */}
-      <QuickTradeDrawer
-        isOpen={quickTradeOpen}
-        onClose={() => setQuickTradeOpen(false)}
-        initialSymbol={tradeSymbol}
-        initialTxType={tradeSide}
-        initialPrice={tradePrice}
-      />
     </div>
   );
 }

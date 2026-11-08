@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { PortfolioTable } from '../components/PortfolioTable';
 import '../components/PortfolioTable.css';
-import { QuickTradeDrawer } from '../components/QuickTradeDrawer';
+import { useQuickTrade } from '../context/QuickTradeContext';
 import { FamilyWealthAnalyzer } from '../components/FamilyWealthAnalyzer';
 import { AuctionYieldScanner } from '../components/AuctionYieldScanner';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
@@ -48,9 +48,9 @@ export function Portfolio() {
   } = usePortfolioScope();
 
   const { showSuccess, showError, showConfirm } = useAppModal();
+  const { openQuickTrade } = useQuickTrade();
 
   const [mfModalState, setMfModalState] = useState<{ isOpen: boolean; mode: 'buy' | 'redeem' | 'sip'; symbol?: string; accountId?: string } | null>(null);
-  const [tradeModal, setTradeModal] = useState<{ isOpen: boolean; symbol: string; side: 'BUY' | 'SELL'; price: number; quantity?: number }>({ isOpen: false, symbol: 'NIFTY 50', side: 'BUY', price: 0, quantity: undefined });
   const [mfForm, setMfForm] = useState({ symbol: '', amount: 1000, qty: 0, type: 'amount', freq: 'monthly', date: 1, accountId: '' });
   const [mfLoading, setMfLoading] = useState(false);
 
@@ -1085,7 +1085,7 @@ export function Portfolio() {
             type="holdings" 
             accounts={accounts} 
             selectedAccountId={selectedAccountId} 
-            onQuickTrade={(sym, side, px, qty) => setTradeModal({ isOpen: true, symbol: sym, side: side || 'BUY', price: px || 0, quantity: qty })}
+            onQuickTrade={(sym, side, px, qty) => openQuickTrade({ symbol: sym, initialTxType: side || 'BUY', initialPrice: px || 0, initialQuantity: qty })}
           />
           <AuctionYieldScanner accountId={selectedAccountId} />
         </>
@@ -2156,16 +2156,6 @@ export function Portfolio() {
           </div>
         </div>
       )}
-
-      {/* Quick Trade Portal Drawer */}
-      <QuickTradeDrawer
-        isOpen={tradeModal.isOpen}
-        onClose={() => setTradeModal(p => ({ ...p, isOpen: false }))}
-        initialSymbol={tradeModal.symbol}
-        initialTxType={tradeModal.side}
-        initialPrice={tradeModal.price}
-        initialQuantity={tradeModal.quantity}
-      />
     </main>
   );
 }

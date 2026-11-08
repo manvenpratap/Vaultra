@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { 
   Wallet, 
   Percent, 
@@ -12,7 +13,8 @@ import {
   Activity,
   Layers,
   ArrowRight,
-  TrendingUp
+  TrendingUp,
+  Newspaper
 } from 'lucide-react';
 import { MarketTicker } from '../components/MarketTicker';
 import { PnLChart } from '../components/PnLChart';
@@ -20,7 +22,6 @@ import { RiskGauge } from '../components/RiskGauge';
 import { BrokerLogo } from '../components/BrokerLogo';
 import { ReturnBreakdownModal } from '../components/ReturnBreakdownModal';
 import { DashboardDetailDrawer, DrawerType } from '../components/DashboardDetailDrawer';
-import { MarketNewsFeed } from '../components/MarketNewsFeed';
 import { MarketMoodWidget } from '../components/MarketMoodWidget';
 import { SectorPulseWidget } from '../components/SectorPulseWidget';
 
@@ -177,6 +178,7 @@ function PanoramicVaultRow({
 }
 
 export function Dashboard() {
+  const navigate = useNavigate();
   const { accounts, margins } = useAccounts();
   const { selectedAccountId } = usePortfolioScope();
   const [summary, setSummary] = useState<PortfolioSummary | null>(null);
@@ -567,8 +569,41 @@ export function Dashboard() {
         )}
       </section>
 
-      {/* Component Arsenal: Market Intelligence & Sentiment Feed */}
-      <MarketNewsFeed />
+      {/* ── Macro Sentiment & News Radar (Deep-link to Quant Lab) ── */}
+      <section className="dashboard-macro-radar-banner">
+        <div className="macro-radar-content">
+          <div className="macro-radar-badge">
+            <Newspaper size={13} />
+            <span>Macro Intelligence &amp; News Radar</span>
+          </div>
+          <h2 className="macro-radar-heading">Real-Time Macro Sentiment &amp; Market Feeds</h2>
+          <p className="macro-radar-desc">
+            Algorithmic sentiment scoring, NSE corporate announcements, institutional flow insights, and global macro streams are centralized in the Quant Lab.
+          </p>
+          <div className="macro-radar-highlights">
+            <div className="macro-highlight-item">
+              <span className="macro-highlight-label">NSE Stream:</span>
+              <span className="macro-highlight-value">Live Feed Active</span>
+            </div>
+            <div className="macro-highlight-item">
+              <span className="macro-highlight-label">Sentiment Engine:</span>
+              <span className="macro-highlight-value">AI Multi-Polar Scoring</span>
+            </div>
+            <div className="macro-highlight-item">
+              <span className="macro-highlight-label">Unified Desk:</span>
+              <span className="macro-highlight-value">Quant Lab Hub</span>
+            </div>
+          </div>
+        </div>
+        <button
+          type="button"
+          className="macro-radar-cta-btn"
+          onClick={() => navigate('/lab?tab=news')}
+        >
+          <span>Open Quant Sentiment Radar</span>
+          <ArrowRight size={16} />
+        </button>
+      </section>
 
       {/* Return Breakdown Modal (legacy / direct diagnostic) */}
       {showReturnModal && (
