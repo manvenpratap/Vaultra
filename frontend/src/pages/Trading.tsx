@@ -126,6 +126,7 @@ export function Trading() {
   const [isSubmittingPreFlight, setIsSubmittingPreFlight] = useState<boolean>(false);
   const [accountsList, setAccountsList] = useState<any[]>([]);
   const [isRefreshingOrders, setIsRefreshingOrders] = useState<boolean>(false);
+  const [isRefreshingPositions, setIsRefreshingPositions] = useState<boolean>(false);
 
   // Real-Time Positions & Lower Console State
   type LowerConsoleTab = 'positions' | 'audit_log' | 'gtt' | 'trailing_stop' | 'hedge';
@@ -359,6 +360,12 @@ export function Trading() {
     setIsRefreshingOrders(true);
     await loadPositionsData();
     setTimeout(() => setIsRefreshingOrders(false), 500);
+  };
+
+  const handleRefreshPositions = async () => {
+    setIsRefreshingPositions(true);
+    await loadPositionsData();
+    setTimeout(() => setIsRefreshingPositions(false), 500);
   };
 
   const handlePromptCancelAll = () => {
@@ -1221,10 +1228,11 @@ export function Trading() {
             <button
               type="button"
               className="btn-dock-action"
-              onClick={loadPositionsData}
+              onClick={handleRefreshPositions}
               title="Refresh Real-Time Positions & Execution Log"
             >
-              <Zap size={12} /> Refresh
+              <RefreshCw size={11} className={isRefreshingPositions ? 'spin-icon' : ''} />
+              <span>Refresh</span>
             </button>
           </div>
         </div>
