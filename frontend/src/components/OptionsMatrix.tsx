@@ -40,7 +40,7 @@ export function OptionsMatrix() {
   
   // Data states
   const [clockData, setClockData] = useState<any>(null);
-  const [selectedClockWindowId, setSelectedClockWindowId] = useState<string>('w1');
+  const [selectedClockWindowId, setSelectedClockWindowId] = useState<string>('W1');
   const [apexData, setApexData] = useState<any>(null);
   const [chainData, setChainData] = useState<any>(null);
   const [carryData, setCarryData] = useState<any>(null);
@@ -214,8 +214,15 @@ export function OptionsMatrix() {
 
       {/* SUB-VIEW 1: OPTION CLOCK */}
       {activeView === 'clock' && clockData && (() => {
-        const selectedWindow = clockData.windows.find((w: any) => w.window_id === selectedClockWindowId) || clockData.windows[0];
+        const selectedWindow = clockData.windows.find(
+          (w: any) => w.window_id?.toUpperCase() === selectedClockWindowId?.toUpperCase()
+        ) || clockData.windows[0];
         const isSelectedBull = selectedWindow?.sentiment?.includes('BULLISH');
+        const selectedNetFlow = selectedWindow?.net_flow_contracts ?? selectedWindow?.net_delta_flow ?? 0;
+        const selectedCallDelta = selectedWindow?.call_delta_oi ?? 0;
+        const selectedPutDelta = selectedWindow?.put_delta_oi ?? 0;
+        const cumFlow = clockData?.cumulative_net_flow_contracts ?? 0;
+
         const arcAngles: Record<string, { start: number; end: number; labelTime: string }> = {
           w1: { start: -90, end: -46.8, labelTime: '09:15 - 10:00' },
           w2: { start: -46.8, end: 39.6, labelTime: '10:00 - 11:30' },
@@ -234,14 +241,14 @@ export function OptionsMatrix() {
               </div>
               <div className="om-overview-item">
                 <span className="om-overview-label">NET SESSION FLOW</span>
-                <span className={`om-overview-val font-mono ${clockData.cumulative_net_flow_contracts >= 0 ? 'text-emerald' : 'text-rose'}`}>
-                  {clockData.cumulative_net_flow_contracts >= 0 ? `+${clockData.cumulative_net_flow_contracts.toLocaleString()} Lots` : `${clockData.cumulative_net_flow_contracts.toLocaleString()} Lots`}
+                <span className={`om-overview-val font-mono ${cumFlow >= 0 ? 'text-emerald' : 'text-rose'}`}>
+                  {cumFlow >= 0 ? `+${cumFlow.toLocaleString()} Lots` : `${cumFlow.toLocaleString()} Lots`}
                 </span>
               </div>
               <div className="om-overview-item">
                 <span className="om-overview-label">INSTITUTIONAL REGIME</span>
                 <span className="om-overview-badge font-bold">
-                  {clockData.overall_institutional_bias.replace(/_/g, ' ')}
+                  {clockData.overall_institutional_bias ? clockData.overall_institutional_bias.replace(/_/g, ' ') : 'BALANCED'}
                 </span>
               </div>
             </div>
@@ -272,9 +279,9 @@ export function OptionsMatrix() {
 
                   {/* Phase Arcs */}
                   {clockData.windows.map((w: any) => {
-                    const angles = arcAngles[w.window_id] || { start: 0, end: 72 };
-                    const isSelected = selectedClockWindowId === w.window_id;
-                    const isBull = w.sentiment.includes('BULLISH');
+                    const angles = arcAngles[w.window_id?.toLowerCase()] || { start: 0, end: 72 };
+                    const isSelected = selectedClockWindowId?.toUpperCase() === w.window_id?.toUpperCase();
+                    const isBull = w.sentiment?.includes('BULLISH');
                     const arcColor = isBull ? 'var(--accent-emerald, #10b981)' : 'var(--accent-rose, #f43f5e)';
 
                     return (
@@ -366,7 +373,7 @@ export function OptionsMatrix() {
                     fontFamily="monospace"
                     fontWeight="700"
                   >
-                    {selectedWindow?.net_delta_flow >= 0 ? `+${selectedWindow?.net_delta_flow?.toLocaleString()}` : selectedWindow?.net_delta_flow?.toLocaleString()} Lots
+                    {selectedNetFlow >= 0 ? `+${selectedNetFlow.toLocaleString()}` : selectedNetFlow.toLocaleString()} Lots
                   </text>
                   <text x="170" y="202" textAnchor="middle" fill="var(--text-secondary, #94a3b8)" fontSize="8.5" fontFamily="monospace">
                     {selectedWindow?.time_range}
@@ -392,20 +399,20 @@ export function OptionsMatrix() {
                 {/* Delta Balance Progress Meter */}
                 <div className="om-delta-meter-wrap">
                   <div className="om-delta-meter-labels">
-                    <span className="text-rose font-mono">Call OI Delta: {selectedWindow?.call_delta_oi > 0 ? `+${selectedWindow?.call_delta_oi.toLocaleString()}` : selectedWindow?.call_delta_oi.toLocaleString()}</span>
-                    <span className="text-emerald font-mono">Put OI Delta: {selectedWindow?.put_delta_oi > 0 ? `+${selectedWindow?.put_delta_oi.toLocaleString()}` : selectedWindow?.put_delta_oi.toLocaleString()}</span>
+                    <span className="text-rose font-mono">Call OI Delta: {selectedCallDelta > 0 ? `+${selectedCallDelta.toLocaleString()}` : selectedCallDelta.toLocaleString()}</span>
+                    <span className="text-emerald font-mono">Put OI Delta: {selectedPutDelta > 0 ? `+${selectedPutDelta.toLocaleString()}` : selectedPutDelta.toLocaleString()}</span>
                   </div>
                   <div className="om-delta-meter-bar">
                     <div 
                       className="om-delta-meter-call" 
                       style={{ 
-                        width: `${Math.max(10, Math.min(90, (Math.abs(selectedWindow?.call_delta_oi) / (Math.abs(selectedWindow?.call_delta_oi) + Math.abs(selectedWindow?.put_delta_oi) || 1)) * 100))}%` 
+                        width: `${Math.max(10, Math.min(90, (Math.abs(selectedCallDelta) / (Math.abs(selectedCallDelta) + Math.abs(selectedPutDelta) || 1)) * 100))}%` 
                       }} 
                     />
                     <div 
                       className="om-delta-meter-put" 
                       style={{ 
-                        width: `${Math.max(10, Math.min(90, (Math.abs(selectedWindow?.put_delta_oi) / (Math.abs(selectedWindow?.call_delta_oi) + Math.abs(selectedWindow?.put_delta_oi) || 1)) * 100))}%` 
+                        width: `${Math.max(10, Math.min(90, (Math.abs(selectedPutDelta) / (Math.abs(selectedCallDelta) + Math.abs(selectedPutDelta) || 1)) * 100))}%` 
                       }} 
                     />
                   </div>
@@ -423,7 +430,7 @@ export function OptionsMatrix() {
                   <div className="om-active-metric-tile">
                     <span className="om-tile-label">INSTITUTIONAL DELTA</span>
                     <span className={`om-tile-val font-mono ${isSelectedBull ? 'text-emerald' : 'text-rose'}`}>
-                      {selectedWindow?.net_delta_flow >= 0 ? `+${selectedWindow?.net_delta_flow.toLocaleString()}` : selectedWindow?.net_delta_flow.toLocaleString()}
+                      {selectedNetFlow >= 0 ? `+${selectedNetFlow.toLocaleString()}` : selectedNetFlow.toLocaleString()}
                     </span>
                   </div>
                 </div>
@@ -441,8 +448,11 @@ export function OptionsMatrix() {
             {/* Timeline Phase Strip */}
             <div className="om-clock-timeline-grid">
               {clockData.windows.map((w: any) => {
-                const isBull = w.sentiment.includes('BULLISH');
-                const isSelected = selectedClockWindowId === w.window_id;
+                const isBull = w.sentiment?.includes('BULLISH');
+                const isSelected = selectedClockWindowId?.toUpperCase() === w.window_id?.toUpperCase();
+                const wCallDelta = w.call_delta_oi ?? 0;
+                const wPutDelta = w.put_delta_oi ?? 0;
+
                 return (
                   <div 
                     key={w.window_id} 
@@ -464,13 +474,13 @@ export function OptionsMatrix() {
                       <div className="om-clock-metric">
                         <span className="om-clock-sublabel">CALL DELTA OI</span>
                         <span className="om-clock-subval font-mono text-rose">
-                          {w.call_delta_oi > 0 ? `+${w.call_delta_oi.toLocaleString()}` : w.call_delta_oi.toLocaleString()}
+                          {wCallDelta > 0 ? `+${wCallDelta.toLocaleString()}` : wCallDelta.toLocaleString()}
                         </span>
                       </div>
                       <div className="om-clock-metric">
                         <span className="om-clock-sublabel">PUT DELTA OI</span>
                         <span className="om-clock-subval font-mono text-emerald">
-                          {w.put_delta_oi > 0 ? `+${w.put_delta_oi.toLocaleString()}` : w.put_delta_oi.toLocaleString()}
+                          {wPutDelta > 0 ? `+${wPutDelta.toLocaleString()}` : wPutDelta.toLocaleString()}
                         </span>
                       </div>
                       <div className="om-clock-metric">
@@ -542,33 +552,39 @@ export function OptionsMatrix() {
                 </tr>
               </thead>
               <tbody>
-                {apexData.bars.map((bar: any) => (
-                  <tr key={bar.bar_index}>
-                    <td className="font-mono">{formatCurrency(bar.ce.price)}</td>
-                    <td className="font-mono text-muted">{bar.ce.oi.toLocaleString()}</td>
-                    <td className={`font-mono ${bar.ce.delta_oi >= 0 ? 'text-emerald' : 'text-rose'}`}>
-                      {bar.ce.delta_oi > 0 ? `+${bar.ce.delta_oi.toLocaleString()}` : bar.ce.delta_oi.toLocaleString()}
-                    </td>
-                    <td>
-                      <span className={`om-buildup-pill ${bar.ce.buildup.toLowerCase()}`}>
-                        {bar.ce.buildup.replace(/_/g, ' ')}
-                      </span>
-                    </td>
+                {apexData.bars.map((bar: any) => {
+                  const ceOi = bar.ce?.oi ?? 0;
+                  const ceDeltaOi = bar.ce?.delta_oi ?? 0;
+                  const peOi = bar.pe?.oi ?? 0;
+                  const peDeltaOi = bar.pe?.delta_oi ?? 0;
+                  return (
+                    <tr key={bar.bar_index}>
+                      <td className="font-mono">{formatCurrency(bar.ce?.price ?? 0)}</td>
+                      <td className="font-mono text-muted">{ceOi.toLocaleString()}</td>
+                      <td className={`font-mono ${ceDeltaOi >= 0 ? 'text-emerald' : 'text-rose'}`}>
+                        {ceDeltaOi > 0 ? `+${ceDeltaOi.toLocaleString()}` : ceDeltaOi.toLocaleString()}
+                      </td>
+                      <td>
+                        <span className={`om-buildup-pill ${(bar.ce?.buildup || 'neutral').toLowerCase()}`}>
+                          {(bar.ce?.buildup || 'NEUTRAL').replace(/_/g, ' ')}
+                        </span>
+                      </td>
 
-                    <td className="text-center font-mono font-bold bg-neutral">{bar.time}</td>
+                      <td className="text-center font-mono font-bold bg-neutral">{bar.time}</td>
 
-                    <td className="font-mono">{formatCurrency(bar.pe.price)}</td>
-                    <td className="font-mono text-muted">{bar.pe.oi.toLocaleString()}</td>
-                    <td className={`font-mono ${bar.pe.delta_oi >= 0 ? 'text-emerald' : 'text-rose'}`}>
-                      {bar.pe.delta_oi > 0 ? `+${bar.pe.delta_oi.toLocaleString()}` : bar.pe.delta_oi.toLocaleString()}
-                    </td>
-                    <td>
-                      <span className={`om-buildup-pill ${bar.pe.buildup.toLowerCase()}`}>
-                        {bar.pe.buildup.replace(/_/g, ' ')}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
+                      <td className="font-mono">{formatCurrency(bar.pe?.price ?? 0)}</td>
+                      <td className="font-mono text-muted">{peOi.toLocaleString()}</td>
+                      <td className={`font-mono ${peDeltaOi >= 0 ? 'text-emerald' : 'text-rose'}`}>
+                        {peDeltaOi > 0 ? `+${peDeltaOi.toLocaleString()}` : peDeltaOi.toLocaleString()}
+                      </td>
+                      <td>
+                        <span className={`om-buildup-pill ${(bar.pe?.buildup || 'neutral').toLowerCase()}`}>
+                          {(bar.pe?.buildup || 'NEUTRAL').replace(/_/g, ' ')}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -628,19 +644,22 @@ export function OptionsMatrix() {
                   const isCallWall = row.strike === chainWalls.callWall;
                   const isPutWall = row.strike === chainWalls.putWall;
 
+                  const ceOi = row.ce?.oi ?? 0;
+                  const peOi = row.pe?.oi ?? 0;
+
                   return (
                     <tr key={row.strike} className={isAtm ? 'om-atm-row' : ''}>
-                      <td className={`font-mono ${row.ce.oi_change_pct >= 0 ? 'text-emerald' : 'text-rose'}`}>
-                        {row.ce.oi_change_pct > 0 ? `+${row.ce.oi_change_pct}%` : `${row.ce.oi_change_pct}%`}
+                      <td className={`font-mono ${(row.ce?.oi_change_pct ?? 0) >= 0 ? 'text-emerald' : 'text-rose'}`}>
+                        {(row.ce?.oi_change_pct ?? 0) > 0 ? `+${row.ce.oi_change_pct}%` : `${row.ce?.oi_change_pct ?? 0}%`}
                       </td>
                       <td className={`font-mono ${isCallWall ? 'text-rose font-bold' : ''}`}>
-                        {row.ce.oi.toLocaleString()}
+                        {ceOi.toLocaleString()}
                         {isCallWall && <span className="om-tag-pill ml-2">CALL WALL</span>}
                       </td>
-                      <td className="font-mono">{formatCurrency(row.ce.ltp)}</td>
+                      <td className="font-mono">{formatCurrency(row.ce?.ltp ?? 0)}</td>
                       <td>
-                        <span className={`om-buildup-pill ${row.ce.buildup.toLowerCase()}`}>
-                          {row.ce.buildup.replace(/_/g, ' ')}
+                        <span className={`om-buildup-pill ${(row.ce?.buildup || 'neutral').toLowerCase()}`}>
+                          {(row.ce?.buildup || 'NEUTRAL').replace(/_/g, ' ')}
                         </span>
                       </td>
 
@@ -653,17 +672,17 @@ export function OptionsMatrix() {
                       </td>
 
                       <td>
-                        <span className={`om-buildup-pill ${row.pe.buildup.toLowerCase()}`}>
-                          {row.pe.buildup.replace(/_/g, ' ')}
+                        <span className={`om-buildup-pill ${(row.pe?.buildup || 'neutral').toLowerCase()}`}>
+                          {(row.pe?.buildup || 'NEUTRAL').replace(/_/g, ' ')}
                         </span>
                       </td>
-                      <td className="font-mono">{formatCurrency(row.pe.ltp)}</td>
+                      <td className="font-mono">{formatCurrency(row.pe?.ltp ?? 0)}</td>
                       <td className={`font-mono ${isPutWall ? 'text-emerald font-bold' : ''}`}>
-                        {row.pe.oi.toLocaleString()}
+                        {peOi.toLocaleString()}
                         {isPutWall && <span className="om-tag-pill ml-2">PUT WALL</span>}
                       </td>
-                      <td className={`font-mono ${row.pe.oi_change_pct >= 0 ? 'text-emerald' : 'text-rose'}`}>
-                        {row.pe.oi_change_pct > 0 ? `+${row.pe.oi_change_pct}%` : `${row.pe.oi_change_pct}%`}
+                      <td className={`font-mono ${(row.pe?.oi_change_pct ?? 0) >= 0 ? 'text-emerald' : 'text-rose'}`}>
+                        {(row.pe?.oi_change_pct ?? 0) > 0 ? `+${row.pe.oi_change_pct}%` : `${row.pe?.oi_change_pct ?? 0}%`}
                       </td>
                     </tr>
                   );
