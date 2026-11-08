@@ -38,6 +38,7 @@ function AppInner() {
         />
       )}
       <div className="app-layout">
+        <div className="app-ambient-grid" aria-hidden="true" />
         <Sidebar />
         <div className="main-content">
           <NoInternetBanner />

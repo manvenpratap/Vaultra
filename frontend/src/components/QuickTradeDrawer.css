@@ -4,15 +4,16 @@
 .drawer-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(0, 0, 0, 0.65);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   z-index: 1200;
   display: flex;
   justify-content: center;
-  align-items: stretch;
+  align-items: center;
   animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   overscroll-behavior: contain;
+  box-sizing: border-box;
 }
 
 .quick-trade-drawer {
@@ -26,6 +27,28 @@
   animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+@media (min-width: 769px) {
+  .drawer-overlay {
+    padding: 24px;
+  }
+
+  .quick-trade-drawer {
+    width: 100%;
+    max-width: 580px;
+    height: auto;
+    max-height: 88vh;
+    border-radius: 16px;
+    border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
+    box-shadow: 0 24px 64px -12px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+
+  .drawer-header {
+    padding: 16px 20px !important;
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
+  }
 }
 
 .drawer-header {

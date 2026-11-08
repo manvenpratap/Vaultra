@@ -12,6 +12,7 @@
 }
 
 .quant-lab-nav-header {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -21,6 +22,38 @@
   border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
   border-radius: 10px;
   flex-wrap: wrap;
+  overflow: hidden;
+}
+
+.quant-lab-nav-header::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 20%;
+  right: 20%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent-cyan, #06b6d4) 50%, transparent);
+  box-shadow: 0 0 10px var(--accent-cyan, #06b6d4);
+  animation: quantShimmerBeam 4s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes quantShimmerBeam {
+  0% {
+    left: 10%;
+    right: 30%;
+    opacity: 0.6;
+  }
+  50% {
+    left: 25%;
+    right: 25%;
+    opacity: 1;
+  }
+  100% {
+    left: 30%;
+    right: 10%;
+    opacity: 0.6;
+  }
 }
 
 .quant-lab-title-group {
