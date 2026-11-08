@@ -12,6 +12,7 @@ import {
   Shield,
   Activity
 } from 'lucide-react';
+import { ThemeDesignSystemPreview } from './ThemeDesignSystemPreview';
 import './ThemeSwitcher.css';
 
 const THEME_ICONS: Record<ThemeMode, React.ReactNode> = {
@@ -21,30 +22,6 @@ const THEME_ICONS: Record<ThemeMode, React.ReactNode> = {
   zen: <Sparkles size={18} />,
   light: <Sun size={18} />
 };
-
-function generateSparklinePath(points: number[] = [20, 24, 28, 25, 34, 40, 38, 48, 54], width = 160, height = 36): { linePath: string; areaPath: string } {
-  if (!points || points.length === 0) {
-    return { linePath: '', areaPath: '' };
-  }
-  const min = Math.min(...points);
-  const max = Math.max(...points);
-  const range = max - min || 1;
-  const step = width / (points.length - 1);
-
-  const coords = points.map((p, idx) => {
-    const x = idx * step;
-    const y = height - ((p - min) / range) * (height - 8) - 4;
-    return { x, y };
-  });
-
-  const linePath = coords.reduce((acc, curr, idx) => {
-    return idx === 0 ? `M ${curr.x} ${curr.y}` : `${acc} L ${curr.x} ${curr.y}`;
-  }, '');
-
-  const areaPath = `${linePath} L ${width} ${height} L 0 ${height} Z`;
-
-  return { linePath, areaPath };
-}
 
 export function ThemeSwitcher() {
   const { theme, setTheme } = useTheme();
@@ -77,8 +54,6 @@ export function ThemeSwitcher() {
         {(Object.keys(THEME_DETAILS) as ThemeMode[]).map((themeKey) => {
           const detail = THEME_DETAILS[themeKey];
           const isActive = theme === themeKey;
-          const sparkline = detail.sparkline || [20, 25, 22, 32, 28, 40, 44, 42, 52];
-          const { linePath, areaPath } = generateSparklinePath(sparkline, 160, 36);
 
           return (
             <div
@@ -134,46 +109,9 @@ export function ThemeSwitcher() {
                 </span>
               </div>
 
-              {/* Architectural Specimen Viewport */}
-              <div className="theme-specimen-viewport" aria-hidden="true">
-                <div className="theme-specimen-bar">
-                  <span className="theme-specimen-role">{detail.tag}</span>
-                  <span className="theme-specimen-status">online</span>
-                </div>
-
-                <div className="theme-specimen-body">
-                  <div className="theme-specimen-metric-row">
-                    <div>
-                      <div className="theme-specimen-label">Portfolio NAV</div>
-                      <div className="theme-specimen-value" style={{ color: detail.primaryAccent }}>
-                        ₹54.49L
-                      </div>
-                    </div>
-                    <div className="theme-specimen-change" style={{ color: detail.palette.profit, background: `${detail.palette.profit}18` }}>
-                      +18.4%
-                    </div>
-                  </div>
-
-                  {/* SVG Micro Area Sparkline */}
-                  <div className="theme-sparkline-wrap">
-                    <svg viewBox="0 0 160 36" className="theme-sparkline-svg" preserveAspectRatio="none">
-                      <defs>
-                        <linearGradient id={`gradient-${themeKey}`} x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor={detail.palette.profit} stopOpacity="0.35" />
-                          <stop offset="100%" stopColor={detail.palette.profit} stopOpacity="0.0" />
-                        </linearGradient>
-                      </defs>
-                      <path d={areaPath} fill={`url(#gradient-${themeKey})`} />
-                      <path d={linePath} fill="none" stroke={detail.palette.profit} strokeWidth="2" strokeLinecap="round" />
-                    </svg>
-                  </div>
-
-                  {/* Micro Actions */}
-                  <div className="theme-specimen-actions">
-                    <span className="theme-action-pill pill-buy">Buy</span>
-                    <span className="theme-action-pill pill-hedge">Hedge</span>
-                  </div>
-                </div>
+              {/* Architectural Living Design System Preview */}
+              <div className="theme-system-specimen-container">
+                <ThemeDesignSystemPreview themeKey={themeKey} />
               </div>
 
               {/* Design Principles Chips */}

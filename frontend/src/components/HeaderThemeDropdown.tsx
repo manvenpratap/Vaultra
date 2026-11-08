@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Palette, ChevronDown, Check, Sparkles } from 'lucide-react';
 import { useTheme, ThemeOption, ThemeMode } from '../context/ThemeContext';
+import { ThemeDesignSystemPreview } from './ThemeDesignSystemPreview';
 import './HeaderThemeDropdown.css';
 
 export const HeaderThemeDropdown: React.FC = () => {
@@ -164,20 +165,13 @@ export const HeaderThemeDropdown: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Font Typography Preview */}
+                  {/* Authentic Living Design System Preview */}
                   <div className="font-preview-section">
                     <div className="font-heading-row">
-                      <span className="preview-section-label">Typography</span>
+                      <span className="preview-section-label">System preview</span>
                       <span className="font-pairing-badge">{opt.fontPairing}</span>
                     </div>
-                    <div className="font-live-sample-box" style={{ background: opt.palette.surface }}>
-                      <div className="font-sample-headline" style={{ fontFamily: opt.fontDisplay }}>
-                        Executive Wealth Terminal
-                      </div>
-                      <div className="font-sample-metric" style={{ fontFamily: opt.fontMono, color: opt.palette.profit }}>
-                        {opt.sampleText}
-                      </div>
-                    </div>
+                    <ThemeDesignSystemPreview themeKey={opt.id} compact={true} />
                   </div>
                 </div>
               );

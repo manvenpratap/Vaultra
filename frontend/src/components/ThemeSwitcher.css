@@ -178,14 +178,15 @@
 /* Grid Layout */
 .theme-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 16px;
   width: 100%;
+  align-items: stretch;
 }
 
-@media (min-width: 1380px) {
+@media (min-width: 1180px) {
   .theme-grid {
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 
@@ -237,111 +238,243 @@
 
 /* 1. Linear Geist */
 .theme-card-dusk {
-  background: var(--thm-dusk-bg) !important;
-  border: 1px solid var(--thm-dusk-border) !important;
-  border-radius: var(--thm-card-radius-dusk) !important;
-  color: var(--thm-dusk-text);
+  background: #0d131f !important;
+  border: 1px solid rgba(99, 102, 241, 0.28) !important;
+  border-radius: 8px !important;
+  color: #f1f5f9 !important;
   box-shadow: var(--thm-shadow-soft);
 }
 
 .theme-card-dusk:hover {
-  border-color: var(--thm-dusk-border-hover) !important;
+  border-color: rgba(99, 102, 241, 0.48) !important;
 }
 
 .theme-card-dusk.active {
-  border-color: var(--thm-dusk-border-active) !important;
-  box-shadow: var(--thm-shadow-active);
+  border-color: #5b5ff0 !important;
+  box-shadow: 0 0 16px rgba(99, 102, 241, 0.35) !important;
+}
+
+.theme-card-dusk .theme-card-footer .btn-activate {
+  background: #6366f1 !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 6px !important;
 }
 
 /* 2. Bloomberg Professional */
 .theme-card-bloomberg {
-  background: var(--thm-bloomberg-bg) !important;
-  border: 1px solid var(--thm-bloomberg-border) !important;
-  border-radius: var(--thm-card-radius-bloomberg) !important;
-  color: var(--thm-bloomberg-text);
-  box-shadow: var(--thm-shadow-soft);
-  font-family: var(--thm-font-mono) !important;
+  background: #020408 !important;
+  border: 1px solid #ffb703 !important;
+  border-radius: 0px !important;
+  color: #ffb703 !important;
+  box-shadow: 0 0 16px rgba(255, 183, 3, 0.15) !important;
+  font-family: 'IBM Plex Mono', monospace !important;
 }
 
 .theme-card-bloomberg:hover {
-  border-color: var(--thm-bloomberg-border-active) !important;
+  border-color: #ffb703 !important;
+  box-shadow: 0 0 20px rgba(255, 183, 3, 0.25) !important;
 }
 
 .theme-card-bloomberg.active {
-  border-color: var(--thm-bloomberg-border-active) !important;
-  box-shadow: var(--thm-shadow-active);
+  border-color: #ffb703 !important;
+  box-shadow: 0 0 24px rgba(255, 183, 3, 0.35) !important;
+}
+
+.theme-card-bloomberg .theme-name {
+  font-family: 'IBM Plex Mono', monospace !important;
+  text-transform: uppercase !important;
+  color: #ffb703 !important;
+}
+
+.theme-card-bloomberg .theme-system-label {
+  color: #fb8500 !important;
+  font-family: 'IBM Plex Mono', monospace !important;
+  text-transform: uppercase !important;
+}
+
+.theme-card-bloomberg .theme-archetype-badge,
+.theme-card-bloomberg .theme-spec-pill,
+.theme-card-bloomberg .theme-principle-chip,
+.theme-card-bloomberg .spectrum-pill-wrap,
+.theme-card-bloomberg .theme-unselected-indicator {
+  border-radius: 0px !important;
+  border: 1px solid rgba(255, 183, 3, 0.3) !important;
+  background: #000000 !important;
+  color: #ffb703 !important;
+  font-family: 'IBM Plex Mono', monospace !important;
+}
+
+.theme-card-bloomberg .theme-card-footer .theme-action-btn {
+  border-radius: 0px !important;
+  border: 1px solid #ffb703 !important;
+  background: #ffb703 !important;
+  color: #000000 !important;
+  font-family: 'IBM Plex Mono', monospace !important;
+  font-weight: 800 !important;
 }
 
 /* 3. Apple Cupertino HIG */
 .theme-card-zen {
-  background: var(--thm-zen-bg) !important;
-  backdrop-filter: blur(20px) !important;
-  -webkit-backdrop-filter: blur(20px) !important;
-  border: 1px solid var(--thm-zen-border) !important;
-  border-radius: var(--thm-card-radius-zen) !important;
-  color: var(--thm-zen-text);
-  box-shadow: var(--thm-shadow-soft);
+  background: rgba(16, 26, 48, 0.72) !important;
+  backdrop-filter: blur(24px) !important;
+  -webkit-backdrop-filter: blur(24px) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.2) !important;
+  border-radius: 20px !important;
+  color: #f7f9fc !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25), 0 12px 36px rgba(0, 0, 0, 0.45) !important;
+  font-family: 'Outfit', -apple-system, sans-serif !important;
 }
 
 .theme-card-zen:hover {
-  border-color: var(--thm-zen-border-hover) !important;
+  border-color: rgba(139, 92, 246, 0.48) !important;
 }
 
 .theme-card-zen.active {
-  border-color: var(--thm-zen-border-active) !important;
-  box-shadow: var(--thm-shadow-active);
+  border-color: #8252ed !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 14px 40px rgba(130, 82, 237, 0.35) !important;
+}
+
+.theme-card-zen .theme-archetype-badge,
+.theme-card-zen .theme-spec-pill,
+.theme-card-zen .theme-principle-chip,
+.theme-card-zen .theme-unselected-indicator {
+  border-radius: 9999px !important;
+}
+
+.theme-card-zen .theme-card-footer .theme-action-btn {
+  border-radius: 9999px !important;
+  background: #8b5cf6 !important;
+  color: #ffffff !important;
+  border: none !important;
+  box-shadow: 0 4px 14px rgba(139, 92, 246, 0.4) !important;
 }
 
 /* 4. Cyberpunk HUD */
 .theme-card-cyberpunk {
-  background: var(--thm-cyberpunk-bg) !important;
-  border: 1px solid var(--thm-cyberpunk-border) !important;
-  border-radius: var(--thm-card-radius-cyberpunk) !important;
-  color: var(--thm-cyberpunk-text);
-  box-shadow: var(--thm-shadow-soft);
+  background: #04060c !important;
+  border: 1px solid #01f4ff !important;
+  border-radius: 4px !important;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%) !important;
+  color: #e2e8f0 !important;
+  box-shadow: 0 0 18px rgba(1, 244, 255, 0.25), inset 0 0 12px rgba(1, 244, 255, 0.05) !important;
+  font-family: 'Syne', sans-serif !important;
 }
 
 .theme-card-cyberpunk:hover {
-  border-color: var(--thm-cyberpunk-border-active) !important;
+  border-color: #01f4ff !important;
+  box-shadow: 0 0 24px rgba(1, 244, 255, 0.4) !important;
 }
 
 .theme-card-cyberpunk.active {
-  border-color: var(--thm-cyberpunk-border-active) !important;
-  box-shadow: var(--thm-shadow-active);
+  border-color: #01f4ff !important;
+  box-shadow: 0 0 28px rgba(1, 244, 255, 0.5) !important;
+}
+
+.theme-card-cyberpunk .theme-name {
+  color: #01f4ff !important;
+  font-family: 'Syne', sans-serif !important;
+}
+
+.theme-card-cyberpunk .theme-system-label {
+  color: #ff2a6d !important;
+  font-family: 'JetBrains Mono', monospace !important;
+}
+
+.theme-card-cyberpunk .theme-archetype-badge,
+.theme-card-cyberpunk .theme-spec-pill,
+.theme-card-cyberpunk .theme-principle-chip,
+.theme-card-cyberpunk .theme-unselected-indicator {
+  border-radius: 2px !important;
+  border: 1px solid rgba(1, 244, 255, 0.35) !important;
+  background: rgba(1, 244, 255, 0.08) !important;
+  color: #01f4ff !important;
+  font-family: 'JetBrains Mono', monospace !important;
+}
+
+.theme-card-cyberpunk .theme-card-footer .theme-action-btn {
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%) !important;
+  border-radius: 2px !important;
+  background: rgba(1, 244, 255, 0.16) !important;
+  border: 1px solid #01f4ff !important;
+  color: #01f4ff !important;
+  font-family: 'JetBrains Mono', monospace !important;
+  font-weight: 800 !important;
+  box-shadow: 0 0 10px rgba(1, 244, 255, 0.2) !important;
 }
 
 /* 5. Stripe Editorial */
 .theme-card-light {
-  background: var(--thm-light-card) !important;
-  border: 1px solid var(--thm-light-border) !important;
-  border-radius: var(--thm-card-radius-light) !important;
-  color: var(--thm-light-text) !important;
-  box-shadow: var(--thm-shadow-light);
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 12px !important;
+  color: #0f172a !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 12px 28px -4px rgba(15, 23, 42, 0.08) !important;
 }
 
 .theme-card-light:hover {
-  border-color: var(--thm-light-border-active) !important;
+  border-color: #2563eb !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06), 0 16px 32px -4px rgba(37, 99, 235, 0.12) !important;
 }
 
 .theme-card-light.active {
-  border-color: var(--thm-light-border-active) !important;
-  box-shadow: var(--thm-shadow-active);
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15), 0 12px 28px -4px rgba(37, 99, 235, 0.2) !important;
+}
+
+.theme-card-light .theme-name {
+  color: #0f172a !important;
+  font-family: 'Wix Madefor Display', Georgia, serif !important;
 }
 
 .theme-card-light .theme-system-label {
-  color: var(--thm-light-accent);
+  color: #2563eb !important;
 }
 
 .theme-card-light .theme-archetype-badge {
-  background: var(--thm-light-badge-bg);
-  color: var(--thm-light-accent);
-  border-color: var(--thm-light-badge-border);
+  background: #eff6ff !important;
+  color: #2563eb !important;
+  border-color: #bfdbfe !important;
 }
 
 .theme-card-light .theme-spec-pill {
-  background: var(--thm-light-bar-bg);
-  color: var(--thm-light-pill-text);
-  border-color: var(--thm-light-panel-border);
+  background: #f8fafc !important;
+  color: #475569 !important;
+  border-color: #e2e8f0 !important;
+}
+
+.theme-card-light .theme-principle-chip {
+  background: #f8fafc !important;
+  color: #334155 !important;
+  border-color: #e2e8f0 !important;
+}
+
+.theme-card-light .theme-typography-row {
+  color: #475569 !important;
+  border-top-color: #f1f5f9 !important;
+}
+
+.theme-card-light .theme-palette-spectrum {
+  background: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+}
+
+.theme-card-light .theme-palette-spectrum .spectrum-label {
+  color: #64748b !important;
+}
+
+.theme-card-light .theme-unselected-indicator {
+  background: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #475569 !important;
+}
+
+.theme-card-light .theme-card-footer .theme-action-btn {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  border: none !important;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25) !important;
+  border-radius: 6px !important;
 }
 
 .theme-card-light .theme-principle-chip {
@@ -469,7 +602,13 @@
   color: var(--thm-neutral-chip-text);
 }
 
-/* Specimen Viewport */
+/* System Specimen Container */
+.theme-system-specimen-container {
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+/* Specimen Viewport (fallback / legacy) */
 .theme-specimen-viewport {
   border: 1px solid var(--thm-neutral-border);
   border-radius: 8px;

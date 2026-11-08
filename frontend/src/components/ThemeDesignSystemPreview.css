@@ -1,0 +1,703 @@
+/* ThemeDesignSystemPreview.css — Five Authentic Design System Micro-Previews */
+
+.sys-preview-wrap {
+  width: 100%;
+  box-sizing: border-box;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  user-select: none;
+  transition: all 0.2s ease-out;
+}
+
+.sys-preview-wrap.compact {
+  padding: 8px 10px;
+  gap: 6px;
+}
+
+.dusk-sparkline-wrap,
+.bbg-sparkline-wrap,
+.zen-sparkline-wrap,
+.cyber-sparkline-wrap,
+.light-sparkline-wrap {
+  width: 100%;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  margin: 2px 0;
+}
+
+.sys-spark-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* ==========================================================================
+   1. LINEAR GEIST (DUSK) — Developer Minimalist System
+   ========================================================================== */
+.sys-preview-dusk {
+  background: linear-gradient(180deg, #0e1524 0%, #080c14 100%) !important;
+  border: 1px solid rgba(99, 102, 241, 0.28) !important;
+  border-radius: 8px !important;
+  color: #f1f5f9 !important;
+  font-family: 'Wix Madefor Text', -apple-system, sans-serif !important;
+}
+
+.dusk-chrome-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.dusk-branch-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  color: #94a3b8;
+}
+
+.dusk-pr-badge {
+  font-size: 9px;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+  color: #818cf8;
+  background: rgba(99, 102, 241, 0.12);
+  border: 1px solid rgba(99, 102, 241, 0.28);
+  padding: 2px 6px;
+  border-radius: 4px;
+  letter-spacing: 0.04em;
+}
+
+.dusk-metric-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.dusk-metric-label {
+  font-size: 9px;
+  font-weight: 600;
+  color: #64748b;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dusk-metric-val {
+  font-size: 17px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.dusk-gain-pill {
+  font-size: 11px;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.12);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.dusk-cmd-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  color: #cbd5e1;
+}
+
+.dusk-prompt {
+  color: #818cf8;
+  font-weight: 700;
+}
+
+.dusk-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dusk-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #e2e8f0;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 5px;
+}
+
+.dusk-action-btn kbd {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 9px;
+  font-family: 'JetBrains Mono', monospace;
+  color: #94a3b8;
+}
+
+.dusk-tag-pill {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+/* ==========================================================================
+   2. BLOOMBERG PROFESSIONAL — Industrial Terminal System
+   ========================================================================== */
+.sys-preview-bloomberg {
+  background: #020408 !important;
+  border: 1px solid #ffb703 !important;
+  border-radius: 0px !important;
+  color: #ffb703 !important;
+  font-family: 'IBM Plex Mono', 'Courier New', monospace !important;
+  text-transform: uppercase !important;
+}
+
+.bbg-crt-scanline {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgba(255, 183, 3, 0.02) 50%, rgba(0, 0, 0, 0.25) 50%);
+  background-size: 100% 3px;
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+.bbg-chrome-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #ffb703;
+  padding-bottom: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.bbg-terminal-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.bbg-blink-cursor {
+  font-weight: 900;
+  color: #ffb703;
+  animation: bbgBlink 1s steps(2, start) infinite;
+}
+
+@keyframes bbgBlink {
+  to { visibility: hidden; }
+}
+
+.bbg-ticker-strip {
+  font-size: 9.5px;
+  color: #00ff66;
+  background: #0b111e;
+  padding: 3px 6px;
+  border: 1px solid rgba(255, 183, 3, 0.2);
+  display: flex;
+  justify-content: space-between;
+}
+
+.bbg-metric-grid {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.bbg-cell-hdr {
+  font-size: 8.5px;
+  color: #fb8500;
+  letter-spacing: 0.05em;
+}
+
+.bbg-cell-num {
+  font-size: 16px;
+  font-weight: 800;
+  color: #ffb703;
+  letter-spacing: -0.01em;
+}
+
+.bbg-cell-gain {
+  font-size: 11px;
+  font-weight: 700;
+  color: #00ff66;
+}
+
+.bbg-data-strip {
+  display: flex;
+  justify-content: space-between;
+  font-size: 9px;
+  color: #ffb703;
+  border-top: 1px solid rgba(255, 183, 3, 0.25);
+  padding-top: 4px;
+}
+
+.bbg-keys-row {
+  display: flex;
+  gap: 6px;
+}
+
+.bbg-fn-key {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 3px 6px;
+  border: 1px solid #ffb703;
+  background: #000000;
+  color: #ffb703;
+  border-radius: 0px !important;
+}
+
+.bbg-fn-key.buy {
+  border-color: #00ff66;
+  color: #00ff66;
+}
+
+.bbg-fn-key.sell {
+  border-color: #ff3333;
+  color: #ff3333;
+}
+
+/* ==========================================================================
+   3. APPLE CUPERTINO HIG (ZEN) — Spatial Glassmorphism System
+   ========================================================================== */
+.sys-preview-zen {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.03) 100%) !important;
+  backdrop-filter: blur(24px) !important;
+  -webkit-backdrop-filter: blur(24px) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.22) !important;
+  border-radius: 16px !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 8px 24px rgba(0, 0, 0, 0.4) !important;
+  color: #f8fafc !important;
+  font-family: 'Outfit', -apple-system, sans-serif !important;
+}
+
+.zen-specular-sheen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 40%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, transparent 100%);
+  pointer-events: none;
+  border-radius: 16px 16px 0 0;
+}
+
+.zen-chrome-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.zen-os-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #c4b5fd;
+  background: rgba(139, 92, 246, 0.15);
+  border: 1px solid rgba(139, 92, 246, 0.3);
+  padding: 3px 8px;
+  border-radius: 9999px;
+}
+
+.zen-status-dots {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.zen-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.zen-dot.active {
+  background: #34d399;
+  box-shadow: 0 0 6px #34d399;
+}
+
+.zen-metric-caption {
+  font-size: 9.5px;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+.zen-metric-split {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.zen-metric-amt {
+  font-size: 17px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+}
+
+.zen-pill-gain {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #34d399;
+  background: rgba(52, 211, 153, 0.16);
+  padding: 3px 8px;
+  border-radius: 9999px;
+}
+
+.zen-segmented-control {
+  display: flex;
+  align-items: center;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 9999px;
+  padding: 2px;
+}
+
+.zen-seg-item {
+  flex: 1;
+  text-align: center;
+  font-size: 9px;
+  font-weight: 600;
+  color: #94a3b8;
+  padding: 3px 0;
+  border-radius: 9999px;
+}
+
+.zen-seg-item.active {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+
+.zen-actions-row {
+  display: flex;
+  gap: 8px;
+}
+
+.zen-apple-btn {
+  flex: 1;
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 9999px;
+  border: none;
+}
+
+.zen-apple-btn.primary {
+  background: #8b5cf6;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(139, 92, 246, 0.4);
+}
+
+.zen-apple-btn.secondary {
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+/* ==========================================================================
+   4. CYBERPUNK HUD — Neo-Tokyo Tactical Sci-Fi HUD
+   ========================================================================== */
+.sys-preview-cyberpunk {
+  background: #04060c !important;
+  border: 1px solid #01f4ff !important;
+  border-radius: 4px !important;
+  box-shadow: 0 0 16px rgba(1, 244, 255, 0.25), inset 0 0 10px rgba(1, 244, 255, 0.06) !important;
+  color: #e2e8f0 !important;
+  font-family: 'Syne', -apple-system, sans-serif !important;
+}
+
+.cyber-grid-mesh {
+  position: absolute;
+  inset: 0;
+  background-image: 
+    linear-gradient(rgba(1, 244, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(1, 244, 255, 0.04) 1px, transparent 1px);
+  background-size: 14px 14px;
+  pointer-events: none;
+}
+
+.cyber-corner-tick {
+  position: absolute;
+  font-size: 9px;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 800;
+  color: #ff2a6d;
+  pointer-events: none;
+}
+
+.cyber-corner-tick.tl { top: 4px; left: 6px; }
+.cyber-corner-tick.tr { top: 4px; right: 6px; }
+
+.cyber-chrome-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(1, 244, 255, 0.25);
+  padding-bottom: 4px;
+}
+
+.cyber-hud-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #01f4ff;
+  letter-spacing: 0.06em;
+}
+
+.cyber-hud-coord {
+  font-size: 8.5px;
+  font-family: 'JetBrains Mono', monospace;
+  color: #ff2a6d;
+}
+
+.cyber-telemetry-box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cyber-telemetry-hdr {
+  font-size: 8.5px;
+  font-family: 'JetBrains Mono', monospace;
+  color: rgba(1, 244, 255, 0.7);
+  letter-spacing: 0.06em;
+}
+
+.cyber-val-split {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.cyber-nav-val {
+  font-size: 17px;
+  font-weight: 900;
+  color: #01f4ff;
+  text-shadow: 0 0 10px rgba(1, 244, 255, 0.5);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.cyber-surge-tag {
+  font-size: 9.5px;
+  font-weight: 800;
+  font-family: 'JetBrains Mono', monospace;
+  color: #00f5d4;
+  background: rgba(0, 245, 212, 0.12);
+  border: 1px solid rgba(0, 245, 212, 0.3);
+  padding: 2px 6px;
+  letter-spacing: 0.04em;
+}
+
+.cyber-laser-gauge {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cyber-gauge-track {
+  height: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(1, 244, 255, 0.3);
+  position: relative;
+  overflow: hidden;
+}
+
+.cyber-gauge-fill {
+  height: 100%;
+  width: 82%;
+  background: linear-gradient(90deg, #01f4ff, #00f5d4);
+  box-shadow: 0 0 8px #01f4ff;
+}
+
+.cyber-gauge-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  color: rgba(226, 232, 240, 0.7);
+}
+
+.cyber-actions-row {
+  display: flex;
+}
+
+.cyber-tactical-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  font-family: 'JetBrains Mono', monospace;
+  background: rgba(1, 244, 255, 0.12);
+  border: 1px solid #01f4ff;
+  color: #01f4ff;
+  padding: 5px 8px;
+  letter-spacing: 0.06em;
+  box-shadow: 0 0 8px rgba(1, 244, 255, 0.2);
+}
+
+/* ==========================================================================
+   5. STRIPE EDITORIAL (LIGHT) — Solar Daylight System
+   ========================================================================== */
+.sys-preview-light {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 10px 24px -4px rgba(15, 23, 42, 0.08) !important;
+  color: #0f172a !important;
+  font-family: 'Wix Madefor Text', -apple-system, sans-serif !important;
+}
+
+.light-chrome-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #f1f5f9;
+  padding-bottom: 5px;
+}
+
+.light-pub-volume {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #64748b;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.light-audit-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 9px;
+  font-weight: 700;
+  color: #2563eb;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.light-editorial-box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.light-editorial-title {
+  font-size: 10px;
+  font-weight: 600;
+  color: #64748b;
+  font-family: 'Wix Madefor Display', Georgia, serif;
+}
+
+.light-editorial-val-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.light-editorial-value {
+  font-size: 17px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.light-mint-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #047857;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.light-ratio-divider {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 9.5px;
+}
+
+.light-ratio-caption {
+  color: #64748b;
+  font-weight: 600;
+}
+
+.light-ratio-stat {
+  color: #2563eb;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.light-actions-row {
+  display: flex;
+  gap: 8px;
+}
+
+.light-btn-primary {
+  flex: 2;
+  text-align: center;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 5px 8px;
+  border-radius: 6px;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+}
+
+.light-btn-secondary {
+  flex: 1;
+  text-align: center;
+  background: #ffffff;
+  color: #334155;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+}

@@ -197,41 +197,138 @@
 }
 
 /* Specimen Archetypes in Dropdown */
+.theme-specimen-dusk {
+  border-radius: 8px !important;
+  background: #0d131f !important;
+  border: 1px solid rgba(99, 102, 241, 0.28) !important;
+}
+
+.theme-specimen-dusk.selected {
+  border-color: #5b5ff0 !important;
+  box-shadow: 0 0 12px rgba(99, 102, 241, 0.35) !important;
+}
+
 .theme-specimen-bloomberg {
   border-radius: 0px !important;
+  background: #020408 !important;
+  border: 1px solid #ffb703 !important;
   font-family: var(--hdr-font-mono) !important;
 }
 
 .theme-specimen-bloomberg.selected {
-  border-color: var(--hdr-specimen-bloomberg) !important;
+  border-color: #ffb703 !important;
+  box-shadow: 0 0 14px rgba(255, 183, 3, 0.3) !important;
 }
 
 .theme-specimen-bloomberg .card-theme-name {
-  color: var(--hdr-specimen-bloomberg);
+  color: #ffb703 !important;
+  font-family: 'IBM Plex Mono', monospace !important;
+  text-transform: uppercase !important;
+}
+
+.theme-specimen-bloomberg .card-design-system-tag {
+  color: #fb8500 !important;
+  font-family: 'IBM Plex Mono', monospace !important;
+}
+
+.theme-specimen-bloomberg .card-spec-pill,
+.theme-specimen-bloomberg .principle-chip,
+.theme-specimen-bloomberg .card-theme-badge,
+.theme-specimen-bloomberg .font-pairing-badge {
+  border-radius: 0px !important;
+  border: 1px solid rgba(255, 183, 3, 0.3) !important;
+  background: #000000 !important;
+  color: #ffb703 !important;
+  font-family: 'IBM Plex Mono', monospace !important;
 }
 
 .theme-specimen-zen {
-  border-radius: 12px !important;
+  border-radius: 16px !important;
+  background: rgba(16, 26, 48, 0.75) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.2) !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25) !important;
 }
 
 .theme-specimen-zen.selected {
-  border-color: var(--hdr-specimen-zen) !important;
+  border-color: #8252ed !important;
+  box-shadow: 0 0 16px rgba(130, 82, 237, 0.35) !important;
+}
+
+.theme-specimen-zen .card-spec-pill,
+.theme-specimen-zen .principle-chip,
+.theme-specimen-zen .card-theme-badge,
+.theme-specimen-zen .font-pairing-badge {
+  border-radius: 9999px !important;
 }
 
 .theme-specimen-cyberpunk {
-  border-radius: 6px !important;
+  border-radius: 4px !important;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%) !important;
+  background: #04060c !important;
+  border: 1px solid #01f4ff !important;
+  box-shadow: 0 0 12px rgba(1, 244, 255, 0.2) !important;
 }
 
 .theme-specimen-cyberpunk.selected {
-  border-color: var(--hdr-specimen-cyberpunk) !important;
+  border-color: #01f4ff !important;
+  box-shadow: 0 0 18px rgba(1, 244, 255, 0.45) !important;
+}
+
+.theme-specimen-cyberpunk .card-theme-name {
+  color: #01f4ff !important;
+  font-family: 'Syne', sans-serif !important;
+}
+
+.theme-specimen-cyberpunk .card-spec-pill,
+.theme-specimen-cyberpunk .principle-chip,
+.theme-specimen-cyberpunk .card-theme-badge,
+.theme-specimen-cyberpunk .font-pairing-badge {
+  border-radius: 2px !important;
+  border: 1px solid rgba(1, 244, 255, 0.35) !important;
+  background: rgba(1, 244, 255, 0.08) !important;
+  color: #01f4ff !important;
+  font-family: 'JetBrains Mono', monospace !important;
 }
 
 .theme-specimen-light {
-  border-radius: 8px !important;
+  border-radius: 10px !important;
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #0f172a !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08) !important;
 }
 
 .theme-specimen-light.selected {
-  border-color: var(--hdr-specimen-light) !important;
+  border-color: #2563eb !important;
+  box-shadow: 0 0 14px rgba(37, 99, 235, 0.25) !important;
+}
+
+.theme-specimen-light .card-theme-name {
+  color: #0f172a !important;
+  font-family: 'Wix Madefor Display', Georgia, serif !important;
+}
+
+.theme-specimen-light .card-design-system-tag {
+  color: #2563eb !important;
+}
+
+.theme-specimen-light .card-desc-text {
+  color: #475569 !important;
+}
+
+.theme-specimen-light .card-spec-pill,
+.theme-specimen-light .principle-chip,
+.theme-specimen-light .card-theme-badge,
+.theme-specimen-light .font-pairing-badge {
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #334155 !important;
+}
+
+.theme-specimen-light .preview-section-label {
+  color: #64748b !important;
 }
 
 /* Card Header */
