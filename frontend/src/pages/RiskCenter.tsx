@@ -1814,26 +1814,11 @@ function RiskDetailDrawer({
 
 /* ── Panel Components ────────────────────────────────────────────────────── */
 function ScoreDetailPanel({ data }: { data: any }) {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [sortBy, setSortBy] = useState<'weight_desc' | 'pnl_desc' | 'alpha'>('weight_desc');
-
   if (!data) return <div style={{ color: 'var(--text-muted)' }}>No data available</div>;
   const sub = data.sub_scores || {};
   const holdings: any[] = data.holdings_breakdown || [];
 
-  // Filter & Sort Holdings
-  const filteredHoldings = holdings.filter((h: any) => {
-    if (!searchTerm.trim()) return true;
-    const q = searchTerm.toLowerCase();
-    return (h.symbol || '').toLowerCase().includes(q) || (h.name || '').toLowerCase().includes(q) || (h.sector || '').toLowerCase().includes(q);
-  });
-
-  filteredHoldings.sort((a: any, b: any) => {
-    if (sortBy === 'weight_desc') return (b.weight_pct || 0) - (a.weight_pct || 0);
-    if (sortBy === 'pnl_desc') return (b.pnl || 0) - (a.pnl || 0);
-    if (sortBy === 'alpha') return (a.symbol || '').localeCompare(b.symbol || '');
-    return 0;
-  });
+  const sortedHoldings = [...holdings].sort((a: any, b: any) => (b.weight_pct || 0) - (a.weight_pct || 0));
 
   const subScoresArray = Object.entries(sub).map(([key, val]: [string, any]) => ({
     key,
@@ -1885,86 +1870,65 @@ function ScoreDetailPanel({ data }: { data: any }) {
         })}
       </div>
 
-      {/* Searchable & Sortable Holdings Table */}
+      {/* Top Risk Drivers & Concentration */}
       {holdings.length > 0 && (
-        <div>
+        <div style={{ marginTop: 20 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
-            <h4 style={{ color: 'var(--text-primary)', margin: 0, fontSize: 15 }}>
-              Top Portfolio Instruments Driving Risk ({filteredHoldings.length})
-            </h4>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <div style={{ position: 'relative', width: '200px' }}>
-                <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-                <input
-                  type="text"
-                  placeholder="Filter by symbol..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '6px 10px 6px 30px',
-                    borderRadius: 6,
-                    background: 'rgba(255,255,255,0.05)',
-                    border: '1px solid rgba(255,255,255,0.1)',
-                    color: '#fff',
-                    fontSize: 12,
-                    boxSizing: 'border-box'
-                  }}
-                />
-              </div>
-              <select
-                value={sortBy}
-                onChange={(e: any) => setSortBy(e.target.value)}
-                style={{
-                  padding: '6px 10px',
-                  borderRadius: 6,
-                  background: 'rgba(255,255,255,0.05)',
-                  border: '1px solid rgba(255,255,255,0.1)',
-                  color: '#fff',
-                  fontSize: 12
-                }}
-              >
-                <option value="weight_desc">Highest Weight %</option>
-                <option value="pnl_desc">Highest P&amp;L</option>
-                <option value="alpha">Alphabetical</option>
-              </select>
+            <div>
+              <h4 style={{ color: 'var(--text-primary)', margin: 0, fontSize: 15 }}>
+                Top Portfolio Risk Drivers ({Math.min(sortedHoldings.length, 5)} of {holdings.length})
+              </h4>
+              <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Concentration and equity volatility impact</div>
             </div>
+            <a
+              href="/portfolio?tab=holdings"
+              className="btn-secondary"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                textDecoration: 'none',
+                fontSize: 12,
+                padding: '6px 12px'
+              }}
+            >
+              <span>View Full Holdings in Portfolio</span>
+              <ArrowRight size={13} />
+            </a>
           </div>
 
-          <div style={{ overflowX: 'auto', borderRadius: 10, border: '1px solid rgba(255,255,255,0.06)' }}>
-            <table className="sip-table" style={{ fontSize: 12, width: '100%' }}>
-              <thead>
-                <tr>
-                  <th>Symbol</th>
-                  <th>Company / Sector</th>
-                  <th>Qty</th>
-                  <th>Avg Cost</th>
-                  <th>Live Price</th>
-                  <th>Value (₹)</th>
-                  <th>Weight %</th>
-                  <th>Unrealized P&amp;L</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredHoldings.map((h: any) => (
-                  <tr key={h.symbol}>
-                    <td style={{ fontWeight: 700, color: 'var(--accent-cyan)' }}>{h.symbol}</td>
-                    <td>
-                      <div>{h.name}</div>
-                      <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{h.sector}</div>
-                    </td>
-                    <td className="mono">{h.qty}</td>
-                    <td className="mono">₹{h.avg_price?.toLocaleString('en-IN') || '—'}</td>
-                    <td className="mono">₹{h.current_price?.toLocaleString('en-IN') || '—'}</td>
-                    <td className="mono">₹{h.current_value.toLocaleString('en-IN')}</td>
-                    <td className="mono" style={{ fontWeight: 700 }}>{h.weight_pct}%</td>
-                    <td className={`mono ${h.pnl >= 0 ? 'text-success' : 'text-danger'}`} style={{ fontWeight: 700 }}>
-                      {h.pnl >= 0 ? '+' : ''}₹{h.pnl.toLocaleString('en-IN')} ({h.pnl_pct}%)
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {sortedHoldings.slice(0, 5).map((h: any) => (
+              <div
+                key={h.symbol}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  padding: '10px 14px',
+                  borderRadius: 8,
+                  background: 'rgba(255, 255, 255, 0.02)',
+                  border: '1px solid rgba(255, 255, 255, 0.05)'
+                }}
+              >
+                <div>
+                  <div style={{ fontWeight: 700, color: 'var(--accent-cyan)', fontSize: 13 }}>{h.symbol}</div>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{h.sector || 'Equities'}</div>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                  <div style={{ textAlign: 'right' }}>
+                    <div className="mono" style={{ fontWeight: 700, fontSize: 13 }}>{h.weight_pct}%</div>
+                    <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>Portfolio Weight</div>
+                  </div>
+                  <div style={{ textAlign: 'right', minWidth: 90 }}>
+                    <div className={`mono ${h.pnl >= 0 ? 'text-success' : 'text-danger'}`} style={{ fontWeight: 700, fontSize: 12 }}>
+                      {h.pnl >= 0 ? '+' : ''}₹{h.pnl?.toLocaleString('en-IN')}
+                    </div>
+                    <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>Unrealized MTM</div>
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}
@@ -2627,7 +2591,7 @@ function TrajectoryDetailPanel({ data }: { data: any }) {
           <table className="sip-table" style={{ fontSize: 12, width: '100%' }}>
             <thead>
               <tr>
-                <th>Month</th>
+                <th>Milestone</th>
                 <th>Target Date</th>
                 <th>Invested Principal (₹)</th>
                 <th>Base Case (+12%)</th>
@@ -2637,12 +2601,13 @@ function TrajectoryDetailPanel({ data }: { data: any }) {
               </tr>
             </thead>
             <tbody>
-              {future.filter((_: any, idx: number) => idx < 60 || idx % 6 === 0).map((f: any) => {
+              {future.filter((f: any, idx: number) => [12, 36, 60, 120, 180, 240].includes(f.month) || idx === future.length - 1).map((f: any) => {
                 const inv = f.invested_track || (summary.total_invested || 1000000) + f.month * (summary.monthly_sip_amount || 25000);
                 const mult = inv > 0 ? (f.base_case / inv).toFixed(2) : '1.0';
+                const yearLabel = Math.round(f.month / 12);
                 return (
                   <tr key={f.month}>
-                    <td style={{ fontWeight: 700 }}>Month {f.month}</td>
+                    <td style={{ fontWeight: 700 }}>Year {yearLabel} (M{f.month})</td>
                     <td>{f.date}</td>
                     <td className="mono">₹{Number(inv).toLocaleString('en-IN')}</td>
                     <td className="mono" style={{ fontWeight: 800, color: 'var(--accent-cyan)' }}>₹{Number(f.base_case).toLocaleString('en-IN')}</td>
@@ -2660,7 +2625,7 @@ function TrajectoryDetailPanel({ data }: { data: any }) {
           <table className="sip-table" style={{ fontSize: 12, width: '100%' }}>
             <thead>
               <tr>
-                <th>Month</th>
+                <th>Period</th>
                 <th>Date</th>
                 <th>Equity Valuation (₹)</th>
                 <th>MF Valuation (₹)</th>
@@ -2669,8 +2634,8 @@ function TrajectoryDetailPanel({ data }: { data: any }) {
               </tr>
             </thead>
             <tbody>
-              {history.map((h: any, idx: number) => {
-                const prevTotal = idx > 0 ? history[idx - 1].total : h.total;
+              {history.slice(-12).map((h: any, idx: number) => {
+                const prevTotal = idx > 0 ? history.slice(-12)[idx - 1].total : h.total;
                 const change = h.total - prevTotal;
                 const changePct = prevTotal ? ((change / prevTotal) * 100).toFixed(1) : '0.0';
                 return (
