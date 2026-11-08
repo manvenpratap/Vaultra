@@ -186,7 +186,7 @@ async def main():
     await test_strategy_compare()
     await test_universe_pattern_mining()
     print("\n=======================================================")
-    print("🎉 ALL INSTITUTIONAL BACKTEST ENGINE TESTS PASSED 100%!")
+    print("SUCCESS: ALL INSTITUTIONAL BACKTEST ENGINE TESTS PASSED 100%!")
     print("=======================================================\n")
 
 

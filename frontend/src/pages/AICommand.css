@@ -946,21 +946,23 @@
 .signal-card {
   background: var(--bg-card, #131722);
   border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
-  border-radius: var(--radius-card, 10px);
-  padding: 18px 20px;
+  border-radius: var(--radius-card, 12px);
+  padding: 20px 22px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 16px rgba(0, 0, 0, 0.3);
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s, box-shadow 0.2s;
   box-sizing: border-box;
   min-height: 400px;
+  position: relative;
+  overflow: hidden;
 }
 
 .signal-card:hover {
   transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--accent-cyan, #00f5d4) 40%, transparent);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  border-color: rgba(0, 245, 212, 0.4);
+  box-shadow: 0 12px 32px -4px rgba(0, 245, 212, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 .signal-header {
@@ -1076,7 +1078,9 @@
 .confidence-bar-fill {
   height: 100%;
   border-radius: 3px;
-  background: linear-gradient(90deg, var(--accent-cyan, #00f5d4), var(--profit-green, #10b981));
+  background: linear-gradient(90deg, #00f5d4 0%, #10b981 50%, #00f5d4 100%);
+  background-size: 200% 100%;
+  animation: shimmerBar 2.5s infinite linear;
   transition: width 0.4s ease;
 }
 
@@ -1144,32 +1148,34 @@
 
 .btn-approve {
   flex: 2;
-  height: 36px;
+  height: 38px;
   padding: 0 12px;
-  border-radius: 6px;
-  background: #00e676;
-  color: #000;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: #ffffff;
   font-weight: 800;
   font-size: 12px;
-  border: none;
+  border: 1px solid rgba(255, 255, 255, 0.2);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  transition: opacity 0.15s, transform 0.15s;
+  gap: 8px;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btn-approve:hover {
-  opacity: 0.92;
+  opacity: 0.95;
   transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(16, 185, 129, 0.45);
 }
 
 .btn-reject {
   flex: 1;
-  height: 36px;
+  height: 38px;
   padding: 0 12px;
-  border-radius: 6px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--loss-red, #f43f5e) 15%, transparent);
   color: var(--loss-red, #f43f5e);
   font-weight: 700;
@@ -1179,13 +1185,29 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  transition: background 0.15s, transform 0.15s;
+  gap: 6px;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btn-reject:hover {
   background: color-mix(in srgb, var(--loss-red, #f43f5e) 25%, transparent);
   transform: translateY(-1px);
+}
+
+.btn-icon-disc {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-approve:hover .btn-icon-disc,
+.btn-reject:hover .btn-icon-disc {
+  transform: scale(1.1) translateX(1px);
 }
 
 .text-success {

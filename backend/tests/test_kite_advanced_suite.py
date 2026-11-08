@@ -240,6 +240,6 @@ if __name__ == "__main__":
     test_phase7_auction_scanner()
     test_phase8_dividend_income()
     print("\n=======================================================")
-    print("🎉 ALL 8 PHASES CONSOLIDATED TEST SUITE PASSED 100%!")
+    print("SUCCESS: ALL 8 PHASES CONSOLIDATED TEST SUITE PASSED 100%!")
     print("=======================================================")
 

@@ -125,7 +125,10 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading }: SMCScannerProps) {
   };
 
   return (
-    <div className="smc-scanner-container">
+    <div className="smc-scanner-container anim-slide-up">
+      {/* Live Scanning Laser Beam */}
+      <div className={`smc-scanning-beam ${loading ? 'active' : ''}`} />
+
       {/* Top Telemetry Header */}
       <div className="smc-telemetry-header">
         <div className="smc-header-left">
@@ -312,6 +315,7 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading }: SMCScannerProps) {
                   </div>
                   <div className="smc-badges-group">
                     <span className={`smc-direction-tag ${isBull ? 'tag-bullish' : 'tag-bearish'}`}>
+                      <span className="smc-beacon-dot" />
                       {isBull ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
                       {isBull ? 'DEMAND ZONE' : 'SUPPLY ZONE'}
                     </span>
@@ -353,19 +357,19 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading }: SMCScannerProps) {
                   </div>
                   <div className="smc-card-actions">
                     <button
-                      className="smc-action-btn secondary"
+                      className="smc-action-btn secondary group"
                       onClick={() => setPreviewSetup(setup)}
                       title="Inspect Zone"
                     >
-                      <Eye size={13} />
+                      <span className="btn-icon-disc"><Eye size={12} /></span>
                       <span>Inspect</span>
                     </button>
                     <button
-                      className="smc-action-btn primary"
+                      className="smc-action-btn primary group"
                       onClick={() => handleLaunchTrade(setup)}
                       title="Deploy Limit Order at Zone"
                     >
-                      <Zap size={13} />
+                      <span className="btn-icon-disc"><Zap size={12} /></span>
                       <span>Trade</span>
                     </button>
                   </div>
@@ -558,6 +562,26 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading }: SMCScannerProps) {
                     onClick={() => handleLaunchTrade(setup)}
                     style={{ cursor: 'pointer' }}
                   >
+                    {/* Reticle Guides on Hover */}
+                    {isHovered && (
+                      <>
+                        <line x1="40" y1={cy} x2="760" y2={cy} stroke={isBull ? 'rgba(16, 185, 129, 0.4)' : 'rgba(244, 63, 94, 0.4)'} strokeDasharray="3 3" />
+                        <line x1={cx} y1="40" x2={cx} y2="440" stroke={isBull ? 'rgba(16, 185, 129, 0.4)' : 'rgba(244, 63, 94, 0.4)'} strokeDasharray="3 3" />
+                      </>
+                    )}
+                    {/* Pulsing Beacon Ring */}
+                    <circle
+                      cx={cx}
+                      cy={cy}
+                      r={isHovered ? r + 6 : r + 4}
+                      fill="none"
+                      stroke={isBull ? '#10b981' : '#f43f5e'}
+                      strokeOpacity={isHovered ? 0.7 : 0.25}
+                      strokeWidth="1"
+                      strokeDasharray="2 2"
+                      className="anim-radar-spin"
+                      style={{ transformOrigin: `${cx}px ${cy}px` }}
+                    />
                     <circle
                       cx={cx}
                       cy={cy}

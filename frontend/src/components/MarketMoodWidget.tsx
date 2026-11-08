@@ -89,11 +89,62 @@ export function MarketMoodWidget() {
       <div className="market-mood-body">
         {/* Left: Gauge & Sentiment */}
         <div className="mood-gauge-box">
-          <div className="mood-score-circle">
-            <span className={`mood-score-number font-mono ${isGreed ? 'text-emerald' : 'text-rose'}`}>
+          <div className="mood-gauge-svg-wrap">
+            <svg viewBox="0 0 120 72" className="mood-speedometer-svg">
+              <defs>
+                <linearGradient id="moodArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#f43f5e" />
+                  <stop offset="50%" stopColor="#f59e0b" />
+                  <stop offset="100%" stopColor="#10b981" />
+                </linearGradient>
+                <filter id="needleGlow" x="-20%" y="-20%" width="140%" height="140%">
+                  <feDropShadow dx="0" dy="0" stdDeviation="2" floodColor="#06b6d4" />
+                </filter>
+              </defs>
+              {/* Background Track */}
+              <path
+                d="M 15 62 A 45 45 0 0 1 105 62"
+                fill="none"
+                stroke="rgba(255, 255, 255, 0.08)"
+                strokeWidth="8"
+                strokeLinecap="round"
+              />
+              {/* Colored Gradient Arc */}
+              <path
+                d="M 15 62 A 45 45 0 0 1 105 62"
+                fill="none"
+                stroke="url(#moodArcGrad)"
+                strokeWidth="8"
+                strokeDasharray="141.4"
+                strokeDashoffset={141.4 - (score / 100) * 141.4}
+                strokeLinecap="round"
+                style={{ transition: 'stroke-dashoffset 0.8s cubic-bezier(0.16, 1, 0.3, 1)' }}
+              />
+              {/* Needle */}
+              {(() => {
+                const rad = Math.PI * (1 - score / 100);
+                const nx = 60 + 36 * Math.cos(rad);
+                const ny = 62 - 36 * Math.sin(rad);
+                return (
+                  <g>
+                    <line
+                      x1="60"
+                      y1="62"
+                      x2={nx}
+                      y2={ny}
+                      stroke="var(--text-primary, #f8fafc)"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      filter="url(#needleGlow)"
+                    />
+                    <circle cx="60" cy="62" r="4" fill="var(--accent-cyan, #06b6d4)" />
+                  </g>
+                );
+              })()}
+            </svg>
+            <div className={`mood-score-number font-mono ${isGreed ? 'text-emerald' : 'text-rose'}`}>
               {score}
-            </span>
-            <span className="mood-score-max">/100</span>
+            </div>
           </div>
           <div className="mood-sentiment-text">
             <span className={`sentiment-label font-bold ${isGreed ? 'text-emerald' : 'text-rose'}`}>

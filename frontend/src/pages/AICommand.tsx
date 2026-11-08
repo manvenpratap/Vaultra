@@ -971,10 +971,12 @@ export function AICommand() {
 
                   <div className="signal-actions">
                     <button className="btn-approve" onClick={() => handleApprove(sig.ticket_id)}>
-                      <CheckCircle2 size={16} /> Approve & Dispatch
+                      <span className="btn-icon-disc"><CheckCircle2 size={13} /></span>
+                      <span>Approve &amp; Dispatch</span>
                     </button>
                     <button className="btn-reject" onClick={() => handleReject(sig.ticket_id)}>
-                      <XCircle size={16} /> Reject
+                      <span className="btn-icon-disc"><XCircle size={13} /></span>
+                      <span>Reject</span>
                     </button>
                   </div>
                 </div>

@@ -16,12 +16,31 @@ import './OptionsMatrix.css';
 
 type MatrixSubView = 'clock' | 'apex' | 'chain' | 'carry' | 'rsi';
 
+function polarToCartesian(centerX: number, centerY: number, radius: number, angleInDegrees: number) {
+  const angleInRadians = ((angleInDegrees - 90) * Math.PI) / 180.0;
+  return {
+    x: centerX + radius * Math.cos(angleInRadians),
+    y: centerY + radius * Math.sin(angleInRadians),
+  };
+}
+
+function describeArc(x: number, y: number, radius: number, startAngle: number, endAngle: number) {
+  const start = polarToCartesian(x, y, radius, endAngle);
+  const end = polarToCartesian(x, y, radius, startAngle);
+  const largeArcFlag = endAngle - startAngle <= 180 ? '0' : '1';
+  return [
+    'M', start.x, start.y,
+    'A', radius, radius, 0, largeArcFlag, 0, end.x, end.y
+  ].join(' ');
+}
+
 export function OptionsMatrix() {
   const [activeView, setActiveView] = useState<MatrixSubView>('clock');
   const [underlying, setUnderlying] = useState<'NIFTY' | 'BANKNIFTY' | 'FINNIFTY'>('NIFTY');
   
   // Data states
   const [clockData, setClockData] = useState<any>(null);
+  const [selectedClockWindowId, setSelectedClockWindowId] = useState<string>('w1');
   const [apexData, setApexData] = useState<any>(null);
   const [chainData, setChainData] = useState<any>(null);
   const [carryData, setCarryData] = useState<any>(null);
@@ -194,70 +213,282 @@ export function OptionsMatrix() {
       )}
 
       {/* SUB-VIEW 1: OPTION CLOCK */}
-      {activeView === 'clock' && clockData && (
-        <div className="om-view-content">
-          <div className="om-clock-overview-card">
-            <div className="om-overview-item">
-              <span className="om-overview-label">UNDERLYING SPOT</span>
-              <span className="om-overview-val font-mono">{formatCurrency(clockData.spot_price)}</span>
-            </div>
-            <div className="om-overview-item">
-              <span className="om-overview-label">NET SESSION FLOW</span>
-              <span className={`om-overview-val font-mono ${clockData.cumulative_net_flow_contracts >= 0 ? 'text-emerald' : 'text-rose'}`}>
-                {clockData.cumulative_net_flow_contracts >= 0 ? `+${clockData.cumulative_net_flow_contracts.toLocaleString()} Lots` : `${clockData.cumulative_net_flow_contracts.toLocaleString()} Lots`}
-              </span>
-            </div>
-            <div className="om-overview-item">
-              <span className="om-overview-label">INSTITUTIONAL REGIME</span>
-              <span className="om-overview-badge font-bold">
-                {clockData.overall_institutional_bias.replace(/_/g, ' ')}
-              </span>
-            </div>
-          </div>
+      {activeView === 'clock' && clockData && (() => {
+        const selectedWindow = clockData.windows.find((w: any) => w.window_id === selectedClockWindowId) || clockData.windows[0];
+        const isSelectedBull = selectedWindow?.sentiment?.includes('BULLISH');
+        const arcAngles: Record<string, { start: number; end: number; labelTime: string }> = {
+          w1: { start: -90, end: -46.8, labelTime: '09:15 - 10:00' },
+          w2: { start: -46.8, end: 39.6, labelTime: '10:00 - 11:30' },
+          w3: { start: 39.6, end: 126, labelTime: '11:30 - 13:00' },
+          w4: { start: 126, end: 212.4, labelTime: '13:00 - 14:30' },
+          w5: { start: 212.4, end: 270, labelTime: '14:30 - 15:30' },
+        };
 
-          <div className="om-clock-timeline-grid">
-            {clockData.windows.map((w: any) => {
-              const isBull = w.sentiment.includes('BULLISH');
-              return (
-                <div key={w.window_id} className={`om-clock-card ${isBull ? 'bullish-clock' : 'bearish-clock'}`}>
-                  <div className="om-clock-card-header">
-                    <span className="om-clock-time font-mono">{w.time_range}</span>
-                    <span className={`om-clock-tag ${isBull ? 'tag-bull' : 'tag-bear'}`}>
-                      {w.sentiment}
-                    </span>
+        return (
+          <div className="om-view-content anim-slide-up">
+            {/* Top Telemetry Strip */}
+            <div className="om-clock-overview-card">
+              <div className="om-overview-item">
+                <span className="om-overview-label">UNDERLYING SPOT</span>
+                <span className="om-overview-val font-mono">{formatCurrency(clockData.spot_price)}</span>
+              </div>
+              <div className="om-overview-item">
+                <span className="om-overview-label">NET SESSION FLOW</span>
+                <span className={`om-overview-val font-mono ${clockData.cumulative_net_flow_contracts >= 0 ? 'text-emerald' : 'text-rose'}`}>
+                  {clockData.cumulative_net_flow_contracts >= 0 ? `+${clockData.cumulative_net_flow_contracts.toLocaleString()} Lots` : `${clockData.cumulative_net_flow_contracts.toLocaleString()} Lots`}
+                </span>
+              </div>
+              <div className="om-overview-item">
+                <span className="om-overview-label">INSTITUTIONAL REGIME</span>
+                <span className="om-overview-badge font-bold">
+                  {clockData.overall_institutional_bias.replace(/_/g, ' ')}
+                </span>
+              </div>
+            </div>
+
+            {/* Interactive Radial Clock Dial & Telemetry Arena */}
+            <div className="om-radial-clock-arena">
+              {/* Dial Canvas */}
+              <div className="om-radial-clock-dial-box">
+                <svg viewBox="0 0 340 340" className="om-clock-svg">
+                  <defs>
+                    <filter id="dialGlow" x="-20%" y="-20%" width="140%" height="140%">
+                      <feGaussianBlur stdDeviation="3" result="blur" />
+                      <feMerge>
+                        <feMergeNode in="blur" />
+                        <feMergeNode in="SourceGraphic" />
+                      </feMerge>
+                    </filter>
+                    <linearGradient id="radarSweepGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="var(--accent-cyan, #06b6d4)" stopOpacity="0.8" />
+                      <stop offset="100%" stopColor="var(--accent-cyan, #06b6d4)" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+
+                  {/* Concentric Guide Rings */}
+                  <circle cx="170" cy="170" r="150" fill="none" stroke="rgba(255,255,255,0.04)" strokeWidth="1" />
+                  <circle cx="170" cy="170" r="130" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="1" strokeDasharray="3 3" />
+                  <circle cx="170" cy="170" r="85" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+
+                  {/* Phase Arcs */}
+                  {clockData.windows.map((w: any) => {
+                    const angles = arcAngles[w.window_id] || { start: 0, end: 72 };
+                    const isSelected = selectedClockWindowId === w.window_id;
+                    const isBull = w.sentiment.includes('BULLISH');
+                    const arcColor = isBull ? 'var(--accent-emerald, #10b981)' : 'var(--accent-rose, #f43f5e)';
+
+                    return (
+                      <g 
+                        key={w.window_id} 
+                        onClick={() => setSelectedClockWindowId(w.window_id)}
+                        style={{ cursor: 'pointer' }}
+                        className="clock-phase-arc"
+                      >
+                        <path
+                          d={describeArc(170, 170, 120, angles.start, angles.end)}
+                          fill="none"
+                          stroke={arcColor}
+                          strokeWidth={isSelected ? 10 : 6}
+                          strokeOpacity={isSelected ? 1 : 0.45}
+                          filter={isSelected ? 'url(#dialGlow)' : undefined}
+                          strokeLinecap="round"
+                        />
+                      </g>
+                    );
+                  })}
+
+                  {/* Radar Sweeping Hand */}
+                  <g className="anim-radar-spin" style={{ transformOrigin: '170px 170px' }}>
+                    <line 
+                      x1="170" 
+                      y1="170" 
+                      x2="170" 
+                      y2="35" 
+                      stroke="url(#radarSweepGrad)" 
+                      strokeWidth="2" 
+                    />
+                    <circle cx="170" cy="35" r="3" fill="var(--accent-cyan, #06b6d4)" filter="url(#dialGlow)" />
+                  </g>
+
+                  {/* Hour Marker Ticks & Time Labels */}
+                  {[
+                    { angle: -90, label: '09:15' },
+                    { angle: -46.8, label: '10:00' },
+                    { angle: 39.6, label: '11:30' },
+                    { angle: 126, label: '13:00' },
+                    { angle: 212.4, label: '14:30' },
+                  ].map((tick, i) => {
+                    const pos = polarToCartesian(170, 170, 140, tick.angle);
+                    return (
+                      <text
+                        key={i}
+                        x={pos.x}
+                        y={pos.y + 4}
+                        textAnchor="middle"
+                        fill="var(--text-muted, #64748b)"
+                        fontSize="9"
+                        fontFamily="monospace"
+                        fontWeight="700"
+                      >
+                        {tick.label}
+                      </text>
+                    );
+                  })}
+
+                  {/* Center Digital Hub */}
+                  <circle 
+                    cx="170" 
+                    cy="170" 
+                    r="68" 
+                    fill="var(--bg-card, #131722)" 
+                    stroke="var(--border-subtle, #242b3d)" 
+                    strokeWidth="1.5" 
+                  />
+                  <circle 
+                    cx="170" 
+                    cy="170" 
+                    r="64" 
+                    fill={isSelectedBull ? 'rgba(16, 185, 129, 0.08)' : 'rgba(244, 63, 94, 0.08)'} 
+                  />
+
+                  <text x="170" y="145" textAnchor="middle" fill="var(--text-muted, #64748b)" fontSize="9" fontWeight="700" letterSpacing="0.08em">
+                    OPTION CLOCK
+                  </text>
+                  <text x="170" y="165" textAnchor="middle" fill="var(--text-primary, #f8fafc)" fontSize="13" fontWeight="800">
+                    {selectedWindow?.window_name}
+                  </text>
+                  <text 
+                    x="170" 
+                    y="185" 
+                    textAnchor="middle" 
+                    fill={isSelectedBull ? 'var(--accent-emerald, #10b981)' : 'var(--accent-rose, #f43f5e)'} 
+                    fontSize="11" 
+                    fontFamily="monospace"
+                    fontWeight="700"
+                  >
+                    {selectedWindow?.net_delta_flow >= 0 ? `+${selectedWindow?.net_delta_flow?.toLocaleString()}` : selectedWindow?.net_delta_flow?.toLocaleString()} Lots
+                  </text>
+                  <text x="170" y="202" textAnchor="middle" fill="var(--text-secondary, #94a3b8)" fontSize="8.5" fontFamily="monospace">
+                    {selectedWindow?.time_range}
+                  </text>
+                </svg>
+              </div>
+
+              {/* Active Window Detail Panel */}
+              <div className="om-clock-active-detail-card">
+                <div className="om-active-detail-header">
+                  <div>
+                    <span className="om-badge">PHASE {selectedWindow?.window_id?.toUpperCase()} TELEMETRY</span>
+                    <h3 className="om-active-phase-title">{selectedWindow?.window_name}</h3>
+                    <span className="om-active-phase-time font-mono">{selectedWindow?.time_range}</span>
                   </div>
+                  <span className={`om-clock-tag ${isSelectedBull ? 'tag-bull' : 'tag-bear'}`}>
+                    {selectedWindow?.sentiment}
+                  </span>
+                </div>
 
-                  <h4 className="om-clock-name">{w.window_name}</h4>
-                  <p className="om-clock-desc">{w.flow_description}</p>
+                <p className="om-active-desc">{selectedWindow?.flow_description}</p>
 
-                  <div className="om-clock-metrics-grid">
-                    <div className="om-clock-metric">
-                      <span className="om-clock-sublabel">CALL DELTA OI</span>
-                      <span className="om-clock-subval font-mono text-rose">
-                        {w.call_delta_oi > 0 ? `+${w.call_delta_oi.toLocaleString()}` : w.call_delta_oi.toLocaleString()}
-                      </span>
-                    </div>
-                    <div className="om-clock-metric">
-                      <span className="om-clock-sublabel">PUT DELTA OI</span>
-                      <span className="om-clock-subval font-mono text-emerald">
-                        {w.put_delta_oi > 0 ? `+${w.put_delta_oi.toLocaleString()}` : w.put_delta_oi.toLocaleString()}
-                      </span>
-                    </div>
-                    <div className="om-clock-metric">
-                      <span className="om-clock-sublabel">TURNOVER</span>
-                      <span className="om-clock-subval font-mono">₹{w.turnover_cr} Cr</span>
-                    </div>
-                    <div className="om-clock-metric">
-                      <span className="om-clock-sublabel">PCR VELOCITY</span>
-                      <span className="om-clock-subval font-mono text-amber">{w.pcr_velocity}</span>
-                    </div>
+                {/* Delta Balance Progress Meter */}
+                <div className="om-delta-meter-wrap">
+                  <div className="om-delta-meter-labels">
+                    <span className="text-rose font-mono">Call OI Delta: {selectedWindow?.call_delta_oi > 0 ? `+${selectedWindow?.call_delta_oi.toLocaleString()}` : selectedWindow?.call_delta_oi.toLocaleString()}</span>
+                    <span className="text-emerald font-mono">Put OI Delta: {selectedWindow?.put_delta_oi > 0 ? `+${selectedWindow?.put_delta_oi.toLocaleString()}` : selectedWindow?.put_delta_oi.toLocaleString()}</span>
+                  </div>
+                  <div className="om-delta-meter-bar">
+                    <div 
+                      className="om-delta-meter-call" 
+                      style={{ 
+                        width: `${Math.max(10, Math.min(90, (Math.abs(selectedWindow?.call_delta_oi) / (Math.abs(selectedWindow?.call_delta_oi) + Math.abs(selectedWindow?.put_delta_oi) || 1)) * 100))}%` 
+                      }} 
+                    />
+                    <div 
+                      className="om-delta-meter-put" 
+                      style={{ 
+                        width: `${Math.max(10, Math.min(90, (Math.abs(selectedWindow?.put_delta_oi) / (Math.abs(selectedWindow?.call_delta_oi) + Math.abs(selectedWindow?.put_delta_oi) || 1)) * 100))}%` 
+                      }} 
+                    />
                   </div>
                 </div>
-              );
-            })}
+
+                <div className="om-active-metrics-grid">
+                  <div className="om-active-metric-tile">
+                    <span className="om-tile-label">SESSION TURNOVER</span>
+                    <span className="om-tile-val font-mono">₹{selectedWindow?.turnover_cr} Cr</span>
+                  </div>
+                  <div className="om-active-metric-tile">
+                    <span className="om-tile-label">PCR VELOCITY</span>
+                    <span className="om-tile-val font-mono text-amber">{selectedWindow?.pcr_velocity}</span>
+                  </div>
+                  <div className="om-active-metric-tile">
+                    <span className="om-tile-label">INSTITUTIONAL DELTA</span>
+                    <span className={`om-tile-val font-mono ${isSelectedBull ? 'text-emerald' : 'text-rose'}`}>
+                      {selectedWindow?.net_delta_flow >= 0 ? `+${selectedWindow?.net_delta_flow.toLocaleString()}` : selectedWindow?.net_delta_flow.toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+
+                <button 
+                  className="om-trade-active-btn"
+                  onClick={() => handleLaunchTrade(`${underlying}24DEC`, isSelectedBull ? 'BUY' : 'SELL', clockData.spot_price)}
+                >
+                  <Zap size={13} />
+                  <span>Trade {underlying} ATM Option</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Timeline Phase Strip */}
+            <div className="om-clock-timeline-grid">
+              {clockData.windows.map((w: any) => {
+                const isBull = w.sentiment.includes('BULLISH');
+                const isSelected = selectedClockWindowId === w.window_id;
+                return (
+                  <div 
+                    key={w.window_id} 
+                    className={`om-clock-card ${isBull ? 'bullish-clock' : 'bearish-clock'} ${isSelected ? 'selected-phase-card' : ''}`}
+                    onClick={() => setSelectedClockWindowId(w.window_id)}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <div className="om-clock-card-header">
+                      <span className="om-clock-time font-mono">{w.time_range}</span>
+                      <span className={`om-clock-tag ${isBull ? 'tag-bull' : 'tag-bear'}`}>
+                        {w.sentiment}
+                      </span>
+                    </div>
+
+                    <h4 className="om-clock-name">{w.window_name}</h4>
+                    <p className="om-clock-desc">{w.flow_description}</p>
+
+                    <div className="om-clock-metrics-grid">
+                      <div className="om-clock-metric">
+                        <span className="om-clock-sublabel">CALL DELTA OI</span>
+                        <span className="om-clock-subval font-mono text-rose">
+                          {w.call_delta_oi > 0 ? `+${w.call_delta_oi.toLocaleString()}` : w.call_delta_oi.toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="om-clock-metric">
+                        <span className="om-clock-sublabel">PUT DELTA OI</span>
+                        <span className="om-clock-subval font-mono text-emerald">
+                          {w.put_delta_oi > 0 ? `+${w.put_delta_oi.toLocaleString()}` : w.put_delta_oi.toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="om-clock-metric">
+                        <span className="om-clock-sublabel">TURNOVER</span>
+                        <span className="om-clock-subval font-mono">₹{w.turnover_cr} Cr</span>
+                      </div>
+                      <div className="om-clock-metric">
+                        <span className="om-clock-sublabel">PCR VELOCITY</span>
+                        <span className="om-clock-subval font-mono text-amber">{w.pcr_velocity}</span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* SUB-VIEW 2: OPTION APEX */}
       {activeView === 'apex' && apexData && (
