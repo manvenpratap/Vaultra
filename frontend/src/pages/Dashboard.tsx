@@ -12,14 +12,11 @@ import {
   Activity,
   Layers,
   ArrowRight,
-  TrendingUp,
-  LayoutGrid,
-  Rows3
+  TrendingUp
 } from 'lucide-react';
 import { MarketTicker } from '../components/MarketTicker';
 import { PnLChart } from '../components/PnLChart';
 import { RiskGauge } from '../components/RiskGauge';
-import { AccountCard } from '../components/AccountCard';
 import { BrokerLogo } from '../components/BrokerLogo';
 import { ReturnBreakdownModal } from '../components/ReturnBreakdownModal';
 import { DashboardDetailDrawer, DrawerType } from '../components/DashboardDetailDrawer';
@@ -197,7 +194,6 @@ export function Dashboard() {
 
   const [section3Open, setSection3Open] = useState(true);
   const [showReturnModal, setShowReturnModal] = useState(false);
-  const [vaultViewMode, setVaultViewMode] = useState<'grid' | 'rows'>('grid');
 
   const [drawerType, setDrawerType] = useState<DrawerType | null>(null);
   const [drawerAccount, setDrawerAccount] = useState<Account | null>(null);
@@ -491,37 +487,19 @@ export function Dashboard() {
       </section>
 
       {/* ──────────────────────────────────────────────────────────────────
-          AIDA STEP 3: DESIRE — MULTI-VAULT HORIZON & MARKET INTELLIGENCE
-          Spacious 2x2 Matrix or Full-Width Panoramic Rows. Never cramped.
+          AIDA STEP 3: DESIRE — MULTI-VAULT HORIZON & CAPITAL STRIP
+          Aggregated capital telemetry and panoramic vault rows linking to SSOT.
           ────────────────────────────────────────────────────────────────── */}
       <section className="dashboard-vault-section">
         <div className="dashboard-section-header">
           <div>
             <span className="dashboard-section-badge">Multi-Vault Horizon</span>
             <h2 className="dashboard-section-heading">Connected Family Accounts</h2>
-            <p className="dashboard-section-desc">Independent trading identities with unified margin pooling and order execution.</p>
+            <p className="dashboard-section-desc">Unified margin pooling and execution identities across {accounts.length} demat accounts.</p>
           </div>
           <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-            {/* View Mode Toggle: 2x2 Matrix vs Panoramic Rows */}
-            <div className="dashboard-view-mode-switch">
-              <button
-                className={`view-mode-pill-btn ${vaultViewMode === 'grid' ? 'active' : ''}`}
-                onClick={() => setVaultViewMode('grid')}
-                title="2x2 Spacious Matrix"
-              >
-                <LayoutGrid size={13} /> Matrix
-              </button>
-              <button
-                className={`view-mode-pill-btn ${vaultViewMode === 'rows' ? 'active' : ''}`}
-                onClick={() => setVaultViewMode('rows')}
-                title="Panoramic Full-Width Rows"
-              >
-                <Rows3 size={13} /> Panoramic
-              </button>
-            </div>
-
-            <a href="/accounts" className="btn-secondary" style={{ textDecoration: 'none', padding: '6px 14px', fontSize: '12px' }}>
-              Open Vault Suite <ArrowRight size={13} style={{ display: 'inline', verticalAlign: 'middle', marginLeft: '4px' }} />
+            <a href="/vaults?tab=vaults" className="btn-secondary" style={{ textDecoration: 'none', padding: '6px 14px', fontSize: '12px' }}>
+              Manage Vaults <ArrowRight size={13} style={{ display: 'inline', verticalAlign: 'middle', marginLeft: '4px' }} />
             </a>
             <button
               className="btn-secondary"
@@ -539,7 +517,7 @@ export function Dashboard() {
             <div className="glass-card" style={{ textAlign: 'center', padding: '48px', color: 'var(--text-secondary)' }}>
               <p style={{ fontSize: '15px', fontWeight: '600', marginBottom: '8px', color: 'var(--text-primary)' }}>No family accounts linked yet.</p>
               <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '20px' }}>Link Zerodha or Upstox account credentials to aggregate live holdings and margins.</p>
-              <a href="/accounts" className="btn-primary" style={{ textDecoration: 'none' }}>
+              <a href="/vaults?tab=vaults" className="btn-primary" style={{ textDecoration: 'none' }}>
                 <Plus size={16} /> Link First Family Account
               </a>
             </div>
@@ -573,32 +551,17 @@ export function Dashboard() {
                 </div>
               </div>
 
-              {/* Render Either 2x2 Matrix or Panoramic Rows */}
-              {vaultViewMode === 'grid' ? (
-                <div className="dashboard-vault-grid">
-                  {accounts.map(acc => (
-                    <div
-                      key={acc.id}
-                      className="dashboard-vault-item-wrap"
-                      onClick={() => openDrawer('account_detail', acc)}
-                      title={`Click to see ${acc.label}'s holdings, SIPs, and orders`}
-                    >
-                      <AccountCard account={acc} margin={margins[acc.id]} />
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="dashboard-vault-rows">
-                  {accounts.map(acc => (
-                    <PanoramicVaultRow
-                      key={acc.id}
-                      account={acc}
-                      margin={margins[acc.id]}
-                      onClick={() => openDrawer('account_detail', acc)}
-                    />
-                  ))}
-                </div>
-              )}
+              {/* Panoramic Capital Distribution Rows */}
+              <div className="dashboard-vault-rows">
+                {accounts.map(acc => (
+                  <PanoramicVaultRow
+                    key={acc.id}
+                    account={acc}
+                    margin={margins[acc.id]}
+                    onClick={() => openDrawer('account_detail', acc)}
+                  />
+                ))}
+              </div>
             </>
           )
         )}
