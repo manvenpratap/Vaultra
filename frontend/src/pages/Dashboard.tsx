@@ -29,6 +29,7 @@ import { SectorPulseWidget } from '../components/SectorPulseWidget';
 
 import { useAccounts } from '../hooks/useAccounts';
 import { useMarketData } from '../hooks/useMarketData';
+import { useAnimatedCounter } from '../hooks/useAnimatedCounter';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { fetchPortfolioSummary, fetchPortfolioAnalyzer, fetchRiskTrajectory } from '../utils/api';
 import { PortfolioSummary, Account } from '../types';
@@ -269,6 +270,9 @@ export function Dashboard() {
   const totalInvested = summary?.totalInvested || (summary as any)?.total_invested || (summary?.totalValue ? summary.totalValue - totalPnl : 1);
   const aggregatedReturnPct = summary?.totalPnlPct || (summary as any)?.total_pnl_pct || (totalInvested > 0 ? (totalPnl / totalInvested) * 100 : 0);
 
+  const animTotalValue = useAnimatedCounter(summary?.totalValue);
+  const animTotalPnl = useAnimatedCounter(summary?.totalPnl);
+
   const connectedAccountsCount = accounts.filter(a => a.status === 'connected').length;
   const totalAvailableCash = accounts.reduce((sum, a) => sum + (margins[a.id]?.availableCash || 0), 0);
   const totalUsedMargin = accounts.reduce((sum, a) => sum + (margins[a.id]?.usedMargin || 0), 0);
@@ -320,7 +324,7 @@ export function Dashboard() {
             <div className="dashboard-telemetry-item">
               <span className="dashboard-telemetry-label">Net Asset Value</span>
               <span className="dashboard-telemetry-value">
-                {!summary ? '---' : formatCurrency(summary.totalValue)}
+                {!summary ? '---' : formatCurrency(animTotalValue)}
               </span>
             </div>
             <div className="dashboard-telemetry-item">
@@ -398,7 +402,7 @@ export function Dashboard() {
                 </div>
               </div>
               <div className="bento-metric-val">
-                {!summary ? <span style={{ opacity: 0.3 }}>---</span> : formatCurrency(summary.totalValue)}
+                {!summary ? <span style={{ opacity: 0.3 }}>---</span> : formatCurrency(animTotalValue)}
               </div>
               <div className="bento-metric-sub" style={{ color: 'var(--accent-amber)' }}>
                 Consolidated Net Assets <ArrowRight size={11} />
@@ -421,7 +425,7 @@ export function Dashboard() {
                 </div>
               </div>
               <div className={`bento-metric-val ${getPnlClass(summary?.totalPnl)}`}>
-                {!summary ? <span style={{ opacity: 0.3 }}>---</span> : `${totalPnl >= 0 ? '+' : ''}${formatCurrency(summary.totalPnl)}`}
+                {!summary ? <span style={{ opacity: 0.3 }}>---</span> : `${totalPnl >= 0 ? '+' : ''}${formatCurrency(animTotalPnl)}`}
               </div>
               <div className="bento-metric-sub" style={{ color: isPnlPositive ? 'var(--profit-green)' : 'var(--loss-red)' }}>
                 Profit / Loss Breakdown <ArrowRight size={11} />

@@ -7,9 +7,9 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 32px;
   overflow-x: hidden;
-  padding: 14px 18px 28px;
+  padding: 16px 24px 48px;
 }
 
 .portfolio-page-shell > * {

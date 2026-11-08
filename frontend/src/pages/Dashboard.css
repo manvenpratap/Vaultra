@@ -7,9 +7,9 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 32px;
   overflow-x: hidden;
-  padding: 14px 18px 28px;
+  padding: 16px 24px 48px;
 }
 
 .dashboard-page-shell>* {
@@ -395,9 +395,9 @@
 }
 
 .bento-interactive-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--accent-cyan, #01f4ff);
-  box-shadow: 0 8px 24px -6px color-mix(in srgb, var(--accent-cyan, #01f4ff) 16%, transparent);
+  transform: translateY(-4px) scale(1.015);
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 16px 36px -4px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }
 
 .bento-metric-top {
