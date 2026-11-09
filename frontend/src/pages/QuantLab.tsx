@@ -12,7 +12,7 @@ import './QuantLab.css';
 export function QuantLab() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-  const currentTab = searchParams.get('tab') || 'smc';
+  const currentTab = searchParams.get('tab') || 'algos';
   const [viewMode, setViewMode] = useState<'tabs' | 'cockpit'>('tabs');
 
   const setTab = (tab: string) => {

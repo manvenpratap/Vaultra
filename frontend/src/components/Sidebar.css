@@ -176,7 +176,7 @@
   justify-content: center;
 }
 
-/* ── Quick Action Command Bar (⌘K) ────────────────────────────────────────── */
+/* ── Quick Action Command Bar (CMD+K) ────────────────────────────────────────── */
 .sidebar-quick-action-wrap {
   padding: 12px 12px 4px;
   flex-shrink: 0;
@@ -577,3 +577,225 @@
   border-color: rgba(0, 0, 0, 0.1);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
+
+/* ── Logical Sub-Navigation Items ────────────────────────────────────────── */
+.nav-item-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 2px;
+}
+
+.nav-item-row {
+  display: flex;
+  align-items: center;
+  position: relative;
+  width: 100%;
+}
+
+.nav-item-row .nav-item {
+  flex: 1;
+}
+
+.nav-chevron-btn {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  color: var(--text-muted, #64748b);
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: transform 0.2s ease, color 0.2s ease, background 0.2s ease;
+  z-index: 2;
+}
+
+.nav-chevron-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary, #ffffff);
+}
+
+.nav-chevron-btn.expanded {
+  transform: translateY(-50%) rotate(180deg);
+  color: var(--accent-cyan, #00f5d4);
+}
+
+.sidebar-sub-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 2px 0 6px 14px;
+  margin-left: 14px;
+  border-left: 1px solid var(--glass-border, rgba(255, 255, 255, 0.08));
+}
+
+.sub-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 5px;
+  background: transparent;
+  border: none;
+  color: var(--text-muted, #94a3b8);
+  font-size: 11px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  width: 100%;
+  position: relative;
+  font-family: inherit;
+}
+
+.sub-nav-item:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-primary, #ffffff);
+  transform: translateX(2px);
+}
+
+.sub-nav-item.active {
+  background: rgba(14, 165, 233, 0.12);
+  color: var(--accent, #38bdf8);
+  font-weight: 700;
+}
+
+.sub-nav-pip {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  flex-shrink: 0;
+  transition: background 0.16s ease, transform 0.16s ease;
+}
+
+.sub-nav-item:hover .sub-nav-pip {
+  background: var(--text-primary, #ffffff);
+}
+
+.sub-nav-item.active .sub-nav-pip {
+  background: var(--accent, #38bdf8);
+  box-shadow: 0 0 6px rgba(56, 189, 248, 0.8);
+  transform: scale(1.25);
+}
+
+.sub-nav-icon {
+  flex-shrink: 0;
+  opacity: 0.75;
+}
+
+.sub-nav-item.active .sub-nav-icon {
+  opacity: 1;
+  color: var(--accent, #38bdf8);
+}
+
+.sub-nav-label {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sub-nav-badge {
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(14, 165, 233, 0.2);
+  color: #38bdf8;
+  border: 1px solid rgba(14, 165, 233, 0.35);
+  line-height: 1.2;
+}
+
+/* ── Collapsed Mode Flyout Popover ───────────────────────────────────────── */
+.sidebar-flyout-popover {
+  position: absolute;
+  left: 64px;
+  top: 0;
+  min-width: 220px;
+  max-width: 260px;
+  background: #090d18;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  padding: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.flyout-header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #38bdf8;
+}
+
+.flyout-header-icon {
+  color: #38bdf8;
+}
+
+.flyout-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.flyout-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 5px;
+  background: transparent;
+  border: none;
+  color: #cbd5e1;
+  font-size: 11.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  width: 100%;
+}
+
+.flyout-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+}
+
+.flyout-item.active {
+  background: rgba(14, 165, 233, 0.15);
+  color: #38bdf8;
+  font-weight: 700;
+}
+
+.flyout-item-icon {
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.flyout-item.active .flyout-item-icon {
+  color: #38bdf8;
+}
+
+.flyout-item-label {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+

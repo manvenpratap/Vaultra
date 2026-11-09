@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { OrderForm } from '../components/OrderForm';
 import { TrailingStopPanel } from '../components/TrailingStopPanel';
@@ -107,8 +108,38 @@ export function Trading() {
     return localStorage.getItem('vaultra_show_sidebar') !== 'false';
   });
 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlTab = searchParams.get('tab') as DockTab | null;
+  const urlSymbol = searchParams.get('symbol');
+
   // Dock Active Tab
-  const [activeDockTab, setActiveDockTab] = useState<DockTab>('order_form');
+  const [activeDockTab, setActiveDockTab] = useState<DockTab>(() => {
+    if (urlTab && ['order_form', 'trailing_stop', 'gtt', 'market_depth', 'audit_log', 'hedge'].includes(urlTab)) {
+      return urlTab;
+    }
+    return 'order_form';
+  });
+
+  useEffect(() => {
+    if (urlTab && ['order_form', 'trailing_stop', 'gtt', 'market_depth', 'audit_log', 'hedge'].includes(urlTab)) {
+      setActiveDockTab(urlTab);
+    }
+  }, [urlTab]);
+
+  useEffect(() => {
+    if (urlSymbol) {
+      setTradeSymbol(urlSymbol.toUpperCase());
+    }
+  }, [urlSymbol]);
+
+  const handleDockTabChange = (t: DockTab) => {
+    setActiveDockTab(t);
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+      next.set('tab', t);
+      return next;
+    }, { replace: true });
+  };
   const [executionLogs, setExecutionLogs] = useState<ExecutionRecord[]>([]);
   const [showPanicModal, setShowPanicModal] = useState(false);
   const [isCancellingAll, setIsCancellingAll] = useState(false);
@@ -1961,38 +1992,38 @@ export function Trading() {
                 <div className="dock-tabs">
                   <button
                     className={`dock-tab-btn ${activeDockTab === 'order_form' ? 'active' : ''}`}
-                    onClick={() => setActiveDockTab('order_form')}
+                    onClick={() => handleDockTabChange('order_form')}
                   >
                     <Zap size={14} /> Order Router
                   </button>
                   <button
                     className={`dock-tab-btn trailing ${activeDockTab === 'trailing_stop' ? 'active' : ''}`}
-                    onClick={() => setActiveDockTab('trailing_stop')}
+                    onClick={() => handleDockTabChange('trailing_stop')}
                   >
                     <Target size={14} /> Smart Trailing Stop
                   </button>
                   <button
                     className={`dock-tab-btn gtt ${activeDockTab === 'gtt' ? 'active' : ''}`}
-                    onClick={() => setActiveDockTab('gtt')}
+                    onClick={() => handleDockTabChange('gtt')}
                   >
                     <Activity size={14} /> GTT Manager
                   </button>
                   <button
                     className={`dock-tab-btn depth ${activeDockTab === 'market_depth' ? 'active' : ''}`}
-                    onClick={() => setActiveDockTab('market_depth')}
+                    onClick={() => handleDockTabChange('market_depth')}
                   >
                     <BarChart2 size={14} /> L2 Market Depth
                   </button>
                   <button
                     className={`dock-tab-btn audit ${activeDockTab === 'audit_log' ? 'active' : ''}`}
-                    onClick={() => setActiveDockTab('audit_log')}
+                    onClick={() => handleDockTabChange('audit_log')}
                   >
                     <BookOpen size={14} /> Order Book
                     <span className="dock-badge-count mono">{executionLogs.length}</span>
                   </button>
                   <button
                     className={`dock-tab-btn hedge ${activeDockTab === 'hedge' ? 'active' : ''}`}
-                    onClick={() => setActiveDockTab('hedge')}
+                    onClick={() => handleDockTabChange('hedge')}
                   >
                     <ShieldCheck size={14} /> Beta Hedge
                   </button>
@@ -2069,31 +2100,31 @@ export function Trading() {
                   <div className="dock-tabs">
                     <button
                       className={`dock-tab-btn ${activeDockTab === 'order_form' ? 'active' : ''}`}
-                      onClick={() => setActiveDockTab('order_form')}
+                      onClick={() => handleDockTabChange('order_form')}
                     >
                       <Zap size={14} /> Order Router
                     </button>
                     <button
                       className={`dock-tab-btn trailing ${activeDockTab === 'trailing_stop' ? 'active' : ''}`}
-                      onClick={() => setActiveDockTab('trailing_stop')}
+                      onClick={() => handleDockTabChange('trailing_stop')}
                     >
                       <Target size={14} /> Smart Trailing Stop
                     </button>
                     <button
                       className={`dock-tab-btn gtt ${activeDockTab === 'gtt' ? 'active' : ''}`}
-                      onClick={() => setActiveDockTab('gtt')}
+                      onClick={() => handleDockTabChange('gtt')}
                     >
                       <Activity size={14} /> GTT Manager
                     </button>
                     <button
                       className={`dock-tab-btn audit ${activeDockTab === 'audit_log' ? 'active' : ''}`}
-                      onClick={() => setActiveDockTab('audit_log')}
+                      onClick={() => handleDockTabChange('audit_log')}
                     >
                       <BookOpen size={14} /> Order Book ({executionLogs.length})
                     </button>
                     <button
                       className={`dock-tab-btn hedge ${activeDockTab === 'hedge' ? 'active' : ''}`}
-                      onClick={() => setActiveDockTab('hedge')}
+                      onClick={() => handleDockTabChange('hedge')}
                     >
                       <ShieldCheck size={14} /> Beta Hedge
                     </button>
