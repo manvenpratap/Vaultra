@@ -2177,9 +2177,9 @@ export function Trading() {
                   onClick={() => {
                     openQuickTrade({ symbol: tradeSymbol, initialPrice: currentLtp });
                   }}
-                  title="Open Order Router in Full-Width Modal"
+                  title="Open Order Ticket in floating window"
                 >
-                  <Maximize2 size={12} /> Full Width Modal
+                  <Maximize2 size={12} /> Order Ticket
                 </button>
                 <button
                   type="button"
@@ -2280,9 +2280,9 @@ export function Trading() {
                   onClick={() => {
                     openQuickTrade({ symbol: tradeSymbol, initialPrice: currentLtp });
                   }}
-                  title="Open Order Router in Full-Width Modal"
+                  title="Open Order Ticket in floating window"
                 >
-                  <Maximize2 size={12} /> Full Width Modal
+                  <Maximize2 size={12} /> Order Ticket
                 </button>
                 <button
                   type="button"
