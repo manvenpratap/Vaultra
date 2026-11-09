@@ -31,6 +31,8 @@ async def lifespan(app: FastAPI):
     risk_manager = RiskManager()
     from orchestrator.wealth_engine import WealthEngine
     wealth_engine = WealthEngine()
+    from orchestrator.algo_scheduler import algo_scheduler
+    algo_scheduler.set_orchestrator(orchestrator)
     market_broadcaster = MarketDataBroadcaster()
     market_broadcaster.set_services(portfolio_manager, orchestrator)
     
@@ -40,6 +42,7 @@ async def lifespan(app: FastAPI):
     app.state.portfolio_manager = portfolio_manager
     app.state.risk_manager = risk_manager
     app.state.wealth_engine = wealth_engine
+    app.state.algo_scheduler = algo_scheduler
     app.state.market_broadcaster = market_broadcaster
     
     # Start background tasks
@@ -48,6 +51,7 @@ async def lifespan(app: FastAPI):
     yield
     
     logger.info("Shutting down Vaultra API...")
+    algo_scheduler.stop_background_monitor()
     market_broadcaster.is_running = False
     await bg_task
 

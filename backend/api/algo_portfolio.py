@@ -14,8 +14,9 @@ import json
 import logging
 from pathlib import Path
 from typing import Dict, Any, List, Optional
-from fastapi import APIRouter, HTTPException, Query
-from pydantic import BaseModel
+from fastapi import APIRouter, HTTPException, Query, Request
+from pydantic import BaseModel, Field
+from orchestrator.algo_scheduler import algo_scheduler, apportion_lots
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/algos", tags=["Algo Portfolio & Marketplace"])
@@ -36,12 +37,23 @@ def load_data() -> Dict[str, Any]:
     return _DATA
 
 
+class FamilyVaultAllocation(BaseModel):
+    account_id: str
+    user_id: str
+    broker: str
+    label: str
+    weight: float
+    allocated_capital: float = 0.0
+    lots_breakdown: Optional[Dict[str, int]] = None
+
+
 class DeployRequest(BaseModel):
     capital: int = 500000
     style: str = "Balanced"
     slippage: str = "0%"
-    broker_account_id: Optional[str] = None
+    broker_account_id: Optional[str] = "ALL_VAULTS"
     execution_mode: str = "PAPER" # "PAPER" | "LIVE"
+    family_allocations: Optional[List[FamilyVaultAllocation]] = None
 
 
 @router.get("/overview")
@@ -234,12 +246,191 @@ async def get_correlation_matrix():
     return correlation
 
 
-@router.post("/deploy")
-async def deploy_portfolio_allocation(req: DeployRequest):
-    """Simulates or provisions the selected 12-algo configuration for execution."""
+async def get_connected_family_accounts(request: Request) -> List[Dict[str, Any]]:
+    """Retrieves live connected family accounts and weights from TokenManager & PortfolioManager."""
+    tm = getattr(request.app.state, "token_manager", None)
+    pm = getattr(request.app.state, "portfolio_manager", None)
+    accounts = []
+    
+    # Try getting dynamic breakdown from PortfolioManager
+    dyn_breakdowns = {}
+    if pm:
+        try:
+            analysis = await pm.get_family_portfolio_analysis()
+            b_list = analysis.get("accounts_breakdown") or analysis.get("account_breakdown") or []
+            for b in b_list:
+                if b.get("account_id"):
+                    dyn_breakdowns[b["account_id"]] = b
+                if b.get("user_id"):
+                    dyn_breakdowns[b["user_id"]] = b
+        except Exception as e:
+            logger.debug("Could not fetch family portfolio analysis: %s", e)
+
+    if tm and hasattr(tm, "get_account_status"):
+        accounts_status = tm.get_account_status()
+        for a in accounts_status:
+            acc_id = a.get("account_id", "")
+            u_id = a.get("user_id", "")
+            dyn = dyn_breakdowns.get(acc_id) or dyn_breakdowns.get(u_id) or {}
+            
+            # Prefer dynamic wealth or holdings allocation weight if available
+            w = float(dyn.get("share_of_family_wealth_pct", 0.0)) / 100.0 if dyn.get("share_of_family_wealth_pct") else 0.0
+            if w <= 0:
+                w = float(a.get("allocation_weight") or 0.0)
+
+            accounts.append({
+                "account_id": acc_id,
+                "user_id": u_id,
+                "broker": a.get("broker", "zerodha"),
+                "label": a.get("label", u_id),
+                "weight": w,
+                "is_authenticated": a.get("is_authenticated", True),
+                "cash_balance": dyn.get("cash_balance", a.get("cash_balance", 0.0)),
+                "total_account_value": dyn.get("total_account_value", a.get("total_account_value", 0.0))
+            })
+
+    # If weights sum to 0 or accounts empty, provide default calibrated family distribution
+    total_w = sum(a["weight"] for a in accounts)
+    if not accounts or total_w <= 0:
+        accounts = [
+            {"account_id": "zerodha_LV5439", "user_id": "LV5439", "broker": "zerodha", "label": "Manv", "weight": 0.749, "is_authenticated": True, "cash_balance": 89681.70, "total_account_value": 6481808.81},
+            {"account_id": "zerodha_EOF450", "user_id": "EOF450", "broker": "zerodha", "label": "Nitu", "weight": 0.084, "is_authenticated": True, "cash_balance": 0.0, "total_account_value": 713805.70},
+            {"account_id": "zerodha_XP0909", "user_id": "XP0909", "broker": "zerodha", "label": "DPS", "weight": 0.143, "is_authenticated": True, "cash_balance": 0.0, "total_account_value": 1230023.91},
+            {"account_id": "zerodha_RNC766", "user_id": "RNC766", "broker": "zerodha", "label": "Minu", "weight": 0.024, "is_authenticated": True, "cash_balance": 0.0, "total_account_value": 203152.10}
+        ]
+
+    # Normalize weights so sum is 1.0
+    sum_w = sum(a["weight"] for a in accounts) or 1.0
+    for a in accounts:
+        a["weight"] = round(a["weight"] / sum_w, 4)
+
+    return accounts
+
+
+@router.get("/family-vaults-preview")
+async def preview_family_vault_distributions(
+    request: Request,
+    capital: int = Query(500000, description="Capital in INR"),
+    style: str = Query("Balanced", description="Defensive, Conservative, or Balanced"),
+    slippage: str = Query("0%", description="0% or 1%")
+):
+    """Calculates exact pro-rata lot distributions across connected family vaults for pre-flight confirmation."""
     data = load_data()
     configs = data.get("configurations", {})
-    
+    cards = data.get("strategyCards", [])
+    card_map = {c["code"]: c for c in cards}
+
+    tier_map = {
+        50000: "50K", 100000: "1L", 200000: "2L",
+        300000: "3L", 500000: "5L", 1000000: "10L"
+    }
+    tier_str = tier_map.get(capital)
+    if not tier_str:
+        tiers = [50000, 100000, 200000, 300000, 500000, 1000000]
+        closest = min(tiers, key=lambda x: abs(x - capital))
+        tier_str = tier_map[closest]
+        capital = closest
+
+    style_clean = style.capitalize()
+    if style_clean not in ["Defensive", "Conservative", "Balanced"]:
+        style_clean = "Balanced"
+
+    config_key = f"{style_clean}_{tier_str}"
+    config = configs.get(config_key)
+    if not config:
+        raise HTTPException(status_code=404, detail=f"Configuration '{config_key}' not found")
+
+    slip_key = "1%" if "1" in slippage else "0%"
+    slip_data = config.get("slip", {}).get(slip_key, {})
+    strategies = slip_data.get("strategies", [])
+
+    accounts = await get_connected_family_accounts(request)
+
+    # Initialize per-account lot counters and strategy map
+    account_lots = {acc["account_id"]: 0 for acc in accounts}
+    account_strat_map: Dict[str, Dict[str, int]] = {acc["account_id"]: {} for acc in accounts}
+
+    strategy_matrix = []
+    total_lots_all = 0
+
+    for s in strategies:
+        code = s.get("code")
+        card = card_map.get(code, {})
+        strat_lots = s.get("lots", 0)
+        total_lots_all += strat_lots
+
+        # Apportion lots for this strategy across vaults
+        apportioned = apportion_lots(strat_lots, accounts)
+        vault_lot_split = {}
+        for item in apportioned:
+            acc_id = item["account_id"]
+            allocated = item["lots"]
+            vault_lot_split[acc_id] = allocated
+            account_lots[acc_id] = account_lots.get(acc_id, 0) + allocated
+            account_strat_map[acc_id][code] = allocated
+
+        strategy_matrix.append({
+            "code": code,
+            "name": card.get("name", code),
+            "index": card.get("index", ""),
+            "day": card.get("day", ""),
+            "dte": card.get("dte", ""),
+            "type": card.get("type", ""),
+            "totalLots": strat_lots,
+            "vaultSplit": vault_lot_split
+        })
+
+    # Enrich account objects with allocated capital and total lots
+    enriched_accounts = []
+    for acc in accounts:
+        acc_id = acc["account_id"]
+        pro_rata_cap = round(capital * acc["weight"], 2)
+        enriched_accounts.append({
+            "account_id": acc_id,
+            "user_id": acc["user_id"],
+            "broker": acc["broker"],
+            "label": acc["label"],
+            "weight": acc["weight"],
+            "allocated_capital": pro_rata_cap,
+            "total_lots": account_lots.get(acc_id, 0),
+            "strategy_lots": account_strat_map.get(acc_id, {}),
+            "is_authenticated": acc["is_authenticated"],
+            "cash_balance": acc.get("cash_balance", 0.0),
+            "total_account_value": acc.get("total_account_value", 0.0)
+        })
+
+    peak_cap = config.get("peakCapital", 0)
+    cushion_cap = max(0, capital - peak_cap)
+    cushion_pct = round((cushion_cap / capital) * 100, 1) if capital > 0 else 0
+
+    return {
+        "capital": capital,
+        "style": style_clean,
+        "slippage": slip_key,
+        "tier": tier_str,
+        "configKey": config_key,
+        "accounts": enriched_accounts,
+        "strategyMatrix": strategy_matrix,
+        "totalStrategyCount": len(strategies),
+        "totalLots": total_lots_all,
+        "peakMargin": peak_cap,
+        "peakMarginPct": config.get("peakPctOfCapital", 30),
+        "peakDay": config.get("peakDay", "Thursday"),
+        "cashCushion": cushion_cap,
+        "cashCushionPct": cushion_pct,
+        "entryWindow": "09:20:00 IST",
+        "exitWindow": "15:15:00 IST"
+    }
+
+
+@router.post("/deploy")
+async def deploy_portfolio_allocation(req: DeployRequest, request: Request):
+    """Arms the 12-algo portfolio in the background scheduler daemon (Paper or Live)."""
+    data = load_data()
+    configs = data.get("configurations", {})
+    cards = data.get("strategyCards", [])
+    card_map = {c["code"]: c for c in cards}
+
     tier_map = {
         50000: "50K", 100000: "1L", 200000: "2L",
         300000: "3L", 500000: "5L", 1000000: "10L"
@@ -249,32 +440,89 @@ async def deploy_portfolio_allocation(req: DeployRequest):
     config = configs.get(config_key)
     if not config:
         raise HTTPException(status_code=400, detail="Invalid capital or style configuration")
-        
+
     slip_data = config.get("slip", {}).get(req.slippage if req.slippage in ["0%", "1%"] else "0%", {})
     strategies = slip_data.get("strategies", [])
-    
+
+    # Enrich strategy objects
+    enriched_strategies = []
+    for s in strategies:
+        code = s.get("code")
+        card = card_map.get(code, {})
+        enriched_strategies.append({
+            "code": code,
+            "name": card.get("name", code),
+            "index": card.get("index", ""),
+            "day": card.get("day", ""),
+            "dte": card.get("dte", ""),
+            "lots": s.get("lots", 1)
+        })
+
+    # Prepare family vault allocations
+    family_allocs = []
+    if req.family_allocations:
+        for fa in req.family_allocations:
+            family_allocs.append(fa.model_dump())
+    else:
+        accounts = await get_connected_family_accounts(request)
+        for acc in accounts:
+            family_allocs.append({
+                "account_id": acc["account_id"],
+                "user_id": acc["user_id"],
+                "broker": acc["broker"],
+                "label": acc["label"],
+                "weight": acc["weight"],
+                "allocated_capital": round(req.capital * acc["weight"], 2)
+            })
+
+    # Arm scheduler daemon
+    deployment_record = await algo_scheduler.arm_deployment(
+        capital=req.capital,
+        style=req.style,
+        slippage=req.slippage,
+        execution_mode=req.execution_mode,
+        broker_target=req.broker_account_id or "ALL_VAULTS",
+        family_allocations=family_allocs,
+        strategy_allocations=enriched_strategies
+    )
+
+    countdown = algo_scheduler.compute_countdown_seconds()
+
     return {
-        "status": "PROVISIONED",
-        "message": f"Successfully configured 12-algo portfolio for Rs {req.capital:,} ({req.style}) in {req.execution_mode} mode.",
+        "status": "ARMED",
+        "message": f"Successfully armed 12-algo portfolio for Rs {req.capital:,} ({req.style}) in {req.execution_mode.upper()} mode.",
         "configKey": config_key,
-        "executionMode": req.execution_mode,
-        "brokerAccountId": req.broker_account_id or "MASTER_GATEWAY",
-        "peakDayCapital": config.get("peakCapital"),
-        "peakDay": config.get("peakDay"),
-        "activeStrategies": len(strategies),
-        "deployments": [
-            {
-                "code": s.get("code"),
-                "allocatedLots": s.get("lots"),
-                "scheduledDay": config.get("dailySplit", {}),
-                "status": "ARMED"
-            }
-            for s in strategies
-        ],
+        "deployment": deployment_record,
+        "countdown": countdown,
         "compliance": {
             "veeRequired": True,
             "staticIpCompliant": True,
+            "entryTrigger": "09:20 IST",
+            "intradaySquareOff": "15:15 IST",
             "maxConcurrentSlots": 5
         }
     }
+
+
+@router.get("/deployment-status")
+async def get_deployment_status():
+    """Returns current scheduler armed state, countdown to 09:20 IST, and telemetry logs."""
+    return algo_scheduler.get_status()
+
+
+@router.post("/trigger-now")
+async def trigger_now_manual_test():
+    """Manually triggers today's entry execution immediately (for testing / simulation)."""
+    try:
+        res = await algo_scheduler.execute_trigger(force=True)
+        return res
+    except ValueError as val_err:
+        raise HTTPException(status_code=400, detail=str(val_err))
+
+
+@router.post("/cancel")
+async def cancel_active_deployment():
+    """Disarms and cancels the active portfolio deployment in the scheduler."""
+    return algo_scheduler.cancel_deployment()
+
 

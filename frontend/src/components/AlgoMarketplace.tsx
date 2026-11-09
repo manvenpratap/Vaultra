@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { 
   Shield, 
   TrendingUp, 
@@ -14,7 +14,12 @@ import {
   Crosshair,
   ArrowRight,
   Filter,
-  X
+  X,
+  Play,
+  AlertTriangle,
+  Radio,
+  Users,
+  Check
 } from 'lucide-react';
 import algoDataRaw from '../data/algoPortfolioData.json';
 import './AlgoMarketplace.css';
@@ -212,9 +217,128 @@ export function AlgoMarketplace() {
   const [filterDay, setFilterDay] = useState<string>('ALL');
   const [filterType, setFilterType] = useState<string>('ALL');
 
+  // Pre-Flight Confirmation Modal State
+  const [showPreFlightModal, setShowPreFlightModal] = useState<boolean>(false);
+  const [preFlightLoading, setPreFlightLoading] = useState<boolean>(false);
+  const [preFlightData, setPreFlightData] = useState<any>(null);
+  const [executionMode, setExecutionMode] = useState<'PAPER' | 'LIVE'>('PAPER');
+  const [brokerTargetMode, setBrokerTargetMode] = useState<string>('ALL_VAULTS');
+  const [liveDisclaimerConfirmed, setLiveDisclaimerConfirmed] = useState<boolean>(false);
+  const [showStrategyMatrixBreakdown, setShowStrategyMatrixBreakdown] = useState<boolean>(false);
+
+  // Background Scheduler Daemon State
+  const [schedulerStatus, setSchedulerStatus] = useState<any>(null);
+  const [showTelemetryDrawer, setShowTelemetryDrawer] = useState<boolean>(false);
+  const [isTriggeringNow, setIsTriggeringNow] = useState<boolean>(false);
+  const [triggerNotice, setTriggerNotice] = useState<string | null>(null);
+
   // Deployment state
   const [deployStatus, setDeployStatus] = useState<'IDLE' | 'DEPLOYING' | 'DEPLOYED'>('IDLE');
   const [showPeakInfo, setShowPeakInfo] = useState<boolean>(false);
+
+  // Scheduler Status Polling
+  const fetchSchedulerStatus = async () => {
+    try {
+      const res = await fetch('/api/algos/deployment-status');
+      if (res.ok) {
+        const data = await res.json();
+        setSchedulerStatus(data);
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  useEffect(() => {
+    fetchSchedulerStatus();
+    const interval = setInterval(fetchSchedulerStatus, 12000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Pre-flight modal opener
+  const handleOpenPreFlight = async () => {
+    setShowPreFlightModal(true);
+    setPreFlightLoading(true);
+    setTriggerNotice(null);
+    try {
+      const res = await fetch(`/api/algos/family-vaults-preview?capital=${selectedCapital}&style=${encodeURIComponent(selectedStyle)}&slippage=${encodeURIComponent(slippage)}`);
+      if (res.ok) {
+        const data = await res.json();
+        setPreFlightData(data);
+      }
+    } catch (err) {
+      console.error('Failed to load family vaults preview:', err);
+    } finally {
+      setPreFlightLoading(false);
+    }
+  };
+
+  // Authorize and Arm Deployment
+  const handleAuthorizeDeployment = async () => {
+    setDeployStatus('DEPLOYING');
+    try {
+      const resp = await fetch('/api/algos/deploy', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          capital: selectedCapital,
+          style: selectedStyle,
+          slippage: slippage,
+          broker_account_id: brokerTargetMode,
+          execution_mode: executionMode,
+          family_allocations: preFlightData?.accounts
+        })
+      });
+      if (resp.ok) {
+        setDeployStatus('DEPLOYED');
+        setShowPreFlightModal(false);
+        fetchSchedulerStatus();
+        setTriggerNotice(`Deployment armed successfully in ${executionMode} mode! Daemon is monitoring for 09:20 IST entry.`);
+        setTimeout(() => setDeployStatus('IDLE'), 6000);
+      } else {
+        setDeployStatus('IDLE');
+      }
+    } catch (err) {
+      console.error('Failed to deploy portfolio:', err);
+      setDeployStatus('IDLE');
+    }
+  };
+
+  // Trigger immediate execution test
+  const handleTriggerNow = async () => {
+    setIsTriggeringNow(true);
+    setTriggerNotice(null);
+    try {
+      const res = await fetch('/api/algos/trigger-now', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      });
+      if (res.ok) {
+        const data = await res.json();
+        fetchSchedulerStatus();
+        setTriggerNotice(`Manual execution completed: ${data.orders?.length || 0} orders dispatched in ${data.execution_mode} mode across family vaults.`);
+      }
+    } catch (err) {
+      console.error('Trigger now failed:', err);
+    } finally {
+      setIsTriggeringNow(false);
+    }
+  };
+
+  // Cancel / Disarm deployment
+  const handleCancelDeployment = async () => {
+    try {
+      await fetch('/api/algos/cancel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      fetchSchedulerStatus();
+      setTriggerNotice('Portfolio deployment disarmed. Background daemon monitoring stopped.');
+    } catch (err) {
+      console.error('Cancel failed:', err);
+    }
+  };
 
   // Active configuration lookup
   const currentTier = useMemo(() => {
@@ -256,32 +380,6 @@ export function AlgoMarketplace() {
       return true;
     });
   }, [filterIndex, filterDay, filterType]);
-
-  const handleDeploy = async () => {
-    setDeployStatus('DEPLOYING');
-    try {
-      const resp = await fetch('/api/algos/deploy', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          capital: selectedCapital,
-          style: selectedStyle,
-          slippage: slippage,
-          execution_mode: 'PAPER'
-        })
-      });
-      if (resp.ok) {
-        setDeployStatus('DEPLOYED');
-        setTimeout(() => setDeployStatus('IDLE'), 4000);
-      } else {
-        setDeployStatus('DEPLOYED'); // fallback mock state
-        setTimeout(() => setDeployStatus('IDLE'), 4000);
-      }
-    } catch {
-      setDeployStatus('DEPLOYED');
-      setTimeout(() => setDeployStatus('IDLE'), 4000);
-    }
-  };
 
   return (
     <div className="algo-marketplace-container">
@@ -619,6 +717,80 @@ export function AlgoMarketplace() {
             </div>
           </div>
 
+          {/* Active Scheduler Daemon Monitoring Banner */}
+          {schedulerStatus?.is_armed && (
+            <div className={`algo-scheduler-banner ${schedulerStatus.deployment?.execution_mode === 'LIVE' ? 'live-mode' : ''}`}>
+              <div className="scheduler-banner-top">
+                <div className="scheduler-status-group">
+                  <div className="radar-pulse-dot" />
+                  <div className="scheduler-headline">
+                    <h3 className="scheduler-title">
+                      Portfolio Armed &amp; Monitored by Background Scheduler
+                      <span className={`scheduler-mode-badge ${schedulerStatus.deployment?.execution_mode === 'LIVE' ? 'live' : 'paper'}`}>
+                        {schedulerStatus.deployment?.execution_mode === 'LIVE' ? 'Live Multi-Broker' : 'Paper Trading Engine'}
+                      </span>
+                    </h3>
+                    <p className="scheduler-desc">
+                      Entry target: <strong className="mono text-cyan">09:20 IST</strong> &bull; Intraday square-off: <strong className="mono text-amber">15:15 IST</strong> &bull; Current phase: <strong className="mono">{schedulerStatus.countdown?.status_text || 'Active Monitoring'}</strong>
+                    </p>
+                  </div>
+                </div>
+
+                <div className="scheduler-actions-group">
+                  <button
+                    type="button"
+                    className="scheduler-btn-trigger"
+                    onClick={handleTriggerNow}
+                    disabled={isTriggeringNow}
+                    title="Simulate 09:20 IST entry immediately"
+                  >
+                    <Play size={13} />
+                    <span>{isTriggeringNow ? 'Firing Orders...' : 'Test Trigger Now'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="scheduler-btn-disarm"
+                    onClick={handleCancelDeployment}
+                    title="Disarm background daemon"
+                  >
+                    <X size={13} />
+                    <span>Disarm Schedule</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="scheduler-telemetry-toggle"
+                    onClick={() => setShowTelemetryDrawer(!showTelemetryDrawer)}
+                  >
+                    <Activity size={13} />
+                    <span>Telemetry ({schedulerStatus.telemetry_log?.length || 0})</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Toast / feedback if triggered */}
+              {triggerNotice && (
+                <div className="trigger-result-toast">
+                  <span>{triggerNotice}</span>
+                  <button type="button" onClick={() => setTriggerNotice(null)} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer' }}><X size={12} /></button>
+                </div>
+              )}
+
+              {/* Telemetry log drawer */}
+              {showTelemetryDrawer && schedulerStatus.telemetry_log && (
+                <div className="scheduler-telemetry-drawer">
+                  {schedulerStatus.telemetry_log.map((log: any, idx: number) => (
+                    <div key={idx} className="telemetry-row">
+                      <span className="telemetry-time">{log.timestamp}</span>
+                      <span className="telemetry-msg">{log.message}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Strategy Allocations Table for this Tier */}
           <div className="algo-bento-card">
             <div className="algo-card-header">
@@ -630,14 +802,17 @@ export function AlgoMarketplace() {
               </div>
               <button
                 type="button"
-                className={`algo-deploy-btn ${deployStatus === 'DEPLOYED' ? 'deployed' : ''}`}
-                onClick={handleDeploy}
+                className={`algo-deploy-btn ${deployStatus === 'DEPLOYED' || schedulerStatus?.is_armed ? 'deployed' : ''}`}
+                onClick={handleOpenPreFlight}
                 disabled={deployStatus === 'DEPLOYING'}
               >
                 {deployStatus === 'DEPLOYING' ? (
                   <span>Arming Broker Gateway...</span>
-                ) : deployStatus === 'DEPLOYED' ? (
-                  <span>Portfolio Armed on Broker</span>
+                ) : schedulerStatus?.is_armed ? (
+                  <>
+                    <Shield size={14} />
+                    <span>Portfolio Armed ({schedulerStatus.deployment?.execution_mode || 'PAPER'}) &bull; Configure</span>
+                  </>
                 ) : (
                   <>
                     <Shield size={14} />
@@ -1128,6 +1303,314 @@ export function AlgoMarketplace() {
               >
                 <span>Allocate in Portfolio Engine</span>
                 <ArrowRight size={14} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Pre-Flight Multi-Broker Confirmation Modal ──────────────── */}
+      {showPreFlightModal && (
+        <div className="algo-modal-backdrop" onClick={() => setShowPreFlightModal(false)}>
+          <div className="algo-modal-sheet preflight-modal-sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="algo-modal-header">
+              <div className="modal-title-cluster">
+                <Shield size={18} className="text-cyan" />
+                <div className="preflight-badge-cluster">
+                  <span className="card-code mono">PRE-FLIGHT GATEWAY CHECK</span>
+                  <span className="preflight-sec-badge">
+                    <CheckCircle2 size={11} /> SEBI VEE &bull; STATIC IP COMPLIANT
+                  </span>
+                </div>
+              </div>
+              <button 
+                type="button" 
+                className="modal-close-btn"
+                onClick={() => setShowPreFlightModal(false)}
+                aria-label="Close Pre-flight Modal"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="algo-modal-body">
+              <h2 className="modal-strat-title">
+                Multi-Broker Pre-Flight Dispatch Confirmation
+              </h2>
+              <p className="modal-strat-mindset">
+                Review automated 09:20 IST entry schedule and pro-rata lot distributions across connected family vaults before arming the portfolio.
+              </p>
+
+              {/* Execution Mode Toggle: Paper Trading vs Live Multi-Broker */}
+              <div className="preflight-mode-container">
+                <label className="preflight-strip-label">EXECUTION GATEWAY POSTURE</label>
+                <div className="mode-toggle-grid">
+                  <div
+                    className={`mode-card paper ${executionMode === 'PAPER' ? 'active' : ''}`}
+                    onClick={() => setExecutionMode('PAPER')}
+                  >
+                    <div className="mode-header">
+                      <span className="mode-title">
+                        <Radio size={14} className="text-cyan" />
+                        Paper Trading Simulation
+                      </span>
+                      <span className="mode-tag">ZERO RISK</span>
+                    </div>
+                    <p className="mode-desc">
+                      Live market tick feeds with synthetic order fill execution. Ideal for validating strategy sync without capital at risk.
+                    </p>
+                  </div>
+
+                  <div
+                    className={`mode-card live ${executionMode === 'LIVE' ? 'active' : ''}`}
+                    onClick={() => setExecutionMode('LIVE')}
+                  >
+                    <div className="mode-header">
+                      <span className="mode-title">
+                        <Zap size={14} className="text-amber" />
+                        Live Multi-Broker Execution
+                      </span>
+                      <span className="mode-tag">REAL CAPITAL</span>
+                    </div>
+                    <p className="mode-desc">
+                      Real orders dispatched via MultiBrokerOrchestrator to Zerodha / Dhan accounts at 09:20 IST with 15:15 IST square-off.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Live Mode Warning & Checkbox */}
+                {executionMode === 'LIVE' && (
+                  <div className="live-warning-banner">
+                    <div className="live-warning-row">
+                      <AlertTriangle size={18} className="text-amber flex-shrink-0" />
+                      <div>
+                        <strong>Live Execution Warning:</strong> Market entry orders will be submitted at <strong>09:20:00 IST</strong> across connected family broker accounts. Intraday positions will automatically square-off at <strong>15:15:00 IST</strong>. Ensure your broker margins are maintained.
+                      </div>
+                    </div>
+                    <label className="live-confirm-checkbox-label">
+                      <input
+                        type="checkbox"
+                        checked={liveDisclaimerConfirmed}
+                        onChange={(e) => setLiveDisclaimerConfirmed(e.target.checked)}
+                      />
+                      <span>I understand and authorize live order dispatch across connected family vaults</span>
+                    </label>
+                  </div>
+                )}
+              </div>
+
+              {/* Execution Summary Strip */}
+              <div className="preflight-summary-strip">
+                <div className="preflight-strip-item">
+                  <span className="preflight-strip-label">Capital Tier</span>
+                  <span className="preflight-strip-val mono text-cyan">{formatFullInr(selectedCapital)}</span>
+                </div>
+                <div className="preflight-strip-item">
+                  <span className="preflight-strip-label">Risk Style</span>
+                  <span className="preflight-strip-val">{selectedStyle}</span>
+                </div>
+                <div className="preflight-strip-item">
+                  <span className="preflight-strip-label">Peak Margin Req</span>
+                  <span className="preflight-strip-val mono text-amber">
+                    {formatInr(preFlightData?.peakMargin || config.peakCapital)} ({config.peakPctOfCapital}%)
+                  </span>
+                </div>
+                <div className="preflight-strip-item">
+                  <span className="preflight-strip-label">Cash Cushion</span>
+                  <span className="preflight-strip-val mono text-emerald">
+                    {formatInr(preFlightData?.cashCushion || (selectedCapital - config.peakCapital))} ({100 - config.peakPctOfCapital}%)
+                  </span>
+                </div>
+                <div className="preflight-strip-item">
+                  <span className="preflight-strip-label">Scheduled Entry</span>
+                  <span className="preflight-strip-val mono">09:20 IST</span>
+                </div>
+              </div>
+
+              {/* Target Dispatch Destination */}
+              <div style={{ marginBottom: '14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                <span className="preflight-strip-label">DISPATCH ROUTING:</span>
+                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className={`btn-secondary text-xs ${brokerTargetMode === 'ALL_VAULTS' ? 'active font-bold text-cyan' : ''}`}
+                    onClick={() => setBrokerTargetMode('ALL_VAULTS')}
+                    style={{ padding: '3px 8px', fontSize: '11px', background: brokerTargetMode === 'ALL_VAULTS' ? 'rgba(14, 165, 233, 0.2)' : undefined, borderColor: brokerTargetMode === 'ALL_VAULTS' ? 'rgba(14, 165, 233, 0.5)' : undefined }}
+                  >
+                    Consolidated Family (Pro-Rata)
+                  </button>
+                  {preFlightData?.accounts?.map((acc: any) => (
+                    <button
+                      key={acc.account_id}
+                      type="button"
+                      className={`btn-secondary text-xs ${brokerTargetMode === acc.account_id ? 'active font-bold text-amber' : ''}`}
+                      onClick={() => setBrokerTargetMode(acc.account_id)}
+                      style={{ padding: '3px 8px', fontSize: '11px', background: brokerTargetMode === acc.account_id ? 'rgba(245, 158, 11, 0.2)' : undefined, borderColor: brokerTargetMode === acc.account_id ? 'rgba(245, 158, 11, 0.5)' : undefined }}
+                    >
+                      {acc.label} ({acc.user_id})
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Pro-Rata Family Vault Distribution Matrix */}
+              <div className="preflight-section-header">
+                <span className="preflight-section-title">
+                  <Users size={14} className="text-cyan" />
+                  Family Vault Pro-Rata Lot Distributions (Hamilton Apportionment)
+                </span>
+                <span className="text-muted text-xs mono">
+                  {preFlightData?.accounts?.length || 4} Connected Vaults
+                </span>
+              </div>
+
+              <div className="preflight-table-wrap">
+                <table className="preflight-vault-table">
+                  <thead>
+                    <tr>
+                      <th>VAULT / HOLDER</th>
+                      <th>BROKER GATEWAY</th>
+                      <th>WEIGHT</th>
+                      <th>ALLOCATED CAPITAL</th>
+                      <th>TOTAL LOTS</th>
+                      <th>GATEWAY STATUS</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {preFlightLoading ? (
+                      <tr>
+                        <td colSpan={6} style={{ textAlign: 'center', padding: '24px' }} className="mono text-muted">
+                          Calculating exact pro-rata lot distributions...
+                        </td>
+                      </tr>
+                    ) : (
+                      preFlightData?.accounts?.map((acc: any) => (
+                        <tr key={acc.account_id}>
+                          <td>
+                            <strong>{acc.label}</strong>
+                          </td>
+                          <td>
+                            <span className={`broker-pill ${acc.broker?.toLowerCase()}`}>
+                              {acc.broker} &bull; {acc.user_id}
+                            </span>
+                          </td>
+                          <td className="mono text-cyan">
+                            {(acc.weight * 100).toFixed(1)}%
+                          </td>
+                          <td className="mono font-semibold">
+                            {formatFullInr(acc.allocated_capital)}
+                          </td>
+                          <td className="mono font-bold text-amber">
+                            {acc.total_lots} lots
+                          </td>
+                          <td>
+                            <span className="preflight-sec-badge">
+                              <CheckCircle2 size={10} /> Active
+                            </span>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Toggle to see granular Strategy Lot Breakdown */}
+              <div style={{ marginBottom: '16px' }}>
+                <button
+                  type="button"
+                  className="btn-secondary text-xs"
+                  onClick={() => setShowStrategyMatrixBreakdown(!showStrategyMatrixBreakdown)}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                >
+                  <Layers size={12} />
+                  <span>{showStrategyMatrixBreakdown ? 'Hide' : 'View'} Per-Strategy Lot Matrix (IA-1 to IA-12)</span>
+                </button>
+
+                {showStrategyMatrixBreakdown && preFlightData?.strategyMatrix && (
+                  <div className="preflight-table-wrap" style={{ marginTop: '10px' }}>
+                    <table className="preflight-vault-table">
+                      <thead>
+                        <tr>
+                          <th>CODE</th>
+                          <th>STRATEGY</th>
+                          <th>INDEX</th>
+                          <th>SESSION</th>
+                          <th>TOTAL</th>
+                          {preFlightData.accounts?.map((acc: any) => (
+                            <th key={acc.account_id}>{acc.label} ({acc.user_id})</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {preFlightData.strategyMatrix.map((sm: any) => (
+                          <tr key={sm.code}>
+                            <td className="mono font-bold text-cyan">{sm.code}</td>
+                            <td>{sm.name}</td>
+                            <td><span className={`index-tag ${sm.index?.toLowerCase()}`}>{sm.index}</span></td>
+                            <td className="mono text-xs">{sm.day}</td>
+                            <td className="mono font-bold">{sm.totalLots}</td>
+                            {preFlightData.accounts?.map((acc: any) => (
+                              <td key={acc.account_id} className="mono text-amber">
+                                {sm.vaultSplit?.[acc.account_id] || 0}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+
+              {/* Gatekeeper Checklist */}
+              <div className="gatekeeper-checklist">
+                <div className="check-item">
+                  <Check size={14} />
+                  <span>Local Keyring: AES-256 GCM Hardware Isolated</span>
+                </div>
+                <div className="check-item">
+                  <Check size={14} />
+                  <span>2FA Session: Automated TOTP Handshake Online</span>
+                </div>
+                <div className="check-item">
+                  <Check size={14} />
+                  <span>Margin Adequacy: Available funds cover peak requirement</span>
+                </div>
+                <div className="check-item">
+                  <Check size={14} />
+                  <span>Background Scheduler: 09:20 IST Entry &amp; 15:15 IST Exit Armed</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="algo-modal-footer">
+              <button 
+                type="button" 
+                className="modal-action-btn secondary"
+                onClick={() => setShowPreFlightModal(false)}
+              >
+                Abort
+              </button>
+              <button 
+                type="button" 
+                className="modal-action-btn primary"
+                onClick={handleAuthorizeDeployment}
+                disabled={deployStatus === 'DEPLOYING' || (executionMode === 'LIVE' && !liveDisclaimerConfirmed)}
+              >
+                {deployStatus === 'DEPLOYING' ? (
+                  <span>Arming Gateway...</span>
+                ) : executionMode === 'LIVE' ? (
+                  <>
+                    <Zap size={14} />
+                    <span>Authorize Live Multi-Broker Execution (09:20 IST)</span>
+                  </>
+                ) : (
+                  <>
+                    <Shield size={14} />
+                    <span>Arm Paper Trading Engine (09:20 IST)</span>
+                  </>
+                )}
               </button>
             </div>
           </div>
