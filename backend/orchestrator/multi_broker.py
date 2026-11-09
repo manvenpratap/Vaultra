@@ -170,8 +170,19 @@ class MultiBrokerOrchestrator:
                     consolidated.append(so)
                     seen_ids.add(so.order_id)
 
-        # Sort newest first
-        consolidated.sort(key=lambda x: x.timestamp or datetime.datetime.min, reverse=True)
+        # Sort newest first safely across naive and aware timestamps
+        def _get_sort_ts(order):
+            ts = getattr(order, 'timestamp', None)
+            if not ts:
+                return 0.0
+            if hasattr(ts, 'timestamp'):
+                try:
+                    return ts.timestamp()
+                except Exception:
+                    pass
+            return 0.0
+
+        consolidated.sort(key=_get_sort_ts, reverse=True)
         return consolidated
 
     async def get_consolidated_mf_holdings(self) -> List[MFHolding]:

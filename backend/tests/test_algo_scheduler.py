@@ -133,6 +133,61 @@ class TestAlgoScheduler(unittest.TestCase):
 
         asyncio.run(run_test())
 
+    def test_scheduler_paper_positions_and_mtm(self):
+        async def run_test():
+            sched = AlgoScheduler()
+
+            accounts = [
+                {"account_id": "acc_1", "user_id": "LV5439", "broker": "zerodha", "label": "Manv", "weight": 0.75},
+                {"account_id": "acc_2", "user_id": "EOF450", "broker": "zerodha", "label": "Nitu", "weight": 0.25},
+            ]
+            strats = [
+                {"code": "IA-1", "name": "Sensex Opener", "index": "SENSEX", "day": "Monday", "lots": 4, "type": "Option Buying", "direction": "Bullish"},
+                {"code": "IA-6", "name": "Nifty Hedge", "index": "NIFTY", "day": "Monday", "lots": 2, "type": "Option Spread", "direction": "Bearish"},
+            ]
+
+            await sched.arm_deployment(
+                capital=500000,
+                style="Balanced",
+                slippage="0%",
+                execution_mode="PAPER",
+                broker_target="ALL_VAULTS",
+                family_allocations=accounts,
+                strategy_allocations=strats
+            )
+
+            # Trigger entry
+            await sched.execute_trigger(force=True)
+
+            # Query paper positions
+            paper_data = sched.get_paper_positions()
+            self.assertGreater(len(paper_data["positions"]), 0)
+            self.assertIn("net_mtm", paper_data)
+            self.assertGreater(paper_data["total_invested"], 0)
+            self.assertEqual(paper_data["open_count"], len(paper_data["positions"]))
+
+            # Verify position attributes
+            first_pos = paper_data["positions"][0]
+            self.assertIn("symbol", first_pos)
+            self.assertIn("entry_price", first_pos)
+            self.assertIn("current_price", first_pos)
+            self.assertIn("pnl", first_pos)
+            self.assertEqual(first_pos["status"], "OPEN")
+
+            # Square off
+            sq_data = sched.square_off_paper_positions()
+            self.assertEqual(sq_data["open_count"], 0)
+            self.assertEqual(sq_data["closed_count"], len(sq_data["positions"]))
+            for pos in sq_data["positions"]:
+                self.assertEqual(pos["status"], "CLOSED")
+                self.assertIsNotNone(pos["exit_time"])
+
+            sched.cancel_deployment()
+            sched.stop_background_monitor()
+
+        asyncio.run(run_test())
+
+
 
 if __name__ == "__main__":
     unittest.main()

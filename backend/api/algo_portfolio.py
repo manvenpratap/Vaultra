@@ -562,3 +562,16 @@ async def cancel_active_deployment():
     return algo_scheduler.cancel_deployment()
 
 
+@router.get("/paper-positions")
+async def get_paper_positions():
+    """Returns active paper trading positions with live MTM P&L metrics."""
+    return algo_scheduler.get_paper_positions()
+
+
+@router.post("/paper-positions/square-off")
+async def square_off_paper_positions():
+    """Squares off all active paper positions early, locking in final realized MTM."""
+    return algo_scheduler.square_off_paper_positions()
+
+
+

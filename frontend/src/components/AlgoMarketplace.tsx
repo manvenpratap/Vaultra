@@ -19,7 +19,9 @@ import {
   AlertTriangle,
   Radio,
   Users,
-  Check
+  Check,
+  RefreshCw,
+  AlertOctagon
 } from 'lucide-react';
 import algoDataRaw from '../data/algoPortfolioData.json';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
@@ -239,8 +241,10 @@ export function AlgoMarketplace() {
     }
   }, [scope, selectedAccountId]);
 
-  // Background Scheduler Daemon State
+  // Scheduler & Paper Trading State
   const [schedulerStatus, setSchedulerStatus] = useState<any>(null);
+  const [paperPositionsData, setPaperPositionsData] = useState<any>(null);
+  const [isSquaringOff, setIsSquaringOff] = useState<boolean>(false);
   const [showTelemetryDrawer, setShowTelemetryDrawer] = useState<boolean>(false);
   const [isTriggeringNow, setIsTriggeringNow] = useState<boolean>(false);
   const [triggerNotice, setTriggerNotice] = useState<string | null>(null);
@@ -262,9 +266,26 @@ export function AlgoMarketplace() {
     }
   };
 
+  // Paper Positions Polling
+  const fetchPaperPositions = async () => {
+    try {
+      const res = await fetch('/api/algos/paper-positions');
+      if (res.ok) {
+        const data = await res.json();
+        setPaperPositionsData(data);
+      }
+    } catch {
+      // ignore
+    }
+  };
+
   useEffect(() => {
     fetchSchedulerStatus();
-    const interval = setInterval(fetchSchedulerStatus, 12000);
+    fetchPaperPositions();
+    const interval = setInterval(() => {
+      fetchSchedulerStatus();
+      fetchPaperPositions();
+    }, 8000);
     return () => clearInterval(interval);
   }, []);
 
@@ -351,12 +372,34 @@ export function AlgoMarketplace() {
       if (res.ok) {
         const data = await res.json();
         fetchSchedulerStatus();
+        fetchPaperPositions();
         setTriggerNotice(`Manual execution completed: ${data.orders?.length || 0} orders dispatched in ${data.execution_mode} mode across family vaults.`);
       }
     } catch (err) {
       console.error('Trigger now failed:', err);
     } finally {
       setIsTriggeringNow(false);
+    }
+  };
+
+  // Square off all active paper positions early
+  const handleSquareOffPaper = async () => {
+    setIsSquaringOff(true);
+    try {
+      const res = await fetch('/api/algos/paper-positions/square-off', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setPaperPositionsData(data);
+        fetchSchedulerStatus();
+        setTriggerNotice('All active paper positions successfully squared off. Day MTM locked in.');
+      }
+    } catch (err) {
+      console.error('Square off failed:', err);
+    } finally {
+      setIsSquaringOff(false);
     }
   };
 
@@ -368,6 +411,7 @@ export function AlgoMarketplace() {
         headers: { 'Content-Type': 'application/json' }
       });
       fetchSchedulerStatus();
+      fetchPaperPositions();
       setTriggerNotice('Portfolio deployment disarmed. Background daemon monitoring stopped.');
     } catch (err) {
       console.error('Cancel failed:', err);
@@ -831,6 +875,164 @@ export function AlgoMarketplace() {
                   ))}
                 </div>
               )}
+            </div>
+          )}
+
+          {/* Active Paper Positions & Live MTM Monitor */}
+          {paperPositionsData?.positions && paperPositionsData.positions.length > 0 && (
+            <div className="paper-monitor-card">
+              <div className="paper-monitor-header">
+                <div className="paper-monitor-title-group">
+                  <div className="radar-pulse-dot" />
+                  <h3 className="paper-monitor-title">
+                    Active Paper Positions &amp; Intraday MTM Blotter
+                  </h3>
+                  <span className="scheduler-mode-badge paper">
+                    Paper Simulation · Real-Time MTM
+                  </span>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <button
+                    type="button"
+                    className="btn-paper-refresh"
+                    onClick={fetchPaperPositions}
+                    title="Poll latest mark-to-market prices"
+                  >
+                    <RefreshCw size={12} />
+                    <span>Refresh MTM</span>
+                  </button>
+
+                  {paperPositionsData.open_count > 0 && (
+                    <button
+                      type="button"
+                      className="btn-paper-squareoff"
+                      onClick={handleSquareOffPaper}
+                      disabled={isSquaringOff}
+                      title="Square off all open paper positions immediately"
+                    >
+                      <AlertOctagon size={12} />
+                      <span>{isSquaringOff ? 'Squaring Off...' : 'Square Off All Positions'}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* KPI Strip */}
+              <div className="paper-kpi-strip">
+                <div className="paper-kpi-cell">
+                  <span className="paper-kpi-label">Net Intraday MTM</span>
+                  <span className={`paper-kpi-value ${paperPositionsData.net_mtm >= 0 ? 'pnl-green' : 'pnl-red'} mono`}>
+                    {paperPositionsData.net_mtm >= 0 ? '+' : ''}₹{Math.abs(paperPositionsData.net_mtm).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    <span style={{ fontSize: '11px', marginLeft: '6px', opacity: 0.85 }}>
+                      ({paperPositionsData.mtm_pct >= 0 ? '+' : ''}{paperPositionsData.mtm_pct}%)
+                    </span>
+                  </span>
+                </div>
+
+                <div className="paper-kpi-cell">
+                  <span className="paper-kpi-label">Active Contracts</span>
+                  <span className="paper-kpi-value mono" style={{ color: '#38bdf8' }}>
+                    {paperPositionsData.open_count} Open <span style={{ fontSize: '12px', color: '#94a3b8' }}>/ {paperPositionsData.positions.length} Total</span>
+                  </span>
+                </div>
+
+                <div className="paper-kpi-cell">
+                  <span className="paper-kpi-label">Paper Capital Employed</span>
+                  <span className="paper-kpi-value mono" style={{ color: '#e2e8f0' }}>
+                    ₹{Math.abs(paperPositionsData.total_invested).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                  </span>
+                </div>
+
+                <div className="paper-kpi-cell">
+                  <span className="paper-kpi-label">Square-Off Window</span>
+                  <span className="paper-kpi-value mono" style={{ color: '#fbbf24' }}>
+                    15:15 IST <span style={{ fontSize: '11px', color: '#94a3b8' }}>(Mandatory)</span>
+                  </span>
+                </div>
+              </div>
+
+              {/* Table of Open & Closed Contracts */}
+              <div className="paper-positions-table-wrap">
+                <table className="paper-positions-table">
+                  <thead>
+                    <tr>
+                      <th>Strategy</th>
+                      <th>Derivative Contract</th>
+                      <th>Target Account</th>
+                      <th>Side</th>
+                      <th>Lots / Qty</th>
+                      <th>Avg Fill Price</th>
+                      <th>Live LTP</th>
+                      <th>Unrealized MTM</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {paperPositionsData.positions.map((pos: any, idx: number) => {
+                      const isProfit = (pos.pnl || 0) >= 0;
+                      return (
+                        <tr key={pos.position_id || idx}>
+                          <td>
+                            <strong>{pos.strategy_name}</strong>
+                            <div className="mono text-muted text-xs">{pos.strategy_code} · {pos.index}</div>
+                          </td>
+                          <td>
+                            <span className="mono text-cyan" style={{ fontWeight: 700 }}>
+                              {pos.symbol}
+                            </span>
+                          </td>
+                          <td>
+                            <span className="mono text-xs">
+                              {pos.label || pos.account_id}
+                            </span>
+                          </td>
+                          <td>
+                            <span className={`badge ${pos.tx_type === 'BUY' ? 'badge-success' : 'badge-danger'}`} style={{ fontSize: '10px' }}>
+                              {pos.tx_type}
+                            </span>
+                          </td>
+                          <td className="mono">
+                            {pos.lots} lots ({pos.qty} sh)
+                          </td>
+                          <td className="mono">
+                            ₹{Number(pos.entry_price || 0).toFixed(2)}
+                          </td>
+                          <td className="mono" style={{ color: '#f8fafc', fontWeight: 600 }}>
+                            ₹{Number(pos.current_price || 0).toFixed(2)}
+                          </td>
+                          <td className="mono" style={{ fontWeight: 800 }}>
+                            <span className={isProfit ? 'text-emerald' : 'text-rose'}>
+                              {isProfit ? '+' : ''}₹{Math.abs(pos.pnl || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                              <span style={{ fontSize: '10px', marginLeft: '4px', opacity: 0.85 }}>
+                                ({isProfit ? '+' : ''}{pos.pnl_pct || 0}%)
+                              </span>
+                            </span>
+                          </td>
+                          <td>
+                            {pos.status === 'OPEN' ? (
+                              <span className="preflight-sec-badge" style={{ fontSize: '10px' }}>
+                                <CheckCircle2 size={10} /> OPEN
+                              </span>
+                            ) : (
+                              <span className="mono text-xs text-muted">
+                                SQUARED OFF ({pos.exit_time || '15:15'})
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              <div style={{ marginTop: '12px', fontSize: '11px', color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Shield size={12} className="text-cyan flex-shrink-0" />
+                <span>
+                  Paper trades execute synthetically without exchange margin locks. All executed paper orders are also recorded into the session ledger and visible in the <strong>Execution Terminal (/trading) Order Blotter</strong>.
+                </span>
+              </div>
             </div>
           )}
 
