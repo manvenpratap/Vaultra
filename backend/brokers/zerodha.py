@@ -496,7 +496,12 @@ class ZerodhaClient(BrokerClient):
                         symbol=base_sym, ltp=ltp,
                         open=open_p, high=high_p, low=low_p, close=close_p,
                         volume=int(q.get("volume", 0)),
-                        change_pct=round(chg_pct, 2)
+                        change_pct=round(chg_pct, 2),
+                        depth=q.get("depth"),
+                        buy_quantity=int(q.get("buy_quantity", 0)),
+                        sell_quantity=int(q.get("sell_quantity", 0)),
+                        lower_circuit_limit=float(q.get("lower_circuit_limit", 0.0)),
+                        upper_circuit_limit=float(q.get("upper_circuit_limit", 0.0))
                     )
             return result
         except Exception as e:

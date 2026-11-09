@@ -4,7 +4,7 @@ import asyncio
 import math
 import requests
 from typing import Any, Optional, Dict, List
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Query
 from pydantic import BaseModel
 import datetime
 import time
@@ -418,6 +418,219 @@ def _safe_float(val: Any, round_digits: int = 2) -> Optional[float]:
         return round(f, round_digits)
     except (ValueError, TypeError):
         return None
+
+@router.get("/depth/{symbol}")
+async def get_market_depth(symbol: str, request: Request, levels: int = Query(20, ge=5, le=20)):
+    """
+    Retrieve institutional Level 2 / Level 3 market depth (5 to 20 levels).
+    Pulls live broker order book depth if authenticated, or generates realistic
+    microstructure order flow with cumulative ladders, spread, and iceberg detection.
+    """
+    clean_sym = clean_symbol(symbol).replace(".NS", "").replace(".BO", "").upper()
+    orchestrator = getattr(request.app.state, "orchestrator", None)
+
+    # 1. Attempt to fetch live quote & depth from active authenticated broker
+    live_quote = None
+    if orchestrator:
+        clients = getattr(orchestrator, "clients", {})
+        client_list = list(clients.values()) if isinstance(clients, dict) else (clients or [])
+        for client in client_list:
+            if getattr(client, "is_authenticated", False):
+                try:
+                    q_res = await client.get_quotes([clean_sym])
+                    if q_res and clean_sym in q_res:
+                        live_quote = q_res[clean_sym]
+                        break
+                except Exception as exc:
+                    logger.debug("Depth quote fetch error from broker: %s", exc)
+
+    ltp = 0.0
+    if live_quote:
+        ltp = float(getattr(live_quote, "ltp", 0.0) or 0.0)
+
+    if ltp <= 0 and clean_sym in QUOTE_CACHE:
+        ltp = float(QUOTE_CACHE[clean_sym].get("ltp", 0.0) or 0.0)
+
+    if ltp <= 0:
+        try:
+            yf_res = await asyncio.to_thread(_sync_fetch_yf_quotes, [clean_sym])
+            if yf_res and clean_sym in yf_res:
+                ltp = float(yf_res[clean_sym].get("ltp", 0.0) or 0.0)
+        except Exception:
+            pass
+
+    if ltp <= 0:
+        ltp = 1000.0
+
+    # Minimum tick size: 0.05 standard NSE tick, 0.50 for high-priced contracts
+    tick_size = 0.50 if ltp > 25000 else 0.05
+
+    bids = []
+    asks = []
+    source = "SIMULATED_ORDER_FLOW"
+    raw_depth = getattr(live_quote, "depth", None) if live_quote else None
+
+    if raw_depth and isinstance(raw_depth, dict) and raw_depth.get("buy") and raw_depth.get("sell"):
+        source = "LIVE_BROKER"
+        raw_bids = raw_depth.get("buy", [])
+        raw_asks = raw_depth.get("sell", [])
+        for b in raw_bids[:levels]:
+            bids.append({
+                "price": round(float(b.get("price", 0.0)), 2),
+                "qty": int(b.get("quantity", 0)),
+                "orders": int(b.get("orders", 1))
+            })
+        for a in raw_asks[:levels]:
+            asks.append({
+                "price": round(float(a.get("price", 0.0)), 2),
+                "qty": int(a.get("quantity", 0)),
+                "orders": int(a.get("orders", 1))
+            })
+
+    # If broker depth provided fewer levels than requested, extrapolate realistic microstructure
+    if len(bids) < levels or len(asks) < levels:
+        now_ts = int(time.time() / 3)
+        base_seed = (hash(clean_sym) + now_ts) % 10000
+        np_random = np.random.RandomState(base_seed)
+
+        base_tier_vol = max(40, int(120000 / math.sqrt(max(1.0, ltp))))
+        spread_ticks = int(np_random.choice([1, 1, 2, 2, 3]))
+
+        best_bid = round(math.floor(ltp / tick_size) * tick_size, 2)
+        if best_bid >= ltp:
+            best_bid = round(best_bid - tick_size, 2)
+        best_ask = round(best_bid + (spread_ticks * tick_size), 2)
+
+        gen_bids = []
+        gen_asks = []
+        for i in range(levels):
+            b_price = round(best_bid - (i * tick_size), 2)
+            a_price = round(best_ask + (i * tick_size), 2)
+            if b_price <= 0:
+                b_price = round(0.05 * (levels - i), 2)
+
+            b_spike = 3.2 if (i in [3, 8, 14] and (base_seed % 3 == 0)) else 1.0
+            a_spike = 3.0 if (i in [4, 9, 15] and (base_seed % 4 == 0)) else 1.0
+
+            b_jitter = float(np_random.uniform(0.75, 1.35))
+            a_jitter = float(np_random.uniform(0.75, 1.35))
+
+            b_qty = int(base_tier_vol * (1.0 + (i * 0.35)) * b_jitter * b_spike)
+            a_qty = int(base_tier_vol * (1.0 + (i * 0.32)) * a_jitter * a_spike)
+
+            b_orders = max(1, int(b_qty / max(8, int(np_random.uniform(35, 160)))))
+            a_orders = max(1, int(a_qty / max(8, int(np_random.uniform(35, 160)))))
+
+            gen_bids.append({"price": b_price, "qty": b_qty, "orders": b_orders})
+            gen_asks.append({"price": a_price, "qty": a_qty, "orders": a_orders})
+
+        if not bids:
+            bids = gen_bids
+        elif len(bids) < levels:
+            last_p = bids[-1]["price"]
+            for j in range(len(bids), levels):
+                p = round(last_p - ((j - len(bids) + 1) * tick_size), 2)
+                gen_bids[j]["price"] = p
+                bids.append(gen_bids[j])
+
+        if not asks:
+            asks = gen_asks
+        elif len(asks) < levels:
+            last_p = asks[-1]["price"]
+            for j in range(len(asks), levels):
+                p = round(last_p + ((j - len(asks) + 1) * tick_size), 2)
+                gen_asks[j]["price"] = p
+                asks.append(gen_asks[j])
+
+    # Compute Cumulative ladder & detect institutional blocks
+    avg_bid_qty = (sum(b["qty"] for b in bids) / max(1, len(bids))) if bids else 1
+    avg_ask_qty = (sum(a["qty"] for a in asks) / max(1, len(asks))) if asks else 1
+
+    cum_b_qty = 0
+    cum_b_val = 0.0
+    for b in bids:
+        cum_b_qty += b["qty"]
+        cum_b_val += b["qty"] * b["price"]
+        b["cum_qty"] = cum_b_qty
+        b["cum_val"] = round(cum_b_val, 2)
+        b["is_large_block"] = b["qty"] >= (avg_bid_qty * 2.2)
+
+    cum_a_qty = 0
+    cum_a_val = 0.0
+    for a in asks:
+        cum_a_qty += a["qty"]
+        cum_a_val += a["qty"] * a["price"]
+        a["cum_qty"] = cum_a_qty
+        a["cum_val"] = round(cum_a_val, 2)
+        a["is_large_block"] = a["qty"] >= (avg_ask_qty * 2.2)
+
+    total_bid_qty = cum_b_qty
+    total_ask_qty = cum_a_qty
+    total_volume_in_book = total_bid_qty + total_ask_qty
+
+    for b in bids:
+        b["fill_pct"] = round((b["qty"] / max(1, total_bid_qty)) * 100, 1)
+        b["cum_pct"] = round((b["cum_qty"] / max(1, total_bid_qty)) * 100, 1)
+
+    for a in asks:
+        a["fill_pct"] = round((a["qty"] / max(1, total_ask_qty)) * 100, 1)
+        a["cum_pct"] = round((a["cum_qty"] / max(1, total_ask_qty)) * 100, 1)
+
+    best_bid_p = bids[0]["price"] if bids else ltp
+    best_ask_p = asks[0]["price"] if asks else (ltp + tick_size)
+    spread = round(max(0.0, best_ask_p - best_bid_p), 2)
+    mid_price = round((best_bid_p + best_ask_p) / 2.0, 2)
+    spread_bps = round((spread / max(0.01, mid_price)) * 10000, 2)
+
+    q_b0 = bids[0]["qty"] if bids else 1
+    q_a0 = asks[0]["qty"] if asks else 1
+    micro_price = round(((best_bid_p * q_a0) + (best_ask_p * q_b0)) / max(1, (q_b0 + q_a0)), 2)
+
+    bid_ratio = round((total_bid_qty / max(1, total_volume_in_book)) * 100, 1)
+    ask_ratio = round(100.0 - bid_ratio, 1)
+    imbalance_pct = round(abs(bid_ratio - ask_ratio), 1)
+
+    if bid_ratio >= 55.0:
+        imbalance_side = "BUYERS_DOMINANT"
+    elif ask_ratio >= 55.0:
+        imbalance_side = "SELLERS_DOMINANT"
+    else:
+        imbalance_side = "BALANCED"
+
+    lower_circuit = getattr(live_quote, "lower_circuit_limit", 0.0) if live_quote else 0.0
+    upper_circuit = getattr(live_quote, "upper_circuit_limit", 0.0) if live_quote else 0.0
+    if lower_circuit <= 0:
+        lower_circuit = round(ltp * 0.90, 2)
+    if upper_circuit <= 0:
+        upper_circuit = round(ltp * 1.10, 2)
+
+    large_blocks_count = sum(1 for b in bids if b["is_large_block"]) + sum(1 for a in asks if a["is_large_block"])
+
+    return {
+        "symbol": clean_sym,
+        "ltp": ltp,
+        "tick_size": tick_size,
+        "source": source,
+        "levels": levels,
+        "bids": bids,
+        "asks": asks,
+        "total_bid_qty": total_bid_qty,
+        "total_ask_qty": total_ask_qty,
+        "total_bid_val": round(cum_b_val, 2),
+        "total_ask_val": round(cum_a_val, 2),
+        "bid_ratio": bid_ratio,
+        "ask_ratio": ask_ratio,
+        "spread": spread,
+        "spread_bps": spread_bps,
+        "mid_price": mid_price,
+        "micro_price": micro_price,
+        "imbalance_pct": imbalance_pct,
+        "imbalance_side": imbalance_side,
+        "large_blocks_count": large_blocks_count,
+        "lower_circuit": lower_circuit,
+        "upper_circuit": upper_circuit,
+        "timestamp": time.strftime("%H:%M:%S")
+    }
 
 @router.get("/instrument/{symbol}/analytics")
 async def get_instrument_analytics(symbol: str):

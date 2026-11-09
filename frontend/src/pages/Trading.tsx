@@ -670,7 +670,11 @@ export function Trading() {
         );
       case 'market_depth':
         return (
-          <MarketDepthMatrix symbol={tradeSymbol} currentPrice={currentLtp} />
+          <MarketDepthMatrix 
+            symbol={tradeSymbol} 
+            currentPrice={currentLtp} 
+            onSelectPrice={(price, side) => handleQuickTrade(tradeSymbol, side, price)}
+          />
         );
       case 'audit_log':
         return renderUnifiedOrderBook();
@@ -1359,18 +1363,20 @@ export function Trading() {
               </button>
             </div>
 
-            <span className="mono bold" style={{ fontSize: '11.5px', color: totalPnl >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
-              MTM: {totalPnl >= 0 ? '+' : ''}{formatCurrency(totalPnl)}
-            </span>
-            <button
-              type="button"
-              className="btn-dock-action"
-              onClick={handleRefreshPositions}
-              title="Refresh Real-Time Positions & Execution Log"
-            >
-              <RefreshCw size={11} className={isRefreshingPositions ? 'spin-icon' : ''} />
-              <span>Refresh</span>
-            </button>
+            <div className="terminal-pos-meta-group">
+              <span className="mono bold terminal-pos-mtm" style={{ fontSize: '11.5px', whiteSpace: 'nowrap', flexShrink: 0, color: totalPnl >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                MTM: {totalPnl >= 0 ? '+' : ''}{formatCurrency(totalPnl)}
+              </span>
+              <button
+                type="button"
+                className="btn-dock-action"
+                onClick={handleRefreshPositions}
+                title="Refresh Real-Time Positions & Execution Log"
+              >
+                <RefreshCw size={11} className={isRefreshingPositions ? 'spin-icon' : ''} />
+                <span>Refresh</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -2111,7 +2117,11 @@ export function Trading() {
                   />
                 </div>
                 <div className="terminal-pane-depth">
-                  <MarketDepthMatrix symbol={tradeSymbol} currentPrice={currentLtp} />
+                  <MarketDepthMatrix 
+                    symbol={tradeSymbol} 
+                    currentPrice={currentLtp} 
+                    onSelectPrice={(price, side) => handleQuickTrade(tradeSymbol, side, price)}
+                  />
                 </div>
               </div>
             )}
@@ -2219,7 +2229,11 @@ export function Trading() {
                 />
               </div>
               <div className="terminal-pane-depth">
-                <MarketDepthMatrix symbol={tradeSymbol} currentPrice={currentLtp} />
+                <MarketDepthMatrix 
+                  symbol={tradeSymbol} 
+                  currentPrice={currentLtp} 
+                  onSelectPrice={(price, side) => handleQuickTrade(tradeSymbol, side, price)}
+                />
               </div>
             </div>
           )}
@@ -2365,7 +2379,11 @@ export function Trading() {
 
           {/* Col 2: L2 Market Depth & Technicals */}
           <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
-            <MarketDepthMatrix symbol={tradeSymbol} currentPrice={currentLtp} />
+            <MarketDepthMatrix 
+              symbol={tradeSymbol} 
+              currentPrice={currentLtp} 
+              onSelectPrice={(price, side) => handleQuickTrade(tradeSymbol, side, price)}
+            />
             <div className="dock-card">
               <div className="dock-header">
                 <span style={{ fontWeight: 800, fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }}>

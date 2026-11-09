@@ -43,23 +43,23 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 10px;
-  gap: 12px;
+  gap: 8px;
   width: 100%;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
 }
 
 .oht-left {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
 }
 
 .oht-search-wrap {
-  flex: 1;
-  min-width: 140px;
+  flex: 1 1 130px;
+  min-width: 120px;
   max-width: 240px;
   flex-shrink: 0;
 }

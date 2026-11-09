@@ -371,6 +371,47 @@ export const fetchOpenOrders = (accountId?: string, executionMode?: 'REAL' | 'PA
   return apiFetch<OpenOrder[]>(`/orders/open${qs}`, {}, []);
 };
 
+export interface DepthTier {
+  price: number;
+  qty: number;
+  orders: number;
+  cum_qty: number;
+  cum_val: number;
+  fill_pct: number;
+  cum_pct?: number;
+  is_large_block?: boolean;
+}
+
+export interface MarketDepthData {
+  symbol: string;
+  ltp: number;
+  tick_size: number;
+  source: 'LIVE_BROKER' | 'SIMULATED_ORDER_FLOW';
+  levels: number;
+  bids: DepthTier[];
+  asks: DepthTier[];
+  total_bid_qty: number;
+  total_ask_qty: number;
+  total_bid_val: number;
+  total_ask_val: number;
+  bid_ratio: number;
+  ask_ratio: number;
+  spread: number;
+  spread_bps: number;
+  mid_price: number;
+  micro_price: number;
+  imbalance_pct: number;
+  imbalance_side: 'BUYERS_DOMINANT' | 'SELLERS_DOMINANT' | 'BALANCED';
+  large_blocks_count: number;
+  lower_circuit: number;
+  upper_circuit: number;
+  timestamp: string;
+}
+
+export const fetchMarketDepth = (symbol: string, levels: number = 20): Promise<MarketDepthData> => {
+  return apiFetch<MarketDepthData>(`/market/depth/${encodeURIComponent(symbol)}?levels=${levels}`, {}, null as any);
+};
+
 export const fetchPortfolioSummary = async (accountId?: string): Promise<PortfolioSummary> => {
   const query = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
   const [summary, holdings] = await Promise.all([

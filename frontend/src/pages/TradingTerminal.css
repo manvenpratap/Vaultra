@@ -1536,17 +1536,48 @@
   width: 100%;
 }
 
+.terminal-pane-positions .dock-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 .terminal-pos-header-actions {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.terminal-pos-meta-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.terminal-pos-mtm {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 @media (max-width: 640px) {
   .terminal-pos-header-actions {
     width: 100%;
     justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .terminal-pos-meta-group {
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+    margin-top: 4px;
   }
 }
 

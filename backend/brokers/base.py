@@ -126,6 +126,11 @@ class Quote:
     close: float
     volume: int
     change_pct: float
+    depth: Optional[Dict[str, Any]] = None
+    buy_quantity: int = 0
+    sell_quantity: int = 0
+    lower_circuit_limit: float = 0.0
+    upper_circuit_limit: float = 0.0
     
     @classmethod
     def from_dict(cls, data: dict) -> Quote:
