@@ -116,14 +116,18 @@ export function Trading() {
 
   // Dock Active Tab
   const [activeDockTab, setActiveDockTab] = useState<DockTab>(() => {
-    if (urlTab && ['order_form', 'trailing_stop', 'gtt', 'market_depth', 'audit_log', 'hedge'].includes(urlTab)) {
+    if (urlTab && ['order_form', 'trailing_stop', 'gtt', 'market_depth', 'hedge'].includes(urlTab)) {
       return urlTab;
     }
     return 'order_form';
   });
 
   useEffect(() => {
-    if (urlTab && ['order_form', 'trailing_stop', 'gtt', 'market_depth', 'audit_log', 'hedge'].includes(urlTab)) {
+    if (urlTab === 'audit_log') {
+      setActiveLowerTab('audit_log');
+      const el = document.getElementById('terminal-positions-and-orders');
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    } else if (urlTab && ['order_form', 'trailing_stop', 'gtt', 'market_depth', 'hedge'].includes(urlTab)) {
       setActiveDockTab(urlTab);
     }
   }, [urlTab]);
@@ -166,7 +170,7 @@ export function Trading() {
   const { tradeExecutionFilter, setTradeExecutionFilter } = usePortfolioScope();
 
   // Real-Time Positions & Lower Console State
-  type LowerConsoleTab = 'positions' | 'audit_log' | 'gtt' | 'trailing_stop' | 'hedge';
+  type LowerConsoleTab = 'positions' | 'audit_log';
   const [activeLowerTab, setActiveLowerTab] = useState<LowerConsoleTab>('positions');
   const [positions, setPositions] = useState<any[]>([]);
   const [paperPositions, setPaperPositions] = useState<any[]>([]);
@@ -1288,7 +1292,7 @@ export function Trading() {
     const paperOrdersCount = executionLogs.filter(o => o.is_paper).length;
 
     return (
-      <div className="dock-card terminal-pane-positions">
+      <div id="terminal-positions-and-orders" className="dock-card terminal-pane-positions">
         <div className="dock-header">
           <div className="dock-tabs">
             <button
@@ -1305,32 +1309,8 @@ export function Trading() {
               className={`dock-tab-btn audit ${activeLowerTab === 'audit_log' ? 'active' : ''}`}
               onClick={() => setActiveLowerTab('audit_log')}
             >
-              <BookOpen size={14} /> {tradeExecutionFilter === 'PAPER' ? 'Paper Order Book' : 'Order Book'}
+              <BookOpen size={14} /> {tradeExecutionFilter === 'PAPER' ? 'Paper Order Book' : 'Order Book & Blotter'}
               <span className="dock-badge-count mono">{activeExecutionLogs.length}</span>
-            </button>
-
-            <button
-              type="button"
-              className={`dock-tab-btn gtt ${activeLowerTab === 'gtt' ? 'active' : ''}`}
-              onClick={() => setActiveLowerTab('gtt')}
-            >
-              <Activity size={14} /> GTT Manager
-            </button>
-
-            <button
-              type="button"
-              className={`dock-tab-btn trailing ${activeLowerTab === 'trailing_stop' ? 'active' : ''}`}
-              onClick={() => setActiveLowerTab('trailing_stop')}
-            >
-              <Target size={14} /> Smart Trailing Stop
-            </button>
-
-            <button
-              type="button"
-              className={`dock-tab-btn hedge ${activeLowerTab === 'hedge' ? 'active' : ''}`}
-              onClick={() => setActiveLowerTab('hedge')}
-            >
-              <ShieldCheck size={14} /> Beta Hedge Wizard
             </button>
           </div>
 
@@ -1631,20 +1611,6 @@ export function Trading() {
           )}
 
           {activeLowerTab === 'audit_log' && renderUnifiedOrderBook()}
-          {activeLowerTab === 'gtt' && <GTTManager />}
-          {activeLowerTab === 'trailing_stop' && (
-            <TrailingStopPanel symbol={tradeSymbol} currentPrice={currentLtp} />
-          )}
-          {activeLowerTab === 'hedge' && (
-            <div style={{ padding: '16px' }}>
-              <DerivativesHedgingConsole 
-                onDeployOrder={(orderPayload) => {
-                  handleSelectTradeSymbol(orderPayload.symbol || 'NIFTY 50');
-                  setActiveDockTab('order_form');
-                }}
-              />
-            </div>
-          )}
         </div>
       </div>
     );
@@ -2156,13 +2122,6 @@ export function Trading() {
                   <BarChart2 size={14} /> L2 Market Depth
                 </button>
                 <button
-                  className={`dock-tab-btn audit ${activeDockTab === 'audit_log' ? 'active' : ''}`}
-                  onClick={() => handleDockTabChange('audit_log')}
-                >
-                  <BookOpen size={14} /> Order Book
-                  <span className="dock-badge-count mono">{activeExecutionLogs.length}</span>
-                </button>
-                <button
                   className={`dock-tab-btn hedge ${activeDockTab === 'hedge' ? 'active' : ''}`}
                   onClick={() => handleDockTabChange('hedge')}
                 >
@@ -2261,10 +2220,10 @@ export function Trading() {
                   <Activity size={14} /> GTT Manager
                 </button>
                 <button
-                  className={`dock-tab-btn audit ${activeDockTab === 'audit_log' ? 'active' : ''}`}
-                  onClick={() => handleDockTabChange('audit_log')}
+                  className={`dock-tab-btn depth ${activeDockTab === 'market_depth' ? 'active' : ''}`}
+                  onClick={() => handleDockTabChange('market_depth')}
                 >
-                  <BookOpen size={14} /> Order Book ({activeExecutionLogs.length})
+                  <BarChart2 size={14} /> L2 Market Depth
                 </button>
                 <button
                   className={`dock-tab-btn hedge ${activeDockTab === 'hedge' ? 'active' : ''}`}

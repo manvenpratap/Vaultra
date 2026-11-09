@@ -78,9 +78,9 @@ export function VaultsManagement() {
           <div className="vaults-mgmt-loading mono">LOADING GOVERNANCE WORKSPACE…</div>
         }>
           {currentTab === 'vaults' && <Accounts />}
-          {currentTab === 'guardrails' && <Settings />}
+          {currentTab === 'guardrails' && <Settings mode="guardrails" />}
           {currentTab === 'tax' && <Reports />}
-          {currentTab === 'system' && <Settings />}
+          {currentTab === 'system' && <Settings mode="system" />}
         </Suspense>
       </div>
     </div>

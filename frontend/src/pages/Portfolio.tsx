@@ -1079,16 +1079,13 @@ export function Portfolio() {
         <>
           {/* Tab 1: Equity Holdings */}
       {activeTab === 'holdings' && (
-        <>
-          <PortfolioTable 
-            data={holdings} 
-            type="holdings" 
-            accounts={accounts} 
-            selectedAccountId={selectedAccountId} 
-            onQuickTrade={(sym, side, px, qty) => openQuickTrade({ symbol: sym, initialTxType: side || 'BUY', initialPrice: px || 0, initialQuantity: qty })}
-          />
-          <AuctionYieldScanner accountId={selectedAccountId} />
-        </>
+        <PortfolioTable 
+          data={holdings} 
+          type="holdings" 
+          accounts={accounts} 
+          selectedAccountId={selectedAccountId} 
+          onQuickTrade={(sym, side, px, qty) => openQuickTrade({ symbol: sym, initialTxType: side || 'BUY', initialPrice: px || 0, initialQuantity: qty })}
+        />
       )}
 
       {/* Tab 2: Mutual Funds */}

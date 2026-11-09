@@ -54,7 +54,13 @@ function AppleSwitch({ checked, onChange, disabled, ariaLabel }: AppleSwitchProp
   );
 }
 
-export function Settings() {
+export interface SettingsProps {
+  mode?: 'all' | 'guardrails' | 'system';
+}
+
+export function Settings({ mode = 'all' }: SettingsProps) {
+  const isGuardrailsOnly = mode === 'guardrails';
+  const isSystemOnly = mode === 'system';
   const navigate = useNavigate();
   const { profile, setProfile } = useProfile();
   const { accounts } = useAccounts();
@@ -365,8 +371,9 @@ export function Settings() {
         </div>
 
         <div className="settings-bento-grid">
-          {/* Bento Cell 1: AI Investor Profile Persona (col-span 4) */}
-          <div className="settings-bento-card" style={{ gridColumn: 'span 4' }}>
+          {/* Bento Cell 1: AI Investor Profile Persona */}
+          {!isSystemOnly && (
+            <div className="settings-bento-card" style={{ gridColumn: isGuardrailsOnly ? 'span 6' : 'span 4' }}>
             <div className="settings-bento-header">
               <div className="settings-bento-icon-box">
                 <User size={20} />
@@ -465,9 +472,11 @@ export function Settings() {
               </div>
             </div>
           </div>
+          )}
 
-          {/* Bento Cell 2: Hardware Cryptography & Local Storage (col-span 4) */}
-          <div className="settings-bento-card" style={{ gridColumn: 'span 4' }}>
+          {/* Bento Cell 2: Hardware Cryptography & Local Storage */}
+          {!isGuardrailsOnly && (
+            <div className="settings-bento-card" style={{ gridColumn: isSystemOnly ? 'span 12' : 'span 4' }}>
             <div className="settings-bento-header">
               <div className="settings-bento-icon-box" style={{ color: 'var(--set-green)' }}>
                 <ShieldCheck size={20} />
@@ -595,9 +604,11 @@ export function Settings() {
               </div>
             </div>
           </div>
+          )}
 
-          {/* Bento Cell 3: Real-Time Risk Guardrails (col-span 4) */}
-          <div className="settings-bento-card" style={{ gridColumn: 'span 4' }}>
+          {/* Bento Cell 3: Real-Time Risk Guardrails */}
+          {!isSystemOnly && (
+            <div className="settings-bento-card" style={{ gridColumn: isGuardrailsOnly ? 'span 6' : 'span 4' }}>
             <div className="settings-bento-header">
               <div className="settings-bento-icon-box" style={{ color: 'var(--set-amber)' }}>
                 <Activity size={20} />
@@ -809,10 +820,12 @@ export function Settings() {
               </div>
             </div>
           </div>
+          )}
         </div>
       </section>
 
       {/* ── 3. Desire: Interactive Workspaces ──────────────────────── */}
+      {!isGuardrailsOnly && (
       <section className="settings-workspace-section" id="settings-gateway-section">
         <div className="settings-workspace-container" style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
           {/* Visual Experience Engine Card */}
@@ -936,6 +949,7 @@ export function Settings() {
           </div>
         </div>
       </section>
+      )}
 
       {/* Edit Profile Wizard Modal */}
       {editingProfile && (
