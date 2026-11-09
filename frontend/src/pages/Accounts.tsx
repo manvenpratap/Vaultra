@@ -395,9 +395,9 @@ export function Accounts() {
                         </div>
                       </div>
                       <div className="accounts-rebalance-member-weights">
-                        <div style={{ textAlign: 'right' }}>
+                        <div style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                           <span className="mono" style={{ fontWeight: 700 }}>{cur.toFixed(1)}%</span>
-                          <span style={{ color: 'var(--acc-text-muted)', margin: '0 4px' }}>-&gt;</span>
+                          <span style={{ color: 'var(--acc-text-muted)', margin: '0 3px' }}>&rarr;</span>
                           <span className="mono" style={{ fontWeight: 700, color: 'var(--acc-cyan)' }}>{tgt.toFixed(1)}%</span>
                         </div>
                         <div className={`accounts-rebalance-drift-tag ${drift > 0.05 ? 'pos' : drift < -0.05 ? 'neg' : 'zero'}`}>

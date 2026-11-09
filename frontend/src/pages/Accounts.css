@@ -346,15 +346,15 @@
 
 /* Card 1: Security & Multi-Broker Radar */
 .accounts-bento-c1 {
-  grid-column: span 8;
-  grid-row: span 2;
+  grid-column: span 7;
+  grid-row: span 1;
 }
 
 .accounts-radar-hero-stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 0px;
 }
 
 .accounts-radar-stat-tile {
@@ -362,7 +362,7 @@
   border: none;
   border-left: 2px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
   border-radius: 0;
-  padding: 2px 0 2px 8px;
+  padding: 4px 0 4px 10px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -380,13 +380,14 @@
   font-size: 1.15rem;
   font-weight: 800;
   color: var(--acc-text-primary);
+  white-space: nowrap;
 }
 
 .accounts-radar-architecture-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin-top: auto;
+  gap: 12px;
+  margin-top: 16px;
 }
 
 .accounts-radar-arch-item {
@@ -394,7 +395,7 @@
   border: none;
   border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
   border-radius: 0;
-  padding: 6px 0 0;
+  padding: 8px 0 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -410,75 +411,88 @@
 }
 
 .accounts-radar-arch-desc {
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--acc-text-muted);
-  line-height: 1.45;
+  line-height: 1.4;
 }
 
-/* Card 2: Vault Rebalancing Scorecard (Cols 9-12, Rows 1-2 = 8 units) */
+/* Card 2: Vault Rebalancing Scorecard (Cols 8-12, Row 1 = 5 units) */
 .accounts-bento-c2 {
-  grid-column: span 4;
-  grid-row: span 2;
+  grid-column: span 5;
+  grid-row: span 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
 }
 
 .accounts-rebalance-member-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 1.25rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+  max-height: 160px;
+  overflow-y: auto;
 }
 
 .accounts-rebalance-member-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 0;
-  border-radius: 0;
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid var(--acc-border-subtle);
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--acc-border-subtle);
+  gap: 6px;
 }
 
 .accounts-rebalance-member-row:last-child {
-  border-bottom: none;
+  border-bottom: 1px solid var(--acc-border-subtle);
 }
 
 .accounts-rebalance-member-info {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  min-width: 0;
 }
 
 .accounts-rebalance-avatar {
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
+  font-size: 9.5px;
   font-weight: 800;
   color: #fff;
+  flex-shrink: 0;
 }
 
 .accounts-rebalance-member-name {
-  font-size: 12.5px;
+  font-size: 11.5px;
   font-weight: 700;
   color: var(--acc-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .accounts-rebalance-member-weights {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 12px;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .accounts-rebalance-drift-tag {
-  font-size: 11px;
+  font-size: 9px;
   font-weight: 700;
-  padding: 2px 6px;
-  border-radius: 4px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  line-height: 1.2;
 }
 
 .accounts-rebalance-drift-tag.pos {
@@ -902,19 +916,15 @@
 
   /* Flatten nested card inception in Family Allocation Drift */
   .accounts-rebalance-member-list {
-    gap: 0;
+    grid-template-columns: 1fr !important;
+    gap: 6px !important;
   }
 
   .accounts-rebalance-member-row {
-    background: transparent !important;
-    border: none !important;
-    border-bottom: 1px solid var(--acc-border-subtle) !important;
-    border-radius: 0 !important;
-    padding: 8px 0 !important;
-  }
-
-  .accounts-rebalance-member-row:last-child {
-    border-bottom: none !important;
+    background: rgba(255, 255, 255, 0.03) !important;
+    border: 1px solid var(--acc-border-subtle) !important;
+    border-radius: 6px !important;
+    padding: 6px 8px !important;
   }
 
   /* Flatten nested card inception in Security Radar */
