@@ -22,6 +22,7 @@ import {
   Check
 } from 'lucide-react';
 import algoDataRaw from '../data/algoPortfolioData.json';
+import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import './AlgoMarketplace.css';
 
 // Type definitions for portfolio dataset
@@ -217,6 +218,9 @@ export function AlgoMarketplace() {
   const [filterDay, setFilterDay] = useState<string>('ALL');
   const [filterType, setFilterType] = useState<string>('ALL');
 
+  // Scope from global context
+  const { scope, selectedAccountId, activeAccount } = usePortfolioScope();
+
   // Pre-Flight Confirmation Modal State
   const [showPreFlightModal, setShowPreFlightModal] = useState<boolean>(false);
   const [preFlightLoading, setPreFlightLoading] = useState<boolean>(false);
@@ -225,6 +229,15 @@ export function AlgoMarketplace() {
   const [brokerTargetMode, setBrokerTargetMode] = useState<string>('ALL_VAULTS');
   const [liveDisclaimerConfirmed, setLiveDisclaimerConfirmed] = useState<boolean>(false);
   const [showStrategyMatrixBreakdown, setShowStrategyMatrixBreakdown] = useState<boolean>(false);
+
+  // Sync brokerTargetMode with global app scope
+  useEffect(() => {
+    if (scope === 'individual' && selectedAccountId && selectedAccountId !== 'ALL') {
+      setBrokerTargetMode(selectedAccountId);
+    } else {
+      setBrokerTargetMode('ALL_VAULTS');
+    }
+  }, [scope, selectedAccountId]);
 
   // Background Scheduler Daemon State
   const [schedulerStatus, setSchedulerStatus] = useState<any>(null);
@@ -256,18 +269,39 @@ export function AlgoMarketplace() {
   }, []);
 
   // Pre-flight modal opener
-  const handleOpenPreFlight = async () => {
+  const handleOpenPreFlight = async (targetOverride?: string) => {
     setShowPreFlightModal(true);
     setPreFlightLoading(true);
     setTriggerNotice(null);
+    const target = targetOverride !== undefined 
+      ? targetOverride 
+      : (scope === 'individual' && selectedAccountId && selectedAccountId !== 'ALL' ? selectedAccountId : brokerTargetMode);
+    setBrokerTargetMode(target);
     try {
-      const res = await fetch(`/api/algos/family-vaults-preview?capital=${selectedCapital}&style=${encodeURIComponent(selectedStyle)}&slippage=${encodeURIComponent(slippage)}`);
+      const res = await fetch(`/api/algos/family-vaults-preview?capital=${selectedCapital}&style=${encodeURIComponent(selectedStyle)}&slippage=${encodeURIComponent(slippage)}&target_account=${encodeURIComponent(target)}`);
       if (res.ok) {
         const data = await res.json();
         setPreFlightData(data);
       }
     } catch (err) {
       console.error('Failed to load family vaults preview:', err);
+    } finally {
+      setPreFlightLoading(false);
+    }
+  };
+
+  // Switch target vault inside modal
+  const handleSwitchTarget = async (newTarget: string) => {
+    setBrokerTargetMode(newTarget);
+    setPreFlightLoading(true);
+    try {
+      const res = await fetch(`/api/algos/family-vaults-preview?capital=${selectedCapital}&style=${encodeURIComponent(selectedStyle)}&slippage=${encodeURIComponent(slippage)}&target_account=${encodeURIComponent(newTarget)}`);
+      if (res.ok) {
+        const data = await res.json();
+        setPreFlightData(data);
+      }
+    } catch (err) {
+      console.error('Failed to switch target vault preview:', err);
     } finally {
       setPreFlightLoading(false);
     }
@@ -729,9 +763,18 @@ export function AlgoMarketplace() {
                       <span className={`scheduler-mode-badge ${schedulerStatus.deployment?.execution_mode === 'LIVE' ? 'live' : 'paper'}`}>
                         {schedulerStatus.deployment?.execution_mode === 'LIVE' ? 'Live Multi-Broker' : 'Paper Trading Engine'}
                       </span>
+                      {schedulerStatus.deployment?.broker_target && schedulerStatus.deployment?.broker_target !== 'ALL_VAULTS' ? (
+                        <span className="scope-pill-tag individual" style={{ marginLeft: '6px' }}>
+                          Single Vault Target
+                        </span>
+                      ) : (
+                        <span className="scope-pill-tag consolidated" style={{ marginLeft: '6px' }}>
+                          Consolidated Family (4 Vaults)
+                        </span>
+                      )}
                     </h3>
                     <p className="scheduler-desc">
-                      Entry target: <strong className="mono text-cyan">09:20 IST</strong> &bull; Intraday square-off: <strong className="mono text-amber">15:15 IST</strong> &bull; Current phase: <strong className="mono">{schedulerStatus.countdown?.status_text || 'Active Monitoring'}</strong>
+                      Scope: <strong className="mono text-cyan">{schedulerStatus.deployment?.broker_target && schedulerStatus.deployment?.broker_target !== 'ALL_VAULTS' ? `Single Vault (${schedulerStatus.deployment.broker_target})` : 'Consolidated Family (Pro-Rata across 4 Vaults)'}</strong> &bull; Entry target: <strong className="mono text-cyan">09:20 IST</strong> &bull; Intraday square-off: <strong className="mono text-amber">15:15 IST</strong> &bull; Current phase: <strong className="mono">{schedulerStatus.countdown?.status_text || 'Active Monitoring'}</strong>
                     </p>
                   </div>
                 </div>
@@ -795,7 +838,24 @@ export function AlgoMarketplace() {
           <div className="algo-bento-card">
             <div className="algo-card-header">
               <div>
-                <h3 className="algo-card-title">Constituent Sizing for {formatFullInr(selectedCapital)} ({selectedStyle})</h3>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
+                  <h3 className="algo-card-title" style={{ margin: 0 }}>
+                    Constituent Sizing for {formatFullInr(selectedCapital)} ({selectedStyle})
+                  </h3>
+                  <span className={`scope-pill-tag ${scope === 'consolidated' ? 'consolidated' : 'individual'}`}>
+                    {scope === 'consolidated' ? (
+                      <>
+                        <Users size={11} />
+                        <span>Family Consolidated Scope</span>
+                      </>
+                    ) : (
+                      <>
+                        <Shield size={11} />
+                        <span>Single Vault: {activeAccount?.label || selectedAccountId}</span>
+                      </>
+                    )}
+                  </span>
+                </div>
                 <p className="algo-card-desc">
                   Active lot sizing, total profit contribution, and standalone max drawdown under current allocation.
                 </p>
@@ -803,7 +863,7 @@ export function AlgoMarketplace() {
               <button
                 type="button"
                 className={`algo-deploy-btn ${deployStatus === 'DEPLOYED' || schedulerStatus?.is_armed ? 'deployed' : ''}`}
-                onClick={handleOpenPreFlight}
+                onClick={() => handleOpenPreFlight()}
                 disabled={deployStatus === 'DEPLOYING'}
               >
                 {deployStatus === 'DEPLOYING' ? (
@@ -811,12 +871,18 @@ export function AlgoMarketplace() {
                 ) : schedulerStatus?.is_armed ? (
                   <>
                     <Shield size={14} />
-                    <span>Portfolio Armed ({schedulerStatus.deployment?.execution_mode || 'PAPER'}) &bull; Configure</span>
+                    <span>
+                      Portfolio Armed ({schedulerStatus.deployment?.execution_mode || 'PAPER'}) &bull; {schedulerStatus.deployment?.broker_target && schedulerStatus.deployment?.broker_target !== 'ALL_VAULTS' ? 'Single Vault' : 'Family'}
+                    </span>
                   </>
                 ) : (
                   <>
                     <Shield size={14} />
-                    <span>Deploy Portfolio to Broker</span>
+                    <span>
+                      {scope === 'individual'
+                        ? `Deploy to ${activeAccount?.label || 'Single Vault'}`
+                        : 'Deploy Portfolio to Family Vaults'}
+                    </span>
                   </>
                 )}
               </button>
@@ -1428,39 +1494,53 @@ export function AlgoMarketplace() {
               </div>
 
               {/* Target Dispatch Destination */}
-              <div style={{ marginBottom: '14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-                <span className="preflight-strip-label">DISPATCH ROUTING:</span>
-                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                  <button
-                    type="button"
-                    className={`btn-secondary text-xs ${brokerTargetMode === 'ALL_VAULTS' ? 'active font-bold text-cyan' : ''}`}
-                    onClick={() => setBrokerTargetMode('ALL_VAULTS')}
-                    style={{ padding: '3px 8px', fontSize: '11px', background: brokerTargetMode === 'ALL_VAULTS' ? 'rgba(14, 165, 233, 0.2)' : undefined, borderColor: brokerTargetMode === 'ALL_VAULTS' ? 'rgba(14, 165, 233, 0.5)' : undefined }}
-                  >
-                    Consolidated Family (Pro-Rata)
-                  </button>
-                  {preFlightData?.accounts?.map((acc: any) => (
+              <div style={{ marginBottom: '14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                  <span className="preflight-strip-label">DISPATCH ROUTING &bull; SELECT PORTFOLIO SCOPE:</span>
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                     <button
-                      key={acc.account_id}
                       type="button"
-                      className={`btn-secondary text-xs ${brokerTargetMode === acc.account_id ? 'active font-bold text-amber' : ''}`}
-                      onClick={() => setBrokerTargetMode(acc.account_id)}
-                      style={{ padding: '3px 8px', fontSize: '11px', background: brokerTargetMode === acc.account_id ? 'rgba(245, 158, 11, 0.2)' : undefined, borderColor: brokerTargetMode === acc.account_id ? 'rgba(245, 158, 11, 0.5)' : undefined }}
+                      className={`btn-secondary text-xs ${brokerTargetMode === 'ALL_VAULTS' ? 'active font-bold text-cyan' : ''}`}
+                      onClick={() => handleSwitchTarget('ALL_VAULTS')}
+                      style={{ padding: '4px 10px', fontSize: '11px', background: brokerTargetMode === 'ALL_VAULTS' ? 'rgba(14, 165, 233, 0.2)' : undefined, borderColor: brokerTargetMode === 'ALL_VAULTS' ? 'rgba(14, 165, 233, 0.5)' : undefined }}
                     >
-                      {acc.label} ({acc.user_id})
+                      <Users size={12} /> Consolidated Family (Pro-Rata)
                     </button>
-                  ))}
+                    {preFlightData?.accounts?.map((acc: any) => (
+                      <button
+                        key={acc.account_id}
+                        type="button"
+                        className={`btn-secondary text-xs ${brokerTargetMode === acc.account_id ? 'active font-bold text-amber' : ''}`}
+                        onClick={() => handleSwitchTarget(acc.account_id)}
+                        style={{ padding: '4px 10px', fontSize: '11px', background: brokerTargetMode === acc.account_id ? 'rgba(245, 158, 11, 0.2)' : undefined, borderColor: brokerTargetMode === acc.account_id ? 'rgba(245, 158, 11, 0.5)' : undefined }}
+                      >
+                        <Shield size={12} /> Single: {acc.label} ({acc.user_id})
+                      </button>
+                    ))}
+                  </div>
                 </div>
+
+                {/* Single Vault Callout if active */}
+                {preFlightData?.isSingleVault && (
+                  <div style={{ padding: '8px 12px', background: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.3)', borderRadius: '6px', fontSize: '11.5px', color: '#fbbf24', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Shield size={14} className="flex-shrink-0" />
+                    <span>
+                      <strong>Single Portfolio Mode:</strong> 100% of all strategy lots ({preFlightData.totalLots} lots) and capital ({formatFullInr(selectedCapital)}) will be routed exclusively to <strong>{preFlightData.targetAccountLabel}</strong>. Intraday margin and positions are isolated strictly to this account.
+                    </span>
+                  </div>
+                )}
               </div>
 
-              {/* Pro-Rata Family Vault Distribution Matrix */}
+              {/* Family Vault Distribution Matrix */}
               <div className="preflight-section-header">
                 <span className="preflight-section-title">
                   <Users size={14} className="text-cyan" />
-                  Family Vault Pro-Rata Lot Distributions (Hamilton Apportionment)
+                  {preFlightData?.isSingleVault 
+                    ? `Single Vault Allocation Matrix (${preFlightData.targetAccountLabel})` 
+                    : 'Family Vault Pro-Rata Lot Distributions (Hamilton Apportionment)'}
                 </span>
                 <span className="text-muted text-xs mono">
-                  {preFlightData?.accounts?.length || 4} Connected Vaults
+                  {preFlightData?.isSingleVault ? '1 Target Account Active' : `${preFlightData?.accounts?.length || 4} Connected Vaults`}
                 </span>
               </div>
 
@@ -1485,9 +1565,21 @@ export function AlgoMarketplace() {
                       </tr>
                     ) : (
                       preFlightData?.accounts?.map((acc: any) => (
-                        <tr key={acc.account_id}>
+                        <tr 
+                          key={acc.account_id}
+                          style={{
+                            background: acc.is_target ? 'rgba(16, 185, 129, 0.08)' : undefined,
+                            borderLeft: acc.is_target ? '3px solid #10b981' : undefined,
+                            opacity: preFlightData?.isSingleVault && !acc.is_target ? 0.45 : 1
+                          }}
+                        >
                           <td>
                             <strong>{acc.label}</strong>
+                            {acc.is_target && (
+                              <span className="badge badge-success" style={{ marginLeft: '6px', fontSize: '9px' }}>
+                                TARGET VAULT
+                              </span>
+                            )}
                           </td>
                           <td>
                             <span className={`broker-pill ${acc.broker?.toLowerCase()}`}>
@@ -1504,9 +1596,17 @@ export function AlgoMarketplace() {
                             {acc.total_lots} lots
                           </td>
                           <td>
-                            <span className="preflight-sec-badge">
-                              <CheckCircle2 size={10} /> Active
-                            </span>
+                            {acc.is_target ? (
+                              <span className="preflight-sec-badge">
+                                <CheckCircle2 size={10} /> 100% Target
+                              </span>
+                            ) : preFlightData?.isSingleVault ? (
+                              <span className="mono text-xs text-muted">Excluded</span>
+                            ) : (
+                              <span className="preflight-sec-badge">
+                                <CheckCircle2 size={10} /> Active
+                              </span>
+                            )}
                           </td>
                         </tr>
                       ))
@@ -1603,12 +1703,20 @@ export function AlgoMarketplace() {
                 ) : executionMode === 'LIVE' ? (
                   <>
                     <Zap size={14} />
-                    <span>Authorize Live Multi-Broker Execution (09:20 IST)</span>
+                    <span>
+                      {brokerTargetMode !== 'ALL_VAULTS'
+                        ? `Authorize Live Single-Vault (${preFlightData?.targetAccountLabel || 'Vault'} · 09:20 IST)`
+                        : 'Authorize Live Multi-Broker Execution (09:20 IST)'}
+                    </span>
                   </>
                 ) : (
                   <>
                     <Shield size={14} />
-                    <span>Arm Paper Trading Engine (09:20 IST)</span>
+                    <span>
+                      {brokerTargetMode !== 'ALL_VAULTS'
+                        ? `Arm Paper Single-Vault (${preFlightData?.targetAccountLabel || 'Vault'} · 09:20 IST)`
+                        : 'Arm Paper Trading Engine (09:20 IST)'}
+                    </span>
                   </>
                 )}
               </button>

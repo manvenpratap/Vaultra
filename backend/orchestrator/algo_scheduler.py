@@ -198,15 +198,27 @@ class AlgoScheduler:
             self.today_triggered = False
 
             # Add to telemetry log
+            is_single = broker_target and broker_target != "ALL_VAULTS"
+            target_acc = next((a for a in family_allocations if a.get("account_id") == broker_target or a.get("user_id") == broker_target), None) if is_single else None
+            target_label = target_acc.get("label", broker_target) if target_acc else broker_target
+
+            deploy_msg = (
+                f"12-Algo Portfolio armed for Rs {capital:,} ({style}) in {execution_mode.upper()} mode on Single Vault: {target_label}."
+                if is_single else
+                f"12-Algo Portfolio armed for Rs {capital:,} ({style}) in {execution_mode.upper()} mode across {len(family_allocations)} Family Vaults."
+            )
+
             self._log_event(
                 event_type="DEPLOYMENT_ARMED",
-                message=f"12-Algo Portfolio armed for Rs {capital:,} ({style}) in {execution_mode.upper()} mode.",
+                message=deploy_msg,
                 details={
                     "capital": capital,
                     "style": style,
                     "execution_mode": execution_mode,
                     "broker_target": broker_target,
-                    "vault_count": len(family_allocations),
+                    "is_single_vault": is_single,
+                    "target_vault": target_label if is_single else "CONSOLIDATED_FAMILY",
+                    "vault_count": 1 if is_single else len(family_allocations),
                     "entry_time": "09:20 IST"
                 }
             )
@@ -307,6 +319,10 @@ class AlgoScheduler:
         if not todays_strats and force:
             todays_strats = strategy_allocations[:3]
 
+        broker_target = self.deployment.get("broker_target", "ALL_VAULTS")
+        is_single = broker_target and broker_target != "ALL_VAULTS"
+        single_acc = next((a for a in family_allocations if a.get("account_id") == broker_target or a.get("user_id") == broker_target), None) if is_single else None
+
         dispatched_orders = []
         for s in todays_strats:
             code = s.get("code")
@@ -314,8 +330,17 @@ class AlgoScheduler:
             total_lots = s.get("lots", 1)
             index_name = s.get("index", "NIFTY")
 
-            # Apportion lots across family vaults
-            vault_distributions = apportion_lots(total_lots, family_allocations)
+            if is_single:
+                vault_distributions = [{
+                    "account_id": single_acc.get("account_id", broker_target) if single_acc else broker_target,
+                    "user_id": single_acc.get("user_id", broker_target) if single_acc else broker_target,
+                    "broker": single_acc.get("broker", "zerodha") if single_acc else "zerodha",
+                    "label": single_acc.get("label", broker_target) if single_acc else broker_target,
+                    "lots": total_lots
+                }]
+            else:
+                # Consolidated family deployment: Apportion lots across family vaults
+                vault_distributions = apportion_lots(total_lots, family_allocations)
 
             for vd in vault_distributions:
                 lots = vd.get("lots", 0)
@@ -433,3 +458,4 @@ class AlgoScheduler:
 
 # Global singleton instance
 algo_scheduler = AlgoScheduler()
+

@@ -312,7 +312,8 @@ async def preview_family_vault_distributions(
     request: Request,
     capital: int = Query(500000, description="Capital in INR"),
     style: str = Query("Balanced", description="Defensive, Conservative, or Balanced"),
-    slippage: str = Query("0%", description="0% or 1%")
+    slippage: str = Query("0%", description="0% or 1%"),
+    target_account: Optional[str] = Query(None, description="ALL_VAULTS or specific account_id")
 ):
     """Calculates exact pro-rata lot distributions across connected family vaults for pre-flight confirmation."""
     data = load_data()
@@ -346,6 +347,14 @@ async def preview_family_vault_distributions(
 
     accounts = await get_connected_family_accounts(request)
 
+    is_single = bool(target_account and target_account != "ALL_VAULTS")
+    matched_single = None
+    if is_single:
+        for a in accounts:
+            if a["account_id"] == target_account or a["user_id"] == target_account:
+                matched_single = a
+                break
+
     # Initialize per-account lot counters and strategy map
     account_lots = {acc["account_id"]: 0 for acc in accounts}
     account_strat_map: Dict[str, Dict[str, int]] = {acc["account_id"]: {} for acc in accounts}
@@ -359,15 +368,26 @@ async def preview_family_vault_distributions(
         strat_lots = s.get("lots", 0)
         total_lots_all += strat_lots
 
-        # Apportion lots for this strategy across vaults
-        apportioned = apportion_lots(strat_lots, accounts)
-        vault_lot_split = {}
-        for item in apportioned:
-            acc_id = item["account_id"]
-            allocated = item["lots"]
-            vault_lot_split[acc_id] = allocated
-            account_lots[acc_id] = account_lots.get(acc_id, 0) + allocated
-            account_strat_map[acc_id][code] = allocated
+        if is_single and matched_single:
+            # 100% of lots go to the single target account
+            target_id = matched_single["account_id"]
+            vault_lot_split = {target_id: strat_lots}
+            account_lots[target_id] = account_lots.get(target_id, 0) + strat_lots
+            account_strat_map[target_id][code] = strat_lots
+            for acc in accounts:
+                if acc["account_id"] != target_id:
+                    vault_lot_split[acc["account_id"]] = 0
+                    account_strat_map[acc["account_id"]][code] = 0
+        else:
+            # Apportion lots for this strategy across vaults
+            apportioned = apportion_lots(strat_lots, accounts)
+            vault_lot_split = {}
+            for item in apportioned:
+                acc_id = item["account_id"]
+                allocated = item["lots"]
+                vault_lot_split[acc_id] = allocated
+                account_lots[acc_id] = account_lots.get(acc_id, 0) + allocated
+                account_strat_map[acc_id][code] = allocated
 
         strategy_matrix.append({
             "code": code,
@@ -384,16 +404,24 @@ async def preview_family_vault_distributions(
     enriched_accounts = []
     for acc in accounts:
         acc_id = acc["account_id"]
-        pro_rata_cap = round(capital * acc["weight"], 2)
+        if is_single:
+            is_this_target = bool(matched_single and matched_single["account_id"] == acc_id)
+            effective_weight = 1.0 if is_this_target else 0.0
+            pro_rata_cap = float(capital) if is_this_target else 0.0
+        else:
+            effective_weight = acc["weight"]
+            pro_rata_cap = round(capital * acc["weight"], 2)
+
         enriched_accounts.append({
             "account_id": acc_id,
             "user_id": acc["user_id"],
             "broker": acc["broker"],
             "label": acc["label"],
-            "weight": acc["weight"],
+            "weight": effective_weight,
             "allocated_capital": pro_rata_cap,
             "total_lots": account_lots.get(acc_id, 0),
             "strategy_lots": account_strat_map.get(acc_id, {}),
+            "is_target": is_single and (matched_single and matched_single["account_id"] == acc_id),
             "is_authenticated": acc["is_authenticated"],
             "cash_balance": acc.get("cash_balance", 0.0),
             "total_account_value": acc.get("total_account_value", 0.0)
@@ -418,6 +446,9 @@ async def preview_family_vault_distributions(
         "peakDay": config.get("peakDay", "Thursday"),
         "cashCushion": cushion_cap,
         "cashCushionPct": cushion_pct,
+        "isSingleVault": is_single,
+        "targetAccount": target_account if is_single else "ALL_VAULTS",
+        "targetAccountLabel": matched_single.get("label", target_account) if matched_single else "Consolidated Family",
         "entryWindow": "09:20:00 IST",
         "exitWindow": "15:15:00 IST"
     }
@@ -460,19 +491,24 @@ async def deploy_portfolio_allocation(req: DeployRequest, request: Request):
 
     # Prepare family vault allocations
     family_allocs = []
+    is_single = bool(req.broker_account_id and req.broker_account_id != "ALL_VAULTS")
+
     if req.family_allocations:
         for fa in req.family_allocations:
             family_allocs.append(fa.model_dump())
     else:
         accounts = await get_connected_family_accounts(request)
         for acc in accounts:
+            is_match = acc["account_id"] == req.broker_account_id or acc["user_id"] == req.broker_account_id
+            w = 1.0 if (is_single and is_match) else (0.0 if is_single else acc["weight"])
+            cap = float(req.capital) if (is_single and is_match) else (0.0 if is_single else round(req.capital * acc["weight"], 2))
             family_allocs.append({
                 "account_id": acc["account_id"],
                 "user_id": acc["user_id"],
                 "broker": acc["broker"],
                 "label": acc["label"],
-                "weight": acc["weight"],
-                "allocated_capital": round(req.capital * acc["weight"], 2)
+                "weight": w,
+                "allocated_capital": cap
             })
 
     # Arm scheduler daemon

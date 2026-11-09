@@ -1326,6 +1326,29 @@
 }
 
 /* ── Pre-Flight Confirmation Modal & Scheduler Daemon Styles ─────────────── */
+.scope-pill-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.scope-pill-tag.consolidated {
+  background: rgba(14, 165, 233, 0.15);
+  color: #38bdf8;
+  border: 1px solid rgba(14, 165, 233, 0.35);
+}
+
+.scope-pill-tag.individual {
+  background: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
 .algo-modal-sheet.preflight-modal-sheet {
   max-width: 840px;
   border: 1px solid rgba(14, 165, 233, 0.3);
