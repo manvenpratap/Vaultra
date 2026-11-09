@@ -180,7 +180,7 @@ sequenceDiagram
 
 | Parameter Name | Data Type | Required | Description |
 | :--- | :--- | :--- | :--- |
-| `account_id` | `string` | No (Default: `ALL`) | Filter portfolio scope (`ALL` or specific account ID such as `zerodha_LV5439`). |
+| `account_id` | `string` | No (Default: `ALL`) | Filter portfolio scope (`ALL` or specific account ID such as `zerodha_DEMO_01`). |
 | `segment` | `string` | No (Default: `ALL`) | Asset segment filter: `EQ`, `MF`, `FO`, or `SGB`. |
 | `density` | `string` | No (Default: `default`) | UI table density mode: `compact`, `default`, or `comfortable`. |
 
@@ -401,7 +401,7 @@ For open intraday positions (product = MIS), users can perform seamless conversi
 
 ```json
 {
-  "account_id": "zerodha_LV5439",
+  "account_id": "zerodha_DEMO_01",
   "symbol": "INFY",
   "exchange": "NSE",
   "quantity": 50,

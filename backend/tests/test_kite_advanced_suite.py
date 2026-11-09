@@ -99,7 +99,7 @@ def test_phase3_tax_harvesting():
         "avg_price": 570.29,
         "current_price": 501.50,
         "pnl": -23733.15,
-        "account_id": "zerodha_LV5439"
+        "account_id": "zerodha_test_user"
     }
     assert _extract_val(sample_dict_holding, "symbol", "tradingsymbol") == "RAMCOSYS"
     assert _extract_val(sample_dict_holding, "pnl", "total_pnl") == -23733.15

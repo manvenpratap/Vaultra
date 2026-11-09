@@ -69,13 +69,13 @@ class MultiBrokerOrchestrator:
                 qty = item["base_qty"]
                 if qty > 0:
                     tasks.append(item["client"].place_order(symbol, qty, tx_type, order_type, product, **kwargs))
-                    planned.append((item["client"].account_id, qty))
+                    b_name = getattr(item["client"], "broker_name", "ZERODHA").upper()
+                    planned.append((item["client"].account_id, b_name, qty))
             
             results = await asyncio.gather(*tasks, return_exceptions=True)
             responses: List[OrderResponse] = []
             now = datetime.datetime.now()
-            for (acc_id, qty), res in zip(planned, results):
-                broker_name = "ZERODHA" if "zerodha" in acc_id.lower() or "manv" in acc_id.lower() or "lv5439" in acc_id.lower() else "UPSTOX"
+            for (acc_id, broker_name, qty), res in zip(planned, results):
                 order_price = float(kwargs.get("price", 0.0) or 0.0)
                 trig_price = float(kwargs.get("trigger_price", 0.0) or 0.0)
 

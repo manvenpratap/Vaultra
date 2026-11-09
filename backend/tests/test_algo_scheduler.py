@@ -11,17 +11,17 @@ class TestAlgoScheduler(unittest.TestCase):
 
     def test_hamilton_apportionment(self):
         accounts = [
-            {"account_id": "acc_1", "user_id": "LV5439", "broker": "zerodha", "label": "Manv", "weight": 0.75},
-            {"account_id": "acc_2", "user_id": "EOF450", "broker": "zerodha", "label": "Nitu", "weight": 0.08},
-            {"account_id": "acc_3", "user_id": "XP0909", "broker": "zerodha", "label": "DPS", "weight": 0.14},
-            {"account_id": "acc_4", "user_id": "RNC766", "broker": "zerodha", "label": "Minu", "weight": 0.03},
+            {"account_id": "acc_1", "user_id": "TEST_01", "broker": "zerodha", "label": "Alpha Vault", "weight": 0.75},
+            {"account_id": "acc_2", "user_id": "TEST_02", "broker": "zerodha", "label": "Beta Vault", "weight": 0.08},
+            {"account_id": "acc_3", "user_id": "TEST_03", "broker": "zerodha", "label": "Gamma Vault", "weight": 0.14},
+            {"account_id": "acc_4", "user_id": "TEST_04", "broker": "zerodha", "label": "Delta Vault", "weight": 0.03},
         ]
 
         # Test case 1: 4 lots
         res_4 = apportion_lots(4, accounts)
         total_4 = sum(a["lots"] for a in res_4)
         self.assertEqual(total_4, 4)
-        # Manv (75%) gets 3, DPS (14%) gets 1
+        # Alpha Vault (75%) gets 3, Gamma Vault (14%) gets 1
         self.assertEqual(res_4[0]["lots"], 3)
         self.assertEqual(res_4[2]["lots"], 1)
 
@@ -47,8 +47,8 @@ class TestAlgoScheduler(unittest.TestCase):
             sched = AlgoScheduler()
 
             accounts = [
-                {"account_id": "acc_1", "user_id": "LV5439", "broker": "zerodha", "label": "Manv", "weight": 0.75},
-                {"account_id": "acc_2", "user_id": "EOF450", "broker": "zerodha", "label": "Nitu", "weight": 0.25},
+                {"account_id": "acc_1", "user_id": "TEST_01", "broker": "zerodha", "label": "Alpha Vault", "weight": 0.75},
+                {"account_id": "acc_2", "user_id": "TEST_02", "broker": "zerodha", "label": "Beta Vault", "weight": 0.25},
             ]
             strats = [
                 {"code": "IA-1", "name": "Mon Alpha", "index": "NIFTY", "day": "Monday", "lots": 4},
@@ -95,15 +95,15 @@ class TestAlgoScheduler(unittest.TestCase):
             sched = AlgoScheduler()
 
             accounts = [
-                {"account_id": "acc_1", "user_id": "LV5439", "broker": "zerodha", "label": "Manv", "weight": 0.75},
-                {"account_id": "acc_2", "user_id": "EOF450", "broker": "zerodha", "label": "Nitu", "weight": 0.25},
+                {"account_id": "acc_1", "user_id": "TEST_01", "broker": "zerodha", "label": "Alpha Vault", "weight": 0.75},
+                {"account_id": "acc_2", "user_id": "TEST_02", "broker": "zerodha", "label": "Beta Vault", "weight": 0.25},
             ]
             strats = [
                 {"code": "IA-1", "name": "Mon Alpha", "index": "NIFTY", "day": "Monday", "lots": 4},
                 {"code": "IA-6", "name": "Mon Hedge", "index": "NIFTY", "day": "Monday", "lots": 2},
             ]
 
-            # Target acc_2 (Nitu) specifically in single-vault mode
+            # Target acc_2 (Beta Vault) specifically in single-vault mode
             dep = await sched.arm_deployment(
                 capital=500000,
                 style="Balanced",
@@ -125,7 +125,7 @@ class TestAlgoScheduler(unittest.TestCase):
 
             for order in orders:
                 self.assertEqual(order["account_id"], "acc_2")
-                self.assertEqual(order["label"], "Nitu")
+                self.assertEqual(order["label"], "Beta Vault")
 
             # Clean up
             sched.cancel_deployment()
@@ -138,8 +138,8 @@ class TestAlgoScheduler(unittest.TestCase):
             sched = AlgoScheduler()
 
             accounts = [
-                {"account_id": "acc_1", "user_id": "LV5439", "broker": "zerodha", "label": "Manv", "weight": 0.75},
-                {"account_id": "acc_2", "user_id": "EOF450", "broker": "zerodha", "label": "Nitu", "weight": 0.25},
+                {"account_id": "acc_1", "user_id": "TEST_01", "broker": "zerodha", "label": "Alpha Vault", "weight": 0.75},
+                {"account_id": "acc_2", "user_id": "TEST_02", "broker": "zerodha", "label": "Beta Vault", "weight": 0.25},
             ]
             strats = [
                 {"code": "IA-1", "name": "Sensex Opener", "index": "SENSEX", "day": "Monday", "lots": 4, "type": "Option Buying", "direction": "Bullish"},

@@ -12,24 +12,24 @@ class TestHoldingsAllocationRebalance(unittest.TestCase):
     def test_consolidated_account_rebalance_drift(self):
         # 4 accounts with distinct holdings
         accounts_data = [
-            {"account_id": "zerodha_manv", "label": "Manv", "broker": "ZERODHA", "stock_value": 2500000.0, "mf_value": 3500000.0, "cash_balance": 100000.0}, # ₹60L holdings (75%)
-            {"account_id": "upstox_nitu", "label": "Nitu", "broker": "UPSTOX", "stock_value": 20000.0, "mf_value": 640000.0, "cash_balance": 20000.0},     # ₹6.6L holdings (8.25%)
-            {"account_id": "zerodha_dps", "label": "DPS", "broker": "ZERODHA", "stock_value": 0.0, "mf_value": 1140000.0, "cash_balance": 0.0},             # ₹11.4L holdings (14.25%)
-            {"account_id": "zerodha_minu", "label": "Minu", "broker": "ZERODHA", "stock_value": 200000.0, "mf_value": 0.0, "cash_balance": 10000.0},         # ₹2.0L holdings (2.5%)
+            {"account_id": "vault_alpha", "label": "Vault Alpha", "broker": "ZERODHA", "stock_value": 2500000.0, "mf_value": 3500000.0, "cash_balance": 100000.0}, # ₹60L holdings (75%)
+            {"account_id": "vault_beta", "label": "Vault Beta", "broker": "UPSTOX", "stock_value": 20000.0, "mf_value": 640000.0, "cash_balance": 20000.0},     # ₹6.6L holdings (8.25%)
+            {"account_id": "vault_gamma", "label": "Vault Gamma", "broker": "ZERODHA", "stock_value": 0.0, "mf_value": 1140000.0, "cash_balance": 0.0},         # ₹11.4L holdings (14.25%)
+            {"account_id": "vault_delta", "label": "Vault Delta", "broker": "ZERODHA", "stock_value": 200000.0, "mf_value": 0.0, "cash_balance": 10000.0},     # ₹2.0L holdings (2.5%)
         ]
         
-        # User sets custom rebalance targets: Manv: 50%, DPS: 25%, Nitu: 15%, Minu: 10%
+        # User sets custom rebalance targets: Vault Alpha: 50%, Vault Gamma: 25%, Vault Beta: 15%, Vault Delta: 10%
         account_targets = {
-            "zerodha_manv": 50.0,
-            "zerodha_dps": 25.0,
-            "upstox_nitu": 15.0,
-            "zerodha_minu": 10.0
+            "vault_alpha": 50.0,
+            "vault_gamma": 25.0,
+            "vault_beta": 15.0,
+            "vault_delta": 10.0
         }
 
         target_alloc = {"equity": 60, "mutual_fund": 30, "cash": 10}
         current_alloc = {"total_value": 8130000.0, "equity": 33.5, "mutual_fund": 64.9, "cash": 1.6}
         stock_holdings = [
-            {"symbol": "RELIANCE", "qty": 100, "current_price": 2500.0, "account_id": "zerodha_manv"}
+            {"symbol": "RELIANCE", "qty": 100, "current_price": 2500.0, "account_id": "vault_alpha"}
         ]
         mf_holdings = []
         summary = {"total_value": 8130000.0}
@@ -50,18 +50,18 @@ class TestHoldingsAllocationRebalance(unittest.TestCase):
         self.assertIn("account_simulation", plan)
         sim = {item["account_id"]: item for item in plan["account_simulation"]}
         
-        # Manv holdings pct is ~75%, target is 50%, drift is ~25%
-        self.assertIn("zerodha_manv", sim)
-        self.assertAlmostEqual(sim["zerodha_manv"]["target"], 50.0, delta=0.5)
-        self.assertGreater(sim["zerodha_manv"]["current"], 70.0)
-        self.assertGreater(sim["zerodha_manv"]["drift"], 20.0)
+        # Vault Alpha holdings pct is ~75%, target is 50%, drift is ~25%
+        self.assertIn("vault_alpha", sim)
+        self.assertAlmostEqual(sim["vault_alpha"]["target"], 50.0, delta=0.5)
+        self.assertGreater(sim["vault_alpha"]["current"], 70.0)
+        self.assertGreater(sim["vault_alpha"]["drift"], 20.0)
 
         # Check account rebalancing actions are present
         acc_actions = [a for a in plan["actions"] if a.get("bucket") == "Vault Allocation"]
         self.assertGreaterEqual(len(acc_actions), 2)
-        manv_action = next((a for a in acc_actions if a["account_id"] == "zerodha_manv"), None)
-        self.assertIsNotNone(manv_action)
-        self.assertIn("Manv holds", manv_action["rationale"])
+        alpha_action = next((a for a in acc_actions if a["account_id"] == "vault_alpha"), None)
+        self.assertIsNotNone(alpha_action)
+        self.assertIn("Vault Alpha holds", alpha_action["rationale"])
 
 if __name__ == "__main__":
     unittest.main()

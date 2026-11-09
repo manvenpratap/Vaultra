@@ -289,14 +289,20 @@ async def get_connected_family_accounts(request: Request) -> List[Dict[str, Any]
                 "total_account_value": dyn.get("total_account_value", a.get("total_account_value", 0.0))
             })
 
-    # If weights sum to 0 or accounts empty, provide default calibrated family distribution
-    total_w = sum(a["weight"] for a in accounts)
-    if not accounts or total_w <= 0:
+    # If weights sum to 0 or accounts empty, provide default calibrated distribution
+    if accounts:
+        total_w = sum(a["weight"] for a in accounts)
+        if total_w <= 0:
+            even_w = 1.0 / len(accounts)
+            for a in accounts:
+                a["weight"] = even_w
+    else:
+        # Default anonymous demo vault distribution when no broker accounts are linked
         accounts = [
-            {"account_id": "zerodha_LV5439", "user_id": "LV5439", "broker": "zerodha", "label": "Manv", "weight": 0.749, "is_authenticated": True, "cash_balance": 89681.70, "total_account_value": 6481808.81},
-            {"account_id": "zerodha_EOF450", "user_id": "EOF450", "broker": "zerodha", "label": "Nitu", "weight": 0.084, "is_authenticated": True, "cash_balance": 0.0, "total_account_value": 713805.70},
-            {"account_id": "zerodha_XP0909", "user_id": "XP0909", "broker": "zerodha", "label": "DPS", "weight": 0.143, "is_authenticated": True, "cash_balance": 0.0, "total_account_value": 1230023.91},
-            {"account_id": "zerodha_RNC766", "user_id": "RNC766", "broker": "zerodha", "label": "Minu", "weight": 0.024, "is_authenticated": True, "cash_balance": 0.0, "total_account_value": 203152.10}
+            {"account_id": "vault_alpha", "user_id": "DEMO_VAULT_1", "broker": "zerodha", "label": "Primary Vault", "weight": 0.50, "is_authenticated": True, "cash_balance": 100000.0, "total_account_value": 5000000.0},
+            {"account_id": "vault_beta", "user_id": "DEMO_VAULT_2", "broker": "zerodha", "label": "Secondary Vault", "weight": 0.25, "is_authenticated": True, "cash_balance": 50000.0, "total_account_value": 2500000.0},
+            {"account_id": "vault_gamma", "user_id": "DEMO_VAULT_3", "broker": "zerodha", "label": "Tactical Vault", "weight": 0.15, "is_authenticated": True, "cash_balance": 25000.0, "total_account_value": 1500000.0},
+            {"account_id": "vault_delta", "user_id": "DEMO_VAULT_4", "broker": "zerodha", "label": "Hedge Vault", "weight": 0.10, "is_authenticated": True, "cash_balance": 10000.0, "total_account_value": 1000000.0}
         ]
 
     # Normalize weights so sum is 1.0

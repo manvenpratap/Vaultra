@@ -262,7 +262,7 @@ export function Trading() {
             status: st,
             message: o.status_message || o.statusMessage || (st === 'COMPLETE' ? 'Executed on exchange' : ''),
             broker: (o.broker || 'ZERODHA').toUpperCase(),
-            accountId: o.account_id || o.accountId || 'LV5439',
+            accountId: o.account_id || o.accountId || accountsList[0]?.id || 'DEFAULT',
             exchangeOrderId: o.exchange_order_id || ''
           };
         });
@@ -298,7 +298,7 @@ export function Trading() {
   const handlePromptCancelSingleOrder = (ord: ExecutionRecord) => {
     const isAutoApprove = typeof window !== 'undefined' && localStorage.getItem('multitrader_auto_approve') === 'true';
     if (isAutoApprove) {
-      handleCancelSingleOrder(ord.id, ord.accountId || 'LV5439', ord.symbol);
+      handleCancelSingleOrder(ord.id, ord.accountId || accountsList[0]?.id || '', ord.symbol);
     } else {
       const estVal = ord.estValue || (ord.qty * (ord.price || ord.avgPrice || 0));
       setPreFlightInstruction({
@@ -313,7 +313,7 @@ export function Trading() {
         estTotalValue: estVal,
         orderId: ord.id,
         exchangeOrderId: ord.exchangeOrderId,
-        accountId: ord.accountId || 'LV5439',
+        accountId: ord.accountId || accountsList[0]?.id || '',
         broker: ord.broker
       });
     }
@@ -331,7 +331,7 @@ export function Trading() {
     setIsSubmittingModify(true);
     setIsSubmittingPreFlight(true);
     try {
-      await modifyOrder(isModifyingOrder.id, isModifyingOrder.accountId || 'LV5439', {
+      await modifyOrder(isModifyingOrder.id, isModifyingOrder.accountId || accountsList[0]?.id || '', {
         quantity: modifyQty,
         price: modifyPrice,
         trigger_price: modifyTriggerPrice > 0 ? modifyTriggerPrice : undefined
@@ -380,7 +380,7 @@ export function Trading() {
         estTotalValue: modifyQty * modifyPrice,
         orderId: isModifyingOrder.id,
         exchangeOrderId: isModifyingOrder.exchangeOrderId,
-        accountId: isModifyingOrder.accountId || 'LV5439',
+        accountId: isModifyingOrder.accountId || accountsList[0]?.id || '',
         broker: isModifyingOrder.broker,
         originalOrder: {
           orderId: isModifyingOrder.id,
@@ -430,7 +430,7 @@ export function Trading() {
           side: o.txType,
           qty: o.qty,
           price: o.price || o.avgPrice || 0,
-          accountId: o.accountId || 'LV5439',
+          accountId: o.accountId || accountsList[0]?.id || '',
           broker: o.broker
         }))
       });
@@ -442,7 +442,7 @@ export function Trading() {
     setIsSubmittingPreFlight(true);
     try {
       if (preFlightInstruction.type === 'CANCEL') {
-        await cancelOrder(preFlightInstruction.orderId!, preFlightInstruction.accountId || 'LV5439');
+        await cancelOrder(preFlightInstruction.orderId!, preFlightInstruction.accountId || accountsList[0]?.id || '');
         setPanicToast({
           msg: `Cancelled order ${preFlightInstruction.orderId} for ${preFlightInstruction.symbol}.`,
           type: 'success'
@@ -719,12 +719,7 @@ export function Trading() {
                 </option>
               ))}
               {!accountsList.length && (
-                <>
-                  <option value="LV5439">MANV (LV5439)</option>
-                  <option value="EOF450">MANV HUF (EOF450)</option>
-                  <option value="XP0909">SARV (XP0909)</option>
-                  <option value="RNC766">RNC (RNC766)</option>
-                </>
+                <option value="" disabled>No vaults loaded</option>
               )}
             </select>
 
@@ -979,7 +974,7 @@ export function Trading() {
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                           <BrokerLogo broker={ord.broker || 'ZERODHA'} size="xs" />
                           <span className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-                            {ord.accountId || 'LV5439'}
+                            {ord.accountId || accountsList[0]?.id || '-'}
                           </span>
                         </div>
                       </td>
@@ -1503,7 +1498,7 @@ export function Trading() {
                 <div>
                   <span className="text-muted">Multi-Broker Gateway: </span>
                   <span className="mono bold" style={{ color: 'var(--profit-green)' }}>
-                    Zerodha LV5439 Online
+                    {accountsList.length > 0 ? `${accountsList[0].label || accountsList[0].broker || 'Gateway'} Online` : 'Gateways Connected'}
                   </span>
                 </div>
               </div>

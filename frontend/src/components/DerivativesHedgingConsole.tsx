@@ -111,7 +111,7 @@ export function DerivativesHedgingConsole({ accountId = 'ALL', onDeployOrder }: 
         estTotalValue: estTotal,
         allocations: [
           {
-            accountId: accountId === 'ALL' ? 'LV5439' : accountId,
+            accountId: accountId === 'ALL' ? 'ALL' : accountId,
             label: accountId === 'ALL' ? 'Family Vaults (All)' : `Vault ${accountId}`,
             broker: 'Zerodha',
             qty: orderPayload.quantity,
