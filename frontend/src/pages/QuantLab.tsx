@@ -55,6 +55,13 @@ export function QuantLab() {
             <button
               type="button"
               className="quant-lab-btn-hero-secondary"
+              onClick={() => setTab('blotter')}
+            >
+              <Activity size={15} /> Active Paper Blotter
+            </button>
+            <button
+              type="button"
+              className="quant-lab-btn-hero-secondary"
               onClick={() => setTab('smc')}
             >
               <Crosshair size={15} /> SMC Order Blocks
@@ -119,6 +126,17 @@ export function QuantLab() {
               >
                 <Shield size={14} />
                 <span>12 Algos &amp; Portfolio</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={currentTab === 'blotter'}
+                className={`quant-lab-tab-btn ${currentTab === 'blotter' ? 'active' : ''}`}
+                onClick={() => setTab('blotter')}
+              >
+                <Activity size={14} />
+                <span>Active Paper Blotter</span>
               </button>
 
               <button
@@ -234,6 +252,7 @@ export function QuantLab() {
           ) : (
             <>
               {currentTab === 'algos' && <AlgoMarketplace />}
+              {currentTab === 'blotter' && <AlgoMarketplace initialSection="blotter" />}
               {currentTab === 'smc' && (
                 <SMCScanner 
                   onOpenTrading={(sym) => navigate(`/trading?symbol=${encodeURIComponent(sym)}`)}

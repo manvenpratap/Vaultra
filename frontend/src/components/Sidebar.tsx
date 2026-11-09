@@ -96,6 +96,7 @@ const primaryNav: NavSectionItem[] = [
     defaultTab: 'algos',
     subItems: [
       { id: 'algos', tabKey: 'algos', label: '12 Algos & Allocation Engine', icon: Cpu, badge: '12 Algos' },
+      { id: 'blotter', tabKey: 'blotter', label: 'Active Paper Blotter & MTM', icon: Activity, badge: 'Paper' },
       { id: 'smc', tabKey: 'smc', label: 'SMC & Order Blocks', icon: Crosshair },
       { id: 'options', tabKey: 'options', label: 'Radial Option Clock', icon: Clock },
       { id: 'backtest', tabKey: 'backtest', label: 'Strategy Backtester', icon: Activity },

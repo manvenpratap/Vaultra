@@ -553,9 +553,57 @@ async def get_deployment_status():
 
 
 @router.post("/trigger-now")
-async def trigger_now_manual_test():
+async def trigger_now_manual_test(request: Request):
     """Manually triggers today's entry execution immediately (for testing / simulation)."""
     try:
+        # If no deployment is currently armed or armed with empty strategies, auto-arm a default 5L Balanced Paper deployment
+        if not algo_scheduler.deployment or not algo_scheduler.deployment.get("strategy_allocations"):
+            data = load_data()
+            configs = data.get("configurations", {})
+            strategy_cards = data.get("strategyCards", [])
+            card_map = {c.get("code"): c for c in strategy_cards}
+
+            config_key = "Balanced_5L"
+            config = configs.get(config_key, {})
+            slip_data = config.get("slip", {}).get("0%", {})
+            strategies = slip_data.get("strategies", [])
+
+            enriched_strategies = []
+            for s in strategies:
+                code = s.get("code")
+                card = card_map.get(code, {})
+                enriched_strategies.append({
+                    "code": code,
+                    "name": card.get("name", code),
+                    "index": card.get("index", ""),
+                    "day": card.get("day", ""),
+                    "dte": card.get("dte", ""),
+                    "lots": s.get("lots", 1)
+                })
+
+            accounts = await get_connected_family_accounts(request)
+            family_allocs = [
+                {
+                    "account_id": acc["account_id"],
+                    "user_id": acc["user_id"],
+                    "broker": acc["broker"],
+                    "label": acc["label"],
+                    "weight": acc["weight"],
+                    "allocated_capital": round(500000 * acc["weight"], 2)
+                }
+                for acc in accounts
+            ]
+
+            await algo_scheduler.arm_deployment(
+                capital=500000,
+                style="Balanced",
+                slippage="0%",
+                execution_mode="PAPER",
+                broker_target="ALL_VAULTS",
+                family_allocations=family_allocs,
+                strategy_allocations=enriched_strategies
+            )
+
         res = await algo_scheduler.execute_trigger(force=True)
         return res
     except ValueError as val_err:

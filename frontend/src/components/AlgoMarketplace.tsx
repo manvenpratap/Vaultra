@@ -208,8 +208,18 @@ const RISK_STYLES = [
 
 const MONTH_NAMES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
-export function AlgoMarketplace() {
-  const [activeSection, setActiveSection] = useState<'engine' | 'strategies' | 'correlation' | 'specs'>('engine');
+interface AlgoMarketplaceProps {
+  initialSection?: 'engine' | 'strategies' | 'correlation' | 'specs' | 'blotter';
+}
+
+export function AlgoMarketplace({ initialSection }: AlgoMarketplaceProps = {}) {
+  const [activeSection, setActiveSection] = useState<'engine' | 'strategies' | 'correlation' | 'specs' | 'blotter'>(initialSection || 'engine');
+
+  useEffect(() => {
+    if (initialSection) {
+      setActiveSection(initialSection);
+    }
+  }, [initialSection]);
   const [selectedCapital, setSelectedCapital] = useState<number>(500000);
   const [selectedStyle, setSelectedStyle] = useState<'Defensive' | 'Conservative' | 'Balanced'>('Balanced');
   const [slippage, setSlippage] = useState<'0%' | '1%'>('0%');
@@ -459,6 +469,305 @@ export function AlgoMarketplace() {
     });
   }, [filterIndex, filterDay, filterType]);
 
+  const renderSchedulerBanner = () => {
+    if (!schedulerStatus?.is_armed) return null;
+    return (
+      <div className={`algo-scheduler-banner ${schedulerStatus.deployment?.execution_mode === 'LIVE' ? 'live-mode' : ''}`}>
+        <div className="scheduler-banner-top">
+          <div className="scheduler-status-group">
+            <div className="radar-pulse-dot" />
+            <div className="scheduler-headline">
+              <h3 className="scheduler-title">
+                Portfolio Armed &amp; Monitored by Background Scheduler
+                <span className={`scheduler-mode-badge ${schedulerStatus.deployment?.execution_mode === 'LIVE' ? 'live' : 'paper'}`}>
+                  {schedulerStatus.deployment?.execution_mode === 'LIVE' ? 'Live Multi-Broker' : 'Paper Trading Engine'}
+                </span>
+                {schedulerStatus.deployment?.broker_target && schedulerStatus.deployment?.broker_target !== 'ALL_VAULTS' ? (
+                  <span className="scope-pill-tag individual" style={{ marginLeft: '6px' }}>
+                    Single Vault Target
+                  </span>
+                ) : (
+                  <span className="scope-pill-tag consolidated" style={{ marginLeft: '6px' }}>
+                    Consolidated Family (4 Vaults)
+                  </span>
+                )}
+              </h3>
+              <p className="scheduler-desc">
+                Scope: <strong className="mono text-cyan">{schedulerStatus.deployment?.broker_target && schedulerStatus.deployment?.broker_target !== 'ALL_VAULTS' ? `Single Vault (${schedulerStatus.deployment.broker_target})` : 'Consolidated Family (Pro-Rata across 4 Vaults)'}</strong> &bull; Entry target: <strong className="mono text-cyan">09:20 IST</strong> &bull; Intraday square-off: <strong className="mono text-amber">15:15 IST</strong> &bull; Current phase: <strong className="mono">{schedulerStatus.countdown?.status_text || 'Active Monitoring'}</strong>
+              </p>
+            </div>
+          </div>
+
+          <div className="scheduler-actions-group">
+            <button
+              type="button"
+              className="scheduler-btn-trigger"
+              onClick={handleTriggerNow}
+              disabled={isTriggeringNow}
+              title="Simulate 09:20 IST entry immediately"
+            >
+              <Play size={13} />
+              <span>{isTriggeringNow ? 'Firing Orders...' : 'Test Trigger Now'}</span>
+            </button>
+
+            <button
+              type="button"
+              className="scheduler-btn-disarm"
+              onClick={handleCancelDeployment}
+              title="Disarm background daemon"
+            >
+              <X size={13} />
+              <span>Disarm Schedule</span>
+            </button>
+
+            <button
+              type="button"
+              className="scheduler-telemetry-toggle"
+              onClick={() => setShowTelemetryDrawer(!showTelemetryDrawer)}
+            >
+              <Activity size={13} />
+              <span>Telemetry ({schedulerStatus.telemetry_log?.length || 0})</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Toast / feedback if triggered */}
+        {triggerNotice && (
+          <div className="trigger-result-toast">
+            <span>{triggerNotice}</span>
+            <button type="button" onClick={() => setTriggerNotice(null)} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer' }}><X size={12} /></button>
+          </div>
+        )}
+
+        {/* Telemetry log drawer */}
+        {showTelemetryDrawer && schedulerStatus.telemetry_log && (
+          <div className="scheduler-telemetry-drawer">
+            {schedulerStatus.telemetry_log.map((log: any, idx: number) => (
+              <div key={idx} className="telemetry-row">
+                <span className="telemetry-time">{log.timestamp}</span>
+                <span className="telemetry-msg">{log.message}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderPaperBlotter = (_showBannerIfArmed: boolean = false) => {
+    const hasPositions = Boolean(paperPositionsData?.positions && paperPositionsData.positions.length > 0);
+    const netMtm = paperPositionsData?.net_mtm ?? 0;
+    const mtmPct = paperPositionsData?.mtm_pct ?? 0;
+    const openCount = paperPositionsData?.open_count ?? 0;
+    const totalCount = paperPositionsData?.positions?.length ?? 0;
+    const totalInvested = paperPositionsData?.total_invested ?? 0;
+
+    return (
+      <div className="paper-monitor-card" id="paper-positions-blotter">
+        <div className="paper-monitor-header">
+          <div className="paper-monitor-title-group">
+            <div className={`radar-pulse-dot ${openCount > 0 ? '' : 'idle'}`} />
+            <h3 className="paper-monitor-title">
+              Active Paper Positions &amp; Intraday MTM Blotter
+            </h3>
+            <span className={`scheduler-mode-badge ${openCount > 0 ? 'paper' : 'idle'}`}>
+              {openCount > 0 ? 'Paper Simulation · Real-Time MTM' : 'Paper Simulation · Standby'}
+            </span>
+            {schedulerStatus?.is_armed && (
+              <span className="preflight-sec-badge" style={{ fontSize: '10px' }}>
+                <CheckCircle2 size={10} /> Scheduler Armed
+              </span>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <button
+              type="button"
+              className="btn-paper-refresh"
+              onClick={fetchPaperPositions}
+              title="Poll latest mark-to-market prices"
+            >
+              <RefreshCw size={12} />
+              <span>Refresh MTM</span>
+            </button>
+
+            {openCount > 0 ? (
+              <button
+                type="button"
+                className="btn-paper-squareoff"
+                onClick={handleSquareOffPaper}
+                disabled={isSquaringOff}
+                title="Square off all open paper positions immediately"
+              >
+                <AlertOctagon size={12} />
+                <span>{isSquaringOff ? 'Squaring Off...' : 'Square Off All Positions'}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="scheduler-btn-trigger"
+                style={{ padding: '5px 12px', fontSize: '12px' }}
+                onClick={handleTriggerNow}
+                disabled={isTriggeringNow}
+                title="Simulate 09:20 IST entry immediately"
+              >
+                <Play size={12} />
+                <span>{isTriggeringNow ? 'Firing Orders...' : 'Test Trigger Now'}</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* KPI Strip */}
+        <div className="paper-kpi-strip">
+          <div className="paper-kpi-cell">
+            <span className="paper-kpi-label">Net Intraday MTM</span>
+            <span className={`paper-kpi-value ${netMtm >= 0 ? 'pnl-green' : 'pnl-red'} mono`}>
+              {netMtm >= 0 ? '+' : ''}₹{Math.abs(netMtm).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+              <span style={{ fontSize: '11px', marginLeft: '6px', opacity: 0.85 }}>
+                ({mtmPct >= 0 ? '+' : ''}{mtmPct}%)
+              </span>
+            </span>
+          </div>
+
+          <div className="paper-kpi-cell">
+            <span className="paper-kpi-label">Active Contracts</span>
+            <span className="paper-kpi-value mono" style={{ color: '#38bdf8' }}>
+              {openCount} Open <span style={{ fontSize: '12px', color: '#94a3b8' }}>/ {totalCount} Total</span>
+            </span>
+          </div>
+
+          <div className="paper-kpi-cell">
+            <span className="paper-kpi-label">Paper Capital Employed</span>
+            <span className="paper-kpi-value mono" style={{ color: '#e2e8f0' }}>
+              ₹{Math.abs(totalInvested).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+            </span>
+          </div>
+
+          <div className="paper-kpi-cell">
+            <span className="paper-kpi-label">Square-Off Window</span>
+            <span className="paper-kpi-value mono" style={{ color: '#fbbf24' }}>
+              15:15 IST <span style={{ fontSize: '11px', color: '#94a3b8' }}>({openCount > 0 ? 'Mandatory' : 'Standby'})</span>
+            </span>
+          </div>
+        </div>
+
+        {/* Table of Open & Closed Contracts OR Informative Empty State */}
+        {hasPositions ? (
+          <div className="paper-positions-table-wrap">
+            <table className="paper-positions-table">
+              <thead>
+                <tr>
+                  <th>Strategy</th>
+                  <th>Derivative Contract</th>
+                  <th>Target Account</th>
+                  <th>Side</th>
+                  <th>Lots / Qty</th>
+                  <th>Avg Fill Price</th>
+                  <th>Live LTP</th>
+                  <th>Unrealized MTM</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {paperPositionsData.positions.map((pos: any, idx: number) => {
+                  const isProfit = (pos.pnl || 0) >= 0;
+                  return (
+                    <tr key={pos.position_id || idx}>
+                      <td>
+                        <strong>{pos.strategy_name}</strong>
+                        <div className="mono text-muted text-xs">{pos.strategy_code} · {pos.index}</div>
+                      </td>
+                      <td>
+                        <span className="mono text-cyan" style={{ fontWeight: 700 }}>
+                          {pos.symbol}
+                        </span>
+                      </td>
+                      <td>
+                        <span className="mono text-xs">
+                          {pos.label || pos.account_id}
+                        </span>
+                      </td>
+                      <td>
+                        <span className={`badge ${pos.tx_type === 'BUY' ? 'badge-success' : 'badge-danger'}`} style={{ fontSize: '10px' }}>
+                          {pos.tx_type}
+                        </span>
+                      </td>
+                      <td className="mono">
+                        {pos.lots} lots ({pos.qty} sh)
+                      </td>
+                      <td className="mono">
+                        ₹{Number(pos.entry_price || 0).toFixed(2)}
+                      </td>
+                      <td className="mono" style={{ color: '#f8fafc', fontWeight: 600 }}>
+                        ₹{Number(pos.current_price || 0).toFixed(2)}
+                      </td>
+                      <td className="mono" style={{ fontWeight: 800 }}>
+                        <span className={isProfit ? 'text-emerald' : 'text-rose'}>
+                          {isProfit ? '+' : ''}₹{Math.abs(pos.pnl || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                          <span style={{ fontSize: '10px', marginLeft: '4px', opacity: 0.85 }}>
+                            ({isProfit ? '+' : ''}{pos.pnl_pct || 0}%)
+                          </span>
+                        </span>
+                      </td>
+                      <td>
+                        {pos.status === 'OPEN' ? (
+                          <span className="preflight-sec-badge" style={{ fontSize: '10px' }}>
+                            <CheckCircle2 size={10} /> OPEN
+                          </span>
+                        ) : (
+                          <span className="mono text-xs text-muted">
+                            SQUARED OFF ({pos.exit_time || '15:15'})
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="paper-empty-blotter">
+            <div className="paper-empty-icon-wrap">
+              <Activity size={24} />
+            </div>
+            <h4 className="paper-empty-title">No Active Paper Contracts</h4>
+            <p className="paper-empty-desc">
+              The 12-Algo Paper Simulation engine places synthetic trades across index options at 09:20 IST daily when armed. You can trigger an immediate test simulation or customize capital sizing and deploy now.
+            </p>
+            <div className="paper-empty-actions">
+              <button
+                type="button"
+                className="btn-paper-primary"
+                onClick={() => handleOpenPreFlight()}
+              >
+                <Shield size={14} />
+                <span>Deploy Paper Simulation</span>
+              </button>
+              <button
+                type="button"
+                className="btn-paper-secondary"
+                onClick={handleTriggerNow}
+                disabled={isTriggeringNow}
+              >
+                <Play size={13} />
+                <span>{isTriggeringNow ? 'Firing Orders...' : 'Test Trigger 09:20 Entry Now'}</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div style={{ marginTop: '12px', fontSize: '11px', color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <Shield size={12} className="text-cyan flex-shrink-0" />
+          <span>
+            Paper trades execute synthetically without exchange margin locks. All executed paper orders are also recorded into the session ledger and visible in the <strong>Execution Terminal (/trading) Order Blotter</strong>.
+          </span>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="algo-marketplace-container">
       {/* ── Institutional Hero Header ────────────────────────── */}
@@ -520,6 +829,26 @@ export function AlgoMarketplace() {
         >
           <Sliders size={15} />
           <span>Portfolio Allocation Engine</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeSection === 'blotter'}
+          className={`algo-tab-btn ${activeSection === 'blotter' ? 'active' : ''}`}
+          onClick={() => setActiveSection('blotter')}
+        >
+          <Activity size={15} />
+          <span>Active Paper Blotter &amp; MTM</span>
+          {paperPositionsData?.positions && paperPositionsData.positions.length > 0 ? (
+            <span className="blotter-active-count-badge">
+              {paperPositionsData.open_count} Open
+            </span>
+          ) : (
+            <span className="blotter-active-count-badge idle">
+              0 Active
+            </span>
+          )}
         </button>
 
         <button
@@ -796,245 +1125,10 @@ export function AlgoMarketplace() {
           </div>
 
           {/* Active Scheduler Daemon Monitoring Banner */}
-          {schedulerStatus?.is_armed && (
-            <div className={`algo-scheduler-banner ${schedulerStatus.deployment?.execution_mode === 'LIVE' ? 'live-mode' : ''}`}>
-              <div className="scheduler-banner-top">
-                <div className="scheduler-status-group">
-                  <div className="radar-pulse-dot" />
-                  <div className="scheduler-headline">
-                    <h3 className="scheduler-title">
-                      Portfolio Armed &amp; Monitored by Background Scheduler
-                      <span className={`scheduler-mode-badge ${schedulerStatus.deployment?.execution_mode === 'LIVE' ? 'live' : 'paper'}`}>
-                        {schedulerStatus.deployment?.execution_mode === 'LIVE' ? 'Live Multi-Broker' : 'Paper Trading Engine'}
-                      </span>
-                      {schedulerStatus.deployment?.broker_target && schedulerStatus.deployment?.broker_target !== 'ALL_VAULTS' ? (
-                        <span className="scope-pill-tag individual" style={{ marginLeft: '6px' }}>
-                          Single Vault Target
-                        </span>
-                      ) : (
-                        <span className="scope-pill-tag consolidated" style={{ marginLeft: '6px' }}>
-                          Consolidated Family (4 Vaults)
-                        </span>
-                      )}
-                    </h3>
-                    <p className="scheduler-desc">
-                      Scope: <strong className="mono text-cyan">{schedulerStatus.deployment?.broker_target && schedulerStatus.deployment?.broker_target !== 'ALL_VAULTS' ? `Single Vault (${schedulerStatus.deployment.broker_target})` : 'Consolidated Family (Pro-Rata across 4 Vaults)'}</strong> &bull; Entry target: <strong className="mono text-cyan">09:20 IST</strong> &bull; Intraday square-off: <strong className="mono text-amber">15:15 IST</strong> &bull; Current phase: <strong className="mono">{schedulerStatus.countdown?.status_text || 'Active Monitoring'}</strong>
-                    </p>
-                  </div>
-                </div>
-
-                <div className="scheduler-actions-group">
-                  <button
-                    type="button"
-                    className="scheduler-btn-trigger"
-                    onClick={handleTriggerNow}
-                    disabled={isTriggeringNow}
-                    title="Simulate 09:20 IST entry immediately"
-                  >
-                    <Play size={13} />
-                    <span>{isTriggeringNow ? 'Firing Orders...' : 'Test Trigger Now'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="scheduler-btn-disarm"
-                    onClick={handleCancelDeployment}
-                    title="Disarm background daemon"
-                  >
-                    <X size={13} />
-                    <span>Disarm Schedule</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="scheduler-telemetry-toggle"
-                    onClick={() => setShowTelemetryDrawer(!showTelemetryDrawer)}
-                  >
-                    <Activity size={13} />
-                    <span>Telemetry ({schedulerStatus.telemetry_log?.length || 0})</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Toast / feedback if triggered */}
-              {triggerNotice && (
-                <div className="trigger-result-toast">
-                  <span>{triggerNotice}</span>
-                  <button type="button" onClick={() => setTriggerNotice(null)} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer' }}><X size={12} /></button>
-                </div>
-              )}
-
-              {/* Telemetry log drawer */}
-              {showTelemetryDrawer && schedulerStatus.telemetry_log && (
-                <div className="scheduler-telemetry-drawer">
-                  {schedulerStatus.telemetry_log.map((log: any, idx: number) => (
-                    <div key={idx} className="telemetry-row">
-                      <span className="telemetry-time">{log.timestamp}</span>
-                      <span className="telemetry-msg">{log.message}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+          {renderSchedulerBanner()}
 
           {/* Active Paper Positions & Live MTM Monitor */}
-          {paperPositionsData?.positions && paperPositionsData.positions.length > 0 && (
-            <div className="paper-monitor-card">
-              <div className="paper-monitor-header">
-                <div className="paper-monitor-title-group">
-                  <div className="radar-pulse-dot" />
-                  <h3 className="paper-monitor-title">
-                    Active Paper Positions &amp; Intraday MTM Blotter
-                  </h3>
-                  <span className="scheduler-mode-badge paper">
-                    Paper Simulation · Real-Time MTM
-                  </span>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <button
-                    type="button"
-                    className="btn-paper-refresh"
-                    onClick={fetchPaperPositions}
-                    title="Poll latest mark-to-market prices"
-                  >
-                    <RefreshCw size={12} />
-                    <span>Refresh MTM</span>
-                  </button>
-
-                  {paperPositionsData.open_count > 0 && (
-                    <button
-                      type="button"
-                      className="btn-paper-squareoff"
-                      onClick={handleSquareOffPaper}
-                      disabled={isSquaringOff}
-                      title="Square off all open paper positions immediately"
-                    >
-                      <AlertOctagon size={12} />
-                      <span>{isSquaringOff ? 'Squaring Off...' : 'Square Off All Positions'}</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* KPI Strip */}
-              <div className="paper-kpi-strip">
-                <div className="paper-kpi-cell">
-                  <span className="paper-kpi-label">Net Intraday MTM</span>
-                  <span className={`paper-kpi-value ${paperPositionsData.net_mtm >= 0 ? 'pnl-green' : 'pnl-red'} mono`}>
-                    {paperPositionsData.net_mtm >= 0 ? '+' : ''}₹{Math.abs(paperPositionsData.net_mtm).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                    <span style={{ fontSize: '11px', marginLeft: '6px', opacity: 0.85 }}>
-                      ({paperPositionsData.mtm_pct >= 0 ? '+' : ''}{paperPositionsData.mtm_pct}%)
-                    </span>
-                  </span>
-                </div>
-
-                <div className="paper-kpi-cell">
-                  <span className="paper-kpi-label">Active Contracts</span>
-                  <span className="paper-kpi-value mono" style={{ color: '#38bdf8' }}>
-                    {paperPositionsData.open_count} Open <span style={{ fontSize: '12px', color: '#94a3b8' }}>/ {paperPositionsData.positions.length} Total</span>
-                  </span>
-                </div>
-
-                <div className="paper-kpi-cell">
-                  <span className="paper-kpi-label">Paper Capital Employed</span>
-                  <span className="paper-kpi-value mono" style={{ color: '#e2e8f0' }}>
-                    ₹{Math.abs(paperPositionsData.total_invested).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                  </span>
-                </div>
-
-                <div className="paper-kpi-cell">
-                  <span className="paper-kpi-label">Square-Off Window</span>
-                  <span className="paper-kpi-value mono" style={{ color: '#fbbf24' }}>
-                    15:15 IST <span style={{ fontSize: '11px', color: '#94a3b8' }}>(Mandatory)</span>
-                  </span>
-                </div>
-              </div>
-
-              {/* Table of Open & Closed Contracts */}
-              <div className="paper-positions-table-wrap">
-                <table className="paper-positions-table">
-                  <thead>
-                    <tr>
-                      <th>Strategy</th>
-                      <th>Derivative Contract</th>
-                      <th>Target Account</th>
-                      <th>Side</th>
-                      <th>Lots / Qty</th>
-                      <th>Avg Fill Price</th>
-                      <th>Live LTP</th>
-                      <th>Unrealized MTM</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {paperPositionsData.positions.map((pos: any, idx: number) => {
-                      const isProfit = (pos.pnl || 0) >= 0;
-                      return (
-                        <tr key={pos.position_id || idx}>
-                          <td>
-                            <strong>{pos.strategy_name}</strong>
-                            <div className="mono text-muted text-xs">{pos.strategy_code} · {pos.index}</div>
-                          </td>
-                          <td>
-                            <span className="mono text-cyan" style={{ fontWeight: 700 }}>
-                              {pos.symbol}
-                            </span>
-                          </td>
-                          <td>
-                            <span className="mono text-xs">
-                              {pos.label || pos.account_id}
-                            </span>
-                          </td>
-                          <td>
-                            <span className={`badge ${pos.tx_type === 'BUY' ? 'badge-success' : 'badge-danger'}`} style={{ fontSize: '10px' }}>
-                              {pos.tx_type}
-                            </span>
-                          </td>
-                          <td className="mono">
-                            {pos.lots} lots ({pos.qty} sh)
-                          </td>
-                          <td className="mono">
-                            ₹{Number(pos.entry_price || 0).toFixed(2)}
-                          </td>
-                          <td className="mono" style={{ color: '#f8fafc', fontWeight: 600 }}>
-                            ₹{Number(pos.current_price || 0).toFixed(2)}
-                          </td>
-                          <td className="mono" style={{ fontWeight: 800 }}>
-                            <span className={isProfit ? 'text-emerald' : 'text-rose'}>
-                              {isProfit ? '+' : ''}₹{Math.abs(pos.pnl || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                              <span style={{ fontSize: '10px', marginLeft: '4px', opacity: 0.85 }}>
-                                ({isProfit ? '+' : ''}{pos.pnl_pct || 0}%)
-                              </span>
-                            </span>
-                          </td>
-                          <td>
-                            {pos.status === 'OPEN' ? (
-                              <span className="preflight-sec-badge" style={{ fontSize: '10px' }}>
-                                <CheckCircle2 size={10} /> OPEN
-                              </span>
-                            ) : (
-                              <span className="mono text-xs text-muted">
-                                SQUARED OFF ({pos.exit_time || '15:15'})
-                              </span>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              <div style={{ marginTop: '12px', fontSize: '11px', color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Shield size={12} className="text-cyan flex-shrink-0" />
-                <span>
-                  Paper trades execute synthetically without exchange margin locks. All executed paper orders are also recorded into the session ledger and visible in the <strong>Execution Terminal (/trading) Order Blotter</strong>.
-                </span>
-              </div>
-            </div>
-          )}
+          {renderPaperBlotter(false)}
 
           {/* Strategy Allocations Table for this Tier */}
           <div className="algo-bento-card">
@@ -1442,6 +1536,16 @@ export function AlgoMarketplace() {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* ══════════════════════════════════════════════════════ */}
+      {/* ── SECTION 5: ACTIVE PAPER BLOTTER & MTM ───────────── */}
+      {/* ══════════════════════════════════════════════════════ */}
+      {activeSection === 'blotter' && (
+        <div className="algo-blotter-layout anim-fade-in">
+          {renderSchedulerBanner()}
+          {renderPaperBlotter(true)}
         </div>
       )}
 
