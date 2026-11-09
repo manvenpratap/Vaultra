@@ -467,12 +467,62 @@ export interface FairValueGapZone {
   time: string;
   mitigated: boolean;
   fillPct: number;
+  score: number;
 }
 
 export interface SMCAnalysis {
   orderBlocks: OrderBlockZone[];
   fairValueGaps: FairValueGapZone[];
   bias: 'BULLISH' | 'BEARISH' | 'NEUTRAL';
+}
+
+export function calculateFVGScore(
+  gapSize: number,
+  atrVal: number,
+  displacementVol: number,
+  avgVol: number,
+  fillPct: number,
+  mitigated: boolean,
+  barsAgo: number
+): number {
+  const baseScore = !mitigated ? 75.0 : 35.0;
+  let adj = 0.0;
+
+  // 1. Gap Magnitude vs ATR
+  const gapAtrRatio = gapSize / Math.max(atrVal, 0.01);
+  if (gapAtrRatio >= 1.5) adj += 10.0;
+  else if (gapAtrRatio >= 1.0) adj += 7.0;
+  else if (gapAtrRatio >= 0.5) adj += 4.0;
+  else adj -= 3.0;
+
+  // 2. Impulse Candle Volume Multiplier
+  const volMult = displacementVol / Math.max(avgVol, 1.0);
+  if (volMult >= 2.0) adj += 10.0;
+  else if (volMult >= 1.4) adj += 6.0;
+  else if (volMult >= 1.0) adj += 2.0;
+  else adj -= 4.0;
+
+  // 3. Freshness / Retest Penetration
+  if (!mitigated) {
+    if (fillPct <= 0.0) adj += 5.0;
+    else if (fillPct <= 25.0) adj += 2.0;
+    else if (fillPct <= 50.0) adj += 0.0;
+    else adj -= 8.0;
+  } else {
+    adj -= 5.0;
+  }
+
+  // 4. Recency Decay (Bar Age)
+  if (barsAgo <= 5) adj += 5.0;
+  else if (barsAgo <= 15) adj += 2.0;
+  else if (barsAgo <= 35) adj -= 2.0;
+  else adj -= 6.0;
+
+  const score = !mitigated
+    ? Math.min(Math.max(baseScore + adj, 55.0), 98.0)
+    : Math.min(Math.max(baseScore + adj, 15.0), 49.0);
+
+  return Number(score.toFixed(1));
 }
 
 export function calculateSMC(data: OHLCPoint[]): SMCAnalysis {
@@ -489,6 +539,20 @@ export function calculateSMC(data: OHLCPoint[]): SMCAnalysis {
   atrPoints.forEach(p => atrMap.set(p.time, p.value));
 
   const n = data.length;
+
+  // 20-period rolling volume average
+  const volSma: number[] = new Array(n).fill(1);
+  let volSum = 0;
+  for (let idx = 0; idx < n; idx++) {
+    const v = data[idx].volume || 1;
+    volSum += v;
+    if (idx >= 20) {
+      volSum -= data[idx - 20].volume || 1;
+      volSma[idx] = volSum / 20;
+    } else {
+      volSma[idx] = volSum / (idx + 1);
+    }
+  }
 
   // 1. Detect Fair Value Gaps (3-bar sequence)
   for (let i = 2; i < n; i++) {
@@ -513,6 +577,16 @@ export function calculateSMC(data: OHLCPoint[]): SMCAnalysis {
         }
       }
 
+      const score = calculateFVGScore(
+        top - bottom,
+        atr,
+        data[i - 1].volume || 1,
+        volSma[i - 1] || 1,
+        fillPct,
+        mitigated,
+        (n - 1) - (i - 1)
+      );
+
       fairValueGaps.push({
         id: `fvg_bull_${i - 1}`,
         direction: 'BULLISH',
@@ -521,6 +595,7 @@ export function calculateSMC(data: OHLCPoint[]): SMCAnalysis {
         time: data[i - 1].date,
         mitigated,
         fillPct,
+        score,
       });
     }
 
@@ -542,6 +617,16 @@ export function calculateSMC(data: OHLCPoint[]): SMCAnalysis {
         }
       }
 
+      const score = calculateFVGScore(
+        top - bottom,
+        atr,
+        data[i - 1].volume || 1,
+        volSma[i - 1] || 1,
+        fillPct,
+        mitigated,
+        (n - 1) - (i - 1)
+      );
+
       fairValueGaps.push({
         id: `fvg_bear_${i - 1}`,
         direction: 'BEARISH',
@@ -550,6 +635,7 @@ export function calculateSMC(data: OHLCPoint[]): SMCAnalysis {
         time: data[i - 1].date,
         mitigated,
         fillPct,
+        score,
       });
     }
   }

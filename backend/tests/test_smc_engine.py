@@ -65,7 +65,48 @@ def test_smc_fvgs():
     assert len(bullish_fvgs) > 0, "Should detect a Bullish FVG"
     first_fvg = bullish_fvgs[0]
     assert first_fvg.top > first_fvg.bottom, "FVG top must exceed bottom"
+    assert 50.0 <= first_fvg.score <= 98.0, f"FVG score {first_fvg.score} must be within calibrated range"
     print("PASS: test_smc_fvgs")
+
+
+def test_dynamic_fvg_scoring():
+    # Pristine large gap, high volume, recent
+    score_high = SMCEngine.calculate_fvg_score(
+        gap_size=3.0,
+        atr_val=1.5,
+        displacement_vol=5000.0,
+        avg_vol=2000.0,
+        fill_pct=0.0,
+        mitigated=False,
+        bars_ago=3,
+    )
+    assert score_high >= 90.0, f"Expected high score >= 90.0, got {score_high}"
+
+    # Shallow gap, low volume, aging, partially filled
+    score_low = SMCEngine.calculate_fvg_score(
+        gap_size=0.4,
+        atr_val=1.5,
+        displacement_vol=1200.0,
+        avg_vol=2000.0,
+        fill_pct=60.0,
+        mitigated=False,
+        bars_ago=30,
+    )
+    assert score_low < 75.0, f"Expected low score < 75.0, got {score_low}"
+    assert score_high > score_low, "Pristine gap must outscore tapped/aging gap"
+
+    # Mitigated gap
+    score_mitigated = SMCEngine.calculate_fvg_score(
+        gap_size=2.0,
+        atr_val=1.5,
+        displacement_vol=3000.0,
+        avg_vol=2000.0,
+        fill_pct=100.0,
+        mitigated=True,
+        bars_ago=20,
+    )
+    assert score_mitigated <= 45.0, f"Expected mitigated score <= 45.0, got {score_mitigated}"
+    print("PASS: test_dynamic_fvg_scoring")
 
 
 def test_smc_order_blocks_and_bos():
@@ -113,6 +154,7 @@ def main():
     print("Running SMC Engine & API Test Suite...")
     test_smc_swings()
     test_smc_fvgs()
+    test_dynamic_fvg_scoring()
     test_smc_order_blocks_and_bos()
     test_smc_analysis()
     test_smc_api_direct()

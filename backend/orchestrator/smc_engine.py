@@ -164,8 +164,74 @@ class SMCEngine:
 
         return highs, lows
 
+    @staticmethod
+    def calculate_fvg_score(
+        gap_size: float,
+        atr_val: float,
+        displacement_vol: float,
+        avg_vol: float,
+        fill_pct: float,
+        mitigated: bool,
+        bars_ago: int,
+    ) -> float:
+        """Calculates dynamic institutional quality score (15.0 - 98.0) for an FVG."""
+        base_score = 75.0 if not mitigated else 35.0
+        adj = 0.0
+
+        # 1. Gap Magnitude vs ATR
+        gap_atr_ratio = gap_size / max(atr_val, 0.01)
+        if gap_atr_ratio >= 1.5:
+            adj += 10.0
+        elif gap_atr_ratio >= 1.0:
+            adj += 7.0
+        elif gap_atr_ratio >= 0.5:
+            adj += 4.0
+        else:
+            adj -= 3.0
+
+        # 2. Impulse Candle Volume Multiplier
+        vol_mult = displacement_vol / max(avg_vol, 1.0)
+        if vol_mult >= 2.0:
+            adj += 10.0
+        elif vol_mult >= 1.4:
+            adj += 6.0
+        elif vol_mult >= 1.0:
+            adj += 2.0
+        else:
+            adj -= 4.0
+
+        # 3. Freshness / Retest Penetration
+        if not mitigated:
+            if fill_pct <= 0.0:
+                adj += 5.0
+            elif fill_pct <= 25.0:
+                adj += 2.0
+            elif fill_pct <= 50.0:
+                adj += 0.0
+            else:
+                adj -= 8.0
+        else:
+            adj -= 5.0
+
+        # 4. Recency Decay (Bar Age)
+        if bars_ago <= 5:
+            adj += 5.0
+        elif bars_ago <= 15:
+            adj += 2.0
+        elif bars_ago <= 35:
+            adj -= 2.0
+        else:
+            adj -= 6.0
+
+        if not mitigated:
+            score = min(max(base_score + adj, 55.0), 98.0)
+        else:
+            score = min(max(base_score + adj, 15.0), 49.0)
+
+        return round(score, 1)
+
     def detect_fair_value_gaps(self, df: pd.DataFrame, symbol: str, atr_series: pd.Series) -> List[FairValueGap]:
-        """Detects 3-candle Fair Value Gaps (FVG) and tracks their mitigation."""
+        """Detects 3-candle Fair Value Gaps (FVG) and tracks their mitigation with dynamic scoring."""
         n = len(df)
         fvgs: List[FairValueGap] = []
         if n < 4:
@@ -174,6 +240,9 @@ class SMCEngine:
         highs = df["High"].values
         lows = df["Low"].values
         closes = df["Close"].values
+        volumes = df["Volume"].values if "Volume" in df.columns else np.ones(n)
+        vol_series = pd.Series(volumes)
+        vol_sma = vol_series.rolling(20, min_periods=1).mean().values
 
         for i in range(2, n):
             atr_val = atr_series.iloc[i] if i < len(atr_series) and not np.isnan(atr_series.iloc[i]) else (highs[i] - lows[i])
@@ -199,7 +268,15 @@ class SMCEngine:
                         if fill_pct >= 80.0:
                             mitigated = True
 
-                score = 80.0 if not mitigated else 40.0
+                score = self.calculate_fvg_score(
+                    gap_size=gap_top - gap_bottom,
+                    atr_val=atr_val,
+                    displacement_vol=float(volumes[i - 1]),
+                    avg_vol=float(vol_sma[i - 1]),
+                    fill_pct=fill_pct,
+                    mitigated=mitigated,
+                    bars_ago=(n - 1) - (i - 1),
+                )
                 fvgs.append(FairValueGap(
                     id=f"fvg_bull_{symbol}_{i-1}",
                     symbol=symbol,
@@ -233,7 +310,15 @@ class SMCEngine:
                         if fill_pct >= 80.0:
                             mitigated = True
 
-                score = 80.0 if not mitigated else 40.0
+                score = self.calculate_fvg_score(
+                    gap_size=gap_top - gap_bottom,
+                    atr_val=atr_val,
+                    displacement_vol=float(volumes[i - 1]),
+                    avg_vol=float(vol_sma[i - 1]),
+                    fill_pct=fill_pct,
+                    mitigated=mitigated,
+                    bars_ago=(n - 1) - (i - 1),
+                )
                 fvgs.append(FairValueGap(
                     id=f"fvg_bear_{symbol}_{i-1}",
                     symbol=symbol,
