@@ -28,9 +28,51 @@ async def get_sips(request: Request, account_id: Optional[str] = None, refresh: 
     return await pm.get_consolidated_sips(account_id, force_refresh=refresh)
 
 @router.get("/positions")
-async def get_positions(request: Request, account_id: Optional[str] = None, refresh: bool = False):
+async def get_positions(request: Request, account_id: Optional[str] = None, refresh: bool = False, execution_mode: Optional[str] = None):
+    mode = (execution_mode or "REAL").upper()
+    if mode == "PAPER":
+        try:
+            from orchestrator.algo_scheduler import algo_scheduler
+            paper_data = algo_scheduler.get_paper_positions()
+            raw_paper = paper_data.get("positions", [])
+            formatted = []
+            for p in raw_paper:
+                formatted.append({
+                    "symbol": p.get("symbol"),
+                    "qty": p.get("qty", 0),
+                    "total_qty": p.get("qty", 0),
+                    "avgPrice": p.get("entry_price", 0.0),
+                    "avg_price": p.get("entry_price", 0.0),
+                    "currentPrice": p.get("current_price", 0.0),
+                    "current_price": p.get("current_price", 0.0),
+                    "pnl": p.get("pnl", 0.0),
+                    "total_pnl": p.get("pnl", 0.0),
+                    "product": "MIS [PAPER]",
+                    "broker": p.get("broker", "PAPER"),
+                    "accountId": p.get("account_id", "PAPER_SIM"),
+                    "account_id": p.get("account_id", "PAPER_SIM"),
+                    "is_paper": True,
+                    "direction": p.get("direction", "Bullish"),
+                    "strategy_name": p.get("strategy_name", "")
+                })
+            return formatted
+        except Exception as exc:
+            logger.warning(f"Failed to fetch paper positions: {exc}")
+            return []
+
     pm = request.app.state.portfolio_manager
-    return await pm.get_consolidated_positions(account_id, force_refresh=refresh)
+    positions = await pm.get_consolidated_positions(account_id, force_refresh=refresh)
+    # Ensure real positions have is_paper = False and filter out any simulated orders
+    clean_real = []
+    for p in positions:
+        pos_dict = dict(p) if isinstance(p, dict) else dict(p.__dict__)
+        sym = str(pos_dict.get("symbol", ""))
+        prod = str(pos_dict.get("product", ""))
+        if "[PAPER]" in prod or sym.startswith("PAPER-"):
+            continue
+        pos_dict["is_paper"] = False
+        clean_real.append(pos_dict)
+    return clean_real
 
 @router.get("/summary")
 async def get_summary(request: Request, account_id: Optional[str] = None, refresh: bool = False):

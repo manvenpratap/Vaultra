@@ -432,7 +432,8 @@ class AlgoScheduler:
                                 product="MIS [PAPER]",
                                 average_price=base_price,
                                 filled_qty=total_qty,
-                                status_message=f"Paper trade filled for {name} ({code})"
+                                status_message=f"Paper trade filled for {name} ({code})",
+                                is_paper=True
                             )
                             self._orchestrator.session_orders.append(paper_ord)
                         except Exception as ord_err:

@@ -13,6 +13,7 @@ import {
 import { formatCurrency, formatPercent, getPnlClass, calculateSipCommitment } from '../utils/formatters';
 import { PortfolioSummary, Holding, MFHolding, SIPItem, OpenOrder, Position, Account, MarginInfo } from '../types';
 import { BrokerLogo } from './BrokerLogo';
+import { usePortfolioScope } from '../context/PortfolioScopeContext';
 
 export type DrawerType =
   | 'asset_value'
@@ -329,15 +330,16 @@ function ActiveVaultsPanel({ accounts, margins }: { accounts: Account[]; margins
 }
 
 function PnLChartPanel({ summary }: { summary: PortfolioSummary | null }) {
+  const { tradeExecutionFilter } = usePortfolioScope();
   const [holdings, setHoldings] = useState<Holding[]>([]);
   const [positions, setPositions] = useState<Position[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    Promise.all([fetchHoldings(), fetchPositions()])
+    Promise.all([fetchHoldings(), fetchPositions(undefined, tradeExecutionFilter)])
       .then(([h, p]) => { setHoldings(h); setPositions(p); })
       .finally(() => setLoading(false));
-  }, []);
+  }, [tradeExecutionFilter]);
 
   const totalPnl     = summary?.totalPnl     || 0;
   const totalInvested = summary?.totalInvested || 1;
@@ -505,6 +507,7 @@ function AccountDetailPanel({ account, margin }: { account: Account; margin?: Ma
   const [holdings, setHoldings] = useState<Holding[]>([]);
   const [mf, setMf] = useState<MFHolding[]>([]);
   const [positions, setPositions] = useState<Position[]>([]);
+  const { tradeExecutionFilter } = usePortfolioScope();
   const [sips, setSips] = useState<SIPItem[]>([]);
   const [orders, setOrders] = useState<OpenOrder[]>([]);
   const [loading, setLoading] = useState(true);
@@ -515,13 +518,13 @@ function AccountDetailPanel({ account, margin }: { account: Account; margin?: Ma
     Promise.all([
       fetchHoldings(id),
       fetchMFHoldings(id),
-      fetchPositions(id),
+      fetchPositions(id, tradeExecutionFilter),
       fetchSips(id),
-      fetchOpenOrders(id),
+      fetchOpenOrders(id, tradeExecutionFilter),
     ]).then(([h, m, p, s, o]) => {
       setHoldings(h); setMf(m); setPositions(p); setSips(s); setOrders(o);
     }).finally(() => setLoading(false));
-  }, [account]);
+  }, [account, tradeExecutionFilter]);
 
   if (!account) return null;
 

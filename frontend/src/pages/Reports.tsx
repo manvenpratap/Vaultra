@@ -7,7 +7,8 @@ import {
   fetchTodayTrades,
   fetchMargins,
   fetchTaxLossHarvesting,
-  fetchDividendIncome
+  fetchDividendIncome,
+  apiFetch
 } from '../utils/api';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
@@ -29,7 +30,9 @@ import {
   ArrowRight,
   TrendingUp,
   Cpu,
-  Activity
+  Activity,
+  Shield,
+  Zap
 } from 'lucide-react';
 import { formatCurrency } from '../utils/formatters';
 import './Reports.css';
@@ -41,6 +44,8 @@ export function Reports() {
     accounts,
     setConsolidatedScope,
     setIndividualScope,
+    tradeExecutionFilter,
+    setTradeExecutionFilter,
   } = usePortfolioScope();
 
   const [activeTab, setActiveTab] = useState<'pnl' | 'tradebook' | 'ledger' | 'today' | 'funds' | 'harvesting' | 'dividends'>('pnl');
@@ -93,8 +98,25 @@ export function Reports() {
         const data = await fetchLedger(fromDate, toDate, selectedAccountId);
         setLedgerData(data);
       } else if (activeTab === 'today') {
-        const data = await fetchTodayTrades(selectedAccountId);
-        setTodayTrades(data);
+        const [realTrades, paperOrders] = await Promise.all([
+          fetchTodayTrades(selectedAccountId),
+          apiFetch<any>('/orders?execution_mode=PAPER', {}, []).then((res: any) => (Array.isArray(res) ? res : res?.orders || [])).catch(() => [])
+        ]);
+        const mappedPaper = (paperOrders || []).map((p: any) => ({
+          tradingsymbol: p.symbol || p.tradingsymbol,
+          transaction_type: (p.tx_type || p.transaction_type || 'BUY').toUpperCase(),
+          quantity: Number(p.qty || p.quantity || 0),
+          average_price: Number(p.avg_price || p.price || 0),
+          product: p.product || 'MIS [PAPER]',
+          exchange_timestamp: p.timestamp,
+          account_id: p.account_id || 'PAPER_SIM',
+          is_paper: true
+        }));
+        const mappedReal = (Array.isArray(realTrades) ? realTrades : []).map((r: any) => ({
+          ...r,
+          is_paper: false
+        }));
+        setTodayTrades([...mappedReal, ...mappedPaper]);
       } else if (activeTab === 'funds') {
         const [data, marginsRes] = await Promise.all([
           fetchFundBalance(selectedAccountId),
@@ -176,6 +198,13 @@ export function Reports() {
   }, [tradebookData, sortConfig, searchQuery]);
   const tradebookPagination = useTablePagination(filteredTradebookList, 10);
   const paginatedTradebookList = tradebookPagination.paginatedItems;
+
+  const activeTodayTrades = useMemo(() => {
+    if (tradeExecutionFilter === 'PAPER') {
+      return todayTrades.filter(r => r.is_paper || String(r.product || '').includes('[PAPER]'));
+    }
+    return todayTrades.filter(r => !r.is_paper && !String(r.product || '').includes('[PAPER]'));
+  }, [todayTrades, tradeExecutionFilter]);
 
   return (
     <main className="reports-page-shell overflow-x-hidden w-full max-w-full">
@@ -1055,6 +1084,59 @@ export function Reports() {
 
         {!loading && activeTab === 'today' && (
           <div className="glass-card" style={{ padding: 0, overflow: 'hidden' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderBottom: '1px solid var(--glass-border)', flexWrap: 'wrap', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Clock size={16} color="var(--accent-cyan)" />
+                <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  {tradeExecutionFilter === 'PAPER' ? "Today's Simulated Paper Trades" : "Today's Executed Broker Trades"}
+                </span>
+                <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                  ({activeTodayTrades.length} trades)
+                </span>
+              </div>
+
+              <div className="trade-mode-segmented-toggle" role="group" aria-label="Trade Execution Mode Switcher">
+                <button
+                  type="button"
+                  className={`trade-mode-toggle-btn real ${tradeExecutionFilter === 'REAL' ? 'active' : ''}`}
+                  onClick={() => setTradeExecutionFilter('REAL')}
+                  title="View verified real broker trade executions"
+                >
+                  <Shield size={12} />
+                  <span>Real Trades</span>
+                  <span className="mode-count-pill real">
+                    {todayTrades.filter(r => !r.is_paper && !String(r.product || '').includes('[PAPER]')).length}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className={`trade-mode-toggle-btn paper ${tradeExecutionFilter === 'PAPER' ? 'active' : ''}`}
+                  onClick={() => setTradeExecutionFilter('PAPER')}
+                  title="View simulated algorithmic executions"
+                >
+                  <Zap size={12} />
+                  <span>Paper Trades</span>
+                  <span className="mode-count-pill paper">
+                    {todayTrades.filter(r => r.is_paper || String(r.product || '').includes('[PAPER]')).length}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {tradeExecutionFilter === 'PAPER' && (
+              <div className="trade-mode-notice-banner">
+                <span>
+                  <strong>Paper Simulation View Active:</strong> Showing simulated algorithmic executions only. Real broker trades are isolated.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setTradeExecutionFilter('REAL')}
+                >
+                  Switch to Real Trades
+                </button>
+              </div>
+            )}
+
             <div className="desktop-table-view" style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                 <thead>
@@ -1069,7 +1151,7 @@ export function Reports() {
                   </tr>
                 </thead>
                 <tbody>
-                  {todayTrades.length > 0 ? sortData(todayTrades).map((row: any, i: number) => (
+                  {activeTodayTrades.length > 0 ? sortData(activeTodayTrades).map((row: any, i: number) => (
                     <tr key={i} style={{ borderBottom: '1px solid var(--glass-border)' }}>
                       <td style={{ padding: '14px 16px' }}><strong>{row.tradingsymbol}</strong></td>
                       <td style={{ padding: '14px 16px' }}>
@@ -1084,7 +1166,13 @@ export function Reports() {
                       <td style={{ padding: '14px 16px', fontSize: '12px' }}>{row.account_id}</td>
                     </tr>
                   )) : (
-                    <tr><td colSpan={7} style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>No trades executed today. Market order executions will appear here in real-time.</td></tr>
+                    <tr>
+                      <td colSpan={7} style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
+                        {tradeExecutionFilter === 'PAPER'
+                          ? 'No paper trades executed today. Run algorithms from Quant Lab to view simulated executions.'
+                          : 'No real trades executed today. Real broker market executions will appear here in real-time.'}
+                      </td>
+                    </tr>
                   )}
                 </tbody>
               </table>
@@ -1092,7 +1180,7 @@ export function Reports() {
 
             {/* Mobile Cards View for Today's Trades */}
             <div className="mobile-cards-view">
-              {todayTrades.length > 0 ? sortData(todayTrades).map((row: any, i: number) => (
+              {activeTodayTrades.length > 0 ? sortData(activeTodayTrades).map((row: any, i: number) => (
                 <div key={i} className="report-row-compact">
                   <div className="mobile-card-row-top">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -1122,7 +1210,9 @@ export function Reports() {
                 </div>
               )) : (
                 <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
-                  No trades executed today.
+                  {tradeExecutionFilter === 'PAPER'
+                    ? 'No paper trades executed today.'
+                    : 'No real trades executed today.'}
                 </div>
               )}
             </div>

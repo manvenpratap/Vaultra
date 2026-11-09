@@ -49,19 +49,49 @@ def _serialize_order(o) -> dict:
     ts = d.get("timestamp")
     if hasattr(ts, "isoformat"):
         d["timestamp"] = ts.isoformat()
+    order_id = str(d.get("order_id", ""))
+    product = str(d.get("product", ""))
+    msg = str(d.get("status_message", "")).lower()
+    d["is_paper"] = bool(
+        d.get("is_paper", False)
+        or order_id.startswith("PAPER-")
+        or "[PAPER]" in product
+        or "paper trade" in msg
+    )
     return d
 
 @router.get("")
 @router.get("/")
-async def get_orders(request: Request, account_id: Optional[str] = None):
+async def get_orders(request: Request, account_id: Optional[str] = None, execution_mode: Optional[str] = None):
     orchestrator = request.app.state.orchestrator
     orders = await orchestrator.get_consolidated_order_book(account_id)
-    return {"orders": [_serialize_order(o) for o in orders]}
+    serialized = [_serialize_order(o) for o in orders]
+    if execution_mode:
+        mode = execution_mode.upper()
+        if mode == "REAL":
+            serialized = [o for o in serialized if not o.get("is_paper")]
+        elif mode == "PAPER":
+            serialized = [o for o in serialized if o.get("is_paper")]
+    return {"orders": serialized}
 
 @router.get("/open")
-async def get_open_orders(request: Request, account_id: Optional[str] = None):
+async def get_open_orders(request: Request, account_id: Optional[str] = None, execution_mode: Optional[str] = None):
     pm = request.app.state.portfolio_manager
-    return await pm.get_consolidated_open_orders(account_id)
+    open_orders = await pm.get_consolidated_open_orders(account_id)
+    serialized = []
+    for o in open_orders:
+        d = dict(o) if isinstance(o, dict) else dict(o.__dict__)
+        order_id = str(d.get("order_id", "") or d.get("orderId", ""))
+        product = str(d.get("product", ""))
+        d["is_paper"] = bool(d.get("is_paper", False) or order_id.startswith("PAPER-") or "[PAPER]" in product)
+        serialized.append(d)
+    if execution_mode:
+        mode = execution_mode.upper()
+        if mode == "REAL":
+            serialized = [o for o in serialized if not o.get("is_paper")]
+        elif mode == "PAPER":
+            serialized = [o for o in serialized if o.get("is_paper")]
+    return serialized
 
 @router.put("/{order_id}")
 async def modify_order(order_id: str, body: OrderModifyRequest, request: Request):

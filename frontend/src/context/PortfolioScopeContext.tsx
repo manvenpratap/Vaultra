@@ -3,6 +3,7 @@ import { Account } from '../types';
 import { fetchAccounts } from '../utils/api';
 
 export type PortfolioScopeMode = 'consolidated' | 'individual';
+export type TradeExecutionFilter = 'REAL' | 'PAPER';
 
 interface PortfolioScopeContextType {
   scope: PortfolioScopeMode;
@@ -10,6 +11,9 @@ interface PortfolioScopeContextType {
   activeAccount: Account | null;
   accounts: Account[];
   loading: boolean;
+  tradeExecutionFilter: TradeExecutionFilter;
+  setTradeExecutionFilter: (filter: TradeExecutionFilter) => void;
+  toggleTradeExecutionFilter: () => void;
   setConsolidatedScope: () => void;
   setIndividualScope: (accountId: string) => void;
   toggleScope: () => void;
@@ -20,10 +24,37 @@ const PortfolioScopeContext = createContext<PortfolioScopeContextType | undefine
 
 const STORAGE_SCOPE_KEY = 'vaultra_portfolio_scope_mode';
 const STORAGE_ACCOUNT_KEY = 'vaultra_portfolio_selected_account';
+const STORAGE_TRADE_FILTER_KEY = 'vaultra_trade_execution_filter';
 
 export const PortfolioScopeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Initialize trade execution filter from localStorage - strictly defaults to 'REAL'
+  const [tradeExecutionFilter, setTradeExecutionFilterState] = useState<TradeExecutionFilter>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem(STORAGE_TRADE_FILTER_KEY);
+      if (saved === 'PAPER') return 'PAPER';
+    }
+    return 'REAL'; // Auto-filter paper trades by default
+  });
+
+  const setTradeExecutionFilter = useCallback((filter: TradeExecutionFilter) => {
+    setTradeExecutionFilterState(filter);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(STORAGE_TRADE_FILTER_KEY, filter);
+    }
+  }, []);
+
+  const toggleTradeExecutionFilter = useCallback(() => {
+    setTradeExecutionFilterState(prev => {
+      const next = prev === 'REAL' ? 'PAPER' : 'REAL';
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(STORAGE_TRADE_FILTER_KEY, next);
+      }
+      return next;
+    });
+  }, []);
 
   // Initialize scope mode from localStorage
   const [scope, setScopeState] = useState<PortfolioScopeMode>(() => {
@@ -123,6 +154,9 @@ export const PortfolioScopeProvider: React.FC<{ children: React.ReactNode }> = (
         activeAccount,
         accounts,
         loading,
+        tradeExecutionFilter,
+        setTradeExecutionFilter,
+        toggleTradeExecutionFilter,
         setConsolidatedScope,
         setIndividualScope,
         toggleScope,

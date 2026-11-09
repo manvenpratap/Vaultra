@@ -343,9 +343,16 @@ export const fetchMFHoldings = (accountId?: string) => {
   return apiFetch<MFHolding[]>(`/portfolio/mf-holdings${query}`, {}, []);
 };
 
-export const fetchPositions = (accountId?: string) => {
-  const query = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
-  return apiFetch<Position[]>(`/portfolio/positions${query}`, {}, []);
+export const fetchPositions = (accountId?: string, executionMode?: 'REAL' | 'PAPER') => {
+  const params = new URLSearchParams();
+  if (accountId && accountId !== 'ALL') params.append('account_id', accountId);
+  if (executionMode) params.append('execution_mode', executionMode);
+  const qs = params.toString() ? `?${params.toString()}` : '';
+  return apiFetch<Position[]>(`/portfolio/positions${qs}`, {}, []);
+};
+
+export const fetchPaperPositions = () => {
+  return apiFetch<{ positions: any[]; net_mtm: number; total_invested: number }>('/algos/paper-positions', {}, { positions: [], net_mtm: 0, total_invested: 0 });
 };
 
 export const fetchSips = (accountId?: string, refresh: boolean = false) => {
@@ -356,9 +363,12 @@ export const fetchSips = (accountId?: string, refresh: boolean = false) => {
   return apiFetch<SIPItem[]>(`/portfolio/sips${qs}`, {}, []);
 };
 
-export const fetchOpenOrders = (accountId?: string) => {
-  const query = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
-  return apiFetch<OpenOrder[]>(`/orders/open${query}`, {}, []);
+export const fetchOpenOrders = (accountId?: string, executionMode?: 'REAL' | 'PAPER') => {
+  const params = new URLSearchParams();
+  if (accountId && accountId !== 'ALL') params.append('account_id', accountId);
+  if (executionMode) params.append('execution_mode', executionMode);
+  const qs = params.toString() ? `?${params.toString()}` : '';
+  return apiFetch<OpenOrder[]>(`/orders/open${qs}`, {}, []);
 };
 
 export const fetchPortfolioSummary = async (accountId?: string): Promise<PortfolioSummary> => {
@@ -1320,9 +1330,12 @@ export interface OrderItem {
   exchange_order_id?: string;
 }
 
-export const fetchAllOrders = async (accountId?: string): Promise<OrderItem[]> => {
-  const query = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
-  const res = await apiFetch<any>(`/orders${query}`, {}, []);
+export const fetchAllOrders = async (accountId?: string, executionMode?: 'REAL' | 'PAPER'): Promise<OrderItem[]> => {
+  const params = new URLSearchParams();
+  if (accountId && accountId !== 'ALL') params.append('account_id', accountId);
+  if (executionMode) params.append('execution_mode', executionMode);
+  const qs = params.toString() ? `?${params.toString()}` : '';
+  const res = await apiFetch<any>(`/orders${qs}`, {}, []);
   return Array.isArray(res) ? res : (res?.orders || []);
 };
 

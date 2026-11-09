@@ -17,14 +17,15 @@ import { BrokerLogo } from '../components/BrokerLogo';
 import { OrderPreFlightModal, PreFlightInstruction } from '../components/common/OrderPreFlightModal';
 import { useTablePagination } from '../hooks/useTablePagination';
 import { TablePagination } from '../components/common/TablePagination';
-import { fetchInstrumentAnalytics, fetchHoldings, fetchWatchlists, cancelAllOrders, fetchPositions, fetchAllOrders, cancelOrder, modifyOrder, fetchAccounts } from '../utils/api';
+import { fetchInstrumentAnalytics, fetchHoldings, fetchWatchlists, cancelAllOrders, fetchPositions, fetchAllOrders, cancelOrder, modifyOrder, fetchAccounts, fetchPaperPositions } from '../utils/api';
 import { formatCurrency, formatPercent } from '../utils/formatters';
+import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { 
   CheckCircle2, ShieldCheck, Target, Zap, Activity, BarChart2, 
   LayoutGrid, Eye, EyeOff, Maximize2, SplitSquareVertical,
   TrendingUp, TrendingDown, AlertOctagon, AlertTriangle, X,
   Layers, BookOpen, Clock,
-  Edit3, Search, RefreshCw
+  Edit3, Search, RefreshCw, Shield
 } from 'lucide-react';
 import './TradingTerminal.css';
 
@@ -47,6 +48,7 @@ interface ExecutionRecord {
   broker?: string;
   accountId?: string;
   exchangeOrderId?: string;
+  is_paper?: boolean;
 }
 
 type WorkspaceMode = 'standard' | 'chart_pro' | 'split_exec' | 'surveillance';
@@ -161,10 +163,13 @@ export function Trading() {
   const [isRefreshingOrders, setIsRefreshingOrders] = useState<boolean>(false);
   const [isRefreshingPositions, setIsRefreshingPositions] = useState<boolean>(false);
 
+  const { tradeExecutionFilter, setTradeExecutionFilter } = usePortfolioScope();
+
   // Real-Time Positions & Lower Console State
   type LowerConsoleTab = 'positions' | 'audit_log' | 'gtt' | 'trailing_stop' | 'hedge';
   const [activeLowerTab, setActiveLowerTab] = useState<LowerConsoleTab>('positions');
   const [positions, setPositions] = useState<any[]>([]);
+  const [paperPositions, setPaperPositions] = useState<any[]>([]);
   const [holdingsList, setHoldingsList] = useState<any[]>([]);
 
   useEffect(() => {
@@ -173,21 +178,43 @@ export function Trading() {
     }).catch(() => {});
   }, []);
 
+  // Strict mutual exclusivity: Real vs Paper trades
+  const activePositions = useMemo(() => {
+    if (tradeExecutionFilter === 'PAPER') {
+      return paperPositions;
+    }
+    return positions.filter(p => !p.is_paper && !String(p.product || '').includes('[PAPER]'));
+  }, [tradeExecutionFilter, paperPositions, positions]);
+
+  const activeHoldings = useMemo(() => {
+    if (tradeExecutionFilter === 'PAPER') {
+      return [];
+    }
+    return holdingsList;
+  }, [tradeExecutionFilter, holdingsList]);
+
+  const activeExecutionLogs = useMemo(() => {
+    if (tradeExecutionFilter === 'PAPER') {
+      return executionLogs.filter(o => o.is_paper);
+    }
+    return executionLogs.filter(o => !o.is_paper);
+  }, [tradeExecutionFilter, executionLogs]);
+
   // ── Derived Order Book Views & Metrics ──
   const openOrdersList = useMemo(() => {
-    return executionLogs.filter(o => ['OPEN', 'TRIGGER PENDING', 'PENDING', 'SUBMITTED'].includes((o.status || '').toUpperCase()));
-  }, [executionLogs]);
+    return activeExecutionLogs.filter(o => ['OPEN', 'TRIGGER PENDING', 'PENDING', 'SUBMITTED'].includes((o.status || '').toUpperCase()));
+  }, [activeExecutionLogs]);
 
   const executedOrdersList = useMemo(() => {
-    return executionLogs.filter(o => ['COMPLETE', 'COMPLETED', 'FILLED'].includes((o.status || '').toUpperCase()));
-  }, [executionLogs]);
+    return activeExecutionLogs.filter(o => ['COMPLETE', 'COMPLETED', 'FILLED'].includes((o.status || '').toUpperCase()));
+  }, [activeExecutionLogs]);
 
   const failedOrdersList = useMemo(() => {
-    return executionLogs.filter(o => ['CANCELLED', 'CANCELED', 'REJECTED'].includes((o.status || '').toUpperCase()));
-  }, [executionLogs]);
+    return activeExecutionLogs.filter(o => ['CANCELLED', 'CANCELED', 'REJECTED'].includes((o.status || '').toUpperCase()));
+  }, [activeExecutionLogs]);
 
   const displayedOrders = useMemo(() => {
-    let list = executionLogs;
+    let list = activeExecutionLogs;
     if (orderBookSubView === 'open') list = openOrdersList;
     else if (orderBookSubView === 'executed') list = executedOrdersList;
     else if (orderBookSubView === 'failed') list = failedOrdersList;
@@ -204,13 +231,13 @@ export function Trading() {
       );
     }
     return list;
-  }, [executionLogs, orderBookSubView, orderBookAccountFilter, orderBookSearch, openOrdersList, executedOrdersList, failedOrdersList]);
+  }, [activeExecutionLogs, orderBookSubView, orderBookAccountFilter, orderBookSearch, openOrdersList, executedOrdersList, failedOrdersList]);
 
   // Pagination for order blotter & open positions
   const orderPagination = useTablePagination(displayedOrders, 10);
   const paginatedOrders = orderPagination.paginatedItems;
 
-  const positionsPagination = useTablePagination(positions, 10);
+  const positionsPagination = useTablePagination(activePositions, 10);
   const paginatedPositions = positionsPagination.paginatedItems;
 
   // Executed summary metrics
@@ -224,16 +251,38 @@ export function Trading() {
 
   const loadPositionsData = async () => {
     try {
-      const [posData, hData, ordData] = await Promise.all([
+      const [posData, hData, ordData, paperData] = await Promise.all([
         fetchPositions(),
         fetchHoldings(),
-        fetchAllOrders()
+        fetchAllOrders(),
+        fetchPaperPositions().catch(() => ({ positions: [], net_mtm: 0, total_invested: 0 }))
       ]);
       if (Array.isArray(posData)) {
         setPositions(posData);
       }
       if (Array.isArray(hData)) {
         setHoldingsList(hData);
+      }
+      if (paperData && Array.isArray(paperData.positions)) {
+        const formattedPaper = paperData.positions.map((p: any) => ({
+          symbol: p.symbol || p.contract_symbol,
+          qty: p.qty || 0,
+          total_qty: p.qty || 0,
+          avgPrice: p.entry_price || 0,
+          avg_price: p.entry_price || 0,
+          currentPrice: p.current_price || 0,
+          current_price: p.current_price || 0,
+          pnl: p.pnl || 0,
+          total_pnl: p.pnl || 0,
+          product: 'MIS [PAPER]',
+          broker: p.broker || 'PAPER',
+          accountId: p.account_id || 'PAPER_SIM',
+          account_id: p.account_id || 'PAPER_SIM',
+          is_paper: true,
+          direction: p.direction || 'Bullish',
+          strategy_name: p.strategy_name || ''
+        }));
+        setPaperPositions(formattedPaper);
       }
       if (Array.isArray(ordData)) {
         const mapped: ExecutionRecord[] = ordData.map((o: any) => {
@@ -245,8 +294,17 @@ export function Trading() {
             ? 'CANCELLED'
             : ((rawStatus === 'TRIGGER PENDING' || rawStatus === 'TRIGGER_PENDING') ? 'TRIGGER PENDING' : rawStatus);
           const filled = Number(o.filled_quantity || o.filled_qty || (st === 'COMPLETE' ? qty : 0));
+          const orderIdStr = String(o.order_id || o.orderId || '');
+          const prodStr = String(o.product || '');
+          const msgStr = String(o.status_message || o.statusMessage || '').toLowerCase();
+          const isPaper = Boolean(
+            o.is_paper ||
+            orderIdStr.startsWith('PAPER-') ||
+            prodStr.includes('[PAPER]') ||
+            msgStr.includes('paper trade')
+          );
           return {
-            id: o.order_id || o.orderId || `ORD-${Date.now().toString().slice(-6)}`,
+            id: orderIdStr || `ORD-${Date.now().toString().slice(-6)}`,
             time: o.timestamp ? new Date(o.timestamp).toLocaleTimeString('en-US', { hour12: false }) : (o.order_timestamp || new Date().toLocaleTimeString('en-US', { hour12: false })),
             symbol: (o.symbol || o.tradingsymbol || '').toUpperCase(),
             txType: (o.transaction_type || o.transactionType || o.tx_type || 'BUY').toUpperCase() as 'BUY' | 'SELL',
@@ -260,10 +318,11 @@ export function Trading() {
             estValue: qty * (avgPrice || price || 0),
             accountsCount: 1,
             status: st,
-            message: o.status_message || o.statusMessage || (st === 'COMPLETE' ? 'Executed on exchange' : ''),
-            broker: (o.broker || 'ZERODHA').toUpperCase(),
-            accountId: o.account_id || o.accountId || accountsList[0]?.id || 'DEFAULT',
-            exchangeOrderId: o.exchange_order_id || ''
+            message: o.status_message || o.statusMessage || (st === 'COMPLETE' ? (isPaper ? 'Simulated algorithmic fill' : 'Executed on exchange') : ''),
+            broker: (o.broker || (isPaper ? 'PAPER' : 'ZERODHA')).toUpperCase(),
+            accountId: o.account_id || o.accountId || (isPaper ? 'PAPER_SIM' : (accountsList[0]?.id || 'DEFAULT')),
+            exchangeOrderId: o.exchange_order_id || '',
+            is_paper: isPaper
           };
         });
 
@@ -643,7 +702,7 @@ export function Trading() {
               onClick={() => setOrderBookSubView('all')}
             >
               <span>All Orders (Today)</span>
-              <span className="order-book-pill-count mono">{executionLogs.length}</span>
+              <span className="order-book-pill-count mono">{activeExecutionLogs.length}</span>
             </button>
 
             <button
@@ -1217,8 +1276,12 @@ export function Trading() {
   };
 
   const renderPositionsAndAuditDock = () => {
-    const totalPnl = positions.reduce((sum, p) => sum + (p.pnl || p.total_pnl || 0), 0);
-    const totalInvested = positions.reduce((sum, p) => sum + ((p.avgPrice || p.avg_price || 0) * (p.qty || p.total_qty || 0)), 0);
+    const totalPnl = activePositions.reduce((sum, p) => sum + (p.pnl || p.total_pnl || 0), 0);
+    const totalInvested = activePositions.reduce((sum, p) => sum + ((p.avgPrice || p.avg_price || 0) * (p.qty || p.total_qty || 0)), 0);
+    const realPositionsCount = positions.filter(p => !p.is_paper && !String(p.product || '').includes('[PAPER]')).length;
+    const realOrdersCount = executionLogs.filter(o => !o.is_paper).length;
+    const paperPositionsCount = paperPositions.length;
+    const paperOrdersCount = executionLogs.filter(o => o.is_paper).length;
 
     return (
       <div className="dock-card terminal-pane-positions">
@@ -1229,8 +1292,8 @@ export function Trading() {
               className={`dock-tab-btn ${activeLowerTab === 'positions' ? 'active' : ''}`}
               onClick={() => setActiveLowerTab('positions')}
             >
-              <Layers size={14} /> Open Positions &amp; Holdings
-              <span className="dock-badge-count mono">{positions.length || holdingsList.length}</span>
+              <Layers size={14} /> {tradeExecutionFilter === 'PAPER' ? 'Paper Positions' : 'Open Positions & Holdings'}
+              <span className="dock-badge-count mono">{activePositions.length || activeHoldings.length}</span>
             </button>
 
             <button
@@ -1238,8 +1301,8 @@ export function Trading() {
               className={`dock-tab-btn audit ${activeLowerTab === 'audit_log' ? 'active' : ''}`}
               onClick={() => setActiveLowerTab('audit_log')}
             >
-              <BookOpen size={14} /> Order Book
-              <span className="dock-badge-count mono">{executionLogs.length}</span>
+              <BookOpen size={14} /> {tradeExecutionFilter === 'PAPER' ? 'Paper Order Book' : 'Order Book'}
+              <span className="dock-badge-count mono">{activeExecutionLogs.length}</span>
             </button>
 
             <button
@@ -1268,6 +1331,34 @@ export function Trading() {
           </div>
 
           <div className="terminal-pos-header-actions">
+            {/* Mutual Exclusivity Switcher: Real vs Paper Trades */}
+            <div className="trade-mode-segmented-toggle" role="group" aria-label="Trade Execution Mode Switcher">
+              <button
+                type="button"
+                className={`trade-mode-toggle-btn real ${tradeExecutionFilter === 'REAL' ? 'active' : ''}`}
+                onClick={() => setTradeExecutionFilter('REAL')}
+                title="Strictly view real broker trades, orders, and positions"
+              >
+                <Shield size={12} />
+                <span>Real Trades</span>
+                <span className="mode-count-pill real">
+                  {realPositionsCount + realOrdersCount}
+                </span>
+              </button>
+              <button
+                type="button"
+                className={`trade-mode-toggle-btn paper ${tradeExecutionFilter === 'PAPER' ? 'active' : ''}`}
+                onClick={() => setTradeExecutionFilter('PAPER')}
+                title="Strictly view simulated algorithmic paper trades and positions"
+              >
+                <Zap size={12} />
+                <span>Paper Trades</span>
+                <span className="mode-count-pill paper">
+                  {paperPositionsCount + paperOrdersCount}
+                </span>
+              </button>
+            </div>
+
             <span className="mono bold" style={{ fontSize: '11.5px', color: totalPnl >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
               MTM: {totalPnl >= 0 ? '+' : ''}{formatCurrency(totalPnl)}
             </span>
@@ -1284,6 +1375,20 @@ export function Trading() {
         </div>
 
         <div className="dock-body" style={{ padding: 0 }}>
+          {tradeExecutionFilter === 'PAPER' && (
+            <div className="trade-mode-notice-banner">
+              <span>
+                <strong>Paper Simulation View Active:</strong> Showing simulated algorithmic positions and orders. Live broker funds are completely isolated.
+              </span>
+              <button
+                type="button"
+                onClick={() => setTradeExecutionFilter('REAL')}
+              >
+                Switch to Real Trades
+              </button>
+            </div>
+          )}
+
           {activeLowerTab === 'positions' && (
             <div>
               {/* Desktop 5-Column High-Density Table */}
@@ -1299,7 +1404,7 @@ export function Trading() {
                     </tr>
                   </thead>
                   <tbody>
-                    {positions.length > 0 ? (
+                    {activePositions.length > 0 ? (
                       paginatedPositions.map((pos, pIdx) => {
                         const pnl = pos.pnl || pos.total_pnl || 0;
                         const avg = pos.avgPrice || pos.avg_price || 0;
@@ -1312,15 +1417,15 @@ export function Trading() {
                             <td>
                               <div className="terminal-pos-symbol-group">
                                 <span className="mono bold" style={{ color: 'var(--text-primary)' }}>{pos.symbol}</span>
-                                <span className={`terminal-pos-tag ${isDerivative ? 'nrml' : 'cnc'}`}>
-                                  {isDerivative ? 'F&O' : 'EQ'}
+                                <span className={`terminal-pos-tag ${pos.is_paper ? 'paper' : (isDerivative ? 'nrml' : 'cnc')}`}>
+                                  {pos.is_paper ? 'PAPER' : (isDerivative ? 'F&O' : 'EQ')}
                                 </span>
                               </div>
                             </td>
                             <td>
                               <span className="mono bold">{pos.qty || pos.total_qty}</span>
                               <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)', marginLeft: '4px' }}>
-                                {pos.product || 'NRML'}
+                                {pos.product || (pos.is_paper ? 'MIS [PAPER]' : 'NRML')}
                               </span>
                             </td>
                             <td className="mono right-align">
@@ -1346,9 +1451,9 @@ export function Trading() {
                           </tr>
                         );
                       })
-                    ) : (
-                      // Show held portfolio equities
-                      holdingsList.slice(0, 6).map((h, hIdx) => {
+                    ) : tradeExecutionFilter === 'REAL' && activeHoldings.length > 0 ? (
+                      // Show held portfolio equities in real mode
+                      activeHoldings.slice(0, 6).map((h, hIdx) => {
                         const pnl = h.pnl || h.total_pnl || 0;
                         const avg = h.avgPrice || h.avg_price || 0;
                         const ltp = h.currentPrice || h.current_price || 0;
@@ -1389,6 +1494,14 @@ export function Trading() {
                           </tr>
                         );
                       })
+                    ) : (
+                      <tr>
+                        <td colSpan={5} style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
+                          {tradeExecutionFilter === 'PAPER'
+                            ? 'No simulated paper positions active. Run paper trading from Quant Lab to view simulated positions.'
+                            : 'No open real positions or holdings found.'}
+                        </td>
+                      </tr>
                     )}
                   </tbody>
                 </table>
@@ -1396,7 +1509,7 @@ export function Trading() {
 
               {/* Mobile Native Position Cards (0 horizontal scroll) */}
               <div className="terminal-positions-mobile-list">
-                {positions.length > 0 ? (
+                {activePositions.length > 0 ? (
                   paginatedPositions.map((pos, pIdx) => {
                     const pnl = pos.pnl || pos.total_pnl || 0;
                     const avg = pos.avgPrice || pos.avg_price || 0;
@@ -1409,8 +1522,8 @@ export function Trading() {
                         <div className="terminal-pos-card-row">
                           <div className="terminal-pos-symbol-group">
                             <span className="mono bold" style={{ color: 'var(--text-primary)' }}>{pos.symbol}</span>
-                            <span className={`terminal-pos-tag ${isDerivative ? 'nrml' : 'cnc'}`}>
-                              {isDerivative ? 'F&O' : 'EQ'}
+                            <span className={`terminal-pos-tag ${pos.is_paper ? 'paper' : (isDerivative ? 'nrml' : 'cnc')}`}>
+                              {pos.is_paper ? 'PAPER' : (isDerivative ? 'F&O' : 'EQ')}
                             </span>
                           </div>
                           <div className={`mono bold ${getPnlClass(pnl)}`}>
@@ -1433,8 +1546,8 @@ export function Trading() {
                       </div>
                     );
                   })
-                ) : (
-                  holdingsList.slice(0, 6).map((h, hIdx) => {
+                ) : tradeExecutionFilter === 'REAL' && activeHoldings.length > 0 ? (
+                  activeHoldings.slice(0, 6).map((h, hIdx) => {
                     const pnl = h.pnl || h.total_pnl || 0;
                     const avg = h.avgPrice || h.avg_price || 0;
                     const ltp = h.currentPrice || h.current_price || 0;
@@ -1467,10 +1580,16 @@ export function Trading() {
                       </div>
                     );
                   })
+                ) : (
+                  <div style={{ padding: '24px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
+                    {tradeExecutionFilter === 'PAPER'
+                      ? 'No simulated paper positions active.'
+                      : 'No open real positions or holdings found.'}
+                  </div>
                 )}
               </div>
 
-              {positions.length > 0 && (
+              {activePositions.length > 0 && (
                 <TablePagination
                   currentPage={positionsPagination.currentPage}
                   totalItems={positionsPagination.totalItems}
@@ -1714,7 +1833,7 @@ export function Trading() {
                   <div className="trading-health-item">
                     <span className="trading-health-label">Orders Logged</span>
                     <span className="trading-health-val mono">
-                      {executionLogs.length} Executions
+                      {activeExecutionLogs.length} Executions
                     </span>
                   </div>
                 </div>
@@ -1808,7 +1927,7 @@ export function Trading() {
                 <BookOpen size={14} color="var(--accent-cyan)" />
               </div>
               <div className="mono" style={{ fontSize: '17px', fontWeight: 800, color: 'var(--accent-cyan)', lineHeight: 1.15, marginBottom: '6px' }}>
-                {executionLogs.length} Orders Today
+                {activeExecutionLogs.length} Orders Today
               </div>
               <div className="mono" style={{ fontSize: '11px', color: 'var(--accent-cyan)' }}>
                 Open ({openOrdersList.length}) · Fills ({executedOrdersList.length}) →
@@ -2031,7 +2150,7 @@ export function Trading() {
                   onClick={() => handleDockTabChange('audit_log')}
                 >
                   <BookOpen size={14} /> Order Book
-                  <span className="dock-badge-count mono">{executionLogs.length}</span>
+                  <span className="dock-badge-count mono">{activeExecutionLogs.length}</span>
                 </button>
                 <button
                   className={`dock-tab-btn hedge ${activeDockTab === 'hedge' ? 'active' : ''}`}
@@ -2131,7 +2250,7 @@ export function Trading() {
                   className={`dock-tab-btn audit ${activeDockTab === 'audit_log' ? 'active' : ''}`}
                   onClick={() => handleDockTabChange('audit_log')}
                 >
-                  <BookOpen size={14} /> Order Book ({executionLogs.length})
+                  <BookOpen size={14} /> Order Book ({activeExecutionLogs.length})
                 </button>
                 <button
                   className={`dock-tab-btn hedge ${activeDockTab === 'hedge' ? 'active' : ''}`}

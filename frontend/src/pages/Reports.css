@@ -1414,3 +1414,101 @@
     align-items: flex-start;
   }
 }
+
+
+/* Trade Execution Mode Switcher (Real vs Paper) */
+.trade-mode-segmented-toggle {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.trade-mode-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: transparent;
+  border: none;
+  color: var(--text-muted, #94a3b8);
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease-out;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.trade-mode-toggle-btn:hover {
+  color: var(--text-primary, #ffffff);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.trade-mode-toggle-btn.active.real,
+.trade-mode-toggle-btn.real.active {
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.2);
+}
+
+.trade-mode-toggle-btn.active.paper,
+.trade-mode-toggle-btn.paper.active {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.2);
+}
+
+.mode-count-pill {
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 9999px;
+  font-weight: 800;
+}
+
+.mode-count-pill.real {
+  background: rgba(16, 185, 129, 0.25);
+  color: #34d399;
+}
+
+.mode-count-pill.paper {
+  background: rgba(245, 158, 11, 0.25);
+  color: #fbbf24;
+}
+
+.trade-mode-notice-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 16px;
+  background: rgba(245, 158, 11, 0.09);
+  border-bottom: 1px solid rgba(245, 158, 11, 0.22);
+  font-size: 11px;
+  color: #fcd34d;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.trade-mode-notice-banner button {
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  color: #fbbf24;
+  border-radius: 4px;
+  padding: 3px 9px;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.trade-mode-notice-banner button:hover {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: #fbbf24;
+}
