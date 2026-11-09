@@ -1,6 +1,7 @@
 import { useState, Suspense } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Activity, Sparkles, Newspaper, Crosshair, Clock, Columns2, LayoutGrid, Shield } from 'lucide-react';
+import { Activity, Sparkles, Newspaper, Crosshair, Clock, Columns2, LayoutGrid, Shield, BarChart2 } from 'lucide-react';
+import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 import { Backtest } from './Backtest';
 import { AICommand } from './AICommand';
 import { SMCScanner } from '../components/SMCScanner';
@@ -21,15 +22,166 @@ export function QuantLab() {
 
   return (
     <div className="quant-lab-page-shell">
-      {/* ── Top Hub Segmented Switcher ──────────────────────────────── */}
-      <div className="quant-lab-nav-header">
-        <div className="quant-lab-nav-row1">
-          <div className="quant-lab-title-group">
-            <div className="quant-lab-badge">
-              <Activity size={12} /> Quantitative Research
-            </div>
-            <h1 className="quant-lab-title">Quant Lab &amp; Strategy Engine</h1>
+      {/* ── Sleek Scope Ribbon ── */}
+      <ScopeIndicatorBanner />
+
+      {/* ──────────────────────────────────────────────────────────────────
+          AIDA STEP 1: ATTENTION — CINEMATIC CENTER HERO
+          Ultra-wide max-w-6xl container with strictly 2-line balanced H1
+          ────────────────────────────────────────────────────────────────── */}
+      <section className="quant-lab-hero-section">
+        <div className="quant-lab-hero-ambient-glow" />
+        <div className="quant-lab-hero-container">
+          <div className="quant-lab-hero-category">
+            <Activity size={12} /> Quantitative Research &amp; Alpha Engine
           </div>
+
+          <h1 className="quant-lab-hero-title">
+            Systematic Index Algos <span className="quant-lab-hero-title-accent">Quantitative Research Lab</span>
+          </h1>
+
+          <p className="quant-lab-hero-subtitle">
+            12 non-correlated intraday index option algorithms, Smart Money Concepts (SMC) order-block detection, radial option clocks, and statistical backtesting across Nifty &amp; Sensex.
+          </p>
+
+          <div className="quant-lab-hero-actions">
+            <button
+              type="button"
+              className="quant-lab-btn-hero-primary"
+              onClick={() => setTab('algos')}
+            >
+              <Shield size={15} /> Deploy 12-Algo Portfolio
+            </button>
+            <button
+              type="button"
+              className="quant-lab-btn-hero-secondary"
+              onClick={() => setTab('smc')}
+            >
+              <Crosshair size={15} /> SMC Order Blocks
+            </button>
+            <button
+              type="button"
+              className="quant-lab-btn-hero-secondary"
+              onClick={() => setTab('options')}
+            >
+              <Clock size={15} /> Radial Option Clock
+            </button>
+            <button
+              type="button"
+              className="quant-lab-btn-hero-secondary"
+              onClick={() => setTab('backtest')}
+            >
+              <BarChart2 size={15} /> Strategy Backtester
+            </button>
+          </div>
+
+          {/* Ambient Live Telemetry Strip */}
+          <div className="quant-lab-hero-telemetry-bar">
+            <div className="quant-lab-telemetry-item">
+              <span className="quant-lab-telemetry-label">Active Strategy Models</span>
+              <span className="quant-lab-telemetry-value">
+                12 Index Algos (Nifty + Sensex)
+              </span>
+            </div>
+            <div className="quant-lab-telemetry-item">
+              <span className="quant-lab-telemetry-label">Capital Recycling Ratio</span>
+              <span className="quant-lab-telemetry-value" style={{ color: 'var(--accent-cyan)' }}>
+                ~3.3x Daily Margin Reuse
+              </span>
+            </div>
+            <div className="quant-lab-telemetry-item">
+              <span className="quant-lab-telemetry-label">Execution Posture</span>
+              <span className="quant-lab-telemetry-value">
+                Paper &amp; Live Multi-Broker
+              </span>
+            </div>
+            <div className="quant-lab-telemetry-item">
+              <span className="quant-lab-telemetry-label">Session Schedule</span>
+              <span className="quant-lab-telemetry-value" style={{ color: 'var(--accent-amber)' }}>
+                09:20 Entry · 15:15 Exit
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Subnav Segmented Switcher & Cockpit Mode Toggle ─────────── */}
+      <div className="quant-lab-nav-header">
+        <div className="quant-lab-subnav-row">
+          {viewMode === 'tabs' ? (
+            <div className="quant-lab-tab-bar" role="tablist" aria-label="Quant Lab Sections">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={currentTab === 'algos'}
+                className={`quant-lab-tab-btn ${currentTab === 'algos' ? 'active' : ''}`}
+                onClick={() => setTab('algos')}
+              >
+                <Shield size={14} />
+                <span>12 Algos &amp; Portfolio</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={currentTab === 'smc'}
+                className={`quant-lab-tab-btn ${currentTab === 'smc' ? 'active' : ''}`}
+                onClick={() => setTab('smc')}
+              >
+                <Crosshair size={14} />
+                <span>SMC &amp; Order Blocks</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={currentTab === 'options'}
+                className={`quant-lab-tab-btn ${currentTab === 'options' ? 'active' : ''}`}
+                onClick={() => setTab('options')}
+              >
+                <Clock size={14} />
+                <span>Options &amp; Flow Matrix</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={currentTab === 'backtest'}
+                className={`quant-lab-tab-btn ${currentTab === 'backtest' ? 'active' : ''}`}
+                onClick={() => setTab('backtest')}
+              >
+                <Activity size={14} />
+                <span>Strategy Backtester</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={currentTab === 'signals'}
+                className={`quant-lab-tab-btn ${currentTab === 'signals' ? 'active' : ''}`}
+                onClick={() => setTab('signals')}
+              >
+                <Sparkles size={14} />
+                <span>Live Quant Signals</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={currentTab === 'news'}
+                className={`quant-lab-tab-btn ${currentTab === 'news' ? 'active' : ''}`}
+                onClick={() => setTab('news')}
+              >
+                <Newspaper size={14} />
+                <span>Market News &amp; Sentiment</span>
+              </button>
+            </div>
+          ) : (
+            <div className="quant-lab-cockpit-banner-label">
+              <Columns2 size={15} className="text-cyan" />
+              <span>Dual Workspace Cockpit: SMC Scanner + Option Clock Matrix Side-by-Side</span>
+            </div>
+          )}
 
           {/* Mode Switch: Focus Tabs vs Dual-Pane Cockpit */}
           <div className="quant-lab-mode-switch">
@@ -53,76 +205,6 @@ export function QuantLab() {
             </button>
           </div>
         </div>
-
-        {viewMode === 'tabs' && (
-          <div className="quant-lab-tab-bar" role="tablist" aria-label="Quant Lab Sections">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={currentTab === 'algos'}
-              className={`quant-lab-tab-btn ${currentTab === 'algos' ? 'active' : ''}`}
-              onClick={() => setTab('algos')}
-            >
-              <Shield size={14} />
-              <span>12 Algos &amp; Portfolio</span>
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={currentTab === 'smc'}
-              className={`quant-lab-tab-btn ${currentTab === 'smc' ? 'active' : ''}`}
-              onClick={() => setTab('smc')}
-            >
-              <Crosshair size={14} />
-              <span>SMC &amp; Order Blocks</span>
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={currentTab === 'options'}
-              className={`quant-lab-tab-btn ${currentTab === 'options' ? 'active' : ''}`}
-              onClick={() => setTab('options')}
-            >
-              <Clock size={14} />
-              <span>Options &amp; Flow Matrix</span>
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={currentTab === 'backtest'}
-              className={`quant-lab-tab-btn ${currentTab === 'backtest' ? 'active' : ''}`}
-              onClick={() => setTab('backtest')}
-            >
-              <Activity size={14} />
-              <span>Strategy Backtester</span>
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={currentTab === 'signals'}
-              className={`quant-lab-tab-btn ${currentTab === 'signals' ? 'active' : ''}`}
-              onClick={() => setTab('signals')}
-            >
-              <Sparkles size={14} />
-              <span>Live Quant Signals</span>
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={currentTab === 'news'}
-              className={`quant-lab-tab-btn ${currentTab === 'news' ? 'active' : ''}`}
-              onClick={() => setTab('news')}
-            >
-              <Newspaper size={14} />
-              <span>Market News &amp; Sentiment</span>
-            </button>
-          </div>
-        )}
       </div>
 
       {/* ── Active View Rendering ───────────────────────────────────── */}
