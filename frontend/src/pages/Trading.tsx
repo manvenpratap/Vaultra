@@ -1966,10 +1966,11 @@ export function Trading() {
 
       {/* 1. Standard Dual-Pane Layout */}
       {workspaceMode === 'standard' && (
-        <div className={`terminal-layout-standard ${!isRightPanelOpen ? 'sidebar-closed' : ''}`}>
-          {/* Main Column */}
-          <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '14px', width: '100%' }}>
-            <div className="terminal-pane-chart">
+        <div className="terminal-standard-flow" style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
+          {/* Top Surveillance & Chart Section */}
+          <div className={`terminal-layout-standard ${!isRightPanelOpen ? 'sidebar-closed' : ''}`}>
+            {/* Chart Column */}
+            <div className="terminal-pane-chart" style={{ minWidth: 0, width: '100%' }}>
               <MultiChartGrid
                 initialSymbol={tradeSymbol}
                 availableSymbols={availableSymbols}
@@ -1981,180 +1982,7 @@ export function Trading() {
               />
             </div>
 
-            {/* Unified Execution Dock */}
-            <div className="dock-card terminal-pane-order">
-              <div className="dock-header">
-                <div className="dock-tabs">
-                  <button
-                    className={`dock-tab-btn ${activeDockTab === 'order_form' ? 'active' : ''}`}
-                    onClick={() => handleDockTabChange('order_form')}
-                  >
-                    <Zap size={14} /> Order Router
-                  </button>
-                  <button
-                    className={`dock-tab-btn trailing ${activeDockTab === 'trailing_stop' ? 'active' : ''}`}
-                    onClick={() => handleDockTabChange('trailing_stop')}
-                  >
-                    <Target size={14} /> Smart Trailing Stop
-                  </button>
-                  <button
-                    className={`dock-tab-btn gtt ${activeDockTab === 'gtt' ? 'active' : ''}`}
-                    onClick={() => handleDockTabChange('gtt')}
-                  >
-                    <Activity size={14} /> GTT Manager
-                  </button>
-                  <button
-                    className={`dock-tab-btn depth ${activeDockTab === 'market_depth' ? 'active' : ''}`}
-                    onClick={() => handleDockTabChange('market_depth')}
-                  >
-                    <BarChart2 size={14} /> L2 Market Depth
-                  </button>
-                  <button
-                    className={`dock-tab-btn audit ${activeDockTab === 'audit_log' ? 'active' : ''}`}
-                    onClick={() => handleDockTabChange('audit_log')}
-                  >
-                    <BookOpen size={14} /> Order Book
-                    <span className="dock-badge-count mono">{executionLogs.length}</span>
-                  </button>
-                  <button
-                    className={`dock-tab-btn hedge ${activeDockTab === 'hedge' ? 'active' : ''}`}
-                    onClick={() => handleDockTabChange('hedge')}
-                  >
-                    <ShieldCheck size={14} /> Beta Hedge
-                  </button>
-                </div>
-
-                <div className="dock-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-                  <button
-                    type="button"
-                    className="btn-dock-expand"
-                    onClick={() => {
-                      openQuickTrade({ symbol: tradeSymbol, initialPrice: currentLtp });
-                    }}
-                    title="Open Order Router in Full-Width Modal"
-                  >
-                    <Maximize2 size={12} /> Full Width Modal
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-panic-cancel"
-                    onClick={handlePromptCancelAll}
-                    title="Emergency Panic Switch: Cancel all open/pending orders across all connected vaults"
-                  >
-                    <AlertOctagon size={13} /> Cancel All Orders
-                  </button>
-                </div>
-              </div>
-
-              <div className="dock-body">
-                {renderDockBody()}
-              </div>
-            </div>
-
-            {/* Real-Time Positions & Execution Console */}
-            {renderPositionsAndAuditDock()}
-          </div>
-
-          {/* Right Surveillance Sidebar */}
-          {isRightPanelOpen && (
-            <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '14px', width: '100%' }}>
-              <div className="terminal-pane-watchlist">
-                <WatchlistManager 
-                  onSelectSymbol={handleSelectTradeSymbol}
-                  onQuickTrade={handleQuickTrade}
-                />
-              </div>
-              <div className="terminal-pane-depth">
-                <MarketDepthMatrix symbol={tradeSymbol} currentPrice={currentLtp} />
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* 2. Chart Pro Mode */}
-      {workspaceMode === 'chart_pro' && (
-        <div className="terminal-layout-chart_pro">
-          <div className="terminal-pane-chart">
-            <MultiChartGrid
-              initialSymbol={tradeSymbol}
-              availableSymbols={availableSymbols}
-              holdingSymbols={holdingSymbols}
-              activeTradeSymbol={tradeSymbol}
-              quotes={quotes}
-              onSelectTradeSymbol={handleSelectTradeSymbol}
-              onQuickTrade={(sym, side) => handleQuickTrade(sym, side)}
-            />
-          </div>
-
-          <div className={`chart-pro-lower-grid ${!isRightPanelOpen ? 'sidebar-closed' : ''}`}>
-            {/* Unified Execution Dock & Real-Time Positions */}
-            <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '14px', width: '100%' }}>
-              <div className="dock-card terminal-pane-order">
-                <div className="dock-header">
-                  <div className="dock-tabs">
-                    <button
-                      className={`dock-tab-btn ${activeDockTab === 'order_form' ? 'active' : ''}`}
-                      onClick={() => handleDockTabChange('order_form')}
-                    >
-                      <Zap size={14} /> Order Router
-                    </button>
-                    <button
-                      className={`dock-tab-btn trailing ${activeDockTab === 'trailing_stop' ? 'active' : ''}`}
-                      onClick={() => handleDockTabChange('trailing_stop')}
-                    >
-                      <Target size={14} /> Smart Trailing Stop
-                    </button>
-                    <button
-                      className={`dock-tab-btn gtt ${activeDockTab === 'gtt' ? 'active' : ''}`}
-                      onClick={() => handleDockTabChange('gtt')}
-                    >
-                      <Activity size={14} /> GTT Manager
-                    </button>
-                    <button
-                      className={`dock-tab-btn audit ${activeDockTab === 'audit_log' ? 'active' : ''}`}
-                      onClick={() => handleDockTabChange('audit_log')}
-                    >
-                      <BookOpen size={14} /> Order Book ({executionLogs.length})
-                    </button>
-                    <button
-                      className={`dock-tab-btn hedge ${activeDockTab === 'hedge' ? 'active' : ''}`}
-                      onClick={() => handleDockTabChange('hedge')}
-                    >
-                      <ShieldCheck size={14} /> Beta Hedge
-                    </button>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <button
-                      type="button"
-                      className="btn-dock-expand"
-                      onClick={() => {
-                        openQuickTrade({ symbol: tradeSymbol, initialPrice: currentLtp });
-                      }}
-                      title="Open Order Router in Full-Width Modal"
-                    >
-                      <Maximize2 size={12} /> Full Width Modal
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-panic-cancel"
-                      onClick={handlePromptCancelAll}
-                      title="Emergency Panic Switch: Cancel all open/pending orders across all connected vaults"
-                    >
-                      <AlertOctagon size={13} /> Cancel All Orders
-                    </button>
-                  </div>
-                </div>
-                <div className="dock-body">
-                  {renderDockBody()}
-                </div>
-              </div>
-
-              {/* Real-Time Positions & Execution Console */}
-              {renderPositionsAndAuditDock()}
-            </div>
-
-            {/* Right Panel */}
+            {/* Right Surveillance Sidebar */}
             {isRightPanelOpen && (
               <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '14px', width: '100%' }}>
                 <div className="terminal-pane-watchlist">
@@ -2168,6 +1996,179 @@ export function Trading() {
                 </div>
               </div>
             )}
+          </div>
+
+          {/* Full-Width Unified Execution Dock */}
+          <div className="dock-card terminal-pane-order" style={{ width: '100%' }}>
+            <div className="dock-header">
+              <div className="dock-tabs">
+                <button
+                  className={`dock-tab-btn ${activeDockTab === 'order_form' ? 'active' : ''}`}
+                  onClick={() => handleDockTabChange('order_form')}
+                >
+                  <Zap size={14} /> Order Router
+                </button>
+                <button
+                  className={`dock-tab-btn trailing ${activeDockTab === 'trailing_stop' ? 'active' : ''}`}
+                  onClick={() => handleDockTabChange('trailing_stop')}
+                >
+                  <Target size={14} /> Smart Trailing Stop
+                </button>
+                <button
+                  className={`dock-tab-btn gtt ${activeDockTab === 'gtt' ? 'active' : ''}`}
+                  onClick={() => handleDockTabChange('gtt')}
+                >
+                  <Activity size={14} /> GTT Manager
+                </button>
+                <button
+                  className={`dock-tab-btn depth ${activeDockTab === 'market_depth' ? 'active' : ''}`}
+                  onClick={() => handleDockTabChange('market_depth')}
+                >
+                  <BarChart2 size={14} /> L2 Market Depth
+                </button>
+                <button
+                  className={`dock-tab-btn audit ${activeDockTab === 'audit_log' ? 'active' : ''}`}
+                  onClick={() => handleDockTabChange('audit_log')}
+                >
+                  <BookOpen size={14} /> Order Book
+                  <span className="dock-badge-count mono">{executionLogs.length}</span>
+                </button>
+                <button
+                  className={`dock-tab-btn hedge ${activeDockTab === 'hedge' ? 'active' : ''}`}
+                  onClick={() => handleDockTabChange('hedge')}
+                >
+                  <ShieldCheck size={14} /> Beta Hedge
+                </button>
+              </div>
+
+              <div className="dock-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                <button
+                  type="button"
+                  className="btn-dock-expand"
+                  onClick={() => {
+                    openQuickTrade({ symbol: tradeSymbol, initialPrice: currentLtp });
+                  }}
+                  title="Open Order Router in Full-Width Modal"
+                >
+                  <Maximize2 size={12} /> Full Width Modal
+                </button>
+                <button
+                  type="button"
+                  className="btn-panic-cancel"
+                  onClick={handlePromptCancelAll}
+                  title="Emergency Panic Switch: Cancel all open/pending orders across all connected vaults"
+                >
+                  <AlertOctagon size={13} /> Cancel All Orders
+                </button>
+              </div>
+            </div>
+
+            <div className="dock-body">
+              {renderDockBody()}
+            </div>
+          </div>
+
+          {/* Full-Width Real-Time Positions & Execution Console */}
+          <div style={{ width: '100%' }}>
+            {renderPositionsAndAuditDock()}
+          </div>
+        </div>
+      )}
+
+      {/* 2. Chart Pro Mode */}
+      {workspaceMode === 'chart_pro' && (
+        <div className="terminal-layout-chart_pro" style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
+          <div className="terminal-pane-chart" style={{ width: '100%' }}>
+            <MultiChartGrid
+              initialSymbol={tradeSymbol}
+              availableSymbols={availableSymbols}
+              holdingSymbols={holdingSymbols}
+              activeTradeSymbol={tradeSymbol}
+              quotes={quotes}
+              onSelectTradeSymbol={handleSelectTradeSymbol}
+              onQuickTrade={(sym, side) => handleQuickTrade(sym, side)}
+            />
+          </div>
+
+          {/* If right panel is open in Chart Pro mode, show surveillance strip */}
+          {isRightPanelOpen && (
+            <div className="chart-pro-surveillance-row" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.45fr) minmax(0, 1fr)', gap: '14px', width: '100%' }}>
+              <div className="terminal-pane-watchlist">
+                <WatchlistManager 
+                  onSelectSymbol={handleSelectTradeSymbol}
+                  onQuickTrade={handleQuickTrade}
+                />
+              </div>
+              <div className="terminal-pane-depth">
+                <MarketDepthMatrix symbol={tradeSymbol} currentPrice={currentLtp} />
+              </div>
+            </div>
+          )}
+
+          {/* Full-Width Unified Execution Dock */}
+          <div className="dock-card terminal-pane-order" style={{ width: '100%' }}>
+            <div className="dock-header">
+              <div className="dock-tabs">
+                <button
+                  className={`dock-tab-btn ${activeDockTab === 'order_form' ? 'active' : ''}`}
+                  onClick={() => handleDockTabChange('order_form')}
+                >
+                  <Zap size={14} /> Order Router
+                </button>
+                <button
+                  className={`dock-tab-btn trailing ${activeDockTab === 'trailing_stop' ? 'active' : ''}`}
+                  onClick={() => handleDockTabChange('trailing_stop')}
+                >
+                  <Target size={14} /> Smart Trailing Stop
+                </button>
+                <button
+                  className={`dock-tab-btn gtt ${activeDockTab === 'gtt' ? 'active' : ''}`}
+                  onClick={() => handleDockTabChange('gtt')}
+                >
+                  <Activity size={14} /> GTT Manager
+                </button>
+                <button
+                  className={`dock-tab-btn audit ${activeDockTab === 'audit_log' ? 'active' : ''}`}
+                  onClick={() => handleDockTabChange('audit_log')}
+                >
+                  <BookOpen size={14} /> Order Book ({executionLogs.length})
+                </button>
+                <button
+                  className={`dock-tab-btn hedge ${activeDockTab === 'hedge' ? 'active' : ''}`}
+                  onClick={() => handleDockTabChange('hedge')}
+                >
+                  <ShieldCheck size={14} /> Beta Hedge
+                </button>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <button
+                  type="button"
+                  className="btn-dock-expand"
+                  onClick={() => {
+                    openQuickTrade({ symbol: tradeSymbol, initialPrice: currentLtp });
+                  }}
+                  title="Open Order Router in Full-Width Modal"
+                >
+                  <Maximize2 size={12} /> Full Width Modal
+                </button>
+                <button
+                  type="button"
+                  className="btn-panic-cancel"
+                  onClick={handlePromptCancelAll}
+                  title="Emergency Panic Switch: Cancel all open/pending orders across all connected vaults"
+                >
+                  <AlertOctagon size={13} /> Cancel All Orders
+                </button>
+              </div>
+            </div>
+            <div className="dock-body">
+              {renderDockBody()}
+            </div>
+          </div>
+
+          {/* Full-Width Real-Time Positions & Execution Console */}
+          <div style={{ width: '100%' }}>
+            {renderPositionsAndAuditDock()}
           </div>
         </div>
       )}
