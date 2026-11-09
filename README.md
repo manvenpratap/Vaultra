@@ -28,6 +28,13 @@ A multi-broker, multi-login trader workstation for managing multiple Zerodha and
     - **Fair Value Gap (FVG) Imbalance Tracker**: Detects 3-candle price voids and tracks live mitigation and retest fill percentages.
     - **Live Confluence Ranking**: Real-time scanner in Quant Lab sorting F&O tickers by zone proximity %, volume expansion ratio, and institutional setup score (0–100).
     - **Interactive Execution Dock & Chart Overlays**: Dynamic price lines on TradingView candlestick charts with 1-click QuickTrade order dock pre-populating limit entries and structural invalidation stop-losses.
+  - **Mindfluential 12 Index Option Algos & Dynamic Portfolio Allocation Engine**:
+    - **12 Proprietary Index Option Strategies (IA-1 to IA-12)**: Pure intraday execution on weekly Nifty and Sensex options across all five weekdays (Mon–Fri) and multiple DTEs (0 DTE to 4 DTE), spanning Option Buying (8 algos) and Option Spreads (4 algos).
+    - **Institutional Capital Recycling (~3.3x Efficiency)**: Nightly margin turnover frees 100% of deployed capital every evening. Peak single-day requirement is only ₹3.25L to run ₹10.85L worth of standalone strategy margin, with zero overnight exposure.
+    - **Audited 34-Month Backtest Performance**: Generates **19.0 R/MDD** (Return to Max Drawdown), **53.5% win rate**, **2.63:1 reward-to-risk ratio**, and **30 green / 4 red months** (Jan 2024 – Oct 2026) net of all brokerage, exchange turnover fees, and statutory taxes.
+    - **Interactive Multi-Tier Allocation Engine**: Interactive capital slider and presets (₹50k to ₹10L) across three risk postures (Defensive, Conservative, Balanced) and dual slippage models (0% raw vs 1% execution buffer) dynamically calculating active lot sizing, daily capital splits, and monthly P&L heatmaps.
+    - **Same-Day Correlation Matrix**: Validates low inter-strategy co-movement (9 same-day pairs with average $r = +0.07$, well within the target range of $[-0.30, +0.30]$), ensuring non-overlapping drawdown periods.
+    - **Regulatory & Broker Execution Protocol**: SEBI VEE (Virtual Execution Environment) static IP compliance ready, Market Protection Percentage (MPP = 1–3%) limit slippage buffers, and direct dispatch to Zerodha, Dhan, and other connected broker gateways.
   - **Exchange Short-Delivery Auction Market Opportunity Scanner**: Scans NSE/BSE auction markets for short-delivery settlement penalties offering 15–20% annualized yield arbitrage on pre-existing family holdings.
   - **Holdings Dividend Income & Cashflow Studio (Section 194 TDS Compliant)**: Full portfolio cashflow telemetry projecting annual dividend inflows, weighted portfolio dividend yield (vs Nifty 50 benchmark), Yield on Cost (YoC), monthly run-rate distributions across the 12-month Indian financial year, and Section 194 TDS tracking (>₹5,000 threshold @ 10%).
   - **Institutional Strategy Backtesting & Robustness Engine**:
@@ -103,15 +110,15 @@ A multi-broker, multi-login trader workstation for managing multiple Zerodha and
 └──────────────────────────────────────────────┴─────────────────────────────────────────────────────────┘
 ```
 
-### 🧭 Compiled Archify Interactive Diagrams & Architecture Specs
+###  Compiled Archify Interactive Diagrams & Architecture Specs
 
 MultiTrader architecture, workflows, execution sequences, and lifecycles are formally modeled and compiled via [Archify](https://github.com/tt-a1i/archify):
 
-- 📐 **System Architecture**: [Interactive HTML View](./docs/diagrams/architecture.html) | [Spec](./docs/diagrams/architecture.json)
-- 🔄 **Basket Trade Workflow**: [Interactive HTML View](./docs/diagrams/workflow.html) | [Spec](./docs/diagrams/workflow.json)
-- ⚡ **Execution Sequence**: [Interactive HTML View](./docs/diagrams/sequence.html) | [Spec](./docs/diagrams/sequence.json)
-- 🌊 **Market Data Flow**: [Interactive HTML View](./docs/diagrams/dataflow.html) | [Spec](./docs/diagrams/dataflow.json)
-- ⏱️ **Workstation Lifecycle**: [Interactive HTML View](./docs/diagrams/lifecycle.html) | [Spec](./docs/diagrams/lifecycle.json)
+-  **System Architecture**: [Interactive HTML View](./docs/diagrams/architecture.html) | [Spec](./docs/diagrams/architecture.json)
+-  **Basket Trade Workflow**: [Interactive HTML View](./docs/diagrams/workflow.html) | [Spec](./docs/diagrams/workflow.json)
+-  **Execution Sequence**: [Interactive HTML View](./docs/diagrams/sequence.html) | [Spec](./docs/diagrams/sequence.json)
+-  **Market Data Flow**: [Interactive HTML View](./docs/diagrams/dataflow.html) | [Spec](./docs/diagrams/dataflow.json)
+- ️ **Workstation Lifecycle**: [Interactive HTML View](./docs/diagrams/lifecycle.html) | [Spec](./docs/diagrams/lifecycle.json)
 
 See [**`PROJECT_CONTEXT.md`**](./PROJECT_CONTEXT.md) for full architectural blueprints, sequence traces, and state machines.
 

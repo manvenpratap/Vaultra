@@ -66,6 +66,8 @@ function AppInner() {
                 <Route path="/backtest" element={<Navigate to="/lab?tab=backtest" replace />} />
                 <Route path="/ai" element={<Navigate to="/lab?tab=signals" replace />} />
                 <Route path="/risk" element={<Navigate to="/portfolio?tab=risk" replace />} />
+                <Route path="/algos" element={<Navigate to="/lab?tab=algos" replace />} />
+                <Route path="/marketplace" element={<Navigate to="/lab?tab=algos" replace />} />
               </Routes>
             </Suspense>
           </ErrorBoundary>

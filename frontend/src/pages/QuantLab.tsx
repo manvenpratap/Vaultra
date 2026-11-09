@@ -1,11 +1,12 @@
 import { useState, Suspense } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Activity, Sparkles, Newspaper, Crosshair, Clock, Columns2, LayoutGrid } from 'lucide-react';
+import { Activity, Sparkles, Newspaper, Crosshair, Clock, Columns2, LayoutGrid, Shield } from 'lucide-react';
 import { Backtest } from './Backtest';
 import { AICommand } from './AICommand';
 import { SMCScanner } from '../components/SMCScanner';
 import { OptionsMatrix } from '../components/OptionsMatrix';
 import { MarketNewsFeed } from '../components/MarketNewsFeed';
+import { AlgoMarketplace } from '../components/AlgoMarketplace';
 import './QuantLab.css';
 
 export function QuantLab() {
@@ -55,6 +56,17 @@ export function QuantLab() {
 
         {viewMode === 'tabs' && (
           <div className="quant-lab-tab-bar" role="tablist" aria-label="Quant Lab Sections">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={currentTab === 'algos'}
+              className={`quant-lab-tab-btn ${currentTab === 'algos' ? 'active' : ''}`}
+              onClick={() => setTab('algos')}
+            >
+              <Shield size={14} />
+              <span>12 Algos &amp; Portfolio</span>
+            </button>
+
             <button
               type="button"
               role="tab"
@@ -139,6 +151,7 @@ export function QuantLab() {
             </div>
           ) : (
             <>
+              {currentTab === 'algos' && <AlgoMarketplace />}
               {currentTab === 'smc' && (
                 <SMCScanner 
                   onOpenTrading={(sym) => navigate(`/trading?symbol=${encodeURIComponent(sym)}`)}
