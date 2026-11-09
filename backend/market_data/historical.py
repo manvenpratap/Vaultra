@@ -12,6 +12,7 @@ logger = logging.getLogger(__name__)
 
 SYMBOL_MAP = {
     "NIFTY 50": "^NSEI",
+    "NIFTY50": "^NSEI",
     "NIFTY": "^NSEI",
     "BANKNIFTY": "^NSEBANK",
     "NIFTY BANK": "^NSEBANK",

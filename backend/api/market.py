@@ -36,6 +36,7 @@ class PollingToggleRequest(BaseModel):
 
 SYMBOL_MAP = {
     "NIFTY 50": "^NSEI",
+    "NIFTY50": "^NSEI",
     "NIFTY": "^NSEI",
     "BANKNIFTY": "^NSEBANK",
     "NIFTY BANK": "^NSEBANK",

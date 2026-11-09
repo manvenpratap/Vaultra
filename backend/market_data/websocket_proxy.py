@@ -12,6 +12,7 @@ logger = logging.getLogger(__name__)
 
 TRACKED_SYMBOLS = {
     "NIFTY 50": "^NSEI",
+    "NIFTY50": "^NSEI",
     "BANKNIFTY": "^NSEBANK",
     "RELIANCE": "RELIANCE.NS",
     "TCS": "TCS.NS",

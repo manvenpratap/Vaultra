@@ -55,7 +55,7 @@ type WorkspaceMode = 'standard' | 'chart_pro' | 'split_exec' | 'surveillance';
 type DockTab = 'order_form' | 'trailing_stop' | 'gtt' | 'market_depth' | 'audit_log' | 'hedge';
 
 const DEFAULT_BENCHMARKS = [
-  'NIFTY 50', 'BANKNIFTY', 'FINNIFTY', 'MIDCPNIFTY', 'SENSEX',
+  'NIFTY50', 'NIFTY 50', 'BANKNIFTY', 'FINNIFTY', 'MIDCPNIFTY', 'SENSEX',
   'NIFTY IT', 'NIFTY AUTO', 'NIFTY PHARMA', 'NIFTY FMCG', 'NIFTY METAL'
 ];
 
@@ -74,7 +74,14 @@ const DEFAULT_HOT_DERIVATIVES = [
 ];
 
 export function Trading() {
-  const [tradeSymbol, setTradeSymbol] = useState<string>('NIFTY 50');
+  const [tradeSymbol, setTradeSymbol] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      const sp = new URLSearchParams(window.location.search);
+      const sym = sp.get('symbol');
+      if (sym) return sym.toUpperCase();
+    }
+    return 'NIFTY50';
+  });
   const [availableSymbols, setAvailableSymbols] = useState<string[]>([
     ...DEFAULT_BENCHMARKS,
     ...DEFAULT_HOT_DERIVATIVES,
@@ -82,7 +89,7 @@ export function Trading() {
   ]);
   const [holdingSymbols, setHoldingSymbols] = useState<string[]>([]);
   const [tickerSymbols, setTickerSymbols] = useState<string[]>([
-    'NIFTY 50', 'BANKNIFTY', 'NIFTY26NOVFUT', 'BANKNIFTY26NOVFUT'
+    'NIFTY50', 'NIFTY 50', 'BANKNIFTY', 'NIFTY26NOVFUT', 'BANKNIFTY26NOVFUT'
   ]);
   const { quotes } = useMarketData(tickerSymbols);
   const { openQuickTrade } = useQuickTrade();
@@ -610,8 +617,8 @@ export function Trading() {
       setAvailableSymbols(combined);
       setTickerSymbols(Array.from(new Set([tradeSymbol, ...DEFAULT_BENCHMARKS, 'NIFTY26NOVFUT', 'BANKNIFTY26NOVFUT', ...syms])));
       
-      if (syms.length > 0 && (!tradeSymbol || tradeSymbol === 'NIFTY 50')) {
-        setTradeSymbol(syms[0]);
+      if (urlSymbol) {
+        setTradeSymbol(urlSymbol.toUpperCase());
       }
     }).catch(err => console.warn('[Trading] Initial symbols notice:', err?.message || err));
 
@@ -644,8 +651,10 @@ export function Trading() {
   };
 
   // Active Symbol Metrics
-  const activeQuote = quotes[tradeSymbol.toUpperCase()];
-  const currentLtp = activeQuote?.ltp || (ohlcHistory.length ? ohlcHistory[ohlcHistory.length - 1].close : 1335.0);
+  const normalizedKey = (tradeSymbol || 'NIFTY50').toUpperCase();
+  const activeQuote = quotes[normalizedKey] || 
+    (normalizedKey === 'NIFTY50' ? quotes['NIFTY 50'] : normalizedKey === 'NIFTY 50' ? quotes['NIFTY50'] : undefined);
+  const currentLtp = activeQuote?.ltp || (ohlcHistory.length ? ohlcHistory[ohlcHistory.length - 1].close : (normalizedKey.startsWith('NIFTY') ? 25044.65 : 1335.0));
   const changePct = activeQuote?.changePct || 0;
   const isUp = changePct >= 0;
   const highPrice = activeQuote?.high || (currentLtp * 1.018);

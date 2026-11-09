@@ -34,12 +34,16 @@ export function OrderForm({
   onOrderExecuted 
 }: OrderFormProps) {
   const { accounts } = useAccounts();
-  const [symbol, setSymbol] = useState(initialSymbol || 'RELIANCE');
+  const [symbol, setSymbol] = useState(initialSymbol || 'NIFTY50');
   const [qty, setQty] = useState<number>(50);
   const [txType, setTxType] = useState<'BUY' | 'SELL'>('BUY');
   const [orderType, setOrderType] = useState<'MARKET' | 'LIMIT' | 'SL' | 'SL-M'>('MARKET');
   const [product, setProduct] = useState<'CNC' | 'MIS' | 'NRML'>('CNC');
-  const [price, setPrice] = useState<number>(initialPrice && initialPrice > 0 ? initialPrice : 1335.0);
+  const [price, setPrice] = useState<number>(
+    initialPrice && initialPrice > 0 
+      ? initialPrice 
+      : ((initialSymbol || 'NIFTY50').toUpperCase().startsWith('NIFTY') ? 25044.65 : 1335.0)
+  );
   const [triggerPrice, setTriggerPrice] = useState<number | ''>('');
   
   const [selectedAccounts, setSelectedAccounts] = useState<string[]>([]);

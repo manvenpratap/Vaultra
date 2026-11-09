@@ -5,7 +5,7 @@ import {
   Layers, Clock, Plus, Minus 
 } from 'lucide-react';
 import { useAccounts } from '../hooks/useAccounts';
-import { placeOrder, fetchHoldings, fetchQuotes } from '../utils/api';
+import { placeOrder, fetchQuotes } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
 import { calculateProRataSplit, SplitResult } from '../utils/orderSplit';
 import { FormValidationBadge, SuccessStateModal } from './common/StateView';
@@ -34,7 +34,7 @@ export function QuickTradeDrawer({
   initialQuantity
 }: QuickTradeDrawerProps) {
   const { accounts } = useAccounts();
-  const [symbol, setSymbol] = useState(initialSymbol || '');
+  const [symbol, setSymbol] = useState(initialSymbol || 'NIFTY50');
   const [qty, setQty] = useState<number>(initialQuantity && initialQuantity > 0 ? initialQuantity : 100);
   const [txType, setTxType] = useState<'BUY' | 'SELL'>(initialTxType);
   const [orderType, setOrderType] = useState<'MARKET' | 'LIMIT'>(initialPrice > 0 ? 'LIMIT' : 'MARKET');
@@ -52,14 +52,7 @@ export function QuickTradeDrawer({
     if (initialSymbol) {
       setSymbol(initialSymbol.toUpperCase());
     } else if (!symbol) {
-      fetchHoldings()
-        .then(data => {
-          if (Array.isArray(data) && data.length > 0) {
-            const sym = data[0].symbol || (data[0] as any).tradingsymbol;
-            if (sym) setSymbol(sym.toUpperCase());
-          }
-        })
-        .catch(() => {});
+      setSymbol('NIFTY50');
     }
   }, [initialSymbol, isOpen]);
 

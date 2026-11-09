@@ -31,7 +31,7 @@ export function MarketDepthMatrix({ symbol, currentPrice, onSelectPrice }: Marke
   const [hoveredTier, setHoveredTier] = useState<{ price: number; side: 'BUY' | 'SELL' } | null>(null);
 
   const cleanSym = useMemo(() => {
-    return (symbol || 'NIFTY 50').toUpperCase().replace('.NS', '').replace('.BO', '');
+    return (symbol || 'NIFTY50').toUpperCase().replace('.NS', '').replace('.BO', '');
   }, [symbol]);
 
   const loadDepth = useCallback(async (isSilent = false) => {
