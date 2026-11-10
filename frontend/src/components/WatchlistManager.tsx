@@ -1,12 +1,15 @@
-import { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { 
-  Plus, Trash2, TrendingUp, TrendingDown, Search, Zap, X, Info, 
+  Plus, Trash2, TrendingUp, TrendingDown, Search, X, Info, 
   Sparkles, RefreshCw, ShieldCheck, BarChart3, Flame, Cpu, 
-  Landmark, Bookmark, ArrowUpRight, ArrowDownRight 
+  Landmark, Bookmark, ArrowUpRight, ArrowDownRight, Pin, PinOff,
+  Copy, Edit2, Download, UploadCloud, Layers, BarChart2
 } from 'lucide-react';
 import { 
   fetchWatchlists, createWatchlist, addSymbolToWatchlist, 
-  removeSymbolFromWatchlist, deleteWatchlist, fetchQuotes 
+  removeSymbolFromWatchlist, deleteWatchlist, fetchQuotes,
+  addSymbolsBatchToWatchlist, pinWatchlistSymbol, renameWatchlist,
+  cloneWatchlist
 } from '../utils/api';
 import { Quote } from '../types';
 import { formatCurrency, formatPercent } from '../utils/formatters';
@@ -19,41 +22,71 @@ import './WatchlistManager.css';
 interface Watchlist {
   id: string;
   name: string;
+  category?: 'holdings' | 'indices' | 'sector' | 'custom';
   is_auto: boolean;
   description?: string;
   symbols: string[];
+  pinned_symbols?: string[];
 }
 
 interface WatchlistManagerProps {
   onSelectSymbol?: (symbol: string) => void;
-  onQuickTrade?: (symbol: string) => void;
+  onQuickTrade?: (symbol: string, side?: 'BUY' | 'SELL') => void;
 }
 
-type SortMode = 'default' | 'gainers' | 'losers' | 'az' | 'price';
+type SortMode = 'default' | 'gainers' | 'losers' | 'az' | 'price' | 'volume';
+type WatchlistViewMode = 'standard' | 'range' | 'volume' | 'spread52w';
+type CategoryFilter = 'all' | 'holdings' | 'indices' | 'sector' | 'custom';
 
-// Strip unicode emojis from string for clean typography
 const cleanWatchlistName = (name: string): string => {
   if (!name) return '';
   return name.replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F600}-\u{1F64F}\u{1F680}-\u{1F6FF}]/gu, '').trim();
 };
 
+const formatVolume = (vol: number | undefined): string => {
+  if (!vol || isNaN(vol)) return '0';
+  if (vol >= 10000000) return `${(vol / 10000000).toFixed(2)} Cr`;
+  if (vol >= 1000000) return `${(vol / 1000000).toFixed(2)} M`;
+  if (vol >= 100000) return `${(vol / 100000).toFixed(1)} L`;
+  if (vol >= 1000) return `${(vol / 1000).toFixed(1)} K`;
+  return vol.toLocaleString('en-IN');
+};
+
+const formatTurnoverCr = (vol: number | undefined, ltp: number | undefined): string => {
+  if (!vol || !ltp) return '—';
+  const valCr = (vol * ltp) / 10000000;
+  if (valCr >= 100) return `₹${Math.round(valCr).toLocaleString('en-IN')} Cr`;
+  return `₹${valCr.toFixed(2)} Cr`;
+};
+
 const getWatchlistIcon = (w: Watchlist) => {
   const lowerId = w.id.toLowerCase();
   const lowerName = (w.name || '').toLowerCase();
-  if (lowerId === 'auto_holdings' || lowerName.includes('holding')) {
+  const cat = w.category;
+
+  if (lowerId === 'auto_holdings' || cat === 'holdings' || lowerName.includes('holding')) {
     return <ShieldCheck size={12} color="var(--accent-cyan)" />;
   }
-  if (lowerId === 'auto_indices' || lowerName.includes('index') || lowerName.includes('benchmark')) {
+  if (lowerId === 'auto_indices' || cat === 'indices' || lowerName.includes('index') || lowerName.includes('benchmark')) {
     return <BarChart3 size={12} color="var(--accent-amber)" />;
   }
-  if (lowerName.includes('primary')) {
-    return <Flame size={12} color="var(--loss-red)" />;
+  if (lowerName.includes('nifty 50') || lowerName.includes('bluechip')) {
+    return <Flame size={12} color="var(--accent-amber)" />;
   }
-  if (lowerName.includes('tech') || lowerName.includes('growth')) {
+  if (lowerName.includes('tech') || lowerName.includes('it titans')) {
     return <Cpu size={12} color="var(--accent-cyan)" />;
   }
   if (lowerName.includes('bank') || lowerName.includes('financial')) {
     return <Landmark size={12} color="var(--profit-green)" />;
+  }
+  if (lowerName.includes('auto') || lowerName.includes('mobility')) {
+    return <Layers size={12} color="var(--accent-cyan)" />;
+  }
+  if (lowerName.includes('pharma') || lowerName.includes('healthcare')) {
+    return <ShieldCheck size={12} color="var(--accent-cyan)" />;
+  }
+  if (cat === 'sector') {
+    return <BarChart2 size={12} color="var(--accent-amber)" />;
   }
   return <Bookmark size={12} color="var(--text-secondary)" />;
 };
@@ -62,20 +95,32 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
   const { showConfirm, showSuccess, showError } = useAppModal();
   const [watchlists, setWatchlists] = useState<Watchlist[]>([]);
   const [activeWatchlistId, setActiveWatchlistId] = useState<string>('auto_holdings');
+  const [activeCategory, setActiveCategory] = useState<CategoryFilter>('all');
+  const [viewMode, setViewMode] = useState<WatchlistViewMode>('standard');
   const [quotes, setQuotes] = useState<Record<string, Quote>>({});
   const [filterQuery, setFilterQuery] = useState('');
   const [addSymbolInput, setAddSymbolInput] = useState('');
   const [newWatchlistName, setNewWatchlistName] = useState('');
   const [isCreatingNew, setIsCreatingNew] = useState(false);
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [renameValue, setRenameValue] = useState('');
+  const [isBulkImportOpen, setIsBulkImportOpen] = useState(false);
+  const [bulkInput, setBulkInput] = useState('');
   const [selectedSymbolAnalytics, setSelectedSymbolAnalytics] = useState<string | null>(null);
   const [sortMode, setSortMode] = useState<SortMode>('default');
   const [isRefreshing, setIsRefreshing] = useState(false);
+
+  // Price Tick Flash state and previous quotes cache
+  const [tickFlashes, setTickFlashes] = useState<Record<string, 'up' | 'down'>>({});
+  const prevQuotesRef = useRef<Record<string, number>>({});
 
   useEffect(() => {
     loadWatchlists();
   }, []);
 
-  const activeWatchlist = watchlists.find(w => w.id === activeWatchlistId) || watchlists[0];
+  const activeWatchlist = useMemo(() => {
+    return watchlists.find(w => w.id === activeWatchlistId) || watchlists[0];
+  }, [watchlists, activeWatchlistId]);
 
   const refreshQuotes = async () => {
     if (activeWatchlist && activeWatchlist.symbols.length > 0) {
@@ -83,12 +128,29 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
       try {
         const quoteList = await fetchQuotes(activeWatchlist.symbols);
         const map: Record<string, Quote> = {};
+        const newFlashes: Record<string, 'up' | 'down'> = {};
+
         quoteList.forEach(q => {
           if (q && q.symbol) {
-            map[q.symbol.toUpperCase()] = q;
+            const sym = q.symbol.toUpperCase();
+            map[sym] = q;
+
+            const prevLtp = prevQuotesRef.current[sym];
+            if (prevLtp !== undefined && q.ltp !== prevLtp) {
+              newFlashes[sym] = q.ltp > prevLtp ? 'up' : 'down';
+            }
+            prevQuotesRef.current[sym] = q.ltp;
           }
         });
+
         setQuotes(map);
+
+        if (Object.keys(newFlashes).length > 0) {
+          setTickFlashes(newFlashes);
+          setTimeout(() => {
+            setTickFlashes({});
+          }, 800);
+        }
       } catch (err) {
         console.error('Watchlist quote fetch error:', err);
       } finally {
@@ -125,11 +187,61 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
       if (res && res.watchlist) {
         await loadWatchlists();
         setActiveWatchlistId(res.watchlist.id);
+        setActiveCategory('custom');
         setNewWatchlistName('');
         setIsCreatingNew(false);
+        showSuccess({
+          title: 'Watchlist Created',
+          badge: 'WATCHLIST // CREATED',
+          message: `Created custom list "${res.watchlist.name}".`
+        });
       }
     } catch (err) {
       console.error('Failed creating watchlist:', err);
+    }
+  };
+
+  const handleRenameWatchlist = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!renameValue.trim() || !activeWatchlist || activeWatchlist.is_auto) return;
+    try {
+      await renameWatchlist(activeWatchlist.id, renameValue.trim());
+      await loadWatchlists();
+      setIsRenaming(false);
+      showSuccess({
+        title: 'Watchlist Renamed',
+        badge: 'WATCHLIST // RENAMED',
+        message: `Watchlist updated to "${renameValue.trim()}".`
+      });
+    } catch (err: any) {
+      showError({
+        title: 'Failed to Rename',
+        badge: 'WATCHLIST // ERROR',
+        message: err.message || 'Could not rename watchlist.'
+      });
+    }
+  };
+
+  const handleCloneWatchlist = async () => {
+    if (!activeWatchlist) return;
+    try {
+      const res = await cloneWatchlist(activeWatchlist.id);
+      if (res && res.watchlist) {
+        await loadWatchlists();
+        setActiveWatchlistId(res.watchlist.id);
+        setActiveCategory('custom');
+        showSuccess({
+          title: 'Watchlist Cloned',
+          badge: 'WATCHLIST // CLONED',
+          message: `Cloned "${activeWatchlist.name}" to editable custom list "${res.watchlist.name}".`
+        });
+      }
+    } catch (err: any) {
+      showError({
+        title: 'Failed to Clone',
+        badge: 'WATCHLIST // ERROR',
+        message: err.message || 'Could not clone watchlist.'
+      });
     }
   };
 
@@ -143,6 +255,62 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
       await loadWatchlists();
     } catch (err) {
       console.error('Failed adding symbol:', err);
+    }
+  };
+
+  const handleBulkImport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!bulkInput.trim() || !activeWatchlist || activeWatchlist.is_auto) return;
+    const rawTokens = bulkInput.split(/[\s,;\n]+/);
+    const parsedSymbols = rawTokens
+      .map(s => s.trim().toUpperCase().replace(/[^A-Z0-9&-]/g, ''))
+      .filter(s => s.length >= 2);
+
+    if (parsedSymbols.length === 0) return;
+
+    try {
+      await addSymbolsBatchToWatchlist(activeWatchlist.id, parsedSymbols);
+      setBulkInput('');
+      setIsBulkImportOpen(false);
+      await loadWatchlists();
+      showSuccess({
+        title: 'Batch Import Completed',
+        badge: 'WATCHLIST // IMPORT',
+        message: `Added ${parsedSymbols.length} symbols to "${activeWatchlist.name}".`
+      });
+    } catch (err: any) {
+      showError({
+        title: 'Bulk Import Failed',
+        badge: 'WATCHLIST // ERROR',
+        message: err.message || 'Could not import symbols.'
+      });
+    }
+  };
+
+  const handleTogglePin = async (sym: string) => {
+    if (!activeWatchlist) return;
+    const isCurrentlyPinned = (activeWatchlist.pinned_symbols || []).includes(sym);
+    if (!activeWatchlist.is_auto) {
+      try {
+        await pinWatchlistSymbol(activeWatchlist.id, sym, !isCurrentlyPinned);
+        await loadWatchlists();
+      } catch (err) {
+        console.error('Failed toggling pin:', err);
+      }
+    } else {
+      // Local preference toggle for auto/preset watchlists
+      setWatchlists(prev => prev.map(w => {
+        if (w.id === activeWatchlist.id) {
+          const pinned = new Set(w.pinned_symbols || []);
+          if (isCurrentlyPinned) {
+            pinned.delete(sym);
+          } else {
+            pinned.add(sym);
+          }
+          return { ...w, pinned_symbols: Array.from(pinned) };
+        }
+        return w;
+      }));
     }
   };
 
@@ -186,40 +354,98 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
     });
   };
 
-  // Filter and Sort Symbols
+  const handleExportCSV = () => {
+    if (!activeWatchlist || activeWatchlist.symbols.length === 0) return;
+    const rows = [
+      ['Symbol', 'LTP', 'Change_INR', 'Change_Pct', 'Volume', 'Day_High', 'Day_Low', '52W_High', '52W_Low']
+    ];
+    activeWatchlist.symbols.forEach(sym => {
+      const q = quotes[sym.toUpperCase()];
+      rows.push([
+        sym,
+        q?.ltp ? q.ltp.toString() : '',
+        q?.change !== undefined ? q.change.toString() : '',
+        q?.changePct !== undefined ? q.changePct.toString() : '',
+        q?.volume !== undefined ? q.volume.toString() : '',
+        q?.high !== undefined ? q.high.toString() : '',
+        q?.low !== undefined ? q.low.toString() : '',
+        q?.year_high !== undefined ? q.year_high.toString() : '',
+        q?.year_low !== undefined ? q.year_low.toString() : ''
+      ]);
+    });
+    const csvContent = 'data:text/csv;charset=utf-8,' + rows.map(e => e.join(',')).join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `${cleanWatchlistName(activeWatchlist.name).replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  // Filter Watchlist Tabs by Active Category
+  const filteredWatchlists = useMemo(() => {
+    if (activeCategory === 'all') return watchlists;
+    return watchlists.filter(w => {
+      if (activeCategory === 'holdings') return w.id === 'auto_holdings' || w.category === 'holdings';
+      if (activeCategory === 'indices') return w.id === 'auto_indices' || w.category === 'indices';
+      if (activeCategory === 'sector') return w.category === 'sector';
+      if (activeCategory === 'custom') return !w.is_auto || w.category === 'custom';
+      return true;
+    });
+  }, [watchlists, activeCategory]);
+
+  // Filter and Sort Symbols with Pinned Priority
   const processedSymbols = useMemo(() => {
     if (!activeWatchlist || !activeWatchlist.symbols) return [];
     
     let list = [...activeWatchlist.symbols];
 
-    // Filter
+    // Search Filter
     if (filterQuery.trim()) {
       const q = filterQuery.trim().toUpperCase();
       list = list.filter(s => s.toUpperCase().includes(q));
     }
 
-    // Sort
-    if (sortMode === 'gainers') {
-      list.sort((a, b) => ((quotes[b]?.changePct || 0) - (quotes[a]?.changePct || 0)));
-    } else if (sortMode === 'losers') {
-      list.sort((a, b) => ((quotes[a]?.changePct || 0) - (quotes[b]?.changePct || 0)));
-    } else if (sortMode === 'az') {
-      list.sort((a, b) => a.localeCompare(b));
-    } else if (sortMode === 'price') {
-      list.sort((a, b) => ((quotes[b]?.ltp || 0) - (quotes[a]?.ltp || 0)));
+    const pinnedSet = new Set(activeWatchlist.pinned_symbols || []);
+
+    // Split pinned vs unpinned
+    const pinned = list.filter(s => pinnedSet.has(s));
+    const unpinned = list.filter(s => !pinnedSet.has(s));
+
+    // Sort comparator
+    const sortFn = (a: string, b: string) => {
+      if (sortMode === 'gainers') {
+        return (quotes[b]?.changePct || 0) - (quotes[a]?.changePct || 0);
+      } else if (sortMode === 'losers') {
+        return (quotes[a]?.changePct || 0) - (quotes[b]?.changePct || 0);
+      } else if (sortMode === 'az') {
+        return a.localeCompare(b);
+      } else if (sortMode === 'price') {
+        return (quotes[b]?.ltp || 0) - (quotes[a]?.ltp || 0);
+      } else if (sortMode === 'volume') {
+        return (quotes[b]?.volume || 0) - (quotes[a]?.volume || 0);
+      }
+      return 0;
+    };
+
+    if (sortMode !== 'default') {
+      pinned.sort(sortFn);
+      unpinned.sort(sortFn);
     }
 
-    return list;
+    return [...pinned, ...unpinned];
   }, [activeWatchlist, filterQuery, sortMode, quotes]);
 
-  // Summary Metrics
+  // Summary Metrics & Breadth
   const stats = useMemo(() => {
     if (!activeWatchlist || activeWatchlist.symbols.length === 0) {
-      return { total: 0, gainers: 0, losers: 0, avgChange: 0 };
+      return { total: 0, gainers: 0, losers: 0, unchanged: 0, avgChange: 0, advanceRatio: 50 };
     }
     const syms = activeWatchlist.symbols;
     let gainers = 0;
     let losers = 0;
+    let unchanged = 0;
     let sumChange = 0;
 
     syms.forEach(s => {
@@ -227,16 +453,24 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
       if (q) {
         const chg = q.changePct || 0;
         sumChange += chg;
-        if (chg > 0) gainers++;
-        else if (chg < 0) losers++;
+        if (chg > 0.05) gainers++;
+        else if (chg < -0.05) losers++;
+        else unchanged++;
+      } else {
+        unchanged++;
       }
     });
+
+    const evaluated = gainers + losers + unchanged;
+    const advanceRatio = evaluated > 0 ? (gainers / evaluated) * 100 : 50;
 
     return {
       total: syms.length,
       gainers,
       losers,
-      avgChange: syms.length > 0 ? sumChange / syms.length : 0
+      unchanged,
+      avgChange: syms.length > 0 ? sumChange / syms.length : 0,
+      advanceRatio
     };
   }, [activeWatchlist, quotes]);
 
@@ -247,16 +481,44 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
         <div className="wl-title-row">
           <div className="wl-title-left">
             <span className="section-tag" style={{ margin: 0 }}>Market Surveillance</span>
-            <h3 className="wl-main-title">Watchlist Engine</h3>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <h3 className="wl-main-title">Watchlist Engine</h3>
+              <span className="wl-universe-badge mono">
+                {activeWatchlist ? cleanWatchlistName(activeWatchlist.name) : 'Terminal'}
+              </span>
+            </div>
           </div>
           <div className="wl-title-right">
             <button
               className="wl-action-icon-btn"
               onClick={refreshQuotes}
               disabled={isRefreshing}
-              title="Refresh Watchlist Quotes"
+              title="Refresh Quotes"
             >
               <RefreshCw size={13} className={isRefreshing ? 'spin' : ''} />
+            </button>
+            <button
+              className="wl-action-icon-btn"
+              onClick={handleExportCSV}
+              title="Export Watchlist to CSV"
+            >
+              <Download size={13} />
+            </button>
+            {activeWatchlist && !activeWatchlist.is_auto && (
+              <button
+                className="wl-action-icon-btn"
+                onClick={() => setIsBulkImportOpen(!isBulkImportOpen)}
+                title="Bulk Import Symbols"
+              >
+                <UploadCloud size={13} />
+              </button>
+            )}
+            <button
+              className="wl-action-icon-btn"
+              onClick={handleCloneWatchlist}
+              title="Clone to Editable Custom List"
+            >
+              <Copy size={13} />
             </button>
             <button
               className="btn-primary wl-new-btn"
@@ -266,6 +528,25 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
               <Plus size={13} /> New List
             </button>
           </div>
+        </div>
+
+        {/* ── Category Filter Pills ── */}
+        <div className="wl-category-pills">
+          {[
+            { id: 'all' as CategoryFilter, label: 'All' },
+            { id: 'holdings' as CategoryFilter, label: 'Portfolios' },
+            { id: 'indices' as CategoryFilter, label: 'Indices' },
+            { id: 'sector' as CategoryFilter, label: 'Sectors' },
+            { id: 'custom' as CategoryFilter, label: 'Custom' },
+          ].map(c => (
+            <button
+              key={c.id}
+              className={`wl-cat-btn ${activeCategory === c.id ? 'active' : ''}`}
+              onClick={() => setActiveCategory(c.id)}
+            >
+              {c.label}
+            </button>
+          ))}
         </div>
 
         {/* ── Watchlist Tabs / Switcher ── */}
@@ -278,7 +559,7 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
           }}
         >
           <div className="wl-tabs-scroll">
-            {watchlists.map(w => {
+            {filteredWatchlists.map(w => {
               const isActive = w.id === activeWatchlistId;
               const displayName = cleanWatchlistName(w.name);
               return (
@@ -290,7 +571,7 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
                     setFilterQuery('');
                     e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
                   }}
-                  title={displayName}
+                  title={w.description || displayName}
                 >
                   <span className="wl-tab-icon">{getWatchlistIcon(w)}</span>
                   <span className="wl-tab-name">{displayName}</span>
@@ -332,7 +613,76 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
         </form>
       )}
 
-      {/* ── Control Bar: Search Filter & Sort & Add ── */}
+      {/* ── Rename Custom Watchlist Panel ── */}
+      {isRenaming && (
+        <form onSubmit={handleRenameWatchlist} className="wl-create-panel">
+          <div className="wl-create-input-wrapper">
+            <Edit2 size={14} color="var(--accent-cyan)" />
+            <input
+              type="text"
+              placeholder="Enter new name..."
+              value={renameValue}
+              onChange={e => setRenameValue(e.target.value)}
+              className="mono"
+              autoFocus
+            />
+          </div>
+          <div className="wl-create-actions">
+            <button type="submit" className="btn-primary" style={{ padding: '6px 12px', fontSize: '11px' }}>
+              Save
+            </button>
+            <button 
+              type="button" 
+              className="btn-secondary" 
+              style={{ padding: '6px 10px', fontSize: '11px' }}
+              onClick={() => setIsRenaming(false)}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* ── Bulk Import Modal ── */}
+      {isBulkImportOpen && (
+        <form onSubmit={handleBulkImport} className="wl-bulk-panel">
+          <div className="wl-bulk-header">
+            <span className="mono bold" style={{ fontSize: '12px', color: 'var(--text-primary)' }}>
+              Bulk Import Symbols into "{activeWatchlist?.name}"
+            </span>
+            <button 
+              type="button" 
+              className="wl-clear-btn" 
+              onClick={() => setIsBulkImportOpen(false)}
+            >
+              <X size={12} />
+            </button>
+          </div>
+          <textarea
+            className="wl-bulk-textarea mono"
+            placeholder="Paste NSE/BSE symbols separated by comma or space (e.g. RELIANCE, TCS, INFY, TATAPOWER, ZOMATO)..."
+            value={bulkInput}
+            onChange={e => setBulkInput(e.target.value)}
+            rows={3}
+            autoFocus
+          />
+          <div className="wl-bulk-actions">
+            <button type="submit" className="btn-primary" style={{ padding: '6px 12px', fontSize: '11px' }}>
+              Add All Symbols
+            </button>
+            <button 
+              type="button" 
+              className="btn-secondary" 
+              style={{ padding: '6px 10px', fontSize: '11px' }}
+              onClick={() => setIsBulkImportOpen(false)}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* ── Control Bar: Search Filter & Sort & View Mode ── */}
       <div className="wl-toolbar">
         <div className="wl-search-box">
           <Search size={13} className="wl-search-icon" />
@@ -350,7 +700,43 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
           )}
         </div>
 
-        {/* Sort Dropdown / Toggle */}
+        {/* View Mode Toggle */}
+        <div className="wl-view-modes">
+          <button
+            type="button"
+            className={`wl-view-btn ${viewMode === 'standard' ? 'active' : ''}`}
+            onClick={() => setViewMode('standard')}
+            title="Standard Price & Change View"
+          >
+            Price
+          </button>
+          <button
+            type="button"
+            className={`wl-view-btn ${viewMode === 'range' ? 'active' : ''}`}
+            onClick={() => setViewMode('range')}
+            title="Intraday Range Bar View"
+          >
+            Range
+          </button>
+          <button
+            type="button"
+            className={`wl-view-btn ${viewMode === 'volume' ? 'active' : ''}`}
+            onClick={() => setViewMode('volume')}
+            title="Volume & Turnover View"
+          >
+            Volume
+          </button>
+          <button
+            type="button"
+            className={`wl-view-btn ${viewMode === 'spread52w' ? 'active' : ''}`}
+            onClick={() => setViewMode('spread52w')}
+            title="52-Week Range & Distance View"
+          >
+            52W
+          </button>
+        </div>
+
+        {/* Sort Dropdown */}
         <div className="wl-sort-wrapper">
           <select 
             value={sortMode} 
@@ -362,6 +748,7 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
             <option value="gainers">Top Gainers %</option>
             <option value="losers">Top Losers %</option>
             <option value="price">Highest Price</option>
+            <option value="volume">Highest Volume</option>
             <option value="az">Symbol (A-Z)</option>
           </select>
         </div>
@@ -387,42 +774,82 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
         </form>
       )}
 
-      {/* ── Stats Summary Bar ── */}
-      <div className="wl-stats-bar">
-        <div className="wl-stat-item">
-          <span className="wl-stat-label">Total</span>
-          <span className="wl-stat-val mono">{stats.total}</span>
-        </div>
-        <div className="wl-stat-divider" />
-        <div className="wl-stat-item">
-          <span className="wl-stat-label">Adv / Dec</span>
-          <span className="wl-stat-val mono wl-adv-dec-group">
-            <span className="wl-stat-pill profit" title={`${stats.gainers} Advancing Symbols`}>
-              <ArrowUpRight size={11} />
-              <span>{stats.gainers}</span>
+      {/* ── Stats Summary Bar & Breadth Meter ── */}
+      <div className="wl-stats-container">
+        <div className="wl-stats-bar">
+          <div className="wl-stat-item">
+            <span className="wl-stat-label">Total</span>
+            <span className="wl-stat-val mono">{stats.total}</span>
+          </div>
+          <div className="wl-stat-divider" />
+          <div className="wl-stat-item">
+            <span className="wl-stat-label">Adv / Dec</span>
+            <span className="wl-stat-val mono wl-adv-dec-group">
+              <span className="wl-stat-pill profit" title={`${stats.gainers} Advancing Symbols`}>
+                <ArrowUpRight size={11} />
+                <span>{stats.gainers}</span>
+              </span>
+              <span className="wl-stat-slash">/</span>
+              <span className="wl-stat-pill loss" title={`${stats.losers} Declining Symbols`}>
+                <ArrowDownRight size={11} />
+                <span>{stats.losers}</span>
+              </span>
             </span>
-            <span className="wl-stat-slash">/</span>
-            <span className="wl-stat-pill loss" title={`${stats.losers} Declining Symbols`}>
-              <ArrowDownRight size={11} />
-              <span>{stats.losers}</span>
+          </div>
+          <div className="wl-stat-divider" />
+          <div className="wl-stat-item">
+            <span className="wl-stat-label">Avg Chg</span>
+            <span className={`wl-stat-val mono ${stats.avgChange >= 0 ? 'text-profit' : 'text-loss'}`}>
+              {formatPercent(stats.avgChange)}
             </span>
-          </span>
+          </div>
         </div>
-        <div className="wl-stat-divider" />
-        <div className="wl-stat-item">
-          <span className="wl-stat-label">Avg Chg</span>
-          <span className={`wl-stat-val mono ${stats.avgChange >= 0 ? 'text-profit' : 'text-loss'}`}>
-            {formatPercent(stats.avgChange)}
-          </span>
+
+        {/* Real-time Breadth Bar */}
+        <div className="wl-breadth-meter-track" title={`Advances: ${stats.gainers} · Declines: ${stats.losers} · Flat: ${stats.unchanged}`}>
+          <div 
+            className="wl-breadth-fill-gain" 
+            style={{ width: `${stats.total > 0 ? (stats.gainers / stats.total) * 100 : 50}%` }} 
+          />
+          <div 
+            className="wl-breadth-fill-flat" 
+            style={{ width: `${stats.total > 0 ? (stats.unchanged / stats.total) * 100 : 0}%` }} 
+          />
+          <div 
+            className="wl-breadth-fill-loss" 
+            style={{ width: `${stats.total > 0 ? (stats.losers / stats.total) * 100 : 50}%` }} 
+          />
         </div>
       </div>
 
-      {/* ── Column Headers for Pixel-Perfect Alignment ── */}
+      {/* ── Dynamic Column Headers ── */}
       <div className="wl-grid-header">
         <div className="wl-col-symbol">Symbol</div>
-        <div className="wl-col-price">Last Price</div>
-        <div className="wl-col-change">24h Chg</div>
-        <div className="wl-col-actions">Actions</div>
+        {viewMode === 'standard' && (
+          <>
+            <div className="wl-col-price">Last Price</div>
+            <div className="wl-col-change">24h Chg</div>
+          </>
+        )}
+        {viewMode === 'range' && (
+          <>
+            <div className="wl-col-price">Last Price</div>
+            <div className="wl-col-range">Intraday Range (L - H)</div>
+          </>
+        )}
+        {viewMode === 'volume' && (
+          <>
+            <div className="wl-col-price">Last Price</div>
+            <div className="wl-col-volume">Volume / Turnover</div>
+          </>
+        )}
+        {viewMode === 'spread52w' && (
+          <>
+            <div className="wl-col-price">Last Price</div>
+            <div className="wl-col-spread52w">52W Range &amp; Distance</div>
+          </>
+        )}
+        <div className="wl-col-actions">Quick Actions</div>
       </div>
 
       {/* ── Symbol List Grid ── */}
@@ -456,40 +883,167 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
             const q = quotes[sym.toUpperCase()];
             const ltp = q ? q.ltp : 0;
             const changePct = q ? q.changePct || 0 : 0;
+            const changeAbs = q?.change !== undefined ? q.change : (q?.close && ltp ? ltp - q.close : 0);
             const isUp = changePct >= 0;
+            const isPinned = (activeWatchlist?.pinned_symbols || []).includes(sym);
+            const flash = tickFlashes[sym.toUpperCase()];
+
+            // Range calculations
+            const dayLow = q?.low || ltp * 0.985;
+            const dayHigh = q?.high || ltp * 1.015;
+            const rangeSpan = dayHigh > dayLow ? dayHigh - dayLow : 1;
+            const rangePct = Math.min(Math.max(((ltp - dayLow) / rangeSpan) * 100, 0), 100);
+
+            // 52W range calculations
+            const w52Low = q?.year_low || ltp * 0.8;
+            const w52High = q?.year_high || ltp * 1.2;
+            const w52Span = w52High > w52Low ? w52High - w52Low : 1;
+            const w52Pct = Math.min(Math.max(((ltp - w52Low) / w52Span) * 100, 0), 100);
+            const distFromHigh = w52High > 0 ? ((ltp - w52High) / w52High) * 100 : 0;
 
             return (
               <div
                 key={sym}
-                className="wl-grid-row"
+                className={`wl-grid-row ${flash ? `wl-tick-flash-${flash}` : ''} ${isPinned ? 'pinned-row' : ''}`}
                 onClick={() => onSelectSymbol && onSelectSymbol(sym)}
                 title={`Click to load ${sym} in Trading Terminal`}
               >
-                {/* Col 1: Symbol & Exchange */}
+                {/* Col 1: Symbol & Exchange & Pin */}
                 <div className="wl-col-symbol">
                   <div className="wl-sym-primary">
+                    {isPinned && (
+                      <span className="wl-pin-badge" title="Pinned to top">
+                        <Pin size={10} color="var(--accent-amber)" />
+                      </span>
+                    )}
                     <span className="wl-sym-name mono">{sym}</span>
                   </div>
-                  <span className="wl-sym-exchange mono">NSE · EQ</span>
+                  <span className="wl-sym-exchange mono">NSE &bull; EQ</span>
                 </div>
 
-                {/* Col 2: Price */}
-                <div className="wl-col-price">
-                  <span className="mono wl-price-val">
-                    {ltp > 0 ? formatCurrency(ltp) : '—'}
-                  </span>
-                </div>
+                {/* Col 2 & 3: Dynamic by View Mode */}
+                {viewMode === 'standard' && (
+                  <>
+                    <div className="wl-col-price">
+                      <span className={`mono wl-price-val ${flash ? (flash === 'up' ? 'text-profit' : 'text-loss') : ''}`}>
+                        {ltp > 0 ? formatCurrency(ltp) : '—'}
+                      </span>
+                    </div>
+                    <div className="wl-col-change">
+                      <span className={`wl-change-badge mono ${isUp ? 'profit' : 'loss'}`}>
+                        {isUp ? <TrendingUp size={10} /> : <TrendingDown size={10} />}
+                        <span>{formatPercent(changePct)}</span>
+                      </span>
+                      {changeAbs !== 0 && (
+                        <span className={`wl-change-abs mono ${isUp ? 'text-profit' : 'text-loss'}`}>
+                          {isUp ? '+' : ''}{changeAbs.toFixed(2)}
+                        </span>
+                      )}
+                    </div>
+                  </>
+                )}
 
-                {/* Col 3: Change Badge */}
-                <div className="wl-col-change">
-                  <span className={`wl-change-badge mono ${isUp ? 'profit' : 'loss'}`}>
-                    {isUp ? <TrendingUp size={10} /> : <TrendingDown size={10} />}
-                    {formatPercent(changePct)}
-                  </span>
-                </div>
+                {viewMode === 'range' && (
+                  <>
+                    <div className="wl-col-price">
+                      <span className="mono wl-price-val">
+                        {ltp > 0 ? formatCurrency(ltp) : '—'}
+                      </span>
+                    </div>
+                    <div className="wl-col-range">
+                      <div className="wl-range-bar-wrapper">
+                        <span className="wl-range-bound mono">₹{Math.round(dayLow)}</span>
+                        <div className="wl-range-track">
+                          <div 
+                            className="wl-range-dot" 
+                            style={{ left: `${rangePct}%` }} 
+                            title={`LTP: ₹${ltp} (${rangePct.toFixed(0)}% of day range)`}
+                          />
+                        </div>
+                        <span className="wl-range-bound mono">₹{Math.round(dayHigh)}</span>
+                      </div>
+                    </div>
+                  </>
+                )}
 
-                {/* Col 4: Quick Action Buttons */}
+                {viewMode === 'volume' && (
+                  <>
+                    <div className="wl-col-price">
+                      <span className="mono wl-price-val">
+                        {ltp > 0 ? formatCurrency(ltp) : '—'}
+                      </span>
+                    </div>
+                    <div className="wl-col-volume">
+                      <span className="mono bold wl-vol-val">{formatVolume(q?.volume)} shs</span>
+                      <span className="mono wl-turnover-val">{formatTurnoverCr(q?.volume, ltp)}</span>
+                    </div>
+                  </>
+                )}
+
+                {viewMode === 'spread52w' && (
+                  <>
+                    <div className="wl-col-price">
+                      <span className="mono wl-price-val">
+                        {ltp > 0 ? formatCurrency(ltp) : '—'}
+                      </span>
+                    </div>
+                    <div className="wl-col-spread52w">
+                      <div className="wl-range-bar-wrapper">
+                        <span className="wl-range-bound mono">₹{Math.round(w52Low)}</span>
+                        <div className="wl-range-track w52-track">
+                          <div 
+                            className="wl-range-dot w52-dot" 
+                            style={{ left: `${w52Pct}%` }} 
+                            title={`52W Range: ${w52Pct.toFixed(0)}%`}
+                          />
+                        </div>
+                        <span className="wl-range-bound mono">₹{Math.round(w52High)}</span>
+                      </div>
+                      <span className="mono wl-ath-dist">
+                        {distFromHigh >= -1.0 ? 'Near 52W High' : `${distFromHigh.toFixed(1)}% vs 52W High`}
+                      </span>
+                    </div>
+                  </>
+                )}
+
+                {/* Col 4: Quick Action Dock */}
                 <div className="wl-col-actions">
+                  {onQuickTrade && (
+                    <>
+                      <button
+                        className="wl-action-btn buy-btn"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onQuickTrade(sym, 'BUY');
+                        }}
+                        title={`Quick Buy ${sym}`}
+                      >
+                        B
+                      </button>
+                      <button
+                        className="wl-action-btn sell-btn"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onQuickTrade(sym, 'SELL');
+                        }}
+                        title={`Quick Sell ${sym}`}
+                      >
+                        S
+                      </button>
+                    </>
+                  )}
+
+                  <button
+                    className={`wl-action-btn pin-btn ${isPinned ? 'active' : ''}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleTogglePin(sym);
+                    }}
+                    title={isPinned ? 'Unpin from Top' : 'Pin to Top'}
+                  >
+                    {isPinned ? <PinOff size={11} /> : <Pin size={11} />}
+                  </button>
+
                   <button
                     className="wl-action-btn analytics"
                     onClick={(e) => {
@@ -498,21 +1052,8 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
                     }}
                     title="View Technical & Fundamental Analytics"
                   >
-                    <Info size={12} />
+                    <Info size={11} />
                   </button>
-
-                  {onQuickTrade && (
-                    <button
-                      className="wl-action-btn trade"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onQuickTrade(sym);
-                      }}
-                      title="Quick Trade"
-                    >
-                      <Zap size={11} />
-                    </button>
-                  )}
 
                   {activeWatchlist && !activeWatchlist.is_auto && (
                     <button
@@ -523,7 +1064,7 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
                       }}
                       title="Remove from Watchlist"
                     >
-                      <X size={12} />
+                      <X size={11} />
                     </button>
                   )}
                 </div>
@@ -533,14 +1074,25 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
         )}
       </div>
 
-      {/* ── Footer Section: Delete Custom List ── */}
+      {/* ── Footer Section: Custom Watchlist Governance ── */}
       {activeWatchlist && !activeWatchlist.is_auto && (
         <div className="wl-footer">
           <button
+            className="wl-footer-btn"
+            onClick={() => {
+              setRenameValue(activeWatchlist.name);
+              setIsRenaming(true);
+            }}
+            title="Rename Watchlist"
+          >
+            <Edit2 size={11} /> Rename
+          </button>
+          <button
             className="wl-delete-list-btn"
             onClick={() => handleDeleteWatchlist(activeWatchlist.id)}
+            title="Delete Watchlist"
           >
-            <Trash2 size={12} /> Delete "{activeWatchlist.name}"
+            <Trash2 size={11} /> Delete List
           </button>
         </div>
       )}

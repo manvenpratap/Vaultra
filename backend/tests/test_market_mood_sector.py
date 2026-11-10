@@ -81,6 +81,64 @@ def test_rsi_matrix():
     print("PASS: test_rsi_matrix")
 
 
+def test_watchlist_engine():
+    from api.watchlists import (
+        get_all_watchlists,
+        save_watchlist,
+        add_symbols_batch,
+        toggle_pin_symbol,
+        clone_watchlist,
+        export_watchlist,
+        delete_watchlist,
+        WatchlistSaveRequest,
+        BatchSymbolsRequest,
+        PinSymbolRequest,
+        CloneWatchlistRequest
+    )
+    class DummyApp:
+        state = type("State", (), {"portfolio_manager": None})()
+    dummy_req = type("Req", (), {"app": DummyApp()})()
+
+    all_wl = asyncio.run(get_all_watchlists(dummy_req))
+    assert all_wl["status"] == "success"
+    assert len(all_wl["watchlists"]) >= 8
+    assert len(all_wl["categories"]) == 5
+
+    # Test saving custom list
+    new_wl = asyncio.run(save_watchlist(WatchlistSaveRequest(
+        name="Test Quant Radar",
+        symbols=["RELIANCE", "TCS", "INFY"],
+        pinned_symbols=["RELIANCE"]
+    )))
+    assert new_wl["status"] == "success"
+    wl_id = new_wl["watchlist"]["id"]
+
+    # Test batch add
+    batch_res = asyncio.run(add_symbols_batch(wl_id, BatchSymbolsRequest(symbols=["HDFCBANK", "ICICIBANK"])))
+    assert batch_res["status"] == "success"
+    assert "HDFCBANK" in batch_res["watchlist"]["symbols"]
+
+    # Test pin
+    pin_res = asyncio.run(toggle_pin_symbol(wl_id, PinSymbolRequest(symbol="HDFCBANK", pinned=True)))
+    assert pin_res["status"] == "success"
+    assert "HDFCBANK" in pin_res["pinned_symbols"]
+
+    # Test clone
+    clone_res = asyncio.run(clone_watchlist(wl_id, CloneWatchlistRequest(new_name="Test Quant Cloned")))
+    assert clone_res["status"] == "success"
+    clone_id = clone_res["watchlist"]["id"]
+
+    # Test export
+    exp_res = asyncio.run(export_watchlist(clone_id))
+    assert exp_res["status"] == "success"
+    assert "RELIANCE" in exp_res["symbols_csv"]
+
+    # Cleanup
+    asyncio.run(delete_watchlist(wl_id))
+    asyncio.run(delete_watchlist(clone_id))
+    print("PASS: test_watchlist_engine")
+
+
 def main():
     print("Running Market Mood & Sector Scope Tests...")
     test_sector_scope()
@@ -88,6 +146,7 @@ def main():
     test_delivery_accumulation()
     test_fii_dii_flow()
     test_rsi_matrix()
+    test_watchlist_engine()
     print("All Market Mood & Sector Scope tests passed successfully.")
 
 

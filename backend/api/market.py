@@ -54,6 +54,9 @@ def _sync_fetch_yf_quotes(missing: list[str]) -> dict[str, dict]:
                 low_p = float(info.day_low or ltp)
                 vol = int(info.last_volume or 0)
                 chg_pct = ((ltp - prev_close) / prev_close * 100) if prev_close > 0 else 0.0
+                chg_abs = round(ltp - prev_close, 2)
+                year_h = float(getattr(info, "year_high", None) or high_p or ltp)
+                year_l = float(getattr(info, "year_low", None) or low_p or ltp)
 
                 result[orig.upper()] = {
                     "symbol": orig.upper(),
@@ -63,8 +66,11 @@ def _sync_fetch_yf_quotes(missing: list[str]) -> dict[str, dict]:
                     "low": round(low_p, 2),
                     "close": round(prev_close, 2),
                     "volume": vol,
+                    "change": chg_abs,
                     "changePct": round(chg_pct, 2),
-                    "change_pct": round(chg_pct, 2)
+                    "change_pct": round(chg_pct, 2),
+                    "year_high": round(year_h, 2),
+                    "year_low": round(year_l, 2),
                 }
             except Exception as ex:
                 logger.debug(f"Could not parse yfinance quote for {orig}: {ex}")

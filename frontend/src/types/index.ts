@@ -140,6 +140,10 @@ export interface Quote {
   close: number;
   volume: number;
   changePct: number;
+  change?: number;
+  year_high?: number;
+  year_low?: number;
+  prev_close?: number;
 }
 
 export interface PortfolioSummary {

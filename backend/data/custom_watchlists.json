@@ -11,7 +11,9 @@
       "COALINDIA",
       "ELGIEQUIP",
       "EMCURE"
-    ]
+    ],
+    "category": "custom",
+    "pinned_symbols": []
   },
   {
     "id": "wl_custom_tech",
@@ -25,7 +27,9 @@
       "HCLTECH",
       "TECHM",
       "LTIM"
-    ]
+    ],
+    "category": "custom",
+    "pinned_symbols": []
   },
   {
     "id": "wl_custom_banking",
@@ -39,6 +43,8 @@
       "KOTAKBANK",
       "AXISBANK",
       "BAJFINANCE"
-    ]
+    ],
+    "category": "custom",
+    "pinned_symbols": []
   }
 ]

@@ -1080,6 +1080,28 @@ export const deleteWatchlist = (watchlistId: string) => apiFetch<{status: string
   method: 'DELETE'
 });
 
+export const addSymbolsBatchToWatchlist = (watchlistId: string, symbols: string[]) => apiFetch<{status: string, watchlist: any}>(`/watchlists/${watchlistId}/symbols/batch`, {
+  method: 'POST',
+  body: JSON.stringify({ symbols })
+});
+
+export const pinWatchlistSymbol = (watchlistId: string, symbol: string, pinned: boolean) => apiFetch<{status: string, message: string, pinned_symbols: string[]}>(`/watchlists/${watchlistId}/pin`, {
+  method: 'POST',
+  body: JSON.stringify({ symbol, pinned })
+});
+
+export const renameWatchlist = (watchlistId: string, name: string) => apiFetch<{status: string, message: string, watchlist: any}>(`/watchlists/${watchlistId}/rename`, {
+  method: 'PUT',
+  body: JSON.stringify({ name })
+});
+
+export const cloneWatchlist = (watchlistId: string, newName?: string) => apiFetch<{status: string, message: string, watchlist: any}>(`/watchlists/${watchlistId}/clone`, {
+  method: 'POST',
+  body: JSON.stringify({ new_name: newName })
+});
+
+export const exportWatchlist = (watchlistId: string) => apiFetch<{status: string, watchlist: any, symbols_csv: string}>(`/watchlists/${watchlistId}/export`);
+
 // Reports API
 export const fetchPnlReport = (fromDate: string, toDate: string, segment?: string, accountId?: string) => {
   const params = new URLSearchParams({ from_date: fromDate, to_date: toDate });
