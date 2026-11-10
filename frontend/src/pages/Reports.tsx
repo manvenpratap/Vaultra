@@ -75,12 +75,12 @@ export function Reports() {
   useEffect(() => {
     const today = new Date();
     const year = today.getFullYear();
-    const month = today.getMonth();
+    const month = today.getMonth(); // 0 = Jan, 3 = Apr
     const startYear = month >= 3 ? year : year - 1;
-    const startDate = new Date(startYear, 3, 1); // April 1
+    const pad = (n: number) => String(n).padStart(2, '0');
     
-    setFromDate(startDate.toISOString().split('T')[0]);
-    setToDate(today.toISOString().split('T')[0]);
+    setFromDate(`${startYear}-04-01`);
+    setToDate(`${year}-${pad(month + 1)}-${pad(today.getDate())}`);
   }, []);
 
   const loadData = async () => {
