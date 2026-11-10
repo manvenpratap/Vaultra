@@ -2036,7 +2036,7 @@ export function Trading() {
           className={`mobile-tab-btn ${mobileTab === 'chart' ? 'active' : ''}`}
           onClick={() => setMobileTab('chart')}
         >
-          <BarChart2 size={13} /> Chart & Depth
+          <BarChart2 size={13} /> Chart
         </button>
         <button
           type="button"
@@ -2084,20 +2084,11 @@ export function Trading() {
 
             {/* Right Surveillance Sidebar */}
             {isRightPanelOpen && (
-              <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '14px', width: '100%' }}>
-                <div className="terminal-pane-watchlist">
-                  <WatchlistManager 
-                    onSelectSymbol={handleSelectTradeSymbol}
-                    onQuickTrade={handleQuickTrade}
-                  />
-                </div>
-                <div className="terminal-pane-depth">
-                  <MarketDepthMatrix 
-                    symbol={tradeSymbol} 
-                    currentPrice={currentLtp} 
-                    onSelectPrice={(price, side) => handleQuickTrade(tradeSymbol, side, price)}
-                  />
-                </div>
+              <div className="terminal-pane-watchlist" style={{ minWidth: 0, width: '100%' }}>
+                <WatchlistManager 
+                  onSelectSymbol={handleSelectTradeSymbol}
+                  onQuickTrade={handleQuickTrade}
+                />
               </div>
             )}
           </div>
@@ -2189,18 +2180,11 @@ export function Trading() {
 
           {/* If right panel is open in Chart Pro mode, show surveillance strip */}
           {isRightPanelOpen && (
-            <div className="chart-pro-surveillance-row" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.45fr) minmax(0, 1fr)', gap: '14px', width: '100%' }}>
-              <div className="terminal-pane-watchlist">
+            <div className="chart-pro-surveillance-row" style={{ width: '100%' }}>
+              <div className="terminal-pane-watchlist" style={{ width: '100%' }}>
                 <WatchlistManager 
                   onSelectSymbol={handleSelectTradeSymbol}
                   onQuickTrade={handleQuickTrade}
-                />
-              </div>
-              <div className="terminal-pane-depth">
-                <MarketDepthMatrix 
-                  symbol={tradeSymbol} 
-                  currentPrice={currentLtp} 
-                  onSelectPrice={(price, side) => handleQuickTrade(tradeSymbol, side, price)}
                 />
               </div>
             </div>

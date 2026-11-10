@@ -302,7 +302,7 @@
 /* Standard Dual Pane */
 .terminal-layout-standard {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.75fr) minmax(320px, 1fr);
   gap: 20px;
   align-items: start;
   width: 100%;

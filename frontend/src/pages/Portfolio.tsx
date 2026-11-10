@@ -1045,7 +1045,7 @@ export function Portfolio() {
             onClick={() => handleSwitchTabAndScroll('risk')}
           >
             <ShieldAlert size={15} /> 
-            <span>Risk &amp; Overlap</span>
+            <span>Institutional Risk Center</span>
           </button>
           <button 
             className={`portfolio-tab-btn ${activeTab === 'rebalance' ? 'active' : ''}`}
