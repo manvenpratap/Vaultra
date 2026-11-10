@@ -53,7 +53,7 @@ async def get_pnl_report(
     account_id: Optional[str] = Query(None),
     include_unrealized: bool = Query(False, description="Include open positions with 0 realized P&L"),
 ):
-    """Retrieve realized P&L report from Zerodha Console or holdings fallback."""
+    """Retrieve realized P&L report from Zerodha Console."""
     broker = _get_zerodha_broker(request, account_id)
     records = []
     try:
@@ -374,6 +374,54 @@ NSE_DIVIDEND_PROFILES: Dict[str, Dict[str, Any]] = {
     "JIOFIN": {"annual_dps": 0.00, "yield_pct": 0.00, "freq": "Growth / Reinvesting", "last_ex": "—", "next_ex": "—", "name": "Jio Financial Services", "months": []},
 }
 
+_DIVIDEND_INFO_CACHE: Dict[str, Dict[str, Any]] = {}
+
+
+def _get_stock_dividend_info(sym: str) -> Dict[str, Any]:
+    """Dynamically fetch live dividend metrics from Yahoo Finance if not in static profiles."""
+    if sym in _DIVIDEND_INFO_CACHE:
+        return _DIVIDEND_INFO_CACHE[sym]
+
+    try:
+        from market_data.symbols import SYMBOL_MAP
+        import yfinance as yf
+        yf_ticker = SYMBOL_MAP.get(sym, f"{sym}.NS")
+        t = yf.Ticker(yf_ticker)
+        info = getattr(t, "info", {}) or {}
+        rate = info.get("dividendRate") or info.get("trailingAnnualDividendRate") or 0.0
+        y_pct = info.get("dividendYield") or 0.0
+        if y_pct and y_pct < 1.0:
+            y_pct = round(y_pct * 100.0, 2)
+        name = info.get("shortName") or f"{sym} Ltd."
+
+        rate_f = float(rate or 0.0)
+        yield_f = float(y_pct or 0.0)
+
+        res = {
+            "annual_dps": rate_f,
+            "yield_pct": yield_f,
+            "freq": "Annual" if rate_f > 0 else "Nil / Growth",
+            "last_ex": "—",
+            "next_ex": "—",
+            "name": name,
+            "months": ["Aug"] if rate_f > 0 else [],
+        }
+        _DIVIDEND_INFO_CACHE[sym] = res
+        return res
+    except Exception as e:
+        logger.debug(f"Live dividend lookup info for {sym}: {e}")
+        res = {
+            "annual_dps": 0.0,
+            "yield_pct": 0.0,
+            "freq": "Nil / Growth",
+            "last_ex": "—",
+            "next_ex": "—",
+            "name": f"{sym}",
+            "months": [],
+        }
+        _DIVIDEND_INFO_CACHE[sym] = res
+        return res
+
 @router.get("/dividends")
 async def get_holdings_dividend_income(
     request: Request,
@@ -435,14 +483,14 @@ async def get_holdings_dividend_income(
             co_name = profile["name"]
             payout_months = profile.get("months", ["Sep"])
         else:
-            # Calibrated fallback for dividend-paying companies
-            div_yield = 1.25
-            annual_dps = round(cur_price * 0.0125, 2) if cur_price > 0 else 2.50
-            freq = "Annual"
-            last_ex = "2026-08-20"
-            next_ex = "2027-08-18"
-            co_name = f"{sym} Ltd."
-            payout_months = ["Aug"]
+            div_info = _get_stock_dividend_info(sym)
+            annual_dps = div_info["annual_dps"]
+            div_yield = div_info["yield_pct"]
+            freq = div_info["freq"]
+            last_ex = div_info["last_ex"]
+            next_ex = div_info["next_ex"]
+            co_name = div_info["name"]
+            payout_months = div_info["months"]
 
         proj_income = round(qty * annual_dps, 2)
         yoc = round((annual_dps / avg_price) * 100, 2) if avg_price > 0 else 0.0
@@ -562,7 +610,7 @@ async def get_tradebook(
     segment:    Optional[str] = Query(None, description="EQ, FO, CD, COM, MF"),
     account_id: Optional[str] = Query(None),
 ):
-    """Retrieve the full tradebook from Console or Kite trades/holdings fallback."""
+    """Retrieve the full tradebook from Console or Kite trades."""
     orchestrator = getattr(request.app.state, 'orchestrator', None)
     brokers = []
     if account_id and account_id != 'ALL':

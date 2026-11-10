@@ -458,10 +458,6 @@ async def get_market_depth(symbol: str, request: Request, levels: int = Query(20
 
     # If broker depth provided fewer levels than requested, extrapolate realistic microstructure
     if len(bids) < levels or len(asks) < levels:
-        now_ts = int(time.time() / 3)
-        base_seed = (hash(clean_sym) + now_ts) % 10000
-        np_random = np.random.RandomState(base_seed)
-
         base_tier_vol = max(40, int(120000 / math.sqrt(max(1.0, ltp))))
         spread_ticks = 1
 

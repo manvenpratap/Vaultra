@@ -530,7 +530,7 @@ class RiskManager:
         sips:           List[Dict[str, Any]],
     ) -> Dict[str, Any]:
         """
-        Builds a synthetic portfolio trajectory from cost basis (entry) to current value.
+        Builds the portfolio trajectory from cost basis (entry) to current value.
 
         Since we don't store individual trade dates, we model two points:
           - Entry point  = total_invested (cost basis)

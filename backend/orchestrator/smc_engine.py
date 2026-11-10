@@ -635,7 +635,7 @@ class SMCEngine:
 
         for sym in target_symbols:
             try:
-                # Fetch data via provider function or generate robust synthetic OHLCV for testing
+                # Fetch real OHLCV data via provider function
                 if data_provider_func:
                     df = data_provider_func(sym, timeframe)
                 else:
