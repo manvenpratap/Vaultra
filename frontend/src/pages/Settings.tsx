@@ -742,10 +742,7 @@ export function Settings({ mode = 'all' }: SettingsProps) {
                   <div className="settings-control-label">Execution Auto-Approve</div>
                   <div className="settings-control-hint">Direct pass-through without dialog prompt</div>
                 </div>
-                <div className="settings-switch-group" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span className={`settings-switch-badge ${autoApprove ? 'enabled' : 'disabled'}`}>
-                    {autoApprove ? 'Direct Pass' : 'Confirm Prompt'}
-                  </span>
+                <div className="settings-switch-group">
                   <AppleSwitch
                     checked={autoApprove}
                     onChange={(val) => {
@@ -764,10 +761,7 @@ export function Settings({ mode = 'all' }: SettingsProps) {
                   <div className="settings-control-label">Pre-Trade Contract Note</div>
                   <div className="settings-control-hint">Preview STT, GST, SEBI turnover, and stamp duty</div>
                 </div>
-                <div className="settings-switch-group" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span className={`settings-switch-badge ${statutoryPreview ? 'enabled' : 'disabled'}`}>
-                    {statutoryPreview ? 'Preview Active' : 'Bypass Note'}
-                  </span>
+                <div className="settings-switch-group">
                   <AppleSwitch
                     checked={statutoryPreview}
                     onChange={(val) => {
@@ -786,10 +780,7 @@ export function Settings({ mode = 'all' }: SettingsProps) {
                   <div className="settings-control-label">Collapse Tables by Default</div>
                   <div className="settings-control-hint">Auto-collapse account vaults in Equities, Mutual Funds, SIPs &amp; Orders</div>
                 </div>
-                <div className="settings-switch-group" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span className={`settings-switch-badge ${defaultTablesCollapsed ? 'enabled' : 'disabled'}`}>
-                    {defaultTablesCollapsed ? 'Collapsed' : 'Expanded'}
-                  </span>
+                <div className="settings-switch-group">
                   <AppleSwitch
                     checked={defaultTablesCollapsed}
                     onChange={(val) => {

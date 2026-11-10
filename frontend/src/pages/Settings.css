@@ -457,65 +457,75 @@
   width: 44px;
   height: 24px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   cursor: pointer;
   padding: 0;
   outline: none;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background-color 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1);
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
+  box-sizing: border-box;
   touch-action: manipulation;
 }
 
 .apple-switch::after {
   content: '';
   position: absolute;
-  top: -10px;
-  bottom: -10px;
-  left: 0;
-  right: 0;
+  top: -6px;
+  bottom: -6px;
+  left: -6px;
+  right: -6px;
 }
 
 .apple-switch:hover:not(:disabled) {
-  border-color: rgba(255, 255, 255, 0.28);
-  box-shadow: 0 0 12px rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.18);
 }
 
 .apple-switch:focus-visible {
-  box-shadow: 0 0 0 2px var(--set-cyan, #00f5d4);
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.4);
 }
 
 .apple-switch.active {
-  background: #059669;
-  border-color: #047857;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  background: #10b981;
+  border-color: #059669;
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.32);
 }
 
 .apple-switch-thumb {
   position: absolute;
-  top: 1px;
+  top: 2px;
   left: 2px;
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: #ffffff;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35), 0 0 1px rgba(0, 0, 0, 0.4);
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.22), 0 1px 1px rgba(0, 0, 0, 0.15);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
 }
 
 .apple-switch.active .apple-switch-thumb {
-  transform: translateX(18px);
+  transform: translateX(20px);
 }
 
 [data-theme="light"] .apple-switch {
-  background: rgba(0, 0, 0, 0.12);
-  border-color: rgba(0, 0, 0, 0.15);
+  background: #e2e8f0;
+  border-color: #cbd5e1;
+}
+
+[data-theme="light"] .apple-switch:hover:not(:disabled) {
+  background: #cbd5e1;
 }
 
 [data-theme="light"] .apple-switch.active {
-  background: #059669;
+  background: #10b981;
+  border-color: #059669;
 }
 
 /* ── Section Header Telemetry ── */
@@ -939,34 +949,39 @@
 }
 
 .settings-drawdown-presets {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
+  background: var(--set-surface);
+  border: 1px solid var(--set-border);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
 }
 
 .settings-drawdown-pill {
-  font-size: 11px;
+  font-size: 11.5px;
   font-family: var(--font-mono, monospace);
   font-weight: 600;
-  padding: 4px 8px;
-  border-radius: 5px;
-  background: var(--set-surface);
-  border: 1px solid var(--set-border-subtle);
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: transparent;
+  border: 1px solid transparent;
   color: var(--text-secondary);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .settings-drawdown-pill:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.06);
   color: var(--text-primary);
 }
 
 .settings-drawdown-pill.active {
-  background: rgba(0, 245, 212, 0.12);
-  border-color: rgba(0, 245, 212, 0.35);
+  background: rgba(0, 245, 212, 0.14);
+  border-color: rgba(0, 245, 212, 0.3);
   color: var(--set-cyan);
   font-weight: 700;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 
 .settings-stepper-box {
@@ -975,15 +990,17 @@
   gap: 3px;
   background: var(--set-surface);
   border: 1px solid var(--set-border);
-  border-radius: 6px;
-  padding-right: 6px;
+  border-radius: 8px;
+  padding-right: 8px;
+  height: 32px;
+  box-sizing: border-box;
 }
 
 .settings-stepper-box .settings-input-control {
   border: none;
   background: transparent;
-  padding: 0 4px;
-  height: 30px;
+  padding: 0 6px;
+  height: 100%;
 }
 
 .settings-switch-badge {
@@ -1016,6 +1033,8 @@
 
 .settings-time-picker-wrapper .settings-input-control {
   width: 112px;
+  height: 32px;
+  border-radius: 8px;
   padding: 0 8px;
   cursor: pointer;
   text-align: center;
