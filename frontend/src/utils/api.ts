@@ -1699,4 +1699,65 @@ export const fetchSMCZones = (symbol: string, timeframe: string = '15m') => {
   return apiFetch<any>(`/smc/zones/${encodeURIComponent(symbol)}?timeframe=${timeframe}`, {}, null);
 };
 
+// ─── Algo Marketplace & Automated Deployment ────────────────────────────────
+export const fetchAlgoDeploymentStatus = async () => {
+  return apiFetch<{ deployments: Record<string, any>; global_active: boolean }>(
+    '/algos/deployment-status',
+    {},
+    { deployments: {}, global_active: false }
+  );
+};
+
+export const fetchAlgoPaperPositions = async () => {
+  return apiFetch<{ positions: any[]; blotter_summary: any }>(
+    '/algos/paper-positions',
+    {},
+    { positions: [], blotter_summary: {} }
+  );
+};
+
+export const fetchFamilyVaultsPreview = async (
+  capital: number,
+  style: string,
+  slippage: string,
+  targetAccount: string
+) => {
+  const qs = new URLSearchParams({
+    capital: String(capital),
+    style,
+    slippage,
+    target_account: targetAccount
+  }).toString();
+  return apiFetch<any>(`/algos/family-vaults-preview?${qs}`, {}, null);
+};
+
+export const deployAlgoStrategy = async (payload: Record<string, any>) => {
+  return apiFetch<any>('/algos/deploy', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  }, null);
+};
+
+export const triggerAlgoNow = async (strategyId: string, symbol: string) => {
+  return apiFetch<any>('/algos/trigger-now', {
+    method: 'POST',
+    body: JSON.stringify({ strategy_id: strategyId, symbol })
+  }, null);
+};
+
+export const squareOffPaperPosition = async (posId: string) => {
+  return apiFetch<any>('/algos/paper-positions/square-off', {
+    method: 'POST',
+    body: JSON.stringify({ pos_id: posId })
+  }, null);
+};
+
+export const cancelAlgoStrategy = async (strategyId: string) => {
+  return apiFetch<any>('/algos/cancel', {
+    method: 'POST',
+    body: JSON.stringify({ strategy_id: strategyId })
+  }, null);
+};
+
+
 

@@ -43,38 +43,7 @@ def sanitize_json_values(obj: Any) -> Any:
     return obj
 
 
-def calculate_indian_statutory_costs(
-    turnover: float, 
-    side: str = "BUY", 
-    brokerage_fixed: float = 20.0
-) -> Dict[str, float]:
-    """
-    Computes exact statutory fees under Indian SEBI & Exchange delivery schedules:
-    - Brokerage: ₹20 flat or 0.03% (whichever is lower)
-    - STT (Securities Transaction Tax): 0.1% on delivery turnover
-    - Exchange Turnover Charge: 0.00297%
-    - SEBI Turnover Fee: 0.0001% (₹10/crore)
-    - Stamp Duty: 0.015% on buy side only
-    - GST: 18% on (Brokerage + Exchange Charge + SEBI Fee)
-    """
-    brokerage = min(brokerage_fixed, round(turnover * 0.0003, 2)) if brokerage_fixed > 0 else 0.0
-    # Statutory rule: STT on equity delivery is rounded to nearest integer Rupee
-    stt = float(round(turnover * 0.001))
-    exchange_txn = round(turnover * 0.0000297, 2)
-    sebi_fee = round(turnover * 0.000001, 2)
-    stamp_duty = round(turnover * 0.00015, 2) if side == "BUY" else 0.0
-    gst = round((brokerage + exchange_txn + sebi_fee) * 0.18, 2)
-    total = round(brokerage + stt + exchange_txn + sebi_fee + stamp_duty + gst, 2)
-
-    return {
-        "brokerage": brokerage,
-        "stt": stt,
-        "exchange_txn": exchange_txn,
-        "sebi": sebi_fee,
-        "stamp_duty": stamp_duty,
-        "gst": gst,
-        "total": total
-    }
+from .statutory_costs import calculate_indian_statutory_costs
 
 
 class BacktestEngine:

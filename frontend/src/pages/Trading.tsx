@@ -19,7 +19,7 @@ import { useTablePagination } from '../hooks/useTablePagination';
 import { TablePagination } from '../components/common/TablePagination';
 import { fetchInstrumentAnalytics, fetchHoldings, fetchWatchlists, cancelAllOrders, fetchPositions, fetchAllOrders, cancelOrder, modifyOrder, fetchAccounts, fetchPaperPositions } from '../utils/api';
 import { formatCurrency, formatPercent } from '../utils/formatters';
-import { usePortfolioScope } from '../context/PortfolioScopeContext';
+import { usePortfolioScope, filterByExecutionFilter, isPaperRecord } from '../context/PortfolioScopeContext';
 import { 
   CheckCircle2, ShieldCheck, Target, Zap, Activity, BarChart2, 
   LayoutGrid, Eye, EyeOff, Maximize2, SplitSquareVertical,
@@ -194,7 +194,7 @@ export function Trading() {
     if (tradeExecutionFilter === 'PAPER') {
       return paperPositions;
     }
-    return positions.filter(p => !p.is_paper && !String(p.product || '').includes('[PAPER]'));
+    return filterByExecutionFilter(positions, 'REAL');
   }, [tradeExecutionFilter, paperPositions, positions]);
 
   const activeHoldings = useMemo(() => {
@@ -205,10 +205,7 @@ export function Trading() {
   }, [tradeExecutionFilter, holdingsList]);
 
   const activeExecutionLogs = useMemo(() => {
-    if (tradeExecutionFilter === 'PAPER') {
-      return executionLogs.filter(o => o.is_paper);
-    }
-    return executionLogs.filter(o => !o.is_paper);
+    return filterByExecutionFilter(executionLogs, tradeExecutionFilter);
   }, [tradeExecutionFilter, executionLogs]);
 
   // ── Derived Order Book Views & Metrics ──
@@ -306,14 +303,7 @@ export function Trading() {
             : ((rawStatus === 'TRIGGER PENDING' || rawStatus === 'TRIGGER_PENDING') ? 'TRIGGER PENDING' : rawStatus);
           const filled = Number(o.filled_quantity || o.filled_qty || (st === 'COMPLETE' ? qty : 0));
           const orderIdStr = String(o.order_id || o.orderId || '');
-          const prodStr = String(o.product || '');
-          const msgStr = String(o.status_message || o.statusMessage || '').toLowerCase();
-          const isPaper = Boolean(
-            o.is_paper ||
-            orderIdStr.startsWith('PAPER-') ||
-            prodStr.includes('[PAPER]') ||
-            msgStr.includes('paper trade')
-          );
+          const isPaper = isPaperRecord(o);
           return {
             id: orderIdStr || `ORD-${Date.now().toString().slice(-6)}`,
             time: o.timestamp ? new Date(o.timestamp).toLocaleTimeString('en-US', { hour12: false }) : (o.order_timestamp || new Date().toLocaleTimeString('en-US', { hour12: false })),
@@ -1295,10 +1285,10 @@ export function Trading() {
   const renderPositionsAndAuditDock = () => {
     const totalPnl = activePositions.reduce((sum, p) => sum + (p.pnl || p.total_pnl || 0), 0);
     const totalInvested = activePositions.reduce((sum, p) => sum + ((p.avgPrice || p.avg_price || 0) * (p.qty || p.total_qty || 0)), 0);
-    const realPositionsCount = positions.filter(p => !p.is_paper && !String(p.product || '').includes('[PAPER]')).length;
-    const realOrdersCount = executionLogs.filter(o => !o.is_paper).length;
+    const realPositionsCount = filterByExecutionFilter(positions, 'REAL').length;
+    const realOrdersCount = filterByExecutionFilter(executionLogs, 'REAL').length;
     const paperPositionsCount = paperPositions.length;
-    const paperOrdersCount = executionLogs.filter(o => o.is_paper).length;
+    const paperOrdersCount = filterByExecutionFilter(executionLogs, 'PAPER').length;
 
     return (
       <div id="terminal-positions-and-orders" className="dock-card terminal-pane-positions">
@@ -2294,22 +2284,8 @@ export function Trading() {
             {renderPositionsAndAuditDock()}
           </div>
 
-          {/* Right Split: Smart Trailing Stop & GTT / Watchlist */}
+          {/* Right Split: Watchlist & Quick Execution */}
           <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '20px', width: '100%' }}>
-            <div className="dock-card">
-              <div className="dock-header">
-                <span style={{ fontWeight: 800, fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Target size={15} color="var(--accent-amber)" /> Smart Trailing Stop Shield
-                </span>
-                <span className="mono" style={{ fontSize: '11.5px', color: 'var(--accent-amber)' }}>
-                  LTP: {formatCurrency(currentLtp)}
-                </span>
-              </div>
-              <div className="dock-body">
-                <TrailingStopPanel symbol={tradeSymbol} currentPrice={currentLtp} />
-              </div>
-            </div>
-
             <WatchlistManager 
               onSelectSymbol={handleSelectTradeSymbol}
               onQuickTrade={handleQuickTrade}
@@ -2336,16 +2312,6 @@ export function Trading() {
               currentPrice={currentLtp} 
               onSelectPrice={(price, side) => handleQuickTrade(tradeSymbol, side, price)}
             />
-            <div className="dock-card">
-              <div className="dock-header">
-                <span style={{ fontWeight: 800, fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Target size={14} color="var(--accent-amber)" /> Active Trailing Stops
-                </span>
-              </div>
-              <div className="dock-body">
-                <TrailingStopPanel symbol={tradeSymbol} currentPrice={currentLtp} />
-              </div>
-            </div>
           </div>
 
           {/* Col 3: Fast Order Form & Real-Time Positions */}

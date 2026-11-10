@@ -25,6 +25,15 @@ import {
 } from 'lucide-react';
 import algoDataRaw from '../data/algoPortfolioData.json';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
+import { 
+  fetchAlgoDeploymentStatus,
+  fetchAlgoPaperPositions,
+  fetchFamilyVaultsPreview,
+  deployAlgoStrategy,
+  triggerAlgoNow,
+  squareOffPaperPosition,
+  cancelAlgoStrategy
+} from '../utils/api';
 import './AlgoMarketplace.css';
 
 // Type definitions for portfolio dataset
@@ -266,9 +275,8 @@ export function AlgoMarketplace({ initialSection }: AlgoMarketplaceProps = {}) {
   // Scheduler Status Polling
   const fetchSchedulerStatus = async () => {
     try {
-      const res = await fetch('/api/algos/deployment-status');
-      if (res.ok) {
-        const data = await res.json();
+      const data = await fetchAlgoDeploymentStatus();
+      if (data) {
         setSchedulerStatus(data);
       }
     } catch {
@@ -279,9 +287,8 @@ export function AlgoMarketplace({ initialSection }: AlgoMarketplaceProps = {}) {
   // Paper Positions Polling
   const fetchPaperPositions = async () => {
     try {
-      const res = await fetch('/api/algos/paper-positions');
-      if (res.ok) {
-        const data = await res.json();
+      const data = await fetchAlgoPaperPositions();
+      if (data) {
         setPaperPositionsData(data);
       }
     } catch {
@@ -309,9 +316,8 @@ export function AlgoMarketplace({ initialSection }: AlgoMarketplaceProps = {}) {
       : (scope === 'individual' && selectedAccountId && selectedAccountId !== 'ALL' ? selectedAccountId : brokerTargetMode);
     setBrokerTargetMode(target);
     try {
-      const res = await fetch(`/api/algos/family-vaults-preview?capital=${selectedCapital}&style=${encodeURIComponent(selectedStyle)}&slippage=${encodeURIComponent(slippage)}&target_account=${encodeURIComponent(target)}`);
-      if (res.ok) {
-        const data = await res.json();
+      const data = await fetchFamilyVaultsPreview(selectedCapital, selectedStyle, slippage, target);
+      if (data) {
         setPreFlightData(data);
       }
     } catch (err) {
@@ -326,9 +332,8 @@ export function AlgoMarketplace({ initialSection }: AlgoMarketplaceProps = {}) {
     setBrokerTargetMode(newTarget);
     setPreFlightLoading(true);
     try {
-      const res = await fetch(`/api/algos/family-vaults-preview?capital=${selectedCapital}&style=${encodeURIComponent(selectedStyle)}&slippage=${encodeURIComponent(slippage)}&target_account=${encodeURIComponent(newTarget)}`);
-      if (res.ok) {
-        const data = await res.json();
+      const data = await fetchFamilyVaultsPreview(selectedCapital, selectedStyle, slippage, newTarget);
+      if (data) {
         setPreFlightData(data);
       }
     } catch (err) {
@@ -342,19 +347,15 @@ export function AlgoMarketplace({ initialSection }: AlgoMarketplaceProps = {}) {
   const handleAuthorizeDeployment = async () => {
     setDeployStatus('DEPLOYING');
     try {
-      const resp = await fetch('/api/algos/deploy', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          capital: selectedCapital,
-          style: selectedStyle,
-          slippage: slippage,
-          broker_account_id: brokerTargetMode,
-          execution_mode: executionMode,
-          family_allocations: preFlightData?.accounts
-        })
+      const resp = await deployAlgoStrategy({
+        capital: selectedCapital,
+        style: selectedStyle,
+        slippage: slippage,
+        broker_account_id: brokerTargetMode,
+        execution_mode: executionMode,
+        family_allocations: preFlightData?.accounts
       });
-      if (resp.ok) {
+      if (resp && resp.status !== 'error') {
         setDeployStatus('DEPLOYED');
         setShowPreFlightModal(false);
         fetchSchedulerStatus();
@@ -374,13 +375,8 @@ export function AlgoMarketplace({ initialSection }: AlgoMarketplaceProps = {}) {
     setIsTriggeringNow(true);
     setTriggerNotice(null);
     try {
-      const res = await fetch('/api/algos/trigger-now', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({})
-      });
-      if (res.ok) {
-        const data = await res.json();
+      const data = await triggerAlgoNow('', '');
+      if (data) {
         fetchSchedulerStatus();
         fetchPaperPositions();
         setTriggerNotice(`Manual execution completed: ${data.orders?.length || 0} orders dispatched in ${data.execution_mode} mode across family vaults.`);
@@ -396,12 +392,8 @@ export function AlgoMarketplace({ initialSection }: AlgoMarketplaceProps = {}) {
   const handleSquareOffPaper = async () => {
     setIsSquaringOff(true);
     try {
-      const res = await fetch('/api/algos/paper-positions/square-off', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      });
-      if (res.ok) {
-        const data = await res.json();
+      const data = await squareOffPaperPosition('ALL');
+      if (data) {
         setPaperPositionsData(data);
         fetchSchedulerStatus();
         setTriggerNotice('All active paper positions successfully squared off. Day MTM locked in.');
@@ -416,10 +408,7 @@ export function AlgoMarketplace({ initialSection }: AlgoMarketplaceProps = {}) {
   // Cancel / Disarm deployment
   const handleCancelDeployment = async () => {
     try {
-      await fetch('/api/algos/cancel', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      });
+      await cancelAlgoStrategy('ALL');
       fetchSchedulerStatus();
       fetchPaperPositions();
       setTriggerNotice('Portfolio deployment disarmed. Background daemon monitoring stopped.');

@@ -7,18 +7,9 @@ from typing import Set, Optional, Any, Dict, List
 from fastapi import WebSocket
 import yfinance as yf
 from .market_hours import is_market_open
+from .symbols import TRACKED_SYMBOLS
 
 logger = logging.getLogger(__name__)
-
-TRACKED_SYMBOLS = {
-    "NIFTY 50": "^NSEI",
-    "NIFTY50": "^NSEI",
-    "BANKNIFTY": "^NSEBANK",
-    "RELIANCE": "RELIANCE.NS",
-    "TCS": "TCS.NS",
-    "HDFCBANK": "HDFCBANK.NS",
-    "INFY": "INFY.NS"
-}
 
 class MarketDataBroadcaster:
     def __init__(self):

@@ -10,7 +10,7 @@ import {
   fetchDividendIncome,
   apiFetch
 } from '../utils/api';
-import { usePortfolioScope } from '../context/PortfolioScopeContext';
+import { usePortfolioScope, filterByExecutionFilter } from '../context/PortfolioScopeContext';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 import { BrokerLogo } from '../components/BrokerLogo';
 import { useTablePagination } from '../hooks/useTablePagination';
@@ -200,10 +200,7 @@ export function Reports() {
   const paginatedTradebookList = tradebookPagination.paginatedItems;
 
   const activeTodayTrades = useMemo(() => {
-    if (tradeExecutionFilter === 'PAPER') {
-      return todayTrades.filter(r => r.is_paper || String(r.product || '').includes('[PAPER]'));
-    }
-    return todayTrades.filter(r => !r.is_paper && !String(r.product || '').includes('[PAPER]'));
+    return filterByExecutionFilter(todayTrades, tradeExecutionFilter);
   }, [todayTrades, tradeExecutionFilter]);
 
   return (
@@ -1105,7 +1102,7 @@ export function Reports() {
                   <Shield size={12} />
                   <span>Real Trades</span>
                   <span className="mode-count-pill real">
-                    {todayTrades.filter(r => !r.is_paper && !String(r.product || '').includes('[PAPER]')).length}
+                    {filterByExecutionFilter(todayTrades, 'REAL').length}
                   </span>
                 </button>
                 <button
@@ -1117,7 +1114,7 @@ export function Reports() {
                   <Zap size={12} />
                   <span>Paper Trades</span>
                   <span className="mode-count-pill paper">
-                    {todayTrades.filter(r => r.is_paper || String(r.product || '').includes('[PAPER]')).length}
+                    {filterByExecutionFilter(todayTrades, 'PAPER').length}
                   </span>
                 </button>
               </div>

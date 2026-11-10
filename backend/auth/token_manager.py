@@ -32,8 +32,25 @@ class TokenManager:
         tasks = [client.authenticate() for client in self.clients.values()]
         await asyncio.gather(*tasks, return_exceptions=True)
 
-    def get_client(self, account_id: str) -> Optional[BrokerClient]:
-        return self.clients.get(account_id)
+    def get_client(self, account_id: Optional[str] = None) -> Optional[BrokerClient]:
+        """Authoritative broker client lookup supporting exact account_id, user_id, or prefix-stripped aliases."""
+        if not account_id or str(account_id).upper() == "ALL":
+            # Prefer authenticated client
+            for c in self.clients.values():
+                if getattr(c, "is_authenticated", False):
+                    return c
+            return next(iter(self.clients.values()), None)
+
+        if account_id in self.clients:
+            return self.clients[account_id]
+
+        clean_id = str(account_id).replace("zerodha_", "").replace("upstox_", "").lower()
+        for client in self.clients.values():
+            c_acc = str(getattr(client, "account_id", "")).lower()
+            c_user = str(getattr(client, "user_id", "") or getattr(getattr(client, "config", None), "user_id", "") or "").lower()
+            if c_acc == str(account_id).lower() or c_user == clean_id or c_acc.endswith(clean_id) or str(account_id).lower().endswith(clean_id):
+                return client
+        return None
 
     def get_all_clients(self) -> List[BrokerClient]:
         return list(self.clients.values())

@@ -18,6 +18,8 @@ import yfinance as yf
 from market_data.historical import HistoricalDataService
 from market_data.feature_engine import FeatureEngine
 from market_data.market_hours import is_market_open, get_master_polling_mode, set_master_polling_mode
+from market_data.symbols import SYMBOL_MAP, clean_symbol
+from orchestrator.statutory_costs import compute_order_contract_note
 
 logger = logging.getLogger(__name__)
 
@@ -34,41 +36,6 @@ MARKET_OPEN_CACHE_TTL = 3.0    # 3 seconds cache TTL during market hours
 class PollingToggleRequest(BaseModel):
     mode: str  # 'AUTO', 'FORCE_ON', 'PAUSED'
 
-SYMBOL_MAP = {
-    "NIFTY 50": "^NSEI",
-    "NIFTY50": "^NSEI",
-    "NIFTY": "^NSEI",
-    "BANKNIFTY": "^NSEBANK",
-    "NIFTY BANK": "^NSEBANK",
-    "FINNIFTY": "NIFTY_FIN_SERVICE.NS",
-    "MIDCPNIFTY": "NIFTY_MID_SELECT.NS",
-    "SENSEX": "^BSESN",
-    "BSE:SENSEX": "^BSESN",
-    "NSE": "NSE.BO",
-    "BSE:NSE": "NSE.BO",
-    "NSE:NSE": "NSE.BO",
-    "NSDL": "NSDL.BO",
-    "BSE:NSDL": "NSDL.BO",
-    "NSE:NSDL": "NSDL.BO",
-}
-
-def clean_symbol(sym: str) -> str:
-    sym_upper = sym.strip().upper()
-    if sym_upper in SYMBOL_MAP:
-        return SYMBOL_MAP[sym_upper]
-    if sym_upper.startswith("BSE:"):
-        raw = sym_upper[4:].strip()
-        if raw in SYMBOL_MAP:
-            return SYMBOL_MAP[raw]
-        return f"{raw}.BO"
-    if sym_upper.startswith("NSE:"):
-        raw = sym_upper[4:].strip()
-        if raw in SYMBOL_MAP:
-            return SYMBOL_MAP[raw]
-        return f"{raw}.NS"
-    if sym_upper.endswith(".BO") or sym_upper.endswith(".NS") or sym_upper.startswith("^"):
-        return sym_upper
-    return f"{sym_upper}.NS"
 
 def _sync_fetch_yf_quotes(missing: list[str]) -> dict[str, dict]:
     result = {}
@@ -1067,51 +1034,7 @@ def _compute_local_basket_margins(orders: list) -> dict:
 
 def _compute_local_contract_note(orders: list) -> list:
     """Detailed Virtual Contract Note charge breakdown before order placement."""
-    notes = []
-    for o in orders:
-        symbol = str(o.get("tradingsymbol") or o.get("symbol") or "STOCK").upper()
-        product = str(o.get("product") or "CNC").upper()
-        qty = float(o.get("quantity") or o.get("qty") or 1)
-        price = float(o.get("price") or 0.0)
-        if price <= 0:
-            price = _get_fallback_price(symbol)
-        tx_type = str(o.get("transaction_type") or "BUY").upper()
-        turnover = price * qty
-
-        brokerage = 0.0 if product == "CNC" else min(20.0, round(turnover * 0.0003, 2))
-        if product == "CNC":
-            stt = round(turnover * 0.001, 2)
-        elif product == "MIS":
-            stt = round(turnover * 0.00025, 2) if tx_type == "SELL" else 0.0
-        else:
-            stt = round(turnover * 0.000125, 2) if tx_type == "SELL" else 0.0
-
-        exchange_charge = round(turnover * 0.0000297, 2)
-        sebi_charge = round(turnover * 0.000001, 2)
-        stamp_duty = round(turnover * 0.00015, 2) if tx_type == "BUY" else 0.0
-        gst = round((brokerage + exchange_charge + sebi_charge) * 0.18, 2)
-        total_charges = round(brokerage + stt + exchange_charge + sebi_charge + stamp_duty + gst, 2)
-        breakeven_pts = round(total_charges / qty, 2) if qty > 0 else 0.0
-
-        notes.append({
-            "tradingsymbol": symbol,
-            "exchange": o.get("exchange", "NSE"),
-            "transaction_type": tx_type,
-            "quantity": qty,
-            "price": price,
-            "turnover": round(turnover, 2),
-            "charges": {
-                "brokerage": brokerage,
-                "stt": stt,
-                "exchange_turnover_charge": exchange_charge,
-                "stamp_duty": stamp_duty,
-                "sebi_turnover_charge": sebi_charge,
-                "gst": gst,
-                "total": total_charges
-            },
-            "breakeven_points": breakeven_pts
-        })
-    return notes
+    return compute_order_contract_note(orders, fallback_price_func=_get_fallback_price)
 
 
 @router.post("/kite/order-margins")

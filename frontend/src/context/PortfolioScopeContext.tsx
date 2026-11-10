@@ -175,3 +175,28 @@ export const usePortfolioScope = (): PortfolioScopeContextType => {
   }
   return context;
 };
+
+/** Authoritative detection of paper / simulated trade, position, or order records */
+export function isPaperRecord(record: any): boolean {
+  if (!record) return false;
+  if (record.is_paper === true) return true;
+  const prod = String(record.product || '');
+  if (prod.includes('[PAPER]')) return true;
+  const orderId = String(record.order_id || record.id || record.pos_id || '');
+  if (orderId.startsWith('PAPER-')) return true;
+  const symbol = String(record.symbol || record.tradingsymbol || '');
+  if (symbol.startsWith('PAPER-')) return true;
+  const msg = String(record.status_message || record.statusMessage || '').toLowerCase();
+  if (msg.includes('paper trade') || msg.includes('simulated')) return true;
+  return false;
+}
+
+/** Standardized array filter applying active execution scope (REAL vs PAPER) */
+export function filterByExecutionFilter<T>(items: T[], filter: TradeExecutionFilter): T[] {
+  if (!Array.isArray(items)) return [];
+  if (filter === 'PAPER') {
+    return items.filter(item => isPaperRecord(item));
+  }
+  return items.filter(item => !isPaperRecord(item));
+}
+

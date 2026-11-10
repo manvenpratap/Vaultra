@@ -10,7 +10,7 @@ import {
   fetchDerivativesOIAnalysis,
   fetchRSIMatrix
 } from '../utils/api';
-import { formatCurrency } from '../utils/formatters';
+import { formatCurrency, formatNumber } from '../utils/formatters';
 import { useQuickTrade } from '../context/QuickTradeContext';
 import './OptionsMatrix.css';
 
@@ -239,7 +239,7 @@ export function OptionsMatrix() {
               <div className="om-overview-item">
                 <span className="om-overview-label">NET SESSION FLOW</span>
                 <span className={`om-overview-val font-mono ${cumFlow >= 0 ? 'text-emerald' : 'text-rose'}`}>
-                  {cumFlow >= 0 ? `+${cumFlow.toLocaleString()} Lots` : `${cumFlow.toLocaleString()} Lots`}
+                  {cumFlow >= 0 ? `+${formatNumber(cumFlow)} Lots` : `${formatNumber(cumFlow)} Lots`}
                 </span>
               </div>
               <div className="om-overview-item">
@@ -370,7 +370,7 @@ export function OptionsMatrix() {
                     fontFamily="monospace"
                     fontWeight="700"
                   >
-                    {selectedNetFlow >= 0 ? `+${selectedNetFlow.toLocaleString()}` : selectedNetFlow.toLocaleString()} Lots
+                    {selectedNetFlow >= 0 ? `+${formatNumber(selectedNetFlow)}` : formatNumber(selectedNetFlow)} Lots
                   </text>
                   <text x="170" y="202" textAnchor="middle" fill="var(--text-secondary, #94a3b8)" fontSize="8.5" fontFamily="monospace">
                     {selectedWindow?.time_range}
@@ -396,8 +396,8 @@ export function OptionsMatrix() {
                 {/* Delta Balance Progress Meter */}
                 <div className="om-delta-meter-wrap">
                   <div className="om-delta-meter-labels">
-                    <span className="text-rose font-mono">Call OI Delta: {selectedCallDelta > 0 ? `+${selectedCallDelta.toLocaleString()}` : selectedCallDelta.toLocaleString()}</span>
-                    <span className="text-emerald font-mono">Put OI Delta: {selectedPutDelta > 0 ? `+${selectedPutDelta.toLocaleString()}` : selectedPutDelta.toLocaleString()}</span>
+                    <span className="text-rose font-mono">Call OI Delta: {selectedCallDelta > 0 ? `+${formatNumber(selectedCallDelta)}` : formatNumber(selectedCallDelta)}</span>
+                    <span className="text-emerald font-mono">Put OI Delta: {selectedPutDelta > 0 ? `+${formatNumber(selectedPutDelta)}` : formatNumber(selectedPutDelta)}</span>
                   </div>
                   <div className="om-delta-meter-bar">
                     <div 
@@ -427,7 +427,7 @@ export function OptionsMatrix() {
                   <div className="om-active-metric-tile">
                     <span className="om-tile-label">INSTITUTIONAL DELTA</span>
                     <span className={`om-tile-val font-mono ${isSelectedBull ? 'text-emerald' : 'text-rose'}`}>
-                      {selectedNetFlow >= 0 ? `+${selectedNetFlow.toLocaleString()}` : selectedNetFlow.toLocaleString()}
+                      {selectedNetFlow >= 0 ? `+${formatNumber(selectedNetFlow)}` : formatNumber(selectedNetFlow)}
                     </span>
                   </div>
                 </div>
@@ -471,13 +471,13 @@ export function OptionsMatrix() {
                       <div className="om-clock-metric">
                         <span className="om-clock-sublabel">CALL DELTA OI</span>
                         <span className="om-clock-subval font-mono text-rose">
-                          {wCallDelta > 0 ? `+${wCallDelta.toLocaleString()}` : wCallDelta.toLocaleString()}
+                          {wCallDelta > 0 ? `+${formatNumber(wCallDelta)}` : formatNumber(wCallDelta)}
                         </span>
                       </div>
                       <div className="om-clock-metric">
                         <span className="om-clock-sublabel">PUT DELTA OI</span>
                         <span className="om-clock-subval font-mono text-emerald">
-                          {wPutDelta > 0 ? `+${wPutDelta.toLocaleString()}` : wPutDelta.toLocaleString()}
+                          {wPutDelta > 0 ? `+${formatNumber(wPutDelta)}` : formatNumber(wPutDelta)}
                         </span>
                       </div>
                       <div className="om-clock-metric">
@@ -557,9 +557,9 @@ export function OptionsMatrix() {
                   return (
                     <tr key={bar.bar_index}>
                       <td className="font-mono">{formatCurrency(bar.ce?.price ?? 0)}</td>
-                      <td className="font-mono text-muted">{ceOi.toLocaleString()}</td>
+                      <td className="font-mono text-muted">{formatNumber(ceOi)}</td>
                       <td className={`font-mono ${ceDeltaOi >= 0 ? 'text-emerald' : 'text-rose'}`}>
-                        {ceDeltaOi > 0 ? `+${ceDeltaOi.toLocaleString()}` : ceDeltaOi.toLocaleString()}
+                        {ceDeltaOi > 0 ? `+${formatNumber(ceDeltaOi)}` : formatNumber(ceDeltaOi)}
                       </td>
                       <td>
                         <span className={`om-buildup-pill ${(bar.ce?.buildup || 'neutral').toLowerCase()}`}>
@@ -570,9 +570,9 @@ export function OptionsMatrix() {
                       <td className="text-center font-mono font-bold bg-neutral">{bar.time}</td>
 
                       <td className="font-mono">{formatCurrency(bar.pe?.price ?? 0)}</td>
-                      <td className="font-mono text-muted">{peOi.toLocaleString()}</td>
+                      <td className="font-mono text-muted">{formatNumber(peOi)}</td>
                       <td className={`font-mono ${peDeltaOi >= 0 ? 'text-emerald' : 'text-rose'}`}>
-                        {peDeltaOi > 0 ? `+${peDeltaOi.toLocaleString()}` : peDeltaOi.toLocaleString()}
+                        {peDeltaOi > 0 ? `+${formatNumber(peDeltaOi)}` : formatNumber(peDeltaOi)}
                       </td>
                       <td>
                         <span className={`om-buildup-pill ${(bar.pe?.buildup || 'neutral').toLowerCase()}`}>
@@ -650,7 +650,7 @@ export function OptionsMatrix() {
                         {(row.ce?.oi_change_pct ?? 0) > 0 ? `+${row.ce.oi_change_pct}%` : `${row.ce?.oi_change_pct ?? 0}%`}
                       </td>
                       <td className={`font-mono ${isCallWall ? 'text-rose font-bold' : ''}`}>
-                        {ceOi.toLocaleString()}
+                        {formatNumber(ceOi)}
                         {isCallWall && <span className="om-tag-pill ml-2">CALL WALL</span>}
                       </td>
                       <td className="font-mono">{formatCurrency(row.ce?.ltp ?? 0)}</td>
@@ -675,7 +675,7 @@ export function OptionsMatrix() {
                       </td>
                       <td className="font-mono">{formatCurrency(row.pe?.ltp ?? 0)}</td>
                       <td className={`font-mono ${isPutWall ? 'text-emerald font-bold' : ''}`}>
-                        {peOi.toLocaleString()}
+                        {formatNumber(peOi)}
                         {isPutWall && <span className="om-tag-pill ml-2">PUT WALL</span>}
                       </td>
                       <td className={`font-mono ${(row.pe?.oi_change_pct ?? 0) >= 0 ? 'text-emerald' : 'text-rose'}`}>

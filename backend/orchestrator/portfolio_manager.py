@@ -591,19 +591,13 @@ class PortfolioManager:
         self._in_flight: Dict[str, asyncio.Future] = {}
 
     def get_broker(self, account_id: Optional[str] = None) -> Optional[Any]:
+        """Resolves broker client via orchestrator TokenManager."""
+        if self.orchestrator and hasattr(self.orchestrator, 'get_client'):
+            client = self.orchestrator.get_client(account_id)
+            if client:
+                return client
         clients = self._get_clients()
-        if not clients:
-            return None
-        if not account_id or account_id.upper() == "ALL":
-            # Prefer authenticated Zerodha client
-            for c in clients:
-                if getattr(c, 'broker_name', '') == 'zerodha' and getattr(c, 'is_authenticated', False):
-                    return c
-            return clients[0]
-        for c in clients:
-            if getattr(c, "account_id", "") == account_id or getattr(getattr(c, "config", None), "user_id", "") == account_id:
-                return c
-        return clients[0]
+        return clients[0] if clients else None
 
     def get_all_brokers(self) -> List[Any]:
         return self._get_clients()
