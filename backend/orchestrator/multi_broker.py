@@ -18,6 +18,33 @@ class MultiBrokerOrchestrator:
     def clients(self) -> List[BrokerClient]:
         return self.token_manager.get_all_clients()
 
+    def get_clients(self, authenticated_only: bool = False) -> List[BrokerClient]:
+        """Return list of connected broker clients, optionally filtering for authenticated sessions."""
+        client_list = self.clients
+        if authenticated_only:
+            return [c for c in client_list if getattr(c, "is_authenticated", False)]
+        return client_list
+
+    def get_broker(self, broker_name: Optional[str] = "zerodha", account_id: Optional[str] = None) -> Optional[BrokerClient]:
+        """Lookup an active broker client by account_id or preferred broker type (defaulting to Zerodha)."""
+        if account_id and account_id != "ALL":
+            return self.get_client(account_id)
+
+        all_clients = self.get_clients(authenticated_only=True)
+        if not broker_name:
+            return all_clients[0] if all_clients else (self.clients[0] if self.clients else None)
+
+        b_name_lower = broker_name.lower()
+        for client in all_clients:
+            if getattr(client, "broker_name", "").lower() == b_name_lower:
+                return client
+
+        for client in self.clients:
+            if getattr(client, "broker_name", "").lower() == b_name_lower:
+                return client
+
+        return self.clients[0] if self.clients else None
+
     def get_client(self, account_id: str) -> Optional[BrokerClient]:
         """Lookup a connected client via authoritative TokenManager."""
         if not account_id:

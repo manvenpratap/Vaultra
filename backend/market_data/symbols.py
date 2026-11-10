@@ -61,3 +61,31 @@ def clean_symbol(sym: str) -> str:
     if sym_upper.endswith(".BO") or sym_upper.endswith(".NS") or sym_upper.startswith("^"):
         return sym_upper
     return f"{sym_upper}.NS"
+
+
+def extract_val(obj: Any, *keys: str, default: Any = None) -> Any:
+    """Safe universal property accessor for dicts or class objects supporting multiple alias keys and camelCase auto-resolution."""
+    if obj is None:
+        return default
+
+    search_keys = []
+    for k in keys:
+        search_keys.append(k)
+        if "_" in k:
+            parts = k.split("_")
+            camel = parts[0].lower() + "".join(w.capitalize() for w in parts[1:])
+            search_keys.append(camel)
+
+    if isinstance(obj, dict):
+        for k in search_keys:
+            if k in obj and obj[k] is not None:
+                return obj[k]
+        return default
+
+    for k in search_keys:
+        if hasattr(obj, k):
+            v = getattr(obj, k)
+            if v is not None:
+                return v
+
+    return default

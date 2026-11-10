@@ -19,7 +19,7 @@ from pydantic import BaseModel
 import numpy as np
 
 import yfinance as yf
-from market_data.symbols import clean_symbol
+from market_data.symbols import clean_symbol, extract_val as _val
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/derivatives", tags=["Derivatives & Hedging"])
@@ -188,17 +188,6 @@ FNO_LOT_SIZES = {
     "ELGIEQUIP": 1000,
 }
 
-
-def _val(item: Any, key: str, default: Any = None) -> Any:
-    """Safe accessor for dictionaries or objects with snake_case or camelCase keys."""
-    if isinstance(item, dict):
-        if key in item and item[key] is not None:
-            return item[key]
-        camel = key[0].lower() + "".join(w.capitalize() for w in key.split("_")[1:])
-        if camel in item and item[camel] is not None:
-            return item[camel]
-        return default
-    return getattr(item, key, default)
 
 
 def _classify_buildup(price_change_pct: float, oi_change_pct: float) -> str:

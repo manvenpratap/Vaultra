@@ -16,30 +16,21 @@ import hashlib
 import logging
 from typing import List, Optional, Any, Dict
 from fastapi import APIRouter, HTTPException, Query, Request
+from market_data.symbols import extract_val as _extract_val
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/reports", tags=["Backoffice Reports"])
 
 
 def _get_zerodha_broker(request: Request, account_id: Optional[str] = None):
-    """Get ZerodhaClient instance from app state."""
+    """Get ZerodhaClient instance from orchestrator."""
     orchestrator = getattr(request.app.state, 'orchestrator', None)
     if not orchestrator:
         raise HTTPException(status_code=404, detail="No active orchestrator found")
-    if account_id and account_id != 'ALL':
-        broker = orchestrator.get_client(account_id)
-        if broker is None:
-            raise HTTPException(status_code=404, detail=f"Account {account_id} not found")
-        return broker
-    c = getattr(orchestrator, "clients", None)
-    client_list = list(c.values()) if isinstance(c, dict) else (c if isinstance(c, list) else [])
-    for broker in client_list:
-        if getattr(broker, 'broker_name', '').lower() == "zerodha" and getattr(broker, 'is_authenticated', False):
-            return broker
-    # Fallback to any active client
-    if client_list:
-        return client_list[0]
-    raise HTTPException(status_code=404, detail="No active broker accounts found")
+    broker = orchestrator.get_broker("zerodha", account_id=account_id)
+    if not broker:
+        raise HTTPException(status_code=404, detail="No active broker accounts found")
+    return broker
 
 
 # ── P&L Reports ───────────────────────────────────────────────────────────────
@@ -214,19 +205,6 @@ DEFAULT_FALLBACK_PROXY = {
     "reason": "Broad market Nifty 50 index ETF; replaces individual stock volatility with diversified index exposure while preserving market beta."
 }
 
-
-def _extract_val(obj, *keys, default=None):
-    """Helper to extract property from either a dict or object instance across alias keys."""
-    if isinstance(obj, dict):
-        for k in keys:
-            if k in obj and obj[k] is not None:
-                return obj[k]
-    for k in keys:
-        if hasattr(obj, k):
-            v = getattr(obj, k)
-            if v is not None:
-                return v
-    return default
 
 
 @router.get("/tax-harvesting")
@@ -618,11 +596,7 @@ async def get_tradebook(
         if b:
             brokers = [b]
     elif orchestrator:
-        c = getattr(orchestrator, "clients", None)
-        client_list = list(c.values()) if isinstance(c, dict) else (c if isinstance(c, list) else [])
-        brokers = [b for b in client_list if getattr(b, 'is_authenticated', False)]
-        if not brokers and client_list:
-            brokers = [client_list[0]]
+        brokers = orchestrator.get_clients(authenticated_only=True) or orchestrator.get_clients()
     if not brokers:
         brokers = [_get_zerodha_broker(request, account_id)]
 
@@ -731,15 +705,7 @@ async def get_ledger(
             logger.warning(f"Error/Timeout fetching ledger for {account_id}: {e}")
     else:
         # Consolidated view across all authenticated family vaults
-        clients = []
-        if orchestrator:
-            c = getattr(orchestrator, "clients", [])
-            client_list = list(c.values()) if isinstance(c, dict) else (c if isinstance(c, list) else [])
-            clients = [b for b in client_list if getattr(b, 'is_authenticated', False)]
-        
-        if not clients and orchestrator:
-            # Fallback
-            clients = [c for c in getattr(orchestrator, "clients", [])]
+        clients = orchestrator.get_clients(authenticated_only=True) or orchestrator.get_clients() if orchestrator else []
 
         tasks = []
         for broker in clients:
@@ -782,9 +748,7 @@ async def get_fund_balance(request: Request, account_id: Optional[str] = Query(N
     orchestrator = getattr(request.app.state, 'orchestrator', None)
     margins = []
     if orchestrator:
-        c = getattr(orchestrator, "clients", None)
-        client_list = list(c.values()) if isinstance(c, dict) else (c if isinstance(c, list) else [])
-        clients = [b for b in client_list if getattr(b, 'is_authenticated', False)]
+        clients = orchestrator.get_clients(authenticated_only=True)
         if account_id and account_id != 'ALL':
             clients = [b for b in clients if getattr(b, 'account_id', '') == account_id]
         

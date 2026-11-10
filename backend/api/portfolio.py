@@ -143,17 +143,13 @@ async def get_analyzer(request: Request, refresh: bool = False):
 async def get_margins(request: Request):
     orchestrator = getattr(request.app.state, "orchestrator", None)
     margins = []
-    clients = []
-    if orchestrator:
-        c = getattr(orchestrator, "clients", None)
-        clients = list(c.values()) if isinstance(c, dict) else (c if isinstance(c, list) else [])
+    clients = orchestrator.get_clients(authenticated_only=True) if orchestrator else []
     for client in clients:
-        if getattr(client, "is_authenticated", False):
-            try:
-                m = await client.get_margins()
-                margins.append(m.__dict__ if hasattr(m, "__dict__") else m)
-            except Exception as ex:
-                pass
+        try:
+            m = await client.get_margins()
+            margins.append(m.__dict__ if hasattr(m, "__dict__") else m)
+        except Exception as ex:
+            pass
     return {"margins": margins}
 
 @router.get("/risk-status")

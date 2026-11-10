@@ -57,6 +57,21 @@ class RiskManager:
         self.circuit_breaker_triggered = False
 
     # ── Herfindahl-Hirschman Index ────────────────────────────────────────────
+    @staticmethod
+    def to_monthly_pmt(sip: Dict[str, Any]) -> float:
+        """Convert any periodic SIP installment (WEEKLY, FORTNIGHTLY, QUARTERLY, ANNUAL) into normalized monthly PMT."""
+        amt = float(sip.get("installment_amount") or sip.get("installmentAmount") or 0.0)
+        freq = str(sip.get("frequency") or "MONTHLY").upper().strip()
+        if freq == "WEEKLY":
+            return (amt * 52.0) / 12.0
+        elif freq in ("FORTNIGHTLY", "BIWEEKLY"):
+            return (amt * 26.0) / 12.0
+        elif freq == "QUARTERLY":
+            return amt / 3.0
+        elif freq in ("YEARLY", "ANNUAL"):
+            return amt / 12.0
+        return amt
+
     def compute_hhi(self, holdings: List[Dict[str, Any]], total_value: float) -> float:
         """HHI: sum of squared portfolio weight per stock (0→1, higher = more concentrated)."""
         if total_value <= 0 or not holdings:
@@ -168,17 +183,7 @@ class RiskManager:
             freq      = str(sip.get("frequency") or "MONTHLY").upper().strip()
             fund_id   = sip.get("fund") or sip.get("fund_name") or fund
 
-            # Convert periodic installment into monthly injection rate (PMT)
-            if freq == "WEEKLY":
-                pmt = (amount * 52.0) / 12.0
-            elif freq in ("FORTNIGHTLY", "BIWEEKLY"):
-                pmt = (amount * 26.0) / 12.0
-            elif freq == "QUARTERLY":
-                pmt = amount / 3.0
-            elif freq in ("YEARLY", "ANNUAL"):
-                pmt = amount / 12.0
-            else:
-                pmt = amount
+            pmt = self.to_monthly_pmt(sip)
 
             # Look up rate; default 12% p.a. → monthly
             monthly_rate = fund_monthly_rate.get(fund_id, 0.01)
@@ -399,21 +404,7 @@ class RiskManager:
             alerts.append({"level": "LOW",    "message": "No open intraday positions — zero overnight leverage risk"})
 
         active_sips = [s for s in sips if (s.get("status") or "").upper() == "ACTIVE"]
-
-        def _to_monthly_sip(s: dict) -> float:
-            amt = float(s.get("installment_amount") or s.get("installmentAmount") or 0.0)
-            freq = str(s.get("frequency") or "MONTHLY").upper().strip()
-            if freq == "WEEKLY":
-                return (amt * 52.0) / 12.0
-            elif freq in ("FORTNIGHTLY", "BIWEEKLY"):
-                return (amt * 26.0) / 12.0
-            elif freq == "QUARTERLY":
-                return amt / 3.0
-            elif freq in ("YEARLY", "ANNUAL"):
-                return amt / 12.0
-            return amt
-
-        total_monthly_sip_equiv = sum(_to_monthly_sip(s) for s in active_sips)
+        total_monthly_sip_equiv = sum(self.to_monthly_pmt(s) for s in active_sips)
         total_sip_raw_amt = sum(float(s.get("installment_amount") or s.get("installmentAmount") or 0.0) for s in active_sips)
         if active_sips:
             all_freqs = {str(s.get("frequency") or "MONTHLY").upper().strip() for s in active_sips}
@@ -603,9 +594,7 @@ class RiskManager:
         # SIP projection (up to 240 months / 20 years forward with multi-scenario compounding)
         sip_projections = self.project_sip_trajectory(sips, mf_holdings, months=12)
         total_monthly_sip = sum(
-            (float(s.get("installment_amount") or s.get("installmentAmount") or 0) * 52.0 / 12.0)
-            if str(s.get("frequency") or "MONTHLY").upper().strip() == "WEEKLY"
-            else float(s.get("installment_amount") or s.get("installmentAmount") or 0)
+            self.to_monthly_pmt(s)
             for s in sips
             if s.get("status", "ACTIVE").upper() in ("ACTIVE", "RUNNING")
         )

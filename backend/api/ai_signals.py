@@ -150,8 +150,7 @@ async def approve_signal(ticket_id: str, request: Request, req: Optional[Approve
                         logger.warning(f"Risk check warning for AI signal approval: {risk_res.get('rejection_reason')}")
 
                 # Execute order basket
-                c = getattr(orchestrator, "clients", None)
-                client_list = list(c.values()) if isinstance(c, dict) else (c if isinstance(c, list) else [])
+                client_list = orchestrator.get_clients() if orchestrator else []
                 target_accounts = (req.account_ids if req else None) or [getattr(cl, 'account_id', str(cl)) for cl in client_list]
                 if target_accounts:
                     resp = await orchestrator.execute_order_basket({

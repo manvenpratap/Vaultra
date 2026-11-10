@@ -1,10 +1,20 @@
-export const formatCurrency = (value: number | undefined | null): string => {
+export const formatCurrency = (value: number | undefined | null, maximumFractionDigits: number = 2): string => {
   const num = typeof value === 'number' && !isNaN(value) ? value : 0;
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: 'INR',
-    maximumFractionDigits: 2,
+    maximumFractionDigits,
   }).format(num);
+};
+
+export const formatCompactCurrency = (value: number | undefined | null): string => {
+  const num = typeof value === 'number' && !isNaN(value) ? value : 0;
+  const abs = Math.abs(num);
+  const sign = num < 0 ? '-' : '';
+  if (abs >= 10000000) return `${sign}₹${(abs / 10000000).toFixed(2)} Cr`;
+  if (abs >= 100000) return `${sign}₹${(abs / 100000).toFixed(1)} L`;
+  if (abs >= 1000) return `${sign}₹${(abs / 1000).toFixed(0)} K`;
+  return `${sign}₹${Math.round(abs)}`;
 };
 
 export const formatPercent = (value: number | undefined | null): string => {

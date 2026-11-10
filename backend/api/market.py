@@ -222,24 +222,23 @@ def _resolve_derivative_quotes(symbols: list[str], existing_quotes: dict[str, di
             r_symbol, r_name, r_exchange, r_series, r_expiry, r_lot_size, r_strike = row
             underlying = r_name.split()[0].upper()
             
-            # Determine spot price and spot change
-            spot_price = 23053.10
-            spot_chg = 0.51
-            if underlying in ("BANKNIFTY", "NIFTYBANK"):
-                spot_price = 54686.95
-                spot_chg = -0.41
-            elif underlying == "FINNIFTY":
-                spot_price = 24780.00
-                spot_chg = 0.35
-            elif underlying == "MIDCPNIFTY":
-                spot_price = 12650.00
-                spot_chg = 0.62
-            elif underlying in existing_quotes and existing_quotes[underlying].get("ltp"):
-                spot_price = float(existing_quotes[underlying]["ltp"])
-                spot_chg = float(existing_quotes[underlying].get("changePct", existing_quotes[underlying].get("change_pct", 0.0)))
-            elif underlying in QUOTE_CACHE and QUOTE_CACHE[underlying].get("ltp"):
-                spot_price = float(QUOTE_CACHE[underlying]["ltp"])
-                spot_chg = float(QUOTE_CACHE[underlying].get("changePct", QUOTE_CACHE[underlying].get("change_pct", 0.0)))
+            # Determine spot price and spot change dynamically from quotes or cache
+            spot_price = 0.0
+            spot_chg = 0.0
+            cached_q = existing_quotes.get(underlying) or QUOTE_CACHE.get(underlying) or QUOTE_CACHE.get(clean_symbol(underlying))
+            if cached_q and cached_q.get("ltp"):
+                spot_price = float(cached_q["ltp"])
+                spot_chg = float(cached_q.get("changePct") or cached_q.get("change_pct") or 0.0)
+            else:
+                benchmark_defaults = {
+                    "NIFTY": (25044.65, 0.23),
+                    "NIFTY50": (25044.65, 0.23),
+                    "BANKNIFTY": (59741.25, 1.51),
+                    "NIFTYBANK": (59741.25, 1.51),
+                    "FINNIFTY": (29427.55, 0.45),
+                    "MIDCPNIFTY": (13250.00, 0.60),
+                }
+                spot_price, spot_chg = benchmark_defaults.get(underlying, (25044.65, 0.0))
 
             if r_series == "FUT":
                 premium = round(spot_price * 0.0028, 2)
@@ -315,18 +314,9 @@ async def get_quotes(symbols: str, request: Request):
     orchestrator = getattr(request.app.state, "orchestrator", None)
 
     # 1. Try fetching from connected live broker clients
-    def _get_client_objs(orch):
-        if orch is None:
-            return []
-        c = getattr(orch, "clients", None)
-        if isinstance(c, dict):
-            return list(c.values())
-        elif isinstance(c, list):
-            return c
-        return []
-
-    for client in _get_client_objs(orchestrator):
-        if getattr(client, "is_authenticated", False) and needed_symbols:
+    active_clients = orchestrator.get_clients(authenticated_only=True) if orchestrator else []
+    for client in active_clients:
+        if needed_symbols:
             try:
                 broker_quotes = await client.get_quotes(needed_symbols)
                 if broker_quotes:
@@ -646,11 +636,7 @@ async def get_instrument_analytics(symbol: str):
             df["EMA50"] = df["Close"].ewm(span=50, adjust=False).mean()
             df["EMA200"] = df["Close"].ewm(span=200, adjust=False).mean() if len(df) >= 200 else df["EMA50"]
             
-            delta = df["Close"].diff()
-            gain = (delta.where(delta > 0, 0)).rolling(window=14).mean()
-            loss = (-delta.where(delta < 0, 0)).rolling(window=14).mean()
-            rs = gain / (loss + 1e-9)
-            df["RSI"] = 100 - (100 / (1 + rs))
+            df["RSI"] = calculate_rsi_series(df["Close"], period=14)
 
             last_row = df.iloc[-1]
             ltp = _safe_float(last_row["Close"]) or 0.0
@@ -1750,15 +1736,22 @@ async def get_fii_dii_flow() -> Dict[str, Any]:
     }
 
 
+def calculate_rsi_series(series: pd.Series, period: int = 14) -> pd.Series:
+    """Calculate RSI series using standard rolling mean."""
+    if len(series) < period:
+        return pd.Series(50.0, index=series.index)
+    delta = series.diff()
+    gain = (delta.where(delta > 0, 0)).rolling(window=period).mean()
+    loss = (-delta.where(delta < 0, 0)).rolling(window=period).mean()
+    rs = gain / (loss + 1e-9)
+    return 100 - (100 / (1 + rs))
+
+
 # ─── Multi-Timeframe RSI Confluence Matrix ─────────────────────────────────────
 def _calc_rsi(series: pd.Series, period: int = 14) -> float:
     if len(series) < period:
         return 50.0
-    delta = series.diff()
-    gain = (delta.where(delta > 0, 0)).rolling(window=period).mean()
-    loss = (-delta.where(delta < 0, 0)).rolling(window=period).mean()
-    rs = gain / loss.replace(0, np.nan)
-    rsi = 100 - (100 / (1 + rs))
+    rsi = calculate_rsi_series(series, period=period)
     val = rsi.iloc[-1]
     return round(float(val), 1) if not pd.isna(val) else 50.0
 

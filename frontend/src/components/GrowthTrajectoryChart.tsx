@@ -23,6 +23,7 @@ import {
 import { Line } from 'react-chartjs-2';
 import { useTheme } from '../context/ThemeContext';
 import { getThemeToken } from '../utils/themeHelper';
+import { formatCurrency, formatCompactCurrency } from '../utils/formatters';
 import './GrowthTrajectoryChart.css';
 
 ChartJS.register(
@@ -111,17 +112,9 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
   const [historyRange, setHistoryRange] = useState<HistoryWindow>('3Y');
   const [extraSip, setExtraSip] = useState<number>(0);
 
-  // Format Helper
-  const formatINR = (val: number | undefined) => {
-    if (val === undefined || isNaN(val)) return '₹0';
-    return `₹${Math.round(val).toLocaleString('en-IN')}`;
-  };
-
-  const formatShortINR = (val: number) => {
-    if (val >= 10000000) return `₹${(val / 10000000).toFixed(2)} Cr`;
-    if (val >= 100000) return `₹${(val / 100000).toFixed(1)} L`;
-    return `₹${(val / 1000).toFixed(0)} K`;
-  };
+  // Format Helpers consolidated to central formatters
+  const formatINR = (val: number | undefined) => formatCurrency(val, 0);
+  const formatShortINR = (val: number | undefined) => formatCompactCurrency(val);
 
   const formatMonthYear = (dateStr: string, isLongHorizon: boolean = false) => {
     if (!dateStr) return '';

@@ -31,17 +31,7 @@ def _get_zerodha_broker(request: Request, account_id: Optional[str] = None):
                 return b
     orchestrator = getattr(request.app.state, "orchestrator", None)
     if orchestrator:
-        c = getattr(orchestrator, "clients", None)
-        client_list = list(c.values()) if isinstance(c, dict) else (c if isinstance(c, list) else [])
-        if account_id:
-            for b in client_list:
-                if getattr(b, "account_id", "") == account_id:
-                    return b
-        for b in client_list:
-            if getattr(b, "broker_name", "") == "zerodha" and getattr(b, "is_authenticated", False):
-                return b
-        if client_list:
-            return client_list[0]
+        return orchestrator.get_broker("zerodha", account_id=account_id)
     return None
 
 

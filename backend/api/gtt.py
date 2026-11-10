@@ -45,16 +45,8 @@ def _get_broker(request: Request, account_id: str):
     orchestrator = request.app.state.orchestrator
     if not orchestrator:
         raise HTTPException(status_code=503, detail="Orchestrator service unavailable")
-    broker = orchestrator.get_client(account_id)
-    c = getattr(orchestrator, "clients", None)
-    client_list = list(c.values()) if isinstance(c, dict) else (c if isinstance(c, list) else [])
+    broker = orchestrator.get_broker(account_id=account_id)
     if broker is None:
-        # Fallback search by broker name or user id
-        for b in client_list:
-            if getattr(b, 'account_id', '') == account_id or getattr(b, 'user_id', '') == account_id:
-                return b
-        if client_list:
-            return client_list[0]
         raise HTTPException(status_code=404, detail=f"Account {account_id} not found")
     return broker
 
@@ -70,8 +62,7 @@ async def list_gtt_orders(request: Request):
     """
     try:
         orchestrator = getattr(request.app.state, 'orchestrator', None)
-        c = getattr(orchestrator, "clients", None) if orchestrator else None
-        clients = list(c.values()) if isinstance(c, dict) else (c if isinstance(c, list) else [])
+        clients = orchestrator.get_clients() if orchestrator else []
         all_gtts = []
 
         for broker in clients:
