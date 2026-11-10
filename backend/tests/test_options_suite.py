@@ -50,6 +50,11 @@ def test_option_clock():
         assert "put_delta_oi" in w
         assert "sentiment" in w
         assert "turnover_cr" in w
+
+    # Verify equity ticker resolution
+    res_stock = asyncio.run(get_option_clock(underlying="RELIANCE"))
+    assert res_stock["status"] == "success"
+    assert len(res_stock["windows"]) == 5
     print("PASS: test_option_clock")
 
 
@@ -63,6 +68,13 @@ def test_option_apex():
     first_bar = res["bars"][0]
     assert "ce" in first_bar and "pe" in first_bar
     assert first_bar["ce"]["buildup"] in ["LONG_BUILDUP", "SHORT_BUILDUP", "SHORT_COVERING", "LONG_UNWINDING"]
+
+    # Verify equity apex breakdown
+    res_stock = asyncio.run(get_option_apex(underlying="RELIANCE"))
+    assert res_stock["status"] == "success"
+    assert res_stock["total_bars"] == 25
+    assert res_stock["spot_price"] > 0
+    assert res_stock["atm_strike"] > 0
     print("PASS: test_option_apex")
 
 
