@@ -726,13 +726,15 @@ class ZerodhaClient(BrokerClient):
             logger.warning("Console session not available; tradebook unavailable.")
             return []
         
-        segments_to_query = [segment.lower()] if (segment and segment.upper() != 'ALL') else ['eq', 'fo', 'mf', 'cd', 'com']
+        segments_to_query = [segment.upper()] if (segment and segment.upper() != 'ALL') else ['EQ', 'FO', 'MF']
         
         async def _fetch_seg(seg: str):
             try:
                 res = await asyncio.to_thread(
                     self._console.tradebook, from_date=from_date, to_date=to_date, segment=seg
                 )
+                if isinstance(res, dict):
+                    return res.get("result", [])
                 return res if isinstance(res, list) else []
             except Exception as se:
                 logger.debug(f"Console tradebook info for segment {seg}: {se}")
@@ -743,19 +745,19 @@ class ZerodhaClient(BrokerClient):
         for r_list in seg_results:
             raw_list.extend(r_list)
 
-
         results = []
         for r in raw_list:
+            t_date = str(r.get("order_execution_time") or r.get("trade_date") or "").replace("T", " ")
             results.append(TradeRecord(
                 trade_id      = str(r.get("trade_id") or r.get("id") or ""),
                 order_id      = str(r.get("order_id") or ""),
                 tradingsymbol = r.get("tradingsymbol") or r.get("symbol") or "",
                 exchange      = r.get("exchange") or "NSE",
                 segment       = r.get("segment") or "EQ",
-                tx_type       = r.get("trade_type") or r.get("transaction_type") or "BUY",
+                tx_type       = (r.get("trade_type") or r.get("transaction_type") or "BUY").upper(),
                 quantity      = float(r.get("quantity") or r.get("qty") or 0.0),
                 price         = float(r.get("price") or r.get("rate") or 0.0),
-                trade_date    = str(r.get("trade_date") or r.get("order_execution_time") or r.get("fill_timestamp") or ""),
+                trade_date    = t_date,
                 product       = r.get("product") or "CNC",
                 broker        = self.broker_name,
                 account_id    = self.account_id,

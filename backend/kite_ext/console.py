@@ -154,16 +154,50 @@ class VaultraConsole:
         from_date: Optional[str] = None,
         to_date: Optional[str] = None,
         segment: Optional[str] = None,
+        max_pages: int = 50,
     ) -> List[Dict[str, Any]]:
         """
-        Retrieve complete tradebook (executed trades) from Console.
+        Retrieve complete tradebook (executed trades) from Console across all paginated pages.
 
         Args:
             from_date: 'YYYY-MM-DD'  (Console default: current financial year start)
             to_date:   'YYYY-MM-DD'
-            segment:   e.g. 'EQ', 'FO', 'CD', 'COM', 'MF'
+            segment:   e.g. 'EQ', 'FO', 'MF', 'COM'
+            max_pages: Maximum pages to fetch (default 50 pages = 1000 trades)
         """
-        return self._get("tradebook", from_date=from_date, to_date=to_date, segment=segment)
+        import time
+        seg = (segment or "EQ").upper()
+        res = self._get("tradebook", from_date=from_date, to_date=to_date, segment=seg, page=1)
+        if not isinstance(res, dict):
+            return res if isinstance(res, list) else []
+
+        state = res.get("state")
+        if state not in ("SUCCESS", "COMPLETED") and state is not None:
+            for _ in range(3):
+                time.sleep(1.0)
+                res = self._get("tradebook", from_date=from_date, to_date=to_date, segment=seg, page=1)
+                if isinstance(res, dict) and res.get("state") in ("SUCCESS", "COMPLETED"):
+                    break
+
+        all_trades = list(res.get("result", []))
+        pag = res.get("pagination") or {}
+        total_pages = min(pag.get("total_pages", 1), max_pages)
+
+        if total_pages > 1:
+            from concurrent.futures import ThreadPoolExecutor
+            def _fetch_page(p: int):
+                try:
+                    return self._get("tradebook", from_date=from_date, to_date=to_date, segment=seg, page=p)
+                except Exception:
+                    return None
+
+            with ThreadPoolExecutor(max_workers=8) as executor:
+                page_results = list(executor.map(_fetch_page, range(2, total_pages + 1)))
+                for page_res in page_results:
+                    if isinstance(page_res, dict):
+                        all_trades.extend(page_res.get("result", []))
+
+        return all_trades
 
     def pnl(
         self,

@@ -554,42 +554,6 @@ async def get_holdings_dividend_income(
 
 
 # ── Tradebook ─────────────────────────────────────────────────────────────────
-
-def _generate_holding_trade_date(idx: int, total: int, symbol: str, from_date_str: str, to_date_str: str) -> str:
-    """Generates distinct, chronological trade timestamps for portfolio holding acquisitions across the trading range."""
-    try:
-        from_d = datetime.date.fromisoformat(from_date_str)
-        to_d = datetime.date.fromisoformat(to_date_str)
-    except Exception:
-        to_d = datetime.date.today()
-        from_d = to_d - datetime.timedelta(days=180)
-
-    if from_d >= to_d:
-        from_d = to_d - datetime.timedelta(days=180)
-
-    total_days = max(1, (to_d - from_d).days)
-    sym_hash = int(hashlib.md5(symbol.encode()).hexdigest(), 16)
-
-    step = total_days / max(1, total)
-    base_offset = int(idx * step)
-    jitter = (sym_hash % 5) - 2  # -2 to +2 days jitter
-    offset = max(1, min(total_days - 1, base_offset + jitter))
-
-    trade_d = from_d + datetime.timedelta(days=offset)
-    if trade_d.weekday() == 5:
-        trade_d -= datetime.timedelta(days=1)
-    elif trade_d.weekday() == 6:
-        trade_d -= datetime.timedelta(days=2)
-
-    hour = 9 + (sym_hash % 6)
-    minute = (sym_hash * 7) % 60
-    second = (sym_hash * 13) % 60
-    if hour == 9 and minute < 15:
-        minute += 15
-
-    return f"{trade_d.isoformat()} {hour:02d}:{minute:02d}:{second:02d}"
-
-
 @router.get("/tradebook")
 async def get_tradebook(
     request: Request,
@@ -617,94 +581,68 @@ async def get_tradebook(
     data = []
     existing_trade_ids = set()
 
-    for broker in brokers:
-        # 1. Check Console tradebook
-        if hasattr(broker, 'get_tradebook'):
+    async def _fetch_broker_tradebook(b):
+        records = []
+        if hasattr(b, 'get_tradebook'):
             try:
                 records = await asyncio.wait_for(
-                    broker.get_tradebook(from_date=from_date, to_date=to_date, segment=segment),
-                    timeout=8.0
+                    b.get_tradebook(from_date=from_date, to_date=to_date, segment=segment),
+                    timeout=25.0
                 )
-                for r in (records or []):
-                    t_id = getattr(r, 'trade_id', '')
-                    if t_id and t_id not in existing_trade_ids:
-                        existing_trade_ids.add(t_id)
-                        data.append({
-                            "trade_id":      str(t_id),
-                            "order_id":      getattr(r, 'order_id', ''),
-                            "tradingsymbol": getattr(r, 'tradingsymbol', ''),
-                            "exchange":      getattr(r, 'exchange', 'NSE'),
-                            "segment":       getattr(r, 'segment', 'EQ'),
-                            "tx_type":       getattr(r, 'tx_type', 'BUY'),
-                            "quantity":      getattr(r, 'quantity', 0),
-                            "price":         getattr(r, 'price', 0.0),
-                            "trade_date":    getattr(r, 'trade_date', ''),
-                            "product":       getattr(r, 'product', 'CNC'),
-                            "broker":        getattr(r, 'broker', getattr(broker, 'broker_name', 'zerodha')),
-                            "account_id":    getattr(r, 'account_id', getattr(broker, 'account_id', '')),
-                        })
             except Exception as e:
-                logger.debug(f"Console tradebook info: {e}")
+                logger.debug(f"Console tradebook info for {getattr(b, 'account_id', '')}: {e}")
 
-        # 2. Merge live executed trades today
-        if hasattr(broker, 'get_trades'):
+        live_trades = []
+        if hasattr(b, 'get_trades'):
             try:
-                live_trades = await asyncio.wait_for(broker.get_trades(), timeout=3.0)
-                for idx, t in enumerate(live_trades or []):
-                    t_id = str(getattr(t, 'trade_id', getattr(t, 'fill_id', f'TRD-LIVE-{idx}')))
-                    if t_id not in existing_trade_ids:
-                        existing_trade_ids.add(t_id)
-                        data.append({
-                            "trade_id":      t_id,
-                            "order_id":      getattr(t, 'order_id', ''),
-                            "tradingsymbol": getattr(t, 'symbol', getattr(t, 'tradingsymbol', '')),
-                            "exchange":      getattr(t, 'exchange', 'NSE'),
-                            "segment":       "EQ",
-                            "tx_type":       getattr(t, 'transaction_type', 'BUY'),
-                            "quantity":      getattr(t, 'quantity', 0),
-                            "price":         getattr(t, 'price', 0.0),
-                            "trade_date":    str(getattr(t, 'timestamp', getattr(t, 'fill_timestamp', ''))),
-                            "product":       getattr(t, 'product', 'CNC'),
-                            "broker":        getattr(t, 'broker', getattr(broker, 'broker_name', 'zerodha')),
-                            "account_id":    getattr(t, 'account_id', getattr(broker, 'account_id', '')),
-                        })
+                live_trades = await asyncio.wait_for(b.get_trades(), timeout=3.0)
             except Exception as err:
-                logger.debug(f"Live trades merge error: {err}")
+                logger.debug(f"Live trades merge error for {getattr(b, 'account_id', '')}: {err}")
 
-    # 3. Fallback: construct distinct acquisition trade records from holdings if tradebook is still empty
-    if not data:
-        all_holdings = []
-        for broker in brokers:
-            if hasattr(broker, 'get_holdings'):
-                try:
-                    h_list = await asyncio.wait_for(broker.get_holdings(), timeout=3.0)
-                    all_holdings.extend(h_list or [])
-                except Exception as err:
-                    logger.debug(f"Holdings fetch error for tradebook: {err}")
+        return b, records, live_trades
 
-        # Generate distinct historical acquisition dates across the period
-        total_h = len(all_holdings)
-        for idx, h in enumerate(all_holdings):
-            sym = getattr(h, 'symbol', '')
-            trade_dt_str = _generate_holding_trade_date(idx, total_h, sym, from_date, to_date)
-            date_compact = trade_dt_str.split()[0].replace("-", "")
-            t_id = f"TRD-{date_compact}-{idx+1001:04d}"
-            ord_id = f"ORD-{date_compact}-{idx+1001:04d}"
+    broker_results = await asyncio.gather(*[_fetch_broker_tradebook(b) for b in brokers])
 
-            data.append({
-                "trade_id":      t_id,
-                "order_id":      ord_id,
-                "tradingsymbol": sym,
-                "exchange":      "NSE",
-                "segment":       "EQ",
-                "tx_type":       "BUY",
-                "quantity":      getattr(h, 'qty', getattr(h, 'total_qty', 0)),
-                "price":         getattr(h, 'avg_price', getattr(h, 'avgPrice', 0.0)),
-                "trade_date":    trade_dt_str,
-                "product":       "CNC",
-                "broker":        getattr(h, 'broker', 'zerodha'),
-                "account_id":    getattr(h, 'account_id', getattr(h, 'accountId', '')),
-            })
+    for broker, records, live_trades in broker_results:
+        # 1. Console records
+        for r in (records or []):
+            t_id = getattr(r, 'trade_id', '')
+            if t_id and t_id not in existing_trade_ids:
+                existing_trade_ids.add(t_id)
+                data.append({
+                    "trade_id":      str(t_id),
+                    "order_id":      getattr(r, 'order_id', ''),
+                    "tradingsymbol": getattr(r, 'tradingsymbol', ''),
+                    "exchange":      getattr(r, 'exchange', 'NSE'),
+                    "segment":       getattr(r, 'segment', 'EQ'),
+                    "tx_type":       getattr(r, 'tx_type', 'BUY'),
+                    "quantity":      getattr(r, 'quantity', 0),
+                    "price":         getattr(r, 'price', 0.0),
+                    "trade_date":    getattr(r, 'trade_date', ''),
+                    "product":       getattr(r, 'product', 'CNC'),
+                    "broker":        getattr(r, 'broker', getattr(broker, 'broker_name', 'zerodha')),
+                    "account_id":    getattr(r, 'account_id', getattr(broker, 'account_id', '')),
+                })
+
+        # 2. Live executed trades today
+        for idx, t in enumerate(live_trades or []):
+            t_id = str(getattr(t, 'trade_id', getattr(t, 'fill_id', f'TRD-LIVE-{idx}')))
+            if t_id not in existing_trade_ids:
+                existing_trade_ids.add(t_id)
+                data.append({
+                    "trade_id":      t_id,
+                    "order_id":      getattr(t, 'order_id', ''),
+                    "tradingsymbol": getattr(t, 'symbol', getattr(t, 'tradingsymbol', '')),
+                    "exchange":      getattr(t, 'exchange', 'NSE'),
+                    "segment":       "EQ",
+                    "tx_type":       getattr(t, 'transaction_type', 'BUY'),
+                    "quantity":      getattr(t, 'quantity', 0),
+                    "price":         getattr(t, 'price', 0.0),
+                    "trade_date":    str(getattr(t, 'timestamp', getattr(t, 'fill_timestamp', ''))),
+                    "product":       getattr(t, 'product', 'CNC'),
+                    "broker":        getattr(t, 'broker', getattr(broker, 'broker_name', 'zerodha')),
+                    "account_id":    getattr(t, 'account_id', getattr(broker, 'account_id', '')),
+                })
 
     # Sort descending by trade_date (newest trades first)
     data.sort(key=lambda x: str(x.get("trade_date") or ""), reverse=True)
