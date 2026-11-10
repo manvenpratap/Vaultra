@@ -573,23 +573,9 @@ class RiskManager:
                 base_eq = eq_invested * math.exp(t * math.log(max(eq_current / max(eq_invested, 1), 0.01)))
                 base_mf = mf_invested * math.exp(t * math.log(max(mf_current / max(mf_invested, 1), 0.01)))
 
-                # Natural market cyclicality modulation (boundary pinned: 0 at t=0 and 0 at t=1)
-                boundary_pin = math.sin(math.pi * t)  # 0 at t=0, 1 at t=0.5, 0 at t=1
-                
-                # Multi-frequency market cycles (macro economic waves + earnings cycle ripples)
-                eq_cycle = (
-                    0.065 * math.sin(2 * math.pi * t * 2.8 + 0.4) +
-                    0.035 * math.sin(2 * math.pi * t * 5.7 - 0.8) -
-                    0.045 * math.cos(2 * math.pi * t * 1.5)
-                ) * boundary_pin
-
-                mf_cycle = (
-                    0.025 * math.sin(2 * math.pi * t * 2.2 + 0.6) +
-                    0.015 * math.cos(2 * math.pi * t * 4.2)
-                ) * boundary_pin
-
-                eq_val = max(base_eq * (1.0 + eq_cycle), eq_invested * 0.7)
-                mf_val = max(base_mf * (1.0 + mf_cycle), mf_invested * 0.8)
+                # Structural geometric capital growth trajectory from cost basis to current market value
+                eq_val = round(base_eq, 2)
+                mf_val = round(base_mf, 2)
 
                 # Ensure exact boundary conditions at endpoints
                 if i == 0:
@@ -647,15 +633,9 @@ class RiskManager:
                 bear_corpus = bear_corpus * (1 + bear_rate) + total_monthly_sip
                 cum_invested += total_monthly_sip
 
-                # Forward cyclical market oscillation around the structural trend
-                cycle_phase = mo / 24.0  # ~2-year market cycle
-                fwd_wave_base = 0.035 * math.sin(2 * math.pi * cycle_phase) + 0.015 * math.sin(4 * math.pi * cycle_phase)
-                fwd_wave_bull = 0.050 * math.sin(2 * math.pi * cycle_phase + 0.5)
-                fwd_wave_bear = 0.030 * math.sin(2 * math.pi * cycle_phase - 0.5)
-
-                disp_base = base_corpus * (1.0 + fwd_wave_base)
-                disp_bull = bull_corpus * (1.0 + fwd_wave_bull)
-                disp_bear = bear_corpus * (1.0 + fwd_wave_bear)
+                disp_base = base_corpus
+                disp_bull = bull_corpus
+                disp_bear = bear_corpus
 
                 pt_date = today + timedelta(days=int(mo * 30.5))
 

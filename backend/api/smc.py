@@ -15,6 +15,7 @@ from typing import Optional, List, Dict, Any
 from fastapi import APIRouter, HTTPException, Query
 import pandas as pd
 import numpy as np
+import yfinance as yf
 
 from orchestrator.smc_engine import smc_engine, DEFAULT_FO_UNIVERSE
 from market_data.historical import HistoricalDataService
@@ -25,84 +26,32 @@ router = APIRouter(prefix="/api/smc", tags=["Smart Money Concepts & Order Blocks
 hist_service = HistoricalDataService()
 
 
-def _generate_fallback_ohlcv(symbol: str, count: int = 60, base_price: float = 1000.0) -> pd.DataFrame:
-    """Generates synthetic trending OHLCV data with realistic Order Blocks & FVGs for testing."""
-    np.random.seed(abs(hash(symbol)) % (2**31 - 1))
-    now = datetime.datetime.now()
-    dates = [now - datetime.timedelta(minutes=15 * (count - i)) for i in range(count)]
-    
-    # Establish a trending sequence with structure breaks
-    prices = [base_price]
-    trend_cycle = np.sin(np.linspace(0, 3 * np.pi, count)) * (base_price * 0.05)
-    noise = np.random.normal(0, base_price * 0.005, count)
-
-    data = []
-    curr = base_price
-    for i in range(count):
-        change = (trend_cycle[i] - (trend_cycle[i-1] if i > 0 else 0)) + noise[i]
-        
-        # Inject an impulsive displacement bar at bar 15 and 35
-        if i in (15, 35):
-            change = base_price * 0.025  # strong bullish displacement
-        elif i in (25, 48):
-            change = -base_price * 0.022  # strong bearish displacement
-
-        open_p = curr
-        close_p = curr + change
-        high_p = max(open_p, close_p) + abs(np.random.normal(0, base_price * 0.002))
-        low_p = min(open_p, close_p) - abs(np.random.normal(0, base_price * 0.002))
-        
-        # Volume expansion on displacement bars
-        vol = 250000 if i in (15, 25, 35, 48) else int(np.random.uniform(50000, 120000))
-
-        data.append({
-            "timestamp": dates[i].strftime("%Y-%m-%d %H:%M"),
-            "Open": round(open_p, 2),
-            "High": round(high_p, 2),
-            "Low": round(low_p, 2),
-            "Close": round(close_p, 2),
-            "Volume": vol,
-        })
-        curr = close_p
-
-    return pd.DataFrame(data)
-
-
 async def _fetch_symbol_ohlcv(symbol: str, timeframe: str = "15m") -> pd.DataFrame:
-    """Fetches real history or generates fallback data."""
-    try:
-        today = datetime.date.today()
-        from_date = today - datetime.timedelta(days=30)
-        df = await hist_service.get_stock_history(symbol, from_date, today)
-        if not df.empty and len(df) >= 15:
-            # Map column names
-            df = df.rename(columns={
-                "DATE": "timestamp",
-                "OPEN": "Open",
-                "HIGH": "High",
-                "LOW": "Low",
-                "CLOSE": "Close",
-                "VOLUME": "Volume",
-            })
-            return df
-    except Exception as e:
-        logger.warning(f"Could not fetch real history for {symbol}: {e}")
+    """Fetches authentic OHLCV market history for symbol across requested timeframe."""
+    from market_data.symbols import clean_symbol
+    sym_upper = symbol.upper().strip()
+    tick = clean_symbol(sym_upper)
+    if not tick:
+        tick = "^NSEI" if sym_upper in ("NIFTY", "NIFTY 50") else ("^NSEBANK" if "BANK" in sym_upper else f"{sym_upper}.NS")
 
-    # Fallback to realistic synthetic generation
-    base_map = {
-        "NIFTY 50": 24250.0,
-        "BANKNIFTY": 51800.0,
-        "RELIANCE": 1280.0,
-        "HDFCBANK": 1740.0,
-        "ICICIBANK": 1290.0,
-        "INFY": 1820.0,
-        "TCS": 4120.0,
-        "SBIN": 820.0,
-        "TATAMOTORS": 890.0,
-        "LT": 3650.0,
-    }
-    base = base_map.get(symbol.upper(), 1500.0)
-    return _generate_fallback_ohlcv(symbol, count=60, base_price=base)
+    def _fetch():
+        try:
+            t = yf.Ticker(tick)
+            if timeframe in ("5m", "15m", "1h", "60m"):
+                df = t.history(period="5d", interval=timeframe)
+            else:
+                df = t.history(period="60d", interval="1d")
+            if df.empty:
+                return pd.DataFrame()
+            df = df.reset_index()
+            dt_col = "Datetime" if "Datetime" in df.columns else "Date"
+            df["timestamp"] = df[dt_col].astype(str)
+            return df[["timestamp", "Open", "High", "Low", "Close", "Volume"]].dropna().copy()
+        except Exception as e:
+            logger.debug(f"Error fetching OHLCV for {symbol} ({tick}): {e}")
+            return pd.DataFrame()
+
+    return await asyncio.to_thread(_fetch)
 
 
 @router.get("/scanner")

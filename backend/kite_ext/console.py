@@ -204,31 +204,48 @@ class VaultraConsole:
         from_date: Optional[str] = None,
         to_date: Optional[str] = None,
         segment: Optional[str] = None,
+        max_pages: int = 50,
     ) -> List[Dict[str, Any]]:
         """
-        Retrieve trade-wise realized P&L report.
+        Retrieve trade-wise realized P&L report across all paginated pages.
 
         Args:
             from_date: 'YYYY-MM-DD'
             to_date:   'YYYY-MM-DD'
             segment:   'EQ', 'FO', 'CD', 'COM', 'MF'
+            max_pages: Maximum pages to retrieve
         """
         import time
-        res = self._get("pnl", from_date=from_date, to_date=to_date, segment=segment or "EQ", view_type="combined")
+        seg = (segment or "EQ").upper()
+        res = self._get("pnl", from_date=from_date, to_date=to_date, segment=seg, view_type="combined", page=1)
         if isinstance(res, dict):
             state = res.get("state")
-            result = res.get("result", [])
-            if state in ("SUCCESS", "COMPLETED"):
-                return result
-            # Poll up to 3 times for async job completion
-            for _ in range(3):
-                time.sleep(1.0)
-                res = self._get("pnl", from_date=from_date, to_date=to_date, segment=segment or "EQ", view_type="combined")
-                if isinstance(res, dict):
-                    if res.get("state") in ("SUCCESS", "COMPLETED"):
-                        return res.get("result", [])
-                    result = res.get("result", [])
-            return result
+            if state not in ("SUCCESS", "COMPLETED") and state is not None:
+                for _ in range(3):
+                    time.sleep(1.0)
+                    res = self._get("pnl", from_date=from_date, to_date=to_date, segment=seg, view_type="combined", page=1)
+                    if isinstance(res, dict) and res.get("state") in ("SUCCESS", "COMPLETED"):
+                        break
+
+            all_results = list(res.get("result", []))
+            pag = res.get("pagination") or {}
+            total_pages = min(pag.get("total_pages", 1), max_pages)
+
+            if total_pages > 1:
+                from concurrent.futures import ThreadPoolExecutor
+                def _fetch_pnl_page(p: int):
+                    try:
+                        return self._get("pnl", from_date=from_date, to_date=to_date, segment=seg, view_type="combined", page=p)
+                    except Exception:
+                        return None
+
+                with ThreadPoolExecutor(max_workers=8) as executor:
+                    page_results = list(executor.map(_fetch_pnl_page, range(2, total_pages + 1)))
+                    for page_res in page_results:
+                        if isinstance(page_res, dict):
+                            all_results.extend(page_res.get("result", []))
+
+            return all_results
         return res if isinstance(res, list) else []
 
     def pnl_summary(
@@ -261,16 +278,42 @@ class VaultraConsole:
         from_date: Optional[str] = None,
         to_date: Optional[str] = None,
         segment: Optional[str] = None,
-    ) -> List[Dict[str, Any]]:
+        max_pages: int = 50,
+    ) -> Dict[str, Any]:
         """
-        Retrieve account ledger entries (credits and debits).
+        Retrieve account ledger entries (credits and debits) across all paginated pages.
 
         Args:
             from_date: 'YYYY-MM-DD'
             to_date:   'YYYY-MM-DD'
             segment:   e.g. 'EQ', 'COM'
+            max_pages: Maximum pages to retrieve
         """
-        return self._get("ledger", from_date=from_date, to_date=to_date, segment=segment)
+        seg = (segment or "EQ").upper()
+        res = self._get("ledger", from_date=from_date, to_date=to_date, segment=seg, page=1)
+        if not isinstance(res, dict):
+            return res
+
+        pag = res.get("pagination") or {}
+        total_pages = min(pag.get("total_pages", 1), max_pages)
+
+        if total_pages > 1:
+            from concurrent.futures import ThreadPoolExecutor
+            def _fetch_ledger_page(p: int):
+                try:
+                    return self._get("ledger", from_date=from_date, to_date=to_date, segment=seg, page=p)
+                except Exception:
+                    return None
+
+            with ThreadPoolExecutor(max_workers=8) as executor:
+                pages = list(executor.map(_fetch_ledger_page, range(2, total_pages + 1)))
+                for pr in pages:
+                    if isinstance(pr, dict):
+                        items = pr.get("result", {}).get("breakdown", []) if isinstance(pr.get("result"), dict) else pr.get("result", [])
+                        if isinstance(res.get("result"), dict) and "breakdown" in res["result"]:
+                            res["result"]["breakdown"].extend(items)
+
+        return res
 
     def interest_statement(
         self,

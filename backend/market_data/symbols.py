@@ -22,6 +22,7 @@ SYMBOL_MAP: Dict[str, str] = {
     "TCS": "TCS.NS",
     "HDFCBANK": "HDFCBANK.NS",
     "INFY": "INFY.NS",
+    "TATAMOTORS": "TMPV.NS",
 }
 
 INDEX_SYMBOLS: Set[str] = {
@@ -37,6 +38,7 @@ TRACKED_SYMBOLS: Dict[str, str] = {
     "TCS": "TCS.NS",
     "HDFCBANK": "HDFCBANK.NS",
     "INFY": "INFY.NS",
+    "TATAMOTORS": "TMPV.NS",
 }
 
 def clean_symbol(sym: str) -> str:

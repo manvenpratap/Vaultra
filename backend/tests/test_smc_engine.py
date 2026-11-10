@@ -12,7 +12,7 @@ import numpy as np
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from orchestrator.smc_engine import SMCEngine, OrderBlock, FairValueGap
-from api.smc import _generate_fallback_ohlcv, get_smc_zones, get_smc_scanner
+from api.smc import get_smc_zones, get_smc_scanner
 
 
 def build_controlled_ohlcv():
