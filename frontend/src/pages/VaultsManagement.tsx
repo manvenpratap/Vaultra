@@ -17,7 +17,7 @@ export function VaultsManagement() {
   return (
     <div className="vaults-mgmt-page-shell">
       {/* ── Top Hub Segmented Switcher ──────────────────────────────── */}
-      <div className="vaults-mgmt-nav-header">
+      <div className="vaults-mgmt-nav-header v-subnav-bar">
         <div className="vaults-mgmt-title-group">
           <div className="vaults-mgmt-badge">
             <ShieldCheck size={12} /> Institutional Governance

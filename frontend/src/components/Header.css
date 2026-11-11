@@ -9,10 +9,10 @@
   top: 0;
   z-index: 90;
   background: var(--glass);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border-bottom: 1px solid var(--glass-border);
-  box-shadow: inset 0 -1px 0 var(--glass-border-subtle, rgba(255, 255, 255, 0.04));
+  backdrop-filter: blur(var(--glass-blur, 24px)) saturate(var(--glass-saturate, 180%));
+  -webkit-backdrop-filter: blur(var(--glass-blur, 24px)) saturate(var(--glass-saturate, 180%));
+  border-bottom: 1px solid var(--border-color);
+  box-shadow: inset 0 -1px 0 var(--border-subtle);
   transition: all var(--dur-short) var(--ease-spring);
   flex-shrink: 0;
   gap: 10px;
@@ -25,31 +25,32 @@
     width: calc(100% - 36px);
     max-width: 1440px;
     margin: 10px auto 8px auto;
-    border-radius: 14px;
-    border: 1px solid var(--glass-border);
-    box-shadow: 0 10px 30px -6px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    border-radius: var(--radius-card, 12px);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--card-shadow);
     top: 8px;
     height: 52px;
     padding: 0 18px;
   }
 }
 
-/* ── Left Cluster (Title + Scope Switcher) ── */
+/* ── Left Cluster (Title + Sub-View + Scope Pills) ── */
 .header-left {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-shrink: 0;
-  min-width: max-content;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .mobile-hamburger-btn {
   display: none;
   position: relative;
   background: var(--bg-card);
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--border-color);
   color: var(--text-primary);
-  border-radius: 6px;
+  border-radius: var(--control-radius, 6px);
   width: 32px;
   height: 32px;
   align-items: center;
@@ -72,18 +73,51 @@
 }
 
 .mobile-hamburger-btn:focus-visible {
-  outline: 2px solid var(--color-focus, var(--accent-cyan));
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
 .header-page-title {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 17px;
-  letter-spacing: -0.3px;
+  font-size: 16px;
+  letter-spacing: -0.02em;
   color: var(--text-primary);
   margin: 0;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.header-subview-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--color-accent-soft);
+  border: 1px solid var(--color-accent);
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.header-scope-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* ── Right Action Controls Cluster ── */
@@ -187,36 +221,12 @@
 }
 
 .header-quicktrade-btn svg {
-  width: 14px !important;
-  height: 14px !important;
-  flex-shrink: 0 !important;
-  display: block !important;
-  color: #000000 !important;
-  stroke: #000000 !important;
-}
-
-[data-theme="light"] .header-quicktrade-btn svg {
-  color: #ffffff !important;
-  stroke: #ffffff !important;
-}
-
-/* ── Light Theme Overrides ─────────────────────────────────────── */
-[data-theme="light"] .header {
-  background: rgba(255, 255, 255, 0.92);
-  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
-}
-
-[data-theme="light"] .header-theme-selector,
-[data-theme="light"] .header-notif-btn {
-  background: #ffffff;
-  border-color: rgba(15, 23, 42, 0.1);
-  color: #334155;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-}
-
-[data-theme="light"] .header-notif-btn:hover {
-  background: #f1f5f9;
-  color: #0f172a;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  display: block;
+  color: var(--color-accent-ink);
+  stroke: var(--color-accent-ink);
 }
 
 /* ── Responsive Mobile Top Bar ── */
@@ -267,8 +277,22 @@
 
   /* Desktop-only items hidden in mobile top bar */
   .clock,
-  .header-theme-selector {
+  .header-theme-selector,
+  .header-theme-dropdown-wrap,
+  .header-scope-pill {
     display: none !important;
+  }
+
+  .header-subview-pill {
+    max-width: 135px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@media (max-width: 480px) {
+  .header-subview-pill {
+    display: none;
   }
 
   .header-notif-btn {

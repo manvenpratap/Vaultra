@@ -29,9 +29,9 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  overflow-x: hidden;
-  padding: 14px 18px 28px;
+  gap: var(--space-section-gap, 24px);
+  overflow-x: clip;
+  padding: var(--space-page-y, 20px) var(--space-page-x, 24px) 36px;
 }
 
 .reports-page-shell > * {

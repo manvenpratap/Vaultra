@@ -113,7 +113,7 @@ export function QuantLab() {
       </section>
 
       {/* ── Subnav Segmented Switcher & Cockpit Mode Toggle ─────────── */}
-      <div className="quant-lab-nav-header">
+      <div className="quant-lab-nav-header v-subnav-bar">
         <div className="quant-lab-subnav-row">
           {viewMode === 'tabs' ? (
             <div className="quant-lab-tab-bar" role="tablist" aria-label="Quant Lab Sections">

@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { 
   Bell, 
   Zap, 
-  Menu
+  Menu,
+  ChevronRight
 } from 'lucide-react';
 import { NotificationDrawer } from './NotificationDrawer';
 import { HeaderThemeDropdown } from './HeaderThemeDropdown';
+import { getRouteWayfinding } from '../navigation/navRoutes';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { useMobileNav } from '../context/MobileNavContext';
 import { useQuickTrade } from '../context/QuickTradeContext';
@@ -29,47 +31,21 @@ export function Header() {
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState<number>(1);
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const { scope, activeAccount, selectedAccountId } = usePortfolioScope();
   const { openSidebar } = useMobileNav();
   const { openQuickTrade } = useQuickTrade();
 
-  const getPageTitle = (compact = false) => {
-    if (compact) {
-      switch (location.pathname) {
-        case '/': return 'Dashboard';
-        case '/trading': return 'Terminal';
-        case '/portfolio': return 'Portfolio';
-        case '/lab': return 'Quant Lab';
-        case '/vaults': return 'Vaults';
-        case '/accounts': return 'Vaults';
-        case '/risk': return 'Risk';
-        case '/ai': return 'AI Engine';
-        case '/backtest': return 'Backtest';
-        case '/reports': return 'Reports';
-        case '/settings': return 'Settings';
-        default: return 'Vaultra';
-      }
-    }
-    switch (location.pathname) {
-      case '/': return 'Dashboard';
-      case '/trading': return 'Execution Terminal';
-      case '/portfolio': return scope === 'consolidated' ? 'Consolidated Portfolio' : `Portfolio (${activeAccount?.label || selectedAccountId})`;
-      case '/lab': return 'Quant Lab & Strategy Engine';
-      case '/vaults': return 'Vaults & Governance';
-      case '/accounts': return 'Account Vaults';
-      case '/risk': return scope === 'consolidated' ? 'Risk & Trajectory' : `Risk (${activeAccount?.label || selectedAccountId})`;
-      case '/ai': return 'Intelligence Engine';
-      case '/backtest': return 'Strategy Backtest';
-      case '/reports': return scope === 'consolidated' ? 'Reports & Tax' : `Reports (${activeAccount?.label || selectedAccountId})`;
-      case '/settings': return 'Settings';
-      default: return 'Vaultra Terminal';
-    }
-  };
+  const { hubLabel, shortLabel, subLabel } = getRouteWayfinding(
+    location.pathname,
+    searchParams.get('tab')
+  );
+  const scopeLabel = scope === 'consolidated' ? 'Family' : (activeAccount?.label || selectedAccountId || 'Vault');
 
   return (
     <>
       <header className="header">
-        {/* Left Section: Mobile Menu + Page Title + Scope Switcher */}
+        {/* Left Section: Mobile Menu + Hub Title + Active Sub-View & Scope Wayfinding */}
         <div className="header-left">
           <button 
             type="button" 
@@ -81,9 +57,18 @@ export function Header() {
             <Menu size={18} />
           </button>
           <h2 className="header-page-title">
-            <span className="title-full">{getPageTitle(false)}</span>
-            <span className="title-short">{getPageTitle(true)}</span>
+            <span className="title-full">{hubLabel}</span>
+            <span className="title-short">{shortLabel}</span>
           </h2>
+          {subLabel && (
+            <span className="header-subview-pill" title={subLabel}>
+              <ChevronRight size={12} aria-hidden="true" />
+              <span>{subLabel}</span>
+            </span>
+          )}
+          <span className="header-scope-pill" title={`Active scope: ${scopeLabel}`}>
+            {scopeLabel}
+          </span>
         </div>
 
         {/* Right Section: Curated Controls & Actions (Telemetry moved to Sidebar bottom station) */}

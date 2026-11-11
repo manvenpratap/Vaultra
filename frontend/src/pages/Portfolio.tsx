@@ -1008,7 +1008,7 @@ export function Portfolio() {
         </div>
 
         {!isDetailedCollapsed && (
-          <div className="portfolio-tab-bar">
+          <div className="portfolio-tab-bar v-subnav-bar">
           <button 
             className={`portfolio-tab-btn ${activeTab === 'holdings' ? 'active' : ''}`}
             onClick={() => handleSwitchTabAndScroll('holdings')}

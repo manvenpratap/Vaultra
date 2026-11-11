@@ -1,267 +1,5 @@
-/* Hallmark · redesign: full · genre: modern-minimal · theme: dusk · shape: app screen · v2.0.0 */
-/* Critique: Recomposed financial execution terminal from noisy neon cyberpunk to calm Dusk slate, Wix Madefor typography, smoked glass surfaces with lit top edges, periwinkle/apricot dual signals, zero cards-in-cards, and instant focus rings. */
+/* Vaultra · Base Application Stylesheet (All theme variables live in ./tokens.css) */
 @import './tokens.css';
-@import url('https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700;800&family=Wix+Madefor+Text:wght@400;500;600&family=Syne:wght@700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Fira+Code:wght@400;500;600;700&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap');
-
-/* ==========================================================================
-   VAULTRA THEME ENGINE — 5 DISTINCT VISUAL EXPERIENCES
-   ========================================================================== */
-
-/* ==========================================================================
-   VAULTRA THEME ENGINE — 5 ICONIC DESIGN SYSTEMS
-   1. LINEAR GEIST (Developer Minimalist Dark System)
-   2. SWISS INTERNATIONAL (Neue Grafik Typographic Grid System)
-   3. BLOOMBERG PRO (Industrial Brutalist Terminal System)
-   4. APPLE CUPERTINO HIG (Spatial Glassmorphism System)
-   5. STRIPE EDITORIAL (Solar Daylight Financial System)
-   ========================================================================== */
-
-/* ── 1. LINEAR GEIST (DEVELOPER MINIMALIST DARK SYSTEM) ─────────────────── */
-:root,
-[data-theme="dusk"] {
-  --bg-primary:          #0a0e17;
-  --bg-secondary:        #111726;
-  --bg-card:             rgba(17, 23, 38, 0.88);
-  --bg-card-hover:       rgba(23, 31, 51, 0.98);
-  --glass:               rgba(17, 23, 38, 0.88);
-  --glass-border:        rgba(255, 255, 255, 0.10);
-  --glass-border-bright: rgba(255, 255, 255, 0.20);
-  --border-color:        rgba(255, 255, 255, 0.10);
-  --border-subtle:       rgba(255, 255, 255, 0.07);
-
-  --accent-amber:        #f59e0b;
-  --accent-lime:         #10b981;
-  --accent-cyan:         #6366f1;
-  --accent-violet:       #818cf8;
-  --accent-blue:         #6366f1;
-  --accent-rose:         #f43f5e;
-
-  --profit-green:        #10b981;
-  --profit-glow:         rgba(16, 185, 129, 0.25);
-  --loss-red:            #f43f5e;
-  --loss-glow:           rgba(244, 63, 94, 0.25);
-
-  --text-primary:        #f1f5f9;
-  --text-secondary:      #94a3b8;
-  --text-muted:          #64748b;
-
-  --font-display:        "Wix Madefor Display", ui-sans-serif, system-ui, sans-serif;
-  --font-body:           "Wix Madefor Text", ui-sans-serif, system-ui, sans-serif;
-  --font-mono:           "JetBrains Mono", monospace;
-
-  --card-radius:         8px;
-  --radius-card:         8px;
-  --button-radius:       6px;
-  --control-radius:      6px;
-  --radius-inner:        6px;
-  --radius-pill:         999px;
-  --card-shadow:         0 4px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --card-shadow-hover:   0 8px 30px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.15);
-
-  --bg-pattern:          radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.08) 0%, transparent 60%);
-  --bg-pattern-size:     100% 100%;
-
-  --transition-fast:     var(--dur-micro) var(--ease-standard);
-  --transition-normal:   var(--dur-short) var(--ease-standard);
-  --transition-slow:     var(--dur-medium) var(--ease-standard);
-}
-
-/* ── 2. SWISS INTERNATIONAL (NEUE GRAFIK TYPOGRAPHIC GRID SYSTEM) ───────── */
-[data-theme="swiss"] {
-  --bg-primary:      #08090b;
-  --bg-secondary:    #0f1013;
-  --bg-card:         #121316;
-  --bg-card-hover:   #17181c;
-  --glass:           #121316;
-  --glass-border:    rgba(255, 255, 255, 0.16);
-  --glass-border-bright: rgba(255, 255, 255, 0.32);
-  --border-color:    rgba(255, 255, 255, 0.14);
-  --border-subtle:   rgba(255, 255, 255, 0.08);
-
-  --accent-amber:    #f59e0b;
-  --accent-lime:     #00d68f;
-  --accent-cyan:     #00d68f;
-  --accent-violet:   #e63946;
-  --accent-blue:     #3b82f6;
-  --accent-rose:     #e63946;
-  --color-accent:    #e63946;
-
-  --profit-green:    #00d68f;
-  --profit-glow:     rgba(0, 214, 143, 0.25);
-  --loss-red:        #e63946;
-  --loss-glow:       rgba(230, 57, 70, 0.25);
-
-  --text-primary:    #f8fafc;
-  --text-secondary:  #94a3b8;
-  --text-muted:      #64748b;
-
-  --font-display:    'Space Grotesk', -apple-system, sans-serif;
-  --font-body:       'Space Grotesk', -apple-system, sans-serif;
-  --font-mono:       'JetBrains Mono', monospace;
-
-  --card-radius:     2px;
-  --radius-card:     2px;
-  --button-radius:   2px;
-  --control-radius:  2px;
-  --radius-inner:    2px;
-  --radius-pill:     2px;
-  --card-shadow:     0 2px 8px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --card-shadow-hover: 0 4px 16px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(230, 57, 70, 0.2);
-
-  --bg-pattern:      linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-                     linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-  --bg-pattern-size: 24px 24px;
-
-  --transition-fast:   0.12s cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-normal: 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-slow:   0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-/* ── 3. BLOOMBERG PRO (INDUSTRIAL BRUTALIST TERMINAL SYSTEM) ─────────────── */
-[data-theme="bloomberg"] {
-  --bg-primary:    #020408;
-  --bg-secondary:  #080c14;
-  --bg-card:       #0b101b;
-  --bg-card-hover: #121929;
-  --glass:         #0b101b;
-  --glass-border:  rgba(255, 183, 3, 0.35);
-  --glass-border-bright: rgba(255, 183, 3, 0.65);
-  --border-color:  rgba(255, 183, 3, 0.35);
-  --border-subtle: rgba(255, 183, 3, 0.18);
-
-  --accent-amber:  #ffb703;
-  --accent-lime:   #fb8500;
-  --accent-cyan:   #ffb703;
-  --accent-violet: #ff9e00;
-  --accent-blue:   #38bdf8;
-  --accent-rose:   #ff3333;
-
-  --profit-green:  #00ff66;
-  --profit-glow:   rgba(0, 255, 102, 0.45);
-  --loss-red:      #ff3333;
-  --loss-glow:     rgba(255, 51, 51, 0.55);
-
-  --text-primary:  #ffc107;
-  --text-secondary:#ffb703;
-  --text-muted:    #b58300;
-
-  --font-display: 'IBM Plex Mono', 'Courier New', monospace;
-  --font-body:    'IBM Plex Mono', 'Courier New', monospace;
-  --font-mono:    'IBM Plex Mono', 'Courier New', monospace;
-
-  --card-radius:   0px;
-  --radius-card:   0px;
-  --button-radius: 0px;
-  --control-radius: 0px;
-  --radius-inner:  0px;
-  --radius-pill:   0px;
-  --card-shadow:   inset 0 0 0 1px rgba(255, 183, 3, 0.28);
-  --card-shadow-hover: inset 0 0 0 1px rgba(255, 183, 3, 0.6);
-  --bg-pattern: repeating-linear-gradient(0deg, rgba(255,183,3,0.03) 0px, rgba(255,183,3,0.03) 1px, transparent 1px, transparent 3px);
-  --bg-pattern-size: 100% 3px;
-  --transition-fast:   0s;
-  --transition-normal: 0s;
-  --transition-slow:   0s;
-}
-
-/* ── 4. APPLE CUPERTINO HIG (SPATIAL GLASSMORPHISM SYSTEM) ───────────────── */
-[data-theme="zen"] {
-  --bg-primary:    #070c18;
-  --bg-secondary:  #0d1527;
-  --bg-card:       rgba(16, 26, 48, 0.65);
-  --bg-card-hover: rgba(22, 36, 66, 0.78);
-  --glass:         rgba(16, 26, 48, 0.65);
-  --glass-blur:    32px;
-  --glass-saturate: 190%;
-  --glass-border:  rgba(255, 255, 255, 0.12);
-  --glass-border-bright: rgba(255, 255, 255, 0.25);
-  --border-color:  rgba(255, 255, 255, 0.12);
-  --border-subtle: rgba(255, 255, 255, 0.06);
-
-  --accent-amber:  #fbbf24;
-  --accent-lime:   #34d399;
-  --accent-cyan:   #38bdf8;
-  --accent-violet: #8b5cf6;
-  --accent-blue:   #38bdf8;
-  --accent-rose:   #fb7185;
-
-  --profit-green:  #34d399;
-  --profit-glow:   rgba(52, 211, 153, 0.35);
-  --loss-red:      #fb7185;
-  --loss-glow:     rgba(251, 113, 133, 0.35);
-
-  --text-primary:  #f8fafc;
-  --text-secondary:#cbd5e1;
-  --text-muted:    #64748b;
-
-  --font-display: 'Outfit', -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
-  --font-body:    'Outfit', -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
-  --font-mono:    'Fira Code', monospace;
-
-  --card-radius:   18px;
-  --radius-card:   18px;
-  --button-radius: 9999px;
-  --control-radius: 9999px;
-  --radius-inner:  12px;
-  --radius-pill:   9999px;
-  --card-shadow:   0 16px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  --card-shadow-hover: 0 24px 56px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-  --bg-pattern: radial-gradient(ellipse at 50% -20%, rgba(139, 92, 246, 0.15) 0%, transparent 70%);
-  --bg-pattern-size: 100% 100%;
-  --transition-fast:   0.18s cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-normal: 0.28s cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-slow:   0.45s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-/* ── 5. STRIPE EDITORIAL (SOLAR DAYLIGHT FINANCIAL SYSTEM) ───────────────── */
-[data-theme="light"] {
-  --bg-primary:    #f8fafc;
-  --bg-secondary:  #ffffff;
-  --bg-card:       #ffffff;
-  --bg-card-hover: #f1f5f9;
-  --bg-surface:    #ffffff;
-  --glass:         #ffffff;
-  --glass-blur:    0px;
-  --glass-hi:      inset 0 1px 0 #ffffff, 0 1px 3px rgba(15, 23, 42, 0.05);
-  --glass-border:  rgba(15, 23, 42, 0.08);
-  --glass-border-bright: rgba(37, 99, 235, 0.28);
-  --border-color:  rgba(15, 23, 42, 0.10);
-  --border-subtle: rgba(15, 23, 42, 0.05);
-
-  --accent-amber:  #b45309;
-  --accent-lime:   #047857;
-  --accent-cyan:   #2563eb;
-  --accent-violet: #7c3aed;
-  --accent-blue:   #2563eb;
-  --accent-rose:   #b91c1c;
-
-  --profit-green:  #047857;
-  --profit-glow:   rgba(4, 120, 87, 0.18);
-  --loss-red:      #b91c1c;
-  --loss-glow:     rgba(185, 28, 28, 0.18);
-
-  --text-primary:  #0f172a;
-  --text-secondary:#475569;
-  --text-muted:    #64748b;
-
-  --font-display: "Wix Madefor Display", Georgia, serif;
-  --font-body:    "Wix Madefor Text", -apple-system, sans-serif;
-  --font-mono:    "JetBrains Mono", monospace;
-
-  --card-radius:   12px;
-  --radius-card:   12px;
-  --button-radius: 8px;
-  --control-radius: 8px;
-  --radius-inner:  8px;
-  --radius-pill:   999px;
-  --card-shadow:   0 1px 3px rgba(15, 23, 42, 0.05), 0 8px 24px -4px rgba(15, 23, 42, 0.07), inset 0 1px 0 #ffffff;
-  --card-shadow-hover: 0 4px 6px -2px rgba(15, 23, 42, 0.05), 0 14px 32px -4px rgba(15, 23, 42, 0.12);
-  --bg-pattern: radial-gradient(rgba(15, 23, 42, 0.05) 1px, transparent 1px);
-  --bg-pattern-size: 24px 24px;
-  --transition-fast:   0.15s ease;
-  --transition-normal: 0.25s ease;
-  --transition-slow:   0.4s ease;
-}
 
 /* ==========================================================================
    GLOBAL RESET & BASE STYLES
@@ -394,6 +132,7 @@ a:active,
   .summary-pillar-card:hover,
   .quick-filter-chip:hover,
   .bento-card:hover,
+  [class*="-bento-card"]:hover,
   .drawer-close-btn:hover,
   .drawer-cancel-btn:hover {
     transform: none !important;
@@ -461,7 +200,7 @@ h1, .display, .hero-title, .dashboard-hero-title, .settings-hero-title {
   line-height: 1.1;
 }
 
-h2, .page-title, .section-title, .header-page-title {
+h2, .page-title, .section-title {
   font-size: clamp(19px, 2.2vw, 26px);
   font-weight: 700;
   letter-spacing: -0.018em;
@@ -529,7 +268,7 @@ a:hover { opacity: 0.8; }
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-  overflow-x: hidden;
+  overflow-x: clip;
   margin-left: 260px;
   width: calc(100% - 260px);
   scroll-behavior: smooth;
@@ -633,8 +372,8 @@ a:hover { opacity: 0.8; }
     grid-template-columns: 1fr 1fr !important;
     gap: 8px !important;
     padding: 10px 12px !important;
-    background: rgba(0, 0, 0, 0.25) !important;
-    border: 1px solid var(--glass-border) !important;
+    background: var(--bg-surface) !important;
+    border: 1px solid var(--border-color) !important;
     border-radius: 10px !important;
     margin-top: 10px !important;
     width: 100% !important;
@@ -757,9 +496,35 @@ a:hover { opacity: 0.8; }
    Universal Harmonization for All 9 Application Pages & Shell Components
    ========================================================================== */
 
-/* ── 1. Universal Page Shell & Vertical Rhythm (High-Density Institutional Spec) ── */
-.page-shell,
-[class*="-page-shell"] {
+/* ── Shared Section Band & Sticky Sub-Nav Primitives ────────────────────── */
+.v-workspace-band {
+  background: var(--bg-section);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  padding: var(--space-card-pad, 20px);
+}
+
+@media (min-width: 769px) {
+  .v-subnav-bar {
+    position: sticky;
+    top: 68px;
+    z-index: 40;
+    background: var(--glass);
+    backdrop-filter: blur(var(--glass-blur, 24px)) saturate(var(--glass-saturate, 180%));
+    -webkit-backdrop-filter: blur(var(--glass-blur, 24px)) saturate(var(--glass-saturate, 180%));
+    border: 1px solid var(--border-color);
+    box-shadow: var(--card-shadow);
+  }
+}
+
+@media (max-width: 768px) {
+  .v-subnav-bar {
+    position: relative;
+  }
+}
+
+/* ── 1. Universal Page Shell & Vertical Rhythm (:where desktop base) ────── */
+:where(.page-shell, [class*="-page-shell"]) {
   width: 100%;
   max-width: 1600px;
   margin: 0 auto;
@@ -768,11 +533,20 @@ a:hover { opacity: 0.8; }
   flex-direction: column;
 }
 
+/* Nested child page-shells inside parent hubs always render flat without outer padding */
+[class*="-page-shell"] [class*="-page-shell"] {
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  max-width: 100%;
+  background: transparent;
+  gap: var(--space-grid-gap, 16px);
+}
+
 @media (min-width: 769px) {
-  .page-shell,
-  [class*="-page-shell"] {
-    padding: 20px 24px calc(36px + var(--safe-bottom, 0px)) 24px;
-    gap: 20px;
+  :where(.page-shell, [class*="-page-shell"]) {
+    padding: var(--space-page-y, 20px) var(--space-page-x, 24px) calc(36px + var(--safe-bottom, 0px)) var(--space-page-x, 24px);
+    gap: var(--space-section-gap, 28px);
   }
 }
 
@@ -780,7 +554,7 @@ a:hover { opacity: 0.8; }
   .page-shell,
   [class*="-page-shell"] {
     padding: 6px 4px calc(80px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))) 4px !important;
-    gap: 8px !important;
+    gap: 10px !important;
     width: 100% !important;
     max-width: 100% !important;
     box-sizing: border-box !important;
@@ -793,7 +567,7 @@ a:hover { opacity: 0.8; }
     width: 100% !important;
     max-width: 100% !important;
     background: transparent !important;
-    gap: 8px !important;
+    gap: 10px !important;
   }
 
   /* Universal Elimination of Nested Side Gutters on Mobile Screens */
@@ -873,29 +647,28 @@ a:hover { opacity: 0.8; }
   }
 }
 
-/* ── 2. Universal Hero Section Architecture (Compact Data HUD) ─────────────── */
-[class*="-hero-section"] {
+/* ── 2. Universal Hero Section Architecture (:where desktop base) ────────── */
+:where([class*="-hero-section"]) {
   position: relative;
   width: 100%;
   border-radius: var(--radius-card, 10px);
   background: var(--bg-card);
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--card-shadow);
   overflow: hidden;
   text-align: center;
   box-sizing: border-box;
 }
 
 @media (min-width: 769px) {
-  [class*="-hero-section"] {
+  :where([class*="-hero-section"]) {
     padding: 24px 24px 20px;
-    margin-bottom: 8px;
+    margin-bottom: 4px;
   }
 }
 
 /* ── 3. Universal Hero Eyebrow Pill Chips ───────────────────────────────────── */
-[class*="-hero-badge"],
-[class*="-hero-category"] {
+:where([class*="-hero-badge"], [class*="-hero-category"]) {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -906,15 +679,15 @@ a:hover { opacity: 0.8; }
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
   margin-bottom: 6px;
   user-select: none;
 }
 
 /* ── 4. Universal Hero Title & Accent Gradients ────────────────────────────── */
-[class*="-hero-title"] {
+:where([class*="-hero-title"]) {
   font-family: var(--font-display, inherit);
   font-size: clamp(19px, 2vw, 24px);
   font-weight: 800;
@@ -925,11 +698,11 @@ a:hover { opacity: 0.8; }
   max-width: 800px;
 }
 
-[class*="-hero-title-accent"] {
+:where([class*="-hero-title-accent"]) {
   color: var(--accent-cyan);
 }
 
-[class*="-hero-subtitle"] {
+:where([class*="-hero-subtitle"]) {
   font-size: 12px;
   color: var(--text-muted);
   line-height: 1.4;
@@ -938,7 +711,7 @@ a:hover { opacity: 0.8; }
 }
 
 /* ── 5. Universal Hero Actions ──────────────────────────────────────────────── */
-[class*="-hero-actions"] {
+:where([class*="-hero-actions"]) {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -947,7 +720,7 @@ a:hover { opacity: 0.8; }
   flex-wrap: wrap;
 }
 
-[class*="-btn-hero-primary"],
+:where([class*="-btn-hero-primary"]),
 button.btn-primary {
   display: inline-flex;
   align-items: center;
@@ -956,28 +729,29 @@ button.btn-primary {
   height: var(--control-height, 34px);
   padding: 0 16px;
   border-radius: var(--control-radius, 6px);
-  background: var(--accent-cyan);
-  color: var(--color-shade, #05070f);
+  background: var(--btn-primary-bg, var(--accent-cyan));
+  color: var(--color-accent-ink);
   font-family: var(--font-body, inherit);
   font-size: 12px;
   font-weight: 700;
-  border: none;
+  border: var(--btn-primary-border, none);
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-  transition: transform var(--dur-micro) var(--ease-standard), background var(--dur-micro) var(--ease-standard);
+  box-shadow: var(--btn-primary-shadow, 0 2px 8px rgba(0, 0, 0, 0.2));
+  transition: transform var(--dur-micro) var(--ease-standard), background var(--dur-micro) var(--ease-standard), box-shadow var(--dur-micro) var(--ease-standard);
   touch-action: manipulation;
   user-select: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  [class*="-btn-hero-primary"]:hover,
+  :where([class*="-btn-hero-primary"]:hover),
   button.btn-primary:hover {
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+    box-shadow: var(--card-shadow-hover);
+    filter: brightness(1.06);
   }
 }
 
-[class*="-btn-hero-secondary"],
+:where([class*="-btn-hero-secondary"]),
 button.btn-secondary {
   display: inline-flex;
   align-items: center;
@@ -986,7 +760,7 @@ button.btn-secondary {
   height: var(--control-height, 34px);
   padding: 0 16px;
   border-radius: var(--control-radius, 6px);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--bg-surface);
   color: var(--text-primary);
   font-family: var(--font-body, inherit);
   font-size: 12px;
@@ -999,23 +773,22 @@ button.btn-secondary {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  [class*="-btn-hero-secondary"]:hover,
+  :where([class*="-btn-hero-secondary"]:hover),
   button.btn-secondary:hover {
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--bg-card-hover);
     border-color: var(--glass-border-bright);
     transform: translateY(-1px);
   }
 }
 
 /* ── Universal Telemetry Strip (Inline Compact HUD) ────────────────────────── */
-[class*="-hero-telemetry-bar"],
-[class*="-telemetry-strip"] {
+:where([class*="-hero-telemetry-bar"], [class*="-telemetry-strip"]) {
   display: flex;
   align-items: center;
   justify-content: space-around;
   padding: 8px 16px;
-  background: rgba(0, 0, 0, 0.2);
-  border: 1px solid var(--glass-border);
+  background: var(--bg-section);
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-inner, 6px);
   margin-top: 16px;
   width: 100%;
@@ -1024,7 +797,7 @@ button.btn-secondary {
   gap: 8px;
 }
 
-[class*="-telemetry-item"] {
+:where([class*="-telemetry-item"]) {
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -1032,11 +805,11 @@ button.btn-secondary {
   border-right: 1px solid var(--border-subtle);
 }
 
-[class*="-telemetry-item"]:last-child {
+:where([class*="-telemetry-item"]:last-child) {
   border-right: none;
 }
 
-[class*="-telemetry-label"] {
+:where([class*="-telemetry-label"]) {
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.05em;
@@ -1044,7 +817,7 @@ button.btn-secondary {
   color: var(--text-muted);
 }
 
-[class*="-telemetry-value"] {
+:where([class*="-telemetry-value"]) {
   font-family: var(--font-mono, monospace);
   font-size: 13.5px;
   font-weight: 800;
@@ -1052,13 +825,13 @@ button.btn-secondary {
 }
 
 /* ── 6. Universal Bento Card Elevation & Hover Physics ──────────────────────── */
-[class*="-bento-grid"] {
+:where([class*="-bento-grid"]) {
   display: grid;
-  gap: 14px;
+  gap: var(--space-grid-gap, 16px);
   margin-bottom: 16px;
 }
 
-[class*="-bento-card"]:not([class*="-bento-card-"]) {
+:where([class*="-bento-card"]:not([class*="-bento-card-"])) {
   position: relative;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
@@ -1066,17 +839,17 @@ button.btn-secondary {
   box-shadow: var(--shadow-card);
   box-sizing: border-box;
   overflow: hidden;
-  padding: 18px 20px;
+  padding: var(--space-card-pad, 20px);
   transition: transform var(--dur-short, 160ms) var(--ease-standard),
               border-color var(--dur-short, 160ms) ease,
               box-shadow var(--dur-short, 160ms) ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  [class*="-bento-card"]:not([class*="-bento-card-"]):hover {
+  :where([class*="-bento-card"]:not([class*="-bento-card-"]):hover) {
     transform: translateY(-2px);
     border-color: var(--glass-border-bright);
-    box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.35);
+    box-shadow: var(--card-shadow-hover);
   }
 }
 
@@ -1402,11 +1175,11 @@ button.btn-secondary {
 
 .glass-card {
   background: var(--bg-card);
-  backdrop-filter: blur(20px) saturate(1.4);
-  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(var(--glass-blur, 20px)) saturate(var(--glass-saturate, 1.4));
+  -webkit-backdrop-filter: blur(var(--glass-blur, 20px)) saturate(var(--glass-saturate, 1.4));
   border: 1px solid var(--glass-border);
   border-radius: var(--card-radius);
-  padding: 24px;
+  padding: var(--space-card-pad, 24px);
   transition: all var(--transition-normal);
   position: relative;
   overflow: hidden;
@@ -1440,13 +1213,13 @@ button.btn-secondary {
 }
 
 [data-theme="bloomberg"] .glass-card::before {
-  display: none !important;
+  display: none;
 }
 
 [data-theme="light"] .glass-card::before {
-  background: linear-gradient(90deg, transparent 0%, rgba(37, 99, 235, 0.25) 50%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, var(--color-accent-soft) 50%, transparent 100%);
   animation: none;
-  opacity: 0.8;
+  opacity: 0.85;
 }
 
 .glass-card:hover {
@@ -1463,12 +1236,12 @@ button.btn-secondary {
 }
 
 /* Stat Card Color Accents */
-.stat-card-cyan   { border-color: color-mix(in srgb, var(--accent-cyan) 35%, var(--card-border, #242938)) !important; }
-.stat-card-emerald{ border-color: color-mix(in srgb, var(--profit-green) 35%, var(--card-border, #242938)) !important; }
-.stat-card-purple { border-color: color-mix(in srgb, var(--accent-violet) 35%, var(--card-border, #242938)) !important; }
-.stat-card-amber  { border-color: color-mix(in srgb, var(--accent-amber) 35%, var(--card-border, #242938)) !important; }
-.stat-card-blue   { border-color: color-mix(in srgb, var(--accent-blue) 35%, var(--card-border, #242938)) !important; }
-.stat-card-rose   { border-color: color-mix(in srgb, var(--loss-red) 35%, var(--card-border, #242938)) !important; }
+.stat-card-cyan   { border-color: color-mix(in srgb, var(--accent-cyan) 35%, var(--border-color)); }
+.stat-card-emerald{ border-color: color-mix(in srgb, var(--profit-green) 35%, var(--border-color)); }
+.stat-card-purple { border-color: color-mix(in srgb, var(--accent-violet) 35%, var(--border-color)); }
+.stat-card-amber  { border-color: color-mix(in srgb, var(--accent-amber) 35%, var(--border-color)); }
+.stat-card-blue   { border-color: color-mix(in srgb, var(--accent-blue) 35%, var(--border-color)); }
+.stat-card-rose   { border-color: color-mix(in srgb, var(--loss-red) 35%, var(--border-color)); }
 
 
 /* ==========================================================================
@@ -1480,7 +1253,7 @@ button.btn-secondary {
   align-items: center;
   gap: 5px;
   padding: 3px 9px;
-  border-radius: 20px;
+  border-radius: var(--radius-pill, 20px);
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
@@ -1492,71 +1265,59 @@ button.btn-secondary {
 }
 
 .badge-success {
-  background: rgba(0, 245, 212, 0.1);
+  background: color-mix(in srgb, var(--profit-green) 12%, transparent);
   color: var(--profit-green);
-  border: 1px solid rgba(0, 245, 212, 0.28);
+  border: 1px solid color-mix(in srgb, var(--profit-green) 32%, transparent);
 }
 
 .badge-danger {
-  background: rgba(255, 42, 109, 0.1);
+  background: color-mix(in srgb, var(--loss-red) 12%, transparent);
   color: var(--loss-red);
-  border: 1px solid rgba(255, 42, 109, 0.28);
+  border: 1px solid color-mix(in srgb, var(--loss-red) 32%, transparent);
 }
 
 .badge-warning {
-  background: rgba(255, 159, 28, 0.1);
+  background: color-mix(in srgb, var(--accent-amber) 12%, transparent);
   color: var(--accent-amber);
-  border: 1px solid rgba(255, 159, 28, 0.28);
+  border: 1px solid color-mix(in srgb, var(--accent-amber) 32%, transparent);
 }
 
 .badge-info {
-  background: rgba(1, 244, 255, 0.1);
+  background: color-mix(in srgb, var(--accent-cyan) 12%, transparent);
   color: var(--accent-cyan);
-  border: 1px solid rgba(1, 244, 255, 0.28);
+  border: 1px solid color-mix(in srgb, var(--accent-cyan) 32%, transparent);
 }
 
 .badge-violet {
-  background: rgba(157, 78, 221, 0.12);
+  background: color-mix(in srgb, var(--accent-violet) 12%, transparent);
   color: var(--accent-violet);
-  border: 1px solid rgba(157, 78, 221, 0.3);
+  border: 1px solid color-mix(in srgb, var(--accent-violet) 32%, transparent);
 }
 
 .badge-neutral {
-  background: rgba(148, 163, 184, 0.1);
+  background: var(--bg-surface);
   color: var(--text-secondary);
-  border: 1px solid rgba(148, 163, 184, 0.2);
+  border: 1px solid var(--border-color);
 }
 
 .badge-zerodha {
-  background: rgba(0, 102, 255, 0.12);
-  color: #60a5fa;
-  border: 1px solid rgba(0, 102, 255, 0.35);
-}
-
-[data-theme="light"] .badge-zerodha {
-  background: rgba(37, 99, 235, 0.08);
-  color: #2563eb;
-  border-color: rgba(37, 99, 235, 0.3);
+  background: color-mix(in srgb, var(--accent-blue) 12%, transparent);
+  color: var(--accent-blue);
+  border: 1px solid color-mix(in srgb, var(--accent-blue) 32%, transparent);
 }
 
 .badge-upstox {
-  background: rgba(157, 78, 221, 0.12);
-  color: #c084fc;
-  border: 1px solid rgba(157, 78, 221, 0.35);
-}
-
-[data-theme="light"] .badge-upstox {
-  background: rgba(109, 40, 217, 0.08);
-  color: #6d28d9;
-  border-color: rgba(109, 40, 217, 0.3);
+  background: color-mix(in srgb, var(--accent-violet) 12%, transparent);
+  color: var(--accent-violet);
+  border: 1px solid color-mix(in srgb, var(--accent-violet) 32%, transparent);
 }
 
 /* Recommendation Pills */
 .pill-strong-buy {
-  background: rgba(0, 245, 212, 0.14);
+  background: color-mix(in srgb, var(--profit-green) 14%, transparent);
   color: var(--profit-green);
-  border: 1px solid rgba(0, 245, 212, 0.35);
-  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--profit-green) 35%, transparent);
+  border-radius: var(--radius-pill, 20px);
   padding: 3px 10px;
   font-family: var(--font-mono);
   font-size: 11px;
@@ -1567,10 +1328,10 @@ button.btn-secondary {
 }
 
 .pill-buy {
-  background: rgba(1, 244, 255, 0.12);
+  background: color-mix(in srgb, var(--accent-cyan) 12%, transparent);
   color: var(--accent-cyan);
-  border: 1px solid rgba(1, 244, 255, 0.3);
-  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--accent-cyan) 32%, transparent);
+  border-radius: var(--radius-pill, 20px);
   padding: 3px 10px;
   font-family: var(--font-mono);
   font-size: 11px;
@@ -1580,10 +1341,10 @@ button.btn-secondary {
 }
 
 .pill-hold {
-  background: rgba(255, 159, 28, 0.1);
+  background: color-mix(in srgb, var(--accent-amber) 12%, transparent);
   color: var(--accent-amber);
-  border: 1px solid rgba(255, 159, 28, 0.28);
-  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--accent-amber) 32%, transparent);
+  border-radius: var(--radius-pill, 20px);
   padding: 3px 10px;
   font-family: var(--font-mono);
   font-size: 11px;
@@ -1593,10 +1354,10 @@ button.btn-secondary {
 }
 
 .pill-sell {
-  background: rgba(255, 42, 109, 0.1);
+  background: color-mix(in srgb, var(--loss-red) 12%, transparent);
   color: var(--loss-red);
-  border: 1px solid rgba(255, 42, 109, 0.28);
-  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--loss-red) 32%, transparent);
+  border-radius: var(--radius-pill, 20px);
   padding: 3px 10px;
   font-family: var(--font-mono);
   font-size: 11px;
@@ -1610,17 +1371,17 @@ button.btn-secondary {
    ========================================================================== */
 
 .btn-primary {
-  background: linear-gradient(135deg, var(--accent-amber) 0%, color-mix(in srgb, var(--accent-amber) 70%, #000) 100%);
-  color: #000;
+  background: var(--btn-primary-bg, var(--accent-cyan));
+  color: var(--color-accent-ink);
   font-weight: 700;
   font-family: var(--font-body);
   font-size: 13px;
-  border: none;
+  border: var(--btn-primary-border, none);
   border-radius: var(--button-radius);
   padding: 10px 20px;
   cursor: pointer;
   transition: all var(--transition-fast);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--btn-primary-shadow, 0 2px 8px rgba(0, 0, 0, 0.25));
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1640,8 +1401,8 @@ button.btn-secondary {
 
 .btn-primary:hover {
   transform: translateY(-1px);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-  filter: brightness(1.08);
+  box-shadow: var(--card-shadow-hover);
+  filter: brightness(1.06);
 }
 
 .btn-primary:active {
@@ -1649,27 +1410,10 @@ button.btn-secondary {
   filter: brightness(0.95);
 }
 
-[data-theme="bloomberg"] .btn-primary {
-  background: #ffb703;
-  color: #000;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-}
-
-[data-theme="light"] .btn-primary {
-  background: linear-gradient(135deg, #2563eb, #1d4ed8);
-  color: #fff;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
-}
-
-[data-theme="light"] .btn-primary:hover {
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.2);
-}
-
 .btn-secondary {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--bg-surface);
   color: var(--text-primary);
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--border-color);
   border-radius: var(--button-radius);
   padding: 10px 20px;
   font-weight: 600;
@@ -1685,24 +1429,13 @@ button.btn-secondary {
 }
 
 .btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.09);
+  background: var(--bg-card-hover);
   border-color: var(--glass-border-bright);
   transform: translateY(-1px);
 }
 
 .btn-secondary:active {
   transform: translateY(1px) scale(0.98);
-}
-
-[data-theme="light"] .btn-secondary {
-  background: #fff;
-  border-color: rgba(0, 0, 0, 0.12);
-  color: #0f172a;
-}
-
-[data-theme="light"] .btn-secondary:hover {
-  background: #f1f5f9;
-  border-color: rgba(0, 0, 0, 0.2);
 }
 
 .btn-danger {
@@ -1758,8 +1491,8 @@ button.btn-secondary {
 }
 
 .icon-btn {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--glass-border);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
   border-radius: var(--button-radius);
   color: var(--text-primary);
   width: 40px;
@@ -1773,8 +1506,8 @@ button.btn-secondary {
 }
 
 .icon-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--accent-amber);
+  background: var(--bg-card-hover);
+  color: var(--accent-cyan);
   border-color: var(--glass-border-bright);
   transform: translateY(-1px);
 }
@@ -1783,25 +1516,14 @@ button.btn-secondary {
   transform: translateY(1px) scale(0.98);
 }
 
-[data-theme="light"] .icon-btn {
-  background: #fff;
-  border-color: rgba(0, 0, 0, 0.12);
-  color: #334155;
-}
-
 /* ── Pill Toggle Group ───────────────────────────────────────────────────── */
 .pill-toggle-group {
   display: inline-flex;
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid var(--glass-border);
-  border-radius: 100px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-pill, 100px);
   padding: 3px;
   gap: 2px;
-}
-
-[data-theme="light"] .pill-toggle-group {
-  background: rgba(0, 0, 0, 0.04);
-  border-color: rgba(0, 0, 0, 0.1);
 }
 
 .pill-toggle-btn {
@@ -1812,7 +1534,7 @@ button.btn-secondary {
   font-size: 11px;
   font-weight: 600;
   padding: 5px 14px;
-  border-radius: 100px;
+  border-radius: var(--radius-pill, 100px);
   cursor: pointer;
   transition: all var(--transition-fast);
   white-space: nowrap;
@@ -1823,14 +1545,9 @@ button.btn-secondary {
 }
 
 .pill-toggle-btn.active {
-  background: rgba(255, 159, 28, 0.14);
-  color: var(--accent-amber);
-  box-shadow: 0 2px 8px rgba(255, 159, 28, 0.2);
-}
-
-[data-theme="light"] .pill-toggle-btn.active {
-  background: rgba(37, 99, 235, 0.1);
-  color: #2563eb;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 40%, transparent);
 }
 
 /* ==========================================================================
@@ -1841,7 +1558,7 @@ input,
 select,
 textarea {
   background: var(--bg-secondary);
-  border: 1px solid var(--glass-border-bright);
+  border: 1px solid var(--border-color);
   color: var(--text-primary);
   padding: 10px 14px;
   border-radius: var(--button-radius);
@@ -1860,23 +1577,8 @@ textarea::placeholder {
 input:focus,
 select:focus,
 textarea:focus {
-  border-color: var(--accent-amber);
-  box-shadow: 0 0 0 3px rgba(255, 159, 28, 0.15);
-}
-
-[data-theme="light"] input,
-[data-theme="light"] select,
-[data-theme="light"] textarea {
-  background: #fff;
-  border-color: rgba(0, 0, 0, 0.15);
-  color: #0f172a;
-}
-
-[data-theme="light"] input:focus,
-[data-theme="light"] select:focus,
-[data-theme="light"] textarea:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-accent-soft);
 }
 
 /* ── Filter Bar ──────────────────────────────────────────────────────────── */
@@ -1887,9 +1589,9 @@ textarea:focus {
   flex-wrap: wrap;
   padding: 16px 20px;
   background: var(--bg-card);
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--border-color);
   border-radius: var(--card-radius);
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(var(--glass-blur, 12px));
 }
 
 .filter-bar input,
@@ -1927,8 +1629,8 @@ th {
   letter-spacing: 0.9px;
   text-transform: uppercase;
   padding: 12px 16px;
-  border-bottom: 1px solid var(--glass-border-bright);
-  background: var(--bg-secondary, #0e121e);
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-section);
   white-space: nowrap;
   user-select: none;
   position: sticky;
@@ -1941,8 +1643,8 @@ th.sortable {
 }
 
 th.sortable:hover {
-  color: var(--accent-amber);
-  background: rgba(255, 159, 28, 0.04);
+  color: var(--color-accent);
+  background: var(--bg-surface);
 }
 
 th .sort-icon {
@@ -1957,33 +1659,19 @@ th .sort-icon {
 th.sort-asc .sort-icon,
 th.sort-desc .sort-icon {
   opacity: 1;
-  color: var(--accent-amber);
-}
-
-[data-theme="light"] th {
-  background: #f8fafc;
-  border-bottom-color: rgba(0, 0, 0, 0.08);
-  color: #475569;
+  color: var(--color-accent);
 }
 
 td {
   padding: 14px 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.035);
+  border-bottom: 1px solid var(--border-subtle);
   font-size: 13.5px;
   vertical-align: middle;
   transition: background var(--transition-fast);
 }
 
-[data-theme="light"] td {
-  border-bottom-color: rgba(0, 0, 0, 0.045);
-}
-
 tr:hover td {
-  background: rgba(255, 159, 28, 0.025);
-}
-
-[data-theme="light"] tr:hover td {
-  background: rgba(37, 99, 235, 0.035);
+  background: var(--color-accent-soft);
 }
 
 tbody tr:last-child td {
@@ -2009,7 +1697,7 @@ table[data-density="comfortable"] td {
 .progress-track {
   width: 100%;
   height: 4px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--track-bg);
   border-radius: 100px;
   overflow: hidden;
 }
@@ -2038,7 +1726,7 @@ table[data-density="comfortable"] td {
 .lt-relevance-track {
   flex: 1;
   height: 3px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--track-bg);
   border-radius: 100px;
   overflow: hidden;
 }
@@ -2067,9 +1755,9 @@ table[data-density="comfortable"] td {
   border-radius: 6px;
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.04) 0%,
-    rgba(255, 255, 255, 0.09) 40%,
-    rgba(255, 255, 255, 0.04) 80%
+    var(--skeleton-base) 0%,
+    var(--border-subtle) 40%,
+    var(--skeleton-base) 80%
   );
   background-size: 400px 100%;
   animation: skeleton-shimmer 1.6s ease-in-out infinite;
@@ -2296,77 +1984,14 @@ table[data-density="comfortable"] td {
 }
 
 /* ==========================================================================
-   LIGHT THEME OVERRIDES
+   CONSOLIDATED THEME SIGNATURES & LIGHT LEGACY HELPERS
+   (All palette, radius, border, shadow, & font tokens live in tokens.css)
    ========================================================================== */
-
-/* ==========================================================================
-   LIGHT THEME OVERRIDES (SOLAR AURORA LUXE)
-   ========================================================================== */
-
-[data-theme="light"] {
-  --border-color: rgba(15, 23, 42, 0.09);
-  --border-subtle: rgba(15, 23, 42, 0.05);
-}
-
-[data-theme="light"] .header {
-  background: rgba(255, 255, 255, 0.96) !important;
-  border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
-  backdrop-filter: blur(20px);
-}
-
-[data-theme="light"] .sidebar {
-  background: #ffffff !important;
-  border-right: 1px solid rgba(15, 23, 42, 0.08) !important;
-}
 
 [data-theme="light"] .sidebar-header,
 [data-theme="light"] .sidebar-footer {
-  border-color: rgba(15, 23, 42, 0.06) !important;
-  background: rgba(15, 23, 42, 0.02) !important;
-}
-
-[data-theme="light"] .nav-item:hover {
-  background: rgba(37, 99, 235, 0.06) !important;
-  color: #2563eb !important;
-}
-
-[data-theme="light"] .nav-item.active {
-  background: rgba(37, 99, 235, 0.1) !important;
-  color: #2563eb !important;
-  border-left-color: #2563eb !important;
-}
-
-[data-theme="light"] .glass-card,
-[data-theme="light"] .backtest-config-card,
-[data-theme="light"] .signal-card,
-[data-theme="light"] .symbol-analyzer-bar,
-[data-theme="light"] .kpi-card,
-[data-theme="light"] .chart-card,
-[data-theme="light"] .alerts-card,
-[data-theme="light"] .sectors-card,
-[data-theme="light"] .sip-table-card,
-[data-theme="light"] .hero-metric-card,
-[data-theme="light"] .subscore-card,
-[data-theme="light"] .account-card,
-[data-theme="light"] .modal-content,
-[data-theme="light"] .drawer-content,
-[data-theme="light"] .drift-card,
-[data-theme="light"] .schedule-card,
-[data-theme="light"] .risk-score-card {
-  background: #ffffff !important;
-  border: 1px solid rgba(15, 23, 42, 0.08) !important;
-  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 1px 3px 0 rgba(15, 23, 42, 0.04) !important;
-  color: #0f172a !important;
-}
-
-[data-theme="light"] .glass-card::before {
-  background: linear-gradient(90deg,
-    transparent 0%,
-    rgba(37, 99, 235, 0.15) 30%,
-    rgba(37, 99, 235, 0.4) 50%,
-    rgba(37, 99, 235, 0.15) 70%,
-    transparent 100%
-  );
+  border-color: var(--border-subtle);
+  background: var(--bg-section);
 }
 
 [data-theme="light"] .signal-prices,
@@ -2374,593 +1999,60 @@ table[data-density="comfortable"] td {
 [data-theme="light"] .reasoning-box,
 [data-theme="light"] .execution-log-card,
 [data-theme="light"] .trailing-stop-card,
-[data-theme="light"] .filter-bar,
 [data-theme="light"] .search-box,
 [data-theme="light"] .quick-symbols-bar {
-  background: #f8fafc !important;
-  border: 1px solid rgba(15, 23, 42, 0.08) !important;
-  color: #0f172a !important;
+  background: var(--bg-section);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
 }
 
 [data-theme="light"] .symbol-chip {
-  background: rgba(15, 23, 42, 0.04) !important;
-  color: #334155 !important;
-  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
 }
 
 [data-theme="light"] .symbol-chip:hover,
 [data-theme="light"] .symbol-chip.active {
-  background: rgba(37, 99, 235, 0.1) !important;
-  color: #2563eb !important;
-  border-color: rgba(37, 99, 235, 0.3) !important;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  border-color: var(--color-accent);
 }
 
-/* Light Theme Badges */
-[data-theme="light"] .badge-success {
-  background: rgba(4, 120, 87, 0.1) !important;
-  color: #047857 !important;
-  border-color: rgba(4, 120, 87, 0.3) !important;
-}
+[data-theme="light"] .group-row td { background: var(--bg-secondary); }
+[data-theme="light"] .sub-row td { background: var(--bg-section); color: var(--text-secondary); }
+[data-theme="light"] .account-badge { background: var(--bg-surface); color: var(--text-secondary); }
+[data-theme="light"] .density-btn { background: var(--bg-secondary); border-color: var(--border-color); color: var(--text-muted); }
+[data-theme="light"] .density-btn.active { border-color: var(--color-accent); color: var(--color-accent); background: var(--color-accent-soft); }
+[data-theme="light"] .click-hint-badge { background: var(--color-accent-soft); color: var(--color-accent); border: 1px solid var(--border-color); }
 
-[data-theme="light"] .badge-danger {
-  background: rgba(185, 28, 28, 0.1) !important;
-  color: #b91c1c !important;
-  border-color: rgba(185, 28, 28, 0.3) !important;
-}
-
-[data-theme="light"] .badge-warning {
-  background: rgba(180, 83, 9, 0.1) !important;
-  color: #b45309 !important;
-  border-color: rgba(180, 83, 9, 0.3) !important;
-}
-
-[data-theme="light"] .badge-info {
-  background: rgba(37, 99, 235, 0.1) !important;
-  color: #2563eb !important;
-  border-color: rgba(37, 99, 235, 0.3) !important;
-}
-
-[data-theme="light"] .badge-violet {
-  background: rgba(124, 58, 237, 0.1) !important;
-  color: #7c3aed !important;
-  border-color: rgba(124, 58, 237, 0.3) !important;
-}
-
-[data-theme="light"] .badge-neutral {
-  background: rgba(71, 85, 105, 0.08) !important;
-  color: #334155 !important;
-  border-color: rgba(71, 85, 105, 0.22) !important;
-}
-
-/* Light Theme Recommendation Pills */
-[data-theme="light"] .pill-strong-buy {
-  background: rgba(4, 120, 87, 0.12) !important;
-  color: #047857 !important;
-  border-color: rgba(4, 120, 87, 0.35) !important;
-}
-
-[data-theme="light"] .pill-buy {
-  background: rgba(37, 99, 235, 0.1) !important;
-  color: #2563eb !important;
-  border-color: rgba(37, 99, 235, 0.35) !important;
-}
-
-[data-theme="light"] .pill-hold {
-  background: rgba(180, 83, 9, 0.1) !important;
-  color: #b45309 !important;
-  border-color: rgba(180, 83, 9, 0.35) !important;
-}
-
-[data-theme="light"] .pill-sell {
-  background: rgba(185, 28, 28, 0.1) !important;
-  color: #b91c1c !important;
-  border-color: rgba(185, 28, 28, 0.35) !important;
-}
-
-/* Light Theme Tables */
-[data-theme="light"] th {
-  background: #f8fafc !important;
-  border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
-  color: #475569 !important;
-}
-
-[data-theme="light"] td {
-  border-bottom: 1px solid rgba(15, 23, 42, 0.05) !important;
-  color: #0f172a !important;
-}
-
-[data-theme="light"] tr:hover td {
-  background: rgba(37, 99, 235, 0.035) !important;
-}
-
-[data-theme="light"] .group-row td {
-  background: #ffffff;
-}
-
-[data-theme="light"] .group-row:hover td {
-  background: rgba(37, 99, 235, 0.04) !important;
-}
-
-[data-theme="light"] .sub-row td {
-  background: #f8fafc !important;
-  color: #475569 !important;
-}
-
-[data-theme="light"] .account-badge {
-  background: rgba(15, 23, 42, 0.06) !important;
-  color: #334155 !important;
-}
-
-[data-theme="light"] .action-plan-table th,
-[data-theme="light"] .action-plan-table td {
-  border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
-}
-
-/* Light Theme Controls & Forms */
-[data-theme="light"] input,
-[data-theme="light"] select,
-[data-theme="light"] textarea {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
-  border-color: rgba(15, 23, 42, 0.16) !important;
-}
-
-[data-theme="light"] input::placeholder,
-[data-theme="light"] textarea::placeholder {
-  color: #64748b !important;
-}
-
-[data-theme="light"] select option {
-  background-color: #ffffff;
-  color: #0f172a;
-}
-
-[data-theme="light"] .density-btn {
-  background: #ffffff;
-  border-color: rgba(15, 23, 42, 0.12);
-  color: #64748b;
-}
-
-[data-theme="light"] .density-btn:hover {
-  border-color: rgba(15, 23, 42, 0.25);
-  color: #0f172a;
-}
-
-[data-theme="light"] .density-btn.active {
-  border-color: #2563eb;
-  color: #2563eb;
-  background: rgba(37, 99, 235, 0.08);
-}
-
-[data-theme="light"] .click-hint-badge {
-  background: rgba(37, 99, 235, 0.08) !important;
-  color: #2563eb !important;
-  border: 1px solid rgba(37, 99, 235, 0.2) !important;
-}
-
-[data-theme="light"] .progress-track,
-[data-theme="light"] .lt-relevance-track,
-[data-theme="light"] .drift-bar-container {
-  background: rgba(15, 23, 42, 0.06) !important;
-}
-
-[data-theme="light"] .skeleton {
-  background: linear-gradient(
-    90deg,
-    rgba(15, 23, 42, 0.04) 0%,
-    rgba(15, 23, 42, 0.08) 40%,
-    rgba(15, 23, 42, 0.04) 80%
-  ) !important;
-  background-size: 400px 100% !important;
-}
-
-/* ==========================================================================
-   5 ARCHITECTURAL DESIGN SYSTEMS OVERRIDES ENGINE
-   1. LINEAR GEIST (Developer Minimalist Dark) [data-theme="dusk"]
-   2. BLOOMBERG TERMINAL (Industrial Brutalist) [data-theme="bloomberg"]
-   3. APPLE CUPERTINO HIG (Spatial Glassmorphism) [data-theme="zen"]
-   4. SWISS INTERNATIONAL (Neue Grafik Typographic Grid System) [data-theme="swiss"]
-   5. STRIPE EDITORIAL (Solar Daylight Financial) [data-theme="light"]
-   ========================================================================== */
-
-/* ── 1. LINEAR GEIST OVERRIDES ───────────────────────────────────────────── */
-[data-theme="dusk"] .glass-card,
-[data-theme="dusk"] .dashboard-hero-section,
-[data-theme="dusk"] .portfolio-hero-section,
-[data-theme="dusk"] .accounts-hero-section,
-[data-theme="dusk"] .ai-hero-section,
-[data-theme="dusk"] .risk-hero-section,
-[data-theme="dusk"] .reports-hero-section,
-[data-theme="dusk"] .quant-lab-nav-header,
-[data-theme="dusk"] .quant-lab-panel,
-[data-theme="dusk"] .bento-interactive-card,
-[data-theme="dusk"] .portfolio-bento-card,
-[data-theme="dusk"] .accounts-bento-card,
-[data-theme="dusk"] .ai-bento-card,
-[data-theme="dusk"] .risk-bento-card,
-[data-theme="dusk"] .backtest-config-card,
-[data-theme="dusk"] .signal-card,
-[data-theme="dusk"] .drift-card,
-[data-theme="dusk"] .schedule-card,
-[data-theme="dusk"] .risk-score-card,
-[data-theme="dusk"] .chart-card,
-[data-theme="dusk"] .kpi-card,
-[data-theme="dusk"] .account-card,
-[data-theme="dusk"] .alerts-card,
-[data-theme="dusk"] .sectors-card,
-[data-theme="dusk"] .sip-table-card,
-[data-theme="dusk"] .panic-modal-card,
-[data-theme="dusk"] .theme-card,
-[data-theme="dusk"] .modal-content,
-[data-theme="dusk"] .drawer-content,
-[data-theme="dusk"] .quick-trade-drawer {
-  border-radius: 8px !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
-}
-
-[data-theme="dusk"] .btn-primary,
-[data-theme="dusk"] .btn-secondary,
-[data-theme="dusk"] .dashboard-btn-hero-primary,
-[data-theme="dusk"] .dashboard-btn-hero-secondary,
-[data-theme="dusk"] .portfolio-btn-hero-primary,
-[data-theme="dusk"] .portfolio-btn-hero-secondary,
-[data-theme="dusk"] .badge,
-[data-theme="dusk"] .symbol-chip,
-[data-theme="dusk"] .pill-toggle-btn,
-[data-theme="dusk"] .tab-btn {
-  border-radius: 6px !important;
-}
-
-[data-theme="dusk"] .btn-primary,
-[data-theme="dusk"] .dashboard-btn-hero-primary,
-[data-theme="dusk"] .portfolio-btn-hero-primary {
-  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%) !important;
-  color: #ffffff !important;
-  box-shadow: 0 2px 10px rgba(99, 102, 241, 0.3) !important;
-}
-
-[data-theme="dusk"] .dashboard-hero-section::before,
-[data-theme="dusk"] .portfolio-hero-section::before,
-[data-theme="dusk"] .quant-lab-nav-header::before {
-  background: linear-gradient(90deg, transparent, #6366f1 50%, transparent) !important;
-  box-shadow: 0 0 12px #6366f1 !important;
-}
-
-/* ── 2. BLOOMBERG PRO TERMINAL OVERRIDES ─────────────────────────────────── */
-[data-theme="bloomberg"] .glass-card,
-[data-theme="bloomberg"] .dashboard-hero-section,
-[data-theme="bloomberg"] .portfolio-hero-section,
-[data-theme="bloomberg"] .accounts-hero-section,
-[data-theme="bloomberg"] .ai-hero-section,
-[data-theme="bloomberg"] .risk-hero-section,
-[data-theme="bloomberg"] .reports-hero-section,
-[data-theme="bloomberg"] .quant-lab-nav-header,
-[data-theme="bloomberg"] .quant-lab-panel,
-[data-theme="bloomberg"] .bento-interactive-card,
-[data-theme="bloomberg"] .portfolio-bento-card,
-[data-theme="bloomberg"] .accounts-bento-card,
-[data-theme="bloomberg"] .ai-bento-card,
-[data-theme="bloomberg"] .risk-bento-card,
-[data-theme="bloomberg"] .backtest-config-card,
-[data-theme="bloomberg"] .signal-card,
-[data-theme="bloomberg"] .symbol-analyzer-bar,
-[data-theme="bloomberg"] .kpi-card,
-[data-theme="bloomberg"] .chart-card,
-[data-theme="bloomberg"] .account-card,
-[data-theme="bloomberg"] .drift-card,
-[data-theme="bloomberg"] .schedule-card,
-[data-theme="bloomberg"] .risk-score-card,
-[data-theme="bloomberg"] .alerts-card,
-[data-theme="bloomberg"] .sectors-card,
-[data-theme="bloomberg"] .sip-table-card,
-[data-theme="bloomberg"] .panic-modal-card,
-[data-theme="bloomberg"] .theme-card,
-[data-theme="bloomberg"] .header,
-[data-theme="bloomberg"] .sidebar,
-[data-theme="bloomberg"] .modal-content,
-[data-theme="bloomberg"] .drawer-content,
-[data-theme="bloomberg"] .quick-trade-drawer {
-  border-radius: 0px !important;
-  border-color: rgba(255, 183, 3, 0.35) !important;
-  box-shadow: inset 0 0 0 1px rgba(255, 183, 3, 0.18) !important;
-  background: #0b101b !important;
-}
-
-[data-theme="bloomberg"] .btn-primary,
-[data-theme="bloomberg"] .btn-secondary,
-[data-theme="bloomberg"] .dashboard-btn-hero-primary,
-[data-theme="bloomberg"] .dashboard-btn-hero-secondary,
-[data-theme="bloomberg"] .portfolio-btn-hero-primary,
-[data-theme="bloomberg"] .portfolio-btn-hero-secondary,
-[data-theme="bloomberg"] .badge,
-[data-theme="bloomberg"] .symbol-chip,
-[data-theme="bloomberg"] .density-btn,
-[data-theme="bloomberg"] .pill-toggle-btn,
-[data-theme="bloomberg"] .pill-toggle-group,
-[data-theme="bloomberg"] .tab-btn,
-[data-theme="bloomberg"] input,
-[data-theme="bloomberg"] select,
-[data-theme="bloomberg"] textarea {
-  border-radius: 0px !important;
-}
-
-/* Bloomberg Pure Monospace Typography Across the entire interface */
+/* Theme behavioral traits (without token duplication) */
 [data-theme="bloomberg"] h1,
 [data-theme="bloomberg"] h2,
-[data-theme="bloomberg"] h3,
-[data-theme="bloomberg"] h4,
-[data-theme="bloomberg"] .dashboard-hero-title,
-[data-theme="bloomberg"] .portfolio-hero-title,
-[data-theme="bloomberg"] .section-heading,
-[data-theme="bloomberg"] .section-title,
-[data-theme="bloomberg"] .bento-metric-val,
 [data-theme="bloomberg"] .btn-primary,
-[data-theme="bloomberg"] .btn-secondary,
-[data-theme="bloomberg"] .dashboard-btn-hero-primary,
-[data-theme="bloomberg"] .dashboard-btn-hero-secondary,
-[data-theme="bloomberg"] .nav-item,
-[data-theme="bloomberg"] .badge,
-[data-theme="bloomberg"] th,
-[data-theme="bloomberg"] td {
-  font-family: 'IBM Plex Mono', 'Courier New', monospace !important;
-  letter-spacing: 0.02em !important;
-}
-
-[data-theme="bloomberg"] .btn-primary,
-[data-theme="bloomberg"] .dashboard-btn-hero-primary,
-[data-theme="bloomberg"] .portfolio-btn-hero-primary {
-  background: #ffb703 !important;
-  color: #020408 !important;
-  font-weight: 800 !important;
-  text-transform: uppercase !important;
-  border: 1px solid #ffb703 !important;
-  box-shadow: none !important;
-  transition: none !important;
-}
-
-[data-theme="bloomberg"] .btn-primary:hover,
-[data-theme="bloomberg"] .dashboard-btn-hero-primary:hover,
-[data-theme="bloomberg"] .portfolio-btn-hero-primary:hover {
-  background: #ffc107 !important;
-  transform: none !important;
-}
-
-[data-theme="bloomberg"] th {
-  background: #080a0e !important;
-  border-bottom: 1px solid rgba(255, 183, 3, 0.3) !important;
-  color: #ffb703 !important;
-}
-
-[data-theme="bloomberg"] td {
-  border-bottom: 1px solid rgba(255, 183, 3, 0.1) !important;
-  color: #ffc107 !important;
+[data-theme="bloomberg"] [class*="-btn-hero-primary"] {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 [data-theme="bloomberg"] .app-ambient-grid {
-  background-image: repeating-linear-gradient(0deg, rgba(255, 183, 3, 0.04) 0px, rgba(255, 183, 3, 0.04) 1px, transparent 1px, transparent 3px) !important;
-  background-size: 100% 3px !important;
-  mask-image: none !important;
-  -webkit-mask-image: none !important;
+  background-image: repeating-linear-gradient(0deg, rgba(255, 183, 3, 0.04) 0px, rgba(255, 183, 3, 0.04) 1px, transparent 1px, transparent 3px);
+  background-size: 100% 3px;
+  mask-image: none;
+  -webkit-mask-image: none;
   opacity: 0.6;
-}
-
-[data-theme="bloomberg"] .dashboard-hero-section::before,
-[data-theme="bloomberg"] .portfolio-hero-section::before,
-[data-theme="bloomberg"] .quant-lab-nav-header::before {
-  background: linear-gradient(90deg, transparent, #ffb703 50%, transparent) !important;
-  box-shadow: 0 0 12px #ffb703 !important;
-}
-
-/* ── 3. APPLE CUPERTINO HIG SPATIAL GLASS OVERRIDES ──────────────────────── */
-[data-theme="zen"] .glass-card,
-[data-theme="zen"] .dashboard-hero-section,
-[data-theme="zen"] .portfolio-hero-section,
-[data-theme="zen"] .accounts-hero-section,
-[data-theme="zen"] .ai-hero-section,
-[data-theme="zen"] .risk-hero-section,
-[data-theme="zen"] .reports-hero-section,
-[data-theme="zen"] .quant-lab-nav-header,
-[data-theme="zen"] .quant-lab-panel,
-[data-theme="zen"] .bento-interactive-card,
-[data-theme="zen"] .portfolio-bento-card,
-[data-theme="zen"] .accounts-bento-card,
-[data-theme="zen"] .ai-bento-card,
-[data-theme="zen"] .risk-bento-card,
-[data-theme="zen"] .backtest-config-card,
-[data-theme="zen"] .signal-card,
-[data-theme="zen"] .drift-card,
-[data-theme="zen"] .schedule-card,
-[data-theme="zen"] .risk-score-card,
-[data-theme="zen"] .chart-card,
-[data-theme="zen"] .kpi-card,
-[data-theme="zen"] .account-card,
-[data-theme="zen"] .alerts-card,
-[data-theme="zen"] .sectors-card,
-[data-theme="zen"] .sip-table-card,
-[data-theme="zen"] .panic-modal-card,
-[data-theme="zen"] .theme-card,
-[data-theme="zen"] .modal-content,
-[data-theme="zen"] .drawer-content,
-[data-theme="zen"] .quick-trade-drawer {
-  border-radius: 18px !important;
-  backdrop-filter: blur(28px) saturate(190%) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
-}
-
-[data-theme="zen"] .btn-primary,
-[data-theme="zen"] .btn-secondary,
-[data-theme="zen"] .dashboard-btn-hero-primary,
-[data-theme="zen"] .dashboard-btn-hero-secondary,
-[data-theme="zen"] .portfolio-btn-hero-primary,
-[data-theme="zen"] .portfolio-btn-hero-secondary,
-[data-theme="zen"] .badge,
-[data-theme="zen"] .symbol-chip,
-[data-theme="zen"] .pill-toggle-btn,
-[data-theme="zen"] .pill-toggle-group,
-[data-theme="zen"] .tab-btn {
-  border-radius: 9999px !important;
-}
-
-[data-theme="zen"] .btn-primary,
-[data-theme="zen"] .dashboard-btn-hero-primary,
-[data-theme="zen"] .portfolio-btn-hero-primary {
-  background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%) !important;
-  color: #ffffff !important;
-  box-shadow: 0 4px 18px rgba(139, 92, 246, 0.35) !important;
-}
-
-[data-theme="zen"] .app-ambient-grid {
-  background-image: radial-gradient(rgba(139, 92, 246, 0.12) 1.5px, transparent 1.5px) !important;
-  background-size: 32px 32px !important;
-}
-
-[data-theme="zen"] .dashboard-hero-section::before,
-[data-theme="zen"] .portfolio-hero-section::before,
-[data-theme="zen"] .quant-lab-nav-header::before {
-  background: linear-gradient(90deg, transparent, #8b5cf6 50%, transparent) !important;
-  box-shadow: 0 0 14px #8b5cf6 !important;
-}
-
-/* ── 4. SWISS INTERNATIONAL TYPOGRAPHIC SYSTEM OVERRIDES ─────────────────── */
-[data-theme="swiss"] .glass-card,
-[data-theme="swiss"] .dashboard-hero-section,
-[data-theme="swiss"] .portfolio-hero-section,
-[data-theme="swiss"] .accounts-hero-section,
-[data-theme="swiss"] .ai-hero-section,
-[data-theme="swiss"] .risk-hero-section,
-[data-theme="swiss"] .reports-hero-section,
-[data-theme="swiss"] .quant-lab-nav-header,
-[data-theme="swiss"] .quant-lab-panel,
-[data-theme="swiss"] .bento-interactive-card,
-[data-theme="swiss"] .portfolio-bento-card,
-[data-theme="swiss"] .accounts-bento-card,
-[data-theme="swiss"] .ai-bento-card,
-[data-theme="swiss"] .risk-bento-card,
-[data-theme="swiss"] .backtest-config-card,
-[data-theme="swiss"] .signal-card,
-[data-theme="swiss"] .drift-card,
-[data-theme="swiss"] .schedule-card,
-[data-theme="swiss"] .risk-score-card,
-[data-theme="swiss"] .chart-card,
-[data-theme="swiss"] .kpi-card,
-[data-theme="swiss"] .account-card,
-[data-theme="swiss"] .alerts-card,
-[data-theme="swiss"] .sectors-card,
-[data-theme="swiss"] .sip-table-card,
-[data-theme="swiss"] .panic-modal-card,
-[data-theme="swiss"] .theme-card,
-[data-theme="swiss"] .modal-content,
-[data-theme="swiss"] .drawer-content,
-[data-theme="swiss"] .quick-trade-drawer {
-  border-radius: 2px !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-
-[data-theme="swiss"] .btn-primary,
-[data-theme="swiss"] .btn-secondary,
-[data-theme="swiss"] .dashboard-btn-hero-primary,
-[data-theme="swiss"] .dashboard-btn-hero-secondary,
-[data-theme="swiss"] .badge,
-[data-theme="swiss"] .pill-toggle-btn {
-  border-radius: 2px !important;
-  letter-spacing: 0.04em !important;
-  text-transform: none !important;
-}
-
-[data-theme="swiss"] .dashboard-hero-title,
-[data-theme="swiss"] .portfolio-hero-title,
-[data-theme="swiss"] .section-heading,
-[data-theme="swiss"] h1,
-[data-theme="swiss"] h2 {
-  font-family: 'Space Grotesk', -apple-system, sans-serif !important;
-  letter-spacing: -0.02em !important;
-}
-
-[data-theme="swiss"] .btn-primary,
-[data-theme="swiss"] .dashboard-btn-hero-primary,
-[data-theme="swiss"] .portfolio-btn-hero-primary {
-  background: #e63946 !important;
-  color: #ffffff !important;
-  border: 1px solid #e63946 !important;
-  box-shadow: 0 2px 6px rgba(230, 57, 70, 0.35) !important;
 }
 
 [data-theme="swiss"] .app-ambient-grid {
   background-image:
     linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px) !important;
-  background-size: 24px 24px !important;
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
-[data-theme="swiss"] .dashboard-hero-section::before,
-[data-theme="swiss"] .portfolio-hero-section::before,
-[data-theme="swiss"] .quant-lab-nav-header::before {
-  background: #e63946 !important;
-  box-shadow: 0 0 10px rgba(230, 57, 70, 0.4) !important;
-}
-
-/* ── 5. STRIPE EDITORIAL DAYLIGHT OVERRIDES ──────────────────────────────── */
-[data-theme="light"] .glass-card,
-[data-theme="light"] .dashboard-hero-section,
-[data-theme="light"] .portfolio-hero-section,
-[data-theme="light"] .accounts-hero-section,
-[data-theme="light"] .ai-hero-section,
-[data-theme="light"] .risk-hero-section,
-[data-theme="light"] .reports-hero-section,
-[data-theme="light"] .quant-lab-nav-header,
-[data-theme="light"] .quant-lab-panel,
-[data-theme="light"] .bento-interactive-card,
-[data-theme="light"] .portfolio-bento-card,
-[data-theme="light"] .accounts-bento-card,
-[data-theme="light"] .ai-bento-card,
-[data-theme="light"] .risk-bento-card,
-[data-theme="light"] .backtest-config-card,
-[data-theme="light"] .signal-card,
-[data-theme="light"] .drift-card,
-[data-theme="light"] .schedule-card,
-[data-theme="light"] .risk-score-card,
-[data-theme="light"] .chart-card,
-[data-theme="light"] .kpi-card,
-[data-theme="light"] .account-card,
-[data-theme="light"] .alerts-card,
-[data-theme="light"] .sectors-card,
-[data-theme="light"] .sip-table-card,
-[data-theme="light"] .panic-modal-card,
-[data-theme="light"] .theme-card,
-[data-theme="light"] .modal-content,
-[data-theme="light"] .drawer-content,
-[data-theme="light"] .quick-trade-drawer {
-  border-radius: 12px !important;
-  border: 1px solid rgba(15, 23, 42, 0.08) !important;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 8px 24px -4px rgba(15, 23, 42, 0.07), inset 0 1px 0 #ffffff !important;
-  background: #ffffff !important;
-}
-
-[data-theme="light"] .btn-primary,
-[data-theme="light"] .dashboard-btn-hero-primary,
-[data-theme="light"] .portfolio-btn-hero-primary {
-  background: #2563eb !important;
-  color: #ffffff !important;
-  border-radius: 8px !important;
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3) !important;
-}
-
-[data-theme="light"] .app-ambient-grid {
-  background-image: radial-gradient(rgba(15, 23, 42, 0.06) 1px, transparent 1px) !important;
-  background-size: 24px 24px !important;
-}
-
-[data-theme="light"] .dashboard-hero-section::before,
-[data-theme="light"] .portfolio-hero-section::before,
-[data-theme="light"] .quant-lab-nav-header::before {
-  background: linear-gradient(90deg, transparent, #2563eb 50%, transparent) !important;
-  box-shadow: 0 0 10px #2563eb !important;
+[data-theme="zen"] .app-ambient-grid {
+  background-image: radial-gradient(rgba(139, 92, 246, 0.12) 1.5px, transparent 1.5px);
+  background-size: 32px 32px;
 }
 
 /* ==========================================================================
@@ -2973,9 +2065,8 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 [tabindex]:focus-visible {
-  outline: 2px solid var(--accent-cyan) !important;
-  outline-offset: 2px !important;
-  box-shadow: 0 0 0 4px rgba(1, 244, 255, 0.2) !important;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 button,
@@ -3083,555 +2174,24 @@ input[type="radio"] {
 }
 
 /* ==========================================================================
-   MODULE THEME ENGINE — UNIVERSAL THEME ADAPTATION (ALL 8 CORE MODULES)
+   CONSOLIDATED MODULE THEME TRAITS (Token-driven across all 5 systems)
    ========================================================================== */
-
-/* ── 1. SOLAR AURORA (LIGHT MODE) THEME ADAPTATION ───────────────────────── */
-[data-theme="light"] {
-  /* Common Hero Containers */
-  .dashboard-hero-section,
-  .portfolio-hero-section,
-  .trading-hero-section,
-  .backtest-hero-section,
-  .risk-hero-section,
-  .reports-hero-section,
-  .accounts-hero-section,
-  .ai-hero-section {
-    background: radial-gradient(circle at 50% 15%, rgba(37, 99, 235, 0.08) 0%, rgba(124, 58, 237, 0.04) 40%, transparent 70%), #ffffff !important;
-    border: 1px solid rgba(15, 23, 42, 0.09) !important;
-    box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.05), inset 0 1px 0 rgba(255, 255, 255, 1) !important;
-  }
-
-  /* Hero Titles & Accent Gradients */
-  .dashboard-hero-title,
-  .portfolio-hero-title,
-  .trading-hero-title,
-  .backtest-hero-title,
-  .risk-hero-title,
-  .reports-hero-title,
-  .accounts-hero-title,
-  .ai-hero-title {
-    color: #0f172a !important;
-  }
-
-  .dashboard-hero-title-accent,
-  .portfolio-hero-title-accent,
-  .trading-hero-title-accent,
-  .backtest-hero-title-accent,
-  .risk-hero-title-accent,
-  .reports-hero-title-accent,
-  .accounts-hero-title-accent,
-  .ai-hero-title-accent {
-    color: var(--color-accent, #2563eb) !important;
-    background: none !important;
-    -webkit-text-fill-color: initial !important;
-  }
-
-  /* Hero Badges / Categories */
-  .dashboard-hero-category,
-  .portfolio-hero-badge,
-  .trading-hero-badge,
-  .backtest-hero-badge,
-  .risk-hero-badge,
-  .reports-hero-badge,
-  .accounts-hero-badge,
-  .ai-hero-badge {
-    background: rgba(37, 99, 235, 0.08) !important;
-    border-color: rgba(37, 99, 235, 0.25) !important;
-    color: #2563eb !important;
-  }
-
-  /* Hero Primary CTAs */
-  .dashboard-btn-hero-primary,
-  .portfolio-btn-hero-primary,
-  .trading-btn-hero-primary,
-  .backtest-btn-hero-primary,
-  .risk-btn-hero-primary,
-  .reports-btn-hero-primary,
-  .accounts-btn-hero-primary,
-  .ai-btn-primary {
-    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
-    color: #ffffff !important;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2) !important;
-    border: 1px solid rgba(255, 255, 255, 0.2) !important;
-  }
-
-  .dashboard-btn-hero-primary:hover,
-  .portfolio-btn-hero-primary:hover,
-  .trading-btn-hero-primary:hover,
-  .backtest-btn-hero-primary:hover,
-  .risk-btn-hero-primary:hover,
-  .reports-btn-hero-primary:hover,
-  .accounts-btn-hero-primary:hover,
-  .ai-btn-primary:hover {
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25) !important;
-    transform: translateY(-2px);
-  }
-
-  /* Hero Secondary CTAs */
-  .dashboard-btn-hero-secondary,
-  .portfolio-btn-hero-secondary,
-  .trading-btn-hero-secondary,
-  .backtest-btn-hero-secondary,
-  .risk-btn-hero-secondary,
-  .reports-btn-hero-secondary,
-  .accounts-btn-hero-secondary,
-  .ai-btn-secondary {
-    background: #ffffff !important;
-    color: #0f172a !important;
-    border: 1px solid rgba(15, 23, 42, 0.12) !important;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
-  }
-
-  .dashboard-btn-hero-secondary:hover,
-  .portfolio-btn-hero-secondary:hover,
-  .trading-btn-hero-secondary:hover,
-  .backtest-btn-hero-secondary:hover,
-  .risk-btn-hero-secondary:hover,
-  .reports-btn-hero-secondary:hover,
-  .accounts-btn-hero-secondary:hover,
-  .ai-btn-secondary:hover {
-    background: #f8fafc !important;
-    border-color: rgba(37, 99, 235, 0.3) !important;
-    color: #2563eb !important;
-  }
-
-  /* Telemetry Strips */
-  .dashboard-hero-telemetry-bar,
-  .portfolio-telemetry-strip,
-  .trading-telemetry-strip,
-  .backtest-telemetry-strip,
-  .risk-telemetry-strip,
-  .reports-telemetry-strip,
-  .accounts-telemetry-strip,
-  .ai-telemetry-strip {
-    background: rgba(255, 255, 255, 0.9) !important;
-    border: 1px solid rgba(15, 23, 42, 0.08) !important;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03) !important;
-  }
-
-  .dashboard-telemetry-value,
-  .portfolio-telemetry-val,
-  .trading-telemetry-val,
-  .backtest-telemetry-val,
-  .risk-telemetry-val,
-  .reports-telemetry-val,
-  .accounts-telemetry-val,
-  .ai-telemetry-val {
-    color: #0f172a !important;
-  }
-
-  /* Bento Sections & Cards */
-  .dashboard-bento-card,
-  .portfolio-bento-card,
-  .trading-bento-card,
-  .backtest-bento-card,
-  .risk-bento-card,
-  .reports-bento-card,
-  .accounts-bento-card,
-  .ai-bento-card,
-  .telemetry-grid-card {
-    background: #ffffff !important;
-    border: 1px solid rgba(15, 23, 42, 0.08) !important;
-    box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.03) !important;
-    color: #0f172a !important;
-  }
-
-  .dashboard-bento-card:hover,
-  .portfolio-bento-card:hover,
-  .trading-bento-card:hover,
-  .backtest-bento-card:hover,
-  .risk-bento-card:hover,
-  .reports-bento-card:hover,
-  .accounts-bento-card:hover,
-  .ai-bento-card:hover,
-  .telemetry-grid-card:hover {
-    border-color: rgba(37, 99, 235, 0.35) !important;
-    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08) !important;
-  }
-
-  /* Launchpad Sections & Cards */
-  .dashboard-action-card,
-  .portfolio-launchpad-card,
-  .trading-launchpad-card,
-  .backtest-launchpad-card,
-  .risk-launchpad-card,
-  .reports-launchpad-card,
-  .accounts-launchpad-card,
-  .ai-launchpad-card {
-    background: #ffffff !important;
-    border: 1px solid rgba(15, 23, 42, 0.08) !important;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04) !important;
-    color: #0f172a !important;
-  }
-
-  .dashboard-action-card:hover,
-  .portfolio-launchpad-card:hover,
-  .trading-launchpad-card:hover,
-  .backtest-launchpad-card:hover,
-  .risk-launchpad-card:hover,
-  .reports-launchpad-card:hover,
-  .accounts-launchpad-card:hover,
-  .ai-launchpad-card:hover {
-    border-color: rgba(37, 99, 235, 0.4) !important;
-    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.09) !important;
-  }
+[data-theme="light"] [class*="-hero-section"] {
+  background: radial-gradient(circle at 50% 15%, var(--color-accent-soft) 0%, transparent 65%), var(--bg-secondary);
 }
 
-/* ── 2. BLOOMBERG TERMINAL (WALL STREET) THEME ADAPTATION ────────────────── */
-[data-theme="bloomberg"] {
-  /* Strict 0px Border Radius & Monospace Font across all 8 modules */
-  .dashboard-hero-section,
-  .portfolio-hero-section,
-  .trading-hero-section,
-  .backtest-hero-section,
-  .risk-hero-section,
-  .reports-hero-section,
-  .accounts-hero-section,
-  .ai-hero-section,
-  .dashboard-hero-category,
-  .portfolio-hero-badge,
-  .trading-hero-badge,
-  .backtest-hero-badge,
-  .risk-hero-badge,
-  .reports-hero-badge,
-  .accounts-hero-badge,
-  .ai-hero-badge,
-  .dashboard-btn-hero-primary,
-  .portfolio-btn-hero-primary,
-  .trading-btn-hero-primary,
-  .backtest-btn-hero-primary,
-  .risk-btn-hero-primary,
-  .reports-btn-hero-primary,
-  .accounts-btn-hero-primary,
-  .ai-btn-primary,
-  .dashboard-btn-hero-secondary,
-  .portfolio-btn-hero-secondary,
-  .trading-btn-hero-secondary,
-  .backtest-btn-hero-secondary,
-  .risk-btn-hero-secondary,
-  .reports-btn-hero-secondary,
-  .accounts-btn-hero-secondary,
-  .ai-btn-secondary,
-  .dashboard-hero-telemetry-bar,
-  .portfolio-telemetry-strip,
-  .trading-telemetry-strip,
-  .backtest-telemetry-strip,
-  .risk-telemetry-strip,
-  .reports-telemetry-strip,
-  .accounts-telemetry-strip,
-  .ai-telemetry-strip,
-  .dashboard-bento-card,
-  .portfolio-bento-card,
-  .trading-bento-card,
-  .backtest-bento-card,
-  .risk-bento-card,
-  .reports-bento-card,
-  .accounts-bento-card,
-  .ai-bento-card,
-  .telemetry-grid-card,
-  .dashboard-action-card,
-  .portfolio-launchpad-card,
-  .trading-launchpad-card,
-  .backtest-launchpad-card,
-  .risk-launchpad-card,
-  .reports-launchpad-card,
-  .accounts-launchpad-card,
-  .ai-launchpad-card {
-    border-radius: 0px !important;
-    font-family: 'IBM Plex Mono', monospace !important;
-  }
-
-  /* Terminal Hero Sections */
-  .dashboard-hero-section,
-  .portfolio-hero-section,
-  .trading-hero-section,
-  .backtest-hero-section,
-  .risk-hero-section,
-  .reports-hero-section,
-  .accounts-hero-section,
-  .ai-hero-section {
-    background: #080a0e !important;
-    border: 1px solid rgba(255, 183, 3, 0.35) !important;
-    box-shadow: inset 0 0 0 1px rgba(255, 183, 3, 0.12), 0 8px 30px rgba(0, 0, 0, 0.8) !important;
-  }
-
-  /* Amber Terminal Titles & Accents */
-  .dashboard-hero-title,
-  .portfolio-hero-title,
-  .trading-hero-title,
-  .backtest-hero-title,
-  .risk-hero-title,
-  .reports-hero-title,
-  .accounts-hero-title,
-  .ai-hero-title {
-    color: #ffc107 !important;
-    text-transform: uppercase !important;
-    letter-spacing: -0.01em !important;
-  }
-
-  .dashboard-hero-title-accent,
-  .portfolio-hero-title-accent,
-  .trading-hero-title-accent,
-  .backtest-hero-title-accent,
-  .risk-hero-title-accent,
-  .reports-hero-title-accent,
-  .accounts-hero-title-accent,
-  .ai-hero-title-accent {
-    color: #ffb703 !important;
-    background: none !important;
-    -webkit-text-fill-color: initial !important;
-  }
-
-  /* Amber Terminal Badges */
-  .dashboard-hero-category,
-  .portfolio-hero-badge,
-  .trading-hero-badge,
-  .backtest-hero-badge,
-  .risk-hero-badge,
-  .reports-hero-badge,
-  .accounts-hero-badge,
-  .ai-hero-badge {
-    background: rgba(255, 183, 3, 0.12) !important;
-    border: 1px solid rgba(255, 183, 3, 0.45) !important;
-    color: #ffb703 !important;
-    text-transform: uppercase !important;
-    letter-spacing: 0.1em !important;
-  }
-
-  /* Bloomberg Primary Action Buttons */
-  .dashboard-btn-hero-primary,
-  .portfolio-btn-hero-primary,
-  .trading-btn-hero-primary,
-  .backtest-btn-hero-primary,
-  .risk-btn-hero-primary,
-  .reports-btn-hero-primary,
-  .accounts-btn-hero-primary,
-  .ai-btn-primary {
-    background: #ffb703 !important;
-    color: #080a0e !important;
-    border: 1px solid #ffb703 !important;
-    font-weight: 800 !important;
-    text-transform: uppercase !important;
-    letter-spacing: 0.05em !important;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4) !important;
-  }
-
-  .dashboard-btn-hero-primary:hover,
-  .portfolio-btn-hero-primary:hover,
-  .trading-btn-hero-primary:hover,
-  .backtest-btn-hero-primary:hover,
-  .risk-btn-hero-primary:hover,
-  .reports-btn-hero-primary:hover,
-  .accounts-btn-hero-primary:hover,
-  .ai-btn-primary:hover {
-    background: #ffc107 !important;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5) !important;
-  }
-
-  /* Bloomberg Secondary Action Buttons */
-  .dashboard-btn-hero-secondary,
-  .portfolio-btn-hero-secondary,
-  .trading-btn-hero-secondary,
-  .backtest-btn-hero-secondary,
-  .risk-btn-hero-secondary,
-  .reports-btn-hero-secondary,
-  .accounts-btn-hero-secondary,
-  .ai-btn-secondary {
-    background: #12151e !important;
-    color: #ffb703 !important;
-    border: 1px solid rgba(255, 183, 3, 0.35) !important;
-    text-transform: uppercase !important;
-  }
-
-  .dashboard-btn-hero-secondary:hover,
-  .portfolio-btn-hero-secondary:hover,
-  .trading-btn-hero-secondary:hover,
-  .backtest-btn-hero-secondary:hover,
-  .risk-btn-hero-secondary:hover,
-  .reports-btn-hero-secondary:hover,
-  .accounts-btn-hero-secondary:hover,
-  .ai-btn-secondary:hover {
-    border-color: #ffb703 !important;
-    background: #181d28 !important;
-  }
-
-  /* Bloomberg Bento & Launchpad Cards */
-  .dashboard-bento-card,
-  .portfolio-bento-card,
-  .trading-bento-card,
-  .backtest-bento-card,
-  .risk-bento-card,
-  .reports-bento-card,
-  .accounts-bento-card,
-  .ai-bento-card,
-  .telemetry-grid-card,
-  .dashboard-action-card,
-  .portfolio-launchpad-card,
-  .trading-launchpad-card,
-  .backtest-launchpad-card,
-  .risk-launchpad-card,
-  .reports-launchpad-card,
-  .accounts-launchpad-card,
-  .ai-launchpad-card {
-    background: #12151e !important;
-    border: 1px solid rgba(255, 183, 3, 0.25) !important;
-    color: #ffc107 !important;
-    box-shadow: inset 0 0 0 1px rgba(255, 183, 3, 0.08) !important;
-  }
-
-  .dashboard-bento-card:hover,
-  .portfolio-bento-card:hover,
-  .trading-bento-card:hover,
-  .backtest-bento-card:hover,
-  .risk-bento-card:hover,
-  .reports-bento-card:hover,
-  .accounts-bento-card:hover,
-  .ai-bento-card:hover,
-  .dashboard-action-card:hover,
-  .portfolio-launchpad-card:hover,
-  .trading-launchpad-card:hover,
-  .backtest-launchpad-card:hover,
-  .risk-launchpad-card:hover,
-  .reports-launchpad-card:hover,
-  .accounts-launchpad-card:hover,
-  .ai-launchpad-card:hover {
-    border-color: rgba(255, 183, 3, 0.5) !important;
-    box-shadow: inset 0 0 0 1px rgba(255, 183, 3, 0.2), 0 8px 24px rgba(0, 0, 0, 0.8) !important;
-  }
+[data-theme="light"] [class*="-launchpad-card"],
+[data-theme="light"] .dashboard-action-card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  box-shadow: var(--card-shadow);
 }
 
-/* ── 3. SWISS INTERNATIONAL (NEUE GRAFIK) THEME ADAPTATION ───────────────── */
-[data-theme="swiss"] {
-  .dashboard-hero-title,
-  .portfolio-hero-title,
-  .trading-hero-title,
-  .backtest-hero-title,
-  .risk-hero-title,
-  .reports-hero-title,
-  .accounts-hero-title,
-  .ai-hero-title {
-    font-family: 'Space Grotesk', -apple-system, sans-serif !important;
-    letter-spacing: -0.02em !important;
-  }
-
-  .dashboard-hero-title-accent,
-  .portfolio-hero-title-accent,
-  .trading-hero-title-accent,
-  .backtest-hero-title-accent,
-  .risk-hero-title-accent,
-  .reports-hero-title-accent,
-  .accounts-hero-title-accent,
-  .ai-hero-title-accent {
-    color: #e63946 !important;
-    background: none !important;
-    -webkit-text-fill-color: initial !important;
-  }
-
-  .dashboard-btn-hero-primary,
-  .portfolio-btn-hero-primary,
-  .trading-btn-hero-primary,
-  .backtest-btn-hero-primary,
-  .risk-btn-hero-primary,
-  .reports-btn-hero-primary,
-  .accounts-btn-hero-primary,
-  .ai-btn-primary {
-    background: #e63946 !important;
-    color: #ffffff !important;
-    box-shadow: 0 2px 6px rgba(230, 57, 70, 0.35) !important;
-    border: 1px solid #e63946 !important;
-    border-radius: 2px !important;
-  }
-
-  .dashboard-hero-section,
-  .portfolio-hero-section,
-  .trading-hero-section,
-  .backtest-hero-section,
-  .risk-hero-section,
-  .reports-hero-section,
-  .accounts-hero-section,
-  .ai-hero-section {
-    border-color: rgba(255, 255, 255, 0.14) !important;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
-  }
-
-  .dashboard-bento-card:hover,
-  .portfolio-bento-card:hover,
-  .trading-bento-card:hover,
-  .backtest-bento-card:hover,
-  .risk-bento-card:hover,
-  .reports-bento-card:hover,
-  .accounts-bento-card:hover,
-  .ai-bento-card:hover {
-    border-color: rgba(230, 57, 70, 0.45) !important;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.8) !important;
-  }
-}
-
-/* ── 4. NEUMORPHIC ZEN (SANCTUARY) THEME ADAPTATION ──────────────────────── */
-[data-theme="zen"] {
-  .dashboard-hero-title,
-  .portfolio-hero-title,
-  .trading-hero-title,
-  .backtest-hero-title,
-  .risk-hero-title,
-  .reports-hero-title,
-  .accounts-hero-title,
-  .ai-hero-title {
-    font-family: 'Outfit', sans-serif !important;
-  }
-
-  .dashboard-hero-title-accent,
-  .portfolio-hero-title-accent,
-  .trading-hero-title-accent,
-  .backtest-hero-title-accent,
-  .risk-hero-title-accent,
-  .reports-hero-title-accent,
-  .accounts-hero-title-accent,
-  .ai-hero-title-accent {
-    color: var(--color-accent, #818cf8) !important;
-    background: none !important;
-    -webkit-text-fill-color: initial !important;
-  }
-
-  .dashboard-btn-hero-primary,
-  .portfolio-btn-hero-primary,
-  .trading-btn-hero-primary,
-  .backtest-btn-hero-primary,
-  .risk-btn-hero-primary,
-  .reports-btn-hero-primary,
-  .accounts-btn-hero-primary,
-  .ai-btn-primary {
-    background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%) !important;
-    color: #ffffff !important;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
-    border: 1px solid rgba(255, 255, 255, 0.2) !important;
-  }
-
-  .dashboard-bento-card,
-  .portfolio-bento-card,
-  .trading-bento-card,
-  .backtest-bento-card,
-  .risk-bento-card,
-  .reports-bento-card,
-  .accounts-bento-card,
-  .ai-bento-card {
-    border-radius: 16px !important;
-    background: #101c36 !important;
-    border-color: rgba(99, 102, 241, 0.14) !important;
-  }
-
-  .dashboard-bento-card:hover,
-  .portfolio-bento-card:hover,
-  .trading-bento-card:hover,
-  .backtest-bento-card:hover,
-  .risk-bento-card:hover,
-  .reports-bento-card:hover,
-  .accounts-bento-card:hover,
-  .ai-bento-card:hover {
-    border-color: rgba(99, 102, 241, 0.35) !important;
-    box-shadow: 0 16px 40px rgba(4, 7, 16, 0.8), inset 0 1px 0 rgba(99, 102, 241, 0.25) !important;
-  }
+[data-theme="bloomberg"] [class*="-hero-title"],
+[data-theme="bloomberg"] [class*="-hero-badge"],
+[data-theme="bloomberg"] [class*="-btn-hero-secondary"] {
+  text-transform: uppercase;
 }
 
 /* ==========================================================================

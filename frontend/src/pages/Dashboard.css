@@ -7,9 +7,9 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 32px;
-  overflow-x: hidden;
-  padding: 20px 24px 56px;
+  gap: 28px;
+  overflow-x: clip;
+  padding: var(--space-page-y, 20px) var(--space-page-x, 24px) 56px;
 }
 
 .dashboard-page-shell>* {
@@ -121,10 +121,7 @@
 }
 
 .dashboard-hero-title-accent {
-  background: linear-gradient(135deg, var(--text-primary, #ffffff) 20%, var(--accent-cyan, #01f4ff) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--accent-cyan);
 }
 
 

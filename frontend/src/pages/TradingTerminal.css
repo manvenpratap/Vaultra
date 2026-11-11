@@ -971,9 +971,9 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  overflow-x: hidden;
-  padding: 20px 24px 36px;
+  gap: var(--space-section-gap, 24px);
+  overflow-x: clip;
+  padding: var(--space-page-y, 20px) var(--space-page-x, 24px) 36px;
 }
 
 .trading-page-shell > * {
@@ -1053,24 +1053,24 @@
   align-items: center;
   gap: 6px;
   padding: 0 16px;
-  height: 34px;
-  border-radius: 6px;
-  background: #0369a1;
-  color: #ffffff;
+  height: var(--control-height, 34px);
+  border-radius: var(--control-radius, 6px);
+  background: var(--btn-primary-bg, var(--accent-cyan));
+  color: var(--color-accent-ink);
   font-family: var(--font-body, sans-serif);
   font-size: 12px;
   font-weight: 700;
   text-decoration: none;
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: var(--btn-primary-shadow, 0 2px 8px rgba(0, 0, 0, 0.25));
+  border: var(--btn-primary-border, 1px solid rgba(255, 255, 255, 0.15));
   cursor: pointer;
 }
 
 .trading-btn-hero-primary:hover {
   transform: translateY(-1px);
-  background: #075985;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  filter: brightness(1.06);
+  box-shadow: var(--card-shadow-hover);
 }
 
 .trading-btn-hero-secondary {
