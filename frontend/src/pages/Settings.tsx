@@ -349,15 +349,15 @@ export function Settings({ mode = 'all' }: SettingsProps) {
         <div className="settings-section-header">
           <div>
             <div className="settings-section-badge">
-              <Layers size={13} /> Mathematical Matrix Architecture
+              <Layers size={13} /> Architecture &amp; Governance
             </div>
             <h2 className="settings-section-title">System Architecture Matrix</h2>
-            <p className="settings-section-desc">Unified governance across personalization, encryption, and automated order controls.</p>
+            <p className="settings-section-desc">Unified governance across investor calibration, local Fernet encryption, and automated order guardrails.</p>
           </div>
           <div className="settings-header-telemetry-chips">
             <div className="settings-header-telemetry-chip">
               <span className="settings-status-pip-static green" />
-              <span>AES-128 Hardware Crypt</span>
+              <span>Fernet AES-128 + HMAC</span>
             </div>
             <div className="settings-header-telemetry-chip">
               <span className="settings-status-pip-static amber" />
@@ -376,10 +376,10 @@ export function Settings({ mode = 'all' }: SettingsProps) {
             <div className="settings-bento-card" style={{ gridColumn: isGuardrailsOnly ? 'span 6' : 'span 4' }}>
             <div className="settings-bento-header">
               <div className="settings-bento-icon-box">
-                <User size={20} />
+                <User size={18} />
               </div>
               <div className="settings-bento-title-group">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <div className="settings-card-title-row">
                   <h3 className="settings-bento-card-title">Investor Profile Persona</h3>
                   <span className="settings-persona-tag">{personaArchetype.badge}</span>
                 </div>
@@ -399,7 +399,7 @@ export function Settings({ mode = 'all' }: SettingsProps) {
             <div className="settings-persona-archetype-banner">
               <div className="settings-persona-archetype-header">
                 <div className="settings-persona-archetype-name">
-                  <Sparkles size={14} style={{ color: 'var(--set-cyan)' }} />
+                  <Sparkles size={14} style={{ color: 'var(--color-accent)' }} />
                   <span>{personaArchetype.name}</span>
                 </div>
                 <span className="settings-persona-subtag mono">v{profile?.version || 1}.0</span>
@@ -407,7 +407,7 @@ export function Settings({ mode = 'all' }: SettingsProps) {
               <p className="settings-persona-archetype-desc">{personaArchetype.desc}</p>
             </div>
 
-            {/* 4 Pillars Grid */}
+            {/* 4 Pillars 2x2 Matrix Grid */}
             <div className="settings-meta-grid">
               <div className="settings-meta-cell">
                 <div className="settings-meta-cell-label">
@@ -462,10 +462,10 @@ export function Settings({ mode = 'all' }: SettingsProps) {
             <div className="settings-progress-container">
               <div className="settings-progress-header">
                 <span style={{ color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <CheckCircle2 size={13} style={{ color: 'var(--set-cyan)' }} />
+                  <CheckCircle2 size={13} style={{ color: 'var(--color-accent)' }} />
                   Governance Vectors Calibrated
                 </span>
-                <span className="mono bold" style={{ color: 'var(--set-cyan)' }}>{profileCompleteness}% Complete</span>
+                <span className="mono bold" style={{ color: 'var(--color-accent)' }}>{profileCompleteness}% Complete</span>
               </div>
               <div className="settings-progress-track">
                 <div className="settings-progress-fill" style={{ width: `${profileCompleteness}%` }} />
@@ -478,11 +478,11 @@ export function Settings({ mode = 'all' }: SettingsProps) {
           {!isGuardrailsOnly && (
             <div className="settings-bento-card" style={{ gridColumn: isSystemOnly ? 'span 12' : 'span 4' }}>
             <div className="settings-bento-header">
-              <div className="settings-bento-icon-box" style={{ color: 'var(--set-green)' }}>
-                <ShieldCheck size={20} />
+              <div className="settings-bento-icon-box" style={{ color: 'var(--profit-green)' }}>
+                <ShieldCheck size={18} />
               </div>
               <div className="settings-bento-title-group">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <div className="settings-card-title-row">
                   <h3 className="settings-bento-card-title">Encrypted Credential Vault</h3>
                   <span className="settings-vault-chip-live">
                     <span className="settings-status-pip-static green" /> ACTIVE
@@ -496,111 +496,117 @@ export function Settings({ mode = 'all' }: SettingsProps) {
                 onClick={() => navigate('/accounts')}
                 title="Manage accounts & broker keys"
               >
-                <Key size={12} /> {accounts.length || 4} Vaults
+                <Key size={12} /> {accounts.length} {accounts.length === 1 ? 'Vault' : 'Vaults'}
               </button>
             </div>
 
-            {/* Encryption Standard Banner */}
-            <div className="settings-vault-standard-row">
-              <div className="settings-vault-standard-left">
-                <div className="settings-meta-cell-label">Cryptography Engine</div>
-                <div className="settings-vault-standard-val">
-                  <Lock size={14} style={{ color: 'var(--set-green)' }} />
-                  <span>Fernet AES-128 GCM (PBKDF2 HMAC-SHA256)</span>
+            <div className={`settings-vault-grid ${isSystemOnly ? 'is-wide' : ''}`}>
+              <div className="settings-vault-col">
+                {/* Encryption Standard Banner */}
+                <div className="settings-vault-standard-row">
+                  <div className="settings-vault-standard-left">
+                    <div className="settings-meta-cell-label">Cryptography Engine</div>
+                    <div className="settings-vault-standard-val">
+                      <Lock size={14} style={{ color: 'var(--profit-green)' }} />
+                      <span>Fernet AES-128-CBC + HMAC-SHA256</span>
+                    </div>
+                  </div>
+                  <span className="settings-vault-status-chip mono">
+                    0o600 POSIX
+                  </span>
                 </div>
-              </div>
-              <span className="settings-vault-status-chip">
-                Hardware Derived
-              </span>
-            </div>
 
-            {/* Local Master Key Card */}
-            <div className="settings-vault-path-card">
-              <div className="settings-vault-path-meta">
-                <span className="settings-meta-cell-label">Local Master Key</span>
-                <span className="settings-vault-key-info mono">4096-bit local entropy</span>
-              </div>
-              <div className="settings-vault-path-box">
-                <code className="mono settings-path-text">~/.multitrader_key</code>
-                <button
-                  type="button"
-                  className="settings-copy-btn"
-                  onClick={() => handleCopyPath('~/.multitrader_key', 'Master Key')}
-                  title="Copy Master Key file path to clipboard"
-                >
-                  {copiedPath === 'Master Key' ? <Check size={13} style={{ color: 'var(--profit-green)' }} /> : <Copy size={13} />}
-                  <span>{copiedPath === 'Master Key' ? 'Copied' : 'Copy'}</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Encrypted Storage Repository Card */}
-            <div className="settings-vault-path-card">
-              <div className="settings-vault-path-meta">
-                <span className="settings-meta-cell-label">Encrypted Storage Repository</span>
-                <span className="settings-vault-key-info mono">{accounts.length || 4} Vaults Encrypted</span>
-              </div>
-              <div className="settings-vault-path-box">
-                <code className="mono settings-path-text">~/.multitrader_accounts.json</code>
-                <button
-                  type="button"
-                  className="settings-copy-btn"
-                  onClick={() => handleCopyPath('~/.multitrader_accounts.json', 'Storage Repository')}
-                  title="Copy Storage Repository path to clipboard"
-                >
-                  {copiedPath === 'Storage Repository' ? <Check size={13} style={{ color: 'var(--profit-green)' }} /> : <Copy size={13} />}
-                  <span>{copiedPath === 'Storage Repository' ? 'Copied' : 'Copy'}</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Zero-Trust Isolation Guarantees Structured Matrix */}
-            <div className="settings-vault-security-matrix">
-              <div className="settings-vault-security-row">
-                <div className="settings-vault-security-item">
-                  <ShieldCheck size={14} style={{ color: 'var(--set-green)' }} />
-                  <div>
-                    <div className="settings-vault-sec-name">Zero Cloud Storage</div>
-                    <div className="settings-vault-sec-sub">Credentials never leave local disk</div>
+                {/* Local Master Key Card */}
+                <div className="settings-vault-path-card">
+                  <div className="settings-vault-path-meta">
+                    <span className="settings-meta-cell-label">Local Master Key</span>
+                    <span className="settings-vault-key-info mono">Fernet 256-bit key</span>
+                  </div>
+                  <div className="settings-vault-path-box">
+                    <code className="mono settings-path-text">~/.omnitrader_key</code>
+                    <button
+                      type="button"
+                      className="settings-copy-btn"
+                      onClick={() => handleCopyPath('~/.omnitrader_key', 'Master Key')}
+                      title="Copy Master Key file path to clipboard"
+                    >
+                      {copiedPath === 'Master Key' ? <Check size={13} style={{ color: 'var(--profit-green)' }} /> : <Copy size={13} />}
+                      <span>{copiedPath === 'Master Key' ? 'Copied' : 'Copy'}</span>
+                    </button>
                   </div>
                 </div>
-                <span className="settings-vault-status-badge verified">Enforced</span>
-              </div>
-              <div className="settings-vault-security-row">
-                <div className="settings-vault-security-item">
-                  <Cpu size={14} style={{ color: 'var(--set-cyan)' }} />
-                  <div>
-                    <div className="settings-vault-sec-name">RAM Zeroization</div>
-                    <div className="settings-vault-sec-sub">Tokens flushed on session exit</div>
-                  </div>
-                </div>
-                <span className="settings-vault-status-badge verified">Active</span>
-              </div>
-              <div className="settings-vault-security-row">
-                <div className="settings-vault-security-item">
-                  <Lock size={14} style={{ color: 'var(--set-purple)' }} />
-                  <div>
-                    <div className="settings-vault-sec-name">Host Key Isolation</div>
-                    <div className="settings-vault-sec-sub">Fernet-128 bound to POSIX root</div>
-                  </div>
-                </div>
-                <span className="settings-vault-status-badge verified">Locked</span>
-              </div>
-            </div>
 
-            {/* Hardware Keystore Health Footer */}
-            <div className="settings-vault-footer-container">
-              <div className="settings-vault-footer-header">
-                <span style={{ color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <KeyRound size={13} style={{ color: 'var(--set-green)' }} />
-                  Hardware Keystore Health
-                </span>
-                <span className="mono bold" style={{ color: 'var(--set-green)' }}>
-                  {accounts.length || 4}/4 Vaults Sealed
-                </span>
+                {/* Encrypted Storage Repository Card */}
+                <div className="settings-vault-path-card">
+                  <div className="settings-vault-path-meta">
+                    <span className="settings-meta-cell-label">Encrypted Storage Repository</span>
+                    <span className="settings-vault-key-info mono">{accounts.length} {accounts.length === 1 ? 'Vault' : 'Vaults'} Encrypted</span>
+                  </div>
+                  <div className="settings-vault-path-box">
+                    <code className="mono settings-path-text">~/.omnitrader_accounts.json</code>
+                    <button
+                      type="button"
+                      className="settings-copy-btn"
+                      onClick={() => handleCopyPath('~/.omnitrader_accounts.json', 'Storage Repository')}
+                      title="Copy Storage Repository path to clipboard"
+                    >
+                      {copiedPath === 'Storage Repository' ? <Check size={13} style={{ color: 'var(--profit-green)' }} /> : <Copy size={13} />}
+                      <span>{copiedPath === 'Storage Repository' ? 'Copied' : 'Copy'}</span>
+                    </button>
+                  </div>
+                </div>
               </div>
-              <div className="settings-vault-entropy-bar">
-                <div className="settings-vault-entropy-fill" style={{ width: '100%' }} />
+
+              <div className="settings-vault-col">
+                {/* Zero-Trust Isolation Guarantees Structured Matrix */}
+                <div className="settings-vault-security-matrix">
+                  <div className="settings-vault-security-row">
+                    <div className="settings-vault-security-item">
+                      <ShieldCheck size={14} style={{ color: 'var(--profit-green)' }} />
+                      <div>
+                        <div className="settings-vault-sec-name">Zero Cloud Storage</div>
+                        <div className="settings-vault-sec-sub">Credentials remain encrypted on local disk</div>
+                      </div>
+                    </div>
+                    <span className="settings-vault-status-badge verified">Enforced</span>
+                  </div>
+                  <div className="settings-vault-security-row">
+                    <div className="settings-vault-security-item">
+                      <Cpu size={14} style={{ color: 'var(--color-accent)' }} />
+                      <div>
+                        <div className="settings-vault-sec-name">Strict TLS Verification</div>
+                        <div className="settings-vault-sec-sub">Broker APIs verified via certifi CA bundle</div>
+                      </div>
+                    </div>
+                    <span className="settings-vault-status-badge verified">Active</span>
+                  </div>
+                  <div className="settings-vault-security-row">
+                    <div className="settings-vault-security-item">
+                      <Lock size={14} style={{ color: 'var(--accent-violet)' }} />
+                      <div>
+                        <div className="settings-vault-sec-name">Host Key Isolation</div>
+                        <div className="settings-vault-sec-sub">Owner-only 0o600 key &amp; JSON session files</div>
+                      </div>
+                    </div>
+                    <span className="settings-vault-status-badge verified">Locked</span>
+                  </div>
+                </div>
+
+                {/* Hardware Keystore Health Footer */}
+                <div className="settings-vault-footer-container">
+                  <div className="settings-vault-footer-header">
+                    <span style={{ color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <KeyRound size={13} style={{ color: 'var(--profit-green)' }} />
+                      Keystore Sealing Health
+                    </span>
+                    <span className="mono bold" style={{ color: 'var(--profit-green)' }}>
+                      {accounts.length} {accounts.length === 1 ? 'Vault' : 'Vaults'} Sealed
+                    </span>
+                  </div>
+                  <div className="settings-vault-entropy-bar">
+                    <div className="settings-vault-entropy-fill" style={{ width: accounts.length > 0 ? '100%' : '20%' }} />
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -610,11 +616,11 @@ export function Settings({ mode = 'all' }: SettingsProps) {
           {!isSystemOnly && (
             <div className="settings-bento-card" style={{ gridColumn: isGuardrailsOnly ? 'span 6' : 'span 4' }}>
             <div className="settings-bento-header">
-              <div className="settings-bento-icon-box" style={{ color: 'var(--set-amber)' }}>
-                <Activity size={20} />
+              <div className="settings-bento-icon-box" style={{ color: 'var(--accent-amber)' }}>
+                <Activity size={18} />
               </div>
               <div className="settings-bento-title-group">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <div className="settings-card-title-row">
                   <h3 className="settings-bento-card-title">Execution &amp; Risk Guardrails</h3>
                   <span className="settings-guardrail-armed-badge">
                     <span className="settings-status-pip-static green" /> ARMED
