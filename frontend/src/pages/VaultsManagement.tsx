@@ -1,9 +1,10 @@
 import { Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Users, ShieldCheck, FileText, Sliders } from 'lucide-react';
+import { Users, ShieldCheck, FileText, Sliders, ShieldAlert } from 'lucide-react';
 import { Accounts } from './Accounts';
 import { Settings } from './Settings';
 import { Reports } from './Reports';
+import { RiskCenter } from './RiskCenter';
 import './VaultsManagement.css';
 
 export function VaultsManagement() {
@@ -51,6 +52,17 @@ export function VaultsManagement() {
           <button
             type="button"
             role="tab"
+            aria-selected={currentTab === 'risk'}
+            className={`vaults-mgmt-tab-btn ${currentTab === 'risk' ? 'active' : ''}`}
+            onClick={() => setTab('risk')}
+          >
+            <ShieldAlert size={14} />
+            <span>Risk &amp; Hedging</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
             aria-selected={currentTab === 'tax'}
             className={`vaults-mgmt-tab-btn ${currentTab === 'tax' ? 'active' : ''}`}
             onClick={() => setTab('tax')}
@@ -79,6 +91,7 @@ export function VaultsManagement() {
         }>
           {currentTab === 'vaults' && <Accounts />}
           {currentTab === 'guardrails' && <Settings mode="guardrails" />}
+          {currentTab === 'risk' && <RiskCenter />}
           {currentTab === 'tax' && <Reports />}
           {currentTab === 'system' && <Settings mode="system" />}
         </Suspense>

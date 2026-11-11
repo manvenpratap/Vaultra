@@ -11,6 +11,7 @@ import { MFOverlapAnalyzer } from '../components/MFOverlapAnalyzer';
 import { GrowthTrajectoryChart } from '../components/GrowthTrajectoryChart';
 import { FamilyRebalancingSection } from '../components/FamilyRebalancingSection';
 import { RiskCenter } from './RiskCenter';
+import { Reports } from './Reports';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { useAppModal } from '../context/AppModalContext';
 import { 
@@ -34,7 +35,7 @@ import {
   Layers, Activity, PieChart, BarChart3, Calendar, Plus, 
   RefreshCw, X, Play, Pause, AlignJustify, LayoutList, GanttChart,
   Search, ChevronRight, ChevronDown, ChevronsDownUp, ChevronsUpDown, ArrowUpDown, Gavel,
-  Wallet, Percent, ArrowDown, ShieldAlert, Scale, Zap, ArrowRight
+  Wallet, Percent, ArrowDown, ShieldAlert, Scale, Zap, ArrowRight, FileText
 } from 'lucide-react';
 import './Portfolio.css';
 
@@ -61,7 +62,7 @@ export function Portfolio() {
   const [targetWeights, setTargetWeights] = useState<Record<string, number>>({});
   const [isSavingTargets, setIsSavingTargets] = useState(false);
 
-  type PortfolioTab = 'holdings' | 'mf' | 'sips' | 'analyzer' | 'risk' | 'rebalance' | 'auctions';
+  type PortfolioTab = 'holdings' | 'mf' | 'sips' | 'funds' | 'analyzer' | 'risk' | 'rebalance' | 'auctions' | 'tax';
 
   const [activeTab, setActiveTab] = useState<PortfolioTab>(() => {
     if (typeof window !== 'undefined') {
@@ -71,7 +72,8 @@ export function Portfolio() {
         window.location.href = '/trading';
         return 'holdings';
       }
-      if (qTab && ['holdings', 'mf', 'sips', 'analyzer', 'risk', 'rebalance', 'auctions'].includes(qTab)) {
+      if (qTab === 'funds') return 'mf';
+      if (qTab && ['holdings', 'mf', 'sips', 'funds', 'analyzer', 'risk', 'rebalance', 'auctions', 'tax'].includes(qTab)) {
         return qTab as PortfolioTab;
       }
       if (window.location.hash) {
@@ -80,7 +82,8 @@ export function Portfolio() {
           window.location.href = '/trading';
           return 'holdings';
         }
-        if (['holdings', 'mf', 'sips', 'analyzer', 'risk', 'rebalance', 'auctions'].includes(h)) {
+        if (h === 'funds') return 'mf';
+        if (['holdings', 'mf', 'sips', 'funds', 'analyzer', 'risk', 'rebalance', 'auctions', 'tax'].includes(h)) {
           return h as PortfolioTab;
         }
       }
@@ -92,12 +95,12 @@ export function Portfolio() {
     if (typeof window !== 'undefined') {
       const search = new URLSearchParams(window.location.search);
       const qTab = search.get('tab');
-      if (qTab && ['holdings', 'mf', 'sips', 'analyzer', 'risk', 'rebalance', 'auctions'].includes(qTab)) {
+      if (qTab && ['holdings', 'mf', 'sips', 'funds', 'analyzer', 'risk', 'rebalance', 'auctions', 'tax'].includes(qTab)) {
         return false;
       }
       if (window.location.hash) {
         const h = window.location.hash.replace(/^#/, '').toLowerCase();
-        if (['holdings', 'mf', 'sips', 'analyzer', 'risk', 'rebalance', 'auctions'].includes(h)) {
+        if (['holdings', 'mf', 'sips', 'funds', 'analyzer', 'risk', 'rebalance', 'auctions', 'tax'].includes(h)) {
           return false;
         }
       }
@@ -110,7 +113,12 @@ export function Portfolio() {
       window.location.href = '/trading';
       return;
     }
-    if (urlTab && ['holdings', 'mf', 'sips', 'analyzer', 'risk', 'rebalance', 'auctions'].includes(urlTab)) {
+    if (urlTab === 'funds') {
+      setActiveTab('mf');
+      setIsDetailedCollapsed(false);
+      return;
+    }
+    if (urlTab && ['holdings', 'mf', 'sips', 'funds', 'analyzer', 'risk', 'rebalance', 'auctions', 'tax'].includes(urlTab)) {
       setActiveTab(urlTab as PortfolioTab);
       setIsDetailedCollapsed(false);
     }
@@ -1060,6 +1068,13 @@ export function Portfolio() {
           >
             <Gavel size={15} /> 
             <span>Auction Yields</span>
+          </button>
+          <button 
+            className={`portfolio-tab-btn ${activeTab === 'tax' ? 'active' : ''}`}
+            onClick={() => handleSwitchTabAndScroll('tax')}
+          >
+            <FileText size={15} /> 
+            <span>Tax-Loss Harvesting</span>
           </button>
           <a 
             href="/trading" 
@@ -2049,6 +2064,13 @@ export function Portfolio() {
       {/* Tab: Exchange Auction Market Yield Scanner (Kite v3) */}
       {activeTab === 'auctions' && (
         <AuctionYieldScanner accountId={selectedAccountId} />
+      )}
+
+      {/* Tab: Tax-Loss Harvesting & Fiscal Ledger */}
+      {activeTab === 'tax' && (
+        <div className="portfolio-tax-tab-wrap anim-fade-in" style={{ padding: '8px 0' }}>
+          <Reports />
+        </div>
       )}
         </>
       )}

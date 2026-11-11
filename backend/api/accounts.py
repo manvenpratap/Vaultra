@@ -1,5 +1,6 @@
 """Accounts API supporting full frontend CRUD and credential management."""
 from __future__ import annotations
+import os
 import logging
 from typing import Dict, Any, Optional
 from fastapi import APIRouter, Request, HTTPException
@@ -178,6 +179,10 @@ async def test_credentials(payload: AccountCreateUpdateRequest, request: Request
 
     alloc_weight = float(payload.allocation_weight) if payload.allocation_weight is not None else 0.0
 
+    proxy = (payload.proxy_url or "").strip()
+    if existing_client and not proxy and hasattr(existing_client.config, "proxy_url"):
+        proxy = getattr(existing_client.config, "proxy_url", "")
+
     config = AccountConfig(
         account_id=acc_id,
         user_id=payload.user_id.strip(),
@@ -185,7 +190,8 @@ async def test_credentials(payload: AccountCreateUpdateRequest, request: Request
         totp_secret=totp,
         broker=payload.broker.lower(),
         label=payload.label.strip(),
-        allocation_weight=alloc_weight
+        allocation_weight=alloc_weight,
+        proxy_url=proxy
     )
 
 
@@ -246,5 +252,100 @@ async def update_weights(payload: WeightsUpdateRequest, request: Request):
     token_manager = request.app.state.token_manager
     token_manager.update_allocation_weights(payload.weights)
     return {"status": "success", "message": "Allocation weights updated."}
+
+
+# ── Upstox Static IP & Proxy Management Endpoints ──────────────────────────
+
+class ProxyTestRequest(BaseModel):
+    proxy_url: str = Field(..., description="Proxy URL to test (e.g. http://user:pass@host:port)")
+
+class UpstoxIpRegisterRequest(BaseModel):
+    account_id: Optional[str] = None
+    access_token: Optional[str] = None
+    primary_ip: str = Field(..., description="Primary static IP address")
+    secondary_ip: Optional[str] = Field("", description="Optional secondary static IP address")
+    proxy_url: Optional[str] = None
+
+@router.post("/upstox/test-proxy")
+async def api_test_proxy(payload: ProxyTestRequest):
+    """Test connecting through a proxy URL to measure latency and verify public egress IP."""
+    from brokers.upstox import test_proxy_egress
+    import asyncio
+    res = await asyncio.to_thread(test_proxy_egress, payload.proxy_url.strip())
+    return res
+
+@router.get("/upstox/network-diagnostic")
+async def api_upstox_network_diagnostic(request: Request, account_id: Optional[str] = None, proxy_url: Optional[str] = None):
+    """Diagnose current public egress IP vs Upstox registered static IP."""
+    from brokers.upstox import _get_public_ip, test_proxy_egress, UpstoxClient
+    import asyncio
+    
+    local_ip = await asyncio.to_thread(_get_public_ip)
+    proxy_to_test = proxy_url or os.getenv("UPSTOX_PROXY") or ""
+    
+    token_manager = request.app.state.token_manager
+    client = token_manager.get_client(account_id) if account_id else None
+    if client and hasattr(client, "config") and getattr(client.config, "proxy_url", ""):
+        proxy_to_test = client.config.proxy_url
+
+    proxy_result = None
+    active_egress_ip = local_ip
+    if proxy_to_test:
+        proxy_result = await asyncio.to_thread(test_proxy_egress, proxy_to_test)
+        if proxy_result.get("success"):
+            active_egress_ip = proxy_result.get("egress_ip") or local_ip
+
+    registered_ip_data = None
+    if client and isinstance(client, UpstoxClient):
+        registered_ip_data = await client.get_registered_static_ip()
+
+    return {
+        "local_broadband_ip": local_ip,
+        "active_egress_ip": active_egress_ip,
+        "proxy_configured": bool(proxy_to_test),
+        "proxy_test": proxy_result,
+        "upstox_registered_ip": registered_ip_data
+    }
+
+@router.get("/upstox/registered-ip")
+async def api_get_upstox_registered_ip(request: Request, account_id: str):
+    """Query Upstox GET /v2/user/ip for a specific connected Upstox account."""
+    from brokers.upstox import UpstoxClient
+    token_manager = request.app.state.token_manager
+    client = token_manager.get_client(account_id)
+    if not client or not isinstance(client, UpstoxClient):
+        raise HTTPException(status_code=404, detail="Upstox account not found")
+    res = await client.get_registered_static_ip()
+    return res
+
+@router.post("/upstox/register-ip")
+async def api_register_upstox_ip(payload: UpstoxIpRegisterRequest, request: Request):
+    """Register primary and optional secondary static IP with Upstox via PUT /v2/user/ip."""
+    from brokers.upstox import UpstoxClient
+    token_manager = request.app.state.token_manager
+    
+    client = None
+    if payload.account_id:
+        client = token_manager.get_client(payload.account_id)
+        
+    if not client and payload.access_token:
+        # Create ad-hoc client for direct registration
+        cfg = AccountConfig(
+            account_id="adhoc_upstox",
+            user_id="adhoc",
+            password=payload.access_token.strip(),
+            totp_secret="",
+            broker="upstox",
+            label="Adhoc Upstox",
+            proxy_url=payload.proxy_url or ""
+        )
+        client = UpstoxClient(cfg)
+        
+    if not client or not isinstance(client, UpstoxClient):
+        raise HTTPException(status_code=400, detail="Valid Upstox account or access_token required")
+        
+    res = await client.update_registered_static_ip(payload.primary_ip, payload.secondary_ip)
+    return res
+
 
 

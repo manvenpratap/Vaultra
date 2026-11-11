@@ -62,10 +62,10 @@ function AppInner() {
                 {/* ── Legacy Backward-Compatible Redirects ── */}
                 <Route path="/accounts" element={<Navigate to="/vaults?tab=vaults" replace />} />
                 <Route path="/settings" element={<Navigate to="/vaults?tab=guardrails" replace />} />
-                <Route path="/reports" element={<Navigate to="/vaults?tab=tax" replace />} />
+                <Route path="/reports" element={<Navigate to="/portfolio?tab=tax" replace />} />
                 <Route path="/backtest" element={<Navigate to="/lab?tab=backtest" replace />} />
                 <Route path="/ai" element={<Navigate to="/lab?tab=signals" replace />} />
-                <Route path="/risk" element={<Navigate to="/portfolio?tab=risk" replace />} />
+                <Route path="/risk" element={<Navigate to="/vaults?tab=risk" replace />} />
                 <Route path="/algos" element={<Navigate to="/lab?tab=algos" replace />} />
                 <Route path="/marketplace" element={<Navigate to="/lab?tab=algos" replace />} />
               </Routes>

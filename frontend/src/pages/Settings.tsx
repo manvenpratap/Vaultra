@@ -493,7 +493,7 @@ export function Settings({ mode = 'all' }: SettingsProps) {
               <button
                 type="button"
                 className="settings-preset-btn"
-                onClick={() => navigate('/accounts')}
+                onClick={() => navigate('/vaults?tab=vaults')}
                 title="Manage accounts & broker keys"
               >
                 <Key size={12} /> {accounts.length} {accounts.length === 1 ? 'Vault' : 'Vaults'}

@@ -71,6 +71,16 @@ A multi-broker, multi-login trader workstation for managing multiple Zerodha and
   - **Market Mood & Sector Scope (R-Factor)**: 0-100 composite risk radar, Advance/Decline ratio, India VIX intraday trajectory, sectoral relative strength ranking via R-Factor alpha formula, and NSE cash delivery volume accumulation radar (`/`).
   - **FII / DII Institutional Flow & Multi-Timeframe RSI Radar**: Foreign & domestic institutional net cash tracking, index futures long/short hedge ratios, and 4-timeframe (5m, 15m, 1h, Daily) RSI confluence matrix.
   - **1-Click Interactive SMC Chart Overlay**: Instantaneous toggle in TradingView chart toolbar rendering dynamic demand/supply order block price lines and FVG boundaries.
+- **5 Canonical Workstation Hubs & Streamlined Information Architecture**:
+  - **1. Cockpit (`/`)**: Executive capital overview, multi-vault net family trajectory, portfolio risk index, and real-time market pulse.
+  - **2. Portfolio & Wealth Engine (`/portfolio`)**: Consolidated equity holdings, mutual fund SIP run-rates (`?tab=funds`), target drift rebalancing, FY25/26 tax-loss harvesting studio (`?tab=tax`), compounding calculator, and exchange auction yield scanner.
+  - **3. Execution Terminal (`/trading`)**: Sub-second order dispatch, pro-rata multi-account split, trailing GTT stop-loss engine, live market depth, and 4-blotter order ledger.
+  - **4. Quant Lab & Strategy Studio (`/lab`)**: Multi-agent quantitative signals (`?tab=signals`), Mindfluential 12 Index Option algos (`?tab=algos`), and 13-model institutional backtesting engine with Monte Carlo resampling (`?tab=backtest`).
+  - **5. Vaults & Governance (`/vaults`)**: Zero-trust broker credential vaults (`?tab=vaults`), execution guardrails & circuit breakers (`?tab=guardrails`), and Institutional Risk & Derivatives Hedging suite (`?tab=risk`).
+- **Upstox SEBI Static IP Compliance & Egress Gateway**:
+  - **SEBI Static IP Workaround**: Dedicated forward proxy routing (`proxy_url`) allowing traders on dynamic home broadband / 5G to route API calls through a fixed static IP (e.g. AWS Mumbai `ap-south-1` or Oracle Free Tier).
+  - **1-Click IP Registration**: Integrated `PUT /v2/user/ip` dispatch directly from the account configuration modal.
+  - **Automated Cloud VPS Deployment**: Standalone setup script (`scripts/upstox_proxy_setup.sh`) automating tinyproxy/squid and userland Python HTTPS tunnels with authentication and latency verification.
 - **Native iOS & Android Apps**: 100% feature parity powered by Capacitor. Pre-configured native Xcode project (`frontend/ios`) and Android Studio project (`frontend/android`) with notch/dynamic-island safe-area handling, responsive touch ergonomics, and automatic LAN/emulator API routing.
 - **Hallmark Dusk Design System**: High-craft financial workstation engineered under Hallmark standards — slate paper ground (`oklch(17.5% 0.014 268)`), smoked glass cards with lit top edges (`var(--glass-hi)`), Wix Madefor Display & Text typography, restrained periwinkle/apricot dual signals, instant focus rings (`:focus-visible`), and zero transition bloat.
 

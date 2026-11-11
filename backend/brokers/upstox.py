@@ -32,8 +32,15 @@ def _get_ssl_context():
     return ssl.create_default_context()
 
 
-def _make_upstox_request(url: str, headers: dict, proxy_url: Optional[str] = None, timeout: int = 10):
-    """Execute HTTP request to Upstox API with optional HTTP/HTTPS Proxy support."""
+def _make_upstox_request(
+    url: str,
+    headers: dict,
+    proxy_url: Optional[str] = None,
+    method: str = "GET",
+    data: Optional[bytes] = None,
+    timeout: int = 10
+):
+    """Execute HTTP request to Upstox API with optional HTTP/HTTPS Proxy support and custom methods."""
     ssl_ctx = _get_ssl_context()
     if not proxy_url:
         proxy_url = os.getenv("UPSTOX_PROXY") or os.getenv("HTTPS_PROXY") or os.getenv("HTTP_PROXY")
@@ -44,11 +51,43 @@ def _make_upstox_request(url: str, headers: dict, proxy_url: Optional[str] = Non
             raise ValueError(f"Invalid proxy URL scheme or host: {proxy_url}")
         proxy_handler = urllib.request.ProxyHandler({"http": proxy_url, "https": proxy_url})
         opener = urllib.request.build_opener(proxy_handler, urllib.request.HTTPSHandler(context=ssl_ctx))
-        req = urllib.request.Request(url, headers=headers)
+        req = urllib.request.Request(url, data=data, headers=headers, method=method)
         return opener.open(req, timeout=timeout)
     else:
-        req = urllib.request.Request(url, headers=headers)
+        req = urllib.request.Request(url, data=data, headers=headers, method=method)
         return urllib.request.urlopen(req, timeout=timeout, context=ssl_ctx)
+
+
+def test_proxy_egress(proxy_url: str) -> dict:
+    """Test connecting through a proxy URL to determine latency and public egress IP."""
+    import time
+    if not proxy_url:
+        return {"success": False, "message": "No proxy URL provided"}
+    
+    start = time.time()
+    try:
+        ssl_ctx = _get_ssl_context()
+        proxy_handler = urllib.request.ProxyHandler({"http": proxy_url, "https": proxy_url})
+        opener = urllib.request.build_opener(proxy_handler, urllib.request.HTTPSHandler(context=ssl_ctx))
+        req = urllib.request.Request("https://api.ipify.org?format=json", headers={"User-Agent": "Vaultra/1.0"})
+        with opener.open(req, timeout=6) as resp:
+            latency = round((time.time() - start) * 1000, 1)
+            if resp.status == 200:
+                data = json.loads(resp.read().decode("utf-8"))
+                ip = data.get("ip", "")
+                return {
+                    "success": True,
+                    "egress_ip": ip,
+                    "latency_ms": latency,
+                    "message": f"Proxy connected successfully! Egress IP: {ip} ({latency}ms)"
+                }
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e),
+            "message": f"Proxy connection failed: {e}"
+        }
+    return {"success": False, "message": "Unable to verify proxy connection"}
 
 
 _CACHED_PUBLIC_IP: str = ""
@@ -204,6 +243,72 @@ class UpstoxClient(BrokerClient):
     def broker_name(self) -> str:
         return "upstox"
 
+    @property
+    def proxy_url(self) -> str:
+        return getattr(self.config, "proxy_url", "") or os.getenv("UPSTOX_PROXY") or ""
+
+    def get_registered_static_ip_sync(self) -> dict:
+        token = self.clean_token
+        if not token or token == "mock_upstox_token":
+            return {"status": "error", "message": "No valid token provided"}
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/json",
+            "User-Agent": "Vaultra/1.0"
+        }
+        try:
+            with _make_upstox_request(f"{UPSTOX_BASE_URL}/user/ip", headers, proxy_url=self.proxy_url, timeout=8) as resp:
+                if resp.status == 200:
+                    return json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as he:
+            try:
+                return json.loads(he.read().decode("utf-8"))
+            except Exception:
+                return {"status": "error", "code": he.code}
+        except Exception as e:
+            return {"status": "error", "message": str(e)}
+        return {"status": "error", "message": "Failed to fetch static IP"}
+
+    def update_registered_static_ip_sync(self, primary_ip: str, secondary_ip: Optional[str] = None) -> dict:
+        token = self.clean_token
+        if not token or token == "mock_upstox_token":
+            return {"status": "error", "message": "No valid token provided"}
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+            "User-Agent": "Vaultra/1.0"
+        }
+        body = json.dumps({
+            "primary_ip": primary_ip.strip(),
+            "secondary_ip": (secondary_ip or "").strip()
+        }).encode("utf-8")
+        try:
+            with _make_upstox_request(
+                f"{UPSTOX_BASE_URL}/user/ip",
+                headers,
+                proxy_url=self.proxy_url,
+                method="PUT",
+                data=body,
+                timeout=10
+            ) as resp:
+                if resp.status in (200, 201):
+                    return json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as he:
+            try:
+                return json.loads(he.read().decode("utf-8"))
+            except Exception:
+                return {"status": "error", "code": he.code}
+        except Exception as e:
+            return {"status": "error", "message": str(e)}
+        return {"status": "error", "message": "Failed to update static IP"}
+
+    async def get_registered_static_ip(self) -> dict:
+        return await asyncio.to_thread(self.get_registered_static_ip_sync)
+
+    async def update_registered_static_ip(self, primary_ip: str, secondary_ip: Optional[str] = None) -> dict:
+        return await asyncio.to_thread(self.update_registered_static_ip_sync, primary_ip, secondary_ip)
+
     async def authenticate(self) -> bool:
         logger.info(f"Authenticating Upstox account {self.account_id}")
         await asyncio.sleep(0.1)
@@ -234,7 +339,7 @@ class UpstoxClient(BrokerClient):
 
         # 1. Test profile endpoint /v2/user/profile
         try:
-            with _make_upstox_request(f"{UPSTOX_BASE_URL}/user/profile", headers, timeout=8) as resp:
+            with _make_upstox_request(f"{UPSTOX_BASE_URL}/user/profile", headers, proxy_url=self.proxy_url, timeout=8) as resp:
                 if resp.status == 200:
                     res_data = json.loads(resp.read().decode("utf-8")).get("data", {})
                     name = res_data.get("user_name") or res_data.get("user_id") or "Upstox User"
@@ -262,7 +367,7 @@ class UpstoxClient(BrokerClient):
 
         # 2. Test holdings endpoint /v2/portfolio/long-term-holdings
         try:
-            with _make_upstox_request(f"{UPSTOX_BASE_URL}/portfolio/long-term-holdings", headers, timeout=8) as resp2:
+            with _make_upstox_request(f"{UPSTOX_BASE_URL}/portfolio/long-term-holdings", headers, proxy_url=self.proxy_url, timeout=8) as resp2:
                 if resp2.status == 200:
                     return True, "Upstox API Authentication successful!"
         except urllib.error.HTTPError as he:
@@ -322,7 +427,7 @@ class UpstoxClient(BrokerClient):
 
         for url in endpoints:
             try:
-                with _make_upstox_request(url, headers, timeout=10) as resp:
+                with _make_upstox_request(url, headers, proxy_url=self.proxy_url, timeout=10) as resp:
                     if resp.status == 200:
                         res_body = json.loads(resp.read().decode("utf-8"))
                         data = res_body.get("data", [])
@@ -353,7 +458,7 @@ class UpstoxClient(BrokerClient):
         }
         holdings: List[Holding] = []
         try:
-            with _make_upstox_request(f"{UPSTOX_BASE_URL}/portfolio/long-term-holdings", headers, timeout=10) as resp:
+            with _make_upstox_request(f"{UPSTOX_BASE_URL}/portfolio/long-term-holdings", headers, proxy_url=self.proxy_url, timeout=10) as resp:
                 if resp.status == 200:
                     data = json.loads(resp.read().decode("utf-8")).get("data", [])
                     for item in data:
@@ -395,7 +500,7 @@ class UpstoxClient(BrokerClient):
         }
         positions: List[Position] = []
         try:
-            with _make_upstox_request(f"{UPSTOX_BASE_URL}/portfolio/short-term-positions", headers, timeout=10) as resp:
+            with _make_upstox_request(f"{UPSTOX_BASE_URL}/portfolio/short-term-positions", headers, proxy_url=self.proxy_url, timeout=10) as resp:
                 if resp.status == 200:
                     data = json.loads(resp.read().decode("utf-8")).get("data", [])
                     for item in data:
@@ -432,7 +537,7 @@ class UpstoxClient(BrokerClient):
             "User-Agent": "Vaultra/1.0"
         }
         try:
-            with _make_upstox_request(f"{UPSTOX_BASE_URL}/user/get-funds-and-margin", headers, timeout=8) as resp:
+            with _make_upstox_request(f"{UPSTOX_BASE_URL}/user/get-funds-and-margin", headers, proxy_url=self.proxy_url, timeout=8) as resp:
                 if resp.status == 200:
                     data = json.loads(resp.read().decode("utf-8")).get("data", {})
                     eq_data = data.get("equity", {})

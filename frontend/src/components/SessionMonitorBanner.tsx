@@ -283,7 +283,7 @@ export function SessionMonitorBanner() {
         </button>
 
         <button
-          onClick={() => navigate('/accounts')}
+          onClick={() => navigate('/vaults?tab=vaults')}
           style={{
             background: 'rgba(255, 255, 255, 0.1)',
             color: 'var(--text-primary)',

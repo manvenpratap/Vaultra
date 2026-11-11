@@ -1,8 +1,28 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Account } from '../types';
-import { X, Eye, EyeOff, Key, Lock, User, Percent, Tag, CheckCircle2, AlertTriangle, RefreshCw, Copy, MapPin, FlaskConical } from 'lucide-react';
-import { testAccountCredentials } from '../utils/api';
+import { 
+  X, 
+  Eye, 
+  EyeOff, 
+  Key, 
+  Lock, 
+  User, 
+  Percent, 
+  Tag, 
+  CheckCircle2, 
+  AlertTriangle, 
+  RefreshCw, 
+  Copy, 
+  MapPin, 
+  FlaskConical,
+  Globe,
+  Server,
+  HelpCircle,
+  ShieldCheck,
+  Zap
+} from 'lucide-react';
+import { testAccountCredentials, testProxyUrl, registerUpstoxStaticIp } from '../utils/api';
 import { BrokerLogo } from './BrokerLogo';
 import { useAppModal } from '../context/AppModalContext';
 import './AccountModal.css';
@@ -30,6 +50,10 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
   const [publicIp, setPublicIp] = useState<string>('');
   const [copiedIp, setCopiedIp] = useState(false);
   const [proxyUrl, setProxyUrl] = useState<string>('');
+  const [isTestingProxy, setIsTestingProxy] = useState(false);
+  const [proxyTestResult, setProxyTestResult] = useState<{ success: boolean; egress_ip?: string; latency_ms?: number; message: string } | null>(null);
+  const [isRegisteringIp, setIsRegisteringIp] = useState(false);
+  const [showProxyGuide, setShowProxyGuide] = useState(false);
 
   useEffect(() => {
     fetch('https://api.ipify.org?format=json')
@@ -126,6 +150,93 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
     }
   };
 
+  const handleTestProxy = async () => {
+    if (!proxyUrl.trim()) {
+      showError({
+        title: 'Proxy URL Required',
+        badge: 'PROXY // VALIDATION',
+        message: 'Please enter a proxy URL (e.g. http://user:pass@host:port) to test.'
+      });
+      return;
+    }
+    setIsTestingProxy(true);
+    setProxyTestResult(null);
+    try {
+      const res = await testProxyUrl(proxyUrl.trim());
+      setProxyTestResult(res);
+      if (res.success && res.egress_ip) {
+        showSuccess({
+          title: 'Proxy Verified Successfully',
+          badge: 'PROXY // EGRESS_OK',
+          message: `Verified static egress IP: ${res.egress_ip} (${res.latency_ms}ms). You can now register this IP in Upstox.`
+        });
+      } else {
+        showError({
+          title: 'Proxy Verification Failed',
+          badge: 'PROXY // FAILED',
+          message: res.message || 'Unable to connect to proxy server.'
+        });
+      }
+    } catch (err: any) {
+      setProxyTestResult({
+        success: false,
+        message: err.message || 'Failed to reach proxy server.'
+      });
+    } finally {
+      setIsTestingProxy(false);
+    }
+  };
+
+  const handleRegisterIpToUpstox = async () => {
+    const targetIp = proxyTestResult?.egress_ip || publicIp;
+    if (!targetIp) {
+      showError({
+        title: 'No IP Detected',
+        badge: 'UPSTOX_IP // ERROR',
+        message: 'Unable to detect a public IP to register.'
+      });
+      return;
+    }
+    if (!password.trim() && !accountToEdit) {
+      showError({
+        title: 'Access Token Required',
+        badge: 'UPSTOX_IP // AUTH',
+        message: 'Please paste your Upstox OAuth Access Token first to register your static IP.'
+      });
+      return;
+    }
+    setIsRegisteringIp(true);
+    try {
+      const res = await registerUpstoxStaticIp({
+        account_id: accountToEdit?.id,
+        access_token: password.trim() || undefined,
+        primary_ip: targetIp,
+        proxy_url: proxyUrl.trim() || undefined
+      });
+      if (res.status === 'success' || res.data) {
+        showSuccess({
+          title: 'Static IP Registered on Upstox!',
+          badge: 'UPSTOX_IP // SUCCESS',
+          message: `Successfully set Primary Static IP to ${targetIp} on Upstox. Note: Upstox invalidates active tokens after IP updates; please re-authenticate.`
+        });
+      } else {
+        showError({
+          title: 'IP Registration Failed',
+          badge: 'UPSTOX_IP // REJECTED',
+          message: res.message || (res.errors?.[0]?.message) || 'Failed to register IP with Upstox API.'
+        });
+      }
+    } catch (err: any) {
+      showError({
+        title: 'Upstox IP Update Error',
+        badge: 'UPSTOX_IP // ERROR',
+        message: err.message || 'Failed to communicate with Upstox IP registration API.'
+      });
+    } finally {
+      setIsRegisteringIp(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -158,7 +269,8 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
           totp_secret: totpSecret.trim().toUpperCase().replace(/\s+/g, ''),
           broker: broker,
           label: label.trim(),
-          allocation_weight: Number(allocationWeight)
+          allocation_weight: Number(allocationWeight),
+          proxy_url: proxyUrl.trim()
         });
         const success = res.is_authenticated || res.status === 'success';
         setTestResult({
@@ -199,7 +311,8 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
         totp_secret: totpSecret.trim().toUpperCase().replace(/\s+/g, ''),
         broker: broker,
         label: label.trim(),
-        allocation_weight: Number(allocationWeight)
+        allocation_weight: Number(allocationWeight),
+        proxy_url: proxyUrl.trim()
       });
       onClose();
     } catch (err) {
@@ -310,51 +423,6 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
-              {broker === 'upstox' && (
-                <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '8px', background: 'rgba(255,159,28,0.08)', border: '1px solid rgba(255,159,28,0.25)', borderRadius: '10px', padding: '10px 14px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', paddingBottom: '8px', borderBottom: '1px solid rgba(255,159,28,0.15)' }}>
-                    <div>
-                      <span style={{ color: 'var(--text-muted)', fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                        <MapPin size={12} color="var(--accent-amber)" /> Your Public IP for Upstox Console:
-                      </span>{' '}
-                      <code style={{ color: 'var(--accent-cyan)', fontWeight: 'bold', fontSize: '12px' }}>{publicIp || 'Fetching...'}</code>
-                    </div>
-                    {publicIp && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          navigator.clipboard.writeText(publicIp);
-                          setCopiedIp(true);
-                          setTimeout(() => setCopiedIp(false), 3000);
-                        }}
-                        style={{
-                          background: copiedIp ? 'var(--profit-green)' : 'linear-gradient(135deg, #00f5d4 0%, #00b4d8 100%)',
-                          color: '#000',
-                          border: 'none',
-                          borderRadius: '6px',
-                          padding: '4px 10px',
-                          fontSize: '11px',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px'
-                        }}
-                      >
-                        {copiedIp ? '✓ Copied IP!' : <><Copy size={11} /> Copy IP</>}
-                      </button>
-                    )}
-                  </div>
-                  <div style={{ color: 'var(--accent-amber)', fontWeight: 600, marginBottom: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <Key size={13} /> How to connect Upstox:
-                  </div>
-                  <ol style={{ paddingLeft: '16px', margin: '2px 0 0 0', lineHeight: 1.5 }}>
-                    <li>Open <a href="https://upstox.com/developer/" target="_blank" rel="noreferrer" style={{ color: 'var(--accent-cyan)', textDecoration: 'underline' }}>upstox.com/developer</a> and go to <strong>My Apps → Static IPs</strong>.</li>
-                    <li>Paste your Public IP (<code style={{ color: 'var(--accent-cyan)' }}>{publicIp}</code>) into <strong>Primary IP</strong> and click Save.</li>
-                    <li>Generate your <strong>OAuth Access Token</strong>, paste it above, and click <strong>Test Connection</strong>.</li>
-                  </ol>
-                </div>
-              )}
             </div>
 
             {/* 2FA TOTP Secret Key */}
@@ -382,6 +450,147 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
               </div>
             </div>
           </div>
+
+          {broker === 'upstox' && (
+            <div className="upstox-gateway-card">
+              {/* Header & Egress Status */}
+              <div className="upstox-gateway-header">
+                <div className="upstox-gateway-title">
+                  <Globe size={14} className="upstox-globe-icon" />
+                  <span>Upstox SEBI Static IP Compliance &amp; Egress Gateway</span>
+                </div>
+                <span className={`upstox-ip-status-badge ${proxyTestResult?.success ? 'proxy' : 'direct'}`}>
+                  {proxyTestResult?.success ? '✓ Proxy Static Egress' : 'Direct Broadband'}
+                </span>
+              </div>
+
+              {/* Egress IP Display & Copy Bar */}
+              <div className="upstox-ip-banner">
+                <div className="upstox-ip-info">
+                  <span className="upstox-ip-label">
+                    <MapPin size={12} /> Active Egress IP seen by Upstox:
+                  </span>
+                  <code className="upstox-ip-value">
+                    {proxyTestResult?.egress_ip || publicIp || 'Fetching IP...'}
+                  </code>
+                  {proxyTestResult?.latency_ms && (
+                    <span className="upstox-latency-pill mono">
+                      ⚡ {proxyTestResult.latency_ms}ms
+                    </span>
+                  )}
+                </div>
+                <div className="upstox-ip-actions">
+                  <button
+                    type="button"
+                    className="upstox-btn-copy"
+                    onClick={() => {
+                      const ipToCopy = proxyTestResult?.egress_ip || publicIp;
+                      if (ipToCopy) {
+                        navigator.clipboard.writeText(ipToCopy);
+                        setCopiedIp(true);
+                        setTimeout(() => setCopiedIp(false), 2500);
+                      }
+                    }}
+                  >
+                    {copiedIp ? '✓ Copied!' : <><Copy size={11} /> Copy IP</>}
+                  </button>
+                  <button
+                    type="button"
+                    className="upstox-btn-sync"
+                    disabled={isRegisteringIp || (!password.trim() && !accountToEdit)}
+                    onClick={handleRegisterIpToUpstox}
+                    title="Call Upstox PUT /v2/user/ip to register this static IP (Allowed once per week)"
+                  >
+                    {isRegisteringIp ? (
+                      <><RefreshCw size={11} className="spin" /> Registering...</>
+                    ) : (
+                      <><ShieldCheck size={11} /> Register IP to Upstox</>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Static IP Proxy Gateway (The Workaround) */}
+              <div className="upstox-proxy-section">
+                <div className="upstox-proxy-label-row">
+                  <label className="upstox-proxy-label">
+                    <Server size={12} /> Static IP Proxy Workaround (Recommended for Dynamic Home Wi-Fi)
+                  </label>
+                  <button
+                    type="button"
+                    className="upstox-proxy-guide-toggle"
+                    onClick={() => setShowProxyGuide(!showProxyGuide)}
+                  >
+                    <HelpCircle size={11} /> {showProxyGuide ? 'Hide Workaround Guide' : 'How does this workaround work?'}
+                  </button>
+                </div>
+                <div className="upstox-proxy-input-group">
+                  <input
+                    type="text"
+                    className="input-field mono upstox-proxy-input"
+                    placeholder="e.g. http://user:pass@13.233.45.67:8888 (Optional)"
+                    value={proxyUrl}
+                    onChange={e => {
+                      setProxyUrl(e.target.value);
+                      setProxyTestResult(null);
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="upstox-btn-test-proxy"
+                    disabled={isTestingProxy || !proxyUrl.trim()}
+                    onClick={handleTestProxy}
+                  >
+                    {isTestingProxy ? (
+                      <><RefreshCw size={11} className="spin" /> Testing...</>
+                    ) : (
+                      <><Zap size={11} /> Test Proxy</>
+                    )}
+                  </button>
+                </div>
+                {proxyTestResult && (
+                  <div className={`upstox-proxy-feedback ${proxyTestResult.success ? 'success' : 'error'}`}>
+                    {proxyTestResult.message}
+                  </div>
+                )}
+              </div>
+
+              {/* Expandable Proxy Workaround Setup Guide */}
+              {showProxyGuide && (
+                <div className="upstox-proxy-guide-box anim-fade-in">
+                  <div className="guide-title">
+                    <strong>Why is this workaround needed?</strong>
+                  </div>
+                  <p className="guide-desc">
+                    SEBI mandates that all algo/API order requests must come from a static registered IP. Indian home broadbands (Jio/Airtel) rotate dynamic IPs frequently, and Upstox only permits changing your registered IP <strong>once per calendar week</strong>.
+                  </p>
+                  <div className="guide-title" style={{ marginTop: '8px' }}>
+                    <strong>2 Proven Workarounds:</strong>
+                  </div>
+                  <ol className="guide-list">
+                    <li>
+                      <strong>Option A (Turnkey Proxy Service)</strong>: Subscribe to a dedicated trader static IP provider like <em>TrueIP.in</em> or <em>StaticIP.in</em> and paste the proxy URL above.
+                    </li>
+                    <li>
+                      <strong>Option B (Self-Hosted Mumbai Cloud VPS)</strong>: Spin up a free or ₹300/mo cloud VM (AWS Mumbai <code>ap-south-1</code> nano, Oracle Cloud Free Tier, or DigitalOcean) with an Elastic/Static IP. Run our included 1-command script:
+                      <pre className="guide-code-block mono">bash scripts/upstox_proxy_setup.sh 8888 trader MySecretPass99</pre>
+                      Then paste <code>http://trader:MySecretPass99@YOUR_VPS_IP:8888</code> into the proxy field above!
+                    </li>
+                  </ol>
+                </div>
+              )}
+
+              {/* Quick Setup Checklist */}
+              <div className="upstox-checklist">
+                <div className="checklist-heading">Quick Setup Steps:</div>
+                <div className="checklist-items">
+                  <span>1. Register Egress IP in <a href="https://upstox.com/developer/" target="_blank" rel="noreferrer">Upstox Developer Console</a> (or click Register above).</span>
+                  <span>2. Paste OAuth Access Token in the password field above.</span>
+                  <span>3. Click <strong>Test Connection</strong> to authenticate.</span>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Capital Weight Information */}
           <div className="form-group" style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '14px', borderRadius: '10px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>

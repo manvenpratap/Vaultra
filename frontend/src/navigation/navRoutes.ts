@@ -58,9 +58,9 @@ export const NAV_SECTIONS: NavSectionItem[] = [
     defaultTab: 'holdings',
     subItems: [
       { id: 'holdings', tabKey: 'holdings', label: 'Equity Holdings', icon: PieChart },
-      { id: 'mf', tabKey: 'mf', label: 'Mutual Funds & SIPs', icon: Layers },
-      { id: 'risk', tabKey: 'risk', label: 'Institutional Risk Center', icon: ShieldAlert },
+      { id: 'funds', tabKey: 'funds', label: 'Mutual Funds & SIPs', icon: Layers },
       { id: 'rebalance', tabKey: 'rebalance', label: 'Target Drift & Rebalance', icon: Scale },
+      { id: 'tax', tabKey: 'tax', label: 'Tax-Loss Harvesting', icon: FileText },
       { id: 'analyzer', tabKey: 'analyzer', label: 'Compounding Studio', icon: LineChart },
       { id: 'auctions', tabKey: 'auctions', label: 'Short-Delivery Auctions', icon: Gavel },
     ],
@@ -73,11 +73,11 @@ export const NAV_SECTIONS: NavSectionItem[] = [
     defaultTab: 'order_form',
     subItems: [
       { id: 'order_form', tabKey: 'order_form', label: 'Order Router & Slicing', icon: Send },
-      { id: 'trailing_stop', tabKey: 'trailing_stop', label: 'Smart Trailing Stop', icon: Target },
       { id: 'gtt', tabKey: 'gtt', label: 'Multi-Vault GTT Replicator', icon: Repeat },
-      { id: 'hedge', tabKey: 'hedge', label: 'Institutional Beta Hedge', icon: Shield },
+      { id: 'trailing_stop', tabKey: 'trailing_stop', label: 'Smart Trailing Stop', icon: Target },
       { id: 'market_depth', tabKey: 'market_depth', label: 'L2 Market Depth', icon: BarChart3 },
-      { id: 'audit_log', tabKey: 'audit_log', label: 'Execution Blotter & Audit', icon: BookOpen },
+      { id: 'audit_log', tabKey: 'audit_log', label: 'Execution Blotter & Orders', icon: BookOpen },
+      { id: 'hedge', tabKey: 'hedge', label: 'Institutional Beta Hedge', icon: Shield },
     ],
   },
   {
@@ -85,14 +85,14 @@ export const NAV_SECTIONS: NavSectionItem[] = [
     icon: Activity,
     label: 'Quant Lab',
     shortLabel: 'Quant Lab',
-    defaultTab: 'algos',
+    defaultTab: 'signals',
     subItems: [
+      { id: 'signals', tabKey: 'signals', label: 'Live Quant Signals', icon: Sparkles, badge: 'Live' },
       { id: 'algos', tabKey: 'algos', label: '12 Algos & Allocation Engine', icon: Cpu, badge: '12 Algos' },
-      { id: 'blotter', tabKey: 'blotter', label: 'Active Paper Blotter & MTM', icon: Activity, badge: 'Paper' },
       { id: 'smc', tabKey: 'smc', label: 'SMC & Order Blocks', icon: Crosshair },
       { id: 'options', tabKey: 'options', label: 'Radial Option Clock', icon: Clock },
       { id: 'backtest', tabKey: 'backtest', label: 'Strategy Backtester', icon: Activity },
-      { id: 'signals', tabKey: 'signals', label: 'Live Quant Signals', icon: Sparkles },
+      { id: 'blotter', tabKey: 'blotter', label: 'Active Paper Blotter & MTM', icon: Activity, badge: 'Paper' },
       { id: 'news', tabKey: 'news', label: 'Market News & Sentiment', icon: Newspaper },
     ],
   },
@@ -105,7 +105,7 @@ export const NAV_SECTIONS: NavSectionItem[] = [
     subItems: [
       { id: 'vaults', tabKey: 'vaults', label: 'Connected Vaults & Keys', icon: Users },
       { id: 'guardrails', tabKey: 'guardrails', label: 'Execution Guardrails', icon: ShieldCheck },
-      { id: 'tax', tabKey: 'tax', label: 'Tax Harvesting & Reports', icon: FileText },
+      { id: 'risk', tabKey: 'risk', label: 'Institutional Risk & Beta', icon: ShieldAlert },
       { id: 'system', tabKey: 'system', label: 'System Configuration', icon: Sliders },
     ],
   },
@@ -113,15 +113,18 @@ export const NAV_SECTIONS: NavSectionItem[] = [
 
 const EXTRA_ROUTES: Record<string, { label: string; shortLabel: string }> = {
   '/accounts': { label: 'Account Vaults', shortLabel: 'Vaults' },
-  '/risk': { label: 'Risk & Trajectory', shortLabel: 'Risk' },
-  '/ai': { label: 'Intelligence Engine', shortLabel: 'AI Engine' },
+  '/risk': { label: 'Risk & Hedging', shortLabel: 'Risk' },
+  '/ai': { label: 'Quant Signals Radar', shortLabel: 'Signals' },
   '/backtest': { label: 'Strategy Backtest', shortLabel: 'Backtest' },
-  '/reports': { label: 'Reports & Tax', shortLabel: 'Reports' },
-  '/settings': { label: 'Settings', shortLabel: 'Settings' },
+  '/reports': { label: 'Tax-Loss Harvesting', shortLabel: 'Tax' },
+  '/settings': { label: 'Execution Guardrails', shortLabel: 'Settings' },
 };
 
 const EXTRA_PORTFOLIO_TABS: Record<string, string> = {
+  mf: 'Mutual Funds & SIPs',
   sips: 'Active SIPs',
+  funds: 'Mutual Funds & SIPs',
+  tax: 'Tax-Loss Harvesting',
 };
 
 export function getRouteWayfinding(pathname: string, tabParam: string | null) {

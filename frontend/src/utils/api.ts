@@ -966,10 +966,50 @@ export const reauthenticateAllAccounts = () => apiFetch<any>('/accounts/reauthen
 
 
 export const updateWeights = (weightsMap: Record<string, number>) => apiFetch<{status: string}>('/accounts/weights', {
-
   method: 'POST',
   body: JSON.stringify({ weights: weightsMap })
 });
+
+// ── Upstox Static IP & Proxy Gateway API Helpers ──────────────────────────
+export const testProxyUrl = (proxyUrl: string) => apiFetch<{
+  success: boolean;
+  egress_ip?: string;
+  latency_ms?: number;
+  message: string;
+  error?: string;
+}>('/accounts/upstox/test-proxy', {
+  method: 'POST',
+  body: JSON.stringify({ proxy_url: proxyUrl })
+});
+
+export const fetchUpstoxNetworkDiagnostic = (accountId?: string, proxyUrl?: string) => {
+  const params = new URLSearchParams();
+  if (accountId) params.set('account_id', accountId);
+  if (proxyUrl) params.set('proxy_url', proxyUrl);
+  const q = params.toString() ? `?${params.toString()}` : '';
+  return apiFetch<{
+    local_broadband_ip: string;
+    active_egress_ip: string;
+    proxy_configured: boolean;
+    proxy_test?: any;
+    upstox_registered_ip?: any;
+  }>(`/accounts/upstox/network-diagnostic${q}`);
+};
+
+export const registerUpstoxStaticIp = (payload: {
+  account_id?: string;
+  access_token?: string;
+  primary_ip: string;
+  secondary_ip?: string;
+  proxy_url?: string;
+}) => apiFetch<any>('/accounts/upstox/register-ip', {
+  method: 'POST',
+  body: JSON.stringify(payload)
+});
+
+export const fetchUpstoxRegisteredIp = (accountId: string) => apiFetch<any>(
+  `/accounts/upstox/registered-ip?account_id=${encodeURIComponent(accountId)}`
+);
 
 export const fetchPollingStatus = () => apiFetch<{mode: string, is_active: boolean}>('/market/polling-status', {}, { mode: 'AUTO', is_active: false });
 

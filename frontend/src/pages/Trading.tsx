@@ -139,8 +139,13 @@ export function Trading() {
   });
 
   useEffect(() => {
-    if (urlTab === 'audit_log') {
+    if (urlTab === 'audit_log' || (urlTab as any) === 'orders') {
       setActiveLowerTab('audit_log');
+      setMobileTab('order');
+      const el = document.getElementById('terminal-positions-and-orders');
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    } else if ((urlTab as any) === 'positions') {
+      setActiveLowerTab('positions');
       setMobileTab('order');
       const el = document.getElementById('terminal-positions-and-orders');
       if (el) el.scrollIntoView({ behavior: 'smooth' });
