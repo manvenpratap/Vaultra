@@ -39,6 +39,8 @@ import {
 } from '../utils/formatters';
 import { useNavigate } from 'react-router-dom';
 import { GrowthTrajectoryChart } from '../components/GrowthTrajectoryChart';
+import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
+import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import './RiskCenter.css';
 
 ChartJS.register(
@@ -919,6 +921,7 @@ export function RiskCenter() {
 
   // Drawer state
   const [activeDrawer, setActiveDrawer] = useState<{ type: RiskDrawerType; title: string; data?: any } | null>(null);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -1083,13 +1086,12 @@ export function RiskCenter() {
       <section className="risk-hero-section">
         <div className="risk-hero-ambient-glow" />
         <div className="risk-hero-container">
-          <h1 className="risk-hero-title">
-            Institutional Risk &amp; Derivatives Console <span className="risk-hero-title-accent">Multi-Asset Hedging Suite</span>
-          </h1>
-
-          <p className="risk-hero-subtitle" style={{ maxWidth: '58ch' }}>
-            Deep multi-factor risk attribution modeling portfolio beta, 8-factor institutional sub-scores, Black-Scholes Greeks, mutual fund overlap, and dynamic derivative hedging strategies.
-          </p>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
+            <h1 className="risk-hero-title" style={{ margin: 0 }}>
+              Risk &amp; Derivatives Console
+            </h1>
+            <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Risk Guide" />
+          </div>
 
           <div className="risk-hero-actions">
             <button
@@ -1764,6 +1766,13 @@ export function RiskCenter() {
       )}
         </div>
       </section>
+
+      {/* Ubiquitous Contextual Section Help Modal */}
+      <SectionHelpModal
+        isOpen={isHelpOpen}
+        onClose={() => setIsHelpOpen(false)}
+        content={SECTION_HELP_DATA.riskCenter}
+      />
     </main>
   );
 }

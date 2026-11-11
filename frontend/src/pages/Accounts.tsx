@@ -7,6 +7,8 @@ import { useAppModal } from '../context/AppModalContext';
 import { Account } from '../types';
 import { apiFetch } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
+import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
+import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import {
   Plus,
   RefreshCw,
@@ -20,7 +22,6 @@ import {
   Lock,
   Key,
   Shield,
-  Activity,
   ArrowRight,
   Cpu,
   BarChart2,
@@ -47,6 +48,7 @@ export function Accounts() {
   } | null>(null);
   const [serverPingMs, setServerPingMs] = useState<number | null>(null);
   const [serverTesting, setServerTesting] = useState(false);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
 
   const probeServer = async () => {
     setServerTesting(true);
@@ -210,22 +212,16 @@ export function Accounts() {
         </div>
       )}
 
-      {/* ── 1. Attention: Cinematic Hero ────────────────────────── */}
+      {/* ── 1. Clean Workstation Hero ────────────────────────── */}
       <section className="accounts-hero-section">
         <div className="accounts-hero-ambient-glow" />
         <div className="accounts-hero-container">
-          <div className="accounts-hero-category accounts-hero-badge">
-            <Activity size={13} />
-            <span>Vault Security Architecture // AES-256 GCM</span>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
+            <h1 className="accounts-hero-title" style={{ margin: 0 }}>
+              Connected Broker Vaults
+            </h1>
+            <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Vaults Guide" />
           </div>
-
-          <h1 className="accounts-hero-title">
-            Family Vaults &amp; Gateway Security <span className="accounts-hero-title-accent">Multi-Broker Access Hub</span>
-          </h1>
-
-          <p className="accounts-hero-subtitle">
-            Enterprise credential isolation across Zerodha Kite and Upstox with local hardware token validation, bi-directional mobile synchronization, and mathematical portfolio rebalancing.
-          </p>
 
           <div className="accounts-hero-actions">
             <button
@@ -276,22 +272,18 @@ export function Accounts() {
         </div>
       </section>
 
-      {/* ── 2. Interest: 36-Unit Mathematical Bento Grid ────────── */}
+      {/* ── 2. Vault Health & Telemetry Bento Grid ────────── */}
       <section className="accounts-bento-section">
         <div className="accounts-bento-container">
           <div className="accounts-bento-header">
-            <div className="accounts-bento-badge">
-              <Activity size={13} />
-              <span>Multi-Broker Infrastructure Matrix</span>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+              <h2 className="accounts-bento-title" style={{ margin: 0 }}>Vault Health &amp; Margins</h2>
+              <SectionHelpButton onClick={() => setIsHelpOpen(true)} />
             </div>
-            <h2 className="accounts-bento-title">Vault Health & Capital Deployment Radar</h2>
-            <p className="accounts-bento-sub">
-              Hardware-secured session telemetry, cryptographic credentials validation, and real-time family allocation balance.
-            </p>
           </div>
 
           <div className="accounts-bento-grid">
-            {/* Card 1 (Cols 1-8, Rows 1-2 = 16 units): Security & Multi-Broker Radar */}
+            {/* Card 1: Security & Multi-Broker Radar */}
             <div className="accounts-bento-card accounts-bento-c1">
               <div className="accounts-bento-card-header">
                 <div className="accounts-bento-card-title-wrap">
@@ -299,11 +291,9 @@ export function Accounts() {
                     <Shield size={18} />
                   </div>
                   <div>
-                    <h3 className="accounts-bento-card-title">Institutional Security & Multi-Broker Gateway</h3>
-                    <div style={{ fontSize: '12px', color: 'var(--acc-text-muted)' }}>Local master keystore with automated TOTP session maintenance</div>
+                    <h3 className="accounts-bento-card-title">Multi-Broker Gateway Health</h3>
                   </div>
                 </div>
-                <span className="accounts-bento-pill">Hardware Isolated</span>
               </div>
 
               <div className="accounts-radar-hero-stats">
@@ -772,6 +762,13 @@ export function Accounts() {
         </div>,
         document.body
       )}
+
+      {/* Ubiquitous Contextual Section Help Modal */}
+      <SectionHelpModal
+        isOpen={isHelpOpen}
+        onClose={() => setIsHelpOpen(false)}
+        content={SECTION_HELP_DATA.vaults}
+      />
     </main>
   );
 }

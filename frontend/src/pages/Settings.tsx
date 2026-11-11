@@ -29,6 +29,8 @@ import { ThemeSwitcher } from '../components/ThemeSwitcher';
 import { useProfile } from '../context/ProfileContext';
 import { useAccounts } from '../hooks/useAccounts';
 import { InvestmentProfileWizard } from '../components/InvestmentProfileWizard';
+import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
+import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import './Settings.css';
 
 interface AppleSwitchProps {
@@ -71,6 +73,7 @@ export function Settings({ mode = 'all' }: SettingsProps) {
   const [testingApi, setTestingApi] = useState(false);
   const [testStatus, setTestStatus] = useState<{ ok: boolean; msg: string } | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
 
   // General execution & risk state
   const [feedRate, setFeedRate] = useState<'realtime' | 'polling_1s'>(() => {
@@ -277,18 +280,12 @@ export function Settings({ mode = 'all' }: SettingsProps) {
       <section className="settings-hero-section">
         <div className="settings-hero-ambient-glow" />
         <div className="settings-hero-container">
-          <div className="settings-hero-category settings-hero-badge">
-            <Cpu size={13} />
-            <span>Infrastructure Control Suite // Kernel &amp; Personalization</span>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
+            <h1 className="settings-hero-title" style={{ margin: 0 }}>
+              System Preferences &amp; Infrastructure
+            </h1>
+            <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Preferences Guide" />
           </div>
-
-          <h1 className="settings-hero-title">
-            System Preferences &amp; Infrastructure <span className="settings-hero-title-accent">Node Orchestration Hub</span>
-          </h1>
-
-          <p className="settings-hero-subtitle">
-            Calibrate hardware encryption protocols, investor profile weighting, real-time multi-broker WebSocket feed rates, and cross-platform mobile gateway synchronization.
-          </p>
 
           <div className="settings-hero-actions">
             <button
@@ -961,6 +958,13 @@ export function Settings({ mode = 'all' }: SettingsProps) {
           isEditMode={true}
         />
       )}
+
+      {/* Ubiquitous Contextual Section Help Modal */}
+      <SectionHelpModal
+        isOpen={isHelpOpen}
+        onClose={() => setIsHelpOpen(false)}
+        content={SECTION_HELP_DATA.settings}
+      />
     </main>
   );
 }

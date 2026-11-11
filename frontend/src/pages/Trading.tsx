@@ -20,6 +20,8 @@ import { TablePagination } from '../components/common/TablePagination';
 import { fetchInstrumentAnalytics, fetchHoldings, fetchWatchlists, cancelAllOrders, fetchPositions, fetchAllOrders, cancelOrder, modifyOrder, fetchAccounts, fetchPaperPositions } from '../utils/api';
 import { formatCurrency, formatPercent } from '../utils/formatters';
 import { usePortfolioScope, filterByExecutionFilter, isPaperRecord } from '../context/PortfolioScopeContext';
+import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
+import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import { 
   CheckCircle2, ShieldCheck, Target, Zap, Activity, BarChart2, 
   LayoutGrid, Eye, EyeOff, Maximize2, SplitSquareVertical,
@@ -125,6 +127,8 @@ export function Trading() {
   const [isRightPanelOpen, setIsRightPanelOpen] = useState<boolean>(() => {
     return localStorage.getItem('vaultra_show_sidebar') !== 'false';
   });
+
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
 
   const [searchParams, setSearchParams] = useSearchParams();
   const urlTab = searchParams.get('tab') as DockTab | null;
@@ -1640,18 +1644,17 @@ export function Trading() {
       <MarketTicker quotes={quotes} />
 
       {/* ──────────────────────────────────────────────────────────────────
-          AIDA STEP 1: ATTENTION — CINEMATIC CENTER HERO
-          Ultra-wide max-w-6xl container with strictly 2-line H1
+          EXECUTION TERMINAL HERO
+          Clean, dignified workstation header with Section Help
           ────────────────────────────────────────────────────────────────── */}
       <section className="trading-hero-section">
         <div className="trading-hero-container">
-          <h1 className="trading-hero-title">
-            Multi-Broker Order Routing <span className="trading-hero-title-accent">Institutional Execution Terminal</span>
-          </h1>
-
-          <p className="trading-hero-subtitle">
-            Sub-second WebSocket order dispatch, pro-rata allocation across family vaults, and automated trailing GTT execution.
-          </p>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
+            <h1 className="trading-hero-title" style={{ margin: 0 }}>
+              Execution Terminal (OMS)
+            </h1>
+            <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Terminal Guide" />
+          </div>
 
           <div className="trading-hero-actions">
             <button 
@@ -1662,13 +1665,13 @@ export function Trading() {
                 if (el) el.scrollIntoView({ behavior: 'smooth' });
               }}
             >
-              <Zap size={16} /> Dispatch Pro-Rata Basket
+              <Zap size={16} /> Order Router
             </button>
             <button 
               className="trading-btn-hero-secondary"
               onClick={handlePromptCancelAll}
             >
-              <AlertOctagon size={16} /> Emergency Kill-Switch (All Vaults)
+              <AlertOctagon size={16} /> Emergency Kill-Switch
             </button>
           </div>
 
@@ -1703,14 +1706,13 @@ export function Trading() {
       </section>
 
       {/* ──────────────────────────────────────────────────────────────────
-          AIDA STEP 2: INTEREST — MATHEMATICALLY GAPLESS BENTO GRID
-          12 Columns x 3 Rows = 36 Units. grid-auto-flow: dense. Zero dead cells.
+          EXECUTION WORKSPACE & DEPTH
           ────────────────────────────────────────────────────────────────── */}
       <section className="trading-bento-section">
         <div className="trading-section-header">
-          <div>
-            <h2 className="trading-section-heading">Terminal Intelligence Grid</h2>
-            <p className="trading-section-desc">Real-time price channel dynamics, broker gateway health, and instant order dock triggers.</p>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+            <h2 className="trading-section-heading">Execution Workspace &amp; Depth</h2>
+            <SectionHelpButton onClick={() => setIsHelpOpen(true)} />
           </div>
         </div>
 
@@ -2437,6 +2439,12 @@ export function Trading() {
         isSubmitting={isSubmittingPreFlight}
         onConfirm={handleConfirmPreFlight}
         onCancel={() => setPreFlightInstruction(null)}
+      />
+      {/* Section Documentation & Methodology Help Modal */}
+      <SectionHelpModal
+        isOpen={isHelpOpen}
+        onClose={() => setIsHelpOpen(false)}
+        content={SECTION_HELP_DATA.trading}
       />
     </main>
   );

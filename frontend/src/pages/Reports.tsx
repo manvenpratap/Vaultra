@@ -30,11 +30,12 @@ import {
   ArrowRight,
   TrendingUp,
   Cpu,
-  Activity,
   Shield,
   Zap
 } from 'lucide-react';
 import { formatCurrency } from '../utils/formatters';
+import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
+import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import './Reports.css';
 
 export function Reports() {
@@ -65,6 +66,7 @@ export function Reports() {
   const [harvestingData, setHarvestingData] = useState<any>(null);
   const [dividendData, setDividendData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
 
   // Sorting and Search
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
@@ -209,17 +211,12 @@ export function Reports() {
       <section className="reports-hero-section">
         <div className="reports-hero-ambient-glow" />
         <div className="reports-hero-container">
-          <div className="reports-hero-category">
-            <Activity size={13} /> Institutional Audit Suite · Backoffice Ledger
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
+            <h1 className="reports-hero-title" style={{ margin: 0 }}>
+              Fiscal Reports &amp; Tax Suite
+            </h1>
+            <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Reports Guide" />
           </div>
-
-          <h1 className="reports-hero-title">
-            Institutional Reports &amp; Tax Suite <span className="reports-hero-title-accent">Capital Gains &amp; Audit Ledger</span>
-          </h1>
-
-          <p className="reports-hero-subtitle">
-            Consolidated cross-broker financial ledger, real-time realized P&amp;L attribution, automated STCG/LTCG tax-loss harvesting, and Section 194 dividend compliance tracking.
-          </p>
 
           <div className="reports-hero-actions">
             <button
@@ -1839,6 +1836,13 @@ export function Reports() {
       </div>
         </div>
       </section>
+
+      {/* Ubiquitous Contextual Section Help Modal */}
+      <SectionHelpModal
+        isOpen={isHelpOpen}
+        onClose={() => setIsHelpOpen(false)}
+        content={SECTION_HELP_DATA.reports}
+      />
     </main>
   );
 }

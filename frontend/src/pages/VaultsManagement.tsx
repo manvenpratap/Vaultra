@@ -1,15 +1,18 @@
-import { Suspense } from 'react';
+import { Suspense, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Users, ShieldCheck, FileText, Sliders, ShieldAlert } from 'lucide-react';
 import { Accounts } from './Accounts';
 import { Settings } from './Settings';
 import { Reports } from './Reports';
 import { RiskCenter } from './RiskCenter';
+import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
+import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import './VaultsManagement.css';
 
 export function VaultsManagement() {
   const [searchParams, setSearchParams] = useSearchParams();
   const currentTab = searchParams.get('tab') || 'vaults';
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
 
   const setTab = (tab: string) => {
     setSearchParams({ tab });
@@ -19,11 +22,9 @@ export function VaultsManagement() {
     <div className="vaults-mgmt-page-shell">
       {/* ── Top Hub Segmented Switcher ──────────────────────────────── */}
       <div className="vaults-mgmt-nav-header v-subnav-bar">
-        <div className="vaults-mgmt-title-group">
-          <div className="vaults-mgmt-badge">
-            <ShieldCheck size={12} /> Institutional Governance
-          </div>
-          <h1 className="vaults-mgmt-title">Vaults &amp; Governance Center</h1>
+        <div className="vaults-mgmt-title-group" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+          <h1 className="vaults-mgmt-title" style={{ margin: 0 }}>Vaults &amp; Governance</h1>
+          <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Governance Guide" />
         </div>
 
         <div className="vaults-mgmt-tab-bar" role="tablist" aria-label="Vaults Management Sections">
@@ -96,6 +97,13 @@ export function VaultsManagement() {
           {currentTab === 'system' && <Settings mode="system" />}
         </Suspense>
       </div>
+
+      {/* Section Documentation & Methodology Help Modal */}
+      <SectionHelpModal
+        isOpen={isHelpOpen}
+        onClose={() => setIsHelpOpen(false)}
+        content={SECTION_HELP_DATA.vaults}
+      />
     </div>
   );
 }

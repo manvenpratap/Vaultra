@@ -31,6 +31,8 @@ import {
 } from '../utils/api';
 import { Holding, MFHolding, Position, PortfolioSummary, Account, SIPItem, OpenOrder } from '../types';
 import { formatCurrency, formatPercent, getPnlClass, calculateSipCommitment, getMonthlySipEquivalent } from '../utils/formatters';
+import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
+import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import { 
   Layers, Activity, PieChart, BarChart3, Calendar, Plus, 
   RefreshCw, X, Play, Pause, AlignJustify, LayoutList, GanttChart,
@@ -61,6 +63,7 @@ export function Portfolio() {
   const [trajectoryData, setTrajectoryData] = useState<any>(null);
   const [targetWeights, setTargetWeights] = useState<Record<string, number>>({});
   const [isSavingTargets, setIsSavingTargets] = useState(false);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
 
   type PortfolioTab = 'holdings' | 'mf' | 'sips' | 'funds' | 'analyzer' | 'risk' | 'rebalance' | 'auctions' | 'tax';
 
@@ -667,29 +670,28 @@ export function Portfolio() {
       <ScopeIndicatorBanner />
 
       {/* ──────────────────────────────────────────────────────────────────
-          AIDA STEP 1: ATTENTION — CINEMATIC CENTER HERO
-          Ultra-wide max-w-6xl container with strictly 2-line H1
+          PORTFOLIO & WEALTH HERO
+          Clean, dignified workstation header with Section Help
           ────────────────────────────────────────────────────────────────── */}
       <section className="portfolio-hero-section">
         <div className="portfolio-hero-ambient-glow" />
         <div className="portfolio-hero-container">
-          <h1 className="portfolio-hero-title">
-            Multi-Asset Wealth Architecture <span className="portfolio-hero-title-accent">Institutional Holdings Terminal</span>
-          </h1>
-
-          <p className="portfolio-hero-subtitle">
-            Synchronized equity holdings, active mutual fund SIP run-rates, and sector exposure across all connected family vaults.
-          </p>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
+            <h1 className="portfolio-hero-title" style={{ margin: 0 }}>
+              Portfolio &amp; Wealth Allocator
+            </h1>
+            <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Portfolio Guide" />
+          </div>
 
           <div className="portfolio-hero-actions">
             <button 
               className="portfolio-btn-hero-primary"
               onClick={() => handleSwitchTabAndScroll('analyzer')}
             >
-              <BarChart3 size={16} /> Explore Asset Breakdown
+              <BarChart3 size={16} /> Asset Breakdown
             </button>
-            <a href="/accounts" className="portfolio-btn-hero-secondary">
-              <Layers size={16} /> Equalize Multi-Vault Weights
+            <a href="/vaults" className="portfolio-btn-hero-secondary">
+              <Layers size={16} /> Rebalance Weights
             </a>
           </div>
 
@@ -724,14 +726,13 @@ export function Portfolio() {
       </section>
 
       {/* ──────────────────────────────────────────────────────────────────
-          AIDA STEP 2: INTEREST — MATHEMATICALLY GAPLESS BENTO GRID
-          12 Columns x 3 Rows = 36 Units. grid-auto-flow: dense. Zero dead cells.
+          ASSET TELEMETRY & BREAKDOWN
           ────────────────────────────────────────────────────────────────── */}
       <section className="portfolio-bento-section">
         <div className="portfolio-section-header">
-          <div>
-            <h2 className="portfolio-section-heading">Asset Telemetry Grid</h2>
-            <p className="portfolio-section-desc">Real-time asset class distribution, top concentration exposures, and net valuation metrics.</p>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+            <h2 className="portfolio-section-heading">Asset Telemetry &amp; Breakdown</h2>
+            <SectionHelpButton onClick={() => setIsHelpOpen(true)} />
           </div>
         </div>
 
@@ -2175,6 +2176,12 @@ export function Portfolio() {
           </div>
         </div>
       )}
+      {/* Section Documentation & Methodology Help Modal */}
+      <SectionHelpModal
+        isOpen={isHelpOpen}
+        onClose={() => setIsHelpOpen(false)}
+        content={SECTION_HELP_DATA.portfolio}
+      />
     </main>
   );
 }

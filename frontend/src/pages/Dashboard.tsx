@@ -10,7 +10,6 @@ import {
   ChevronDown, 
   ChevronUp, 
   ExternalLink,
-  Activity,
   Layers,
   ArrowRight,
   TrendingUp,
@@ -32,6 +31,8 @@ import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { fetchPortfolioSummary, fetchPortfolioAnalyzer, fetchRiskTrajectory } from '../utils/api';
 import { PortfolioSummary, Account } from '../types';
 import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
+import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
+import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import './Dashboard.css';
 
 interface ClickableCardProps {
@@ -207,6 +208,7 @@ export function Dashboard() {
 
   const [drawerType, setDrawerType] = useState<DrawerType | null>(null);
   const [drawerAccount, setDrawerAccount] = useState<Account | null>(null);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
 
   useEffect(() => {
     Promise.all([
@@ -284,33 +286,28 @@ export function Dashboard() {
       <MarketTicker quotes={quotes} />
 
       {/* ──────────────────────────────────────────────────────────────────
-          AIDA STEP 1: ATTENTION — CINEMATIC CENTER HERO
-          Ultra-wide max-w-6xl container with strictly 2-line H1
+          EXECUTIVE COCKPIT HERO
+          Clean, dignified workstation header with Section Help
           ────────────────────────────────────────────────────────────────── */}
       <section className="dashboard-hero-section">
         <div className="dashboard-hero-ambient-glow" />
         <div className="dashboard-hero-container">
-          <div className="dashboard-hero-category">
-            <Activity size={13} /> Consolidated Family Wealth Matrix
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
+            <h1 className="dashboard-hero-title" style={{ margin: 0 }}>
+              Consolidated Family Wealth
+            </h1>
+            <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Cockpit Guide" />
           </div>
 
-          <h1 className="dashboard-hero-title">
-            Consolidated Family Wealth <span className="dashboard-hero-title-accent">Executive Capital Terminal</span>
-          </h1>
-
-          <p className="dashboard-hero-subtitle">
-            Synchronized multi-vault holdings, live margin intelligence, and automated risk allocation across all connected broker accounts.
-          </p>
-
           <div className="dashboard-hero-actions">
-            <Link to="/accounts" className="dashboard-btn-hero-primary">
-              <Layers size={16} /> Manage Multi-Vault Allocations
+            <Link to="/vaults" className="dashboard-btn-hero-primary">
+              <Layers size={16} /> Manage Vault Allocations
             </Link>
             <button 
               className="dashboard-btn-hero-secondary"
               onClick={() => setShowReturnModal(true)}
             >
-              <TrendingUp size={16} /> Run Return Breakdown
+              <TrendingUp size={16} /> Return Breakdown
             </button>
           </div>
 
@@ -345,15 +342,13 @@ export function Dashboard() {
       </section>
 
       {/* ──────────────────────────────────────────────────────────────────
-          AIDA STEP 2: INTEREST — MATHEMATICALLY GAPLESS BENTO GRID
-          12 Columns x 3 Rows = 36 Units. grid-auto-flow: dense. Zero dead cells.
+          CAPITAL TRAJECTORY & TELEMETRY
           ────────────────────────────────────────────────────────────────── */}
       <section className="dashboard-bento-section">
         <div className="dashboard-section-header">
-          <div>
-            <span className="dashboard-section-badge">Capital Trajectory &amp; Analytics</span>
-            <h2 className="dashboard-section-heading">Executive Telemetry Grid</h2>
-            <p className="dashboard-section-desc">Real-time performance analytics, value trajectory, and algorithmic risk calibration.</p>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+            <h2 className="dashboard-section-heading">Capital Trajectory &amp; Telemetry</h2>
+            <SectionHelpButton onClick={() => setIsHelpOpen(true)} />
           </div>
         </div>
 
@@ -626,6 +621,12 @@ export function Dashboard() {
         accounts={accounts}
         margins={margins}
         selectedAccount={drawerAccount}
+      />
+      {/* Section Documentation & Methodology Help Modal */}
+      <SectionHelpModal
+        isOpen={isHelpOpen}
+        onClose={() => setIsHelpOpen(false)}
+        content={SECTION_HELP_DATA.cockpit}
       />
     </main>
   );

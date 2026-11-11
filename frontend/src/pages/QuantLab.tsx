@@ -8,6 +8,8 @@ import { SMCScanner } from '../components/SMCScanner';
 import { OptionsMatrix } from '../components/OptionsMatrix';
 import { MarketNewsFeed } from '../components/MarketNewsFeed';
 import { AlgoMarketplace } from '../components/AlgoMarketplace';
+import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
+import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import './QuantLab.css';
 
 export function QuantLab() {
@@ -15,6 +17,7 @@ export function QuantLab() {
   const navigate = useNavigate();
   const currentTab = searchParams.get('tab') || 'algos';
   const [viewMode, setViewMode] = useState<'tabs' | 'cockpit'>('tabs');
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
 
   const setTab = (tab: string) => {
     setSearchParams({ tab });
@@ -26,23 +29,18 @@ export function QuantLab() {
       <ScopeIndicatorBanner />
 
       {/* ──────────────────────────────────────────────────────────────────
-          AIDA STEP 1: ATTENTION — CINEMATIC CENTER HERO
-          Ultra-wide max-w-6xl container with strictly 2-line balanced H1
+          QUANT LAB HERO
+          Clean, dignified workstation header with Section Help
           ────────────────────────────────────────────────────────────────── */}
       <section className="quant-lab-hero-section">
         <div className="quant-lab-hero-ambient-glow" />
         <div className="quant-lab-hero-container">
-          <div className="quant-lab-hero-category">
-            <Activity size={12} /> Quantitative Research &amp; Alpha Engine
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
+            <h1 className="quant-lab-hero-title" style={{ margin: 0 }}>
+              Quant Lab &amp; Strategy Studio
+            </h1>
+            <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Quant Guide" />
           </div>
-
-          <h1 className="quant-lab-hero-title">
-            Systematic Index Algos <span className="quant-lab-hero-title-accent">Quantitative Research Lab</span>
-          </h1>
-
-          <p className="quant-lab-hero-subtitle">
-            12 non-correlated intraday index option algorithms, Smart Money Concepts (SMC) order-block detection, radial option clocks, and statistical backtesting across Nifty &amp; Sensex.
-          </p>
 
           <div className="quant-lab-hero-actions">
             <button
@@ -50,14 +48,14 @@ export function QuantLab() {
               className="quant-lab-btn-hero-primary"
               onClick={() => setTab('algos')}
             >
-              <Shield size={15} /> Deploy 12-Algo Portfolio
+              <Shield size={15} /> 12-Algo Portfolio
             </button>
             <button
               type="button"
               className="quant-lab-btn-hero-secondary"
               onClick={() => setTab('blotter')}
             >
-              <Activity size={15} /> Active Paper Blotter
+              <Activity size={15} /> Paper Blotter
             </button>
             <button
               type="button"
@@ -71,14 +69,14 @@ export function QuantLab() {
               className="quant-lab-btn-hero-secondary"
               onClick={() => setTab('options')}
             >
-              <Clock size={15} /> Radial Option Clock
+              <Clock size={15} /> Option Clock
             </button>
             <button
               type="button"
               className="quant-lab-btn-hero-secondary"
               onClick={() => setTab('backtest')}
             >
-              <BarChart2 size={15} /> Strategy Backtester
+              <BarChart2 size={15} /> Backtest Engine
             </button>
           </div>
 
@@ -270,6 +268,13 @@ export function QuantLab() {
           )}
         </Suspense>
       </div>
+
+      {/* Section Documentation & Methodology Help Modal */}
+      <SectionHelpModal
+        isOpen={isHelpOpen}
+        onClose={() => setIsHelpOpen(false)}
+        content={SECTION_HELP_DATA.quantLab}
+      />
     </div>
   );
 }
