@@ -2069,7 +2069,7 @@ textarea:focus-visible,
   outline-offset: 2px;
 }
 
-button,
+button:not(.apple-switch),
 .icon-btn,
 .tab-btn,
 .pill-toggle-btn,
