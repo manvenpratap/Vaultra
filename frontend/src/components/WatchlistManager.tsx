@@ -113,6 +113,13 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
   // Price Tick Flash state and previous quotes cache
   const [tickFlashes, setTickFlashes] = useState<Record<string, 'up' | 'down'>>({});
   const prevQuotesRef = useRef<Record<string, number>>({});
+  const flashTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (flashTimeoutRef.current) clearTimeout(flashTimeoutRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     loadWatchlists();
@@ -147,7 +154,8 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
 
         if (Object.keys(newFlashes).length > 0) {
           setTickFlashes(newFlashes);
-          setTimeout(() => {
+          if (flashTimeoutRef.current) clearTimeout(flashTimeoutRef.current);
+          flashTimeoutRef.current = setTimeout(() => {
             setTickFlashes({});
           }, 800);
         }
@@ -161,9 +169,10 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
     }
   };
 
+  const activeSymbolsKey = activeWatchlist ? activeWatchlist.symbols.join(',') : '';
   useEffect(() => {
     refreshQuotes();
-  }, [activeWatchlistId, watchlists]);
+  }, [activeWatchlistId, activeSymbolsKey]);
 
   const loadWatchlists = async () => {
     try {
@@ -356,6 +365,10 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
 
   const handleExportCSV = () => {
     if (!activeWatchlist || activeWatchlist.symbols.length === 0) return;
+    const escapeCsvCell = (val: string) => {
+      const safe = /^[=+\-@\t\r]/.test(val) ? `'${val}` : val;
+      return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+    };
     const rows = [
       ['Symbol', 'LTP', 'Change_INR', 'Change_Pct', 'Volume', 'Day_High', 'Day_Low', '52W_High', '52W_Low']
     ];
@@ -373,14 +386,16 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
         q?.year_low !== undefined ? q.year_low.toString() : ''
       ]);
     });
-    const csvContent = 'data:text/csv;charset=utf-8,' + rows.map(e => e.join(',')).join('\n');
-    const encodedUri = encodeURI(csvContent);
+    const csvText = rows.map(r => r.map(escapeCsvCell).join(',')).join('\n');
+    const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
+    link.setAttribute('href', url);
     link.setAttribute('download', `${cleanWatchlistName(activeWatchlist.name).replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   // Filter Watchlist Tabs by Active Category

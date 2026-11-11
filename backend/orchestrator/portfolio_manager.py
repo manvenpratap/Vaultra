@@ -949,60 +949,69 @@ class PortfolioManager:
         key = "family_analyzer"
         async def _fetch():
             all_clients = self._get_clients()
-            
-            # Fetch summary and all client raw records concurrently in a single parallel pass!
-            client_fetch_tasks = [
-                asyncio.gather(
-                    client.get_holdings(),
-                    client.get_mf_holdings(),
-                    client.get_margins(),
-                    client.get_sips(),
-                    return_exceptions=True
-                ) if getattr(client, 'is_authenticated', False) else asyncio.sleep(0, result=([], [], None, []))
+
+            # Reuse PortfolioManager's coalesced/cached consolidated collections; only query per-client margins once
+            margin_tasks = [
+                client.get_margins() if getattr(client, 'is_authenticated', False) else asyncio.sleep(0, result=None)
                 for client in all_clients
             ]
 
-            summary_task = self.get_portfolio_summary(force_refresh=force_refresh)
-            
             gathered = await asyncio.gather(
-                summary_task,
-                asyncio.gather(*client_fetch_tasks, return_exceptions=True),
-                return_exceptions=True
+                self.get_portfolio_summary(force_refresh=force_refresh),
+                self.get_consolidated_holdings(force_refresh=force_refresh),
+                self.get_consolidated_mf_holdings(force_refresh=force_refresh),
+                self.get_consolidated_sips(force_refresh=force_refresh),
+                asyncio.gather(*margin_tasks, return_exceptions=True),
+                return_exceptions=True,
             )
 
             summary = gathered[0] if not isinstance(gathered[0], Exception) else {}
-            client_data_list = gathered[1] if not isinstance(gathered[1], Exception) else []
+            all_holdings = gathered[1] if not isinstance(gathered[1], Exception) else []
+            all_mf = gathered[2] if not isinstance(gathered[2], Exception) else []
+            all_sips = gathered[3] if not isinstance(gathered[3], Exception) else []
+            client_margins = gathered[4] if not isinstance(gathered[4], Exception) else []
 
             total_family_value = summary.get("total_value", 0.0) or 1.0
+
+            holdings_by_acc: Dict[str, List[Dict[str, Any]]] = {}
+            for h in all_holdings:
+                aid = h.get("account_id") or ""
+                holdings_by_acc.setdefault(aid, []).append(h)
+
+            mf_by_acc: Dict[str, List[Dict[str, Any]]] = {}
+            for m in all_mf:
+                aid = m.get("account_id") or ""
+                mf_by_acc.setdefault(aid, []).append(m)
+
+            sips_by_acc: Dict[str, List[Dict[str, Any]]] = {}
+            for s in all_sips:
+                aid = s.get("account_id") or ""
+                sips_by_acc.setdefault(aid, []).append(s)
 
             account_analyses = []
             sector_totals: Dict[str, float] = {}
             concentration_risks = []
-            all_holdings_combined = []
 
             for idx, client in enumerate(all_clients):
-                c_data = client_data_list[idx] if idx < len(client_data_list) and not isinstance(client_data_list[idx], Exception) else ([], [], None, [])
-                c_holdings = c_data[0] if not isinstance(c_data[0], Exception) else []
-                c_mf = c_data[1] if not isinstance(c_data[1], Exception) else []
-                c_margins = c_data[2] if not isinstance(c_data[2], Exception) else None
-                c_sips = c_data[3] if not isinstance(c_data[3], Exception) else []
+                aid = client.account_id
+                c_holdings = holdings_by_acc.get(aid, [])
+                c_mf = mf_by_acc.get(aid, [])
+                c_sips = sips_by_acc.get(aid, [])
+                c_margins = client_margins[idx] if idx < len(client_margins) and not isinstance(client_margins[idx], Exception) else None
 
-                c_stock_val = sum(getattr(h, "qty", 0) * getattr(h, "current_price", 0.0) for h in c_holdings)
-                c_stock_inv = sum(getattr(h, "qty", 0) * getattr(h, "avg_price", 0.0) for h in c_holdings)
-                c_stock_pnl = sum(getattr(h, "pnl", 0.0) for h in c_holdings)
-                
-                c_mf_val = sum(getattr(m, "current_value", 0.0) for m in c_mf)
-                c_mf_inv = sum(getattr(m, "invested_amount", 0.0) for m in c_mf)
-                c_mf_pnl = sum(getattr(m, "pnl", 0.0) for m in c_mf)
-                
+                c_stock_val = sum((h.get("qty") or 0) * (h.get("current_price") or 0.0) for h in c_holdings)
+                c_stock_inv = sum((h.get("qty") or 0) * (h.get("avg_price") or 0.0) for h in c_holdings)
+                c_stock_pnl = sum(h.get("pnl") or 0.0 for h in c_holdings)
+
+                c_mf_val = sum(m.get("current_value") or 0.0 for m in c_mf)
+                c_mf_inv = sum(m.get("invested_amount") or 0.0 for m in c_mf)
+                c_mf_pnl = sum(m.get("pnl") or 0.0 for m in c_mf)
+
                 c_cash = getattr(c_margins, "available_cash", 0.0) if c_margins else 0.0
                 c_total_val = c_stock_val + c_mf_val + c_cash
                 c_total_inv = c_stock_inv + c_mf_inv
                 c_total_pnl = c_stock_pnl + c_mf_pnl
                 c_total_pnl_pct = round((c_total_pnl / c_total_inv * 100), 2) if c_total_inv > 0 else 0.0
-
-                for h in c_holdings:
-                    all_holdings_combined.append(h)
 
                 account_analyses.append({
                     "account_id": client.account_id,
@@ -1020,7 +1029,7 @@ class PortfolioManager:
                     "mf_invested": round(c_mf_inv, 2),
                     "mf_pnl": round(c_mf_pnl, 2),
                     "sips_count": len(c_sips),
-                    "sip_commitment": sum(getattr(s, "installment_amount", 0.0) for s in c_sips if getattr(s, "status", "") == "ACTIVE"),
+                    "sip_commitment": sum((s.get("installment_amount") or 0.0) for s in c_sips if s.get("status") == "ACTIVE"),
                     "cash_balance": round(c_cash, 2),
                     "total_account_value": round(c_total_val, 2),
                     "total_account_invested": round(c_total_inv, 2),
@@ -1030,9 +1039,9 @@ class PortfolioManager:
                 })
 
             # Compute sector weights & concentration risks
-            for h in all_holdings_combined:
-                sym = getattr(h, "symbol", "")
-                val = getattr(h, "qty", 0) * getattr(h, "current_price", 0.0)
+            for h in all_holdings:
+                sym = h.get("symbol", "")
+                val = (h.get("qty") or 0) * (h.get("current_price") or 0.0)
                 sec = get_sector(sym)
                 sector_totals[sec] = sector_totals.get(sec, 0.0) + val
                 pct = (val / total_family_value) * 100
@@ -1052,11 +1061,11 @@ class PortfolioManager:
 
             # Top equity holdings by market value
             top_holdings_map: Dict[str, Dict[str, Any]] = {}
-            for h in all_holdings_combined:
-                sym = getattr(h, "symbol", "")
-                qty = getattr(h, "qty", 0)
-                price = getattr(h, "current_price", 0.0)
-                avg = getattr(h, "avg_price", 0.0)
+            for h in all_holdings:
+                sym = h.get("symbol", "")
+                qty = h.get("qty") or 0
+                price = h.get("current_price") or 0.0
+                avg = h.get("avg_price") or 0.0
                 val = qty * price
                 inv = qty * avg
                 pnl = val - inv

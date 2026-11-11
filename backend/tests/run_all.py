@@ -1,6 +1,6 @@
 """
 Consolidated MultiTrader Test Suite Runner
-Executes all 6 domain test suites and reports aggregate exit status.
+Executes all domain test suites and reports aggregate exit status.
 """
 import sys
 import os
@@ -16,6 +16,7 @@ SUITES = [
     ("Smart Money Concepts & Order Block Engine", "backend/tests/test_smc_engine.py"),
     ("Institutional Options & Flow Suite", "backend/tests/test_options_suite.py"),
     ("Market Mood & Sector Scope Suite", "backend/tests/test_market_mood_sector.py"),
+    ("Algo Scheduler Suite", "backend/tests/test_algo_scheduler.py"),
 ]
 
 def main():

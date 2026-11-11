@@ -32,11 +32,31 @@ feature_engine = FeatureEngine()
 # In-memory quote cache with per-symbol timestamp
 QUOTE_CACHE: dict[str, dict] = {}
 QUOTE_TIMESTAMPS: dict[str, float] = {}
+QUOTE_CACHE_MAX = 500
+_QUOTE_IN_FLIGHT: dict[str, asyncio.Future] = {}
 OFF_MARKET_CACHE_TTL = 600.0  # 10 minutes cache TTL during off-market hours
 MARKET_OPEN_CACHE_TTL = 3.0    # 3 seconds cache TTL during market hours
 
-class PollingToggleRequest(BaseModel):
-    mode: str  # 'AUTO', 'FORCE_ON', 'PAUSED'
+_ANALYTICS_CACHE: dict[str, tuple[float, dict]] = {}
+_ANALYTICS_IN_FLIGHT: dict[str, asyncio.Future] = {}
+ANALYTICS_CACHE_TTL = 300.0  # 5 minutes cache for heavy 1Y technicals & fundamentals
+
+
+def _finite_float(val: Any, default: float = 0.0) -> float:
+    try:
+        f = float(val)
+        return f if math.isfinite(f) else default
+    except (TypeError, ValueError):
+        return default
+
+
+def _evict_quote_cache_if_needed() -> None:
+    if len(QUOTE_CACHE) <= QUOTE_CACHE_MAX:
+        return
+    oldest = sorted(QUOTE_TIMESTAMPS.items(), key=lambda kv: kv[1])[: len(QUOTE_CACHE) - QUOTE_CACHE_MAX]
+    for k, _ in oldest:
+        QUOTE_CACHE.pop(k, None)
+        QUOTE_TIMESTAMPS.pop(k, None)
 
 
 def _sync_fetch_yf_quotes(missing: list[str]) -> dict[str, dict]:
@@ -48,16 +68,18 @@ def _sync_fetch_yf_quotes(missing: list[str]) -> dict[str, dict]:
             try:
                 t = tickers.tickers[yf_sym]
                 info = t.fast_info
-                ltp = float(info.last_price or 0.0)
-                prev_close = float(info.previous_close or ltp or 1.0)
-                open_p = float(info.open or ltp)
-                high_p = float(info.day_high or ltp)
-                low_p = float(info.day_low or ltp)
-                vol = int(info.last_volume or 0)
+                ltp = _finite_float(info.last_price, 0.0)
+                if ltp <= 0:
+                    continue
+                prev_close = _finite_float(info.previous_close, ltp) or ltp or 1.0
+                open_p = _finite_float(info.open, ltp) or ltp
+                high_p = _finite_float(info.day_high, ltp) or ltp
+                low_p = _finite_float(info.day_low, ltp) or ltp
+                vol = int(_finite_float(info.last_volume, 0.0))
                 chg_pct = ((ltp - prev_close) / prev_close * 100) if prev_close > 0 else 0.0
                 chg_abs = round(ltp - prev_close, 2)
-                year_h = float(getattr(info, "year_high", None) or high_p or ltp)
-                year_l = float(getattr(info, "year_low", None) or low_p or ltp)
+                year_h = _finite_float(getattr(info, "year_high", None), high_p) or high_p or ltp
+                year_l = _finite_float(getattr(info, "year_low", None), low_p) or low_p or ltp
 
                 result[orig.upper()] = {
                     "symbol": orig.upper(),
@@ -79,6 +101,10 @@ def _sync_fetch_yf_quotes(missing: list[str]) -> dict[str, dict]:
         logger.error(f"Error fetching yfinance live quotes: {e}")
     return result
 
+class PollingToggleRequest(BaseModel):
+    mode: str  # 'AUTO', 'FORCE_ON', 'PAUSED'
+
+
 @router.get("/polling-status")
 async def get_polling_status():
     return {
@@ -95,10 +121,66 @@ async def toggle_polling(payload: PollingToggleRequest):
         "is_active": is_market_open()
     }
 
+def _sync_search_instruments(db_path: str, clean_q: str, clean_no_pfx: str, tokens: list[str], limit: int) -> list[dict]:
+    def _esc(s: str) -> str:
+        return s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+    with sqlite3.connect(db_path) as conn:
+        cur = conn.cursor()
+        where_clauses = []
+        sql_params = []
+        for t in tokens:
+            esc_t = _esc(t)
+            where_clauses.append("((symbol LIKE ? ESCAPE '\\') OR (name LIKE ? ESCAPE '\\'))")
+            sql_params.extend([f"%{esc_t}%", f"%{esc_t}%"])
+        where_sql = " AND ".join(where_clauses)
+
+        clean_compact = _esc("".join(tokens))
+        esc_no_pfx = _esc(clean_no_pfx)
+        priority_sql = """
+            CASE 
+              WHEN symbol = ? THEN 1
+              WHEN symbol = ? THEN 2
+              WHEN symbol LIKE ? ESCAPE '\\' THEN 3
+              WHEN symbol LIKE ? ESCAPE '\\' THEN 4
+              WHEN name LIKE ? ESCAPE '\\' THEN 5
+              ELSE 6
+            END as match_priority
+        """
+        priority_params = [
+            clean_q, clean_no_pfx,
+            f"{clean_compact}%", f"%{clean_compact}%",
+            f"%{esc_no_pfx}%"
+        ]
+
+        cur.execute(f"""
+            SELECT symbol, name, exchange, series, lot_size, expiry, strike,
+                   {priority_sql}
+            FROM instruments
+            WHERE {where_sql}
+            ORDER BY match_priority, expiry ASC, length(symbol), symbol
+            LIMIT ?
+        """, priority_params + sql_params + [limit])
+
+        rows = cur.fetchall()
+        return [
+            {
+                "symbol": r[0],
+                "name": r[1],
+                "exchange": r[2],
+                "series": r[3],
+                "lot_size": r[4],
+                "expiry": r[5],
+                "strike": r[6]
+            }
+            for r in rows
+        ]
+
+
 @router.get("/instruments/search")
-async def search_instruments(q: str = "", limit: int = 20):
+async def search_instruments(q: str = "", limit: int = Query(20, ge=1, le=100)):
     """
-    Fast autocomplete search over official NSE, BSE & NFO master instruments via SQLite FTS5.
+    Autocomplete search over official NSE, BSE & NFO master instruments via SQLite.
     Searches both ticker symbol and company/contract name with multi-word prioritizing.
     """
     clean_q = q.strip().upper()
@@ -115,58 +197,7 @@ async def search_instruments(q: str = "", limit: int = 20):
         return {"status": "error", "message": "Instruments database not initialized", "results": []}
 
     try:
-        conn = sqlite3.connect(db_path)
-        cur = conn.cursor()
-        
-        # Build token matching WHERE clause: every word must appear in either symbol or name
-        where_clauses = []
-        sql_params = []
-        for t in tokens:
-            where_clauses.append("((symbol LIKE ?) OR (name LIKE ?))")
-            sql_params.extend([f"%{t}%", f"%{t}%"])
-        where_sql = " AND ".join(where_clauses)
-
-        clean_compact = "".join(tokens)
-        priority_sql = """
-            CASE 
-              WHEN symbol = ? THEN 1
-              WHEN symbol = ? THEN 2
-              WHEN symbol LIKE ? THEN 3
-              WHEN symbol LIKE ? THEN 4
-              WHEN name LIKE ? THEN 5
-              ELSE 6
-            END as match_priority
-        """
-        priority_params = [
-            clean_q, clean_no_pfx, 
-            f"{clean_compact}%", f"%{clean_compact}%", 
-            f"%{clean_no_pfx}%"
-        ]
-
-        cur.execute(f"""
-            SELECT symbol, name, exchange, series, lot_size, expiry, strike,
-                   {priority_sql}
-            FROM instruments
-            WHERE {where_sql}
-            ORDER BY match_priority, expiry ASC, length(symbol), symbol
-            LIMIT ?
-        """, priority_params + sql_params + [limit])
-        
-        rows = cur.fetchall()
-        conn.close()
-        
-        results = [
-            {
-                "symbol": r[0],
-                "name": r[1],
-                "exchange": r[2],
-                "series": r[3],
-                "lot_size": r[4],
-                "expiry": r[5],
-                "strike": r[6]
-            }
-            for r in rows
-        ]
+        results = await asyncio.to_thread(_sync_search_instruments, db_path, clean_q, clean_no_pfx, tokens, limit)
         return {"status": "success", "count": len(results), "results": results}
     except Exception as e:
         logger.error(f"Error querying instruments: {e}")
@@ -207,28 +238,39 @@ def _is_derivative_symbol(sym: str) -> bool:
 
 def _resolve_derivative_quotes(symbols: list[str], existing_quotes: dict[str, dict]) -> dict[str, dict]:
     db_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data", "instruments.db"))
-    if not os.path.exists(db_path):
+    if not os.path.exists(db_path) or not symbols:
         return {}
 
     resolved = {}
     try:
-        conn = sqlite3.connect(db_path)
-        cur = conn.cursor()
+        sym_lookup: dict[str, str] = {}
+        query_keys = []
         for sym in symbols:
-            clean_sym = re.sub(r"^(NFO|NSE|BSE):", "", sym.upper().strip())
-            cur.execute("""
+            clean_s = re.sub(r"^(NFO|NSE|BSE):", "", sym.upper().strip())
+            sym_lookup[clean_s] = sym.upper()
+            sym_lookup[f"NFO:{clean_s}"] = sym.upper()
+            query_keys.extend([clean_s, f"NFO:{clean_s}"])
+
+        placeholders = ",".join("?" for _ in query_keys)
+        with sqlite3.connect(db_path) as conn:
+            cur = conn.cursor()
+            cur.execute(f"""
                 SELECT symbol, name, exchange, series, expiry, lot_size, strike 
                 FROM instruments 
-                WHERE symbol = ? OR symbol = ?
-                LIMIT 1
-            """, (clean_sym, f"NFO:{clean_sym}"))
-            row = cur.fetchone()
-            if not row:
-                continue
+                WHERE symbol IN ({placeholders})
+            """, query_keys)
+            rows = cur.fetchall()
 
+        matched_rows: dict[str, tuple] = {}
+        for row in rows:
+            orig_key = sym_lookup.get(str(row[0]).upper())
+            if orig_key and orig_key not in matched_rows:
+                matched_rows[orig_key] = row
+
+        for sym_u, row in matched_rows.items():
             r_symbol, r_name, r_exchange, r_series, r_expiry, r_lot_size, r_strike = row
             underlying = r_name.split()[0].upper()
-            
+
             # Determine spot price and spot change dynamically from quotes or cache
             spot_price = 0.0
             spot_chg = 0.0
@@ -250,8 +292,8 @@ def _resolve_derivative_quotes(symbols: list[str], existing_quotes: dict[str, di
             if r_series == "FUT":
                 premium = round(spot_price * 0.0028, 2)
                 ltp = round(spot_price + premium, 2)
-                resolved[sym.upper()] = {
-                    "symbol": sym.upper(),
+                resolved[sym_u] = {
+                    "symbol": sym_u,
                     "ltp": ltp,
                     "open": round(ltp * 0.998, 2),
                     "high": round(ltp * 1.004, 2),
@@ -270,12 +312,12 @@ def _resolve_derivative_quotes(symbols: list[str], existing_quotes: dict[str, di
                     intrinsic = max(0.0, spot_price - strike)
                 else:
                     intrinsic = max(0.0, strike - spot_price)
-                diff_pct = abs(spot_price - strike) / spot_price
+                diff_pct = abs(spot_price - strike) / spot_price if spot_price > 0 else 0.0
                 time_val = max(18.5, round((0.012 * spot_price) * math.exp(-min(diff_pct * 18, 5)), 2))
                 ltp = round(intrinsic + time_val, 2)
                 chg = round(spot_chg * (2.2 if r_series == "CE" else -2.2), 2)
-                resolved[sym.upper()] = {
-                    "symbol": sym.upper(),
+                resolved[sym_u] = {
+                    "symbol": sym_u,
                     "ltp": ltp,
                     "open": round(ltp * 0.96, 2),
                     "high": round(ltp * 1.08, 2),
@@ -289,7 +331,6 @@ def _resolve_derivative_quotes(symbols: list[str], existing_quotes: dict[str, di
                     "series": r_series,
                     "strike": strike
                 }
-        conn.close()
     except Exception as e:
         logger.error(f"Error resolving derivative quotes: {e}")
     return resolved
@@ -312,53 +353,80 @@ async def get_quotes(symbols: str, request: Request):
         sym_u = s.upper()
         if sym_u in QUOTE_CACHE and (now - QUOTE_TIMESTAMPS.get(sym_u, 0)) < cache_ttl:
             result[sym_u] = QUOTE_CACHE[sym_u]
-        else:
+        elif sym_u not in needed_symbols:
             needed_symbols.append(sym_u)
 
     if not needed_symbols:
         return result
 
-    orchestrator = getattr(request.app.state, "orchestrator", None)
+    batch_key = ",".join(sorted(needed_symbols))
+    if batch_key in _QUOTE_IN_FLIGHT:
+        try:
+            in_flight_res = await _QUOTE_IN_FLIGHT[batch_key]
+            return {s.upper(): in_flight_res.get(s.upper(), result.get(s.upper(), {})) for s in sym_list}
+        except Exception:
+            pass
 
-    # 1. Try fetching from connected live broker clients
-    active_clients = orchestrator.get_clients(authenticated_only=True) if orchestrator else []
-    for client in active_clients:
-        if needed_symbols:
+    loop = asyncio.get_running_loop()
+    fut = loop.create_future()
+    _QUOTE_IN_FLIGHT[batch_key] = fut
+
+    try:
+        orchestrator = getattr(request.app.state, "orchestrator", None)
+
+        # 1. Try fetching from connected live broker clients (pruning already resolved symbols)
+        active_clients = orchestrator.get_clients(authenticated_only=True) if orchestrator else []
+        remaining = list(needed_symbols)
+        for client in active_clients:
+            if not remaining:
+                break
             try:
-                broker_quotes = await client.get_quotes(needed_symbols)
+                broker_quotes = await client.get_quotes(remaining)
                 if broker_quotes:
                     for k, v in broker_quotes.items():
                         q_dict = v.__dict__ if hasattr(v, '__dict__') else v
-                        result[k.upper()] = q_dict
-                        QUOTE_CACHE[k.upper()] = q_dict
-                        QUOTE_TIMESTAMPS[k.upper()] = now
+                        ku = k.upper()
+                        result[ku] = q_dict
+                        QUOTE_CACHE[ku] = q_dict
+                        QUOTE_TIMESTAMPS[ku] = now
+                    remaining = [s for s in remaining if s not in result]
             except Exception as e:
                 logger.warning(f"Broker quote fetch error: {e}")
 
-    # 2. For any remaining symbols, separate cash vs derivatives
-    still_missing = [s for s in needed_symbols if s not in result]
-    if still_missing:
-        cash_missing = [s for s in still_missing if not _is_derivative_symbol(s)]
-        deriv_missing = [s for s in still_missing if _is_derivative_symbol(s)]
+        # 2. For any remaining symbols, separate cash vs derivatives
+        still_missing = [s for s in needed_symbols if s not in result]
+        if still_missing:
+            cash_missing = [s for s in still_missing if not _is_derivative_symbol(s)]
+            deriv_missing = [s for s in still_missing if _is_derivative_symbol(s)]
 
-        if cash_missing:
-            try:
-                yf_quotes = await asyncio.to_thread(_sync_fetch_yf_quotes, cash_missing)
-                for k, v in yf_quotes.items():
+            if cash_missing:
+                try:
+                    yf_quotes = await asyncio.to_thread(_sync_fetch_yf_quotes, cash_missing)
+                    for k, v in yf_quotes.items():
+                        result[k] = v
+                        QUOTE_CACHE[k] = v
+                        QUOTE_TIMESTAMPS[k] = now
+                except Exception as ex:
+                    logger.error(f"Error fetching YF quotes: {ex}")
+
+            if deriv_missing:
+                deriv_quotes = await asyncio.to_thread(_resolve_derivative_quotes, deriv_missing, result)
+                for k, v in deriv_quotes.items():
                     result[k] = v
                     QUOTE_CACHE[k] = v
                     QUOTE_TIMESTAMPS[k] = now
-            except Exception as ex:
-                logger.error(f"Error fetching YF quotes: {ex}")
 
-        if deriv_missing:
-            deriv_quotes = _resolve_derivative_quotes(deriv_missing, result)
-            for k, v in deriv_quotes.items():
-                result[k] = v
-                QUOTE_CACHE[k] = v
-                QUOTE_TIMESTAMPS[k] = now
-
-    return {s.upper(): result.get(s.upper(), QUOTE_CACHE.get(s.upper(), {})) for s in sym_list}
+        _evict_quote_cache_if_needed()
+        payload = {s.upper(): result.get(s.upper(), QUOTE_CACHE.get(s.upper(), {})) for s in sym_list}
+        if not fut.done():
+            fut.set_result(payload)
+        return payload
+    except Exception as exc:
+        if not fut.done():
+            fut.set_exception(exc)
+        raise
+    finally:
+        _QUOTE_IN_FLIGHT.pop(batch_key, None)
 
 def sanitize_json_values(obj: Any) -> Any:
     """Recursively converts NaN, Infinity, and numpy datatypes to JSON-compliant values."""
@@ -588,11 +656,9 @@ async def get_market_depth(symbol: str, request: Request, levels: int = Query(20
         "timestamp": time.strftime("%H:%M:%S")
     }
 
-@router.get("/instrument/{symbol}/analytics")
-async def get_instrument_analytics(symbol: str):
-    clean_sym = clean_symbol(symbol)
+def _sync_compute_instrument_analytics(symbol: str, clean_sym: str) -> dict:
     ticker = yf.Ticker(clean_sym)
-    
+
     # 1. Fundamental Information
     info = {}
     try:
@@ -603,10 +669,10 @@ async def get_instrument_analytics(symbol: str):
     long_name = info.get("longName") or info.get("shortName") or symbol.upper()
     sector = info.get("sector") or "Equity / Stock"
     industry = info.get("industry") or "NSE Listed Instrument"
-    
+
     market_cap_raw = info.get("marketCap")
     market_cap_cr = _safe_float(market_cap_raw / 1e7) if market_cap_raw else None
-    
+
     pe_ratio = _safe_float(info.get("trailingPE"))
     forward_pe = _safe_float(info.get("forwardPE"))
     pb_ratio = _safe_float(info.get("priceToBook"))
@@ -642,7 +708,7 @@ async def get_instrument_analytics(symbol: str):
             df["EMA20"] = df["Close"].ewm(span=20, adjust=False).mean()
             df["EMA50"] = df["Close"].ewm(span=50, adjust=False).mean()
             df["EMA200"] = df["Close"].ewm(span=200, adjust=False).mean() if len(df) >= 200 else df["EMA50"]
-            
+
             df["RSI"] = calculate_rsi_series(df["Close"], period=14)
 
             last_row = df.iloc[-1]
@@ -757,6 +823,38 @@ async def get_instrument_analytics(symbol: str):
     }
     return sanitize_json_values(res)
 
+
+@router.get("/instrument/{symbol}/analytics")
+async def get_instrument_analytics(symbol: str):
+    clean_sym = clean_symbol(symbol)
+    cache_key = clean_sym.upper()
+    now = time.time()
+    cached = _ANALYTICS_CACHE.get(cache_key)
+    if cached and (now - cached[0]) < ANALYTICS_CACHE_TTL:
+        return cached[1]
+
+    if cache_key in _ANALYTICS_IN_FLIGHT:
+        return await _ANALYTICS_IN_FLIGHT[cache_key]
+
+    loop = asyncio.get_running_loop()
+    fut = loop.create_future()
+    _ANALYTICS_IN_FLIGHT[cache_key] = fut
+    try:
+        res = await asyncio.to_thread(_sync_compute_instrument_analytics, symbol, clean_sym)
+        if len(_ANALYTICS_CACHE) > 200:
+            oldest_k = min(_ANALYTICS_CACHE.items(), key=lambda kv: kv[1][0])[0]
+            _ANALYTICS_CACHE.pop(oldest_k, None)
+        _ANALYTICS_CACHE[cache_key] = (time.time(), res)
+        if not fut.done():
+            fut.set_result(res)
+        return res
+    except Exception as exc:
+        if not fut.done():
+            fut.set_exception(exc)
+        raise
+    finally:
+        _ANALYTICS_IN_FLIGHT.pop(cache_key, None)
+
 @router.get("/history/{symbol}")
 async def get_history(symbol: str, from_date: datetime.date, to_date: datetime.date):
     df = await hist_service.get_stock_history(symbol, from_date, to_date)
@@ -778,27 +876,24 @@ async def get_indicators(symbol: str):
 
 # ── Kite-native market data endpoints ────────────────────────────────────────
 
-def _get_any_zerodha_broker():
-    """Return first available authenticated Zerodha broker with kite session."""
-    try:
-        from orchestrator.portfolio_manager import PortfolioManager
-        pm = PortfolioManager()
-        for broker in pm.get_all_brokers():
-            if broker.broker_name == "zerodha" and broker.kite:
-                return broker
-    except Exception:
-        pass
+def _get_any_zerodha_broker(request: Request):
+    """Return active authenticated Zerodha broker from app state orchestrator."""
+    orchestrator = getattr(request.app.state, "orchestrator", None)
+    if orchestrator and hasattr(orchestrator, "get_broker"):
+        b = orchestrator.get_broker("zerodha")
+        if b and getattr(b, "kite", None):
+            return b
     return None
 
 
 @router.get("/kite/ltp")
-async def kite_ltp(symbols: str):
+async def kite_ltp(symbols: str, request: Request):
     """
     Fetch Last Traded Price for comma-separated symbols via Kite API.
 
     Example: /api/market/kite/ltp?symbols=RELIANCE,TCS,INFY
     """
-    broker = _get_any_zerodha_broker()
+    broker = _get_any_zerodha_broker(request)
     if not broker:
         return {"status": "error", "message": "No Kite session available"}
     sym_list = [s.strip().upper() for s in symbols.split(",") if s.strip()]
@@ -807,13 +902,13 @@ async def kite_ltp(symbols: str):
 
 
 @router.get("/kite/ohlc")
-async def kite_ohlc(symbols: str):
+async def kite_ohlc(symbols: str, request: Request):
     """
     Fetch OHLC + LTP for comma-separated symbols via Kite API.
 
     Example: /api/market/kite/ohlc?symbols=RELIANCE,TCS
     """
-    broker = _get_any_zerodha_broker()
+    broker = _get_any_zerodha_broker(request)
     if not broker:
         return {"status": "error", "message": "No Kite session available"}
     sym_list = [s.strip().upper() for s in symbols.split(",") if s.strip()]
@@ -826,6 +921,7 @@ async def kite_historical(
     instrument_token: int,
     from_date: str,
     to_date: str,
+    request: Request,
     interval: str = "day",
     continuous: bool = False,
     oi: bool = False,
@@ -836,7 +932,7 @@ async def kite_historical(
     **interval** options: `minute`, `3minute`, `5minute`, `10minute`, `15minute`,
     `30minute`, `60minute`, `day`, `week`, `month`
     """
-    broker = _get_any_zerodha_broker()
+    broker = _get_any_zerodha_broker(request)
     if not broker:
         return {"status": "error", "message": "No Kite session available"}
     candles = await broker.get_historical_data(
@@ -856,14 +952,14 @@ async def kite_historical(
 
 
 @router.get("/kite/instruments")
-async def kite_instruments(exchange: str = "NSE"):
+async def kite_instruments(request: Request, exchange: str = "NSE"):
     """
     Download the instruments master for a given exchange.
 
     Returns all tradable instruments (tokens, names, expiry, strike, lot size, etc.)
     Useful for searching instrument tokens needed by historical data and quote APIs.
     """
-    broker = _get_any_zerodha_broker()
+    broker = _get_any_zerodha_broker(request)
     if not broker:
         return {"status": "error", "message": "No Kite session available"}
     instruments = await broker.get_instruments(exchange.upper())
@@ -1640,6 +1736,7 @@ async def get_delivery_accumulation() -> Dict[str, Any]:
 # ─── FII / DII Institutional Net Flow Tracker ─────────────────────────────────
 _FII_DII_CACHE: Dict[str, Any] = {}
 _FII_DII_CACHE_TIME: float = 0.0
+_FII_DII_LOCK = threading.Lock()
 
 def _fetch_nse_fii_dii() -> Dict[str, Any]:
     """Fetch official FII / DII activity from NSE India."""
@@ -1647,6 +1744,16 @@ def _fetch_nse_fii_dii() -> Dict[str, Any]:
     now = time.time()
     if _FII_DII_CACHE and (now - _FII_DII_CACHE_TIME) < 300.0:
         return _FII_DII_CACHE
+
+    with _FII_DII_LOCK:
+        now = time.time()
+        if _FII_DII_CACHE and (now - _FII_DII_CACHE_TIME) < 300.0:
+            return _FII_DII_CACHE
+        return _fetch_nse_fii_dii_locked(now)
+
+
+def _fetch_nse_fii_dii_locked(now: float) -> Dict[str, Any]:
+    global _FII_DII_CACHE, _FII_DII_CACHE_TIME
 
     today_str = datetime.date.today().strftime("%Y-%m-%d")
     history_file = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data", "fii_dii_flow.json"))

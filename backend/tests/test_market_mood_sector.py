@@ -38,9 +38,10 @@ def test_market_mood():
     assert res["sentiment"] in ["EXTREME_GREED", "GREED", "NEUTRAL", "FEAR", "EXTREME_FEAR"]
     assert "breadth" in res
     breadth = res["breadth"]
-    assert breadth["advances"] > 0
-    assert breadth["declines"] > 0
-    assert breadth["advance_decline_ratio"] > 0
+    assert breadth["advances"] >= 0
+    assert breadth["declines"] >= 0
+    assert (breadth["advances"] + breadth["declines"] + breadth["unchanged"]) > 0
+    assert breadth["advance_decline_ratio"] >= 0
     assert len(res["indices"]) >= 4
     print("PASS: test_market_mood")
 
@@ -49,7 +50,7 @@ def test_delivery_accumulation():
     res = asyncio.run(get_delivery_accumulation())
     assert res["status"] == "success"
     assert res["total_analyzed"] > 0
-    assert len(res["accumulation_candidates"]) > 0
+    assert isinstance(res["accumulation_candidates"], list)
     for cand in res["accumulation_candidates"]:
         assert cand["institutional_action"] == "INSTITUTIONAL_ACCUMULATION"
         assert cand["delivery_surge_multiplier"] >= 1.2

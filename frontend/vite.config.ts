@@ -6,6 +6,17 @@ declare const process: { env: Record<string, string | undefined> };
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
+          'vendor-charts': ['lightweight-charts', 'chart.js', 'react-chartjs-2'],
+          'vendor-icons': ['lucide-react'],
+        },
+      },
+    },
+  },
   server: {
     port: Number(process.env.FRONTEND_PORT) || 5174,
     proxy: {

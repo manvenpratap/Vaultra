@@ -26,6 +26,33 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/derivatives", tags=["Derivatives & Hedging"])
 
 _SPOT_CACHE: Dict[str, Tuple[float, float]] = {}
+_SPOT_IN_FLIGHT: Dict[str, asyncio.Future] = {}
+_BARS_CACHE: Dict[str, Tuple[float, pd.DataFrame]] = {}
+_CARRY_CACHE: Tuple[float, Dict[str, Any]] = (0.0, {})
+
+
+async def _fetch_intraday_bars(tick: str) -> pd.DataFrame:
+    """Cached async helper fetching 15m intraday bars for a yfinance ticker."""
+    now = datetime.datetime.now().timestamp()
+    cached = _BARS_CACHE.get(tick)
+    if cached and (now - cached[0]) < 60.0:
+        return cached[1]
+
+    def _sync_fetch():
+        try:
+            t = yf.Ticker(tick)
+            bars = t.history(period="2d", interval="15m")
+            if bars.empty:
+                bars = t.history(period="5d", interval="15m")
+            return bars
+        except Exception as e:
+            logger.debug(f"Error fetching bars for {tick}: {e}")
+            return pd.DataFrame()
+
+    df = await asyncio.to_thread(_sync_fetch)
+    if not df.empty:
+        _BARS_CACHE[tick] = (now, df)
+    return df
 
 
 def _resolve_derivatives_ticker(sym: str) -> str:
@@ -75,7 +102,7 @@ def _get_strike_step(sym: str, spot_price: float) -> float:
 
 
 async def _get_live_spot(underlying: str) -> float:
-    """Fetch live spot price for an index or stock with in-memory caching."""
+    """Fetch live spot price for an index or stock with in-memory caching and single-flight coalescing."""
     sym = underlying.upper().strip()
     now = datetime.datetime.now().timestamp()
     if sym in _SPOT_CACHE:
@@ -83,36 +110,52 @@ async def _get_live_spot(underlying: str) -> float:
         if (now - ts) < 30.0 and price > 0:
             return price
 
+    if sym in _SPOT_IN_FLIGHT:
+        return await _SPOT_IN_FLIGHT[sym]
+
+    loop = asyncio.get_running_loop()
+    fut = loop.create_future()
+    _SPOT_IN_FLIGHT[sym] = fut
     tick = _resolve_derivatives_ticker(sym)
 
     try:
-        def _fetch_fast_price():
-            t = yf.Ticker(tick)
-            return float(t.fast_info.last_price or 0.0)
+        try:
+            def _fetch_fast_price():
+                t = yf.Ticker(tick)
+                p = float(t.fast_info.last_price or 0.0)
+                return p if np.isfinite(p) else 0.0
 
-        price = await asyncio.to_thread(_fetch_fast_price)
-        if price > 0:
-            _SPOT_CACHE[sym] = (now, round(price, 2))
-            return round(price, 2)
-    except Exception as e:
-        logger.debug(f"Could not fetch live spot for {underlying} ({tick}): {e}")
+            price = await asyncio.to_thread(_fetch_fast_price)
+            if price > 0:
+                val = round(price, 2)
+                _SPOT_CACHE[sym] = (now, val)
+                if not fut.done():
+                    fut.set_result(val)
+                return val
+        except Exception as e:
+            logger.debug(f"Could not fetch live spot for {underlying} ({tick}): {e}")
 
-    fallback_map = {
-        "NIFTY": 25044.65,
-        "NIFTY 50": 25044.65,
-        "NIFTY50": 25044.65,
-        "BANKNIFTY": 59741.25,
-        "FINNIFTY": 29427.55,
-        "SENSEX": 81106.65,
-        "RELIANCE": 1324.4,
-        "HDFCBANK": 798.15,
-        "ICICIBANK": 1589.0,
-        "INFY": 1154.1,
-        "TCS": 2475.4,
-        "TATAMOTORS": 295.0,
-    }
-    fb = fallback_map.get(sym, 1000.0)
-    _SPOT_CACHE[sym] = (now, fb)
+        fallback_map = {
+            "NIFTY": 25044.65,
+            "NIFTY 50": 25044.65,
+            "NIFTY50": 25044.65,
+            "BANKNIFTY": 59741.25,
+            "FINNIFTY": 29427.55,
+            "SENSEX": 81106.65,
+            "RELIANCE": 1324.4,
+            "HDFCBANK": 798.15,
+            "ICICIBANK": 1589.0,
+            "INFY": 1154.1,
+            "TCS": 2475.4,
+            "TATAMOTORS": 295.0,
+        }
+        fb = fallback_map.get(sym, 1000.0)
+        _SPOT_CACHE[sym] = (now, fb)
+        if not fut.done():
+            fut.set_result(fb)
+        return fb
+    finally:
+        _SPOT_IN_FLIGHT.pop(sym, None)
     return fb
 
 
@@ -901,18 +944,7 @@ async def get_option_clock(
     ]
 
     tick = _resolve_derivatives_ticker(sym)
-    def _fetch_bars():
-        try:
-            t = yf.Ticker(tick)
-            bars = t.history(period="2d", interval="15m")
-            if bars.empty:
-                bars = t.history(period="5d", interval="15m")
-            return bars
-        except Exception as e:
-            logger.debug(f"Error fetching bars for option clock {tick}: {e}")
-            return pd.DataFrame()
-
-    df = await asyncio.to_thread(_fetch_bars)
+    df = await _fetch_intraday_bars(tick)
 
     clock_windows = []
     cumulative_net_flow = 0.0
@@ -1015,18 +1047,7 @@ async def get_option_apex(
     target_strike = strike or atm_strike
 
     tick = _resolve_derivatives_ticker(sym)
-    def _fetch_bars():
-        try:
-            t = yf.Ticker(tick)
-            bars = t.history(period="2d", interval="15m")
-            if bars.empty:
-                bars = t.history(period="5d", interval="15m")
-            return bars
-        except Exception as e:
-            logger.debug(f"Error fetching bars for option clock {tick}: {e}")
-            return pd.DataFrame()
-
-    hist_df = await asyncio.to_thread(_fetch_bars)
+    hist_df = await _fetch_intraday_bars(tick)
 
     bars_data = []
     base_ce_price = max(1.5, round(spot_price * 0.0075, 1))
@@ -1159,16 +1180,34 @@ async def get_futures_carry_screener() -> Dict[str, Any]:
         ("MARUTI", "MARUTI.NS", 50),
     ]
 
-    # Batch fetch fast_info for spots
+    global _CARRY_CACHE
+    now_ts = datetime.datetime.now().timestamp()
+    if _CARRY_CACHE[1] and (now_ts - _CARRY_CACHE[0]) < 60.0:
+        return _CARRY_CACHE[1]
+
+    # Batch download spots in a single network round-trip
     def _fetch_fno_spots():
         ticks = [f[1] for f in fno_symbols]
-        tkrs = yf.Tickers(" ".join(ticks))
         res = {}
-        for sym, tick, lot in fno_symbols:
-            try:
-                p = float(tkrs.tickers[tick].fast_info.last_price or 0.0)
-                res[sym] = round(p, 2) if p > 0 else 1000.0
-            except Exception:
+        try:
+            df = yf.download(tickers=ticks, period="2d", interval="1d", group_by="ticker", threads=True, progress=False, auto_adjust=False)
+            has_multi = isinstance(df.columns, pd.MultiIndex)
+            top_cols = set(df.columns.get_level_values(0)) if has_multi else set()
+            for sym, tick, _ in fno_symbols:
+                try:
+                    sub = df[tick] if (has_multi and tick in top_cols) else (df if not has_multi else None)
+                    if sub is not None and not sub.empty and "Close" in sub.columns:
+                        closes = sub["Close"].dropna()
+                        if not closes.empty:
+                            p = float(closes.iloc[-1])
+                            if np.isfinite(p) and p > 0:
+                                res[sym] = round(p, 2)
+                                continue
+                except Exception:
+                    pass
+                res[sym] = 1000.0
+        except Exception:
+            for sym, _, _ in fno_symbols:
                 res[sym] = 1000.0
         return res
 
@@ -1181,14 +1220,15 @@ async def get_futures_carry_screener() -> Dict[str, Any]:
     results = []
     for sym, tick, lot in fno_symbols:
         spot = spots.get(sym, 1000.0)
-        # Institutional near-month carry basis (RBI repo benchmark 6.5% + friction)
-        basis_pct = round(0.48 + (0.02 * ((hash(sym) % 10) - 5)), 2)
+        # Institutional near-month carry basis (deterministic across processes; RBI repo benchmark 6.5% + friction)
+        sym_hash = sum(ord(ch) for ch in sym)
+        basis_pct = round(0.48 + (0.02 * ((sym_hash % 10) - 5)), 2)
         futures_price = round(spot * (1.0 + (basis_pct / 100.0)), 2)
         basis_val = round(futures_price - spot, 2)
 
         # Annualized Cost of Carry: (Basis / Spot) * (365 / Days) * 100
         ann_carry_pct = round((basis_pct * (365.0 / days_to_expiry)), 2)
-        rollover_pct = round(68.5 + (abs(hash(sym)) % 18), 1)
+        rollover_pct = round(68.5 + (sym_hash % 18), 1)
 
         sentiment = "PREMIUM_EXPANSION" if ann_carry_pct > 7.0 else ("DISCOUNT_CONTANGO" if basis_val < 0 else "FAIR_VALUE")
         bias = "BULLISH_CARRY" if sentiment == "PREMIUM_EXPANSION" else "NEUTRAL"
@@ -1209,7 +1249,7 @@ async def get_futures_carry_screener() -> Dict[str, Any]:
 
     results.sort(key=lambda x: x["annualized_carry_pct"], reverse=True)
 
-    return {
+    payload = {
         "status": "success",
         "total_contracts": len(results),
         "days_to_expiry": days_to_expiry,
@@ -1217,5 +1257,7 @@ async def get_futures_carry_screener() -> Dict[str, Any]:
         "contracts": results,
         "timestamp": datetime.datetime.now().isoformat(),
     }
+    _CARRY_CACHE = (now_ts, payload)
+    return payload
 
 

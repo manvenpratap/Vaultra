@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { 
   Wallet, 
   Percent, 
@@ -228,39 +228,37 @@ export function Dashboard() {
     setDrawerAccount(account || null);
   };
 
-  const chartData = trajectoryData.length > 0
-    ? trajectoryData
-    : (() => {
-        if (!summary?.totalValue) return [];
-        const base = summary.totalInvested || (summary.totalValue * 0.82);
-        const target = summary.totalValue;
-        const pts: number[] = [];
-        for (let i = 0; i <= 24; i++) {
-          const t = i / 24;
-          const trend = base * Math.exp(t * Math.log(Math.max(target / Math.max(base, 1), 0.01)));
-          const pin = Math.sin(Math.PI * t);
-          const wave = (0.055 * Math.sin(2 * Math.PI * t * 2.5 + 0.4) + 0.025 * Math.sin(2 * Math.PI * t * 5.2 - 0.7)) * pin;
-          let val = trend * (1 + wave);
-          if (i === 0) val = base;
-          if (i === 24) val = target;
-          pts.push(Math.round(val));
-        }
-        return pts;
-      })();
+  const chartData = useMemo(() => {
+    if (trajectoryData.length > 0) return trajectoryData;
+    if (!summary?.totalValue) return [];
+    const base = summary.totalInvested || (summary.totalValue * 0.82);
+    const target = summary.totalValue;
+    const pts: number[] = [];
+    for (let i = 0; i <= 24; i++) {
+      const t = i / 24;
+      const trend = base * Math.exp(t * Math.log(Math.max(target / Math.max(base, 1), 0.01)));
+      const pin = Math.sin(Math.PI * t);
+      const wave = (0.055 * Math.sin(2 * Math.PI * t * 2.5 + 0.4) + 0.025 * Math.sin(2 * Math.PI * t * 5.2 - 0.7)) * pin;
+      let val = trend * (1 + wave);
+      if (i === 0) val = base;
+      if (i === 24) val = target;
+      pts.push(Math.round(val));
+    }
+    return pts;
+  }, [trajectoryData, summary?.totalValue, summary?.totalInvested]);
 
-  const chartLabels = trajectoryLabels.length > 0
-    ? trajectoryLabels
-    : (() => {
-        if (!summary?.totalValue) return [];
-        const labels: string[] = [];
-        const today = new Date();
-        for (let i = 0; i <= 24; i++) {
-          const d = new Date(today);
-          d.setMonth(today.getMonth() - (24 - i));
-          labels.push(d.toLocaleDateString('en-US', { month: 'short', year: '2-digit' }));
-        }
-        return labels;
-      })();
+  const chartLabels = useMemo(() => {
+    if (trajectoryLabels.length > 0) return trajectoryLabels;
+    if (!summary?.totalValue) return [];
+    const labels: string[] = [];
+    const today = new Date();
+    for (let i = 0; i <= 24; i++) {
+      const d = new Date(today);
+      d.setMonth(today.getMonth() - (24 - i));
+      labels.push(d.toLocaleDateString('en-US', { month: 'short', year: '2-digit' }));
+    }
+    return labels;
+  }, [trajectoryLabels, summary?.totalValue]);
 
   const totalPnl = summary?.totalPnl || 0;
   const isPnlPositive = totalPnl >= 0;
@@ -300,9 +298,9 @@ export function Dashboard() {
           </p>
 
           <div className="dashboard-hero-actions">
-            <a href="/accounts" className="dashboard-btn-hero-primary">
+            <Link to="/accounts" className="dashboard-btn-hero-primary">
               <Layers size={16} /> Manage Multi-Vault Allocations
-            </a>
+            </Link>
             <button 
               className="dashboard-btn-hero-secondary"
               onClick={() => setShowReturnModal(true)}
@@ -500,9 +498,9 @@ export function Dashboard() {
             <p className="dashboard-section-desc">Unified margin pooling and execution identities across {accounts.length} demat accounts.</p>
           </div>
           <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-            <a href="/vaults?tab=vaults" className="btn-secondary" style={{ textDecoration: 'none', padding: '6px 14px', fontSize: '12px' }}>
+            <Link to="/vaults?tab=vaults" className="btn-secondary" style={{ textDecoration: 'none', padding: '6px 14px', fontSize: '12px' }}>
               Manage Vaults <ArrowRight size={13} style={{ display: 'inline', verticalAlign: 'middle', marginLeft: '4px' }} />
-            </a>
+            </Link>
             <button
               className="btn-secondary"
               style={{ padding: '6px 14px', fontSize: '12px' }}
@@ -519,9 +517,9 @@ export function Dashboard() {
             <div className="glass-card" style={{ textAlign: 'center', padding: '48px', color: 'var(--text-secondary)' }}>
               <p style={{ fontSize: '15px', fontWeight: '600', marginBottom: '8px', color: 'var(--text-primary)' }}>No family accounts linked yet.</p>
               <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '20px' }}>Link Zerodha or Upstox account credentials to aggregate live holdings and margins.</p>
-              <a href="/vaults?tab=vaults" className="btn-primary" style={{ textDecoration: 'none' }}>
+              <Link to="/vaults?tab=vaults" className="btn-primary" style={{ textDecoration: 'none' }}>
                 <Plus size={16} /> Link First Family Account
-              </a>
+              </Link>
             </div>
           ) : (
             <>

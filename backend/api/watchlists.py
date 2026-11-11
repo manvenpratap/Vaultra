@@ -6,14 +6,19 @@ pinned symbol priority, batch import/export, reordering, and custom user watchli
 import os
 import json
 import uuid
+import tempfile
+import threading
+import logging
 from fastapi import APIRouter, Request, HTTPException
 from pydantic import BaseModel
 from typing import List, Dict, Any, Optional
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/watchlists", tags=["Watchlists"])
 
 DATA_DIR = os.path.join(os.path.dirname(__file__), "..", "data")
 WATCHLISTS_FILE = os.path.join(DATA_DIR, "custom_watchlists.json")
+_WATCHLISTS_LOCK = threading.Lock()
 
 
 class WatchlistSaveRequest(BaseModel):
@@ -169,29 +174,50 @@ def get_default_custom_watchlists(holding_symbols: List[str]) -> List[Dict[str, 
 
 
 def load_custom_watchlists(holding_symbols: List[str]) -> List[Dict[str, Any]]:
-    if os.path.exists(WATCHLISTS_FILE):
-        try:
-            with open(WATCHLISTS_FILE, "r") as f:
-                data = json.load(f)
-                if isinstance(data, list) and len(data) > 0:
-                    for wl in data:
-                        if "category" not in wl:
-                            wl["category"] = "custom"
-                        if "pinned_symbols" not in wl:
-                            wl["pinned_symbols"] = []
-                    return data
-        except Exception:
-            pass
+    with _WATCHLISTS_LOCK:
+        if os.path.exists(WATCHLISTS_FILE):
+            try:
+                with open(WATCHLISTS_FILE, "r") as f:
+                    data = json.load(f)
+                    if isinstance(data, list) and len(data) > 0:
+                        for wl in data:
+                            if "category" not in wl:
+                                wl["category"] = "custom"
+                            if "pinned_symbols" not in wl:
+                                wl["pinned_symbols"] = []
+                        return data
+            except json.JSONDecodeError as je:
+                logger.error(f"Corrupt watchlists file {WATCHLISTS_FILE}; refusing to overwrite user data: {je}")
+                return get_default_custom_watchlists(holding_symbols)
+            except Exception as e:
+                logger.warning(f"Failed to read watchlists file: {e}")
 
-    defaults = get_default_custom_watchlists(holding_symbols)
-    save_custom_watchlists(defaults)
-    return defaults
+        defaults = get_default_custom_watchlists(holding_symbols)
+        _write_watchlists_atomic(defaults)
+        return defaults
+
+
+def _write_watchlists_atomic(watchlists: List[Dict[str, Any]]):
+    os.makedirs(DATA_DIR, exist_ok=True)
+    fd, tmp_path = tempfile.mkstemp(prefix=".watchlists_", suffix=".tmp", dir=DATA_DIR)
+    try:
+        with os.fdopen(fd, "w") as f:
+            json.dump(watchlists, f, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_path, WATCHLISTS_FILE)
+    except Exception:
+        if os.path.exists(tmp_path):
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+        raise
 
 
 def save_custom_watchlists(watchlists: List[Dict[str, Any]]):
-    os.makedirs(DATA_DIR, exist_ok=True)
-    with open(WATCHLISTS_FILE, "w") as f:
-        json.dump(watchlists, f, indent=2)
+    with _WATCHLISTS_LOCK:
+        _write_watchlists_atomic(watchlists)
 
 
 @router.get("/")

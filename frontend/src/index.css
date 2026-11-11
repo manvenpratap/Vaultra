@@ -2236,7 +2236,8 @@ table[data-density="comfortable"] td {
   100%{ transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 159, 28, 0); }
 }
 
-.spin        { animation: spin 0.8s linear infinite; }
+.spin,
+.spinning    { animation: spin 0.8s linear infinite; }
 .spin-slow   { animation: spin-slow 8s linear infinite; }
 .fade-in     { animation: fade-in 0.3s ease both; }
 .fade-in-scale { animation: fade-in-scale 0.25s ease both; }
@@ -3020,8 +3021,10 @@ input[type="radio"] {
 .text-primary  { color: var(--text-primary) !important; }
 .text-accent   { color: var(--accent-cyan) !important; }
 .text-amber    { color: var(--accent-amber) !important; }
-.text-profit   { color: var(--profit-green) !important; }
-.text-loss     { color: var(--loss-red) !important; }
+.text-profit,
+.text-emerald  { color: var(--profit-green) !important; }
+.text-loss,
+.text-rose     { color: var(--loss-red) !important; }
 
 .font-mono   { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .font-display{ font-family: var(--font-display); }

@@ -33,7 +33,7 @@ class TokenManager:
         await asyncio.gather(*tasks, return_exceptions=True)
 
     def get_client(self, account_id: Optional[str] = None) -> Optional[BrokerClient]:
-        """Authoritative broker client lookup supporting exact account_id, user_id, or prefix-stripped aliases."""
+        """Authoritative broker client lookup supporting exact account_id, user_id, or broker-stripped exact aliases."""
         if not account_id or str(account_id).upper() == "ALL":
             # Prefer authenticated client
             for c in self.clients.values():
@@ -44,11 +44,13 @@ class TokenManager:
         if account_id in self.clients:
             return self.clients[account_id]
 
-        clean_id = str(account_id).replace("zerodha_", "").replace("upstox_", "").lower()
+        req_lower = str(account_id).strip().lower()
+        clean_id = req_lower.removeprefix("zerodha_").removeprefix("upstox_")
         for client in self.clients.values():
-            c_acc = str(getattr(client, "account_id", "")).lower()
-            c_user = str(getattr(client, "user_id", "") or getattr(getattr(client, "config", None), "user_id", "") or "").lower()
-            if c_acc == str(account_id).lower() or c_user == clean_id or c_acc.endswith(clean_id) or str(account_id).lower().endswith(clean_id):
+            c_acc = str(getattr(client, "account_id", "")).strip().lower()
+            c_user = str(getattr(client, "user_id", "") or getattr(getattr(client, "config", None), "user_id", "") or "").strip().lower()
+            c_acc_clean = c_acc.removeprefix("zerodha_").removeprefix("upstox_")
+            if c_acc == req_lower or (c_user and (c_user == req_lower or c_user == clean_id)) or (clean_id and c_acc_clean == clean_id):
                 return client
         return None
 
@@ -86,12 +88,11 @@ class TokenManager:
         ip_error_sessions = []
         active_count = 0
 
-        for client in self.clients.values():
+        async def _probe_client(client: BrokerClient) -> dict:
             is_auth = client.is_authenticated
             ip_error_msg = ""
             pub_ip = ""
 
-            # For Upstox clients, only check if not already known authenticated
             if client.broker_name == "upstox":
                 if hasattr(client, "_test_upstox_connection_sync"):
                     ok, msg = await asyncio.to_thread(client._test_upstox_connection_sync)
@@ -100,7 +101,7 @@ class TokenManager:
                         if "static ip" in msg.lower() or "udapi1221" in msg.lower():
                             ip_error_msg = msg
                             from brokers.upstox import _get_public_ip
-                            pub_ip = _get_public_ip()
+                            pub_ip = await asyncio.to_thread(_get_public_ip)
             elif client.broker_name == "zerodha":
                 if not is_auth and getattr(client.config, "password", "") and getattr(client.config, "totp_secret", ""):
                     try:
@@ -110,7 +111,7 @@ class TokenManager:
                     except Exception as e:
                         logger.warning(f"Zerodha health-check auto-reauth failed for {client.account_id}: {e}")
 
-            status_entry = {
+            return {
                 "account_id": client.account_id,
                 "user_id": client.config.user_id,
                 "broker": client.broker_name,
@@ -122,12 +123,12 @@ class TokenManager:
                 "public_ip": pub_ip,
                 "developer_url": "https://upstox.com/developer/apps"
             }
-            account_statuses.append(status_entry)
 
-            if ip_error_msg:
+        account_statuses = await asyncio.gather(*(_probe_client(c) for c in self.clients.values()))
+        for status_entry in account_statuses:
+            if status_entry["ip_error"]:
                 ip_error_sessions.append(status_entry)
-
-            if is_auth:
+            if status_entry["is_authenticated"]:
                 active_count += 1
             else:
                 lost_sessions.append(status_entry)

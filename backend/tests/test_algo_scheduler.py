@@ -2,8 +2,12 @@
 test_algo_scheduler.py - Unit tests for 12-Algo Portfolio Scheduler & Pre-flight Apportionment.
 Uses standard library unittest and asyncio.
 """
+import os
+import sys
 import unittest
 import asyncio
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 from orchestrator.algo_scheduler import AlgoScheduler, apportion_lots
 
 

@@ -324,7 +324,7 @@ class RiskManager:
         volatility_risk = round(equity_ratio * 20.0, 1)
 
         # ── 4. Leverage & Margin (0–15 pts) ──────────────────────────────────
-        margin_ratio = used_margin / (cash_value + 1.0)
+        margin_ratio = used_margin / max(cash_value + 1.0, 1.0)
         intraday_risk = len([p for p in positions if (p.get("product") or "").upper() == "MIS"]) * 2.0
         leverage_risk = min(15.0, round(margin_ratio * 10.0 + intraday_risk, 1))
 
@@ -701,7 +701,7 @@ class RiskManager:
         equity_ratio = stock_value / total_value if total_value > 0 else 0.0
         volatility_risk_score = round(equity_ratio * 20.0, 1)
 
-        margin_ratio = used_margin / (cash_value + 1.0)
+        margin_ratio = used_margin / max(cash_value + 1.0, 1.0)
         leverage_risk_score = min(15.0, round(margin_ratio * 10.0 + len(positions) * 2.0, 1))
 
         total_risk_score = min(100, int(round(sector_risk_score + stock_risk_score + volatility_risk_score + leverage_risk_score)))
