@@ -135,6 +135,34 @@
   gap: 8px;
 }
 
+.dusk-trade-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dusk-btn-buy {
+  font-size: 9px;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.dusk-btn-sell {
+  font-size: 9px;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+  color: #f43f5e;
+  background: rgba(244, 63, 94, 0.12);
+  border: 1px solid rgba(244, 63, 94, 0.28);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
 .dusk-action-btn {
   display: inline-flex;
   align-items: center;

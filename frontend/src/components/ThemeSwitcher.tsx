@@ -8,9 +8,7 @@ import {
   Sparkles, 
   Sun, 
   Layers, 
-  ArrowRight,
-  Shield,
-  Activity
+  ArrowRight
 } from 'lucide-react';
 import { ThemeDesignSystemPreview } from './ThemeDesignSystemPreview';
 import './ThemeSwitcher.css';
@@ -70,7 +68,7 @@ export function ThemeSwitcher() {
                 }
               }}
             >
-              {/* Specular Bar */}
+              {/* Top Specular Bar */}
               <div className="theme-card-specular-bar" style={{ background: detail.primaryAccent }} />
 
               {/* Header */}
@@ -99,55 +97,25 @@ export function ThemeSwitcher() {
                 )}
               </div>
 
-              {/* Geometry Specs */}
-              <div className="theme-specs-strip">
-                <span className="theme-spec-pill">
-                  <Shield size={10} /> {detail.geometry || 'Balanced radii'}
-                </span>
-                <span className="theme-spec-pill">
-                  <Activity size={10} /> {detail.borderStyle || 'Hairline border'}
-                </span>
-              </div>
-
-              {/* Architectural Living Design System Preview */}
+              {/* Architectural Living Design System Preview (Hero Window) */}
               <div className="theme-system-specimen-container">
                 <ThemeDesignSystemPreview themeKey={themeKey} />
               </div>
 
-              {/* Design Principles Chips */}
-              <div className="theme-principles-chips">
-                {detail.principles?.map((p, idx) => (
-                  <span key={idx} className="theme-principle-chip">{p}</span>
-                ))}
-              </div>
+              {/* Architectural DNA Strip */}
+              <div className="theme-dna-strip">
+                <div className="theme-dna-meta">
+                  <span className="theme-dna-font">{detail.fontPairing}</span>
+                  <span className="theme-dna-geo">{detail.geometry}</span>
+                </div>
 
-              {/* Typography */}
-              <div className="theme-typography-row">
-                <span className="theme-font-pairing-label">Type:</span>
-                <span className="theme-font-pairing-value">{detail.fontPairing}</span>
-              </div>
-
-              {/* Palette Spectrum */}
-              <div className="theme-palette-spectrum" title="Base, Surface, Accent, Gain, Loss">
-                <div className="spectrum-pill-wrap" title={`Base ground: ${detail.palette.bg}`}>
-                  <span className="spectrum-pill" style={{ background: detail.palette.bg }} />
-                  <span className="spectrum-label">Base</span>
-                </div>
-                <div className="spectrum-pill-wrap" title={`Surface card: ${detail.palette.surface}`}>
-                  <span className="spectrum-pill" style={{ background: detail.palette.surface }} />
-                  <span className="spectrum-label">Surf</span>
-                </div>
-                <div className="spectrum-pill-wrap" title={`Primary accent: ${detail.palette.accent}`}>
-                  <span className="spectrum-pill" style={{ background: detail.palette.accent }} />
-                  <span className="spectrum-label">Accent</span>
-                </div>
-                <div className="spectrum-pill-wrap" title={`Profit signal: ${detail.palette.profit}`}>
-                  <span className="spectrum-pill" style={{ background: detail.palette.profit }} />
-                  <span className="spectrum-label">Gain</span>
-                </div>
-                <div className="spectrum-pill-wrap" title={`Loss signal: ${detail.palette.loss}`}>
-                  <span className="spectrum-pill" style={{ background: detail.palette.loss }} />
-                  <span className="spectrum-label">Loss</span>
+                {/* 5-Color Palette Spectrum */}
+                <div className="theme-palette-spectrum" title="Base, Surface, Accent, Gain, Loss">
+                  <span className="spectrum-dot" style={{ background: detail.palette.bg }} title={`Base: ${detail.palette.bg}`} />
+                  <span className="spectrum-dot" style={{ background: detail.palette.surface }} title={`Surface: ${detail.palette.surface}`} />
+                  <span className="spectrum-dot" style={{ background: detail.palette.accent }} title={`Accent: ${detail.palette.accent}`} />
+                  <span className="spectrum-dot" style={{ background: detail.palette.profit }} title={`Profit: ${detail.palette.profit}`} />
+                  <span className="spectrum-dot" style={{ background: detail.palette.loss }} title={`Loss: ${detail.palette.loss}`} />
                 </div>
               </div>
 

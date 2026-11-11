@@ -63,7 +63,7 @@ export const HeaderThemeDropdown: React.FC = () => {
         <ChevronDown size={11} className={`header-theme-chevron ${isOpen ? 'open' : ''}`} />
       </button>
 
-      {/* Rich Flyout Popover with Color & Font Previews */}
+      {/* Rich Flyout Popover with Live Mini-Cockpit Previews */}
       {isOpen && (
         <div className="theme-popover-menu" role="listbox" aria-label="Visual Workspace Themes">
           <div className="theme-popover-header">
@@ -115,63 +115,25 @@ export const HeaderThemeDropdown: React.FC = () => {
                     )}
                   </div>
 
-                  {/* Design System Archetype & Principles */}
-                  <div className="card-design-system-tag">
-                    {opt.designSystem}
+                  {/* Authentic Living Preview Zone */}
+                  <div className="card-preview-zone" style={{ margin: '8px 0' }}>
+                    <ThemeDesignSystemPreview themeKey={opt.id} compact={true} />
                   </div>
-                  <div className="card-specs-row">
-                    <span className="card-spec-pill">{opt.geometry}</span>
-                    <span className="card-spec-pill">{opt.borderStyle}</span>
-                  </div>
-                  <div className="card-principles-row">
-                    {opt.principles?.map((p, idx) => (
-                      <span key={idx} className="principle-chip">{p}</span>
-                    ))}
-                  </div>
-
-                  {/* Description */}
-                  <p className="card-desc-text">{opt.description}</p>
 
                   {/* Color Palette Preview Swatches */}
-                  <div className="palette-preview-section">
-                    <span className="preview-section-label">Palette</span>
-                    <div className="palette-pills-row">
-                      <div className="swatch-wrapper" title={`Base ground: ${opt.palette.bg}`}>
-                        <span className="swatch-pill" style={{ background: opt.palette.bg, border: '1px solid rgba(255,255,255,0.16)' }} />
-                        <span className="swatch-micro-label">Base</span>
+                  <div className="palette-preview-section" style={{ borderBottom: 'none', marginBottom: 0, paddingBottom: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                      <div className="palette-pills-row" style={{ gap: '4px' }}>
+                        <span className="swatch-pill" style={{ width: '16px', height: '8px', borderRadius: '2px', background: opt.palette.bg, border: '1px solid rgba(255,255,255,0.16)' }} title={`Base: ${opt.palette.bg}`} />
+                        <span className="swatch-pill" style={{ width: '16px', height: '8px', borderRadius: '2px', background: opt.palette.surface, border: '1px solid rgba(255,255,255,0.16)' }} title={`Surface: ${opt.palette.surface}`} />
+                        <span className="swatch-pill" style={{ width: '16px', height: '8px', borderRadius: '2px', background: opt.palette.accent }} title={`Accent: ${opt.palette.accent}`} />
+                        <span className="swatch-pill" style={{ width: '16px', height: '8px', borderRadius: '2px', background: opt.palette.profit }} title={`Gain: ${opt.palette.profit}`} />
+                        <span className="swatch-pill" style={{ width: '16px', height: '8px', borderRadius: '2px', background: opt.palette.loss }} title={`Loss: ${opt.palette.loss}`} />
                       </div>
-                      <div className="swatch-wrapper" title={`Card surface: ${opt.palette.surface}`}>
-                        <span className="swatch-pill" style={{ background: opt.palette.surface, border: '1px solid rgba(255,255,255,0.16)' }} />
-                        <span className="swatch-micro-label">Surf</span>
-                      </div>
-                      <div className="swatch-wrapper" title={`Primary accent: ${opt.palette.accent}`}>
-                        <span className="swatch-pill" style={{ background: opt.palette.accent }} />
-                        <span className="swatch-micro-label">Accent</span>
-                      </div>
-                      {opt.palette.accent2 && (
-                        <div className="swatch-wrapper" title={`Secondary accent: ${opt.palette.accent2}`}>
-                          <span className="swatch-pill" style={{ background: opt.palette.accent2 }} />
-                          <span className="swatch-micro-label">Amber</span>
-                        </div>
-                      )}
-                      <div className="swatch-wrapper" title={`Profit signal: ${opt.palette.profit}`}>
-                        <span className="swatch-pill" style={{ background: opt.palette.profit }} />
-                        <span className="swatch-micro-label">Gain</span>
-                      </div>
-                      <div className="swatch-wrapper" title={`Loss signal: ${opt.palette.loss}`}>
-                        <span className="swatch-pill" style={{ background: opt.palette.loss }} />
-                        <span className="swatch-micro-label">Loss</span>
-                      </div>
+                      <span className="card-geometry-caption" style={{ fontSize: '9px', color: 'var(--text-muted)' }}>
+                        {opt.geometry}
+                      </span>
                     </div>
-                  </div>
-
-                  {/* Authentic Living Design System Preview */}
-                  <div className="font-preview-section">
-                    <div className="font-heading-row">
-                      <span className="preview-section-label">System preview</span>
-                      <span className="font-pairing-badge">{opt.fontPairing}</span>
-                    </div>
-                    <ThemeDesignSystemPreview themeKey={opt.id} compact={true} />
                   </div>
                 </div>
               );

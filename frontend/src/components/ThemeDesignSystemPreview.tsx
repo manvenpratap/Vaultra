@@ -1,4 +1,13 @@
-import { GitBranch, Terminal, Shield, Sparkles, LayoutGrid, Command, ArrowUpRight } from 'lucide-react';
+import { 
+  Terminal, 
+  Shield, 
+  Sparkles, 
+  LayoutGrid, 
+  Command, 
+  ArrowUpRight, 
+  Zap, 
+  TrendingUp
+} from 'lucide-react';
 import { ThemeMode } from '../context/ThemeContext';
 import './ThemeDesignSystemPreview.css';
 
@@ -12,28 +21,32 @@ export function ThemeDesignSystemPreview({ themeKey, compact = false }: ThemeDes
     case 'dusk':
       return (
         <div className={`sys-preview-wrap sys-preview-dusk ${compact ? 'compact' : ''}`} aria-hidden="true">
+          {/* Mini App Nav */}
           <div className="dusk-chrome-bar">
             <div className="dusk-branch-tag">
-              <GitBranch size={compact ? 9 : 11} />
-              <span>main // f62385f</span>
+              <Zap size={compact ? 9 : 11} style={{ color: '#818cf8' }} />
+              <span>VAULTRA // COCKPIT</span>
             </div>
-            <span className="dusk-pr-badge">PR-104 MERGED</span>
+            <span className="dusk-pr-badge">5 VAULTS</span>
           </div>
 
+          {/* Core MultiTrader Ticker & P&L */}
           <div className="dusk-metric-row">
             <div>
-              <div className="dusk-metric-label">PORTFOLIO NAV</div>
-              <div className="dusk-metric-val">₹54,49,200</div>
+              <div className="dusk-metric-label">RELIANCE · NSE</div>
+              <div className="dusk-metric-val">₹2,984.50</div>
             </div>
-            <span className="dusk-gain-pill">+18.4%</span>
+            <span className="dusk-gain-pill">
+              <TrendingUp size={10} /> +2.4%
+            </span>
           </div>
 
-          {/* Linear Precision Hairline Wave */}
+          {/* Linear Precision Hairline Wave with Electric Indigo Area */}
           <div className="dusk-sparkline-wrap">
             <svg viewBox="0 0 160 28" className="sys-spark-svg" preserveAspectRatio="none">
               <defs>
                 <linearGradient id="dusk-grad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#6366f1" stopOpacity="0.3" />
+                  <stop offset="0%" stopColor="#6366f1" stopOpacity="0.35" />
                   <stop offset="100%" stopColor="#6366f1" stopOpacity="0.0" />
                 </linearGradient>
               </defs>
@@ -42,19 +55,16 @@ export function ThemeDesignSystemPreview({ themeKey, compact = false }: ThemeDes
             </svg>
           </div>
 
-          {!compact && (
-            <div className="dusk-cmd-chip">
-              <span className="dusk-prompt">$</span>
-              <code>multitrader rebalance --dry-run</code>
-            </div>
-          )}
-
+          {/* MultiTrader Execution Controls */}
           <div className="dusk-actions-row">
+            <div className="dusk-trade-btns">
+              <span className="dusk-btn-buy">BUY</span>
+              <span className="dusk-btn-sell">SELL</span>
+            </div>
             <span className="dusk-action-btn">
               <span>Quick Trade</span>
               <kbd><Command size={9} />K</kbd>
             </span>
-            <span className="dusk-tag-pill">P1 Priority</span>
           </div>
         </div>
       );
@@ -63,6 +73,8 @@ export function ThemeDesignSystemPreview({ themeKey, compact = false }: ThemeDes
       return (
         <div className={`sys-preview-wrap sys-preview-bloomberg ${compact ? 'compact' : ''}`} aria-hidden="true">
           <div className="bbg-crt-scanline" />
+          
+          {/* Bloomberg Terminal Top Bar */}
           <div className="bbg-chrome-bar">
             <span className="bbg-terminal-title">
               <Terminal size={compact ? 9 : 11} /> BBG TERMINAL // NSE &lt;GO&gt;
@@ -70,11 +82,13 @@ export function ThemeDesignSystemPreview({ themeKey, compact = false }: ThemeDes
             <span className="bbg-blink-cursor">_</span>
           </div>
 
+          {/* Ticker Tape */}
           <div className="bbg-ticker-strip">
             <span>NIFTY: 24,148.20 ▲ +0.82%</span>
-            {!compact && <span>BANKNIFTY: 51,840.10 ▲</span>}
+            {!compact && <span>BNF: 51,840 ▲</span>}
           </div>
 
+          {/* Metrics Grid */}
           <div className="bbg-metric-grid">
             <div className="bbg-cell">
               <div className="bbg-cell-hdr">NAV.VAL &lt;GO&gt;</div>
@@ -98,18 +112,11 @@ export function ThemeDesignSystemPreview({ themeKey, compact = false }: ThemeDes
             </svg>
           </div>
 
-          {!compact && (
-            <div className="bbg-data-strip">
-              <span>BID: 24,146 [1.4K]</span>
-              <span>ASK: 24,150 [820]</span>
-              <span>DELTA: +0.64</span>
-            </div>
-          )}
-
+          {/* Bloomberg Terminal Function Key Buttons */}
           <div className="bbg-keys-row">
-            <span className="bbg-fn-key">&lt;F1 HELP&gt;</span>
             <span className="bbg-fn-key buy">&lt;F3 BUY&gt;</span>
             <span className="bbg-fn-key sell">&lt;F4 SELL&gt;</span>
+            <span className="bbg-fn-key">&lt;F1 HELP&gt;</span>
           </div>
         </div>
       );
@@ -118,10 +125,12 @@ export function ThemeDesignSystemPreview({ themeKey, compact = false }: ThemeDes
       return (
         <div className={`sys-preview-wrap sys-preview-zen ${compact ? 'compact' : ''}`} aria-hidden="true">
           <div className="zen-specular-sheen" />
+          
+          {/* Apple visionOS Top Bar */}
           <div className="zen-chrome-bar">
             <div className="zen-os-pill">
               <Sparkles size={compact ? 9 : 11} />
-              <span>visionOS Spatial</span>
+              <span>Spatial Cockpit</span>
             </div>
             <div className="zen-status-dots">
               <span className="zen-dot" />
@@ -129,11 +138,12 @@ export function ThemeDesignSystemPreview({ themeKey, compact = false }: ThemeDes
             </div>
           </div>
 
+          {/* Instrument & Wealth Metric */}
           <div className="zen-metric-box">
-            <div className="zen-metric-caption">Consolidated Net Worth</div>
+            <div className="zen-metric-caption">HDFCBANK · Core Holding</div>
             <div className="zen-metric-split">
-              <span className="zen-metric-amt">₹54.49 Lakh</span>
-              <span className="zen-pill-gain">+18.4% Today</span>
+              <span className="zen-metric-amt">₹1,742.10</span>
+              <span className="zen-pill-gain">+1.8% Today</span>
             </div>
           </div>
 
@@ -151,6 +161,7 @@ export function ThemeDesignSystemPreview({ themeKey, compact = false }: ThemeDes
             </svg>
           </div>
 
+          {/* Segmented Control */}
           {!compact && (
             <div className="zen-segmented-control">
               <span className="zen-seg-item active">1D</span>
@@ -161,6 +172,7 @@ export function ThemeDesignSystemPreview({ themeKey, compact = false }: ThemeDes
             </div>
           )}
 
+          {/* Frosted Action Pills */}
           <div className="zen-actions-row">
             <span className="zen-apple-btn primary">Invest</span>
             <span className="zen-apple-btn secondary">Rebalance</span>
@@ -172,26 +184,29 @@ export function ThemeDesignSystemPreview({ themeKey, compact = false }: ThemeDes
       return (
         <div className={`sys-preview-wrap sys-preview-swiss ${compact ? 'compact' : ''}`} aria-hidden="true">
           <div className="swiss-grid-guide" />
+          
+          {/* Swiss Modernist Header */}
           <div className="swiss-header-strip">
             <span className="swiss-arch-tag">
-              <LayoutGrid size={compact ? 9 : 11} /> Swiss international // Zurich
+              <LayoutGrid size={compact ? 9 : 11} /> ZURICH GRID // DIN 476
             </span>
-            <span className="swiss-grid-spec">DIN 476 · 1:1.618</span>
+            <span className="swiss-grid-spec">MODULAR 1:1.618</span>
           </div>
 
+          {/* Modular Grid Telemetry */}
           <div className="swiss-modular-grid">
             <div className="swiss-cell main-cell">
-              <span className="swiss-cell-label">Asset valuation</span>
+              <span className="swiss-cell-label">TCS.NSE · EXECUTION TICKET</span>
               <div className="swiss-val-row">
-                <span className="swiss-display-num">₹54.49L</span>
-                <span className="swiss-signal-badge">+18.4%</span>
+                <span className="swiss-display-num">₹4,120.00</span>
+                <span className="swiss-signal-badge">+1.6%</span>
               </div>
             </div>
 
             {!compact && (
               <div className="swiss-cell meta-cell">
-                <span className="swiss-cell-label">Heuristic ratio</span>
-                <span className="swiss-mono-stat">Alpha 2.84σ</span>
+                <span className="swiss-cell-label">GRID RULE</span>
+                <span className="swiss-mono-stat">12-COL FIXED</span>
               </div>
             )}
           </div>
@@ -208,21 +223,15 @@ export function ThemeDesignSystemPreview({ themeKey, compact = false }: ThemeDes
             </svg>
           </div>
 
-          {!compact && (
-            <div className="swiss-telemetry-row">
-              <span className="swiss-rule-item">Dividing rule: 1px solid</span>
-              <span className="swiss-rule-item">Kern: -0.02em</span>
-            </div>
-          )}
-
+          {/* Swiss Order Dispatch Button */}
           <div className="swiss-actions-row">
             <span className="swiss-action-btn primary">
-              <span>Dispatch order</span>
+              <span>DISPATCH ORDER</span>
               <ArrowUpRight size={10} />
             </span>
             {!compact && (
               <span className="swiss-action-btn secondary">
-                <span>Audit grid</span>
+                <span>AUDIT GRID</span>
               </span>
             )}
           </div>
@@ -232,18 +241,20 @@ export function ThemeDesignSystemPreview({ themeKey, compact = false }: ThemeDes
     case 'light':
       return (
         <div className={`sys-preview-wrap sys-preview-light ${compact ? 'compact' : ''}`} aria-hidden="true">
+          {/* Executive Publication Masthead */}
           <div className="light-chrome-bar">
-            <span className="light-pub-volume">VOL. 26 // ISSUE 04</span>
+            <span className="light-pub-volume">VAULTRA EXECUTIVE // VOL. 26</span>
             <span className="light-audit-badge">
               <Shield size={compact ? 9 : 10} /> AUDITED
             </span>
           </div>
 
+          {/* Editorial Asset Card */}
           <div className="light-editorial-box">
-            <div className="light-editorial-title">Assets Under Management</div>
+            <div className="light-editorial-title">INFY · Equity Wealth Holding</div>
             <div className="light-editorial-val-row">
-              <span className="light-editorial-value">₹54,49,200</span>
-              <span className="light-mint-badge">+18.4% YTD</span>
+              <span className="light-editorial-value">₹1,890.00</span>
+              <span className="light-mint-badge">+3.1% YTD</span>
             </div>
           </div>
 
@@ -252,7 +263,7 @@ export function ThemeDesignSystemPreview({ themeKey, compact = false }: ThemeDes
             <svg viewBox="0 0 160 28" className="sys-spark-svg" preserveAspectRatio="none">
               <defs>
                 <linearGradient id="light-grad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#2563eb" stopOpacity="0.2" />
+                  <stop offset="0%" stopColor="#2563eb" stopOpacity="0.22" />
                   <stop offset="100%" stopColor="#2563eb" stopOpacity="0.0" />
                 </linearGradient>
               </defs>
@@ -268,6 +279,7 @@ export function ThemeDesignSystemPreview({ themeKey, compact = false }: ThemeDes
             </div>
           )}
 
+          {/* Publication Order Action Buttons */}
           <div className="light-actions-row">
             <span className="light-btn-primary">Allocate Capital</span>
             <span className="light-btn-secondary">Export</span>

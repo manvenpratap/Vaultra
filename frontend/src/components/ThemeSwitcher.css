@@ -738,62 +738,120 @@
   color: var(--thm-neutral-chip-text);
 }
 
-/* Typography Row */
-.theme-typography-row {
+/* Architectural DNA Strip */
+.theme-dna-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0 14px 0;
+  padding: 8px 10px;
+  background: var(--thm-dark-pill-bg, rgba(0, 0, 0, 0.3));
+  border: 1px solid var(--thm-neutral-border, rgba(255, 255, 255, 0.08));
+  border-radius: 6px;
+}
+
+.theme-dna-meta {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 0;
-  border-top: 1px dashed var(--thm-neutral-border);
-  margin-bottom: 12px;
+  justify-content: space-between;
+  gap: 6px;
   font-size: 10px;
+  line-height: 1.2;
 }
 
-.theme-font-pairing-label {
-  color: var(--thm-muted-text);
+.theme-dna-font {
   font-weight: 600;
-}
-
-.theme-font-pairing-value {
-  color: var(--thm-subtle-text);
-  font-weight: 600;
+  color: var(--thm-subtle-text, #cbd5e1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.theme-dna-geo {
+  font-size: 9px;
+  color: var(--thm-muted-text, #94a3b8);
+  font-family: var(--font-mono, monospace);
+  flex-shrink: 0;
 }
 
 /* Palette Spectrum */
 .theme-palette-spectrum {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  padding: 8px;
-  background: var(--thm-dark-pill-bg);
-  border-radius: 8px;
-  border: 1px solid var(--thm-neutral-border);
-  margin-bottom: 16px;
-}
-
-.spectrum-pill-wrap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  flex: 1;
-}
-
-.spectrum-pill {
+  gap: 6px;
   width: 100%;
-  height: 8px;
+}
+
+.spectrum-dot {
+  flex: 1;
+  height: 6px;
   border-radius: 2px;
   display: block;
+  transition: transform 0.15s ease;
 }
 
-.spectrum-label {
-  font-size: 9px;
-  color: var(--thm-muted-text);
-  font-weight: 600;
+.spectrum-dot:hover {
+  transform: scaleY(1.4);
+}
+
+.theme-card-bloomberg .theme-dna-strip {
+  border-radius: 0px !important;
+  border: 1px solid rgba(255, 183, 3, 0.3) !important;
+  background: #000000 !important;
+}
+
+.theme-card-bloomberg .theme-dna-font,
+.theme-card-bloomberg .theme-dna-geo {
+  font-family: 'IBM Plex Mono', monospace !important;
+  color: #ffb703 !important;
+}
+
+.theme-card-bloomberg .spectrum-dot {
+  border-radius: 0px !important;
+}
+
+.theme-card-zen .theme-dna-strip {
+  border-radius: 12px !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  background: rgba(0, 0, 0, 0.25) !important;
+}
+
+.theme-card-zen .theme-dna-font {
+  font-family: 'Outfit', -apple-system, sans-serif !important;
+  color: #f8fafc !important;
+}
+
+.theme-card-zen .spectrum-dot {
+  border-radius: 9999px !important;
+}
+
+.theme-card-swiss .theme-dna-strip {
+  border-radius: 1px !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  background: #0a0a0d !important;
+}
+
+.theme-card-swiss .theme-dna-font {
+  font-family: 'Space Grotesk', -apple-system, sans-serif !important;
+  color: #ffffff !important;
+}
+
+.theme-card-swiss .spectrum-dot {
+  border-radius: 0px !important;
+}
+
+.theme-card-light .theme-dna-strip {
+  border-radius: 8px !important;
+  border: 1px solid #e2e8f0 !important;
+  background: #f8fafc !important;
+}
+
+.theme-card-light .theme-dna-font {
+  color: #0f172a !important;
+}
+
+.theme-card-light .theme-dna-geo {
+  color: #64748b !important;
 }
 
 /* Footer & Buttons */
