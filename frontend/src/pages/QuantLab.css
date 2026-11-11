@@ -451,11 +451,9 @@
     gap: 8px !important;
   }
 
+  /* Desktop subnav bar replaced by sticky MobileSubTabBar on mobile */
   .quant-lab-nav-header {
-    flex-direction: column !important;
-    align-items: stretch !important;
-    padding: 10px 10px !important;
-    gap: 10px !important;
+    display: none !important;
   }
 
   .quant-lab-tab-bar {

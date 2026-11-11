@@ -1,0 +1,120 @@
+/* MobileSubTabBar.css — Sticky Mobile Sub-Navigation Pill Bar with Design Spells */
+
+.mobile-subtab-bar {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .mobile-subtab-bar {
+    display: block;
+    flex-shrink: 0;
+    min-height: 52px;
+    height: 52px;
+    position: sticky;
+    top: calc(54px + max(env(safe-area-inset-top, 0px), 0px));
+    z-index: 95;
+    background: rgba(11, 17, 30, 0.92);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    padding: 8px 0;
+    margin: 0;
+    width: 100%;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+
+  .mobile-subtab-track {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 16px;
+    overflow-x: auto;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, transparent 0%, black 14px, black calc(100% - 14px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, black 14px, black calc(100% - 14px), transparent 100%);
+  }
+
+  .mobile-subtab-track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mobile-subtab-pill {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    min-height: 36px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: var(--text-secondary, #94a3b8);
+    font-family: var(--font-body, inherit);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: -0.1px;
+    cursor: pointer;
+    scroll-snap-align: center;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+    white-space: nowrap;
+  }
+
+  .mobile-subtab-pill:active {
+    transform: scale(0.94);
+  }
+
+  .mobile-subtab-pill.active {
+    background: linear-gradient(135deg, rgba(112, 214, 255, 0.18), rgba(123, 97, 255, 0.14)) !important;
+    border-color: rgba(112, 214, 255, 0.45) !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 12px -2px rgba(112, 214, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+  }
+
+  .mobile-subtab-pill .subtab-icon {
+    flex-shrink: 0;
+    color: inherit;
+    transition: transform 0.2s ease;
+  }
+
+  .mobile-subtab-pill.active .subtab-icon {
+    color: var(--accent-cyan, #70d6ff);
+    transform: scale(1.08);
+  }
+
+  .mobile-subtab-pill .subtab-badge {
+    font-size: 9.5px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(16, 185, 129, 0.2);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    color: var(--profit-green, #10b981);
+    font-weight: 700;
+  }
+}
+
+/* ── Light Theme Adaptations ── */
+[data-theme="light"] .mobile-subtab-bar {
+  background: rgba(255, 255, 255, 0.92);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="light"] .mobile-subtab-pill {
+  background: rgba(0, 0, 0, 0.04);
+  border-color: rgba(0, 0, 0, 0.08);
+  color: #475569;
+}
+
+[data-theme="light"] .mobile-subtab-pill.active {
+  background: linear-gradient(135deg, rgba(2, 132, 199, 0.12), rgba(124, 58, 237, 0.08)) !important;
+  border-color: rgba(2, 132, 199, 0.4) !important;
+  color: #0369a1 !important;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.15) !important;
+}

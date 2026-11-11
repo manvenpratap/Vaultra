@@ -119,11 +119,9 @@
     gap: 8px !important;
   }
 
+  /* Desktop segmented bar is replaced by sticky MobileSubTabBar */
   .vaults-mgmt-nav-header {
-    flex-direction: column !important;
-    align-items: stretch !important;
-    padding: 10px 10px !important;
-    gap: 10px !important;
+    display: none !important;
   }
 
   .vaults-mgmt-tab-bar {

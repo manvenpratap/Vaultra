@@ -23,6 +23,7 @@ const VaultsManagement = lazy(() => import('./pages/VaultsManagement').then(m =>
 
 import './index.css';
 import { MobileTabBar } from './components/MobileTabBar';
+import { MobileSubTabBar } from './components/MobileSubTabBar';
 import { QuickTradeDrawer } from './components/QuickTradeDrawer';
 import { CommandPalette } from './components/CommandPalette';
 
@@ -45,6 +46,7 @@ function AppInner() {
           <NoInternetBanner />
           <SessionMonitorBanner />
           <Header />
+          <MobileSubTabBar />
           <ErrorBoundary>
             <Suspense fallback={
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '320px', color: 'var(--text-muted)' }}>

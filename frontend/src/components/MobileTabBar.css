@@ -79,17 +79,23 @@
 
   .mobile-tab-item.active .tab-icon {
     color: var(--color-accent, #70d6ff);
-    filter: none;
+    filter: drop-shadow(0 0 8px rgba(112, 214, 255, 0.45));
+    transform: translateY(-1px);
   }
 
   .mobile-tab-item.active::after {
     content: '';
     position: absolute;
     top: 0;
-    width: 24px;
-    height: 2px;
-    background: var(--color-accent, #70d6ff);
+    width: 28px;
+    height: 2.5px;
+    background: linear-gradient(90deg, transparent, var(--color-accent, #70d6ff), transparent);
     border-radius: 999px;
-    box-shadow: none;
+    box-shadow: 0 0 10px var(--color-accent, #70d6ff);
+  }
+
+  .mobile-tab-item.active .tab-label {
+    color: #ffffff;
+    font-weight: 700;
   }
 }

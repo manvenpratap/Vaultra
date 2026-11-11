@@ -111,3 +111,4 @@ echo " In Upstox Developer Console (https://upstox.com/developer):"
 echo "   Go to: My Apps -> Your App -> Static IPs"
 echo "   Register Primary IP: $PUBLIC_IP"
 echo "=========================================================="
+

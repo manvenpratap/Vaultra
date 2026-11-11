@@ -668,27 +668,9 @@
 }
 
 @media (max-width: 768px) {
+  /* On mobile, tab switching is handled by sticky MobileSubTabBar at the top */
   .portfolio-tab-bar {
-    display: flex;
-    overflow-x: auto;
-    flex-wrap: nowrap;
-    gap: 6px;
-    padding-bottom: 4px;
-    width: 100%;
-    box-sizing: border-box;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    mask-image: linear-gradient(to right, black calc(100% - 24px), transparent 100%);
-    -webkit-mask-image: linear-gradient(to right, black calc(100% - 24px), transparent 100%);
-  }
-  .portfolio-tab-btn {
-    flex-shrink: 0;
-    padding: 8px 12px;
-    font-size: 12px;
-    white-space: nowrap;
-    text-align: center;
-    min-height: 44px;
-    box-sizing: border-box;
+    display: none !important;
   }
 }
 

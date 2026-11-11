@@ -2351,4 +2351,75 @@ input[type="radio"] {
   to { transform: rotate(360deg); }
 }
 
+/* ==========================================================================
+   DESIGN SPELLS: Micro-Interactions, Holographic Sheens, and Haptic Physics
+   ========================================================================== */
+
+/* Spell 1: Holographic Laser Sweep (High-Frequency Trading Hardware feel) */
+@keyframes spell-laser-sweep {
+  0% { transform: translateX(-120%) skewX(-20deg); opacity: 0; }
+  15% { opacity: 0.6; }
+  40% { transform: translateX(220%) skewX(-20deg); opacity: 0; }
+  100% { transform: translateX(220%) skewX(-20deg); opacity: 0; }
+}
+
+.spell-shimmer-btn {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+}
+.spell-shimmer-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  animation: spell-laser-sweep 4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Spell 2: Breathing Aurora Telemetry Pulse */
+@keyframes spell-aurora-breathe {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0), inset 0 0 0 1px rgba(16, 185, 129, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 16px -2px rgba(16, 185, 129, 0.35), inset 0 0 8px 1px rgba(16, 185, 129, 0.35);
+  }
+}
+
+.spell-telemetry-live {
+  animation: spell-aurora-breathe 3s ease-in-out infinite;
+}
+
+/* Spell 3: Haptic Recoil Physics on Interactive Elements */
+.spell-haptic {
+  transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.12s ease;
+}
+.spell-haptic:active {
+  transform: scale(0.94) translateY(1px) !important;
+}
+
+/* Spell 4: Luminous Glass Pill Active Backdrop */
+.spell-pill-active {
+  background: linear-gradient(135deg, rgba(112, 214, 255, 0.18), rgba(123, 97, 255, 0.14)) !important;
+  border-color: rgba(112, 214, 255, 0.45) !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 12px -2px rgba(112, 214, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+}
+
+/* Spell 5: Soundless Institutional Laser Seal Burst */
+@keyframes spell-seal-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.spell-seal-animated {
+  animation: spell-seal-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
 

@@ -49,7 +49,7 @@ export function Header() {
         <div className="header-left">
           <button 
             type="button" 
-            className="mobile-hamburger-btn" 
+            className="mobile-hamburger-btn spell-haptic" 
             onClick={openSidebar} 
             aria-label="Open Navigation Sidebar"
             title="Open Navigation Menu"
@@ -82,7 +82,7 @@ export function Header() {
           {/* Notification Icon */}
           <button 
             type="button"
-            className="icon-btn header-notif-btn" 
+            className="icon-btn header-notif-btn spell-haptic" 
             title={unreadCount > 0 ? `${unreadCount} unread system notifications` : "System Notifications"} 
             aria-label="System Notifications"
             onClick={() => setIsNotifOpen(prev => !prev)}
@@ -92,7 +92,7 @@ export function Header() {
           </button>
 
           {/* Quick Trade CTA */}
-          <button className="btn-primary flex-btn header-quicktrade-btn" onClick={() => openQuickTrade()}>
+          <button className="btn-primary flex-btn header-quicktrade-btn spell-shimmer-btn spell-haptic" onClick={() => openQuickTrade()}>
             <Zap size={14} />
             <span>Quick Trade</span>
           </button>

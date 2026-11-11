@@ -862,7 +862,7 @@
 
   .drawer-footer {
     flex-direction: column;
-    padding: 12px 16px;
+    padding: 12px 16px calc(12px + max(env(safe-area-inset-bottom, 0px), 0px));
     gap: 12px;
   }
 
@@ -872,13 +872,48 @@
 
   .drawer-actions-row {
     width: 100%;
+    display: flex;
+    gap: 10px;
+    align-items: center;
   }
 
   .drawer-cancel-btn {
     flex: 1;
+    min-height: 48px;
+    border-radius: 12px;
+    font-weight: 600;
+    transition: transform 0.12s ease;
+  }
+
+  .drawer-cancel-btn:active {
+    transform: scale(0.96);
   }
 
   .full-exec-btn {
     flex: 2;
+    min-height: 48px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 14px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+  }
+
+  .full-exec-btn:active {
+    transform: scale(0.96) translateY(1px);
+  }
+
+  .full-exec-btn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 50%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+    animation: spell-laser-sweep 3.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    pointer-events: none;
+    z-index: 2;
   }
 }
