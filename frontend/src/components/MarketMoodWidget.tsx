@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { 
   RefreshCw, AlertCircle, BarChart2
 } from 'lucide-react';
@@ -13,6 +13,7 @@ export function MarketMoodWidget() {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [showDeliveryModal, setShowDeliveryModal] = useState<boolean>(false);
+  const hasDataRef = useRef<boolean>(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -23,11 +24,18 @@ export function MarketMoodWidget() {
         fetchDeliveryAccumulation(),
         fetchFIIDIIFlow()
       ]);
-      setMoodData(moodRes);
-      setDeliveryData(delivRes);
-      setFiiDiiData(fiiRes);
+      if (moodRes && moodRes.breadth && Array.isArray(moodRes.indices)) {
+        hasDataRef.current = true;
+        setMoodData(moodRes);
+      } else if (!hasDataRef.current) {
+        setError('Macro market mood telemetry timed out. Retry to resync.');
+      }
+      if (delivRes) setDeliveryData(delivRes);
+      if (fiiRes) setFiiDiiData(fiiRes);
     } catch (err: any) {
-      setError(err?.message || 'Failed to load market mood data');
+      if (!hasDataRef.current) {
+        setError(err?.message || 'Failed to load market mood data');
+      }
     } finally {
       setLoading(false);
     }
@@ -39,15 +47,6 @@ export function MarketMoodWidget() {
     return () => clearInterval(interval);
   }, [loadData]);
 
-  if (error) {
-    return (
-      <div className="market-mood-error">
-        <AlertCircle size={14} />
-        <span>{error}</span>
-      </div>
-    );
-  }
-
   if (loading && !moodData) {
     return (
       <div className="market-mood-loading">
@@ -57,11 +56,21 @@ export function MarketMoodWidget() {
     );
   }
 
-  if (!moodData) return null;
+  if (error || !moodData) {
+    return (
+      <div className="market-mood-error">
+        <AlertCircle size={14} />
+        <span>{error || 'Macro market mood telemetry unavailable.'}</span>
+        <button onClick={loadData} className="market-mood-refresh-btn" title="Retry">
+          <RefreshCw size={12} />
+        </button>
+      </div>
+    );
+  }
 
-  const score = moodData.market_mood_score;
+  const score = Number(moodData.market_mood_score ?? 50);
   const isGreed = score >= 50;
-  const sentiment = moodData.sentiment.replace(/_/g, ' ');
+  const sentiment = (moodData.sentiment || 'NEUTRAL').replace(/_/g, ' ');
 
   return (
     <div className="market-mood-card">

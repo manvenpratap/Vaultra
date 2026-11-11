@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { 
   ArrowUpRight, ArrowDownRight, RefreshCw, AlertCircle
 } from 'lucide-react';
@@ -10,15 +10,23 @@ export function SectorPulseWidget() {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const hasDataRef = useRef<boolean>(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const res = await fetchSectorScope();
-      setData(res);
+      if (res && Array.isArray(res.sectors)) {
+        hasDataRef.current = true;
+        setData(res);
+      } else if (!hasDataRef.current) {
+        setError('Sector scope telemetry timed out. Retry to resync.');
+      }
     } catch (err: any) {
-      setError(err?.message || 'Failed to load sector data');
+      if (!hasDataRef.current) {
+        setError(err?.message || 'Failed to load sector data');
+      }
     } finally {
       setLoading(false);
     }
@@ -30,15 +38,6 @@ export function SectorPulseWidget() {
     return () => clearInterval(interval);
   }, [loadData]);
 
-  if (error) {
-    return (
-      <div className="sector-pulse-error">
-        <AlertCircle size={14} />
-        <span>{error}</span>
-      </div>
-    );
-  }
-
   if (loading && !data) {
     return (
       <div className="sector-pulse-loading">
@@ -48,7 +47,17 @@ export function SectorPulseWidget() {
     );
   }
 
-  if (!data) return null;
+  if (error || !data) {
+    return (
+      <div className="sector-pulse-error">
+        <AlertCircle size={14} />
+        <span>{error || 'Sector scope telemetry unavailable.'}</span>
+        <button onClick={loadData} className="sector-refresh-btn" title="Retry">
+          <RefreshCw size={12} />
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="sector-pulse-card">

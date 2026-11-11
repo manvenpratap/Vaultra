@@ -135,7 +135,7 @@ export async function apiFetch<T>(
     let isServerReachable = false;
     try {
       const base = getApiBase();
-      const signal = options.signal || (typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(8000) : undefined);
+      const signal = options.signal || (typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(15000) : undefined);
       const res = await fetch(`${base}${endpoint}`, {
         headers: {
           'Content-Type': 'application/json',
@@ -170,9 +170,10 @@ export async function apiFetch<T>(
         });
       }
       return data;
-    } catch (error) {
-      // Only mark backend offline on genuine network connectivity failures (refused, dropped, aborted)
-      if (!isServerReachable) {
+    } catch (error: any) {
+      // Only mark backend offline on genuine network connectivity failures (refused/dropped), not per-request timeouts
+      const isTimeout = error?.name === 'TimeoutError' || error?.name === 'AbortError';
+      if (!isServerReachable && !isTimeout) {
         markLocalBackendUnreachable();
       }
       if (fallback !== undefined) {

@@ -13,6 +13,7 @@ import logging
 import os
 import re
 import sqlite3
+import threading
 import pandas as pd
 import numpy as np
 import yfinance as yf
@@ -1238,96 +1239,133 @@ async def get_auction_opportunities(request: Request, account_id: Optional[str] 
 # In-memory macro telemetry cache
 _MACRO_CACHE: Dict[str, Any] = {}
 _MACRO_CACHE_TIMESTAMP: float = 0.0
-_MACRO_CACHE_TTL: float = 30.0  # 30-second TTL for live sector & macro telemetry
+_MACRO_CACHE_TTL: float = 60.0  # 60-second TTL for live sector & macro telemetry
+_MACRO_CACHE_LOCK = threading.Lock()
 
 def _fetch_live_market_macro() -> Dict[str, Any]:
-    """Fetch live macro quotes, sector telemetry, and top liquid equities via batch yfinance."""
+    """Fetch live macro quotes, sector telemetry, and top liquid equities via single-flight batch yf.download."""
     global _MACRO_CACHE, _MACRO_CACHE_TIMESTAMP
     now = time.time()
     if _MACRO_CACHE and (now - _MACRO_CACHE_TIMESTAMP) < _MACRO_CACHE_TTL:
         return _MACRO_CACHE
 
-    sectors_def = {
-        "NIFTY IT": "^CNXIT",
-        "NIFTY BANK": "^NSEBANK",
-        "NIFTY AUTO": "^CNXAUTO",
-        "NIFTY PHARMA": "^CNXPHARMA",
-        "NIFTY METAL": "^CNXMETAL",
-        "NIFTY FMCG": "^CNXFMCG",
-        "NIFTY ENERGY": "^CNXENERGY",
-        "NIFTY REALTY": "^CNXREALTY",
-        "NIFTY MEDIA": "^CNXMEDIA",
-        "NIFTY INFRA": "^CNXINFRA",
-        "NIFTY FIN SERVICE": "^CNXFIN",
-        "NIFTY PSU BANK": "^CNXPSUBANK",
-    }
+    with _MACRO_CACHE_LOCK:
+        now = time.time()
+        if _MACRO_CACHE and (now - _MACRO_CACHE_TIMESTAMP) < _MACRO_CACHE_TTL:
+            return _MACRO_CACHE
 
-    indices_def = {
-        "NIFTY 50": "^NSEI",
-        "SENSEX": "^BSESN",
-        "BANK NIFTY": "^NSEBANK",
-        "INDIA VIX": "^INDIAVIX",
-    }
+        sectors_def = {
+            "NIFTY IT": "^CNXIT",
+            "NIFTY BANK": "^NSEBANK",
+            "NIFTY AUTO": "^CNXAUTO",
+            "NIFTY PHARMA": "^CNXPHARMA",
+            "NIFTY METAL": "^CNXMETAL",
+            "NIFTY FMCG": "^CNXFMCG",
+            "NIFTY ENERGY": "^CNXENERGY",
+            "NIFTY REALTY": "^CNXREALTY",
+            "NIFTY MEDIA": "^CNXMEDIA",
+            "NIFTY INFRA": "^CNXINFRA",
+            "NIFTY FIN SERVICE": "^CNXFIN",
+            "NIFTY PSU BANK": "^CNXPSUBANK",
+        }
 
-    stocks_def = {
-        "INFY": "INFY.NS",
-        "TCS": "TCS.NS",
-        "HDFCBANK": "HDFCBANK.NS",
-        "ICICIBANK": "ICICIBANK.NS",
-        "TATAMOTORS": "TMPV.NS",
-        "DLF": "DLF.NS",
-        "RELIANCE": "RELIANCE.NS",
-        "ITC": "ITC.NS",
-        "SBIN": "SBIN.NS",
-        "LT": "LT.NS",
-        "BHARTIARTL": "BHARTIARTL.NS",
-        "AXISBANK": "AXISBANK.NS",
-        "BAJFINANCE": "BAJFINANCE.NS",
-        "MARUTI": "MARUTI.NS",
-        "ZEEL": "ZEEL.NS",
-    }
+        indices_def = {
+            "NIFTY 50": "^NSEI",
+            "SENSEX": "^BSESN",
+            "BANK NIFTY": "^NSEBANK",
+            "INDIA VIX": "^INDIAVIX",
+        }
 
-    all_symbols = list(indices_def.values()) + list(sectors_def.values()) + list(stocks_def.values())
-    raw_quotes: Dict[str, Dict[str, Any]] = {}
+        stocks_def = {
+            "INFY": "INFY.NS",
+            "TCS": "TCS.NS",
+            "HDFCBANK": "HDFCBANK.NS",
+            "ICICIBANK": "ICICIBANK.NS",
+            "TATAMOTORS": "TMPV.NS",
+            "DLF": "DLF.NS",
+            "RELIANCE": "RELIANCE.NS",
+            "ITC": "ITC.NS",
+            "SBIN": "SBIN.NS",
+            "LT": "LT.NS",
+            "BHARTIARTL": "BHARTIARTL.NS",
+            "AXISBANK": "AXISBANK.NS",
+            "BAJFINANCE": "BAJFINANCE.NS",
+            "MARUTI": "MARUTI.NS",
+            "ZEEL": "ZEEL.NS",
+        }
 
-    try:
-        tickers = yf.Tickers(" ".join(set(all_symbols)))
-        for sym in all_symbols:
-            try:
-                t = tickers.tickers[sym]
-                fi = t.fast_info
-                ltp = float(fi.last_price or 0.0)
-                pc = float(fi.previous_close or ltp or 1.0)
-                chg_pct = round(((ltp - pc) / pc) * 100, 2) if pc > 0 else 0.0
-                chg_abs = round(ltp - pc, 2)
-                vol = int(fi.last_volume or 0)
-                avg_10d_vol = int(getattr(fi, "ten_day_average_volume", 0) or getattr(fi, "three_month_average_volume", 0) or vol)
-                raw_quotes[sym] = {
-                    "ltp": round(ltp, 2),
-                    "previous_close": round(pc, 2),
-                    "change": chg_abs,
-                    "change_pct": chg_pct,
-                    "volume": vol,
-                    "avg_10d_vol": avg_10d_vol,
-                }
-            except Exception as ex:
-                logger.debug(f"Could not parse macro quote for {sym}: {ex}")
-    except Exception as e:
-        logger.warning(f"Error fetching live market macro batch: {e}")
+        all_symbols = list(dict.fromkeys(
+            list(indices_def.values()) + list(sectors_def.values()) + list(stocks_def.values())
+        ))
+        raw_quotes: Dict[str, Dict[str, Any]] = {}
 
-    macro_result = {
-        "indices_def": indices_def,
-        "sectors_def": sectors_def,
-        "stocks_def": stocks_def,
-        "quotes": raw_quotes,
-        "timestamp": now,
-    }
+        try:
+            df = yf.download(
+                tickers=all_symbols,
+                period="1mo",
+                interval="1d",
+                group_by="ticker",
+                threads=True,
+                progress=False,
+                auto_adjust=False,
+            )
+            has_multi = isinstance(df.columns, pd.MultiIndex)
+            top_cols = set(df.columns.get_level_values(0)) if has_multi else set()
 
-    if raw_quotes:
-        _MACRO_CACHE = macro_result
-        _MACRO_CACHE_TIMESTAMP = now
+            for sym in all_symbols:
+                try:
+                    sub = df[sym] if (has_multi and sym in top_cols) else (df if not has_multi else None)
+                    if sub is None or sub.empty or "Close" not in sub.columns:
+                        continue
+                    sub = sub.dropna(subset=["Close"])
+                    if sub.empty:
+                        continue
 
-    return _MACRO_CACHE or macro_result
+                    ltp = float(sub["Close"].iloc[-1])
+                    if len(sub) >= 2:
+                        pc = float(sub["Close"].iloc[-2])
+                    else:
+                        pc = float(sub["Open"].iloc[-1]) if "Open" in sub.columns and pd.notna(sub["Open"].iloc[-1]) else ltp
+                    if pc <= 0:
+                        pc = ltp or 1.0
+
+                    chg_pct = round(((ltp - pc) / pc) * 100, 2) if pc > 0 else 0.0
+                    chg_abs = round(ltp - pc, 2)
+
+                    vol = 0
+                    avg_10d_vol = 0
+                    if "Volume" in sub.columns:
+                        last_v = sub["Volume"].iloc[-1]
+                        vol = int(last_v) if pd.notna(last_v) else 0
+                        hist_vols = sub["Volume"].iloc[-11:-1].dropna()
+                        avg_10d_vol = int(hist_vols.mean()) if len(hist_vols) > 0 else vol
+
+                    raw_quotes[sym] = {
+                        "ltp": round(ltp, 2),
+                        "previous_close": round(pc, 2),
+                        "change": chg_abs,
+                        "change_pct": chg_pct,
+                        "volume": vol,
+                        "avg_10d_vol": avg_10d_vol,
+                    }
+                except Exception as ex:
+                    logger.debug(f"Could not parse macro quote for {sym}: {ex}")
+        except Exception as e:
+            logger.warning(f"Error fetching live market macro batch: {e}")
+
+        macro_result = {
+            "indices_def": indices_def,
+            "sectors_def": sectors_def,
+            "stocks_def": stocks_def,
+            "quotes": raw_quotes,
+            "timestamp": now,
+        }
+
+        if raw_quotes:
+            _MACRO_CACHE = macro_result
+            _MACRO_CACHE_TIMESTAMP = now
+
+        return _MACRO_CACHE or macro_result
 
 
 # ─── Sector Scope & R-Factor Momentum Matrix ──────────────────────────────────
