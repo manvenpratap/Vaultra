@@ -110,7 +110,16 @@ export function Trading() {
 
   // Mobile Ergonomic Viewport Segment
   type MobileTerminalTab = 'chart' | 'order' | 'watchlist';
-  const [mobileTab, setMobileTab] = useState<MobileTerminalTab>('chart');
+  const [mobileTab, setMobileTab] = useState<MobileTerminalTab>(() => {
+    if (typeof window !== 'undefined') {
+      const sp = new URLSearchParams(window.location.search);
+      const tab = sp.get('tab');
+      if (tab && ['order_form', 'trailing_stop', 'gtt', 'hedge', 'market_depth', 'audit_log'].includes(tab)) {
+        return 'order';
+      }
+    }
+    return 'chart';
+  });
 
   // Collapsible Surveillance Sidebar
   const [isRightPanelOpen, setIsRightPanelOpen] = useState<boolean>(() => {
@@ -132,10 +141,12 @@ export function Trading() {
   useEffect(() => {
     if (urlTab === 'audit_log') {
       setActiveLowerTab('audit_log');
+      setMobileTab('order');
       const el = document.getElementById('terminal-positions-and-orders');
       if (el) el.scrollIntoView({ behavior: 'smooth' });
     } else if (urlTab && ['order_form', 'trailing_stop', 'gtt', 'market_depth', 'hedge'].includes(urlTab)) {
       setActiveDockTab(urlTab);
+      setMobileTab('order');
     }
   }, [urlTab]);
 

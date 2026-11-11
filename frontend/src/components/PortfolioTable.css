@@ -1180,7 +1180,7 @@ table[data-density="comfortable"] td {
   .mobile-action-btn.buy:active,
   .mobile-action-btn.add:active {
     background: var(--profit-green);
-    color: #000;
+    color: var(--color-accent-ink, #000);
   }
 
   .mobile-action-btn.sell,
@@ -1193,7 +1193,7 @@ table[data-density="comfortable"] td {
   .mobile-action-btn.sell:active,
   .mobile-action-btn.exit:active {
     background: var(--loss-red);
-    color: #fff;
+    color: var(--color-accent-ink, #fff);
   }
 
   .mobile-action-btn.convert {

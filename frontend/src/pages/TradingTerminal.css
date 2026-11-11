@@ -606,6 +606,8 @@
     cursor: pointer;
     transition: all 0.15s ease;
     white-space: nowrap;
+    min-height: 44px;
+    box-sizing: border-box;
   }
 
   .mobile-tab-btn.active {
@@ -716,9 +718,19 @@
   .dock-tab-btn {
     white-space: nowrap !important;
     flex-shrink: 0;
-    padding: 7px 10px;
-    font-size: 11px;
-    min-height: 38px;
+    padding: 8px 12px;
+    font-size: 11.5px;
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+
+  .order-book-subnav-btn {
+    white-space: nowrap !important;
+    flex-shrink: 0;
+    padding: 8px 12px;
+    font-size: 11.5px;
+    min-height: 44px;
+    box-sizing: border-box;
   }
 
   .dock-body {
