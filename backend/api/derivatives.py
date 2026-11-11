@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 
 import yfinance as yf
-from market_data.symbols import clean_symbol, extract_val as _val
+from market_data.symbols import clean_symbol, extract_val as _val, FNO_LOT_SIZES, sanitize_json_values
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/derivatives", tags=["Derivatives & Hedging"])
@@ -187,50 +187,7 @@ BETA_MAP = {
 }
 DEFAULT_BETA = 1.0
 
-# ── NSE F&O Lot Size Lookup ──────────────────────────────────────────────────
-FNO_LOT_SIZES = {
-    "NIFTY": 25,
-    "BANKNIFTY": 15,
-    "FINNIFTY": 40,
-    "RELIANCE": 250,
-    "TCS": 175,
-    "HDFCBANK": 550,
-    "ICICIBANK": 700,
-    "INFY": 400,
-    "BHARTIARTL": 475,
-    "ITC": 1600,
-    "SBIN": 750,
-    "LT": 150,
-    "KOTAKBANK": 400,
-    "AXISBANK": 625,
-    "BAJFINANCE": 125,
-    "TATAMOTORS": 575,
-    "MARUTI": 50,
-    "SUNPHARMA": 700,
-    "TITAN": 175,
-    "TATASTEEL": 5500,
-    "JSWSTEEL": 675,
-    "ONGC": 3850,
-    "WIPRO": 1500,
-    "BEL": 2850,
-    "HAL": 150,
-    "ZOMATO": 3000,
-    "COALINDIA": 2100,
-    "VEDL": 1400,
-    "POWERGRID": 1900,
-    "NTPC": 1500,
-    "HINDALCO": 1400,
-    "BAJAJ-AUTO": 75,
-    "ADANIENT": 300,
-    "ADANIPORTS": 400,
-    "ASIANPAINT": 200,
-    "RAMCOSYS": 500,
-    "GUFICBIO": 1000,
-    "GLENMARK": 500,
-    "ACE": 500,
-    "CASTROLIND": 2500,
-    "ELGIEQUIP": 1000,
-}
+# Canonical NSE F&O Lot Size Lookup imported from market_data.symbols (FNO_LOT_SIZES)
 
 
 
@@ -338,7 +295,7 @@ async def get_oi_analysis(
     pcr = round(total_pe_oi / total_ce_oi, 2) if total_ce_oi > 0 else 1.0
     sentiment = "BULLISH / OVERSOLD" if pcr > 1.25 else ("BEARISH / OVERBOUGHT" if pcr < 0.75 else "NEUTRAL")
 
-    return {
+    return sanitize_json_values({
         "status": "success",
         "underlying": sym,
         "spot_price": spot_price,
@@ -354,7 +311,7 @@ async def get_oi_analysis(
             "expiry": expiry or "Current Weekly Expiry"
         },
         "chain": chain
-    }
+    })
 
 
 @router.get("/hedge-wizard")
@@ -890,7 +847,7 @@ async def get_portfolio_hedge_wizard(
             }
         })
 
-    return {
+    return sanitize_json_values({
         "status": "success",
         "portfolio_telemetry": {
             "total_equity_value": round(total_equity_value, 2),
@@ -918,7 +875,7 @@ async def get_portfolio_hedge_wizard(
         "gain_maximization_strategies": gain_maximization_strategies,
         "position_recommendations": position_recommendations,
         "top_beta_contributors": parsed_holdings[:6]
-    }
+    })
 
 
 # ─── 4. Option Clock: Time-Window Smart Money Order Flow ──────────────────────
@@ -1018,7 +975,7 @@ async def get_option_clock(
 
     overall_bias = "BULLISH_ACCUMULATION" if cumulative_net_flow > 5000 else ("BEARISH_DISTRIBUTION" if cumulative_net_flow < -5000 else "BALANCED_RANGE")
 
-    return {
+    return sanitize_json_values({
         "status": "success",
         "underlying": sym,
         "spot_price": spot_price,
@@ -1027,7 +984,7 @@ async def get_option_clock(
         "cumulative_net_flow_contracts": int(cumulative_net_flow),
         "windows": clock_windows,
         "timestamp": datetime.datetime.now().isoformat(),
-    }
+    })
 
 
 # ─── 5. Option Apex: Candle-by-Candle OI & Buildup Breakdown ─────────────────
@@ -1131,7 +1088,7 @@ async def get_option_apex(
     ce_buildups = [b["ce"]["buildup"] for b in bars_data]
     pe_buildups = [b["pe"]["buildup"] for b in bars_data]
 
-    return {
+    return sanitize_json_values({
         "status": "success",
         "underlying": sym,
         "analyzed_strike": target_strike,
@@ -1152,7 +1109,7 @@ async def get_option_apex(
         },
         "bars": bars_data,
         "timestamp": datetime.datetime.now().isoformat(),
-    }
+    })
 
 
 # ─── 6. Futures Basis & Annualized Cost of Carry Screener ─────────────────────
@@ -1163,21 +1120,12 @@ async def get_futures_carry_screener() -> Dict[str, Any]:
     Calculates spot vs futures premium/discount, annualized carry yield, and rollover momentum using live spot telemetry.
     """
     fno_symbols = [
-        ("NIFTY", "^NSEI", 25),
-        ("BANKNIFTY", "^NSEBANK", 15),
-        ("FINNIFTY", "^CNXFIN", 25),
-        ("RELIANCE", "RELIANCE.NS", 250),
-        ("HDFCBANK", "HDFCBANK.NS", 550),
-        ("ICICIBANK", "ICICIBANK.NS", 700),
-        ("INFY", "INFY.NS", 400),
-        ("TCS", "TCS.NS", 175),
-        ("SBIN", "SBIN.NS", 750),
-        ("TATAMOTORS", "TMPV.NS", 1425),
-        ("LT", "LT.NS", 150),
-        ("AXISBANK", "AXISBANK.NS", 625),
-        ("BAJFINANCE", "BAJFINANCE.NS", 125),
-        ("BHARTIARTL", "BHARTIARTL.NS", 475),
-        ("MARUTI", "MARUTI.NS", 50),
+        (sym, _resolve_derivatives_ticker(sym), FNO_LOT_SIZES.get(sym, 1))
+        for sym in (
+            "NIFTY", "BANKNIFTY", "FINNIFTY", "RELIANCE", "HDFCBANK",
+            "ICICIBANK", "INFY", "TCS", "SBIN", "TATAMOTORS",
+            "LT", "AXISBANK", "BAJFINANCE", "BHARTIARTL", "MARUTI",
+        )
     ]
 
     global _CARRY_CACHE
@@ -1257,7 +1205,7 @@ async def get_futures_carry_screener() -> Dict[str, Any]:
         "contracts": results,
         "timestamp": datetime.datetime.now().isoformat(),
     }
-    _CARRY_CACHE = (now_ts, payload)
-    return payload
+    _CARRY_CACHE = (now_ts, sanitize_json_values(payload))
+    return _CARRY_CACHE[1]
 
 

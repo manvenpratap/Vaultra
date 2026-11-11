@@ -12,19 +12,26 @@ import { useMobileNav } from '../context/MobileNavContext';
 import { useQuickTrade } from '../context/QuickTradeContext';
 import './Header.css';
 
+function LiveClock() {
+  const [time, setTime] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setTime(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <div className="clock mono">
+      {time.toLocaleTimeString('en-IN', { hour12: false })} <span style={{ fontSize: '11px', opacity: 0.8 }}>IST</span>
+    </div>
+  );
+}
+
 export function Header() {
-  const [time, setTime] = useState(new Date());
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState<number>(1);
   const location = useLocation();
   const { scope, activeAccount, selectedAccountId } = usePortfolioScope();
   const { openSidebar } = useMobileNav();
   const { openQuickTrade } = useQuickTrade();
-
-  useEffect(() => {
-    const timer = setInterval(() => setTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   const getPageTitle = (compact = false) => {
     if (compact) {
@@ -85,9 +92,7 @@ export function Header() {
           <HeaderThemeDropdown />
 
           {/* Live Clock */}
-          <div className="clock mono">
-            {time.toLocaleTimeString('en-IN', { hour12: false })} <span style={{ fontSize: '11px', opacity: 0.8 }}>IST</span>
-          </div>
+          <LiveClock />
 
           {/* Notification Icon */}
           <button 

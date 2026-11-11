@@ -20,8 +20,8 @@ import yfinance as yf
 from market_data.historical import HistoricalDataService
 from market_data.feature_engine import FeatureEngine
 from market_data.market_hours import is_market_open, get_master_polling_mode, set_master_polling_mode
-from market_data.symbols import SYMBOL_MAP, clean_symbol
-from orchestrator.statutory_costs import compute_order_contract_note
+from market_data.symbols import SYMBOL_MAP, clean_symbol, sanitize_json_values
+from orchestrator.statutory_costs import compute_order_contract_note, calculate_indian_statutory_costs
 
 logger = logging.getLogger(__name__)
 
@@ -1031,12 +1031,18 @@ def _compute_local_order_margins(orders: list) -> list:
             var = span
             cash = total_margin
 
-        brokerage = 0.0 if product == "CNC" else min(20.0, round(turnover * 0.0003, 2))
-        stt = round(turnover * 0.001, 2) if product == "CNC" else (round(turnover * 0.00025, 2) if tx_type == "SELL" else 0.0)
-        exchange_charge = round(turnover * 0.0000297, 2)
-        stamp_duty = round(turnover * 0.00015, 2) if tx_type == "BUY" else 0.0
-        sebi_charge = round(turnover * 0.000001, 2)
-        gst = round((brokerage + exchange_charge + sebi_charge) * 0.18, 2)
+        costs = calculate_indian_statutory_costs(
+            turnover=turnover,
+            side=tx_type,
+            product=product,
+            brokerage_fixed=0.0 if product == "CNC" else 20.0,
+        )
+        brokerage = costs["brokerage"]
+        stt = costs["stt"]
+        exchange_charge = costs["exchange_txn"]
+        stamp_duty = costs["stamp_duty"]
+        sebi_charge = costs["sebi"]
+        gst = costs["gst"]
 
         results.append({
             "type": "equity" if product in ("CNC", "MIS") else "derivative",
@@ -1211,12 +1217,14 @@ async def kite_today_trades(request: Request, account_id: Optional[str] = None):
     try:
         pm = getattr(request.app.state, "portfolio_manager", None)
         brokers = [pm.get_broker(account_id)] if (pm and account_id) else (pm.get_all_brokers() if pm else [])
+        valid_brokers = [b for b in brokers if b is not None]
         all_trades = []
-        for broker in brokers:
-            if broker is None:
-                continue
-            try:
-                trades = await broker.get_trades()
+        if valid_brokers:
+            results = await asyncio.gather(*(b.get_trades() for b in valid_brokers), return_exceptions=True)
+            for b, trades in zip(valid_brokers, results):
+                if isinstance(trades, Exception):
+                    logger.warning(f"Trade fetch error for broker {getattr(b, 'account_id', 'unknown')}: {trades}")
+                    continue
                 for t in (trades or []):
                     all_trades.append({
                         "trade_id":      getattr(t, "trade_id", ""),
@@ -1231,8 +1239,6 @@ async def kite_today_trades(request: Request, account_id: Optional[str] = None):
                         "broker":        getattr(t, "broker", "zerodha"),
                         "account_id":    getattr(t, "account_id", ""),
                     })
-            except Exception as be:
-                logger.warning(f"Trade fetch error for broker {broker.account_id}: {be}")
 
         return {"status": "success", "count": len(all_trades), "data": all_trades}
     except Exception as e:

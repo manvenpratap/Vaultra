@@ -24,7 +24,11 @@ export function SessionMonitorBanner() {
 
   useEffect(() => {
     checkHealth();
-    const interval = setInterval(checkHealth, 20000); // Poll every 20s
+    const interval = setInterval(() => {
+      if (typeof document === 'undefined' || !document.hidden) {
+        checkHealth();
+      }
+    }, 20000); // Poll every 20s when tab is visible
     return () => clearInterval(interval);
   }, []);
 

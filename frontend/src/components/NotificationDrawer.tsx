@@ -159,6 +159,16 @@ export function NotificationDrawer({ isOpen, onClose, onUnreadCountChange }: Not
 
   useEffect(() => {
     loadLiveNotifications();
+  }, []);
+
+  useEffect(() => {
+    if (isOpen) {
+      loadLiveNotifications();
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    setNotifications(prev => prev.map(n => ({ ...n, isRead: readIds.has(n.id) })));
   }, [readIds]);
 
   // Sync unread count to parent

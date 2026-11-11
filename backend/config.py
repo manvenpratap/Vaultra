@@ -113,6 +113,10 @@ def save_accounts(accounts: List[AccountConfig]):
         })
     with open(ACCOUNTS_FILE, "w") as f:
         json.dump(data, f, indent=2)
+    try:
+        os.chmod(ACCOUNTS_FILE, 0o600)
+    except OSError:
+        pass
     logger.info(f"Saved {len(accounts)} accounts to persistent encrypted store.")
 
 ACCOUNTS: List[AccountConfig] = load_accounts()

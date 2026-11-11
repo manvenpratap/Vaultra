@@ -83,6 +83,8 @@ def test_rsi_matrix():
 
 
 def test_watchlist_engine():
+    import tempfile
+    import api.watchlists as wl_mod
     from api.watchlists import (
         get_all_watchlists,
         save_watchlist,
@@ -96,47 +98,55 @@ def test_watchlist_engine():
         PinSymbolRequest,
         CloneWatchlistRequest
     )
-    class DummyApp:
-        state = type("State", (), {"portfolio_manager": None})()
-    dummy_req = type("Req", (), {"app": DummyApp()})()
+    orig_dir, orig_file = wl_mod.DATA_DIR, wl_mod.WATCHLISTS_FILE
+    with tempfile.TemporaryDirectory() as tmp:
+        wl_mod.DATA_DIR = tmp
+        wl_mod.WATCHLISTS_FILE = os.path.join(tmp, "custom_watchlists.json")
+        try:
+            class DummyApp:
+                state = type("State", (), {"portfolio_manager": None})()
+            dummy_req = type("Req", (), {"app": DummyApp()})()
 
-    all_wl = asyncio.run(get_all_watchlists(dummy_req))
-    assert all_wl["status"] == "success"
-    assert len(all_wl["watchlists"]) >= 8
-    assert len(all_wl["categories"]) == 5
+            all_wl = asyncio.run(get_all_watchlists(dummy_req))
+            assert all_wl["status"] == "success"
+            assert len(all_wl["watchlists"]) >= 8
+            assert len(all_wl["categories"]) == 5
 
-    # Test saving custom list
-    new_wl = asyncio.run(save_watchlist(WatchlistSaveRequest(
-        name="Test Quant Radar",
-        symbols=["RELIANCE", "TCS", "INFY"],
-        pinned_symbols=["RELIANCE"]
-    )))
-    assert new_wl["status"] == "success"
-    wl_id = new_wl["watchlist"]["id"]
+            # Test saving custom list
+            new_wl = asyncio.run(save_watchlist(WatchlistSaveRequest(
+                name="Test Quant Radar",
+                symbols=["RELIANCE", "TCS", "INFY"],
+                pinned_symbols=["RELIANCE"]
+            )))
+            assert new_wl["status"] == "success"
+            wl_id = new_wl["watchlist"]["id"]
 
-    # Test batch add
-    batch_res = asyncio.run(add_symbols_batch(wl_id, BatchSymbolsRequest(symbols=["HDFCBANK", "ICICIBANK"])))
-    assert batch_res["status"] == "success"
-    assert "HDFCBANK" in batch_res["watchlist"]["symbols"]
+            # Test batch add
+            batch_res = asyncio.run(add_symbols_batch(wl_id, BatchSymbolsRequest(symbols=["HDFCBANK", "ICICIBANK"])))
+            assert batch_res["status"] == "success"
+            assert "HDFCBANK" in batch_res["watchlist"]["symbols"]
 
-    # Test pin
-    pin_res = asyncio.run(toggle_pin_symbol(wl_id, PinSymbolRequest(symbol="HDFCBANK", pinned=True)))
-    assert pin_res["status"] == "success"
-    assert "HDFCBANK" in pin_res["pinned_symbols"]
+            # Test pin
+            pin_res = asyncio.run(toggle_pin_symbol(wl_id, PinSymbolRequest(symbol="HDFCBANK", pinned=True)))
+            assert pin_res["status"] == "success"
+            assert "HDFCBANK" in pin_res["pinned_symbols"]
 
-    # Test clone
-    clone_res = asyncio.run(clone_watchlist(wl_id, CloneWatchlistRequest(new_name="Test Quant Cloned")))
-    assert clone_res["status"] == "success"
-    clone_id = clone_res["watchlist"]["id"]
+            # Test clone
+            clone_res = asyncio.run(clone_watchlist(wl_id, CloneWatchlistRequest(new_name="Test Quant Cloned")))
+            assert clone_res["status"] == "success"
+            clone_id = clone_res["watchlist"]["id"]
 
-    # Test export
-    exp_res = asyncio.run(export_watchlist(clone_id))
-    assert exp_res["status"] == "success"
-    assert "RELIANCE" in exp_res["symbols_csv"]
+            # Test export
+            exp_res = asyncio.run(export_watchlist(clone_id))
+            assert exp_res["status"] == "success"
+            assert "RELIANCE" in exp_res["symbols_csv"]
 
-    # Cleanup
-    asyncio.run(delete_watchlist(wl_id))
-    asyncio.run(delete_watchlist(clone_id))
+            # Cleanup
+            asyncio.run(delete_watchlist(wl_id))
+            asyncio.run(delete_watchlist(clone_id))
+        finally:
+            wl_mod.DATA_DIR = orig_dir
+            wl_mod.WATCHLISTS_FILE = orig_file
     print("PASS: test_watchlist_engine")
 
 

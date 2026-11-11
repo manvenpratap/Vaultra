@@ -733,8 +733,13 @@ class RiskManager:
             "positions_count":  len(positions),
         }
 
+    def reset_circuit_breaker(self) -> None:
+        self.circuit_breaker_triggered = False
+
     def get_risk_status(self, total_family_value: float = 0.0, current_daily_pnl: float = 0.0) -> Dict[str, Any]:
         drawdown_pct = (current_daily_pnl / total_family_value * 100) if total_family_value > 0 else 0.0
+        if total_family_value > 0 and drawdown_pct <= -self.max_daily_loss_pct:
+            self.circuit_breaker_triggered = True
         status_text = "ARMED_SAFE"
         if self.circuit_breaker_triggered:
             status_text = "CIRCUIT_BREAKER_TRIGGERED"

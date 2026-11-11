@@ -5,6 +5,7 @@ import logging
 import datetime
 from typing import List, Tuple, Optional, Union
 from brokers.base import BrokerClient, OrderResponse, Order, MFHolding
+from market_data.symbols import apportion_units
 
 logger = logging.getLogger(__name__)
 
@@ -84,40 +85,15 @@ class MultiBrokerOrchestrator:
                 raise ValueError("No matching authenticated brokers available")
 
             weights = [max(0.0, float(getattr(c.config, "allocation_weight", 0.0) or 0.0)) for c in authenticated_clients]
-            total_weight = sum(weights)
-
-            # Hamilton (largest remainder) allocation algorithm to guarantee 0 lost shares
-            exact_allocations = []
-            for client, weight in zip(authenticated_clients, weights):
-                if total_weight > 0 and weight <= 0:
-                    continue
-                norm_weight = (weight / total_weight) if total_weight > 0 else (1.0 / len(authenticated_clients))
-                exact_qty = total_qty * norm_weight
-                base_qty = int(exact_qty)
-                remainder = exact_qty - base_qty
-                exact_allocations.append({
-                    "client": client,
-                    "weight": weight,
-                    "base_qty": base_qty,
-                    "remainder": remainder
-                })
-
-            assigned_sum = sum(item["base_qty"] for item in exact_allocations)
-            unassigned = total_qty - assigned_sum
-
-            # Distribute remaining shares to accounts with largest remainders (tie-break by weight)
-            exact_allocations.sort(key=lambda x: (x["remainder"], x["weight"]), reverse=True)
-            for i in range(unassigned):
-                exact_allocations[i % len(exact_allocations)]["base_qty"] += 1
+            qtys = apportion_units(total_qty, weights)
 
             tasks = []
             planned = []
-            for item in exact_allocations:
-                qty = item["base_qty"]
+            for client, qty in zip(authenticated_clients, qtys):
                 if qty > 0:
-                    tasks.append(item["client"].place_order(symbol, qty, tx_type, order_type, product, **kwargs))
-                    b_name = getattr(item["client"], "broker_name", "ZERODHA").upper()
-                    planned.append((item["client"].account_id, b_name, qty))
+                    tasks.append(client.place_order(symbol, qty, tx_type, order_type, product, **kwargs))
+                    b_name = getattr(client, "broker_name", "ZERODHA").upper()
+                    planned.append((client.account_id, b_name, qty))
             
             results = await asyncio.gather(*tasks, return_exceptions=True)
             responses: List[OrderResponse] = []

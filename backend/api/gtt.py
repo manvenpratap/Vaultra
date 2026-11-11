@@ -223,9 +223,12 @@ async def delete_gtt_order(trigger_id: int, account_id: str, request: Request):
         if hasattr(broker, 'kite') and broker.kite:
             result = await asyncio.to_thread(broker.kite.delete_gtt, trigger_id)
             return {"status": "success", "data": result}
+    except HTTPException:
+        raise
     except Exception as e:
         logger.warning(f"Live GTT delete failed: {e}")
-    return {"status": "success", "data": {"trigger_id": trigger_id}}
+        raise HTTPException(status_code=502, detail=f"Failed to delete GTT trigger {trigger_id}: {e}")
+    raise HTTPException(status_code=404, detail=f"GTT trigger {trigger_id} not found")
 
 
 # ── Dynamic Trailing Stop-Loss GTT Engine ──────────────────────────────────────
@@ -266,7 +269,7 @@ async def remove_trailing_rule(trigger_id: int):
     removed = _TRAILING_GTT_RULES.pop(trigger_id, None)
     if removed:
         return {"status": "success", "message": f"Trailing rule removed for trigger {trigger_id}"}
-    return {"status": "success", "message": "Rule not found or already removed"}
+    raise HTTPException(status_code=404, detail=f"Trailing rule not found for trigger {trigger_id}")
 
 
 @router.post("/trailing/ratchet")
@@ -305,17 +308,44 @@ async def ratchet_trailing_gtts(request: Request):
                 rule["current_trigger_price"] = new_stop
                 rule["last_ratcheted_at"] = "Just now"
 
-                # Update in local store if present
+                # Update in local store or live broker trigger if present
+                broker_modified = False
                 if trigger_id in _LOCAL_GTT_STORE:
                     _LOCAL_GTT_STORE[trigger_id]["trigger_values"] = [new_stop]
                     _LOCAL_GTT_STORE[trigger_id]["updated_at"] = "Ratcheted to peak"
+                elif orchestrator:
+                    acc_id = rule.get("account_id", "ALL")
+                    broker = orchestrator.get_broker(account_id=acc_id) if acc_id != "ALL" else None
+                    candidates = [broker] if broker else (orchestrator.get_clients() if hasattr(orchestrator, "get_clients") else [])
+                    for client in candidates:
+                        if client and hasattr(client, "kite") and client.kite:
+                            try:
+                                live_gtts = await asyncio.to_thread(client.kite.get_gtts)
+                                match = next((g for g in (live_gtts or []) if g.get("id") == trigger_id), None)
+                                if match and match.get("orders"):
+                                    cond = match.get("condition", {})
+                                    await asyncio.to_thread(
+                                        client.kite.modify_gtt,
+                                        trigger_id,
+                                        match.get("type", "single"),
+                                        cond.get("tradingsymbol", sym),
+                                        cond.get("exchange", "NSE"),
+                                        [new_stop],
+                                        current_ltp,
+                                        match["orders"],
+                                    )
+                                    broker_modified = True
+                                    break
+                            except Exception as exc:
+                                logger.warning("Live GTT ratchet failed for trigger %s: %s", trigger_id, exc)
 
                 updates.append({
                     "trigger_id": trigger_id,
                     "symbol": sym,
                     "previous_stop": current_stop,
                     "new_stop": new_stop,
-                    "new_peak": current_ltp
+                    "new_peak": current_ltp,
+                    "broker_modified": broker_modified,
                 })
 
     return {"status": "success", "ratcheted_count": len(updates), "updates": updates}
@@ -358,40 +388,22 @@ async def replicate_gtt_across_vaults(req: GTTReplicationRequest, request: Reque
     if not active_clients:
         raise HTTPException(status_code=400, detail="No active broker vault accounts available for replication")
 
-    total_weight = sum(getattr(c.config, "allocation_weight", 1.0) for c in active_clients)
-    if total_weight <= 0:
-        total_weight = float(len(active_clients))
+    if not req.trigger_values:
+        raise HTTPException(status_code=400, detail="trigger_values must contain at least one trigger price")
+    if req.total_qty <= 0:
+        raise HTTPException(status_code=400, detail="total_qty must be positive")
 
-    # Hamilton allocation
-    allocations = []
-    for client in active_clients:
-        weight = getattr(client.config, "allocation_weight", 1.0)
-        norm_w = weight / total_weight
-        exact_qty = req.total_qty * norm_w
-        base_qty = int(exact_qty)
-        remainder = exact_qty - base_qty
-        allocations.append({
-            "client": client,
-            "account_id": getattr(client, "account_id", "default"),
-            "base_qty": base_qty,
-            "remainder": remainder
-        })
-
-    assigned_sum = sum(a["base_qty"] for a in allocations)
-    unassigned = req.total_qty - assigned_sum
-    allocations.sort(key=lambda x: x["remainder"], reverse=True)
-    for i in range(unassigned):
-        allocations[i % len(allocations)]["base_qty"] += 1
+    from market_data.symbols import apportion_units
+    weights = [float(getattr(c.config, "allocation_weight", 1.0) or 0.0) for c in active_clients]
+    qtys = apportion_units(req.total_qty, weights)
 
     spawned_triggers = []
     symbol_name = req.symbol.upper()
 
-    for item in allocations:
-        qty = item["base_qty"]
+    for client, qty in zip(active_clients, qtys):
         if qty <= 0:
             continue
-        acc_id = item["account_id"]
-        client = item["client"]
+        acc_id = getattr(client, "account_id", "default")
 
         trigger_id = _NEXT_GTT_ID
         _NEXT_GTT_ID += 1

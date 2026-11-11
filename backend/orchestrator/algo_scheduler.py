@@ -33,46 +33,32 @@ DAY_ABBREVS = {
 }
 
 
+from market_data.symbols import apportion_units
+
+
 def apportion_lots(total_lots: int, accounts: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """
-    Apportions strategy lots across family accounts using the Hamilton largest-remainder algorithm.
+    Apportions strategy lots across family accounts using shared Hamilton largest-remainder helper.
     Guarantees sum(allocated_lots) == total_lots with zero loss or inflation.
     """
     if total_lots <= 0 or not accounts:
         return [{**acc, "lots": 0} for acc in accounts]
 
-    total_weight = sum(float(a.get("weight", a.get("allocation_weight", 0.0))) for a in accounts)
-    if total_weight <= 0:
-        total_weight = len(accounts)
-        weights = [1.0 / len(accounts) for _ in accounts]
-    else:
-        weights = [float(a.get("weight", a.get("allocation_weight", 0.0))) / total_weight for a in accounts]
+    raw_weights = [max(0.0, float(a.get("weight", a.get("allocation_weight", 0.0)) or 0.0)) for a in accounts]
+    total_weight = sum(raw_weights) or float(len(accounts))
+    qtys = apportion_units(total_lots, raw_weights)
 
     apportioned = []
     for idx, acc in enumerate(accounts):
-        norm_w = weights[idx]
-        exact_lots = total_lots * norm_w
-        base_lots = int(exact_lots)
-        rem = exact_lots - base_lots
+        norm_w = (raw_weights[idx] / total_weight) if sum(raw_weights) > 0 else (1.0 / len(accounts))
         apportioned.append({
             "account_id": acc.get("account_id", ""),
             "user_id": acc.get("user_id", ""),
             "broker": acc.get("broker", "zerodha"),
             "label": acc.get("label", acc.get("user_id", "")),
             "weight": norm_w,
-            "lots": base_lots,
-            "remainder": rem
+            "lots": qtys[idx],
         })
-
-    assigned_sum = sum(item["lots"] for item in apportioned)
-    unassigned = total_lots - assigned_sum
-
-    if unassigned > 0:
-        # Sort by remainder descending, break ties by original weight
-        indices = sorted(range(len(apportioned)), key=lambda i: (apportioned[i]["remainder"], apportioned[i]["weight"]), reverse=True)
-        for i in range(min(unassigned, len(indices))):
-            apportioned[indices[i]]["lots"] += 1
-
     return apportioned
 
 

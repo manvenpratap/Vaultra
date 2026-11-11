@@ -4,7 +4,16 @@ export type { Account };
 
 export function getApiBase(): string {
   const custom = typeof window !== 'undefined' ? localStorage.getItem('multitrader_api_base') : null;
-  if (custom) return custom.replace(/\/$/, '') + '/api';
+  if (custom) {
+    try {
+      const parsed = new URL(custom);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return custom.replace(/\/$/, '') + '/api';
+      }
+    } catch {
+      // Ignore malformed custom override
+    }
+  }
 
   if (typeof window !== 'undefined' && Capacitor.isNativePlatform()) {
     // Default to LAN IP which is accessible by both physical phones on Wi-Fi and emulators
@@ -33,11 +42,17 @@ if (typeof window !== 'undefined' && Capacitor.isNativePlatform() && !localStora
   }).catch(() => {});
 }
 
+let _directQuotesMemCache: { raw: string; parsed: Record<string, Quote> } | null = null;
+
 export function getFallbackQuote(symbol: string): Quote {
   const upper = symbol.toUpperCase();
   if (typeof window !== 'undefined') {
     try {
-      const cached = JSON.parse(localStorage.getItem('multitrader_direct_quotes_cache') || '{}');
+      const raw = localStorage.getItem('multitrader_direct_quotes_cache') || '{}';
+      if (!_directQuotesMemCache || _directQuotesMemCache.raw !== raw) {
+        _directQuotesMemCache = { raw, parsed: JSON.parse(raw) };
+      }
+      const cached = _directQuotesMemCache.parsed;
       if (cached[upper] && cached[upper].ltp > 0) {
         return { ...cached[upper] };
       }

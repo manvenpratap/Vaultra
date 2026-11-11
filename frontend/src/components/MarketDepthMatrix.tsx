@@ -49,13 +49,27 @@ export function MarketDepthMatrix({ symbol, currentPrice, onSelectPrice }: Marke
     }
   }, [cleanSym, depthLevels]);
 
-  // Initial load and periodic order flow poll
+  // Initial load and visibility-aware periodic order flow poll (with in-flight guard)
   useEffect(() => {
-    loadDepth(false);
+    let active = true;
+    let inFlight = false;
+    const poll = async (silent: boolean) => {
+      if (!active || inFlight || (silent && typeof document !== 'undefined' && document.hidden)) return;
+      inFlight = true;
+      try {
+        await loadDepth(silent);
+      } finally {
+        inFlight = false;
+      }
+    };
+    poll(false);
     const interval = setInterval(() => {
-      loadDepth(true);
+      poll(true);
     }, 3000);
-    return () => clearInterval(interval);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
   }, [loadDepth]);
 
   // Fallback computations if initial API fetch is still settling

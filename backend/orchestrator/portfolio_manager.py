@@ -446,6 +446,8 @@ def get_sector(symbol: str) -> str:
         if raw_sector:
             # Normalise yfinance sector strings to our taxonomy
             sector = _normalise_yf_sector(raw_sector)
+            if len(_sector_cache) > 300:
+                _sector_cache.pop(next(iter(_sector_cache)))
             _sector_cache[symbol] = sector
             SECTOR_MAPPING[symbol] = sector   # persist for this session
             return sector
@@ -1037,6 +1039,15 @@ class PortfolioManager:
                     "total_account_pnl_pct": c_total_pnl_pct,
                     "share_of_family_wealth_pct": round((c_total_val / total_family_value) * 100, 2)
                 })
+
+            # Pre-warm unknown sectors concurrently off the event loop before summarizing
+            unknown_syms = list({
+                h.get("symbol", "")
+                for h in all_holdings
+                if h.get("symbol", "") and h.get("symbol", "") not in SECTOR_MAPPING and h.get("symbol", "") not in _sector_cache
+            })
+            if unknown_syms:
+                await asyncio.gather(*(asyncio.to_thread(get_sector, sym) for sym in unknown_syms), return_exceptions=True)
 
             # Compute sector weights & concentration risks
             for h in all_holdings:

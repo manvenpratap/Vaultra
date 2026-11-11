@@ -19,7 +19,6 @@ import csv
 import json
 import logging
 import os
-import pickle
 from io import StringIO
 from typing import Any, Dict, List, Optional
 from urllib.parse import urljoin
@@ -240,18 +239,31 @@ class VaultraKiteSession:
         return j2.get("data", {})
 
     def save_session(self, path: str) -> None:
-        """Persist the current requests.Session (with enctoken cookie) to disk."""
+        """Persist the current session cookies to disk cleanly as JSON."""
+        import requests.utils
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "wb") as fp:
-            pickle.dump(self.reqsession, fp)
+        payload = {
+            "cookies": requests.utils.dict_from_cookiejar(self.reqsession.cookies),
+            "enc_token": self.enc_token,
+            "user_id": self.user_id,
+        }
+        with open(path, "w") as fp:
+            json.dump(payload, fp)
+        try:
+            os.chmod(path, 0o600)
+        except OSError:
+            pass
         log.info(f"Session saved to {path}")
 
     def load_session(self, path: str) -> None:
-        """Load a previously saved requests.Session from disk."""
-        with open(path, "rb") as fp:
-            self.reqsession = pickle.load(fp)
-        self.enc_token = self.reqsession.cookies.get("enctoken")
-        self.user_id   = self.reqsession.cookies.get("user_id")
+        """Load a previously saved session cookie jar from JSON on disk."""
+        import requests.utils
+        with open(path, "r") as fp:
+            payload = json.load(fp)
+        cookies = payload.get("cookies", {}) if isinstance(payload, dict) else {}
+        self.reqsession.cookies = requests.utils.cookiejar_from_dict(cookies)
+        self.enc_token = payload.get("enc_token") or self.reqsession.cookies.get("enctoken")
+        self.user_id = payload.get("user_id") or self.reqsession.cookies.get("user_id")
         log.info(f"Session loaded from {path} (user_id={self.user_id})")
 
     def set_session_expiry_hook(self, fn) -> None:

@@ -19,6 +19,7 @@ import yfinance as yf
 
 from orchestrator.smc_engine import smc_engine, DEFAULT_FO_UNIVERSE
 from market_data.historical import HistoricalDataService
+from market_data.symbols import sanitize_json_values
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/smc", tags=["Smart Money Concepts & Order Blocks"])
@@ -90,7 +91,7 @@ async def get_smc_scanner(
         data_provider_func=provider,
     )
 
-    return {
+    return sanitize_json_values({
         "status": "success",
         "timeframe": timeframe,
         "direction_filter": direction,
@@ -98,7 +99,7 @@ async def get_smc_scanner(
         "total_setups": len(ranked_setups),
         "setups": ranked_setups,
         "timestamp": datetime.datetime.now().isoformat(),
-    }
+    })
 
 
 @router.get("/zones/{symbol}")
@@ -113,7 +114,7 @@ async def get_smc_zones(
 
     analysis = smc_engine.analyze_dataframe(df, symbol, timeframe)
 
-    return {
+    return sanitize_json_values({
         "status": "success",
         "symbol": symbol,
         "timeframe": timeframe,
@@ -125,7 +126,7 @@ async def get_smc_zones(
         "active_setups_count": analysis.active_setups_count,
         "top_setup_score": analysis.top_setup_score,
         "timestamp": datetime.datetime.now().isoformat(),
-    }
+    })
 
 
 @router.post("/scan/{symbol}")

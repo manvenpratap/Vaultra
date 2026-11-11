@@ -15,6 +15,10 @@ class CredentialVault:
                     key = Fernet.generate_key()
                     with open(self.key_file, "wb") as f:
                         f.write(key)
+                    try:
+                        os.chmod(self.key_file, 0o600)
+                    except OSError:
+                        pass
                 with open(self.key_file, "rb") as f:
                     self.key = f.read().strip()
             except (PermissionError, OSError):
@@ -23,6 +27,10 @@ class CredentialVault:
                     key = Fernet.generate_key()
                     with open(local_key_file, "wb") as f:
                         f.write(key)
+                    try:
+                        os.chmod(local_key_file, 0o600)
+                    except OSError:
+                        pass
                 with open(local_key_file, "rb") as f:
                     self.key = f.read().strip()
         self.fernet = Fernet(self.key)

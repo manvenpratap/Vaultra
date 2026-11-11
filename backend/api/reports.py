@@ -227,6 +227,16 @@ async def get_tax_loss_harvesting_opportunities(
     is_all = not account_id or account_id == "ALL"
     holdings = await pm.get_consolidated_holdings(None if is_all else account_id)
 
+    # Pre-warm unknown dividend profiles off the event loop concurrently instead of blocking sequentially
+    uncached_syms = list({
+        (getattr(h, "symbol", "") or (h.get("symbol", "") if isinstance(h, dict) else "")).upper()
+        for h in holdings
+        if (getattr(h, "qty", 0) or (h.get("qty", 0) if isinstance(h, dict) else 0)) > 0
+    })
+    missing_syms = [s for s in uncached_syms if s and s not in NSE_DIVIDEND_PROFILES and s not in _DIVIDEND_INFO_CACHE]
+    if missing_syms:
+        await asyncio.gather(*(asyncio.to_thread(_get_stock_dividend_info, s) for s in missing_syms), return_exceptions=True)
+
     # 1. Realized capital gains baseline for current Financial Year
     realized_stcg = 0.0
     realized_ltcg = 0.0
@@ -384,6 +394,8 @@ def _get_stock_dividend_info(sym: str) -> Dict[str, Any]:
             "name": name,
             "months": ["Aug"] if rate_f > 0 else [],
         }
+        if len(_DIVIDEND_INFO_CACHE) > 300:
+            _DIVIDEND_INFO_CACHE.pop(next(iter(_DIVIDEND_INFO_CACHE)))
         _DIVIDEND_INFO_CACHE[sym] = res
         return res
     except Exception as e:
@@ -397,6 +409,8 @@ def _get_stock_dividend_info(sym: str) -> Dict[str, Any]:
             "name": f"{sym}",
             "months": [],
         }
+        if len(_DIVIDEND_INFO_CACHE) > 300:
+            _DIVIDEND_INFO_CACHE.pop(next(iter(_DIVIDEND_INFO_CACHE)))
         _DIVIDEND_INFO_CACHE[sym] = res
         return res
 
@@ -420,6 +434,16 @@ async def get_holdings_dividend_income(
 
     is_all = not account_id or account_id == "ALL"
     holdings = await pm.get_consolidated_holdings(None if is_all else account_id)
+
+    # Pre-warm unknown dividend profiles off the event loop concurrently instead of blocking sequentially
+    uncached_syms = list({
+        (getattr(h, "symbol", "") or (h.get("symbol", "") if isinstance(h, dict) else "")).upper()
+        for h in holdings
+        if (getattr(h, "qty", 0) or (h.get("qty", 0) if isinstance(h, dict) else 0)) > 0
+    })
+    missing_syms = [s for s in uncached_syms if s and s not in NSE_DIVIDEND_PROFILES and s not in _DIVIDEND_INFO_CACHE]
+    if missing_syms:
+        await asyncio.gather(*(asyncio.to_thread(_get_stock_dividend_info, s) for s in missing_syms), return_exceptions=True)
 
     holdings_breakdown = []
     total_annual_income = 0.0
@@ -752,15 +776,16 @@ async def get_fund_balance(request: Request, account_id: Optional[str] = Query(N
         if account_id and account_id != 'ALL':
             clients = [b for b in clients if getattr(b, 'account_id', '') == account_id]
         
-        for c in clients:
-            try:
-                m = await c.get_margins()
+        if clients:
+            results = await asyncio.gather(*(c.get_margins() for c in clients), return_exceptions=True)
+            for c, m in zip(clients, results):
+                if isinstance(m, Exception):
+                    logger.warning(f"Error fetching margins for {getattr(c, 'account_id', 'unknown')}: {m}")
+                    continue
                 if hasattr(m, '__dict__'):
                     margins.append(m.__dict__)
                 elif isinstance(m, dict):
                     margins.append(m)
-            except Exception as e:
-                logger.warning(f"Error fetching margins for {getattr(c, 'account_id', 'unknown')}: {e}")
 
     try:
         broker = _get_zerodha_broker(request, account_id)

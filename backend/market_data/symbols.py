@@ -1,6 +1,53 @@
-"""Centralized symbol mapping and normalization registry for Indian markets and Yahoo Finance."""
+"""Centralized symbol mapping, lot sizes, Hamilton apportionment, and JSON sanitization."""
 from __future__ import annotations
-from typing import Dict, Set
+import math
+from typing import Dict, Set, List, Any
+
+FNO_LOT_SIZES: Dict[str, int] = {
+    "NIFTY": 25,
+    "BANKNIFTY": 15,
+    "FINNIFTY": 25,
+    "MIDCPNIFTY": 50,
+    "SENSEX": 10,
+    "RELIANCE": 250,
+    "TCS": 175,
+    "HDFCBANK": 550,
+    "ICICIBANK": 700,
+    "INFY": 400,
+    "BHARTIARTL": 475,
+    "ITC": 1600,
+    "SBIN": 750,
+    "LT": 150,
+    "KOTAKBANK": 400,
+    "AXISBANK": 625,
+    "BAJFINANCE": 125,
+    "TATAMOTORS": 575,
+    "MARUTI": 50,
+    "SUNPHARMA": 700,
+    "TITAN": 175,
+    "TATASTEEL": 5500,
+    "JSWSTEEL": 675,
+    "ONGC": 3850,
+    "WIPRO": 1500,
+    "BEL": 2850,
+    "HAL": 150,
+    "ZOMATO": 3000,
+    "COALINDIA": 2100,
+    "VEDL": 1400,
+    "POWERGRID": 1900,
+    "NTPC": 1500,
+    "HINDALCO": 1400,
+    "BAJAJ-AUTO": 75,
+    "ADANIENT": 300,
+    "ADANIPORTS": 400,
+    "ASIANPAINT": 200,
+    "RAMCOSYS": 500,
+    "GUFICBIO": 1000,
+    "GLENMARK": 500,
+    "ACE": 500,
+    "CASTROLIND": 2500,
+    "ELGIEQUIP": 1000,
+}
 
 SYMBOL_MAP: Dict[str, str] = {
     "NIFTY 50": "^NSEI",
@@ -89,3 +136,50 @@ def extract_val(obj: Any, *keys: str, default: Any = None) -> Any:
                 return v
 
     return default
+
+
+def apportion_units(total_units: int, weights: List[float]) -> List[int]:
+    """
+    Distribute total_units across slots using Hamilton's largest-remainder algorithm.
+    Excludes zero-weight slots whenever positive total weight exists and guarantees sum(result) == total_units.
+    """
+    n = len(weights)
+    if total_units <= 0 or n == 0:
+        return [0] * n
+
+    clean_weights = [max(0.0, float(w or 0.0)) for w in weights]
+    total_weight = sum(clean_weights)
+    active_indices = [i for i, w in enumerate(clean_weights) if w > 0] if total_weight > 0 else list(range(n))
+
+    assigned = [0] * n
+    remainders = []
+    for i in active_indices:
+        norm_w = (clean_weights[i] / total_weight) if total_weight > 0 else (1.0 / n)
+        exact = total_units * norm_w
+        base = int(exact)
+        assigned[i] = base
+        remainders.append((i, exact - base, norm_w))
+
+    unassigned = total_units - sum(assigned)
+    if unassigned > 0 and remainders:
+        remainders.sort(key=lambda item: (item[1], item[2]), reverse=True)
+        for k in range(unassigned):
+            assigned[remainders[k % len(remainders)][0]] += 1
+    return assigned
+
+
+def sanitize_json_values(obj: Any) -> Any:
+    """Recursively converts NaN, Infinity, and numpy scalars/containers to JSON-compliant Python primitives."""
+    if isinstance(obj, float):
+        return None if (math.isnan(obj) or math.isinf(obj)) else obj
+    if hasattr(obj, "item") and callable(getattr(obj, "item")) and type(obj).__module__ == "numpy":
+        try:
+            val = obj.item()
+            return sanitize_json_values(val)
+        except Exception:
+            pass
+    if isinstance(obj, dict):
+        return {k: sanitize_json_values(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [sanitize_json_values(v) for v in obj]
+    return obj
