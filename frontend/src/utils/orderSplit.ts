@@ -21,16 +21,18 @@ export function calculateProRataSplit(
 ): SplitResult[] {
   if (!accounts || accounts.length === 0 || totalQty <= 0) return [];
 
-  const totalWeight = accounts.reduce((sum, a) => sum + (a.allocationWeight || 1), 0);
-  const normalizedTotalWeight = totalWeight > 0 ? totalWeight : 1;
+  const weights = accounts.map(a => Math.max(0, Number(a.allocationWeight ?? 0)));
+  const totalWeight = weights.reduce((sum, w) => sum + w, 0);
 
-  const exacts = accounts.map(a => {
-    const normWeight = (a.allocationWeight || 1) / normalizedTotalWeight;
+  const exacts = accounts.map((a, idx) => {
+    const w = weights[idx];
+    const normWeight = totalWeight > 0 ? w / totalWeight : 1 / accounts.length;
     const exactQty = totalQty * normWeight;
     const baseQty = Math.floor(exactQty);
     const remainder = exactQty - baseQty;
     return {
       account: a,
+      weightRaw: w,
       baseQty,
       remainder,
       normWeight
@@ -40,14 +42,17 @@ export function calculateProRataSplit(
   const distributedSum = exacts.reduce((sum, e) => sum + e.baseQty, 0);
   const unassigned = totalQty - distributedSum;
 
-  // Distribute unassigned shares to accounts with largest remainders
-  const sortedIndices = exacts
-    .map((e, idx) => ({ idx, remainder: e.remainder }))
-    .sort((a, b) => b.remainder - a.remainder);
+  // Distribute unassigned shares to active (non-zero weight when weights defined) accounts with largest remainders
+  const eligible = totalWeight > 0 ? exacts.map((e, idx) => ({ idx, e })).filter(x => x.e.weightRaw > 0) : exacts.map((e, idx) => ({ idx, e }));
+  const sortedIndices = eligible
+    .map(({ idx, e }) => ({ idx, remainder: e.remainder, weight: e.weightRaw }))
+    .sort((a, b) => (b.remainder - a.remainder) || (b.weight - a.weight));
 
-  for (let i = 0; i < unassigned; i++) {
-    const targetIdx = sortedIndices[i % sortedIndices.length].idx;
-    exacts[targetIdx].baseQty += 1;
+  if (sortedIndices.length > 0) {
+    for (let i = 0; i < unassigned; i++) {
+      const targetIdx = sortedIndices[i % sortedIndices.length].idx;
+      exacts[targetIdx].baseQty += 1;
+    }
   }
 
   return exacts.map(e => ({

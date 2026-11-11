@@ -165,10 +165,20 @@ class ZerodhaClient(BrokerClient):
         try:
             if self.kite or (self.config.user_id and getattr(self.config, "password", "")):
                 variety = "regular"
-                exchange = "NSE"
-                tx = "BUY" if tx_type.upper() == "BUY" else "SELL"
-                ot = "MARKET" if order_type.upper() == "MARKET" else "LIMIT"
-                prod = "CNC" if product.upper() == "CNC" else "MIS"
+                exchange = kwargs.get("exchange", "NSE")
+                tx = tx_type.strip().upper()
+                if tx not in ("BUY", "SELL"):
+                    return OrderResponse(order_id="", status="REJECTED", message=f"Invalid transaction type: {tx_type}")
+                ot = order_type.strip().upper()
+                if ot not in ("MARKET", "LIMIT", "SL", "SL-M"):
+                    return OrderResponse(order_id="", status="REJECTED", message=f"Invalid order type: {order_type}")
+                prod = product.strip().upper()
+                if prod not in ("CNC", "MIS", "NRML"):
+                    return OrderResponse(order_id="", status="REJECTED", message=f"Invalid product: {product}")
+
+                order_price = price if ot in ("LIMIT", "SL") else None
+                trig_price = trigger_price if (trigger_price > 0 or ot in ("SL", "SL-M")) else None
+                placed_status = "COMPLETE" if ot == "MARKET" else "OPEN"
 
                 if kwargs.get("autoslice", False) and hasattr(self.kite, "place_autoslice_order"):
                     order_id = await self._execute_kite(
@@ -180,10 +190,11 @@ class ZerodhaClient(BrokerClient):
                         quantity=qty,
                         product=prod,
                         order_type=ot,
-                        price=price if order_type.upper() == "LIMIT" else None,
-                        trigger_price=trigger_price if trigger_price > 0 else None
+                        price=order_price,
+                        trigger_price=trig_price
                     )
-                    return OrderResponse(order_id=str(order_id), status="COMPLETE", message="Auto-sliced order executed successfully")
+                    oid_str = ",".join(str(x) for x in order_id) if isinstance(order_id, (list, tuple)) else str(order_id)
+                    return OrderResponse(order_id=oid_str, status=placed_status, message="Auto-sliced order submitted")
 
                 order_id = await self._execute_kite(
                     "place_order",
@@ -194,16 +205,12 @@ class ZerodhaClient(BrokerClient):
                     quantity=qty,
                     product=prod,
                     order_type=ot,
-                    price=price if order_type.upper() == "LIMIT" else None,
-                    trigger_price=trigger_price if trigger_price > 0 else None
+                    price=order_price,
+                    trigger_price=trig_price
                 )
-                return OrderResponse(order_id=str(order_id), status="COMPLETE", message="Order executed successfully")
+                return OrderResponse(order_id=str(order_id), status=placed_status, message="Order submitted successfully")
             else:
-                return OrderResponse(
-                    order_id=f"ZEO_{int(datetime.datetime.now().timestamp())}",
-                    status="COMPLETE",
-                    message=f"Order executed successfully on {self.account_id}"
-                )
+                return OrderResponse(order_id="", status="REJECTED", message=f"Zerodha session unavailable for {self.account_id}")
         except Exception as e:
             logger.error(f"Error placing Zerodha order for {self.account_id}: {e}")
             return OrderResponse(order_id="", status="REJECTED", message=str(e))

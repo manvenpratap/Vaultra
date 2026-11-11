@@ -1,9 +1,12 @@
 """PortfolioManager class with individual and family portfolio analyzer."""
 from __future__ import annotations
 import asyncio
+import logging
 from typing import List, Dict, Any, Optional
 from brokers.base import BrokerClient, Holding, Position, MFHolding, SIPItem
 from .multi_broker import MultiBrokerOrchestrator
+
+logger = logging.getLogger(__name__)
 
 SECTOR_MAPPING = {
     # ── IT / Technology ──────────────────────────────────────────
@@ -418,9 +421,7 @@ SECTOR_MAPPING = {
 }
 
 # ── Smart sector fallback using yfinance (cached, best-effort) ──────────────
-import logging as _logging
 _sector_cache: dict = {}
-_sector_logger = _logging.getLogger(__name__)
 
 def get_sector(symbol: str) -> str:
     """
@@ -440,8 +441,6 @@ def get_sector(symbol: str) -> str:
     try:
         import yfinance as yf
         ticker = yf.Ticker(f"{symbol}.NS")
-        info = ticker.fast_info
-        # fast_info doesn't have sector; use full info
         full = ticker.info
         raw_sector = full.get("sector") or full.get("industry") or ""
         if raw_sector:
@@ -451,7 +450,7 @@ def get_sector(symbol: str) -> str:
             SECTOR_MAPPING[symbol] = sector   # persist for this session
             return sector
     except Exception as e:
-        _sector_logger.debug(f"yfinance sector lookup failed for {symbol}: {e}")
+        logger.debug(f"yfinance sector lookup failed for {symbol}: {e}")
 
     # 4. Absolute fallback
     _sector_cache[symbol] = "Other Equities"

@@ -226,20 +226,35 @@ async def execute_rebalance_plan(request: Request, payload: ExecutePlanRequest):
     results = []
     
     if sell_actions:
-        basket = [
-            {
-                "symbol": a.get("symbol") or a.get("asset"),
-                "quantity": a.get("quantity") or 1,
-                "price": a.get("price") or 0.0,
-                "action": "SELL",
-                "account_id": a.get("account_id") or payload.account_id
-            } for a in sell_actions
-        ]
-        
         if hasattr(orchestrator, "execute_order_basket"):
-            res = await orchestrator.execute_order_basket(basket)
-            results.append(res)
+            for a in sell_actions:
+                sym = (a.get("symbol") or a.get("asset") or "").strip().upper()
+                qty = int(a.get("quantity") or 1)
+                price = float(a.get("price") or 0.0)
+                acc = a.get("account_id") or payload.account_id
+                if not sym or qty <= 0:
+                    continue
+                target_accounts = [acc] if acc and acc != "ALL" else "ALL"
+                res = await orchestrator.execute_order_basket(
+                    symbol=sym,
+                    total_qty=qty,
+                    tx_type="SELL",
+                    order_type="MARKET",
+                    product="CNC",
+                    accounts=target_accounts,
+                    price=price,
+                )
+                results.extend([r.__dict__ if hasattr(r, "__dict__") else r for r in res])
         else:
+            basket = [
+                {
+                    "symbol": a.get("symbol") or a.get("asset"),
+                    "quantity": a.get("quantity") or 1,
+                    "price": a.get("price") or 0.0,
+                    "action": "SELL",
+                    "account_id": a.get("account_id") or payload.account_id
+                } for a in sell_actions
+            ]
             results.append({"status": "simulated_success", "basket": basket})
 
     plan_record = {

@@ -1,14 +1,15 @@
 """Orders API supporting basket order execution and active open orders."""
 from __future__ import annotations
+import asyncio
 from fastapi import APIRouter, Request, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import List, Union, Optional
 
 router = APIRouter(prefix="/api/orders", tags=["Orders"])
 
 class OrderRequest(BaseModel):
-    symbol: str
-    quantity: int
+    symbol: str = Field(..., min_length=1)
+    quantity: int = Field(..., gt=0)
     transaction_type: Optional[str] = None
     transactionType: Optional[str] = None
     order_type: Optional[str] = None
@@ -16,31 +17,57 @@ class OrderRequest(BaseModel):
     product: str = "CNC"
     accounts: Union[List[str], str] = "ALL"
     autoslice: Optional[bool] = False
-    price: Optional[float] = 0.0
-    trigger_price: Optional[float] = 0.0
+    price: Optional[float] = Field(0.0, ge=0.0)
+    trigger_price: Optional[float] = Field(0.0, ge=0.0)
 
 @router.post("/place")
 async def place_order(order: OrderRequest, request: Request):
     orchestrator = request.app.state.orchestrator
-    tx = (order.transaction_type or order.transactionType or "BUY").upper()
-    ot = (order.order_type or order.orderType or "MARKET").upper()
-    responses = await orchestrator.execute_order_basket(
-        symbol=order.symbol,
-        total_qty=order.quantity,
-        tx_type=tx,
-        order_type=ot,
-        product=order.product,
-        price=order.price or 0.0,
-        trigger_price=order.trigger_price or 0.0,
-        autoslice=bool(order.autoslice)
-    )
+    symbol = order.symbol.strip().upper()
+    if not symbol:
+        raise HTTPException(status_code=400, detail="Symbol is required")
+    tx = (order.transaction_type or order.transactionType or "BUY").strip().upper()
+    if tx not in ("BUY", "SELL"):
+        raise HTTPException(status_code=400, detail=f"Invalid transaction_type: {tx}")
+    ot = (order.order_type or order.orderType or "MARKET").strip().upper()
+    if ot not in ("MARKET", "LIMIT", "SL", "SL-M"):
+        raise HTTPException(status_code=400, detail=f"Invalid order_type: {ot}")
+    prod = (order.product or "CNC").strip().upper()
+    if prod not in ("CNC", "MIS", "NRML"):
+        raise HTTPException(status_code=400, detail=f"Invalid product: {prod}")
+
+    risk_manager = getattr(request.app.state, "risk_manager", None)
+    if risk_manager and hasattr(risk_manager, "verify_order"):
+        risk_res = risk_manager.verify_order(symbol, order.quantity, float(order.price or 0.0))
+        if not risk_res.get("approved", True):
+            raise HTTPException(status_code=403, detail=risk_res.get("reason") or "Order blocked by risk circuit breaker")
+
+    try:
+        responses = await orchestrator.execute_order_basket(
+            symbol=symbol,
+            total_qty=order.quantity,
+            tx_type=tx,
+            order_type=ot,
+            product=prod,
+            accounts=order.accounts,
+            price=order.price or 0.0,
+            trigger_price=order.trigger_price or 0.0,
+            autoslice=bool(order.autoslice)
+        )
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+
+    pm = getattr(request.app.state, "portfolio_manager", None)
+    if pm:
+        pm.invalidate_cache()
+
     return {"status": "dispatched", "responses": [r.__dict__ for r in responses]}
 
 class OrderModifyRequest(BaseModel):
     account_id: Optional[str] = None
-    quantity: Optional[int] = None
-    price: Optional[float] = None
-    trigger_price: Optional[float] = None
+    quantity: Optional[int] = Field(None, gt=0)
+    price: Optional[float] = Field(None, ge=0.0)
+    trigger_price: Optional[float] = Field(None, ge=0.0)
     order_type: Optional[str] = None
     variety: Optional[str] = "regular"
 
@@ -166,17 +193,21 @@ async def cancel_all_orders(request: Request):
     if pm and orchestrator:
         try:
             open_orders = await pm.get_consolidated_open_orders(force_refresh=True)
+            cancel_jobs = []
             for o in open_orders:
                 oid = o.get("order_id") if isinstance(o, dict) else getattr(o, "order_id", None)
                 aid = o.get("account_id") if isinstance(o, dict) else getattr(o, "account_id", None)
                 if oid and aid:
                     client = orchestrator.get_client(aid)
                     if client and hasattr(client, "cancel_order"):
-                        try:
-                            await client.cancel_order(oid)
-                            cancelled.append({"order_id": oid, "account_id": aid})
-                        except Exception as e:
-                            errors.append({"order_id": oid, "account_id": aid, "error": str(e)})
+                        cancel_jobs.append((oid, aid, client.cancel_order(oid)))
+            if cancel_jobs:
+                results = await asyncio.gather(*(job[2] for job in cancel_jobs), return_exceptions=True)
+                for (oid, aid, _), res in zip(cancel_jobs, results):
+                    if isinstance(res, Exception):
+                        errors.append({"order_id": oid, "account_id": aid, "error": str(res)})
+                    else:
+                        cancelled.append({"order_id": oid, "account_id": aid})
             pm.invalidate_cache()
         except Exception as e:
             errors.append({"error": str(e)})

@@ -106,7 +106,7 @@ export function invalidateCache(pattern?: string) {
 export async function apiFetch<T>(
   endpoint: string, 
   options: RequestInit = {}, 
-  fallback: T | null = null,
+  fallback?: T,
   cacheTtlMs: number = 3500
 ): Promise<T> {
   const method = (options.method || 'GET').toUpperCase();
@@ -121,8 +121,14 @@ export async function apiFetch<T>(
     }
   }
 
-  // Mutating requests invalidate cache
-  if (!isGet) {
+  // Only state-mutating requests invalidate GET cache (skip read-only analytics/margin POSTs)
+  const isReadOnlyPost = method === 'POST' && (
+    endpoint.startsWith('/market/tv-scan') ||
+    endpoint.startsWith('/market/kite/') ||
+    endpoint.startsWith('/ai/analyze') ||
+    endpoint.startsWith('/ai/scan')
+  );
+  if (!isGet && !isReadOnlyPost) {
     invalidateCache();
   }
 
@@ -137,12 +143,12 @@ export async function apiFetch<T>(
       const base = getApiBase();
       const signal = options.signal || (typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(15000) : undefined);
       const res = await fetch(`${base}${endpoint}`, {
+        ...options,
         headers: {
           'Content-Type': 'application/json',
           ...options.headers,
         },
         signal,
-        ...options,
       });
       
       // If we received an HTTP response from the server, the backend is reachable
@@ -504,12 +510,12 @@ export const fetchMargins = async () => {
   return { margins: [] };
 };
 
-export const placeOrder = (order: OrderRequest) => apiFetch<{status: string, message: string}>('/orders/place', {
+export const placeOrder = (order: OrderRequest) => apiFetch<{status: string, message?: string, responses?: any[]}>('/orders/place', {
   method: 'POST',
   body: JSON.stringify(order)
 });
 
-export const cancelOrder = (orderId: string, accountId: string) => apiFetch<{status: string}>(`/orders/${orderId}?account_id=${accountId}`, {
+export const cancelOrder = (orderId: string, accountId: string) => apiFetch<{status: string}>(`/orders/${encodeURIComponent(orderId)}?account_id=${encodeURIComponent(accountId)}`, {
   method: 'DELETE'
 });
 
@@ -519,11 +525,11 @@ export const cancelAllOrders = () => apiFetch<{status: string, count: number}>('
 
 export const fetchAISignals = () => apiFetch<{ active_signals: any[]; history: any[] }>('/ai/signals', {}, { active_signals: [], history: [] });
 
-export const approveSignal = (ticketId: string) => apiFetch<{status: string}>(`/ai/signals/${ticketId}/approve`, {
+export const approveSignal = (ticketId: string) => apiFetch<{status: string}>(`/ai/signals/${encodeURIComponent(ticketId)}/approve`, {
   method: 'POST'
 });
 
-export const rejectSignal = (ticketId: string) => apiFetch<{status: string}>(`/ai/signals/${ticketId}/reject`, {
+export const rejectSignal = (ticketId: string) => apiFetch<{status: string}>(`/ai/signals/${encodeURIComponent(ticketId)}/reject`, {
   method: 'POST'
 });
 
@@ -931,11 +937,11 @@ export const testAccountCredentials = (req: AccountSaveRequest) => apiFetch<{sta
   body: JSON.stringify(req)
 });
 
-export const deleteAccount = (accountId: string) => apiFetch<{status: string, message: string}>(`/accounts/${accountId}`, {
+export const deleteAccount = (accountId: string) => apiFetch<{status: string, message: string}>(`/accounts/${encodeURIComponent(accountId)}`, {
   method: 'DELETE'
 });
 
-export const reauthenticateAccount = (accountId: string) => apiFetch<any>(`/accounts/${accountId}/reauthenticate`, {
+export const reauthenticateAccount = (accountId: string) => apiFetch<any>(`/accounts/${encodeURIComponent(accountId)}/reauthenticate`, {
   method: 'POST'
 });
 
@@ -1068,40 +1074,40 @@ export const createWatchlist = (name: string, symbols: string[] = []) => apiFetc
   body: JSON.stringify({ name, symbols })
 });
 
-export const addSymbolToWatchlist = (watchlistId: string, symbol: string) => apiFetch<{status: string, watchlist: any}>(`/watchlists/${watchlistId}/symbols`, {
+export const addSymbolToWatchlist = (watchlistId: string, symbol: string) => apiFetch<{status: string, watchlist: any}>(`/watchlists/${encodeURIComponent(watchlistId)}/symbols`, {
   method: 'POST',
   body: JSON.stringify({ symbol })
 });
 
-export const removeSymbolFromWatchlist = (watchlistId: string, symbol: string) => apiFetch<{status: string, watchlist: any}>(`/watchlists/${watchlistId}/symbols/${symbol}`, {
+export const removeSymbolFromWatchlist = (watchlistId: string, symbol: string) => apiFetch<{status: string, watchlist: any}>(`/watchlists/${encodeURIComponent(watchlistId)}/symbols/${encodeURIComponent(symbol)}`, {
   method: 'DELETE'
 });
 
-export const deleteWatchlist = (watchlistId: string) => apiFetch<{status: string, message: string}>(`/watchlists/${watchlistId}`, {
+export const deleteWatchlist = (watchlistId: string) => apiFetch<{status: string, message: string}>(`/watchlists/${encodeURIComponent(watchlistId)}`, {
   method: 'DELETE'
 });
 
-export const addSymbolsBatchToWatchlist = (watchlistId: string, symbols: string[]) => apiFetch<{status: string, watchlist: any}>(`/watchlists/${watchlistId}/symbols/batch`, {
+export const addSymbolsBatchToWatchlist = (watchlistId: string, symbols: string[]) => apiFetch<{status: string, watchlist: any}>(`/watchlists/${encodeURIComponent(watchlistId)}/symbols/batch`, {
   method: 'POST',
   body: JSON.stringify({ symbols })
 });
 
-export const pinWatchlistSymbol = (watchlistId: string, symbol: string, pinned: boolean) => apiFetch<{status: string, message: string, pinned_symbols: string[]}>(`/watchlists/${watchlistId}/pin`, {
+export const pinWatchlistSymbol = (watchlistId: string, symbol: string, pinned: boolean) => apiFetch<{status: string, message: string, pinned_symbols: string[]}>(`/watchlists/${encodeURIComponent(watchlistId)}/pin`, {
   method: 'POST',
   body: JSON.stringify({ symbol, pinned })
 });
 
-export const renameWatchlist = (watchlistId: string, name: string) => apiFetch<{status: string, message: string, watchlist: any}>(`/watchlists/${watchlistId}/rename`, {
+export const renameWatchlist = (watchlistId: string, name: string) => apiFetch<{status: string, message: string, watchlist: any}>(`/watchlists/${encodeURIComponent(watchlistId)}/rename`, {
   method: 'PUT',
   body: JSON.stringify({ name })
 });
 
-export const cloneWatchlist = (watchlistId: string, newName?: string) => apiFetch<{status: string, message: string, watchlist: any}>(`/watchlists/${watchlistId}/clone`, {
+export const cloneWatchlist = (watchlistId: string, newName?: string) => apiFetch<{status: string, message: string, watchlist: any}>(`/watchlists/${encodeURIComponent(watchlistId)}/clone`, {
   method: 'POST',
   body: JSON.stringify({ new_name: newName })
 });
 
-export const exportWatchlist = (watchlistId: string) => apiFetch<{status: string, watchlist: any, symbols_csv: string}>(`/watchlists/${watchlistId}/export`);
+export const exportWatchlist = (watchlistId: string) => apiFetch<{status: string, watchlist: any, symbols_csv: string}>(`/watchlists/${encodeURIComponent(watchlistId)}/export`);
 
 // Reports API
 export const fetchPnlReport = (fromDate: string, toDate: string, segment?: string, accountId?: string) => {
@@ -1415,15 +1421,14 @@ export const modifyOrder = async (
   }
 ) => {
   return apiFetch<{ status: string; order_id: string; account_id: string; result?: any }>(
-    `/orders/${orderId}`,
+    `/orders/${encodeURIComponent(orderId)}`,
     {
       method: 'PUT',
       body: JSON.stringify({
         account_id: accountId,
         ...params
       })
-    },
-    null
+    }
   );
 };
 
@@ -1758,28 +1763,28 @@ export const deployAlgoStrategy = async (payload: Record<string, any>) => {
   return apiFetch<any>('/algos/deploy', {
     method: 'POST',
     body: JSON.stringify(payload)
-  }, null);
+  });
 };
 
 export const triggerAlgoNow = async (strategyId: string, symbol: string) => {
   return apiFetch<any>('/algos/trigger-now', {
     method: 'POST',
     body: JSON.stringify({ strategy_id: strategyId, symbol })
-  }, null);
+  });
 };
 
 export const squareOffPaperPosition = async (posId: string) => {
   return apiFetch<any>('/algos/paper-positions/square-off', {
     method: 'POST',
     body: JSON.stringify({ pos_id: posId })
-  }, null);
+  });
 };
 
 export const cancelAlgoStrategy = async (strategyId: string) => {
   return apiFetch<any>('/algos/cancel', {
     method: 'POST',
     body: JSON.stringify({ strategy_id: strategyId })
-  }, null);
+  });
 };
 
 

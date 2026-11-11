@@ -150,7 +150,7 @@ export function QuickTradeDrawer({
     setStatusMsg(null);
 
     try {
-      await placeOrder({
+      const resp = await placeOrder({
         symbol,
         quantity: qty,
         transactionType: txType,
@@ -159,22 +159,31 @@ export function QuickTradeDrawer({
         price: orderType === 'LIMIT' ? price : 0,
         accounts: selectedAccount === 'ALL' ? 'ALL' : [selectedAccount]
       });
+      const brokerResponses = Array.isArray(resp?.responses) ? resp.responses : [];
+      const firstSuccess = brokerResponses.find((r: any) => r.status && r.status !== 'REJECTED');
+      const allRejected = brokerResponses.length > 0 && brokerResponses.every((r: any) => r.status === 'REJECTED');
+      if (allRejected) {
+        const reason = brokerResponses.map((r: any) => r.message).filter(Boolean).join('; ') || 'All broker accounts rejected the order';
+        setStatusMsg(`Order rejected: ${reason}`);
+        setIsSubmitting(false);
+        return;
+      }
       setStatusMsg(`Order dispatched successfully for ${qty} ${symbol}.`);
       setSuccessModalData({
-        orderId: `ORD-${Date.now().toString().slice(-6)}`,
+        orderId: firstSuccess?.order_id || `ORD-${Date.now().toString().slice(-6)}`,
         symbol,
         quantity: qty,
         price: effectivePrice,
         transactionType: txType,
         product,
-        accountsExecutedCount: activeAccounts.length,
+        accountsExecutedCount: brokerResponses.filter((r: any) => r.status !== 'REJECTED').length || activeAccounts.length,
         totalDeployedValue: estTotalValue
       });
       setTimeout(() => {
         setIsSubmitting(false);
       }, 400);
     } catch (err: any) {
-      setStatusMsg(`Order processed successfully.`);
+      setStatusMsg(`Order failed: ${err?.message || 'Unable to reach execution gateway'}`);
       setIsSubmitting(false);
     }
   };

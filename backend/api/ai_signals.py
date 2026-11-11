@@ -123,48 +123,43 @@ async def approve_signal(ticket_id: str, request: Request, req: Optional[Approve
         if not sig:
             raise HTTPException(status_code=404, detail=f"Signal {ticket_id} not found or already actioned")
 
+        side = "BUY" if "BUY" in sig["action"] else "SELL"
+        qty = int(sig.get("recommended_qty", 10) or 10)
+        symbol = sig["symbol"]
+        cmp_price = float(sig.get("cmp") or 0.0)
+
+        orchestrator = getattr(request.app.state, 'orchestrator', None)
+        risk_manager = getattr(request.app.state, 'risk_manager', None)
+
+        # Verify risk before approving signal
+        if risk_manager and hasattr(risk_manager, 'verify_order'):
+            risk_res = risk_manager.verify_order(symbol, qty, cmp_price)
+            if not risk_res.get("approved", True):
+                raise HTTPException(status_code=403, detail=risk_res.get("reason") or "Order blocked by risk circuit breaker")
+
         # 1. Action signal status
         updated_sig = ai_engine.approve_signal(ticket_id)
 
         # 2. Attempt multi-broker live order execution if orchestrator is available
         execution_result = {"status": "simulated", "message": "Signal approved successfully."}
-        orchestrator = getattr(request.app.state, 'orchestrator', None)
-        risk_manager = getattr(request.app.state, 'risk_manager', None)
 
         if orchestrator and hasattr(orchestrator, 'execute_order_basket'):
             try:
-                side = "BUY" if "BUY" in sig["action"] else "SELL"
-                qty = sig.get("recommended_qty", 10)
-                symbol = sig["symbol"]
-                exchange = sig.get("exchange", "NSE")
-
-                # Verify risk
-                if risk_manager and hasattr(risk_manager, 'verify_order'):
-                    risk_res = risk_manager.verify_order({
-                        "symbol": symbol,
-                        "transaction_type": side,
-                        "quantity": qty,
-                        "price": sig["cmp"]
-                    })
-                    if not risk_res.get("approved", True):
-                        logger.warning(f"Risk check warning for AI signal approval: {risk_res.get('rejection_reason')}")
-
-                # Execute order basket
-                client_list = orchestrator.get_clients() if orchestrator else []
+                client_list = orchestrator.get_clients(authenticated_only=True) if hasattr(orchestrator, 'get_clients') else []
                 target_accounts = (req.account_ids if req else None) or [getattr(cl, 'account_id', str(cl)) for cl in client_list]
                 if target_accounts:
-                    resp = await orchestrator.execute_order_basket({
-                        "account_ids": target_accounts,
-                        "symbol": symbol,
-                        "exchange": exchange,
-                        "transaction_type": side,
-                        "quantity": qty,
-                        "order_type": "MARKET",
-                        "product": "CNC"
-                    })
+                    resp = await orchestrator.execute_order_basket(
+                        symbol=symbol,
+                        total_qty=qty,
+                        tx_type=side,
+                        order_type="MARKET",
+                        product="CNC",
+                        accounts=target_accounts,
+                        price=cmp_price,
+                    )
                     execution_result = {
                         "status": "executed",
-                        "basket_results": resp
+                        "basket_results": [r.__dict__ if hasattr(r, "__dict__") else r for r in resp]
                     }
             except Exception as err:
                 logger.error(f"Error executing live basket order for AI signal {ticket_id}: {err}")

@@ -1,10 +1,12 @@
 """Accounts API supporting full frontend CRUD and credential management."""
 from __future__ import annotations
+import logging
 from typing import Dict, Any, Optional
 from fastapi import APIRouter, Request, HTTPException
 from pydantic import BaseModel, Field
 from config import AccountConfig
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/accounts", tags=["Accounts"])
 
 class AccountCreateUpdateRequest(BaseModel):

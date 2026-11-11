@@ -8,10 +8,15 @@ from __future__ import annotations
 import json
 import urllib.request
 import urllib.error
+import urllib.parse
 import ssl
 import asyncio
 import logging
 import os
+try:
+    import certifi
+except ImportError:
+    certifi = None
 from typing import List, Dict, Any, Optional
 from brokers.base import BrokerClient, Holding, MFHolding, Position, MarginInfo, OrderResponse, Order, Quote
 from config import AccountConfig, DEV_MODE
@@ -22,10 +27,9 @@ UPSTOX_BASE_URL = "https://api.upstox.com/v2"
 
 
 def _get_ssl_context():
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE
-    return ctx
+    if certifi is not None:
+        return ssl.create_default_context(cafile=certifi.where())
+    return ssl.create_default_context()
 
 
 def _make_upstox_request(url: str, headers: dict, proxy_url: Optional[str] = None, timeout: int = 10):
@@ -35,6 +39,9 @@ def _make_upstox_request(url: str, headers: dict, proxy_url: Optional[str] = Non
         proxy_url = os.getenv("UPSTOX_PROXY") or os.getenv("HTTPS_PROXY") or os.getenv("HTTP_PROXY")
 
     if proxy_url:
+        parsed = urllib.parse.urlparse(proxy_url)
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            raise ValueError(f"Invalid proxy URL scheme or host: {proxy_url}")
         proxy_handler = urllib.request.ProxyHandler({"http": proxy_url, "https": proxy_url})
         opener = urllib.request.build_opener(proxy_handler, urllib.request.HTTPSHandler(context=ssl_ctx))
         req = urllib.request.Request(url, headers=headers)
@@ -186,7 +193,8 @@ class UpstoxClient(BrokerClient):
 
     @property
     def is_authenticated(self) -> bool:
-        return self._is_authenticated or bool(self.clean_token) or DEV_MODE
+        tok = self.clean_token
+        return self._is_authenticated or (bool(tok) and tok != "mock_upstox_token")
 
     @property
     def account_id(self) -> str:
@@ -278,9 +286,13 @@ class UpstoxClient(BrokerClient):
         return await asyncio.to_thread(self._test_upstox_connection_sync)
 
     async def place_order(self, symbol: str, qty: int, tx_type: str, order_type: str, product: str, price: float = 0.0, trigger_price: float = 0.0, **kwargs) -> OrderResponse:
-        logger.info(f"Placing {tx_type} order for {qty} {symbol} on {self.account_id}")
-        await asyncio.sleep(0.1)
-        return OrderResponse(order_id=f"u_{self.account_id[:4]}_{qty}", status="SUCCESS", message="Order placed successfully")
+        if not self.is_authenticated or not self.clean_token or self.clean_token == "mock_upstox_token":
+            return OrderResponse(order_id="", status="REJECTED", message=f"Upstox account {self.account_id} is not authenticated with a valid token")
+        return OrderResponse(
+            order_id="",
+            status="REJECTED",
+            message=f"Live Upstox order routing requires instrument_token mapping on {self.account_id}"
+        )
 
     async def cancel_order(self, order_id: str, **kwargs) -> bool:
         logger.info(f"Cancelling Upstox order {order_id} on {self.account_id}")
@@ -358,7 +370,6 @@ class UpstoxClient(BrokerClient):
 
                         holdings.append(Holding(
                             symbol=item.get("trading_symbol") or item.get("company_name") or "",
-                            exchange=item.get("exchange", "NSE"),
                             qty=qty,
                             avg_price=avg_price,
                             current_price=last_price,
@@ -397,12 +408,11 @@ class UpstoxClient(BrokerClient):
 
                         positions.append(Position(
                             symbol=item.get("trading_symbol") or item.get("company_name") or "",
-                            exchange=item.get("exchange", "NSE"),
-                            product=item.get("product", "I"),
-                            quantity=qty,
-                            average_price=avg_price,
-                            last_price=last_price,
+                            qty=qty,
+                            avg_price=avg_price,
+                            current_price=last_price,
                             pnl=round(pnl, 2),
+                            product=item.get("product", "I"),
                             broker=self.broker_name,
                             account_id=self.account_id
                         ))

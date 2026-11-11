@@ -14,8 +14,10 @@ async def run_checks():
     weights = [0.75, 0.15, 0.08, 0.02]
     for i, w in enumerate(weights):
         client = MagicMock()
-        client.is_authenticated.return_value = True
+        client.account_id = f"acc_{i}"
+        client.is_authenticated = True
         client.config.allocation_weight = w
+        client.config.user_id = f"user_{i}"
         client.place_order = AsyncMock(return_value={"status": "success", "client_id": f"acc_{i}"})
         mock_clients.append(client)
         
@@ -41,7 +43,30 @@ async def run_checks():
         )
         assert placed_qty_sum == total_qty, f"Total allocated {placed_qty_sum} != requested {total_qty}"
 
-    print(f"All {len(test_quantities)} Hamilton pro-rata distribution checks PASSED! 0 lost shares.")
+    # Verify targeted single-account filtering routes ONLY to specified account
+    for c in mock_clients:
+        c.place_order.reset_mock()
+    await orchestrator.execute_order_basket(
+        symbol="INFY", total_qty=10, tx_type="BUY", accounts=["acc_1"]
+    )
+    assert mock_clients[1].place_order.called and mock_clients[1].place_order.call_args[0][1] == 10
+    assert not mock_clients[0].place_order.called and not mock_clients[2].place_order.called
+
+    # Verify zero-weight account gets 0 shares when other accounts have positive weight
+    for c in mock_clients:
+        c.place_order.reset_mock()
+    mock_clients[3].config.allocation_weight = 0.0
+    await orchestrator.execute_order_basket(symbol="INFY", total_qty=1, tx_type="BUY")
+    assert not mock_clients[3].place_order.called
+
+    # Verify invalid quantity raises ValueError
+    try:
+        await orchestrator.execute_order_basket(symbol="INFY", total_qty=0, tx_type="BUY")
+        assert False, "Expected ValueError for total_qty=0"
+    except ValueError:
+        pass
+
+    print(f"All {len(test_quantities)} Hamilton pro-rata + isolation checks PASSED! 0 lost shares.")
 
 if __name__ == '__main__':
     asyncio.run(run_checks())

@@ -1,10 +1,12 @@
 """Portfolio & Risk API supporting consolidated, individual, and family portfolio analysis."""
 from __future__ import annotations
 import asyncio
+import logging
 from typing import Optional
 from fastapi import APIRouter, Request, HTTPException
 from pydantic import BaseModel
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/portfolio", tags=["Portfolio"])
 
 class OrderVerifyRequest(BaseModel):

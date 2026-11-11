@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import datetime
-from typing import List, Tuple, Optional
+from typing import List, Tuple, Optional, Union
 from brokers.base import BrokerClient, OrderResponse, Order, MFHolding
 
 logger = logging.getLogger(__name__)
@@ -53,23 +53,51 @@ class MultiBrokerOrchestrator:
             return self.token_manager.get_client(account_id)
         return None
 
-    async def execute_order_basket(self, symbol: str, total_qty: int, tx_type: str, order_type: str = 'MARKET', product: str = 'CNC', **kwargs) -> List[OrderResponse]:
+    async def execute_order_basket(
+        self,
+        symbol: str,
+        total_qty: int,
+        tx_type: str,
+        order_type: str = 'MARKET',
+        product: str = 'CNC',
+        accounts: Union[List[str], str] = "ALL",
+        **kwargs
+    ) -> List[OrderResponse]:
+        if total_qty <= 0:
+            raise ValueError("total_qty must be positive")
+        tx_upper = tx_type.strip().upper()
+        if tx_upper not in ("BUY", "SELL"):
+            raise ValueError(f"Invalid transaction type: {tx_type}")
+
         async with self.dispatch_lock:
             authenticated_clients = [c for c in self.clients if c.is_authenticated]
+            if accounts and accounts != "ALL":
+                target_list = [accounts] if isinstance(accounts, str) else list(accounts)
+                target_set = {str(a).strip().lower() for a in target_list if str(a).strip() and str(a).strip().upper() != "ALL"}
+                if target_set:
+                    authenticated_clients = [
+                        c for c in authenticated_clients
+                        if c.account_id.lower() in target_set
+                        or str(getattr(c.config, "user_id", "")).lower() in target_set
+                    ]
             if not authenticated_clients:
-                raise ValueError("No authenticated brokers available")
+                raise ValueError("No matching authenticated brokers available")
 
-            total_weight = sum(c.config.allocation_weight for c in authenticated_clients)
-            
+            weights = [max(0.0, float(getattr(c.config, "allocation_weight", 0.0) or 0.0)) for c in authenticated_clients]
+            total_weight = sum(weights)
+
             # Hamilton (largest remainder) allocation algorithm to guarantee 0 lost shares
             exact_allocations = []
-            for client in authenticated_clients:
-                norm_weight = (client.config.allocation_weight / total_weight) if total_weight > 0 else (1.0 / len(authenticated_clients))
+            for client, weight in zip(authenticated_clients, weights):
+                if total_weight > 0 and weight <= 0:
+                    continue
+                norm_weight = (weight / total_weight) if total_weight > 0 else (1.0 / len(authenticated_clients))
                 exact_qty = total_qty * norm_weight
                 base_qty = int(exact_qty)
                 remainder = exact_qty - base_qty
                 exact_allocations.append({
                     "client": client,
+                    "weight": weight,
                     "base_qty": base_qty,
                     "remainder": remainder
                 })
@@ -77,8 +105,8 @@ class MultiBrokerOrchestrator:
             assigned_sum = sum(item["base_qty"] for item in exact_allocations)
             unassigned = total_qty - assigned_sum
 
-            # Distribute remaining shares to accounts with largest remainders
-            exact_allocations.sort(key=lambda x: x["remainder"], reverse=True)
+            # Distribute remaining shares to accounts with largest remainders (tie-break by weight)
+            exact_allocations.sort(key=lambda x: (x["remainder"], x["weight"]), reverse=True)
             for i in range(unassigned):
                 exact_allocations[i % len(exact_allocations)]["base_qty"] += 1
 
@@ -162,6 +190,8 @@ class MultiBrokerOrchestrator:
                         status_message="Order executed"
                     ))
                     responses.append(OrderResponse(order_id=ord_id, status=st, message="Order executed"))
+            if len(self.session_orders) > 500:
+                self.session_orders = self.session_orders[:500]
             return responses
 
     async def get_consolidated_order_book(self, account_id: Optional[str] = None) -> List[Order]:
@@ -206,8 +236,11 @@ class MultiBrokerOrchestrator:
 
     async def get_consolidated_mf_holdings(self) -> List[MFHolding]:
         tasks = [client.get_mf_holdings() for client in self.clients if client.is_authenticated]
-        results = await asyncio.gather(*tasks)
+        results = await asyncio.gather(*tasks, return_exceptions=True)
         consolidated = []
         for res in results:
-            consolidated.extend(res)
+            if isinstance(res, Exception):
+                logger.error(f"Error fetching MF holdings from broker: {res}")
+                continue
+            consolidated.extend(res or [])
         return consolidated
