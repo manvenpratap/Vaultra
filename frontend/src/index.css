@@ -24,10 +24,10 @@
   --bg-card:             rgba(17, 23, 38, 0.88);
   --bg-card-hover:       rgba(23, 31, 51, 0.98);
   --glass:               rgba(17, 23, 38, 0.88);
-  --glass-border:        rgba(255, 255, 255, 0.08);
-  --glass-border-bright: rgba(255, 255, 255, 0.18);
-  --border-color:        rgba(255, 255, 255, 0.08);
-  --border-subtle:       rgba(255, 255, 255, 0.05);
+  --glass-border:        rgba(255, 255, 255, 0.10);
+  --glass-border-bright: rgba(255, 255, 255, 0.20);
+  --border-color:        rgba(255, 255, 255, 0.10);
+  --border-subtle:       rgba(255, 255, 255, 0.07);
 
   --accent-amber:        #f59e0b;
   --accent-lime:         #10b981;
@@ -771,8 +771,8 @@ a:hover { opacity: 0.8; }
 @media (min-width: 769px) {
   .page-shell,
   [class*="-page-shell"] {
-    padding: 14px 18px calc(28px + var(--safe-bottom, 0px)) 18px;
-    gap: 12px;
+    padding: 20px 24px calc(36px + var(--safe-bottom, 0px)) 24px;
+    gap: 20px;
   }
 }
 
@@ -888,8 +888,8 @@ a:hover { opacity: 0.8; }
 
 @media (min-width: 769px) {
   [class*="-hero-section"] {
-    padding: 20px 20px 16px;
-    margin-bottom: 2px;
+    padding: 24px 24px 20px;
+    margin-bottom: 8px;
   }
 }
 
@@ -1013,11 +1013,11 @@ button.btn-secondary {
   display: flex;
   align-items: center;
   justify-content: space-around;
-  padding: 6px 12px;
+  padding: 8px 16px;
   background: rgba(0, 0, 0, 0.2);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-inner, 6px);
-  margin-top: 8px;
+  margin-top: 16px;
   width: 100%;
   box-sizing: border-box;
   flex-wrap: wrap;
@@ -1054,8 +1054,8 @@ button.btn-secondary {
 /* ── 6. Universal Bento Card Elevation & Hover Physics ──────────────────────── */
 [class*="-bento-grid"] {
   display: grid;
-  gap: 10px;
-  margin-bottom: 12px;
+  gap: 14px;
+  margin-bottom: 16px;
 }
 
 [class*="-bento-card"]:not([class*="-bento-card-"]) {
@@ -1066,7 +1066,7 @@ button.btn-secondary {
   box-shadow: var(--shadow-card);
   box-sizing: border-box;
   overflow: hidden;
-  padding: 14px 16px;
+  padding: 18px 20px;
   transition: transform var(--dur-short, 160ms) var(--ease-standard),
               border-color var(--dur-short, 160ms) ease,
               box-shadow var(--dur-short, 160ms) ease;
@@ -1373,11 +1373,12 @@ button.btn-secondary {
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
-  color: var(--text-muted);
+  color: var(--accent-cyan);
   text-transform: uppercase;
-  letter-spacing: 1.2px;
-  margin-bottom: 4px;
+  letter-spacing: 1.5px;
+  margin-bottom: 6px;
   display: block;
+  opacity: 0.75;
 }
 
 .section-title {
@@ -1386,7 +1387,7 @@ button.btn-secondary {
   font-weight: 800;
   color: var(--text-primary);
   letter-spacing: -0.5px;
-  margin: 0;
+  margin: 0 0 4px;
   line-height: 1.2;
 }
 

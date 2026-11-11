@@ -6,9 +6,9 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
   overflow-x: hidden;
-  padding: 14px 18px 48px;
+  padding: 20px 24px 56px;
   flex: 1 0 auto;
   min-height: 0;
 }
