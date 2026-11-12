@@ -538,6 +538,37 @@ export const cancelAllOrders = () => apiFetch<{status: string, count: number}>('
   method: 'POST'
 });
 
+export const triggerUpstoxPanicKill = () => apiFetch<{
+  status: string;
+  action: string;
+  position_exit: any;
+  kill_switch: any;
+  message: string;
+}>('/accounts/upstox/panic-kill', {
+  method: 'POST'
+});
+
+export const triggerUpstoxPositionsExit = (segment?: string) => apiFetch<{
+  status: string;
+  result: any;
+}>(`/accounts/upstox/positions/exit${segment ? `?segment=${encodeURIComponent(segment)}` : ''}`, {
+  method: 'POST'
+});
+
+export const fetchUpstoxKillSwitch = () => apiFetch<{
+  status: string;
+  account_id?: string;
+  segments: Array<{ segment: string; is_active: boolean }>;
+}>('/accounts/upstox/kill-switch');
+
+export const setUpstoxKillSwitch = (updates: Array<{ segment: string; action: 'ENABLE' | 'DISABLE' }>) => apiFetch<{
+  status: string;
+  result: any;
+}>('/accounts/upstox/kill-switch', {
+  method: 'POST',
+  body: JSON.stringify({ updates })
+});
+
 export const fetchAISignals = () => apiFetch<{ active_signals: any[]; history: any[] }>('/ai/signals', {}, { active_signals: [], history: [] });
 
 export const approveSignal = (ticketId: string) => apiFetch<{status: string}>(`/ai/signals/${encodeURIComponent(ticketId)}/approve`, {

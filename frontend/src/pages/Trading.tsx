@@ -17,7 +17,7 @@ import { BrokerLogo } from '../components/BrokerLogo';
 import { OrderPreFlightModal, PreFlightInstruction } from '../components/common/OrderPreFlightModal';
 import { useTablePagination } from '../hooks/useTablePagination';
 import { TablePagination } from '../components/common/TablePagination';
-import { fetchInstrumentAnalytics, fetchHoldings, fetchWatchlists, cancelAllOrders, fetchPositions, fetchAllOrders, cancelOrder, modifyOrder, fetchAccounts, fetchPaperPositions } from '../utils/api';
+import { fetchInstrumentAnalytics, fetchHoldings, fetchWatchlists, cancelAllOrders, triggerUpstoxPanicKill, fetchPositions, fetchAllOrders, cancelOrder, modifyOrder, fetchAccounts, fetchPaperPositions } from '../utils/api';
 import { formatCurrency, formatPercent } from '../utils/formatters';
 import { usePortfolioScope, filterByExecutionFilter, isPaperRecord } from '../context/PortfolioScopeContext';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
@@ -175,6 +175,7 @@ export function Trading() {
   };
   const [executionLogs, setExecutionLogs] = useState<ExecutionRecord[]>([]);
   const [showPanicModal, setShowPanicModal] = useState(false);
+  const [flushPositions, setFlushPositions] = useState(false);
   const [isCancellingAll, setIsCancellingAll] = useState(false);
   const [panicToast, setPanicToast] = useState<{ msg: string; type: 'success' | 'error' | 'warning' } | null>(null);
 
@@ -550,8 +551,21 @@ export function Trading() {
     try {
       const res = await cancelAllOrders();
       const count = res?.count ?? 0;
+      let extraMsg = '';
+
+      if (flushPositions) {
+        try {
+          const panicRes = await triggerUpstoxPanicKill();
+          if (panicRes?.status === 'success') {
+            extraMsg = ' + SEBI position flush & segment lock submitted.';
+          }
+        } catch (flushErr: any) {
+          console.warn('Upstox panic position flush notice:', flushErr);
+        }
+      }
+
       setPanicToast({
-        msg: `Emergency Kill-Switch: Cancelled ${count} pending orders across all vaults.`,
+        msg: `Emergency Kill-Switch: Cancelled ${count} pending orders across all vaults${extraMsg}`,
         type: 'success'
       });
       setExecutionLogs(prev => [
@@ -563,11 +577,11 @@ export function Trading() {
           qty: 0,
           price: 0,
           orderType: 'CANCEL_ALL',
-          product: 'EMERGENCY',
+          product: flushPositions ? 'EMERGENCY_FLUSH' : 'EMERGENCY',
           estValue: 0,
           accountsCount: 4,
           status: 'CANCELLED',
-          message: `Emergency Kill-Switch: Cancelled ${count} orders`
+          message: `Emergency Kill-Switch: Cancelled ${count} orders${extraMsg}`
         },
         ...prev
       ]);
@@ -579,6 +593,7 @@ export function Trading() {
     } finally {
       setIsCancellingAll(false);
       setShowPanicModal(false);
+      setFlushPositions(false);
       setTimeout(() => setPanicToast(null), 5000);
     }
   };
@@ -2407,6 +2422,22 @@ export function Trading() {
                 <span>
                   This immediately sends bulk cancellation requests for <strong>ALL open, pending, and SL/GTT orders</strong> across all connected multi-broker family vaults (Zerodha, Upstox, Groww, AngelOne).
                 </span>
+              </div>
+
+              <div style={{ marginTop: '12px', padding: '10px 12px', background: 'rgba(239, 68, 68, 0.08)', borderRadius: '8px', border: '1px solid rgba(239, 68, 68, 0.25)', display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+                <input
+                  type="checkbox"
+                  id="panic-flush-positions"
+                  checked={flushPositions}
+                  onChange={e => setFlushPositions(e.target.checked)}
+                  style={{ marginTop: '3px', cursor: 'pointer' }}
+                />
+                <label htmlFor="panic-flush-positions" style={{ fontSize: '12px', color: 'var(--text-primary)', cursor: 'pointer', lineHeight: '1.4' }}>
+                  <strong>SEBI Emergency Position Flusher &amp; Segment Freeze</strong>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    Square off open positions immediately with Market Price Protection (MPP) and engage SEBI Kill Switch on F&amp;O segments.
+                  </div>
+                </label>
               </div>
             </div>
 

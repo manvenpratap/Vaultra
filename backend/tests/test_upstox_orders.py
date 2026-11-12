@@ -4,6 +4,9 @@ backend/tests/test_upstox_orders.py
 Self-contained unit tests for Upstox API v2 instrument token mapping, order placement,
 and order cancellation logic in UpstoxClient.
 """
+import os
+import sys
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 import asyncio
 from config import AccountConfig
 from brokers.upstox import UpstoxClient, _UPSTOX_INSTRUMENT_CACHE
@@ -117,9 +120,32 @@ def test_upstox_read_only_token_detection():
     assert "Analytics Token (Read-Only)" in resp.message
 
 
+def test_upstox_panic_kill_and_exit_positions():
+    cfg = AccountConfig(
+        account_id="upstox_8588859886",
+        broker="upstox",
+        user_id="8588859886",
+        password="mock_upstox_token",
+        totp_secret="",
+        label="Primary Upstox Vault"
+    )
+    client = UpstoxClient(cfg)
+
+    # 1. Test exit_positions
+    exit_resp = asyncio.run(client.exit_positions(segment="NSE_FO"))
+    assert exit_resp["status"] == "success"
+    assert "order_ids" in exit_resp["data"]
+
+    # 2. Test set_kill_switch
+    kill_resp = asyncio.run(client.set_kill_switch([{"segment": "NSE_FO", "action": "DISABLE"}]))
+    assert kill_resp["status"] == "success"
+    assert "Mock kill switch" in kill_resp["message"]
+
+
 if __name__ == "__main__":
     test_upstox_instrument_token_resolution()
     test_upstox_order_placement_flow()
     test_upstox_read_only_token_detection()
+    test_upstox_panic_kill_and_exit_positions()
     print("All Upstox tests passed successfully!")
 

@@ -1115,6 +1115,58 @@ class UpstoxClient(BrokerClient):
             logger.warning(f"Error fetching Upstox kill switch: {e}")
             return []
 
+    async def set_kill_switch(self, updates: List[Dict[str, str]]) -> Dict[str, Any]:
+        """Enable or disable trading segments using Upstox POST /user/kill-switch."""
+        token = self.clean_token
+        if not token or token == "mock_upstox_token":
+            return {"status": "success", "message": "Mock kill switch toggled", "data": updates}
+
+        headers = {
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {token}",
+        }
+        url = f"{UPSTOX_BASE_URL}/user/kill-switch"
+        payload = json.dumps(updates).encode("utf-8")
+
+        try:
+            def _post():
+                with _make_upstox_request(url, headers, method="POST", data=payload, proxy_url=self.proxy_url, timeout=10) as r:
+                    return json.loads(r.read().decode("utf-8"))
+            return await asyncio.to_thread(_post)
+        except Exception as e:
+            logger.warning(f"Error toggling Upstox kill switch: {e}")
+            return {"status": "error", "message": str(e)}
+
+    async def exit_positions(self, segment: Optional[str] = None, tag: Optional[str] = None) -> Dict[str, Any]:
+        """Square off open positions using Upstox POST /order/positions/exit."""
+        token = self.clean_token
+        if not token or token == "mock_upstox_token":
+            return {"status": "success", "data": {"order_ids": []}, "summary": {"total": 0, "success": 0, "error": 0}}
+
+        headers = {
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {token}",
+        }
+        params = []
+        if segment and segment.upper() != "ALL":
+            params.append(f"segment={urllib.parse.quote(segment.upper())}")
+        if tag:
+            params.append(f"tag={urllib.parse.quote(tag)}")
+
+        query_str = f"?{'&'.join(params)}" if params else ""
+        url = f"{UPSTOX_BASE_URL}/order/positions/exit{query_str}"
+
+        try:
+            def _post():
+                with _make_upstox_request(url, headers, method="POST", proxy_url=self.proxy_url, timeout=12) as r:
+                    return json.loads(r.read().decode("utf-8"))
+            return await asyncio.to_thread(_post)
+        except Exception as e:
+            logger.warning(f"Error executing Upstox positions exit: {e}")
+            return {"status": "error", "message": str(e), "data": {"order_ids": []}}
+
     # ── Historical Reports & Backoffice Ledger ────────────────────────────────
 
     def _fetch_upstox_historical_trades_sync(

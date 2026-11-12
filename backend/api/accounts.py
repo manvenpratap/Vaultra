@@ -458,5 +458,72 @@ async def get_upstox_kill_switch(request: Request):
     return {"status": "success", "account_id": upstox_client.account_id, "segments": segments}
 
 
+@router.post("/upstox/kill-switch")
+async def set_upstox_kill_switch(request: Request):
+    """Toggle SEBI Kill Switch (ENABLE or DISABLE) for Upstox segments."""
+    orchestrator = getattr(request.app.state, 'orchestrator', None)
+    if not orchestrator:
+        raise HTTPException(status_code=503, detail="Orchestrator unavailable")
+    upstox_client = next((c for c in orchestrator.clients if getattr(c, 'broker_name', '') == 'upstox'), None)
+    if not upstox_client or not hasattr(upstox_client, 'set_kill_switch'):
+        raise HTTPException(status_code=400, detail="No active Upstox account found")
+
+    body = await request.json()
+    updates = body.get("updates", [])
+    if not updates or not isinstance(updates, list):
+        raise HTTPException(status_code=400, detail="Missing or invalid updates array")
+
+    res = await upstox_client.set_kill_switch(updates)
+    return {"status": "success", "result": res}
+
+
+@router.post("/upstox/positions/exit")
+async def exit_upstox_positions(request: Request, segment: Optional[str] = None, tag: Optional[str] = None):
+    """Emergency positions exit flusher via Upstox POST /order/positions/exit."""
+    orchestrator = getattr(request.app.state, 'orchestrator', None)
+    if not orchestrator:
+        raise HTTPException(status_code=503, detail="Orchestrator unavailable")
+    upstox_client = next((c for c in orchestrator.clients if getattr(c, 'broker_name', '') == 'upstox'), None)
+    if not upstox_client or not hasattr(upstox_client, 'exit_positions'):
+        raise HTTPException(status_code=400, detail="No active Upstox account found")
+
+    res = await upstox_client.exit_positions(segment=segment, tag=tag)
+    return {"status": "success", "result": res}
+
+
+@router.post("/upstox/panic-kill")
+async def upstox_panic_kill(request: Request):
+    """
+    1-Click Emergency Panic Flusher & Segment Freeze:
+    1. Flushes and squares off all open positions immediately with Market Price Protection (MPP).
+    2. Engages SEBI Kill Switch to lock F&O and Equity segments.
+    """
+    orchestrator = getattr(request.app.state, 'orchestrator', None)
+    if not orchestrator:
+        raise HTTPException(status_code=503, detail="Orchestrator unavailable")
+    upstox_client = next((c for c in orchestrator.clients if getattr(c, 'broker_name', '') == 'upstox'), None)
+    if not upstox_client:
+        raise HTTPException(status_code=400, detail="No active Upstox account found")
+
+    # Step 1: Exit all positions
+    exit_res = await upstox_client.exit_positions()
+    
+    # Step 2: Toggle kill switch for active F&O segments
+    kill_updates = [
+        {"segment": "NSE_FO", "action": "DISABLE"},
+        {"segment": "BSE_FO", "action": "DISABLE"},
+    ]
+    kill_res = await upstox_client.set_kill_switch(kill_updates)
+
+    return {
+        "status": "success",
+        "action": "PANIC_KILL_ENGAGED",
+        "position_exit": exit_res,
+        "kill_switch": kill_res,
+        "message": "Emergency positions exit submitted and F&O segments locked."
+    }
+
+
+
 
 

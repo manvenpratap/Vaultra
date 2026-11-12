@@ -411,6 +411,9 @@ class BrokerClient(ABC):
     async def get_ledger(self, from_date: str, to_date: str, segment: Optional[str] = "EQ", **kwargs: Any) -> List[Dict[str, Any]]:
         return []
 
+    async def exit_positions(self, segment: Optional[str] = None, **kwargs: Any) -> Dict[str, Any]:
+        return {"status": "success", "orders": [], "message": "No open positions to exit."}
+
     @property
     @abstractmethod
     def is_authenticated(self) -> bool:
