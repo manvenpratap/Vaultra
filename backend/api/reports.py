@@ -218,11 +218,30 @@ async def get_tax_loss_harvesting_opportunities(
       - STCG: 20% flat tax rate (< 12 months)
       - LTCG: 12.5% tax rate (> 12 months, after Rs 1.25L annual exemption)
     Suggests paired proxy switches to avoid wash-sales while maintaining market beta.
+    Provides complete account-wise break-up and multi-account family consolidation views.
     Strictly surfaces stocks actually held in user's portfolio; zero simulated fallbacks.
     """
     pm = getattr(request.app.state, "portfolio_manager", None)
     if not pm:
         raise HTTPException(status_code=503, detail="Portfolio manager service unavailable")
+
+    tm = getattr(request.app.state, "token_manager", None)
+    account_map: Dict[str, Dict[str, Any]] = {}
+    if tm:
+        try:
+            for acc in tm.get_account_status():
+                aid = acc.get("account_id")
+                if aid:
+                    b_raw = acc.get("broker", "zerodha")
+                    account_map[aid] = {
+                        "account_id": aid,
+                        "account_label": acc.get("label", aid),
+                        "user_id": acc.get("user_id", ""),
+                        "broker": b_raw,
+                        "broker_name": "Zerodha Kite" if b_raw == "zerodha" else ("Upstox Pro" if b_raw == "upstox" else b_raw.title())
+                    }
+        except Exception as e:
+            logger.warning(f"Notice building account map in reports: {e}")
 
     is_all = not account_id or account_id == "ALL"
     holdings = await pm.get_consolidated_holdings(None if is_all else account_id)
@@ -237,15 +256,19 @@ async def get_tax_loss_harvesting_opportunities(
     if missing_syms:
         await asyncio.gather(*(asyncio.to_thread(_get_stock_dividend_info, s) for s in missing_syms), return_exceptions=True)
 
-    # 1. Realized capital gains baseline for current Financial Year
+    # 1. Realized capital gains baseline for current Financial Year (Overall & per-account)
     realized_stcg = 0.0
     realized_ltcg = 0.0
+    realized_by_account: Dict[str, float] = {}
+
     try:
         positions = await pm.get_consolidated_positions(None if is_all else account_id)
         for pos in positions:
             pos_realised = float(_extract_val(pos, "realised", "realized", "realised_pnl", default=0.0))
+            pos_acc = str(_extract_val(pos, "account_id", "accountId", default="")).strip() or "default"
             if pos_realised > 0:
                 realized_stcg += pos_realised
+                realized_by_account[pos_acc] = realized_by_account.get(pos_acc, 0.0) + pos_realised
     except Exception:
         pass
 
@@ -266,7 +289,7 @@ async def get_tax_loss_harvesting_opportunities(
         qty = int(_extract_val(h, "qty", "quantity", "total_qty", default=0))
         avg_price = float(_extract_val(h, "avg_price", "avgPrice", "average_price", default=0.0))
         cur_price = float(_extract_val(h, "current_price", "currentPrice", "last_price", default=0.0))
-        acc = _extract_val(h, "account_id", "accountId", default="") or "default"
+        acc = str(_extract_val(h, "account_id", "accountId", default="")).strip() or "default"
         broker = _extract_val(h, "broker", default="zerodha")
 
         if cur_price <= 0.0 and avg_price > 0.0 and qty > 0:
@@ -280,6 +303,14 @@ async def get_tax_loss_harvesting_opportunities(
             tax_savings = round(loss_amount * (tax_rate / 100.0), 2)
             
             proxy_info = CORRELATED_PROXIES.get(sym, DEFAULT_FALLBACK_PROXY)
+
+            acc_meta = account_map.get(acc, {
+                "account_id": acc,
+                "account_label": acc.replace("zerodha_", "").replace("upstox_", ""),
+                "user_id": acc.replace("zerodha_", "").replace("upstox_", ""),
+                "broker": broker,
+                "broker_name": "Zerodha Kite" if broker == "zerodha" else "Upstox Pro"
+            })
 
             opportunities.append({
                 "symbol": sym,
@@ -295,7 +326,10 @@ async def get_tax_loss_harvesting_opportunities(
                 "paired_proxy": proxy_info["symbol"],
                 "paired_proxy_reason": proxy_info["reason"],
                 "account_id": acc,
-                "broker": broker
+                "account_label": acc_meta["account_label"],
+                "user_id": acc_meta["user_id"],
+                "broker": broker,
+                "broker_name": acc_meta.get("broker_name", broker.title())
             })
 
             total_harvestable_losses += loss_amount
@@ -305,6 +339,64 @@ async def get_tax_loss_harvesting_opportunities(
     opportunities.sort(key=lambda x: x["unrealized_loss"], reverse=True)
 
     net_tax_post_harvest = max(0.0, baseline_tax_liability - total_potential_savings)
+
+    # 3. Compute Account-wise break-up
+    lots_by_acc: Dict[str, list] = {}
+    for opp in opportunities:
+        aid = opp["account_id"]
+        if aid not in lots_by_acc:
+            lots_by_acc[aid] = []
+        lots_by_acc[aid].append(opp)
+
+    # If filtering by a single account, only show that account in by_account
+    target_acc_ids = [account_id] if (account_id and account_id != "ALL" and account_id in account_map) else (
+        list(account_map.keys()) if account_map else list(lots_by_acc.keys())
+    )
+    for aid in lots_by_acc:
+        if aid not in target_acc_ids and is_all:
+            target_acc_ids.append(aid)
+
+    by_account = []
+    for aid in target_acc_ids:
+        acc_meta = account_map.get(aid, {
+            "account_id": aid,
+            "account_label": aid.replace("zerodha_", "").replace("upstox_", ""),
+            "user_id": aid.replace("zerodha_", "").replace("upstox_", ""),
+            "broker": "zerodha",
+            "broker_name": "Zerodha Kite"
+        })
+        acc_lots = lots_by_acc.get(aid, [])
+        acc_losses = sum(o["unrealized_loss"] for o in acc_lots)
+        acc_savings = sum(o["potential_tax_savings"] for o in acc_lots)
+        acc_realized_stcg = realized_by_account.get(aid, 0.0)
+        acc_realized_ltcg = 0.0
+        acc_taxable_stcg = max(0.0, acc_realized_stcg)
+        acc_taxable_ltcg = max(0.0, acc_realized_ltcg - ltcg_exemption_limit)
+        acc_baseline_tax = (acc_taxable_stcg * 0.20) + (acc_taxable_ltcg * 0.125)
+        acc_net_tax = max(0.0, acc_baseline_tax - acc_savings)
+        pct_of_loss = round((acc_losses / total_harvestable_losses * 100), 1) if total_harvestable_losses > 0 else 0.0
+
+        by_account.append({
+            "account_id": aid,
+            "account_label": acc_meta["account_label"],
+            "user_id": acc_meta["user_id"],
+            "broker": acc_meta["broker"],
+            "broker_name": acc_meta["broker_name"],
+            "eligible_lots_count": len(acc_lots),
+            "harvestable_losses_total": round(acc_losses, 2),
+            "potential_tax_savings": round(acc_savings, 2),
+            "realized_stcg": round(acc_realized_stcg, 2),
+            "realized_ltcg": round(acc_realized_ltcg, 2),
+            "taxable_stcg": round(acc_taxable_stcg, 2),
+            "taxable_ltcg": round(acc_taxable_ltcg, 2),
+            "current_tax_liability": round(acc_baseline_tax, 2),
+            "net_tax_liability_post_harvest": round(acc_net_tax, 2),
+            "percentage_of_total_loss": pct_of_loss,
+            "status": "TAX_OFFSET_AVAILABLE" if acc_savings > 0 else ("NO_HARVESTABLE_LOSS" if len(acc_lots) == 0 else "LOSS_SURPLUS")
+        })
+
+    # Sort accounts by highest loss first
+    by_account.sort(key=lambda x: x["harvestable_losses_total"], reverse=True)
 
     return {
         "status": "success",
@@ -316,16 +408,19 @@ async def get_tax_loss_harvesting_opportunities(
             "deadline": "2025-03-31"
         },
         "summary": {
-            "realized_stcg": realized_stcg,
-            "realized_ltcg": realized_ltcg,
-            "ltcg_exemption_utilized": min(realized_ltcg, ltcg_exemption_limit),
-            "taxable_stcg": taxable_stcg,
-            "taxable_ltcg": taxable_ltcg,
+            "realized_stcg": round(realized_stcg, 2),
+            "realized_ltcg": round(realized_ltcg, 2),
+            "ltcg_exemption_utilized": round(min(realized_ltcg, ltcg_exemption_limit), 2),
+            "taxable_stcg": round(taxable_stcg, 2),
+            "taxable_ltcg": round(taxable_ltcg, 2),
             "current_tax_liability": round(baseline_tax_liability, 2),
             "harvestable_losses_total": round(total_harvestable_losses, 2),
             "potential_tax_savings": round(total_potential_savings, 2),
             "net_tax_liability_post_harvest": round(net_tax_post_harvest, 2),
-            "eligible_lots_count": len(opportunities)
+            "eligible_lots_count": len(opportunities),
+            "accounts_count": len(target_acc_ids),
+            "accounts_with_losses_count": len([a for a in by_account if a["eligible_lots_count"] > 0]),
+            "by_account": by_account
         },
         "opportunities": opportunities
     }

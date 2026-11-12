@@ -861,3 +861,12 @@
   gap: 4px;
 }
 
+/* ── Nested Sub-Hub Reset (Eliminate Double-Padding Invariant) ───────── */
+.portfolio-page-shell .reports-page-shell {
+  padding: 0 !important;
+  margin: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  background: transparent !important;
+}
+

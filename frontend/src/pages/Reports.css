@@ -565,14 +565,377 @@
   min-height: 280px;
 }
 
-.reports-card-harvest {
-  grid-column: span 4;
-  grid-row: span 2;
+/* ── Tax-Loss Harvesting Studio Enhanced Architecture ───────────────────── */
+
+.harvest-view-selector {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-surface, rgba(255, 255, 255, 0.04));
+  padding: 4px;
+  border-radius: var(--radius-inner, 8px);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  flex-wrap: wrap;
+}
+
+.harvest-view-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 16px;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: var(--font-body, sans-serif);
+  border-radius: var(--control-radius, 6px);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary, #94a3b8);
+  cursor: pointer;
+  transition: all var(--transition-fast, 0.15s ease);
+  white-space: nowrap;
+}
+
+.harvest-view-btn:hover {
+  color: var(--text-primary, #f1f5f9);
+  background: var(--bg-card-hover, rgba(255, 255, 255, 0.06));
+}
+
+.harvest-view-btn.active {
+  background: color-mix(in srgb, var(--color-accent, #6366f1) 18%, var(--bg-card, #111726));
+  color: var(--text-primary, #ffffff);
+  border-color: var(--color-accent, #6366f1);
+  box-shadow: 0 2px 10px rgba(99, 102, 241, 0.25);
+}
+
+.harvest-account-pill-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 4px 0;
+}
+
+.harvest-account-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill, 999px);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-family: var(--font-body, sans-serif);
+  background: var(--bg-surface, rgba(255, 255, 255, 0.04));
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  color: var(--text-secondary, #94a3b8);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.harvest-account-pill:hover {
+  background: var(--bg-card-hover, rgba(255, 255, 255, 0.08));
+  color: var(--text-primary, #f1f5f9);
+  border-color: var(--border-color, rgba(255, 255, 255, 0.15));
+}
+
+.harvest-account-pill.active {
+  background: color-mix(in srgb, var(--accent-cyan, #00f5d4) 14%, var(--bg-card, #111726));
+  border-color: var(--accent-cyan, #00f5d4);
+  color: var(--text-primary, #ffffff);
+  box-shadow: 0 0 12px rgba(0, 245, 212, 0.18);
+}
+
+.harvest-account-pill .pill-badge {
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+}
+
+.harvest-allocation-bar-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 20px;
+  background: var(--bg-card, rgba(17, 23, 38, 0.8));
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+  border-radius: var(--radius-card, 10px);
+}
+
+.harvest-stacked-bar {
+  display: flex;
+  height: 12px;
+  width: 100%;
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.harvest-stacked-seg {
+  height: 100%;
+  transition: width 0.3s ease;
+}
+
+.harvest-stacked-legend {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.harvest-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--text-secondary, #94a3b8);
+}
+
+.harvest-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* ── Account Break-Up Cards Grid ─────────────────────────────────────────── */
+.harvest-account-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 20px;
+}
+
+.harvest-account-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 280px;
+  border-radius: var(--radius-card, 10px);
+  background: var(--bg-card, rgba(17, 23, 38, 0.88));
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+  padding: 20px;
+  overflow: hidden;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
+
+.harvest-account-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--glass-border-bright, rgba(255, 255, 255, 0.22));
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+}
+
+.harvest-card-top-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+}
+
+.harvest-account-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.harvest-account-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.harvest-account-name-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.harvest-account-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-primary, #f1f5f9);
+  letter-spacing: -0.01em;
+}
+
+.harvest-account-sub {
+  font-size: 11px;
+  color: var(--text-muted, #94a3b8);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.harvest-card-stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 12px;
+  background: var(--bg-surface, rgba(255, 255, 255, 0.03));
+  border-radius: var(--radius-inner, 8px);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
+}
+
+.harvest-stat-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.harvest-stat-mini-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted, #94a3b8);
+  font-weight: 600;
+}
+
+.harvest-stat-mini-val {
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+.harvest-card-lots-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.harvest-mini-lot-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  font-size: 11.5px;
+}
+
+.harvest-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.07));
+}
+
+/* ── Consolidated Comparison Matrix Table ────────────────────────────────── */
+.harvest-matrix-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: var(--radius-card, 10px);
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+  background: var(--bg-card, rgba(17, 23, 38, 0.9));
+}
+
+.harvest-matrix-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.harvest-matrix-table th {
+  padding: 12px 14px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted, #94a3b8);
+  border-bottom: 1px solid var(--glass-border-bright, rgba(255, 255, 255, 0.15));
+  background: var(--bg-section, rgba(15, 21, 36, 0.8));
+}
+
+.harvest-matrix-table td {
+  padding: 14px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
+}
+
+.harvest-matrix-table tr:hover td {
+  background: var(--bg-card-hover, rgba(255, 255, 255, 0.04));
+}
+
+.harvest-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.harvest-status-pill.active {
+  background: rgba(16, 185, 129, 0.15);
+  color: var(--profit-green, #10b981);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.harvest-status-pill.clean {
+  background: rgba(99, 102, 241, 0.12);
+  color: var(--color-accent-hi, #818cf8);
+  border: 1px solid rgba(99, 102, 241, 0.25);
+}
+
+/* ── Action Buttons & Quick Trade Trigger ────────────────────────────────── */
+.btn-harvest-deploy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-family: var(--font-body, sans-serif);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent-cyan, #00f5d4) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-cyan, #00f5d4) 40%, transparent);
+  color: var(--accent-cyan, #00f5d4);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn-harvest-deploy:hover {
+  background: var(--accent-cyan, #00f5d4);
+  color: #050811;
+  border-color: var(--accent-cyan, #00f5d4);
+  box-shadow: 0 0 10px rgba(0, 245, 212, 0.4);
+}
+
+.harvest-statutory-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 20px;
+  border-radius: var(--radius-card, 10px);
+  background: rgba(99, 102, 241, 0.06);
+  border: 1px solid rgba(99, 102, 241, 0.2);
+}
+
+.harvest-statutory-callout .callout-icon {
+  color: var(--color-accent-hi, #818cf8);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.harvest-statutory-text {
+  font-size: 12.5px;
+  color: var(--text-secondary, #cbd5e1);
+  line-height: 1.55;
+}
+
+.harvest-statutory-text strong {
+  color: var(--text-primary, #ffffff);
+}
+
 
 .reports-card-dividends,
 .reports-card-funds,

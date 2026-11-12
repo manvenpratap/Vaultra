@@ -11,6 +11,7 @@ import {
   apiFetch
 } from '../utils/api';
 import { usePortfolioScope, filterByExecutionFilter } from '../context/PortfolioScopeContext';
+import { useQuickTrade } from '../context/QuickTradeContext';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 import { BrokerLogo } from '../components/BrokerLogo';
 import { useTablePagination } from '../hooks/useTablePagination';
@@ -31,7 +32,11 @@ import {
   TrendingUp,
   Cpu,
   Shield,
-  Zap
+  Zap,
+  Users,
+  BarChart3,
+  Search,
+  ShieldCheck
 } from 'lucide-react';
 import { formatCurrency } from '../utils/formatters';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
@@ -67,6 +72,14 @@ export function Reports() {
   const [dividendData, setDividendData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
+
+  // Quick Trade execution integration
+  const { openQuickTrade } = useQuickTrade();
+
+  // Tax-Loss Harvesting View & Account Filters
+  const [harvestViewMode, setHarvestViewMode] = useState<'consolidated' | 'breakup' | 'lots'>('consolidated');
+  const [harvestAccountFilter, setHarvestAccountFilter] = useState<string>('ALL');
+  const [harvestSearchQuery, setHarvestSearchQuery] = useState<string>('');
 
   // Sorting and Search
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
@@ -1286,209 +1299,739 @@ export function Reports() {
           </div>
         )}
 
-        {!loading && activeTab === 'harvesting' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            {/* Regulatory Context Banner */}
-            <div className="reports-context-banner">
-              <div className="context-banner-left">
-                <ShieldAlert size={20} color="var(--accent-amber)" />
-                <div>
-                  <div className="context-banner-title">
-                    FY 2024-25 / 2025-26 Budget Tax-Loss Harvesting Engine
+        {!loading && activeTab === 'harvesting' && (() => {
+          const summary = harvestingData?.summary;
+          const byAccount: any[] = summary?.by_account || [];
+          const allOpportunities: any[] = harvestingData?.opportunities || [];
+
+          // Filter opportunities by account and search query
+          const filteredOpps = allOpportunities.filter((opp: any) => {
+            const matchesAccount = harvestAccountFilter === 'ALL' || opp.account_id === harvestAccountFilter;
+            const matchesQuery = !harvestSearchQuery || 
+              opp.symbol.toLowerCase().includes(harvestSearchQuery.toLowerCase()) ||
+              opp.paired_proxy.toLowerCase().includes(harvestSearchQuery.toLowerCase()) ||
+              (opp.account_label || '').toLowerCase().includes(harvestSearchQuery.toLowerCase());
+            return matchesAccount && matchesQuery;
+          });
+
+          // Active account stats (either consolidated or selected account)
+          const activeAccountStats = harvestAccountFilter === 'ALL' ? summary : (
+            byAccount.find(a => a.account_id === harvestAccountFilter) || summary
+          );
+
+          const potentialSavings = activeAccountStats?.potential_tax_savings ?? 0;
+          const harvestableLosses = activeAccountStats?.harvestable_losses_total ?? 0;
+          const baselineTax = activeAccountStats?.current_tax_liability ?? 0;
+          const netTax = activeAccountStats?.net_tax_liability_post_harvest ?? 0;
+          const effectiveTaxPct = (potentialSavings && baselineTax) ? ((potentialSavings / baselineTax) * 100).toFixed(0) : 0;
+
+          // Palette for stacked distribution bar
+          const accountColors = ['#10b981', '#00f5d4', '#6366f1', '#f59e0b', '#ec4899', '#8b5cf6'];
+
+          return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+              {/* ── 1. Regulatory Context Banner & Primary Header ──────────────── */}
+              <div className="reports-context-banner">
+                <div className="context-banner-left">
+                  <ShieldAlert size={22} color="var(--accent-amber)" />
+                  <div>
+                    <div className="context-banner-title">
+                      Union Budget FY 2024-25 / 2025-26 Tax-Loss Harvesting Studio
+                    </div>
+                    <div className="context-banner-badges">
+                      <span className="tax-stat-badge stcg">STCG Flat 20% (&lt; 12M)</span>
+                      <span className="tax-stat-badge ltcg">LTCG 12.5% (&gt; 12M above ₹1.25L)</span>
+                      <span className="tax-stat-badge deadline">ITR Filing Deadline: March 31</span>
+                      <span className="tax-stat-badge" style={{ background: 'rgba(99, 102, 241, 0.15)', color: 'var(--color-accent-hi)', border: '1px solid rgba(99, 102, 241, 0.3)' }}>
+                        Section 70/71 PAN Segregated
+                      </span>
+                    </div>
                   </div>
-                  <div className="context-banner-badges">
-                    <span className="tax-stat-badge stcg">Short-term gains (20%)</span>
-                    <span className="tax-stat-badge ltcg">Long-term gains (12.5% above ₹1.25L)</span>
-                    <span className="tax-stat-badge deadline">Offset realized gains before March 31</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <span className="context-banner-count mono">
+                    {summary?.accounts_with_losses_count ?? 0} of {summary?.accounts_count ?? 0} Accounts with Loss Lots
+                  </span>
+                </div>
+              </div>
+
+              {/* ── 2. Top In-Studio Controls: View Mode & Account Pills ──────── */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px' }}>
+                {/* 3-Way Segmented View Mode Toggle */}
+                <div className="harvest-view-selector" role="tablist" aria-label="Tax Harvesting Views">
+                  <button
+                    type="button"
+                    className={`harvest-view-btn ${harvestViewMode === 'consolidated' ? 'active' : ''}`}
+                    onClick={() => setHarvestViewMode('consolidated')}
+                  >
+                    <BarChart3 size={14} />
+                    <span>Consolidated Matrix</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`harvest-view-btn ${harvestViewMode === 'breakup' ? 'active' : ''}`}
+                    onClick={() => setHarvestViewMode('breakup')}
+                  >
+                    <Users size={14} />
+                    <span>Account Break-Up ({byAccount.length})</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`harvest-view-btn ${harvestViewMode === 'lots' ? 'active' : ''}`}
+                    onClick={() => setHarvestViewMode('lots')}
+                  >
+                    <FileText size={14} />
+                    <span>Actionable Lots ({filteredOpps.length})</span>
+                  </button>
+                </div>
+
+                {/* Account Scope Quick Filter Pills */}
+                <div className="harvest-account-pill-strip">
+                  <button
+                    type="button"
+                    className={`harvest-account-pill ${harvestAccountFilter === 'ALL' ? 'active' : ''}`}
+                    onClick={() => setHarvestAccountFilter('ALL')}
+                  >
+                    <span>All Vaults (Consolidated)</span>
+                    <span className="pill-badge">{allOpportunities.length}</span>
+                  </button>
+                  {byAccount.map((acc: any) => (
+                    <button
+                      key={acc.account_id}
+                      type="button"
+                      className={`harvest-account-pill ${harvestAccountFilter === acc.account_id ? 'active' : ''}`}
+                      onClick={() => setHarvestAccountFilter(acc.account_id)}
+                    >
+                      <BrokerLogo broker={acc.broker} size="xs" />
+                      <span>{acc.account_label}</span>
+                      <span className="pill-badge">{acc.eligible_lots_count}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* ── 3. 4-Tile Telemetry KPI Strip (Reflecting Active Filter) ──── */}
+              <div className="reports-kpi-grid">
+                <div className="reports-kpi-cell green-border">
+                  <span className="kpi-cell-label">
+                    {harvestAccountFilter === 'ALL' ? 'Consolidated Potential Tax Saved' : `${activeAccountStats?.account_label} Potential Tax Saved`}
+                  </span>
+                  <div className="kpi-cell-value profit">
+                    +{formatCurrency(potentialSavings)}
+                  </div>
+                  <span className="kpi-cell-subtext">Direct ITR cash liability offset</span>
+                </div>
+
+                <div className="reports-kpi-cell amber-border">
+                  <span className="kpi-cell-label">
+                    {harvestAccountFilter === 'ALL' ? 'Family Harvestable Loss Pool' : `${activeAccountStats?.account_label} Harvestable Losses`}
+                  </span>
+                  <div className="kpi-cell-value loss">
+                    -{formatCurrency(harvestableLosses)}
+                  </div>
+                  <span className="kpi-cell-subtext">
+                    {activeAccountStats?.eligible_lots_count ?? 0} lots available for tax offset
+                  </span>
+                </div>
+
+                <div className="reports-kpi-cell">
+                  <span className="kpi-cell-label">Baseline Tax Liability</span>
+                  <div className="kpi-cell-value">
+                    {formatCurrency(baselineTax)}
+                  </div>
+                  <span className="kpi-cell-subtext">Liability before loss bookings</span>
+                </div>
+
+                <div className="reports-kpi-cell accent-border">
+                  <span className="kpi-cell-label">Net Post-Harvest Liability</span>
+                  <div className="kpi-cell-value accent">
+                    {formatCurrency(netTax)}
+                  </div>
+                  <span className="kpi-cell-subtext" style={{ color: 'var(--profit-green)' }}>
+                    Effective liability reduced by {effectiveTaxPct}%
+                  </span>
+                </div>
+              </div>
+
+              {/* ── VIEW 1: Consolidated Overview Matrix ─────────────────────── */}
+              {harvestViewMode === 'consolidated' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                  {/* Visual Stacked Loss Pool Distribution Bar */}
+                  {harvestableLosses > 0 && (
+                    <div className="harvest-allocation-bar-wrap">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                          Family Loss Pool Allocation by Account &amp; Taxpayer
+                        </span>
+                        <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                          Total: {formatCurrency(harvestableLosses)}
+                        </span>
+                      </div>
+
+                      {/* Stacked Percentage Bar */}
+                      <div className="harvest-stacked-bar">
+                        {byAccount.map((acc: any, idx: number) => {
+                          const pct = acc.percentage_of_total_loss || 0;
+                          if (pct <= 0) return null;
+                          const color = accountColors[idx % accountColors.length];
+                          return (
+                            <div
+                              key={acc.account_id}
+                              className="harvest-stacked-seg"
+                              style={{ width: `${pct}%`, background: color }}
+                              title={`${acc.account_label} (${acc.account_id}): ${pct}% (-${formatCurrency(acc.harvestable_losses_total)})`}
+                            />
+                          );
+                        })}
+                      </div>
+
+                      {/* Account Loss Legends */}
+                      <div className="harvest-stacked-legend">
+                        {byAccount.map((acc: any, idx: number) => {
+                          const pct = acc.percentage_of_total_loss || 0;
+                          if (pct <= 0) return null;
+                          const color = accountColors[idx % accountColors.length];
+                          return (
+                            <div key={acc.account_id} className="harvest-legend-item">
+                              <span className="harvest-legend-dot" style={{ background: color }} />
+                              <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{acc.account_label}:</span>
+                              <span className="mono bold">{pct}%</span>
+                              <span className="mono" style={{ color: 'var(--loss-red)' }}>(-{formatCurrency(acc.harvestable_losses_total)})</span>
+                              <span className="dot-sep">·</span>
+                              <span className="mono" style={{ color: 'var(--profit-green)' }}>Tax Saved: +{formatCurrency(acc.potential_tax_savings)}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Consolidated Multi-Account Comparison Table */}
+                  <div className="glass-card" style={{ padding: '24px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+                      <div>
+                        <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                          Multi-Account Tax Loss Consolidation Matrix
+                        </h3>
+                        <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                          Side-by-side assessment across all 5 configured family accounts under Section 70/71 rules.
+                        </p>
+                      </div>
+                      <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.05)', padding: '4px 10px', borderRadius: '6px' }}>
+                        {byAccount.length} Accounts Monitored
+                      </span>
+                    </div>
+
+                    <div className="harvest-matrix-table-wrap">
+                      <table className="harvest-matrix-table">
+                        <thead>
+                          <tr>
+                            <th>Account / Owner</th>
+                            <th>Broker Platform</th>
+                            <th style={{ textAlign: 'center' }}>Loss Lots</th>
+                            <th style={{ textAlign: 'right' }}>Harvestable Loss</th>
+                            <th style={{ textAlign: 'right' }}>Potential Savings</th>
+                            <th style={{ textAlign: 'right' }}>Baseline Tax</th>
+                            <th style={{ textAlign: 'right' }}>Post-Harvest Tax</th>
+                            <th style={{ textAlign: 'center' }}>Pool Share</th>
+                            <th style={{ textAlign: 'center' }}>Status</th>
+                            <th style={{ textAlign: 'center' }}>Action</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {byAccount.map((acc: any) => (
+                            <tr key={acc.account_id}>
+                              <td>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                  <BrokerLogo broker={acc.broker} size="sm" />
+                                  <div>
+                                    <div style={{ fontWeight: 800, color: 'var(--text-primary)', fontSize: '13.5px' }}>
+                                      {acc.account_label}
+                                    </div>
+                                    <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                                      {acc.account_id}
+                                    </div>
+                                  </div>
+                                </div>
+                              </td>
+                              <td>
+                                <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                                  {acc.broker_name}
+                                </span>
+                              </td>
+                              <td style={{ textAlign: 'center' }}>
+                                <span className="mono bold" style={{ 
+                                  fontSize: '12px',
+                                  padding: '2px 8px',
+                                  borderRadius: '4px',
+                                  background: acc.eligible_lots_count > 0 ? 'rgba(244, 63, 94, 0.12)' : 'rgba(255, 255, 255, 0.05)',
+                                  color: acc.eligible_lots_count > 0 ? 'var(--loss-red)' : 'var(--text-muted)'
+                                }}>
+                                  {acc.eligible_lots_count} lots
+                                </span>
+                              </td>
+                              <td style={{ textAlign: 'right' }}>
+                                <span className="mono bold" style={{ color: acc.harvestable_losses_total > 0 ? 'var(--loss-red)' : 'var(--text-muted)' }}>
+                                  {acc.harvestable_losses_total > 0 ? `-${formatCurrency(acc.harvestable_losses_total)}` : '₹0.00'}
+                                </span>
+                              </td>
+                              <td style={{ textAlign: 'right' }}>
+                                <span className="mono bold" style={{ color: acc.potential_tax_savings > 0 ? 'var(--profit-green)' : 'var(--text-muted)' }}>
+                                  {acc.potential_tax_savings > 0 ? `+${formatCurrency(acc.potential_tax_savings)}` : '₹0.00'}
+                                </span>
+                              </td>
+                              <td style={{ textAlign: 'right' }} className="mono">
+                                {formatCurrency(acc.current_tax_liability)}
+                              </td>
+                              <td className="mono bold" style={{ textAlign: 'right', color: 'var(--accent-cyan)' }}>
+                                {formatCurrency(acc.net_tax_liability_post_harvest)}
+                              </td>
+                              <td style={{ textAlign: 'center' }}>
+                                <span className="mono bold" style={{ fontSize: '12px' }}>
+                                  {acc.percentage_of_total_loss}%
+                                </span>
+                              </td>
+                              <td style={{ textAlign: 'center' }}>
+                                <span className={`harvest-status-pill ${acc.eligible_lots_count > 0 ? 'active' : 'clean'}`}>
+                                  {acc.eligible_lots_count > 0 ? 'Offset Available' : 'No Losses'}
+                                </span>
+                              </td>
+                              <td style={{ textAlign: 'center' }}>
+                                <div style={{ display: 'inline-flex', gap: '6px' }}>
+                                  <button
+                                    type="button"
+                                    className="btn-secondary"
+                                    style={{ padding: '4px 10px', fontSize: '11px' }}
+                                    onClick={() => {
+                                      setHarvestAccountFilter(acc.account_id);
+                                      setHarvestViewMode('lots');
+                                    }}
+                                    title={`View loss lots for ${acc.account_label}`}
+                                  >
+                                    Lots <ArrowRight size={11} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn-secondary"
+                                    style={{ padding: '4px 8px', fontSize: '11px' }}
+                                    onClick={() => setIndividualScope(acc.account_id)}
+                                    title="Isolate global workspace scope to this account"
+                                  >
+                                    Focus Scope
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* Statutory ITR Guidance & Wash-Sale Principles */}
+                  <div className="harvest-statutory-callout">
+                    <ShieldCheck size={24} className="callout-icon" />
+                    <div className="harvest-statutory-text">
+                      <strong>Statutory Income Tax Rules (Section 70 &amp; 71 Set-Off Compliance):</strong>
+                      <br />
+                      Under the Indian Income Tax Act, capital loss set-offs apply <em>strictly on a per-PAN (Individual Assessment) basis</em>. Losses incurred in one family member's account cannot legally offset the taxable gains of another individual unless assessed as a recognized Hindu Undivided Family (HUF) or corporate entity. 
+                      <br />
+                      <strong>Short-Term Capital Losses (STCL):</strong> Can offset both Short-Term Capital Gains (STCG @ 20%) and Long-Term Capital Gains (LTCG @ 12.5%).
+                      <br />
+                      <strong>Long-Term Capital Losses (LTCL):</strong> Can exclusively offset LTCG (12.5%). Any unadjusted loss can be carried forward for up to 8 assessment years provided the ITR is filed before the statutory due date.
+                    </div>
                   </div>
                 </div>
-              </div>
-              <span className="context-banner-count mono">
-                {harvestingData?.summary?.eligible_lots_count ?? 0} Eligible Harvest Lots
-              </span>
-            </div>
+              )}
 
-            {/* 4-Tile Telemetry KPI Strip */}
-            <div className="reports-kpi-grid">
-              <div className="reports-kpi-cell green-border">
-                <span className="kpi-cell-label">Potential Tax Saved</span>
-                <div className="kpi-cell-value profit">
-                  +{formatCurrency(harvestingData?.summary?.potential_tax_savings ?? 0)}
-                </div>
-                <span className="kpi-cell-subtext">Hard cash savings on realized ITR liability</span>
-              </div>
+              {/* ── VIEW 2: Account-by-Account Dedicated Break-Up Cards ───────── */}
+              {harvestViewMode === 'breakup' && (
+                <div className="harvest-account-grid">
+                  {byAccount.map((acc: any, idx: number) => {
+                    const accLots = allOpportunities.filter((o: any) => o.account_id === acc.account_id);
+                    const color = accountColors[idx % accountColors.length];
 
-              <div className="reports-kpi-cell amber-border">
-                <span className="kpi-cell-label">Harvestable Losses</span>
-                <div className="kpi-cell-value loss">
-                  -{formatCurrency(harvestingData?.summary?.harvestable_losses_total ?? 0)}
-                </div>
-                <span className="kpi-cell-subtext">Eligible unrealized capital loss pool</span>
-              </div>
+                    return (
+                      <div key={acc.account_id} className="harvest-account-card">
+                        <div className="harvest-card-top-bar" style={{ background: color }} />
 
-              <div className="reports-kpi-cell">
-                <span className="kpi-cell-label">Baseline Tax Liability</span>
-                <div className="kpi-cell-value">
-                  {formatCurrency(harvestingData?.summary?.current_tax_liability ?? 0)}
-                </div>
-                <span className="kpi-cell-subtext">Without booking offset losses</span>
-              </div>
-
-              <div className="reports-kpi-cell accent-border">
-                <span className="kpi-cell-label">Net Post-Harvest Tax</span>
-                <div className="kpi-cell-value accent">
-                  {formatCurrency(harvestingData?.summary?.net_tax_liability_post_harvest ?? 0)}
-                </div>
-                <span className="kpi-cell-subtext" style={{ color: 'var(--profit-green)' }}>
-                  Effective tax reduced by {(harvestingData?.summary?.potential_tax_savings && harvestingData?.summary?.current_tax_liability) ? ((harvestingData.summary.potential_tax_savings / harvestingData.summary.current_tax_liability) * 100).toFixed(0) : 0}%
-                </span>
-              </div>
-            </div>
-
-            {/* Opportunities Table with Paired Switches */}
-            <div className="glass-card" style={{ padding: '24px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                <div>
-                  <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                    Actionable Harvest Lots &amp; Wash-Sale Avoided Switches
-                  </h3>
-                  <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--text-secondary)' }}>
-                    Liquidating these positions locks in the tax deduction. Reallocating immediately into the suggested proxy retains your exact sector weighting.
-                  </p>
-                </div>
-              </div>
-
-              {(harvestingData?.opportunities || []).length === 0 ? (
-                <div style={{ padding: '40px 20px', textAlign: 'center', background: 'rgba(16, 185, 129, 0.04)', borderRadius: '12px', border: '1px solid rgba(16, 185, 129, 0.15)', margin: '12px 0' }}>
-                  <CheckCircle2 size={36} color="var(--profit-green)" style={{ margin: '0 auto 12px' }} />
-                  <h4 style={{ color: 'var(--text-primary)', marginBottom: '6px', fontSize: '15px' }}>Zero Harvestable Loss Lots Detected</h4>
-                  <p style={{ color: 'var(--text-secondary)', fontSize: '13px', maxWidth: '520px', margin: '0 auto', lineHeight: 1.5 }}>
-                    All active equity holdings in this vault or scope are currently trading at unrealized gains. No tax-loss harvesting sales are recommended at this time.
-                  </p>
-                </div>
-              ) : (
-                <>
-                  {/* Desktop Table View */}
-                  <div className="table-responsive desktop-table-view">
-                    <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-                      <thead>
-                        <tr style={{ borderBottom: '1px solid var(--glass-border-bright)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>
-                          <th style={{ padding: '12px 10px' }}>Holding / Vault</th>
-                          <th style={{ padding: '12px 10px', textAlign: 'right' }}>Shares</th>
-                          <th style={{ padding: '12px 10px', textAlign: 'right' }}>Current Value</th>
-                          <th style={{ padding: '12px 10px', textAlign: 'right' }}>Unrealized Loss</th>
-                          <th style={{ padding: '12px 10px', textAlign: 'center' }}>Tax Category</th>
-                          <th style={{ padding: '12px 10px', textAlign: 'right' }}>Potential Savings</th>
-                          <th style={{ padding: '12px 10px' }}>Wash-Sale Paired Proxy</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {(harvestingData?.opportunities || []).map((opp: any, idx: number) => (
-                          <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', fontSize: '13px' }}>
-                            <td style={{ padding: '14px 10px' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <span className="mono bold" style={{ color: 'var(--text-primary)' }}>{opp.symbol}</span>
-                                <BrokerLogo broker={opp.broker || (String(opp.account_id).toLowerCase().includes('upstox') ? 'upstox' : 'zerodha')} size="xs" />
-                                <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.05)', padding: '1px 6px', borderRadius: '3px' }}>
-                                  {opp.account_id}
+                        <div>
+                          {/* Card Header */}
+                          <div className="harvest-account-card-header">
+                            <div className="harvest-account-info">
+                              <BrokerLogo broker={acc.broker} size="md" />
+                              <div className="harvest-account-name-group">
+                                <span className="harvest-account-title">{acc.account_label}</span>
+                                <span className="harvest-account-sub">
+                                  <span className="mono">{acc.account_id}</span>
+                                  <span className="dot-sep">·</span>
+                                  <span>{acc.broker_name}</span>
                                 </span>
                               </div>
-                            </td>
-                            <td className="mono" style={{ padding: '14px 10px', textAlign: 'right' }}>
-                              {opp.qty}
-                            </td>
-                            <td className="mono" style={{ padding: '14px 10px', textAlign: 'right' }}>
-                              {formatCurrency(opp.current_value)}
-                            </td>
-                            <td className="mono" style={{ padding: '14px 10px', textAlign: 'right', color: 'var(--loss-red)', fontWeight: 700 }}>
-                              -{formatCurrency(opp.unrealized_loss)}
-                            </td>
-                            <td style={{ padding: '14px 10px', textAlign: 'center' }}>
-                              <span className="mono" style={{ 
-                                fontSize: '11px', 
-                                background: opp.term === 'SHORT_TERM' ? 'var(--rep-blue-soft)' : 'var(--rep-purple-soft)', 
-                                color: opp.term === 'SHORT_TERM' ? 'var(--accent-cyan)' : 'var(--color-accent)', 
-                                padding: '3px 8px', 
-                                borderRadius: '4px', 
-                                fontWeight: 700 
-                              }}>
-                                {opp.term === 'SHORT_TERM' ? 'STCG 20%' : 'LTCG 12.5%'}
+                            </div>
+                            <span className={`harvest-status-pill ${acc.eligible_lots_count > 0 ? 'active' : 'clean'}`}>
+                              {acc.eligible_lots_count > 0 ? `${acc.eligible_lots_count} Loss Lots` : 'Clean Portfolio'}
+                            </span>
+                          </div>
+
+                          {/* 3-Tile Mini Stats Row */}
+                          <div className="harvest-card-stats-row">
+                            <div className="harvest-stat-mini">
+                              <span className="harvest-stat-mini-label">Harvest Loss</span>
+                              <span className="harvest-stat-mini-val mono" style={{ color: acc.harvestable_losses_total > 0 ? 'var(--loss-red)' : 'var(--text-muted)' }}>
+                                {acc.harvestable_losses_total > 0 ? `-${formatCurrency(acc.harvestable_losses_total)}` : '₹0'}
                               </span>
-                            </td>
-                            <td className="mono" style={{ padding: '14px 10px', textAlign: 'right', color: 'var(--profit-green)', fontWeight: 800 }}>
-                              +{formatCurrency(opp.potential_tax_savings)}
-                            </td>
-                            <td style={{ padding: '14px 10px' }}>
-                              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                            </div>
+                            <div className="harvest-stat-mini">
+                              <span className="harvest-stat-mini-label">Tax Saved</span>
+                              <span className="harvest-stat-mini-val mono" style={{ color: acc.potential_tax_savings > 0 ? 'var(--profit-green)' : 'var(--text-muted)' }}>
+                                {acc.potential_tax_savings > 0 ? `+${formatCurrency(acc.potential_tax_savings)}` : '₹0'}
+                              </span>
+                            </div>
+                            <div className="harvest-stat-mini">
+                              <span className="harvest-stat-mini-label">Pool Share</span>
+                              <span className="harvest-stat-mini-val mono bold">
+                                {acc.percentage_of_total_loss}%
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Top Lots Preview in this Account */}
+                          <div className="harvest-card-lots-preview">
+                            <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                              {accLots.length > 0 ? `Actionable Holdings (${accLots.length})` : 'Holdings Status'}
+                            </span>
+
+                            {accLots.length === 0 ? (
+                              <div style={{ padding: '16px 12px', textAlign: 'center', background: 'rgba(255,255,255,0.02)', borderRadius: '6px', fontSize: '12px', color: 'var(--text-muted)' }}>
+                                All positions in this account are currently in unrealized gain territory.
+                              </div>
+                            ) : (
+                              accLots.slice(0, 3).map((lot: any) => (
+                                <div key={lot.symbol} className="harvest-mini-lot-item">
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                    <span className="mono bold" style={{ color: 'var(--text-primary)' }}>{lot.symbol}</span>
+                                    <span className="mono" style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>({lot.qty} sh)</span>
+                                  </div>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                    <span className="mono bold" style={{ color: 'var(--loss-red)', fontSize: '11.5px' }}>
+                                      -{formatCurrency(lot.unrealized_loss)}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      className="btn-harvest-deploy"
+                                      style={{ padding: '2px 6px', fontSize: '10px' }}
+                                      onClick={() => openQuickTrade({
+                                        symbol: lot.symbol,
+                                        initialTxType: 'SELL',
+                                        initialPrice: lot.current_price,
+                                        initialQuantity: lot.qty
+                                      })}
+                                      title={`Deploy tax-harvest sell order for ${lot.symbol}`}
+                                    >
+                                      Sell
+                                    </button>
+                                  </div>
+                                </div>
+                              ))
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Card Footer Actions */}
+                        <div className="harvest-card-footer">
+                          {accLots.length > 0 ? (
+                            <button
+                              type="button"
+                              className="btn-primary"
+                              style={{ padding: '6px 14px', fontSize: '11.5px', width: '100%', justifyContent: 'center' }}
+                              onClick={() => {
+                                setHarvestAccountFilter(acc.account_id);
+                                setHarvestViewMode('lots');
+                              }}
+                            >
+                              Inspect All {accLots.length} Loss Lots <ArrowRight size={12} />
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="btn-secondary"
+                              style={{ padding: '6px 14px', fontSize: '11.5px', width: '100%', justifyContent: 'center' }}
+                              onClick={() => setIndividualScope(acc.account_id)}
+                            >
+                              Focus Account Scope
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* ── VIEW 3: All Actionable Lots Ledger ───────────────────────── */}
+              {harvestViewMode === 'lots' && (
+                <div className="glass-card" style={{ padding: '24px' }}>
+                  {/* Table Control Bar: Search + Account Info */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
+                    <div>
+                      <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                        Actionable Loss Lots &amp; Paired Wash-Sale Switches
+                      </h3>
+                      <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                        Liquidate eligible loss lots to generate immediate tax deduction, then reallocate into the suggested paired proxy to preserve market beta.
+                      </p>
+                    </div>
+
+                    {/* Search & Filter Input */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                        <Search size={13} style={{ position: 'absolute', left: '10px', color: 'var(--text-muted)' }} />
+                        <input
+                          type="text"
+                          placeholder="Search ticker or proxy..."
+                          value={harvestSearchQuery}
+                          onChange={(e) => setHarvestSearchQuery(e.target.value)}
+                          className="mono"
+                          style={{
+                            padding: '6px 12px 6px 30px',
+                            fontSize: '12px',
+                            background: 'var(--bg-surface)',
+                            border: '1px solid var(--border-color)',
+                            borderRadius: '6px',
+                            color: 'var(--text-primary)',
+                            outline: 'none',
+                            width: '200px'
+                          }}
+                        />
+                        {harvestSearchQuery && (
+                          <button
+                            type="button"
+                            onClick={() => setHarvestSearchQuery('')}
+                            style={{ position: 'absolute', right: '8px', background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '13px' }}
+                          >
+                            ×
+                          </button>
+                        )}
+                      </div>
+                      <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.05)', padding: '5px 10px', borderRadius: '6px' }}>
+                        {filteredOpps.length} lots
+                      </span>
+                    </div>
+                  </div>
+
+                  {filteredOpps.length === 0 ? (
+                    <div style={{ padding: '40px 20px', textAlign: 'center', background: 'rgba(16, 185, 129, 0.04)', borderRadius: '12px', border: '1px solid rgba(16, 185, 129, 0.15)', margin: '12px 0' }}>
+                      <CheckCircle2 size={36} color="var(--profit-green)" style={{ margin: '0 auto 12px' }} />
+                      <h4 style={{ color: 'var(--text-primary)', marginBottom: '6px', fontSize: '15px' }}>Zero Harvestable Loss Lots in Selected Scope</h4>
+                      <p style={{ color: 'var(--text-secondary)', fontSize: '13px', maxWidth: '520px', margin: '0 auto', lineHeight: 1.5 }}>
+                        All active equity holdings in this specific account or filter are trading at unrealized gains. Switch account filter to inspect other family vaults.
+                      </p>
+                    </div>
+                  ) : (
+                    <>
+                      {/* Desktop Table View */}
+                      <div className="table-responsive desktop-table-view">
+                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                          <thead>
+                            <tr style={{ borderBottom: '1px solid var(--glass-border-bright)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>
+                              <th style={{ padding: '12px 10px' }}>Holding &amp; Vault</th>
+                              <th style={{ padding: '12px 10px', textAlign: 'right' }}>Shares</th>
+                              <th style={{ padding: '12px 10px', textAlign: 'right' }}>Avg Price / LTP</th>
+                              <th style={{ padding: '12px 10px', textAlign: 'right' }}>Current Value</th>
+                              <th style={{ padding: '12px 10px', textAlign: 'right' }}>Unrealized Loss</th>
+                              <th style={{ padding: '12px 10px', textAlign: 'center' }}>Tax Category</th>
+                              <th style={{ padding: '12px 10px', textAlign: 'right' }}>Potential Savings</th>
+                              <th style={{ padding: '12px 10px' }}>Paired Wash-Sale Proxy</th>
+                              <th style={{ padding: '12px 10px', textAlign: 'center' }}>Action</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {filteredOpps.map((opp: any, idx: number) => {
+                              const lossPct = opp.invested_amount > 0 ? ((opp.unrealized_loss / opp.invested_amount) * 100).toFixed(1) : '0.0';
+
+                              return (
+                                <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', fontSize: '13px' }}>
+                                  {/* Holding & Account Details */}
+                                  <td style={{ padding: '14px 10px' }}>
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                        <span className="mono bold" style={{ color: 'var(--text-primary)', fontSize: '14px' }}>
+                                          {opp.symbol}
+                                        </span>
+                                        <BrokerLogo broker={opp.broker} size="xs" />
+                                        <span style={{ 
+                                          fontSize: '11px', 
+                                          fontWeight: 700,
+                                          background: 'rgba(99, 102, 241, 0.15)', 
+                                          color: 'var(--color-accent-hi)', 
+                                          padding: '1px 6px', 
+                                          borderRadius: '4px' 
+                                        }}>
+                                          {opp.account_label || opp.account_id}
+                                        </span>
+                                      </div>
+                                      <span className="mono" style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
+                                        {opp.account_id} · {opp.broker_name}
+                                      </span>
+                                    </div>
+                                  </td>
+
+                                  {/* Shares */}
+                                  <td className="mono" style={{ padding: '14px 10px', textAlign: 'right', fontWeight: 600 }}>
+                                    {opp.qty}
+                                  </td>
+
+                                  {/* Avg Price / LTP */}
+                                  <td className="mono" style={{ padding: '14px 10px', textAlign: 'right' }}>
+                                    <div>{formatCurrency(opp.current_price)}</div>
+                                    <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
+                                      avg {formatCurrency(opp.avg_price)}
+                                    </div>
+                                  </td>
+
+                                  {/* Current Value */}
+                                  <td className="mono" style={{ padding: '14px 10px', textAlign: 'right' }}>
+                                    {formatCurrency(opp.current_value)}
+                                  </td>
+
+                                  {/* Unrealized Loss */}
+                                  <td className="mono" style={{ padding: '14px 10px', textAlign: 'right' }}>
+                                    <div style={{ color: 'var(--loss-red)', fontWeight: 800 }}>
+                                      -{formatCurrency(opp.unrealized_loss)}
+                                    </div>
+                                    <div style={{ fontSize: '10.5px', color: 'var(--loss-red)' }}>
+                                      -{lossPct}%
+                                    </div>
+                                  </td>
+
+                                  {/* Tax Category */}
+                                  <td style={{ padding: '14px 10px', textAlign: 'center' }}>
+                                    <span className="mono" style={{ 
+                                      fontSize: '11px', 
+                                      background: opp.term === 'SHORT_TERM' ? 'var(--rep-blue-soft, rgba(59, 130, 246, 0.12))' : 'var(--rep-purple-soft, rgba(168, 85, 247, 0.12))', 
+                                      color: opp.term === 'SHORT_TERM' ? 'var(--accent-cyan, #00f5d4)' : 'var(--color-accent, #6366f1)', 
+                                      padding: '3px 8px', 
+                                      borderRadius: '4px', 
+                                      fontWeight: 700 
+                                    }}>
+                                      {opp.term === 'SHORT_TERM' ? 'STCG 20%' : 'LTCG 12.5%'}
+                                    </span>
+                                  </td>
+
+                                  {/* Potential Savings */}
+                                  <td className="mono" style={{ padding: '14px 10px', textAlign: 'right', color: 'var(--profit-green)', fontWeight: 800, fontSize: '13.5px' }}>
+                                    +{formatCurrency(opp.potential_tax_savings)}
+                                  </td>
+
+                                  {/* Paired Wash-Sale Proxy */}
+                                  <td style={{ padding: '14px 10px' }}>
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                        <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Switch to:</span>
+                                        <span className="mono bold" style={{ color: 'var(--accent-cyan)', background: 'rgba(0,245,212,0.1)', padding: '2px 6px', borderRadius: '3px' }}>
+                                          {opp.paired_proxy}
+                                        </span>
+                                      </div>
+                                      <span style={{ fontSize: '11px', color: 'var(--text-secondary)', maxWidth: '280px', lineHeight: 1.3 }}>
+                                        {opp.paired_proxy_reason}
+                                      </span>
+                                    </div>
+                                  </td>
+
+                                  {/* Quick Action Button */}
+                                  <td style={{ padding: '14px 10px', textAlign: 'center' }}>
+                                    <button
+                                      type="button"
+                                      className="btn-harvest-deploy"
+                                      onClick={() => openQuickTrade({
+                                        symbol: opp.symbol,
+                                        initialTxType: 'SELL',
+                                        initialPrice: opp.current_price,
+                                        initialQuantity: opp.qty
+                                      })}
+                                      title={`Deploy tax-loss liquidation for ${opp.symbol} (${opp.qty} shares)`}
+                                    >
+                                      <Zap size={11} /> Deploy Switch
+                                    </button>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      {/* Mobile High-Density Cards View */}
+                      <div className="mobile-cards-view">
+                        {filteredOpps.map((opp: any, idx: number) => (
+                          <div key={idx} className="mobile-report-card">
+                            <div className="mobile-card-main-row">
+                              <div className="mobile-card-left">
+                                <div className="mobile-card-title-line">
+                                  <span className="mobile-card-symbol">{opp.symbol}</span>
+                                  <BrokerLogo broker={opp.broker} size="xs" />
+                                  <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-accent-hi)', background: 'rgba(99, 102, 241, 0.15)', padding: '1px 5px', borderRadius: '3px' }}>
+                                    {opp.account_label || opp.account_id}
+                                  </span>
+                                </div>
+                                <div className="mobile-card-sub-line">
+                                  <span>{opp.qty} shares</span>
+                                  <span className="dot-sep">·</span>
+                                  <span className="mono">Val {formatCurrency(opp.current_value)}</span>
+                                </div>
+                              </div>
+                              <div className="mobile-card-right">
+                                <span className="mono bold" style={{ color: 'var(--profit-green)', fontSize: '13px' }}>
+                                  +{formatCurrency(opp.potential_tax_savings)}
+                                </span>
+                                <span className="mono" style={{ color: 'var(--loss-red)', fontSize: '11px', fontWeight: 600 }}>
+                                  -{formatCurrency(opp.unrealized_loss)} loss
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Proxy Switch Recommendation */}
+                            <div className="mobile-report-proxy-box">
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '3px' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                  <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Switch to:</span>
-                                  <span className="mono bold" style={{ color: 'var(--accent-cyan)', background: 'rgba(0,245,212,0.1)', padding: '2px 6px', borderRadius: '3px' }}>
+                                  <span style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Paired Proxy:</span>
+                                  <span className="mono bold" style={{ color: 'var(--accent-cyan)', background: 'rgba(0,245,212,0.12)', padding: '1px 6px', borderRadius: '4px', fontSize: '11px' }}>
                                     {opp.paired_proxy}
                                   </span>
                                 </div>
-                                <span style={{ fontSize: '11px', color: 'var(--text-secondary)', maxWidth: '320px', lineHeight: 1.3 }}>
-                                  {opp.paired_proxy_reason}
+                                <span className="mono bold" style={{ fontSize: '9.5px', color: opp.term === 'SHORT_TERM' ? 'var(--accent-cyan)' : 'var(--color-accent)' }}>
+                                  {opp.term === 'SHORT_TERM' ? 'STCG 20%' : 'LTCG 12.5%'}
                                 </span>
                               </div>
-                            </td>
-                          </tr>
+                              <div style={{ fontSize: '11px', color: 'var(--text-secondary)', lineHeight: 1.35, marginBottom: '8px' }}>
+                                {opp.paired_proxy_reason}
+                              </div>
+
+                              <button
+                                type="button"
+                                className="btn-harvest-deploy"
+                                style={{ width: '100%', justifyContent: 'center', padding: '6px 12px' }}
+                                onClick={() => openQuickTrade({
+                                  symbol: opp.symbol,
+                                  initialTxType: 'SELL',
+                                  initialPrice: opp.current_price,
+                                  initialQuantity: opp.qty
+                                })}
+                              >
+                                <Zap size={12} /> Deploy Tax Harvest Order
+                              </button>
+                            </div>
+                          </div>
                         ))}
-                      </tbody>
-                    </table>
-                  </div>
-
-                  {/* Mobile High-Density Cards View */}
-                  <div className="mobile-cards-view">
-                    {(harvestingData?.opportunities || []).map((opp: any, idx: number) => (
-                      <div key={idx} className="mobile-report-card">
-                        <div className="mobile-card-main-row">
-                          <div className="mobile-card-left">
-                            <div className="mobile-card-title-line">
-                              <span className="mobile-card-symbol">{opp.symbol}</span>
-                              <BrokerLogo broker={opp.broker || (String(opp.account_id).toLowerCase().includes('upstox') ? 'upstox' : 'zerodha')} size="xs" />
-                              <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>{opp.account_id}</span>
-                            </div>
-                            <div className="mobile-card-sub-line">
-                              <span>{opp.qty} shares</span>
-                              <span className="dot-sep">·</span>
-                              <span className="mono">Val {formatCurrency(opp.current_value)}</span>
-                            </div>
-                          </div>
-                          <div className="mobile-card-right">
-                            <span className="mono bold" style={{ color: 'var(--profit-green)', fontSize: '13px' }}>
-                              +{formatCurrency(opp.potential_tax_savings)}
-                            </span>
-                            <span className="mono" style={{ color: 'var(--loss-red)', fontSize: '11px', fontWeight: 600 }}>
-                              -{formatCurrency(opp.unrealized_loss)} loss
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Proxy Switch Recommendation */}
-                        <div className="mobile-report-proxy-box">
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '3px' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                              <span style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Paired Proxy:</span>
-                              <span className="mono bold" style={{ color: 'var(--accent-cyan)', background: 'rgba(0,245,212,0.12)', padding: '1px 6px', borderRadius: '4px', fontSize: '11px' }}>
-                                {opp.paired_proxy}
-                              </span>
-                            </div>
-                            <span className="mono bold" style={{ fontSize: '9.5px', color: opp.term === 'SHORT_TERM' ? 'var(--accent-cyan)' : 'var(--color-accent)' }}>
-                              {opp.term === 'SHORT_TERM' ? 'STCG 20%' : 'LTCG 12.5%'}
-                            </span>
-                          </div>
-                          <div style={{ fontSize: '11px', color: 'var(--text-secondary)', lineHeight: 1.35 }}>
-                            {opp.paired_proxy_reason}
-                          </div>
-                        </div>
                       </div>
-                    ))}
-                  </div>
-                </>
+                    </>
+                  )}
+                </div>
               )}
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* ── Tab: Dividend Income Studio ── */}
         {activeTab === 'dividends' && (

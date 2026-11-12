@@ -1,11 +1,5 @@
 [
   {
-    "date": "2026-11-07",
-    "fii_net_cr": 6130.4,
-    "dii_net_cr": -6455.3,
-    "net_total_cr": -324.9
-  },
-  {
     "date": "2026-11-08",
     "fii_net_cr": 6130.4,
     "dii_net_cr": -6455.3,
@@ -28,5 +22,11 @@
     "fii_net_cr": 12563.33,
     "dii_net_cr": -8434.53,
     "net_total_cr": 4128.8
+  },
+  {
+    "date": "12-Nov-2026",
+    "fii_net_cr": 7830.6,
+    "dii_net_cr": -6331.17,
+    "net_total_cr": 1499.43
   }
 ]

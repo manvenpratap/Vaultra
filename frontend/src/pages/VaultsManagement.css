@@ -95,7 +95,8 @@
 
 .vaults-mgmt-content .accounts-page-shell,
 .vaults-mgmt-content .settings-page-shell,
-.vaults-mgmt-content .reports-page-shell {
+.vaults-mgmt-content .reports-page-shell,
+.vaults-mgmt-content .risk-page-shell {
   padding: 0 !important;
   margin: 0 !important;
   width: 100% !important;
