@@ -1206,13 +1206,14 @@ async def kite_virtual_contract_note(request: Request):
     pm = getattr(request.app.state, "portfolio_manager", None)
     broker = pm.get_broker(account_id) if pm else None
 
-    if broker and getattr(broker, "is_authenticated", False) and getattr(broker, "kite", None):
+    if broker and getattr(broker, "is_authenticated", False):
         try:
             live_note = await broker.get_virtual_contract_note(orders)
             if live_note:
-                return {"status": "success", "source": "kite_live", "data": live_note}
+                src = "upstox_live" if getattr(broker, "broker_name", "") == "upstox" else "kite_live"
+                return {"status": "success", "source": src, "data": live_note}
         except Exception as e:
-            logger.warning(f"Live Kite virtual contract note fallback: {e}")
+            logger.warning(f"Live broker virtual contract note fallback: {e}")
 
     local_note = _compute_local_contract_note(orders)
     return {"status": "success", "source": "local_engine", "data": local_note}

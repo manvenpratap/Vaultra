@@ -845,6 +845,18 @@ export function Reports() {
                   {totalRealizedPnl >= 0 ? '+' : ''}₹{totalRealizedPnl.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                 </div>
               </div>
+
+              {closedCount > 0 && (
+                <div style={{ marginTop: '10px', padding: '8px 12px', background: 'rgba(255, 255, 255, 0.015)', borderRadius: '6px', border: '1px solid var(--border-subtle)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10.5px', color: 'var(--text-muted)', marginBottom: '5px' }}>
+                    <span>Execution Distribution ({winRate}% Win Ratio)</span>
+                    <span className="mono">{winCount} Wins / {closedCount - winCount} Losses</span>
+                  </div>
+                  <div style={{ height: '5px', borderRadius: '999px', background: 'rgba(239, 68, 68, 0.35)', overflow: 'hidden', display: 'flex' }}>
+                    <div style={{ width: `${winRate}%`, height: '100%', background: 'var(--profit-green)', transition: 'width 0.4s ease' }} />
+                  </div>
+                </div>
+              )}
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '12px', paddingTop: '10px', borderTop: '1px solid var(--border-subtle)' }}>
@@ -905,14 +917,14 @@ export function Reports() {
               </div>
             </div>
 
-            <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
+            <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
+              <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                 Zero Wash-Sale Risk
               </span>
               <button
                 type="button"
                 onClick={() => { setActiveTab('harvesting'); scrollToWorkspace(); }}
-                style={{ background: 'none', border: 'none', color: 'var(--accent-amber)', fontSize: '11px', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                style={{ background: 'none', border: 'none', color: 'var(--accent-amber)', fontSize: '11px', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}
               >
                 Launch Tax Harvest Studio <ArrowRight size={12} />
               </button>

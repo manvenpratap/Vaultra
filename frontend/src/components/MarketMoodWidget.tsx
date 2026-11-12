@@ -214,7 +214,9 @@ export function MarketMoodWidget() {
         <div className="fii-dii-card-section">
           <div className="fii-dii-header">
             <div className="fii-dii-title-group">
-              <span className="market-mood-badge">INSTITUTIONAL CAPITAL FLOW</span>
+              <span className="market-mood-badge">
+                {fiiDiiData.source === 'upstox_exchange_feed' ? 'OFFICIAL EXCHANGE FEED' : 'INSTITUTIONAL CAPITAL FLOW'}
+              </span>
               <h4 className="fii-dii-title">FII &amp; DII Net Positioning</h4>
             </div>
             <span className="fii-dii-regime-pill">
@@ -260,6 +262,7 @@ export function MarketMoodWidget() {
               </div>
               <span className="fii-futures-sub font-mono">
                 {fiiDiiData.fii_index_futures.long_pct}% L / {fiiDiiData.fii_index_futures.short_pct}% S
+                {fiiDiiData.fii_index_futures.total_open_contracts ? ` (${(fiiDiiData.fii_index_futures.total_open_contracts).toLocaleString('en-IN')} ct)` : ''}
               </span>
             </div>
           </div>
