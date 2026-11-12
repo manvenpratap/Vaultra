@@ -13,6 +13,9 @@ import ssl
 import asyncio
 import logging
 import os
+import sqlite3
+import time
+import datetime
 try:
     import certifi
 except ImportError:
@@ -24,6 +27,9 @@ from config import AccountConfig, DEV_MODE
 logger = logging.getLogger(__name__)
 
 UPSTOX_BASE_URL = "https://api.upstox.com/v2"
+
+# In-memory instrument key cache mapping (e.g. 'NSE:RELIANCE' -> 'NSE_EQ|INE002A01018')
+_UPSTOX_INSTRUMENT_CACHE: Dict[str, str] = {}
 
 
 def _get_ssl_context():
@@ -390,19 +396,319 @@ class UpstoxClient(BrokerClient):
     async def test_connection(self) -> tuple[bool, str]:
         return await asyncio.to_thread(self._test_upstox_connection_sync)
 
-    async def place_order(self, symbol: str, qty: int, tx_type: str, order_type: str, product: str, price: float = 0.0, trigger_price: float = 0.0, **kwargs) -> OrderResponse:
-        if not self.is_authenticated or not self.clean_token or self.clean_token == "mock_upstox_token":
-            return OrderResponse(order_id="", status="REJECTED", message=f"Upstox account {self.account_id} is not authenticated with a valid token")
-        return OrderResponse(
-            order_id="",
-            status="REJECTED",
-            message=f"Live Upstox order routing requires instrument_token mapping on {self.account_id}"
+    def resolve_instrument_token(self, symbol: str, exchange: str = "NSE") -> str:
+        """Resolve a trading symbol (e.g. 'RELIANCE', 'INFY') into an Upstox instrument_key (e.g. 'NSE_EQ|INE002A01018')."""
+        clean_sym = symbol.strip().upper()
+        clean_exch = exchange.strip().upper() if exchange else "NSE"
+
+        # 1. If already formatted as an Upstox instrument_key (contains '|')
+        if "|" in clean_sym:
+            return clean_sym
+
+        cache_key = f"{clean_exch}:{clean_sym}"
+        if cache_key in _UPSTOX_INSTRUMENT_CACHE:
+            return _UPSTOX_INSTRUMENT_CACHE[cache_key]
+
+        # 2. Query local SQLite instruments.db for authoritative ISIN mapping
+        search_dirs = [
+            os.path.join(os.path.dirname(__file__), "..", "data"),
+            os.path.join(os.getcwd(), "backend", "data"),
+            os.path.join(os.getcwd(), "data"),
+            "/Volumes/Study/Projects/MultiTrader/backend/data"
+        ]
+        for base_dir in search_dirs:
+            db_path = os.path.join(base_dir, "instruments.db")
+            if os.path.exists(db_path):
+                try:
+                    con = sqlite3.connect(db_path)
+                    cur = con.cursor()
+                    cur.execute(
+                        "SELECT isin, exchange, series FROM instruments WHERE symbol = ? COLLATE NOCASE LIMIT 1",
+                        (clean_sym,)
+                    )
+                    row = cur.fetchone()
+                    con.close()
+                    if row and row[0]:
+                        isin, exch_db, _ = row
+                        resolved_key = f"{exch_db or clean_exch}_EQ|{isin}"
+                        _UPSTOX_INSTRUMENT_CACHE[cache_key] = resolved_key
+                        logger.info(f"Resolved Upstox instrument from local DB: {clean_sym} -> {resolved_key}")
+                        return resolved_key
+                except Exception as e:
+                    logger.debug(f"SQLite instrument lookup error for {clean_sym}: {e}")
+                break
+
+        # 3. Query live Upstox Instrument Search API if authenticated with a real bearer token
+        token = self.clean_token
+        if token and token != "mock_upstox_token":
+            try:
+                headers = {
+                    "Authorization": f"Bearer {token}",
+                    "Accept": "application/json",
+                    "User-Agent": "Vaultra/1.0"
+                }
+                params = urllib.parse.urlencode({"query": clean_sym, "exchange": clean_exch})
+                search_url = f"{UPSTOX_BASE_URL}/instruments/search?{params}"
+                with _make_upstox_request(search_url, headers, proxy_url=self.proxy_url, timeout=5) as resp:
+                    if resp.status == 200:
+                        search_data = json.loads(resp.read().decode("utf-8")).get("data", [])
+                        for item in search_data:
+                            item_sym = str(item.get("trading_symbol") or "").strip().upper()
+                            item_exch = str(item.get("exchange") or "").strip().upper()
+                            if item_sym == clean_sym and (not clean_exch or item_exch == clean_exch):
+                                key = item.get("instrument_key")
+                                if key:
+                                    _UPSTOX_INSTRUMENT_CACHE[cache_key] = key
+                                    logger.info(f"Resolved Upstox instrument via API search: {clean_sym} -> {key}")
+                                    return key
+                        if search_data and search_data[0].get("instrument_key"):
+                            key = search_data[0]["instrument_key"]
+                            _UPSTOX_INSTRUMENT_CACHE[cache_key] = key
+                            return key
+            except Exception as e:
+                logger.debug(f"Upstox instrument search API error for {clean_sym}: {e}")
+
+        # 4. Standard fallback convention: {EXCHANGE}_EQ|{SYMBOL}
+        fallback_key = f"{clean_exch}_EQ|{clean_sym}"
+        _UPSTOX_INSTRUMENT_CACHE[cache_key] = fallback_key
+        return fallback_key
+
+    def _place_upstox_order_sync(
+        self,
+        symbol: str,
+        qty: int,
+        tx_type: str,
+        order_type: str,
+        product: str,
+        price: float = 0.0,
+        trigger_price: float = 0.0,
+        **kwargs
+    ) -> OrderResponse:
+        token = self.clean_token
+        if not self.is_authenticated or not token:
+            return OrderResponse(
+                order_id="",
+                status="REJECTED",
+                message=f"Upstox account {self.account_id} is not authenticated with a valid token"
+            )
+
+        tx_upper = tx_type.strip().upper()
+        if tx_upper not in ("BUY", "SELL"):
+            return OrderResponse(order_id="", status="REJECTED", message=f"Invalid transaction type: {tx_type}")
+
+        ot_upper = order_type.strip().upper()
+        if ot_upper not in ("MARKET", "LIMIT", "SL", "SL-M"):
+            return OrderResponse(order_id="", status="REJECTED", message=f"Invalid order type: {order_type}")
+
+        prod_upper = product.strip().upper()
+        # Upstox v2 product mapping: 'D' for Delivery (CNC, NRML), 'I' for Intraday (MIS)
+        upstox_product = "D" if prod_upper in ("CNC", "NRML") else "I"
+
+        # Resolve Upstox instrument_token (which expects the instrument_key string in v2)
+        exchange = kwargs.get("exchange", "NSE")
+        instrument_token = kwargs.get("instrument_token") or kwargs.get("instrument_key")
+        if not instrument_token:
+            instrument_token = self.resolve_instrument_token(symbol, exchange=exchange)
+
+        # Handle Mock Mode
+        if token == "mock_upstox_token" or (DEV_MODE and not token):
+            mock_id = f"UPSTOX-MOCK-{int(time.time() * 1000) % 1000000}"
+            status = "COMPLETE" if ot_upper == "MARKET" else "OPEN"
+            logger.info(f"[MOCK] Placed Upstox order {mock_id} for {qty} {symbol} ({tx_upper})")
+            return OrderResponse(
+                order_id=mock_id,
+                status=status,
+                message=f"Simulated Upstox order executed ({status})"
+            )
+
+        # Real Live Upstox Order Routing via v2 /order/place
+        payload = {
+            "quantity": int(qty),
+            "product": upstox_product,
+            "validity": kwargs.get("validity", "DAY").upper(),
+            "price": float(price) if ot_upper in ("LIMIT", "SL") else 0.0,
+            "tag": str(kwargs.get("tag", "multitrader"))[:20],
+            "instrument_token": str(instrument_token),
+            "order_type": ot_upper,
+            "transaction_type": tx_upper,
+            "disclosed_quantity": int(kwargs.get("disclosed_quantity", 0)),
+            "trigger_price": float(trigger_price) if ot_upper in ("SL", "SL-M") else 0.0,
+            "is_amo": bool(kwargs.get("is_amo", False))
+        }
+
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "Vaultra/1.0"
+        }
+        body = json.dumps(payload).encode("utf-8")
+
+        try:
+            with _make_upstox_request(
+                f"{UPSTOX_BASE_URL}/order/place",
+                headers=headers,
+                proxy_url=self.proxy_url,
+                method="POST",
+                data=body,
+                timeout=12
+            ) as resp:
+                resp_json = json.loads(resp.read().decode("utf-8"))
+                if resp.status in (200, 201) and resp_json.get("status") == "success":
+                    order_id = str(resp_json.get("data", {}).get("order_id", ""))
+                    placed_status = "COMPLETE" if ot_upper == "MARKET" else "OPEN"
+                    logger.info(f"Live Upstox order placed successfully: {order_id} ({qty} {symbol} {tx_upper}) on {self.account_id}")
+                    return OrderResponse(
+                        order_id=order_id,
+                        status=placed_status,
+                        message=f"Order submitted successfully to Upstox (ID: {order_id})"
+                    )
+                else:
+                    errors = resp_json.get("errors", [])
+                    err_msg = errors[0].get("message") if errors else "Order placement failed"
+                    logger.warning(f"Upstox order rejected on {self.account_id}: {err_msg}")
+                    return OrderResponse(
+                        order_id="",
+                        status="REJECTED",
+                        message=f"Upstox rejected: {err_msg}"
+                    )
+        except urllib.error.HTTPError as he:
+            pub_ip = _get_public_ip()
+            ip_str = f" [IP: {pub_ip}]" if pub_ip else ""
+            try:
+                err_json = json.loads(he.read().decode("utf-8"))
+                errors = err_json.get("errors", [])
+                err_msg = errors[0].get("message") if errors else f"HTTP {he.code}"
+                if "static ip" in err_msg.lower():
+                    err_msg = f"SEBI Static IP Error:{ip_str} {err_msg}"
+            except Exception:
+                err_msg = f"HTTP Error {he.code}.{ip_str}"
+            logger.error(f"Upstox HTTP error on order placement ({self.account_id}): {err_msg}")
+            return OrderResponse(
+                order_id="",
+                status="REJECTED",
+                message=f"Upstox rejected: {err_msg}"
+            )
+        except Exception as e:
+            logger.error(f"Upstox order dispatch exception on {self.account_id}: {e}")
+            return OrderResponse(
+                order_id="",
+                status="REJECTED",
+                message=f"Upstox order placement failed: {e}"
+            )
+
+    async def place_order(
+        self,
+        symbol: str,
+        qty: int,
+        tx_type: str,
+        order_type: str,
+        product: str,
+        price: float = 0.0,
+        trigger_price: float = 0.0,
+        **kwargs
+    ) -> OrderResponse:
+        return await asyncio.to_thread(
+            self._place_upstox_order_sync,
+            symbol,
+            qty,
+            tx_type,
+            order_type,
+            product,
+            price,
+            trigger_price,
+            **kwargs
         )
 
+    def _cancel_upstox_order_sync(self, order_id: str, **kwargs) -> bool:
+        token = self.clean_token
+        if not token or token == "mock_upstox_token":
+            logger.info(f"[MOCK] Cancelled Upstox order {order_id} on {self.account_id}")
+            return True
+
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/json",
+            "User-Agent": "Vaultra/1.0"
+        }
+        encoded_id = urllib.parse.quote(str(order_id).strip())
+        cancel_url = f"{UPSTOX_BASE_URL}/order/cancel?order_id={encoded_id}"
+
+        try:
+            with _make_upstox_request(
+                cancel_url,
+                headers=headers,
+                proxy_url=self.proxy_url,
+                method="DELETE",
+                timeout=10
+            ) as resp:
+                resp_json = json.loads(resp.read().decode("utf-8"))
+                if resp.status in (200, 201) and resp_json.get("status") == "success":
+                    logger.info(f"Successfully cancelled Upstox order {order_id} on {self.account_id}")
+                    return True
+                else:
+                    logger.warning(f"Failed to cancel Upstox order {order_id}: {resp_json}")
+                    return False
+        except Exception as e:
+            logger.error(f"Error cancelling Upstox order {order_id} on {self.account_id}: {e}")
+            return False
+
     async def cancel_order(self, order_id: str, **kwargs) -> bool:
-        logger.info(f"Cancelling Upstox order {order_id} on {self.account_id}")
-        await asyncio.sleep(0.05)
-        return True
+        return await asyncio.to_thread(self._cancel_upstox_order_sync, order_id, **kwargs)
+
+    def _modify_upstox_order_sync(
+        self,
+        order_id: str,
+        quantity: Optional[int] = None,
+        price: Optional[float] = None,
+        trigger_price: Optional[float] = None,
+        order_type: Optional[str] = None,
+        validity: str = "DAY",
+        **kwargs
+    ) -> bool:
+        token = self.clean_token
+        if not token or token == "mock_upstox_token":
+            logger.info(f"[MOCK] Modified Upstox order {order_id}")
+            return True
+
+        payload: Dict[str, Any] = {
+            "order_id": str(order_id),
+            "validity": validity.upper()
+        }
+        if quantity is not None and quantity > 0:
+            payload["quantity"] = int(quantity)
+        if price is not None:
+            payload["price"] = float(price)
+        if trigger_price is not None:
+            payload["trigger_price"] = float(trigger_price)
+        if order_type:
+            payload["order_type"] = order_type.upper()
+
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "Vaultra/1.0"
+        }
+        body = json.dumps(payload).encode("utf-8")
+
+        try:
+            with _make_upstox_request(
+                f"{UPSTOX_BASE_URL}/order/modify",
+                headers=headers,
+                proxy_url=self.proxy_url,
+                method="PUT",
+                data=body,
+                timeout=10
+            ) as resp:
+                resp_json = json.loads(resp.read().decode("utf-8"))
+                return resp.status in (200, 201) and resp_json.get("status") == "success"
+        except Exception as e:
+            logger.error(f"Error modifying Upstox order {order_id}: {e}")
+            return False
+
+    async def modify_order(self, order_id: str, **kwargs) -> bool:
+        return await asyncio.to_thread(self._modify_upstox_order_sync, order_id, **kwargs)
 
     def _fetch_upstox_mf_holdings_sync(self) -> List[MFHolding]:
         token = self.clean_token
@@ -483,6 +789,11 @@ class UpstoxClient(BrokerClient):
                             broker=self.broker_name,
                             account_id=self.account_id
                         ))
+                        # Cache instrument_key mapping from active holdings for instant order routing
+                        ts_h = item.get("trading_symbol")
+                        ik_h = item.get("instrument_key")
+                        if ts_h and ik_h:
+                            _UPSTOX_INSTRUMENT_CACHE[f"NSE:{ts_h.strip().upper()}"] = ik_h
         except Exception as e:
             logger.error(f"Error fetching Upstox holdings for {self.account_id}: {e}")
 
@@ -570,9 +881,75 @@ class UpstoxClient(BrokerClient):
             return MarginInfo(available_cash=0.0, used_margin=0.0, total_collateral=0.0, broker=self.broker_name, account_id=self.account_id)
         return await asyncio.to_thread(self._fetch_upstox_margins_sync)
 
+    def _fetch_upstox_order_book_sync(self) -> List[Order]:
+        token = self.clean_token
+        if not token or token == "mock_upstox_token":
+            return []
+
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/json",
+            "User-Agent": "Vaultra/1.0"
+        }
+        orders: List[Order] = []
+        try:
+            with _make_upstox_request(
+                f"{UPSTOX_BASE_URL}/order/retrieve-all",
+                headers=headers,
+                proxy_url=self.proxy_url,
+                timeout=10
+            ) as resp:
+                if resp.status == 200:
+                    resp_json = json.loads(resp.read().decode("utf-8"))
+                    data = resp_json.get("data", [])
+                    for item in data:
+                        raw_status = str(item.get("status") or "").upper()
+                        if raw_status in ("COMPLETE", "FILLED"):
+                            norm_status = "COMPLETE"
+                        elif raw_status in ("OPEN", "TRIGGER PENDING", "VALIDATION PENDING", "PUT ORDER REQ RECEIVED"):
+                            norm_status = "OPEN"
+                        elif raw_status in ("CANCELLED", "CANCELED"):
+                            norm_status = "CANCELLED"
+                        elif raw_status in ("REJECTED", "FAILURE"):
+                            norm_status = "REJECTED"
+                        else:
+                            norm_status = raw_status
+
+                        ts_str = item.get("order_timestamp") or item.get("exchange_timestamp")
+                        try:
+                            ts = datetime.datetime.fromisoformat(ts_str.replace("Z", "+00:00")) if ts_str else datetime.datetime.now()
+                        except Exception:
+                            ts = datetime.datetime.now()
+
+                        prod = str(item.get("product") or "D").upper()
+                        norm_prod = "CNC" if prod == "D" else ("MIS" if prod == "I" else prod)
+
+                        orders.append(Order(
+                            order_id=str(item.get("order_id", "")),
+                            symbol=str(item.get("trading_symbol", "")).upper(),
+                            tx_type=str(item.get("transaction_type", "")).upper(),
+                            qty=int(item.get("quantity", 0)),
+                            price=float(item.get("price", 0.0)),
+                            status=norm_status,
+                            broker=self.broker_name,
+                            account_id=self.account_id,
+                            timestamp=ts,
+                            order_type=str(item.get("order_type", "LIMIT")).upper(),
+                            product=norm_prod,
+                            trigger_price=float(item.get("trigger_price", 0.0)),
+                            average_price=float(item.get("average_price", 0.0)),
+                            filled_qty=int(item.get("filled_quantity", 0)),
+                            status_message=str(item.get("status_message") or "")
+                        ))
+        except Exception as e:
+            logger.debug(f"Upstox order book fetch error for {self.account_id}: {e}")
+
+        return orders
+
     async def get_order_book(self) -> List[Order]:
-        await asyncio.sleep(0.05)
-        return []
+        if not self.is_authenticated:
+            return []
+        return await asyncio.to_thread(self._fetch_upstox_order_book_sync)
 
     async def get_quotes(self, symbols: List[str]) -> Dict[str, Quote]:
         await asyncio.sleep(0.05)
