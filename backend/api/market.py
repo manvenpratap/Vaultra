@@ -1781,28 +1781,73 @@ def _fetch_nse_fii_dii_locked(now: float) -> Dict[str, Any]:
     fii_net = 0.0
     dii_net = 0.0
     flow_date = today_str
+    fii_long_contracts = 0
+    fii_short_contracts = 0
+    source = "nse_direct"
 
+    # 1. Try Upstox Official FII/DII API (Exchange authenticated, zero scraping)
     try:
-        headers = {
-            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-            "Accept": "*/*",
-            "Accept-Language": "en-US,en;q=0.9",
-        }
-        s = requests.Session()
-        s.get("https://www.nseindia.com", headers=headers, timeout=5)
-        r = s.get("https://www.nseindia.com/api/fiidiiTradeReact", headers=headers, timeout=5)
-        if r.status_code == 200:
-            records = r.json()
-            for rec in records:
-                cat = rec.get("category", "")
-                net_val = float(rec.get("netValue", 0.0))
-                flow_date = rec.get("date", flow_date)
-                if "DII" in cat:
-                    dii_net = round(net_val, 2)
-                elif "FII" in cat:
-                    fii_net = round(net_val, 2)
-    except Exception as e:
-        logger.debug(f"NSE FII/DII live query: {e}")
+        from auth.token_manager import TokenManager
+        from brokers.upstox import _make_upstox_request, UPSTOX_BASE_URL
+        tm = TokenManager()
+        upstox_client = None
+        for cl in tm.get_all_clients():
+            if getattr(cl, 'broker_name', '') == 'upstox' and getattr(cl, 'clean_token', None):
+                upstox_client = cl
+                break
+        if upstox_client:
+            headers = {"Accept": "application/json", "Authorization": f"Bearer {upstox_client.clean_token}"}
+            proxy = getattr(upstox_client, 'proxy_url', None)
+            u_fii = f"{UPSTOX_BASE_URL}/market/fii?data_type=NSE_EQ|CASH,NSE_FO|INDEX_FUTURES&interval=1D"
+            with _make_upstox_request(u_fii, headers, proxy_url=proxy, timeout=6) as rf:
+                f_data = json.loads(rf.read().decode('utf-8')).get('data', {})
+                c_fii = f_data.get('NSE_EQ|CASH', [])
+                if c_fii:
+                    f0 = c_fii[0]
+                    fii_net = round(float(f0.get('buy_amount', 0)) - float(f0.get('sell_amount', 0)), 2)
+                    ts = f0.get('time_stamp')
+                    if ts:
+                        flow_date = datetime.datetime.fromtimestamp(ts / 1000.0).strftime('%Y-%m-%d')
+                    source = "upstox_exchange_feed"
+                fut_fii = f_data.get('NSE_FO|INDEX_FUTURES', [])
+                if fut_fii:
+                    ft0 = fut_fii[0]
+                    fii_long_contracts = int(ft0.get('total_long_contracts', 0))
+                    fii_short_contracts = int(ft0.get('total_short_contracts', 0))
+
+            u_dii = f"{UPSTOX_BASE_URL}/market/dii?data_type=NSE_EQ|CASH&interval=1D"
+            with _make_upstox_request(u_dii, headers, proxy_url=proxy, timeout=6) as rd:
+                d_data = json.loads(rd.read().decode('utf-8')).get('data', {})
+                c_dii = d_data.get('NSE_EQ|CASH', [])
+                if c_dii:
+                    d0 = c_dii[0]
+                    dii_net = round(float(d0.get('buy_amount', 0)) - float(d0.get('sell_amount', 0)), 2)
+    except Exception as ue:
+        logger.debug(f"Upstox official FII/DII query notice: {ue}")
+
+    # Fallback to direct NSE scraping if Upstox unavailable
+    if fii_net == 0.0 and dii_net == 0.0:
+        try:
+            headers = {
+                "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+                "Accept": "*/*",
+                "Accept-Language": "en-US,en;q=0.9",
+            }
+            s = requests.Session()
+            s.get("https://www.nseindia.com", headers=headers, timeout=5)
+            r = s.get("https://www.nseindia.com/api/fiidiiTradeReact", headers=headers, timeout=5)
+            if r.status_code == 200:
+                records = r.json()
+                for rec in records:
+                    cat = rec.get("category", "")
+                    net_val = float(rec.get("netValue", 0.0))
+                    flow_date = rec.get("date", flow_date)
+                    if "DII" in cat:
+                        dii_net = round(net_val, 2)
+                    elif "FII" in cat:
+                        fii_net = round(net_val, 2)
+        except Exception as e:
+            logger.debug(f"NSE FII/DII live query: {e}")
 
     # Build 5-day flow history
     net_total = round(fii_net + dii_net, 2)
@@ -1811,6 +1856,9 @@ def _fetch_nse_fii_dii_locked(now: float) -> Dict[str, Any]:
         "fii_net_cr": fii_net,
         "dii_net_cr": dii_net,
         "net_total_cr": net_total,
+        "fii_long_contracts": fii_long_contracts,
+        "fii_short_contracts": fii_short_contracts,
+        "source": source,
     }
 
     # Merge with existing history
@@ -1877,11 +1925,19 @@ async def get_fii_dii_flow() -> Dict[str, Any]:
     else:
         regime = "BALANCED_INSTITUTIONAL_FLOW"
 
-    fii_long_ratio = 0.52 if fii_net >= 0 else 0.38
+    fii_long_cnt = latest.get("fii_long_contracts", 0)
+    fii_short_cnt = latest.get("fii_short_contracts", 0)
+    if (fii_long_cnt + fii_short_cnt) > 0:
+        fii_long_ratio = round(fii_long_cnt / (fii_long_cnt + fii_short_cnt), 4)
+        total_contracts = fii_long_cnt + fii_short_cnt
+    else:
+        fii_long_ratio = 0.52 if fii_net >= 0 else 0.38
+        total_contracts = 184500
 
     return {
         "status": "success",
         "date": latest.get("date", datetime.date.today().strftime("%Y-%m-%d")),
+        "source": latest.get("source", "nse_direct"),
         "today_fii_net_cr": latest.get("fii_net_cr", 0.0),
         "today_dii_net_cr": latest.get("dii_net_cr", 0.0),
         "today_net_total_cr": latest.get("net_total_cr", 0.0),
@@ -1891,7 +1947,7 @@ async def get_fii_dii_flow() -> Dict[str, Any]:
             "long_short_ratio": fii_long_ratio,
             "long_pct": round(fii_long_ratio * 100, 1),
             "short_pct": round((1.0 - fii_long_ratio) * 100, 1),
-            "total_open_contracts": 184500,
+            "total_open_contracts": total_contracts,
             "interpretation": f"FIIs net {('buyers' if fii_net >= 0 else 'sellers')} (Rs {fii_net:,.1f} Cr); DIIs net {('buyers' if dii_net >= 0 else 'sellers')} (Rs {dii_net:,.1f} Cr)",
         },
         "regime": regime,

@@ -1052,6 +1052,21 @@ class UpstoxClient(BrokerClient):
         await asyncio.sleep(0.05)
         return {}
 
+    async def get_kill_switch(self) -> List[Dict[str, Any]]:
+        """Retrieve SEBI Kill Switch status for all segments from Upstox."""
+        token = self.clean_token
+        if not token or token == "mock_upstox_token":
+            return []
+        headers = {"Accept": "application/json", "Authorization": f"Bearer {token}"}
+        url = f"{UPSTOX_BASE_URL}/user/kill-switch"
+        try:
+            with _make_upstox_request(url, headers, proxy_url=self.proxy_url, timeout=8) as r:
+                data = json.loads(r.read().decode("utf-8"))
+                return data.get("data", [])
+        except Exception as e:
+            logger.warning(f"Error fetching Upstox kill switch: {e}")
+            return []
+
     # ── Historical Reports & Backoffice Ledger ────────────────────────────────
 
     def _fetch_upstox_historical_trades_sync(

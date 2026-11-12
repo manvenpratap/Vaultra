@@ -441,5 +441,22 @@ async def api_exchange_upstox_code(payload: UpstoxExchangeCodeRequest, request: 
     }
 
 
+@router.get("/upstox/kill-switch")
+async def get_upstox_kill_switch(request: Request):
+    """Retrieve SEBI Kill Switch status across trading segments for connected Upstox accounts."""
+    orchestrator = getattr(request.app.state, 'orchestrator', None)
+    if not orchestrator:
+        raise HTTPException(status_code=503, detail="Orchestrator unavailable")
+    upstox_client = None
+    for c in orchestrator.clients:
+        if getattr(c, 'broker_name', '') == 'upstox':
+            upstox_client = c
+            break
+    if not upstox_client or not hasattr(upstox_client, 'get_kill_switch'):
+        return {"status": "success", "segments": []}
+    segments = await upstox_client.get_kill_switch()
+    return {"status": "success", "account_id": upstox_client.account_id, "segments": segments}
+
+
 
 
