@@ -12,6 +12,13 @@ export function MarketTicker({ quotes }: MarketTickerProps) {
 
   if (quoteList.length === 0) return null;
 
+  // Duplicate quotes for seamless infinite marquee translation (0% to -50%)
+  const baseList = quoteList.length < 6 ? [...quoteList, ...quoteList] : quoteList;
+  const displayQuotes = [...baseList, ...baseList];
+
+  // Dynamic calibrated duration: ~3.5s per item (minimum 35s, maximum 100s)
+  const durationSec = Math.max(35, Math.min(100, displayQuotes.length * 3.5));
+
   return (
     <div className="ticker-container">
       <div className="ticker-badge">
@@ -19,8 +26,11 @@ export function MarketTicker({ quotes }: MarketTickerProps) {
         <span className="ticker-badge-text">LIVE</span>
       </div>
       <div className="ticker-track">
-        <div className="ticker-scroll">
-          {quoteList.map((q, i) => {
+        <div 
+          className="ticker-scroll"
+          style={{ animationDuration: `${durationSec}s` }}
+        >
+          {displayQuotes.map((q, i) => {
             if (!q) return null;
             const changePct = q.changePct || 0;
             const isUp = changePct >= 0;
