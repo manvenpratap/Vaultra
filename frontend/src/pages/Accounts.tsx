@@ -17,7 +17,6 @@ import {
   Copy,
   Check,
   X,
-  ExternalLink,
   Wifi,
   Lock,
   Key,
@@ -25,8 +24,10 @@ import {
   ArrowRight,
   Cpu,
   BarChart2,
-  Scale
+  Scale,
+  QrCode
 } from 'lucide-react';
+import { MobileConnectModal } from '../components/MobileConnectModal';
 import './Accounts.css';
 
 export function Accounts() {
@@ -49,6 +50,7 @@ export function Accounts() {
   const [serverPingMs, setServerPingMs] = useState<number | null>(null);
   const [serverTesting, setServerTesting] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const [isQrModalOpen, setIsQrModalOpen] = useState(false);
 
   const probeServer = async () => {
     setServerTesting(true);
@@ -675,29 +677,29 @@ export function Accounts() {
 
               {/* Wi-Fi LAN Endpoint */}
               <div style={{ background: 'rgba(0, 245, 212, 0.06)', border: '1px solid rgba(0, 245, 212, 0.25)', borderRadius: '10px', padding: '14px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
                   <div style={{ fontSize: '11px', color: 'var(--acc-cyan)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                    <Wifi size={13} /> Local Wi-Fi Endpoint (Physical Phones)
+                    <Wifi size={13} /> Local Wi-Fi Web App (iPhone Safari)
                   </div>
-                  <a
-                    href={`http://${serverInfo?.lan_ip || '192.168.1.5'}:8001/`}
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{ fontSize: '11px', color: 'var(--acc-cyan)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '3px' }}
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => setIsQrModalOpen(true)}
+                    style={{ fontSize: '11px', padding: '4px 10px', display: 'inline-flex', alignItems: 'center', gap: '5px', borderRadius: '6px' }}
                   >
-                    Test in Browser <ExternalLink size={11} />
-                  </a>
+                    <QrCode size={13} /> View QR Code
+                  </button>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', background: 'var(--acc-bg)', border: '1px solid var(--acc-border)', padding: '8px 12px', borderRadius: '8px' }}>
                   <span className="mono" style={{ fontSize: '14px', fontWeight: 700, color: 'var(--acc-text-primary)' }}>
-                    http://{serverInfo?.lan_ip || '192.168.1.5'}:8001
+                    http://{serverInfo?.lan_ip || '192.168.1.10'}:5174
                   </span>
                   <button
                     type="button"
                     className="btn-secondary"
                     style={{ padding: '4px 10px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '4px' }}
                     onClick={() => {
-                      const url = `http://${serverInfo?.lan_ip || '192.168.1.5'}:8001`;
+                      const url = `http://${serverInfo?.lan_ip || '192.168.1.10'}:5174`;
                       navigator.clipboard.writeText(url);
                       setCopiedUrl(true);
                       setTimeout(() => setCopiedUrl(false), 2000);
@@ -768,6 +770,12 @@ export function Accounts() {
         isOpen={isHelpOpen}
         onClose={() => setIsHelpOpen(false)}
         content={SECTION_HELP_DATA.vaults}
+      />
+
+      {/* Mobile Connect QR Modal */}
+      <MobileConnectModal
+        isOpen={isQrModalOpen}
+        onClose={() => setIsQrModalOpen(false)}
       />
     </main>
   );

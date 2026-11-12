@@ -129,6 +129,35 @@
   margin-left: auto;
 }
 
+/* Mobile QR Launcher Button */
+.header-mobile-qr-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: color-mix(in srgb, var(--accent-cyan, #06b6d4) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-cyan, #06b6d4) 30%, transparent);
+  color: var(--accent-cyan, #06b6d4);
+  padding: 5px 10px;
+  border-radius: var(--radius-inner, 8px);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all var(--dur-micro, 120ms) var(--ease-standard, ease);
+  white-space: nowrap;
+}
+
+.header-mobile-qr-btn:hover {
+  background: color-mix(in srgb, var(--accent-cyan, #06b6d4) 22%, transparent);
+  border-color: var(--accent-cyan, #06b6d4);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent-cyan, #06b6d4) 25%, transparent);
+}
+
+@media (max-width: 768px) {
+  .header-mobile-qr-btn {
+    display: none;
+  }
+}
+
 .title-short {
   display: none;
 }

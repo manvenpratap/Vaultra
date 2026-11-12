@@ -4,10 +4,12 @@ import {
   Bell, 
   Zap, 
   Menu,
-  ChevronRight
+  ChevronRight,
+  QrCode
 } from 'lucide-react';
 import { NotificationDrawer } from './NotificationDrawer';
 import { HeaderThemeDropdown } from './HeaderThemeDropdown';
+import { MobileConnectModal } from './MobileConnectModal';
 import { getRouteWayfinding } from '../navigation/navRoutes';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { useMobileNav } from '../context/MobileNavContext';
@@ -29,6 +31,7 @@ function LiveClock() {
 
 export function Header() {
   const [isNotifOpen, setIsNotifOpen] = useState(false);
+  const [isMobileModalOpen, setIsMobileModalOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState<number>(1);
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -79,6 +82,18 @@ export function Header() {
           {/* Live Clock */}
           <LiveClock />
 
+          {/* Mobile Safari QR Connect Button */}
+          <button 
+            type="button"
+            className="header-mobile-qr-btn spell-haptic" 
+            title="Scan QR Code to open on iPhone Safari" 
+            aria-label="Connect Mobile Safari"
+            onClick={() => setIsMobileModalOpen(true)}
+          >
+            <QrCode size={15} />
+            <span className="mobile-qr-label">Mobile</span>
+          </button>
+
           {/* Notification Icon */}
           <button 
             type="button"
@@ -104,6 +119,12 @@ export function Header() {
         isOpen={isNotifOpen} 
         onClose={() => setIsNotifOpen(false)} 
         onUnreadCountChange={setUnreadCount}
+      />
+
+      {/* Mobile Connect QR Modal */}
+      <MobileConnectModal
+        isOpen={isMobileModalOpen}
+        onClose={() => setIsMobileModalOpen(false)}
       />
     </>
   );
