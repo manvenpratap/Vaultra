@@ -1,6 +1,10 @@
-import { useState, Suspense } from 'react';
+import { useState, Suspense, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Activity, Sparkles, Newspaper, Crosshair, Clock, Columns2, LayoutGrid, Shield, BarChart2 } from 'lucide-react';
+import { 
+  Activity, Sparkles, Newspaper, Crosshair, Clock, Columns2, 
+  LayoutGrid, Shield, BarChart2, Maximize2, Minimize2, SplitSquareVertical,
+  Filter
+} from 'lucide-react';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 import { Backtest } from './Backtest';
 import { AICommand } from './AICommand';
@@ -12,28 +16,61 @@ import { SectionHelpModal, SectionHelpButton } from '../components/common/Sectio
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import './QuantLab.css';
 
+type CockpitSplit = '50-50' | '60-40' | '40-60' | 'focus-left' | 'focus-right';
+type CockpitUnderlying = 'ALL' | 'NIFTY' | 'BANKNIFTY' | 'FINNIFTY';
+
 export function QuantLab() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const currentTab = searchParams.get('tab') || 'algos';
-  const [viewMode, setViewMode] = useState<'tabs' | 'cockpit'>('tabs');
+  const initialMode = searchParams.get('mode') === 'cockpit' || searchParams.get('tab') === 'cockpit' ? 'cockpit' : 'tabs';
+  const [viewMode, setViewMode] = useState<'tabs' | 'cockpit'>(initialMode);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
 
+  // Cockpit view controls
+  const [cockpitSplit, setCockpitSplit] = useState<CockpitSplit>('50-50');
+  const [sharedUnderlying, setSharedUnderlying] = useState<CockpitUnderlying>('ALL');
+
+  useEffect(() => {
+    if (searchParams.get('mode') === 'cockpit' || searchParams.get('tab') === 'cockpit') {
+      setViewMode('cockpit');
+    }
+  }, [searchParams]);
+
   const setTab = (tab: string) => {
-    setSearchParams({ tab });
+    const params = new URLSearchParams(searchParams);
+    params.set('tab', tab);
+    params.delete('mode');
+    setSearchParams(params);
+    setViewMode('tabs');
+  };
+
+  const handleSwitchMode = (mode: 'tabs' | 'cockpit') => {
+    setViewMode(mode);
+    const params = new URLSearchParams(searchParams);
+    if (mode === 'cockpit') {
+      params.set('mode', 'cockpit');
+    } else {
+      params.delete('mode');
+      if (currentTab === 'cockpit') {
+        params.set('tab', 'smc');
+      }
+    }
+    setSearchParams(params);
   };
 
   return (
-    <div className="quant-lab-page-shell">
+    <div className={`quant-lab-page-shell ${viewMode === 'cockpit' ? 'cockpit-active' : ''}`}>
       {/* ── Sleek Scope Ribbon ── */}
       <ScopeIndicatorBanner />
 
       {/* ──────────────────────────────────────────────────────────────────
           QUANT LAB HERO
-          Clean, dignified workstation header with Section Help
+          Shown in Tab mode; collapsed in Cockpit mode for maximum vertical canvas
           ────────────────────────────────────────────────────────────────── */}
-      <section className="quant-lab-hero-section">
-        <div className="quant-lab-hero-ambient-glow" />
+      {viewMode !== 'cockpit' && (
+        <section className="quant-lab-hero-section">
+          <div className="quant-lab-hero-ambient-glow" />
         <div className="quant-lab-hero-container">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
             <h1 className="quant-lab-hero-title" style={{ margin: 0 }}>
@@ -109,9 +146,10 @@ export function QuantLab() {
           </div>
         </div>
       </section>
+      )}
 
-      {/* ── Subnav Segmented Switcher & Cockpit Mode Toggle ─────────── */}
-      <div className="quant-lab-nav-header v-subnav-bar">
+      {/* ── Subnav Segmented Switcher & Cockpit Command Bar ─────────── */}
+      <div className={`quant-lab-nav-header v-subnav-bar ${viewMode === 'cockpit' ? 'cockpit-nav-bar' : ''}`}>
         <div className="quant-lab-subnav-row">
           {viewMode === 'tabs' ? (
             <div className="quant-lab-tab-bar" role="tablist" aria-label="Quant Lab Sections">
@@ -166,7 +204,7 @@ export function QuantLab() {
                 className={`quant-lab-tab-btn ${currentTab === 'backtest' ? 'active' : ''}`}
                 onClick={() => setTab('backtest')}
               >
-                <Activity size={14} />
+                <BarChart2 size={14} />
                 <span>Strategy Backtester</span>
               </button>
 
@@ -193,32 +231,89 @@ export function QuantLab() {
               </button>
             </div>
           ) : (
-            <div className="quant-lab-cockpit-banner-label">
-              <Columns2 size={15} className="text-cyan" />
-              <span>Dual Workspace Cockpit: SMC Scanner + Option Clock Matrix Side-by-Side</span>
+            <div className="quant-lab-cockpit-command-strip">
+              <div className="cockpit-brand-pill">
+                <Columns2 size={14} className="text-cyan" />
+                <span className="cockpit-brand-title">DUAL COCKPIT</span>
+                <span className="cockpit-live-pulse" />
+              </div>
+
+              {/* Synchronized Index Quick Switch */}
+              <div className="cockpit-index-sync-group">
+                <span className="cockpit-sync-label">
+                  <Filter size={11} /> SYNC:
+                </span>
+                {(['ALL', 'NIFTY', 'BANKNIFTY', 'FINNIFTY'] as const).map(idx => (
+                  <button
+                    key={idx}
+                    type="button"
+                    className={`cockpit-sync-chip ${sharedUnderlying === idx ? 'active' : ''}`}
+                    onClick={() => setSharedUnderlying(idx)}
+                    title={`Filter both SMC and Options Matrix for ${idx}`}
+                  >
+                    {idx === 'ALL' ? 'All F&O' : idx}
+                  </button>
+                ))}
+              </div>
+
+              {/* Split Ratio Presets */}
+              <div className="cockpit-split-selector">
+                <span className="cockpit-sync-label">
+                  <SplitSquareVertical size={11} /> SPLIT:
+                </span>
+                <button
+                  type="button"
+                  className={`cockpit-split-btn ${cockpitSplit === '50-50' ? 'active' : ''}`}
+                  onClick={() => setCockpitSplit('50-50')}
+                  title="Equal 50:50 View"
+                >
+                  50:50
+                </button>
+                <button
+                  type="button"
+                  className={`cockpit-split-btn ${cockpitSplit === '60-40' ? 'active' : ''}`}
+                  onClick={() => setCockpitSplit('60-40')}
+                  title="SMC Focus (60:40)"
+                >
+                  60:40 SMC
+                </button>
+                <button
+                  type="button"
+                  className={`cockpit-split-btn ${cockpitSplit === '40-60' ? 'active' : ''}`}
+                  onClick={() => setCockpitSplit('40-60')}
+                  title="Options Focus (40:60)"
+                >
+                  40:60 Opt
+                </button>
+              </div>
             </div>
           )}
 
           {/* Mode Switch: Focus Tabs vs Dual-Pane Cockpit */}
-          <div className="quant-lab-mode-switch">
-            <button
-              type="button"
-              className={`quant-mode-btn ${viewMode === 'tabs' ? 'active' : ''}`}
-              onClick={() => setViewMode('tabs')}
-              title="Single Workspace Tab View"
-            >
-              <LayoutGrid size={13} />
-              <span>Tabs</span>
-            </button>
-            <button
-              type="button"
-              className={`quant-mode-btn ${viewMode === 'cockpit' ? 'active' : ''}`}
-              onClick={() => setViewMode('cockpit')}
-              title="Dual Cockpit: SMC Scanner + Option Clock Matrix Side-by-Side"
-            >
-              <Columns2 size={13} />
-              <span>Cockpit</span>
-            </button>
+          <div className="quant-lab-mode-actions">
+            {viewMode === 'cockpit' && (
+              <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Help" />
+            )}
+            <div className="quant-lab-mode-switch">
+              <button
+                type="button"
+                className={`quant-mode-btn ${viewMode === 'tabs' ? 'active' : ''}`}
+                onClick={() => handleSwitchMode('tabs')}
+                title="Single Workspace Tab View"
+              >
+                <LayoutGrid size={13} />
+                <span>Tabs</span>
+              </button>
+              <button
+                type="button"
+                className={`quant-mode-btn ${viewMode === 'cockpit' ? 'active' : ''}`}
+                onClick={() => handleSwitchMode('cockpit')}
+                title="Dual Cockpit: SMC Scanner + Option Clock Matrix Side-by-Side"
+              >
+                <Columns2 size={13} />
+                <span>Cockpit</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -229,23 +324,66 @@ export function QuantLab() {
           <div className="quant-lab-loading mono">LOADING QUANT WORKSPACE…</div>
         }>
           {viewMode === 'cockpit' ? (
-            <div className="quant-lab-cockpit-grid anim-slide-up">
-              <div className="cockpit-pane-left">
-                <div className="cockpit-pane-header">
-                  <span className="cockpit-pane-tag">INSTITUTIONAL SMC RADAR</span>
-                  <span className="cockpit-pane-sub font-mono">Real-Time Order Blocks &amp; Liquidity</span>
+            <div className={`quant-lab-cockpit-grid split-${cockpitSplit} anim-slide-up`}>
+              {cockpitSplit !== 'focus-right' && (
+                <div className="cockpit-pane cockpit-pane-left">
+                  <div className="cockpit-pane-header">
+                    <div className="cockpit-pane-title-group">
+                      <span className="cockpit-live-beacon" />
+                      <span className="cockpit-pane-tag">INSTITUTIONAL SMC RADAR</span>
+                      <span className="cockpit-pane-sub font-mono">Order Blocks &amp; Liquidity</span>
+                    </div>
+                    <div className="cockpit-pane-controls">
+                      <button
+                        type="button"
+                        className={`cockpit-pane-action-btn ${cockpitSplit === 'focus-left' ? 'active' : ''}`}
+                        onClick={() => setCockpitSplit(cockpitSplit === 'focus-left' ? '50-50' : 'focus-left')}
+                        title={cockpitSplit === 'focus-left' ? 'Restore Dual View' : 'Maximize SMC Radar'}
+                      >
+                        {cockpitSplit === 'focus-left' ? <Minimize2 size={11} /> : <Maximize2 size={11} />}
+                        <span>{cockpitSplit === 'focus-left' ? 'Restore' : 'Expand'}</span>
+                      </button>
+                    </div>
+                  </div>
+                  <div className="cockpit-pane-body">
+                    <SMCScanner 
+                      isCockpit={true}
+                      sharedSearch={sharedUnderlying === 'ALL' ? '' : sharedUnderlying}
+                      onOpenTrading={(sym) => navigate(`/trading?symbol=${encodeURIComponent(sym)}`)}
+                    />
+                  </div>
                 </div>
-                <SMCScanner 
-                  onOpenTrading={(sym) => navigate(`/trading?symbol=${encodeURIComponent(sym)}`)}
-                />
-              </div>
-              <div className="cockpit-pane-right">
-                <div className="cockpit-pane-header">
-                  <span className="cockpit-pane-tag">RADIAL OPTION CLOCK</span>
-                  <span className="cockpit-pane-sub font-mono">Session Flow Windows &amp; Apex Buildup</span>
+              )}
+
+              {cockpitSplit !== 'focus-left' && (
+                <div className="cockpit-pane cockpit-pane-right">
+                  <div className="cockpit-pane-header">
+                    <div className="cockpit-pane-title-group">
+                      <span className="cockpit-live-beacon" />
+                      <span className="cockpit-pane-tag">RADIAL OPTION CLOCK</span>
+                      <span className="cockpit-pane-sub font-mono">Order Flow &amp; Delta Buildup</span>
+                    </div>
+                    <div className="cockpit-pane-controls">
+                      <button
+                        type="button"
+                        className={`cockpit-pane-action-btn ${cockpitSplit === 'focus-right' ? 'active' : ''}`}
+                        onClick={() => setCockpitSplit(cockpitSplit === 'focus-right' ? '50-50' : 'focus-right')}
+                        title={cockpitSplit === 'focus-right' ? 'Restore Dual View' : 'Maximize Option Clock'}
+                      >
+                        {cockpitSplit === 'focus-right' ? <Minimize2 size={11} /> : <Maximize2 size={11} />}
+                        <span>{cockpitSplit === 'focus-right' ? 'Restore' : 'Expand'}</span>
+                      </button>
+                    </div>
+                  </div>
+                  <div className="cockpit-pane-body">
+                    <OptionsMatrix 
+                      isCockpit={true}
+                      sharedUnderlying={sharedUnderlying === 'ALL' ? 'NIFTY' : sharedUnderlying as any}
+                      onUnderlyingChange={(u) => setSharedUnderlying(u)}
+                    />
+                  </div>
                 </div>
-                <OptionsMatrix />
-              </div>
+              )}
             </div>
           ) : (
             <>

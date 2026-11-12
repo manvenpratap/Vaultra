@@ -37,6 +37,134 @@
   box-shadow: 0 0 6px currentColor;
 }
 
+/* Cockpit Compact Bar */
+.smc-cockpit-compact-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  background: var(--bg-card, #131722);
+  border: 1px solid var(--border-subtle, #242b3d);
+  border-radius: 8px;
+}
+
+.smc-cockpit-stats {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.smc-cockpit-badge {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent-cyan, #06b6d4) 15%, transparent);
+  color: var(--accent-cyan, #06b6d4);
+  border: 1px solid color-mix(in srgb, var(--accent-cyan, #06b6d4) 30%, transparent);
+}
+
+.smc-cockpit-stat {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle, #242b3d);
+}
+
+.smc-cockpit-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.smc-btn-toggle-group.mini {
+  padding: 1px;
+  border-radius: 5px;
+}
+
+.smc-toggle-btn.mini {
+  padding: 3px 7px;
+  font-size: 10.5px;
+}
+
+.smc-view-toggle.mini {
+  display: inline-flex;
+  gap: 2px;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--border-subtle, #242b3d);
+  padding: 2px;
+  border-radius: 5px;
+}
+
+.smc-view-btn.mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 6px;
+  font-size: 10px;
+  font-weight: 600;
+  border-radius: 4px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted, #64748b);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.smc-view-btn.mini:hover {
+  color: var(--text-primary, #ffffff);
+}
+
+.smc-view-btn.mini.active {
+  background: color-mix(in srgb, var(--accent-cyan, #06b6d4) 20%, transparent);
+  color: var(--accent-cyan, #06b6d4);
+  font-weight: 700;
+}
+
+.smc-search-box.mini {
+  width: 90px;
+  display: flex;
+  align-items: center;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--border-subtle, #242b3d);
+  border-radius: 5px;
+  padding: 2px 6px;
+  gap: 4px;
+}
+
+.smc-search-input.mini {
+  width: 100%;
+  background: transparent;
+  border: none;
+  font-size: 10.5px;
+  color: var(--text-primary, #ffffff);
+  outline: none;
+}
+
+.smc-refresh-btn.mini {
+  padding: 4px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle, #242b3d);
+  color: var(--text-secondary, #94a3b8);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.smc-refresh-btn.mini:hover {
+  color: var(--text-primary, #ffffff);
+  border-color: var(--accent-cyan, #06b6d4);
+}
+
 /* Header & Telemetry */
 .smc-telemetry-header {
   display: flex;

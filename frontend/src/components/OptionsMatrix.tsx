@@ -34,9 +34,28 @@ function describeArc(x: number, y: number, radius: number, startAngle: number, e
   ].join(' ');
 }
 
-export function OptionsMatrix() {
+interface OptionsMatrixProps {
+  isCockpit?: boolean;
+  sharedUnderlying?: 'NIFTY' | 'BANKNIFTY' | 'FINNIFTY';
+  onUnderlyingChange?: (underlying: 'NIFTY' | 'BANKNIFTY' | 'FINNIFTY') => void;
+}
+
+export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyingChange }: OptionsMatrixProps) {
   const [activeView, setActiveView] = useState<MatrixSubView>('clock');
   const [underlying, setUnderlying] = useState<'NIFTY' | 'BANKNIFTY' | 'FINNIFTY'>('NIFTY');
+
+  useEffect(() => {
+    if (sharedUnderlying && ['NIFTY', 'BANKNIFTY', 'FINNIFTY'].includes(sharedUnderlying)) {
+      setUnderlying(sharedUnderlying);
+    }
+  }, [sharedUnderlying]);
+
+  const handleSelectUnderlying = (u: 'NIFTY' | 'BANKNIFTY' | 'FINNIFTY') => {
+    setUnderlying(u);
+    if (onUnderlyingChange) {
+      onUnderlyingChange(u);
+    }
+  };
   
   // Data states
   const [clockData, setClockData] = useState<any>(null);
@@ -119,79 +138,146 @@ export function OptionsMatrix() {
   }, [chainData]);
 
   return (
-    <div className="options-matrix-shell">
-      {/* Top Header & Telemetry */}
-      <div className="om-header">
-        <div className="om-title-group">
-          <div className="om-badge">INSTITUTIONAL DERIVATIVES SUITE</div>
-          <h2 className="om-title">Institutional Options &amp; Flow Matrix</h2>
-          <p className="om-subtitle">
-            TradeFinder Option Clock time-window flows, Option Apex candle buildups, Max Pain walls, and Futures carry screener.
-          </p>
-        </div>
-
-        <div className="om-top-controls">
-          <div className="om-underlying-selector">
-            {(['NIFTY', 'BANKNIFTY', 'FINNIFTY'] as const).map(u => (
-              <button
-                key={u}
-                className={`om-underlying-btn ${underlying === u ? 'active' : ''}`}
-                onClick={() => setUnderlying(u)}
-              >
-                {u}
-              </button>
-            ))}
+    <div className={`options-matrix-shell ${isCockpit ? 'is-cockpit' : ''}`}>
+      {/* Top Header & Telemetry / Cockpit Bar */}
+      {isCockpit ? (
+        <div className="om-cockpit-bar">
+          <div className="om-cockpit-tabs" role="tablist">
+            <button
+              className={`om-cockpit-tab ${activeView === 'clock' ? 'active' : ''}`}
+              onClick={() => setActiveView('clock')}
+              title="Radial Option Clock (Time Windows)"
+            >
+              <Clock size={12} />
+              <span>Clock</span>
+            </button>
+            <button
+              className={`om-cockpit-tab ${activeView === 'apex' ? 'active' : ''}`}
+              onClick={() => setActiveView('apex')}
+              title="Option Apex (Candle Buildup)"
+            >
+              <Activity size={12} />
+              <span>Apex</span>
+            </button>
+            <button
+              className={`om-cockpit-tab ${activeView === 'chain' ? 'active' : ''}`}
+              onClick={() => setActiveView('chain')}
+              title="Option Chain &amp; Walls"
+            >
+              <Layers size={12} />
+              <span>Chain</span>
+            </button>
+            <button
+              className={`om-cockpit-tab ${activeView === 'carry' ? 'active' : ''}`}
+              onClick={() => setActiveView('carry')}
+              title="Futures Carry Screener"
+            >
+              <TrendingUp size={12} />
+              <span>Carry</span>
+            </button>
+            <button
+              className={`om-cockpit-tab ${activeView === 'rsi' ? 'active' : ''}`}
+              onClick={() => setActiveView('rsi')}
+              title="Multi-Timeframe RSI Radar"
+            >
+              <Gauge size={12} />
+              <span>RSI</span>
+            </button>
           </div>
 
-          <button onClick={loadViewData} disabled={loading} className="om-refresh-btn" title="Refresh Feed">
-            <RefreshCw size={14} className={loading ? 'spinning' : ''} />
-            <span>{lastRefreshed || 'Update'}</span>
-          </button>
+          <div className="om-cockpit-controls">
+            <div className="om-underlying-selector mini">
+              {(['NIFTY', 'BANKNIFTY', 'FINNIFTY'] as const).map(u => (
+                <button
+                  key={u}
+                  className={`om-underlying-btn mini ${underlying === u ? 'active' : ''}`}
+                  onClick={() => handleSelectUnderlying(u)}
+                >
+                  {u}
+                </button>
+              ))}
+            </div>
+
+            <button onClick={loadViewData} disabled={loading} className="om-refresh-btn mini" title="Refresh Feed">
+              <RefreshCw size={12} className={loading ? 'spinning' : ''} />
+            </button>
+          </div>
         </div>
-      </div>
+      ) : (
+        <>
+          <div className="om-header">
+            <div className="om-title-group">
+              <div className="om-badge">INSTITUTIONAL DERIVATIVES SUITE</div>
+              <h2 className="om-title">Institutional Options &amp; Flow Matrix</h2>
+              <p className="om-subtitle">
+                TradeFinder Option Clock time-window flows, Option Apex candle buildups, Max Pain walls, and Futures carry screener.
+              </p>
+            </div>
 
-      {/* Sub-View Navigation Tabs */}
-      <div className="om-view-tabs" role="tablist">
-        <button
-          className={`om-tab-btn ${activeView === 'clock' ? 'active' : ''}`}
-          onClick={() => setActiveView('clock')}
-        >
-          <Clock size={14} />
-          <span>Option Clock (Time Windows)</span>
-        </button>
+            <div className="om-top-controls">
+              <div className="om-underlying-selector">
+                {(['NIFTY', 'BANKNIFTY', 'FINNIFTY'] as const).map(u => (
+                  <button
+                    key={u}
+                    className={`om-underlying-btn ${underlying === u ? 'active' : ''}`}
+                    onClick={() => handleSelectUnderlying(u)}
+                  >
+                    {u}
+                  </button>
+                ))}
+              </div>
 
-        <button
-          className={`om-tab-btn ${activeView === 'apex' ? 'active' : ''}`}
-          onClick={() => setActiveView('apex')}
-        >
-          <Activity size={14} />
-          <span>Option Apex (Candle Buildup)</span>
-        </button>
+              <button onClick={loadViewData} disabled={loading} className="om-refresh-btn" title="Refresh Feed">
+                <RefreshCw size={14} className={loading ? 'spinning' : ''} />
+                <span>{lastRefreshed || 'Update'}</span>
+              </button>
+            </div>
+          </div>
 
-        <button
-          className={`om-tab-btn ${activeView === 'chain' ? 'active' : ''}`}
-          onClick={() => setActiveView('chain')}
-        >
-          <Layers size={14} />
-          <span>Live Option Chain &amp; Walls</span>
-        </button>
+          {/* Sub-View Navigation Tabs */}
+          <div className="om-view-tabs" role="tablist">
+            <button
+              className={`om-tab-btn ${activeView === 'clock' ? 'active' : ''}`}
+              onClick={() => setActiveView('clock')}
+            >
+              <Clock size={14} />
+              <span>Option Clock (Time Windows)</span>
+            </button>
 
-        <button
-          className={`om-tab-btn ${activeView === 'carry' ? 'active' : ''}`}
-          onClick={() => setActiveView('carry')}
-        >
-          <TrendingUp size={14} />
-          <span>Futures Basis &amp; Carry Screener</span>
-        </button>
+            <button
+              className={`om-tab-btn ${activeView === 'apex' ? 'active' : ''}`}
+              onClick={() => setActiveView('apex')}
+            >
+              <Activity size={14} />
+              <span>Option Apex (Candle Buildup)</span>
+            </button>
 
-        <button
-          className={`om-tab-btn ${activeView === 'rsi' ? 'active' : ''}`}
-          onClick={() => setActiveView('rsi')}
-        >
-          <Gauge size={14} />
-          <span>Multi-Timeframe RSI Radar</span>
-        </button>
-      </div>
+            <button
+              className={`om-tab-btn ${activeView === 'chain' ? 'active' : ''}`}
+              onClick={() => setActiveView('chain')}
+            >
+              <Layers size={14} />
+              <span>Live Option Chain &amp; Walls</span>
+            </button>
+
+            <button
+              className={`om-tab-btn ${activeView === 'carry' ? 'active' : ''}`}
+              onClick={() => setActiveView('carry')}
+            >
+              <TrendingUp size={14} />
+              <span>Futures Basis &amp; Carry Screener</span>
+            </button>
+
+            <button
+              className={`om-tab-btn ${activeView === 'rsi' ? 'active' : ''}`}
+              onClick={() => setActiveView('rsi')}
+            >
+              <Gauge size={14} />
+              <span>Multi-Timeframe RSI Radar</span>
+            </button>
+          </div>
+        </>
+      )}
 
       {/* Error Message */}
       {error && (
@@ -443,56 +529,84 @@ export function OptionsMatrix() {
             </div>
 
             {/* Timeline Phase Strip */}
-            <div className="om-clock-timeline-grid">
-              {clockData.windows.map((w: any) => {
-                const isBull = w.sentiment?.includes('BULLISH');
-                const isSelected = selectedClockWindowId?.toUpperCase() === w.window_id?.toUpperCase();
-                const wCallDelta = w.call_delta_oi ?? 0;
-                const wPutDelta = w.put_delta_oi ?? 0;
+            {isCockpit ? (
+              <div className="om-cockpit-phase-strip">
+                {clockData.windows.map((w: any) => {
+                  const isBull = w.sentiment?.includes('BULLISH');
+                  const isSelected = selectedClockWindowId?.toUpperCase() === w.window_id?.toUpperCase();
+                  const netDelta = w.net_flow_contracts ?? w.net_delta_flow ?? 0;
+                  return (
+                    <button
+                      key={w.window_id}
+                      type="button"
+                      className={`om-cockpit-phase-chip ${isBull ? 'bull' : 'bear'} ${isSelected ? 'active' : ''}`}
+                      onClick={() => setSelectedClockWindowId(w.window_id)}
+                      title={`${w.window_name} (${w.time_range})`}
+                    >
+                      <div className="phase-chip-top">
+                        <span className="phase-chip-id">{w.window_id}</span>
+                        <span className="phase-chip-time font-mono">{w.time_range.split(' - ')[0]}</span>
+                      </div>
+                      <div className="phase-chip-name">{w.window_name}</div>
+                      <div className={`phase-chip-delta font-mono ${netDelta >= 0 ? 'text-emerald' : 'text-rose'}`}>
+                        {netDelta >= 0 ? `+${formatNumber(netDelta)}` : formatNumber(netDelta)}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="om-clock-timeline-grid">
+                {clockData.windows.map((w: any) => {
+                  const isBull = w.sentiment?.includes('BULLISH');
+                  const isSelected = selectedClockWindowId?.toUpperCase() === w.window_id?.toUpperCase();
+                  const wCallDelta = w.call_delta_oi ?? 0;
+                  const wPutDelta = w.put_delta_oi ?? 0;
 
-                return (
-                  <div 
-                    key={w.window_id} 
-                    className={`om-clock-card ${isBull ? 'bullish-clock' : 'bearish-clock'} ${isSelected ? 'selected-phase-card' : ''}`}
-                    onClick={() => setSelectedClockWindowId(w.window_id)}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    <div className="om-clock-card-header">
-                      <span className="om-clock-time font-mono">{w.time_range}</span>
-                      <span className={`om-clock-tag ${isBull ? 'tag-bull' : 'tag-bear'}`}>
-                        {w.sentiment}
-                      </span>
-                    </div>
-
-                    <h4 className="om-clock-name">{w.window_name}</h4>
-                    <p className="om-clock-desc">{w.flow_description}</p>
-
-                    <div className="om-clock-metrics-grid">
-                      <div className="om-clock-metric">
-                        <span className="om-clock-sublabel">CALL DELTA OI</span>
-                        <span className="om-clock-subval font-mono text-rose">
-                          {wCallDelta > 0 ? `+${formatNumber(wCallDelta)}` : formatNumber(wCallDelta)}
+                  return (
+                    <div 
+                      key={w.window_id} 
+                      className={`om-clock-card ${isBull ? 'bullish-clock' : 'bearish-clock'} ${isSelected ? 'selected-phase-card' : ''}`}
+                      onClick={() => setSelectedClockWindowId(w.window_id)}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <div className="om-clock-card-header">
+                        <span className="om-clock-time font-mono">{w.time_range}</span>
+                        <span className={`om-clock-tag ${isBull ? 'tag-bull' : 'tag-bear'}`}>
+                          {w.sentiment}
                         </span>
                       </div>
-                      <div className="om-clock-metric">
-                        <span className="om-clock-sublabel">PUT DELTA OI</span>
-                        <span className="om-clock-subval font-mono text-emerald">
-                          {wPutDelta > 0 ? `+${formatNumber(wPutDelta)}` : formatNumber(wPutDelta)}
-                        </span>
-                      </div>
-                      <div className="om-clock-metric">
-                        <span className="om-clock-sublabel">TURNOVER</span>
-                        <span className="om-clock-subval font-mono">₹{w.turnover_cr} Cr</span>
-                      </div>
-                      <div className="om-clock-metric">
-                        <span className="om-clock-sublabel">PCR VELOCITY</span>
-                        <span className="om-clock-subval font-mono text-amber">{w.pcr_velocity}</span>
+
+                      <h4 className="om-clock-name">{w.window_name}</h4>
+                      <p className="om-clock-desc">{w.flow_description}</p>
+
+                      <div className="om-clock-metrics-grid">
+                        <div className="om-clock-metric">
+                          <span className="om-clock-sublabel">CALL DELTA OI</span>
+                          <span className="om-clock-subval font-mono text-rose">
+                            {wCallDelta > 0 ? `+${formatNumber(wCallDelta)}` : formatNumber(wCallDelta)}
+                          </span>
+                        </div>
+                        <div className="om-clock-metric">
+                          <span className="om-clock-sublabel">PUT DELTA OI</span>
+                          <span className="om-clock-subval font-mono text-emerald">
+                            {wPutDelta > 0 ? `+${formatNumber(wPutDelta)}` : formatNumber(wPutDelta)}
+                          </span>
+                        </div>
+                        <div className="om-clock-metric">
+                          <span className="om-clock-sublabel">TURNOVER</span>
+                          <span className="om-clock-subval font-mono">₹{w.turnover_cr} Cr</span>
+                        </div>
+                        <div className="om-clock-metric">
+                          <span className="om-clock-sublabel">PCR VELOCITY</span>
+                          <span className="om-clock-subval font-mono text-amber">{w.pcr_velocity}</span>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         );
       })()}

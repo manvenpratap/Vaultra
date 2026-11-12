@@ -28,16 +28,25 @@ export interface SMCSetup {
 interface SMCScannerProps {
   onSelectSymbol?: (symbol: string) => void;
   onOpenTrading?: (symbol: string) => void;
+  isCockpit?: boolean;
+  sharedSearch?: string;
 }
 
-export function SMCScanner({ onSelectSymbol, onOpenTrading }: SMCScannerProps) {
+export function SMCScanner({ onSelectSymbol, onOpenTrading, isCockpit = false, sharedSearch }: SMCScannerProps) {
   const [timeframe, setTimeframe] = useState<string>('15m');
   const [direction, setDirection] = useState<'ALL' | 'BULLISH' | 'BEARISH'>('ALL');
   const [setupType, setSetupType] = useState<'ALL' | 'ORDER_BLOCK' | 'FVG'>('ALL');
   const [minScore, setMinScore] = useState<number>(50);
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [viewMode, setViewMode] = useState<'grid' | 'table' | 'scatter'>('grid');
+  const [viewMode, setViewMode] = useState<'grid' | 'table' | 'scatter'>(isCockpit ? 'scatter' : 'grid');
   const [hoveredSetup, setHoveredSetup] = useState<SMCSetup | null>(null);
+
+  // Sync with shared search from parent cockpit if provided
+  useEffect(() => {
+    if (sharedSearch !== undefined) {
+      setSearchQuery(sharedSearch === 'ALL' ? '' : sharedSearch);
+    }
+  }, [sharedSearch]);
 
   // Scatter Map controls
   const [scatterDedupe, setScatterDedupe] = useState<boolean>(true); // default true: 1 prime zone per symbol
@@ -250,159 +259,254 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading }: SMCScannerProps) {
       {/* Live Scanning Laser Beam */}
       <div className={`smc-scanning-beam ${loading ? 'active' : ''}`} />
 
-      {/* Top Telemetry Header */}
-      <div className="smc-telemetry-header">
-        <div className="smc-header-left">
-          <div className="smc-badge-pill">INSTITUTIONAL SMC SCANNER</div>
-          <h2 className="smc-title">Smart Money Concepts & Order Blocks</h2>
-          <p className="smc-subtitle">
-            Algorithmic detection of institutional demand/supply order blocks, fair value gaps, and liquidity sweeps across NSE F&amp;O.
-          </p>
-        </div>
+      {/* Top Controls / Header */}
+      {isCockpit ? (
+        <div className="smc-cockpit-compact-bar">
+          <div className="smc-cockpit-stats">
+            <span className="smc-cockpit-badge font-mono">{stats.total} Setups</span>
+            <span className="smc-cockpit-stat text-emerald font-mono">↑{stats.bullish} Dem</span>
+            <span className="smc-cockpit-stat text-rose font-mono">↓{stats.bearish} Sup</span>
+            <span className="smc-cockpit-stat text-amber font-mono">Top {stats.topScore.toFixed(0)}</span>
+          </div>
 
-        <div className="smc-header-metrics">
-          <div className="smc-metric-card">
-            <span className="smc-metric-label">ACTIVE SETUPS</span>
-            <span className="smc-metric-value">{stats.total}</span>
-          </div>
-          <div className="smc-metric-card bullish">
-            <span className="smc-metric-label">BULLISH DEMAND</span>
-            <span className="smc-metric-value text-emerald">{stats.bullish}</span>
-          </div>
-          <div className="smc-metric-card bearish">
-            <span className="smc-metric-label">BEARISH SUPPLY</span>
-            <span className="smc-metric-value text-rose">{stats.bearish}</span>
-          </div>
-          <div className="smc-metric-card">
-            <span className="smc-metric-label">TOP SETUP SCORE</span>
-            <span className="smc-metric-value text-amber">{stats.topScore.toFixed(0)}/100</span>
-          </div>
-        </div>
-      </div>
+          <div className="smc-cockpit-controls">
+            {/* Timeframe */}
+            <div className="smc-btn-toggle-group mini">
+              {['5m', '15m', '1h', '1d'].map(tf => (
+                <button
+                  key={tf}
+                  className={`smc-toggle-btn mini ${timeframe === tf ? 'active' : ''}`}
+                  onClick={() => setTimeframe(tf)}
+                >
+                  {tf.toUpperCase()}
+                </button>
+              ))}
+            </div>
 
-      {/* Control & Filter Toolbar */}
-      <div className="smc-toolbar">
-        <div className="smc-filter-group">
-          <label className="smc-label">TIMEFRAME</label>
-          <div className="smc-btn-toggle-group">
-            {['5m', '15m', '1h', '1d'].map(tf => (
+            {/* Direction */}
+            <div className="smc-btn-toggle-group mini">
+              {[
+                { id: 'ALL', label: 'All' },
+                { id: 'BULLISH', label: 'Dem' },
+                { id: 'BEARISH', label: 'Sup' },
+              ].map(d => (
+                <button
+                  key={d.id}
+                  className={`smc-toggle-btn mini ${direction === d.id ? 'active' : ''}`}
+                  onClick={() => setDirection(d.id as any)}
+                >
+                  {d.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Search filter if user wants to narrow further */}
+            <div className="smc-search-box mini">
+              <Search size={12} className="smc-search-icon" />
+              <input
+                type="text"
+                placeholder="Ticker..."
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                className="smc-search-input mini"
+              />
+            </div>
+
+            {/* View Switch */}
+            <div className="smc-view-toggle mini">
               <button
-                key={tf}
-                className={`smc-toggle-btn ${timeframe === tf ? 'active' : ''}`}
-                onClick={() => setTimeframe(tf)}
+                className={`smc-view-btn mini ${viewMode === 'scatter' ? 'active' : ''}`}
+                onClick={() => setViewMode('scatter')}
+                title="Cartesian Dispersion Map"
               >
-                {tf.toUpperCase()}
+                <Crosshair size={12} />
+                <span>Map</span>
               </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="smc-filter-group">
-          <label className="smc-label">DIRECTION</label>
-          <div className="smc-btn-toggle-group">
-            {[
-              { id: 'ALL', label: 'All' },
-              { id: 'BULLISH', label: 'Demand (Bull)' },
-              { id: 'BEARISH', label: 'Supply (Bear)' },
-            ].map(d => (
               <button
-                key={d.id}
-                className={`smc-toggle-btn ${direction === d.id ? 'active' : ''}`}
-                onClick={() => setDirection(d.id as any)}
+                className={`smc-view-btn mini ${viewMode === 'table' ? 'active' : ''}`}
+                onClick={() => setViewMode('table')}
+                title="Data Table"
               >
-                {d.label}
+                <BarChart2 size={12} />
+                <span>List</span>
               </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="smc-filter-group">
-          <label className="smc-label">SETUP TYPE</label>
-          <div className="smc-btn-toggle-group">
-            {[
-              { id: 'ALL', label: 'All' },
-              { id: 'ORDER_BLOCK', label: 'Order Blocks' },
-              { id: 'FVG', label: 'FVG Imbalances' },
-            ].map(t => (
               <button
-                key={t.id}
-                className={`smc-toggle-btn ${setupType === t.id ? 'active' : ''}`}
-                onClick={() => setSetupType(t.id as any)}
+                className={`smc-view-btn mini ${viewMode === 'grid' ? 'active' : ''}`}
+                onClick={() => setViewMode('grid')}
+                title="Cards Grid"
               >
-                {t.label}
+                <Layers size={12} />
+                <span>Cards</span>
               </button>
-            ))}
-          </div>
-        </div>
+            </div>
 
-        <div className="smc-filter-group">
-          <label className="smc-label">MIN SCORE: {minScore}</label>
-          <input
-            type="range"
-            min="40"
-            max="95"
-            step="5"
-            value={minScore}
-            onChange={e => setMinScore(Number(e.target.value))}
-            className="smc-range-slider"
-          />
-        </div>
-
-        <div className="smc-toolbar-actions">
-          <div className="smc-search-box">
-            <Search size={14} className="smc-search-icon" />
-            <input
-              type="text"
-              placeholder="Search ticker..."
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              className="smc-search-input"
-            />
-          </div>
-
-          <div className="smc-view-toggle">
             <button
-              className={`smc-view-btn ${viewMode === 'grid' ? 'active' : ''}`}
-              onClick={() => setViewMode('grid')}
-              title="Card Grid"
+              onClick={loadData}
+              disabled={loading}
+              className="smc-refresh-btn mini"
+              title="Refresh SMC Feed"
             >
-              <Layers size={14} />
-            </button>
-            <button
-              className={`smc-view-btn ${viewMode === 'table' ? 'active' : ''}`}
-              onClick={() => setViewMode('table')}
-              title="Data Table"
-            >
-              <BarChart2 size={14} />
-            </button>
-            <button
-              className={`smc-view-btn ${viewMode === 'scatter' ? 'active' : ''}`}
-              onClick={() => setViewMode('scatter')}
-              title="Cartesian Dispersion Map"
-            >
-              <Crosshair size={14} />
+              <RefreshCw size={12} className={loading ? 'spinning' : ''} />
             </button>
           </div>
-
-          <button
-            onClick={loadData}
-            disabled={loading}
-            className="smc-refresh-btn"
-            title="Refresh Scan"
-          >
-            <RefreshCw size={14} className={loading ? 'spinning' : ''} />
-            <span>{lastRefreshed || 'Scan'}</span>
-          </button>
-
-          <button
-            onClick={() => setAutoRefresh(!autoRefresh)}
-            className={`smc-view-btn ${autoRefresh ? 'active' : ''}`}
-            title={autoRefresh ? 'Auto-refresh active (30s)' : 'Auto-refresh paused'}
-          >
-            <Clock size={14} />
-          </button>
         </div>
-      </div>
+      ) : (
+        <>
+          {/* Top Telemetry Header */}
+          <div className="smc-telemetry-header">
+            <div className="smc-header-left">
+              <div className="smc-badge-pill">INSTITUTIONAL SMC SCANNER</div>
+              <h2 className="smc-title">Smart Money Concepts & Order Blocks</h2>
+              <p className="smc-subtitle">
+                Algorithmic detection of institutional demand/supply order blocks, fair value gaps, and liquidity sweeps across NSE F&amp;O.
+              </p>
+            </div>
+
+            <div className="smc-header-metrics">
+              <div className="smc-metric-card">
+                <span className="smc-metric-label">ACTIVE SETUPS</span>
+                <span className="smc-metric-value">{stats.total}</span>
+              </div>
+              <div className="smc-metric-card bullish">
+                <span className="smc-metric-label">BULLISH DEMAND</span>
+                <span className="smc-metric-value text-emerald">{stats.bullish}</span>
+              </div>
+              <div className="smc-metric-card bearish">
+                <span className="smc-metric-label">BEARISH SUPPLY</span>
+                <span className="smc-metric-value text-rose">{stats.bearish}</span>
+              </div>
+              <div className="smc-metric-card">
+                <span className="smc-metric-label">TOP SETUP SCORE</span>
+                <span className="smc-metric-value text-amber">{stats.topScore.toFixed(0)}/100</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Control & Filter Toolbar */}
+          <div className="smc-toolbar">
+            <div className="smc-filter-group">
+              <label className="smc-label">TIMEFRAME</label>
+              <div className="smc-btn-toggle-group">
+                {['5m', '15m', '1h', '1d'].map(tf => (
+                  <button
+                    key={tf}
+                    className={`smc-toggle-btn ${timeframe === tf ? 'active' : ''}`}
+                    onClick={() => setTimeframe(tf)}
+                  >
+                    {tf.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="smc-filter-group">
+              <label className="smc-label">DIRECTION</label>
+              <div className="smc-btn-toggle-group">
+                {[
+                  { id: 'ALL', label: 'All' },
+                  { id: 'BULLISH', label: 'Demand (Bull)' },
+                  { id: 'BEARISH', label: 'Supply (Bear)' },
+                ].map(d => (
+                  <button
+                    key={d.id}
+                    className={`smc-toggle-btn ${direction === d.id ? 'active' : ''}`}
+                    onClick={() => setDirection(d.id as any)}
+                  >
+                    {d.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="smc-filter-group">
+              <label className="smc-label">SETUP TYPE</label>
+              <div className="smc-btn-toggle-group">
+                {[
+                  { id: 'ALL', label: 'All' },
+                  { id: 'ORDER_BLOCK', label: 'Order Blocks' },
+                  { id: 'FVG', label: 'FVG Imbalances' },
+                ].map(t => (
+                  <button
+                    key={t.id}
+                    className={`smc-toggle-btn ${setupType === t.id ? 'active' : ''}`}
+                    onClick={() => setSetupType(t.id as any)}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="smc-filter-group">
+              <label className="smc-label">MIN SCORE: {minScore}</label>
+              <input
+                type="range"
+                min="40"
+                max="95"
+                step="5"
+                value={minScore}
+                onChange={e => setMinScore(Number(e.target.value))}
+                className="smc-range-slider"
+              />
+            </div>
+
+            <div className="smc-toolbar-actions">
+              <div className="smc-search-box">
+                <Search size={14} className="smc-search-icon" />
+                <input
+                  type="text"
+                  placeholder="Search ticker..."
+                  value={searchQuery}
+                  onChange={e => setSearchQuery(e.target.value)}
+                  className="smc-search-input"
+                />
+              </div>
+
+              <div className="smc-view-toggle">
+                <button
+                  className={`smc-view-btn ${viewMode === 'grid' ? 'active' : ''}`}
+                  onClick={() => setViewMode('grid')}
+                  title="Card Grid"
+                >
+                  <Layers size={14} />
+                </button>
+                <button
+                  className={`smc-view-btn ${viewMode === 'table' ? 'active' : ''}`}
+                  onClick={() => setViewMode('table')}
+                  title="Data Table"
+                >
+                  <BarChart2 size={14} />
+                </button>
+                <button
+                  className={`smc-view-btn ${viewMode === 'scatter' ? 'active' : ''}`}
+                  onClick={() => setViewMode('scatter')}
+                  title="Cartesian Dispersion Map"
+                >
+                  <Crosshair size={14} />
+                </button>
+              </div>
+
+              <button
+                onClick={loadData}
+                disabled={loading}
+                className="smc-refresh-btn"
+                title="Refresh Scan"
+              >
+                <RefreshCw size={14} className={loading ? 'spinning' : ''} />
+                <span>{lastRefreshed || 'Scan'}</span>
+              </button>
+
+              <button
+                onClick={() => setAutoRefresh(!autoRefresh)}
+                className={`smc-view-btn ${autoRefresh ? 'active' : ''}`}
+                title={autoRefresh ? 'Auto-refresh active (30s)' : 'Auto-refresh paused'}
+              >
+                <Clock size={14} />
+              </button>
+            </div>
+          </div>
+        </>
+      )}
 
       {/* Main Content Area */}
       {error && (
@@ -582,9 +686,11 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading }: SMCScannerProps) {
                 </span>
               </div>
               <h3 className="smc-scatter-heading">Momentum vs Zone Proximity Map</h3>
-              <p className="smc-scatter-desc">
-                X-Axis: Displacement Momentum (-4% to +4%) · Y-Axis: Zone Distance (-3.5% to +3.5%). Hover or click to deploy.
-              </p>
+              {!isCockpit && (
+                <p className="smc-scatter-desc">
+                  X-Axis: Displacement Momentum (-4% to +4%) · Y-Axis: Zone Distance (-3.5% to +3.5%). Hover or click to deploy.
+                </p>
+              )}
             </div>
 
             {/* In-Chart Control Bar */}
