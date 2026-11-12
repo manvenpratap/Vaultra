@@ -39,6 +39,12 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading }: SMCScannerProps) {
   const [viewMode, setViewMode] = useState<'grid' | 'table' | 'scatter'>('grid');
   const [hoveredSetup, setHoveredSetup] = useState<SMCSetup | null>(null);
 
+  // Scatter Map controls
+  const [scatterDedupe, setScatterDedupe] = useState<boolean>(true); // default true: 1 prime zone per symbol
+  const [scatterLabelMode, setScatterLabelMode] = useState<'smart' | 'hover' | 'all'>('smart');
+  const [scatterFilterType, setScatterFilterType] = useState<'ALL' | 'ORDER_BLOCK' | 'FVG'>('ALL');
+  const [scatterSearch, setScatterSearch] = useState<string>('');
+
   const [setups, setSetups] = useState<SMCSetup[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -100,6 +106,126 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading }: SMCScannerProps) {
     const topScore = filteredSetups.reduce((max, s) => Math.max(max, s.score), 0);
     return { total, bullish, bearish, topScore };
   }, [filteredSetups]);
+
+  // Unique symbols count
+  const uniqueSymbolCount = useMemo(() => {
+    return new Set(setups.map(s => s.symbol)).size;
+  }, [setups]);
+
+  // Filter and deduplicate for scatter visualization
+  const scatterSetups = useMemo(() => {
+    let list = setups;
+    
+    // Direction filter
+    if (direction !== 'ALL') {
+      list = list.filter(s => s.direction === direction);
+    }
+
+    // Type filter
+    if (scatterFilterType !== 'ALL') {
+      list = list.filter(s => s.setup_type === scatterFilterType);
+    }
+
+    // Search query within scatter
+    const query = (scatterSearch || searchQuery).trim().toUpperCase();
+    if (query) {
+      list = list.filter(s => s.symbol.toUpperCase().includes(query));
+    }
+
+    // Deduplicate to show the primary (highest-impact) zone per stock
+    if (scatterDedupe) {
+      const bySym = new Map<string, SMCSetup>();
+      for (const s of list) {
+        const existing = bySym.get(s.symbol);
+        if (!existing) {
+          bySym.set(s.symbol, s);
+        } else {
+          // Rank by combination of score and proximity
+          const existingRank = existing.score - Math.abs(existing.distance_pct) * 4;
+          const currentRank = s.score - Math.abs(s.distance_pct) * 4;
+          if (currentRank > existingRank) {
+            bySym.set(s.symbol, s);
+          }
+        }
+      }
+      list = Array.from(bySym.values());
+    }
+
+    return list;
+  }, [setups, direction, scatterFilterType, scatterSearch, searchQuery, scatterDedupe]);
+
+  // Deterministic pseudo-random jitter based on setup id
+  const getJitter = (id: string, seed: number = 0) => {
+    let hash = 0;
+    for (let i = 0; i < id.length; i++) {
+      hash = (hash << 5) - hash + id.charCodeAt(i) + seed;
+      hash |= 0;
+    }
+    return ((Math.abs(hash) % 1000) / 1000 - 0.5); // between -0.5 and +0.5
+  };
+
+  const processedPoints = useMemo(() => {
+    return scatterSetups.map(setup => {
+      const isBull = setup.direction === 'BULLISH';
+
+      // X-Momentum calculation: incorporate displacement_ratio, volume_ratio, and score bonus
+      const baseDisp = (setup.displacement_ratio - 1.0) * 2.2;
+      const volBonus = Math.max(0, (setup.volume_ratio - 1.0) * 0.6);
+      const scoreBonus = (setup.score - 50) * 0.02;
+      const rawMom = isBull ? (baseDisp + volBonus + scoreBonus) : -(baseDisp + volBonus + scoreBonus);
+      const jitterX = getJitter(setup.id, 1) * 0.7;
+      const xClamped = Math.max(-3.85, Math.min(3.85, rawMom + jitterX));
+
+      // Y-Distance calculation (soft-compression for outliers to prevent flat line at edge)
+      const rawDist = setup.distance_pct;
+      let yVal = rawDist;
+      if (Math.abs(rawDist) > 2.5) {
+        const sign = rawDist > 0 ? 1 : -1;
+        const excess = Math.abs(rawDist) - 2.5;
+        yVal = sign * (2.5 + Math.min(0.9, Math.log1p(excess) * 0.55));
+      }
+      const jitterY = getJitter(setup.id, 2) * 0.15;
+      const yClamped = Math.max(-3.35, Math.min(3.35, yVal + jitterY));
+
+      const cx = 430 + (xClamped / 4.0) * 360;
+      const cy = 250 - (yClamped / 3.5) * 195;
+      const r = Math.max(5, 5 + ((setup.score - 50) / 50) * 7);
+
+      return {
+        setup,
+        isBull,
+        cx,
+        cy,
+        r,
+        xClamped,
+        yClamped
+      };
+    });
+  }, [scatterSetups]);
+
+  const hoveredPoint = useMemo(() => {
+    if (!hoveredSetup) return null;
+    return processedPoints.find(p => p.setup.id === hoveredSetup.id) || null;
+  }, [hoveredSetup, processedPoints]);
+
+  const topLabeledIds = useMemo(() => {
+    if (scatterLabelMode === 'hover') {
+      return hoveredSetup ? new Set([hoveredSetup.id]) : new Set<string>();
+    }
+    if (scatterLabelMode === 'all') {
+      return new Set(scatterSetups.map(s => s.id));
+    }
+    
+    // 'smart': Top 10 highest-conviction setups + hovered
+    const sorted = [...scatterSetups].sort((a, b) => {
+      const rankA = a.score - Math.abs(a.distance_pct) * 3;
+      const rankB = b.score - Math.abs(b.distance_pct) * 3;
+      return rankB - rankA;
+    });
+    const ids = new Set(sorted.slice(0, 10).map(s => s.id));
+    if (hoveredSetup) ids.add(hoveredSetup.id);
+    return ids;
+  }, [scatterSetups, scatterLabelMode, hoveredSetup]);
 
   const handleLaunchTrade = (setup: SMCSetup) => {
     const side: 'BUY' | 'SELL' = setup.direction === 'BULLISH' ? 'BUY' : 'SELL';
@@ -449,158 +575,357 @@ export function SMCScanner({ onSelectSymbol, onOpenTrading }: SMCScannerProps) {
         <div className="smc-scatter-container">
           <div className="smc-scatter-header">
             <div className="smc-scatter-title-group">
-              <span className="smc-badge-pill">CARTESIAN ORDER BLOCK DISPERSION</span>
+              <div className="smc-scatter-top-pills">
+                <span className="smc-badge-pill">CARTESIAN DISPERSION MAP</span>
+                <span className="smc-count-pill mono">
+                  {scatterSetups.length} {scatterDedupe ? 'Unique Tickers' : 'Total Zones'}
+                </span>
+              </div>
               <h3 className="smc-scatter-heading">Momentum vs Zone Proximity Map</h3>
               <p className="smc-scatter-desc">
-                X-Axis: Relative Displacement Momentum (-4% to +4%). Y-Axis: Zone Distance (-3% to +3%). Hover to inspect or click to deploy a limit order.
+                X-Axis: Displacement Momentum (-4% to +4%) · Y-Axis: Zone Distance (-3.5% to +3.5%). Hover or click to deploy.
               </p>
             </div>
-            {hoveredSetup && (
-              <div className="smc-scatter-hover-card">
-                <div className="scatter-hover-sym font-bold">{hoveredSetup.symbol}</div>
-                <div className="scatter-hover-metrics font-mono">
-                  <span className={hoveredSetup.direction === 'BULLISH' ? 'text-emerald' : 'text-rose'}>
-                    {hoveredSetup.direction} ({hoveredSetup.setup_type === 'ORDER_BLOCK' ? 'OB' : 'FVG'})
-                  </span>
-                  <span>Dist: {hoveredSetup.distance_pct > 0 ? `+${hoveredSetup.distance_pct}%` : `${hoveredSetup.distance_pct}%`}</span>
-                  <span>Score: {hoveredSetup.score.toFixed(0)}</span>
-                </div>
-                <button 
-                  className="scatter-hover-trade-btn"
-                  onClick={() => handleLaunchTrade(hoveredSetup)}
+
+            {/* In-Chart Control Bar */}
+            <div className="smc-scatter-controls">
+              {/* Unique Symbols vs All Zones Toggle */}
+              <div className="smc-scatter-seg-group" role="group" aria-label="Aggregation">
+                <button
+                  type="button"
+                  className={`scatter-seg-btn ${scatterDedupe ? 'active' : ''}`}
+                  onClick={() => setScatterDedupe(true)}
+                  title="Show only the primary zone for each stock (clean view)"
                 >
-                  <Zap size={11} /> Trade
+                  Primary ({uniqueSymbolCount})
+                </button>
+                <button
+                  type="button"
+                  className={`scatter-seg-btn ${!scatterDedupe ? 'active' : ''}`}
+                  onClick={() => setScatterDedupe(false)}
+                  title="Show all micro-zones across all stocks"
+                >
+                  All ({setups.length})
                 </button>
               </div>
-            )}
+
+              {/* Setup Type Filter */}
+              <div className="smc-scatter-seg-group" role="group" aria-label="Type Filter">
+                <button
+                  type="button"
+                  className={`scatter-seg-btn ${scatterFilterType === 'ALL' ? 'active' : ''}`}
+                  onClick={() => setScatterFilterType('ALL')}
+                >
+                  All Types
+                </button>
+                <button
+                  type="button"
+                  className={`scatter-seg-btn ${scatterFilterType === 'ORDER_BLOCK' ? 'active' : ''}`}
+                  onClick={() => setScatterFilterType('ORDER_BLOCK')}
+                >
+                  OB
+                </button>
+                <button
+                  type="button"
+                  className={`scatter-seg-btn ${scatterFilterType === 'FVG' ? 'active' : ''}`}
+                  onClick={() => setScatterFilterType('FVG')}
+                >
+                  FVG
+                </button>
+              </div>
+
+              {/* Label Density Mode */}
+              <div className="smc-scatter-seg-group" role="group" aria-label="Label Density">
+                <button
+                  type="button"
+                  className={`scatter-seg-btn ${scatterLabelMode === 'smart' ? 'active' : ''}`}
+                  onClick={() => setScatterLabelMode('smart')}
+                  title="Smart Focus: Displays labels for top 10 prime setups only, avoiding collision"
+                >
+                  Focus (10)
+                </button>
+                <button
+                  type="button"
+                  className={`scatter-seg-btn ${scatterLabelMode === 'hover' ? 'active' : ''}`}
+                  onClick={() => setScatterLabelMode('hover')}
+                  title="Hover Only: Shows 0 floating labels until mouseover"
+                >
+                  Hover
+                </button>
+                <button
+                  type="button"
+                  className={`scatter-seg-btn ${scatterLabelMode === 'all' ? 'active' : ''}`}
+                  onClick={() => setScatterLabelMode('all')}
+                  title="Show all labels"
+                >
+                  All
+                </button>
+              </div>
+
+              {/* Ticker Filter */}
+              <div className="scatter-search-wrap">
+                <Search size={12} className="scatter-search-icon" />
+                <input
+                  type="text"
+                  placeholder="Filter..."
+                  value={scatterSearch}
+                  onChange={e => setScatterSearch(e.target.value)}
+                  className="scatter-search-input mono"
+                />
+                {scatterSearch && (
+                  <button 
+                    type="button"
+                    className="scatter-search-clear"
+                    onClick={() => setScatterSearch('')}
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
 
           <div className="smc-scatter-canvas-wrap">
-            <svg viewBox="0 0 800 480" className="smc-scatter-svg">
+            <svg viewBox="0 0 860 500" className="smc-scatter-svg">
               <defs>
-                <radialGradient id="bullGrad" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stopColor="#10b981" stopOpacity="0.8" />
-                  <stop offset="100%" stopColor="#10b981" stopOpacity="0.2" />
+                <radialGradient id="bullGrad" cx="40%" cy="40%" r="60%">
+                  <stop offset="0%" stopColor="#34d399" stopOpacity="0.9" />
+                  <stop offset="60%" stopColor="#10b981" stopOpacity="0.65" />
+                  <stop offset="100%" stopColor="#059669" stopOpacity="0.25" />
                 </radialGradient>
-                <radialGradient id="bearGrad" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stopColor="#f43f5e" stopOpacity="0.8" />
-                  <stop offset="100%" stopColor="#f43f5e" stopOpacity="0.2" />
+                <radialGradient id="bearGrad" cx="40%" cy="40%" r="60%">
+                  <stop offset="0%" stopColor="#fb7185" stopOpacity="0.9" />
+                  <stop offset="60%" stopColor="#f43f5e" stopOpacity="0.65" />
+                  <stop offset="100%" stopColor="#e11d48" stopOpacity="0.25" />
                 </radialGradient>
+                <filter id="nodeGlow" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="3" result="blur" />
+                  <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                </filter>
               </defs>
 
-              {/* Quadrant Tints */}
-              <rect x="400" y="40" width="360" height="200" fill="rgba(16, 185, 129, 0.03)" />
-              <rect x="400" y="240" width="360" height="200" fill="rgba(16, 185, 129, 0.06)" />
-              <rect x="40" y="40" width="360" height="200" fill="rgba(244, 63, 94, 0.06)" />
-              <rect x="40" y="240" width="360" height="200" fill="rgba(244, 63, 94, 0.03)" />
+              {/* Quadrant Soft Tints */}
+              <rect x="430" y="40" width="380" height="210" fill="rgba(16, 185, 129, 0.025)" rx="4" />
+              <rect x="430" y="250" width="380" height="210" fill="rgba(16, 185, 129, 0.05)" rx="4" />
+              <rect x="50" y="40" width="380" height="210" fill="rgba(244, 63, 94, 0.05)" rx="4" />
+              <rect x="50" y="250" width="380" height="210" fill="rgba(244, 63, 94, 0.025)" rx="4" />
 
-              {/* Grid Lines */}
+              {/* Grid Lines Y */}
               {[-3, -2, -1, 1, 2, 3].map(val => {
-                const y = 240 - (val / 3) * 190;
+                const y = 250 - (val / 3.5) * 195;
                 return (
                   <g key={`y-${val}`}>
-                    <line x1="40" y1={y} x2="760" y2={y} stroke="var(--border-subtle, #242b3d)" strokeDasharray="3 3" />
-                    <text x="35" y={y + 3} textAnchor="end" fill="var(--text-muted, #64748b)" fontSize="9" fontFamily="monospace">
+                    <line x1="50" y1={y} x2="810" y2={y} stroke="var(--border-subtle, rgba(255, 255, 255, 0.07))" strokeDasharray="3 3" />
+                    <text x="45" y={y + 3.5} textAnchor="end" fill="var(--text-muted, #64748b)" fontSize="9.5" fontFamily="monospace" fontWeight="500">
                       {val > 0 ? `+${val}%` : `${val}%`}
                     </text>
                   </g>
                 );
               })}
 
+              {/* Grid Lines X */}
               {[-3, -2, -1, 1, 2, 3].map(val => {
-                const x = 400 + (val / 4) * 350;
+                const x = 430 + (val / 4.0) * 360;
                 return (
                   <g key={`x-${val}`}>
-                    <line x1={x} y1="40" x2={x} y2="440" stroke="var(--border-subtle, #242b3d)" strokeDasharray="3 3" />
-                    <text x={x} y="455" textAnchor="middle" fill="var(--text-muted, #64748b)" fontSize="9" fontFamily="monospace">
+                    <line x1={x} y1="40" x2={x} y2="460" stroke="var(--border-subtle, rgba(255, 255, 255, 0.07))" strokeDasharray="3 3" />
+                    <text x={x} y="476" textAnchor="middle" fill="var(--text-muted, #64748b)" fontSize="9.5" fontFamily="monospace" fontWeight="500">
                       {val > 0 ? `+${val}%` : `${val}%`}
                     </text>
                   </g>
                 );
               })}
 
-              {/* Axes Origin */}
-              <line x1="40" y1="240" x2="760" y2="240" stroke="rgba(255, 255, 255, 0.2)" strokeWidth="1.5" />
-              <line x1="400" y1="40" x2="400" y2="440" stroke="rgba(255, 255, 255, 0.2)" strokeWidth="1.5" />
+              {/* Axes Origin Lines */}
+              <line x1="50" y1="250" x2="810" y2="250" stroke="rgba(255, 255, 255, 0.22)" strokeWidth="1.5" />
+              <line x1="430" y1="40" x2="430" y2="460" stroke="rgba(255, 255, 255, 0.22)" strokeWidth="1.5" />
 
-              {/* Quadrant Labels */}
-              <text x="750" y="55" textAnchor="end" fill="var(--accent-emerald, #10b981)" fontSize="10" fontWeight="bold">
-                BULLISH EXPANSION (High Momentum)
-              </text>
-              <text x="750" y="430" textAnchor="end" fill="var(--accent-emerald, #10b981)" fontSize="10" fontWeight="bold">
-                DEMAND PULLBACK (Prime Buy Zone)
-              </text>
-              <text x="50" y="55" textAnchor="start" fill="var(--accent-rose, #f43f5e)" fontSize="10" fontWeight="bold">
-                SUPPLY RETEST (Prime Short Zone)
-              </text>
-              <text x="50" y="430" textAnchor="start" fill="var(--accent-rose, #f43f5e)" fontSize="10" fontWeight="bold">
-                BEARISH BREAKDOWN (Distribution)
-              </text>
+              {/* Quadrant Badges (Watermarks in corners - non-blocking) */}
+              <g className="quadrant-badge top-right" pointerEvents="none" opacity="0.65">
+                <rect x="620" y="48" width="185" height="20" rx="4" fill="rgba(16, 185, 129, 0.12)" stroke="rgba(16, 185, 129, 0.3)" />
+                <text x="712" y="62" textAnchor="middle" fill="#34d399" fontSize="9" fontWeight="700" letterSpacing="0.04em">
+                  BULLISH EXPANSION · +Mom / +Dist
+                </text>
+              </g>
 
-              {/* Scatter Points */}
-              {filteredSetups.map(setup => {
-                const isBull = setup.direction === 'BULLISH';
-                const xDisp = isBull 
-                  ? Math.min(3.8, Math.max(-3.8, (setup.displacement_ratio - 1.0) * 2.2))
-                  : Math.max(-3.8, Math.min(3.8, -(setup.displacement_ratio - 1.0) * 2.2));
-                const yDist = Math.min(2.8, Math.max(-2.8, setup.distance_pct));
-                const cx = 400 + (xDisp / 4) * 350;
-                const cy = 240 - (yDist / 3) * 190;
-                const r = 5 + (setup.score / 100) * 7;
+              <g className="quadrant-badge bottom-right" pointerEvents="none" opacity="0.75">
+                <rect x="610" y="432" width="195" height="20" rx="4" fill="rgba(16, 185, 129, 0.16)" stroke="rgba(16, 185, 129, 0.4)" />
+                <text x="707" y="446" textAnchor="middle" fill="#10b981" fontSize="9" fontWeight="700" letterSpacing="0.04em">
+                  ⚡ DEMAND PULLBACK · Prime Long Zone
+                </text>
+              </g>
+
+              <g className="quadrant-badge top-left" pointerEvents="none" opacity="0.75">
+                <rect x="58" y="48" width="195" height="20" rx="4" fill="rgba(244, 63, 94, 0.16)" stroke="rgba(244, 63, 94, 0.4)" />
+                <text x="155" y="62" textAnchor="middle" fill="#f43f5e" fontSize="9" fontWeight="700" letterSpacing="0.04em">
+                  ⚡ SUPPLY RETEST · Prime Short Zone
+                </text>
+              </g>
+
+              <g className="quadrant-badge bottom-left" pointerEvents="none" opacity="0.65">
+                <rect x="58" y="432" width="190" height="20" rx="4" fill="rgba(244, 63, 94, 0.12)" stroke="rgba(244, 63, 94, 0.3)" />
+                <text x="153" y="446" textAnchor="middle" fill="#fb7185" fontSize="9" fontWeight="700" letterSpacing="0.04em">
+                  BEARISH BREAKDOWN · Distribution
+                </text>
+              </g>
+
+              {/* Reticle Guides & Axis Value Callouts for Hovered Point */}
+              {hoveredPoint && (
+                <g className="scatter-reticle" pointerEvents="none">
+                  <line 
+                    x1="50" y1={hoveredPoint.cy} x2="810" y2={hoveredPoint.cy} 
+                    stroke={hoveredPoint.isBull ? '#10b981' : '#f43f5e'} 
+                    strokeDasharray="4 3" 
+                    strokeWidth="1.2"
+                    strokeOpacity="0.8" 
+                  />
+                  <line 
+                    x1={hoveredPoint.cx} y1="40" x2={hoveredPoint.cx} y2="460" 
+                    stroke={hoveredPoint.isBull ? '#10b981' : '#f43f5e'} 
+                    strokeDasharray="4 3" 
+                    strokeWidth="1.2"
+                    strokeOpacity="0.8" 
+                  />
+                  {/* Axis Callout Pills */}
+                  <rect x="5" y={hoveredPoint.cy - 9} width="42" height="18" rx="3" fill="#0f172a" stroke={hoveredPoint.isBull ? '#10b981' : '#f43f5e'} strokeWidth="1" />
+                  <text x="26" y={hoveredPoint.cy + 3.5} textAnchor="middle" fill="#ffffff" fontSize="8.5" fontFamily="monospace" fontWeight="bold">
+                    {hoveredPoint.setup.distance_pct > 0 ? `+${hoveredPoint.setup.distance_pct}%` : `${hoveredPoint.setup.distance_pct}%`}
+                  </text>
+                </g>
+              )}
+
+              {/* Data Points */}
+              {processedPoints.map(point => {
+                const { setup, isBull, cx, cy, r } = point;
                 const isHovered = hoveredSetup?.id === setup.id;
+                const showLabel = topLabeledIds.has(setup.id);
+                const labelWidth = Math.max(50, setup.symbol.length * 7 + 14);
 
                 return (
                   <g 
                     key={setup.id} 
-                    className="scatter-node"
+                    className={`scatter-node ${isHovered ? 'active' : ''}`}
                     onMouseEnter={() => setHoveredSetup(setup)}
                     onClick={() => handleLaunchTrade(setup)}
                     style={{ cursor: 'pointer' }}
                   >
-                    {/* Reticle Guides on Hover */}
+                    {/* Animated radar ping around hovered point ONLY */}
                     {isHovered && (
-                      <>
-                        <line x1="40" y1={cy} x2="760" y2={cy} stroke={isBull ? 'rgba(16, 185, 129, 0.4)' : 'rgba(244, 63, 94, 0.4)'} strokeDasharray="3 3" />
-                        <line x1={cx} y1="40" x2={cx} y2="440" stroke={isBull ? 'rgba(16, 185, 129, 0.4)' : 'rgba(244, 63, 94, 0.4)'} strokeDasharray="3 3" />
-                      </>
+                      <circle
+                        cx={cx}
+                        cy={cy}
+                        r={r + 8}
+                        fill="none"
+                        stroke={isBull ? '#10b981' : '#f43f5e'}
+                        strokeWidth="1.5"
+                        strokeDasharray="3 3"
+                        className="anim-radar-spin"
+                        style={{ transformOrigin: `${cx}px ${cy}px` }}
+                      />
                     )}
-                    {/* Pulsing Beacon Ring */}
-                    <circle
-                      cx={cx}
-                      cy={cy}
-                      r={isHovered ? r + 6 : r + 4}
-                      fill="none"
-                      stroke={isBull ? '#10b981' : '#f43f5e'}
-                      strokeOpacity={isHovered ? 0.7 : 0.25}
-                      strokeWidth="1"
-                      strokeDasharray="2 2"
-                      className="anim-radar-spin"
-                      style={{ transformOrigin: `${cx}px ${cy}px` }}
-                    />
+
+                    {/* Main Node Bubble */}
                     <circle
                       cx={cx}
                       cy={cy}
                       r={isHovered ? r + 3 : r}
                       fill={isBull ? 'url(#bullGrad)' : 'url(#bearGrad)'}
                       stroke={isBull ? '#10b981' : '#f43f5e'}
-                      strokeWidth={isHovered ? 2.5 : 1.5}
+                      strokeWidth={isHovered ? 2.5 : 1.2}
+                      strokeOpacity={isHovered ? 1 : 0.85}
+                      filter={isHovered ? 'url(#nodeGlow)' : undefined}
                       className="scatter-circle"
                     />
-                    <text
-                      x={cx}
-                      y={cy - r - 4}
-                      textAnchor="middle"
-                      fill={isHovered ? '#f8fafc' : 'var(--text-secondary, #94a3b8)'}
-                      fontSize={isHovered ? '11' : '9'}
-                      fontWeight={isHovered ? 'bold' : 'normal'}
-                      fontFamily="monospace"
-                    >
-                      {setup.symbol}
-                    </text>
+
+                    {/* Badge Pill Label (Only for smart top 10 or hover, preventing all collision) */}
+                    {showLabel && (
+                      <g 
+                        transform={`translate(${cx}, ${cy - r - 8})`} 
+                        pointerEvents="none"
+                        className="scatter-pill-label"
+                      >
+                        <rect
+                          x={-labelWidth / 2}
+                          y={-14}
+                          width={labelWidth}
+                          height={16}
+                          rx={4}
+                          fill="rgba(15, 23, 42, 0.92)"
+                          stroke={isHovered ? (isBull ? '#10b981' : '#f43f5e') : 'rgba(255, 255, 255, 0.18)'}
+                          strokeWidth={isHovered ? 1.5 : 0.8}
+                        />
+                        <text
+                          x={0}
+                          y={-3}
+                          textAnchor="middle"
+                          fill={isHovered ? '#ffffff' : 'var(--text-secondary, #cbd5e1)'}
+                          fontSize="9.5"
+                          fontWeight={isHovered ? '800' : '600'}
+                          fontFamily="monospace"
+                        >
+                          {setup.symbol}
+                        </text>
+                      </g>
+                    )}
                   </g>
                 );
               })}
             </svg>
+
+            {/* In-Canvas Floating Interactive Tooltip */}
+            {hoveredPoint && (
+              <div 
+                className={`smc-floating-tooltip ${hoveredPoint.cy < 140 ? 'flip-down' : 'flip-up'} ${hoveredPoint.cx > 650 ? 'align-left' : hoveredPoint.cx < 200 ? 'align-right' : 'align-center'}`}
+                style={{
+                  left: `${(hoveredPoint.cx / 860) * 100}%`,
+                  top: `${(hoveredPoint.cy / 500) * 100}%`
+                }}
+              >
+                <div className="sft-header">
+                  <div className="sft-title-row">
+                    <span className="sft-symbol mono">{hoveredPoint.setup.symbol}</span>
+                    <span className={`sft-direction-badge ${hoveredPoint.isBull ? 'bull' : 'bear'}`}>
+                      {hoveredPoint.isBull ? 'DEMAND' : 'SUPPLY'} · {hoveredPoint.setup.setup_type === 'ORDER_BLOCK' ? 'OB' : 'FVG'}
+                    </span>
+                  </div>
+                  <span className="sft-score-chip mono">
+                    Score {hoveredPoint.setup.score.toFixed(0)}/100
+                  </span>
+                </div>
+
+                <div className="sft-body">
+                  <div className="sft-metric">
+                    <span className="sft-label">Zone Proximity:</span>
+                    <span className={`sft-val mono ${hoveredPoint.isBull ? 'text-emerald' : 'text-rose'}`}>
+                      {hoveredPoint.setup.distance_pct > 0 ? `+${hoveredPoint.setup.distance_pct}%` : `${hoveredPoint.setup.distance_pct}%`}
+                      {Math.abs(hoveredPoint.setup.distance_pct) <= 0.5 ? ' (Prime Retest)' : ''}
+                    </span>
+                  </div>
+                  <div className="sft-metric">
+                    <span className="sft-label">Zone Range:</span>
+                    <span className="sft-val mono">
+                      {formatCurrency(hoveredPoint.setup.zone_low)} - {formatCurrency(hoveredPoint.setup.zone_high)}
+                    </span>
+                  </div>
+                  <div className="sft-metric">
+                    <span className="sft-label">Current LTP:</span>
+                    <span className="sft-val mono font-bold">
+                      {formatCurrency(hoveredPoint.setup.last_price)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="sft-footer">
+                  <button
+                    type="button"
+                    className="sft-trade-btn"
+                    onClick={() => handleLaunchTrade(hoveredPoint.setup)}
+                  >
+                    <Zap size={11} /> Deploy Limit / Market Trade
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

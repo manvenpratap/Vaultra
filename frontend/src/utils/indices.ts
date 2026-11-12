@@ -171,3 +171,4 @@ export function getSpotIndexMapping(symbol: string): SpotIndexMapping | null {
 }
 
 export const TRADABLE_DEFAULT_SYMBOL = 'RELIANCE';
+
