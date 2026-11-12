@@ -870,6 +870,379 @@
   background: var(--bg-card-hover, rgba(255, 255, 255, 0.04));
 }
 
+/* ── Sortable Headers & Indicators (Shared) ─────────────────────────────── */
+.sortable-th {
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sortable-th:hover {
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: var(--text-primary) !important;
+}
+
+.th-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.th-content.center {
+  justify-content: center;
+  width: 100%;
+}
+
+.th-content.right {
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.sort-icon-muted {
+  color: var(--text-muted);
+  opacity: 0.45;
+  transition: opacity 0.15s ease;
+}
+
+.sortable-th:hover .sort-icon-muted {
+  opacity: 0.9;
+  color: var(--text-primary);
+}
+
+.sort-icon-active {
+  color: var(--accent-cyan, #00f5d4);
+}
+
+/* ── Table 1: Matrix Pool Share Mini-Gauge ──────────────────────────────── */
+.harvest-pool-cell-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.harvest-pool-gauge-track {
+  width: 44px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.harvest-pool-gauge-bar {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+/* ── Table Summary Pinned TFoot Row ──────────────────────────────────────── */
+.harvest-matrix-tfoot-row td {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border-top: 2px solid var(--border-color, rgba(255, 255, 255, 0.14)) !important;
+  border-bottom: none !important;
+  padding: 12px 14px;
+  font-weight: 700;
+}
+
+/* ── Table 2: Actionable Loss Lots Table & Toolbar ───────────────────────── */
+.harvest-terminal-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.07));
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+
+.harvest-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.harvest-search-icon {
+  position: absolute;
+  left: 10px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.harvest-search-input {
+  padding: 6px 28px 6px 30px;
+  font-size: 12px;
+  background: var(--bg-surface, rgba(15, 21, 36, 0.7));
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+  border-radius: 6px;
+  color: var(--text-primary);
+  outline: none;
+  width: 240px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.harvest-search-input:focus {
+  border-color: var(--accent-cyan, #00f5d4);
+  box-shadow: 0 0 0 2px rgba(0, 245, 212, 0.15);
+}
+
+.harvest-search-clear {
+  position: absolute;
+  right: 8px;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 2px 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.harvest-search-clear:hover {
+  color: var(--text-primary);
+}
+
+.harvest-filter-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.harvest-filter-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.harvest-filter-pills {
+  display: flex;
+  gap: 3px;
+  background: rgba(0, 0, 0, 0.25);
+  padding: 2px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
+}
+
+.harvest-filter-pill {
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.harvest-filter-pill:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.harvest-filter-pill.active {
+  background: rgba(16, 185, 129, 0.18);
+  color: var(--profit-green, #10b981);
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.harvest-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.harvest-density-toggle {
+  display: flex;
+  gap: 2px;
+  background: rgba(0, 0, 0, 0.25);
+  padding: 2px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
+}
+
+.density-btn {
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.density-btn:hover {
+  color: var(--text-primary);
+}
+
+.density-btn.active {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.harvest-export-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.harvest-checkbox-btn {
+  background: transparent;
+  border: none;
+  padding: 2px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  transition: transform 0.1s ease;
+}
+
+.harvest-checkbox-btn:hover {
+  transform: scale(1.1);
+}
+
+.harvest-lots-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.harvest-lots-table th {
+  padding: 12px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--glass-border-bright, rgba(255, 255, 255, 0.15));
+}
+
+.harvest-lots-table td {
+  padding: 13px 10px;
+  font-size: 13px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  transition: background-color 0.15s ease;
+}
+
+.harvest-lots-table tr:hover td {
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.harvest-lots-table tr.row-selected td {
+  background: rgba(0, 245, 212, 0.05) !important;
+  border-bottom-color: rgba(0, 245, 212, 0.15) !important;
+}
+
+/* Compact Matrix Mode */
+.harvest-lots-table.compact-mode th {
+  padding: 8px 8px;
+  font-size: 10px;
+}
+
+.harvest-lots-table.compact-mode td {
+  padding: 7px 8px;
+  font-size: 11.5px;
+}
+
+/* ── Floating Sticky Batch Action Bar ────────────────────────────────────── */
+.harvest-floating-batch-bar {
+  position: sticky;
+  bottom: 16px;
+  margin-top: 16px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 18px;
+  background: rgba(15, 23, 42, 0.95);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(0, 245, 212, 0.4);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 16px rgba(0, 245, 212, 0.15);
+  animation: slideUpBatch 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes slideUpBatch {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.batch-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.batch-badge {
+  padding: 3px 9px;
+  background: rgba(0, 245, 212, 0.15);
+  color: var(--accent-cyan, #00f5d4);
+  border: 1px solid rgba(0, 245, 212, 0.3);
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.batch-stats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.batch-stat-item {
+  white-space: nowrap;
+}
+
+.batch-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.batch-btn-clear {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 4px 6px;
+}
+
+.batch-btn-clear:hover {
+  color: var(--text-primary);
+}
+
 .harvest-status-pill {
   display: inline-flex;
   align-items: center;

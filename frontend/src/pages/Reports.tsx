@@ -37,7 +37,14 @@ import {
   Users,
   BarChart3,
   Search,
-  ShieldCheck
+  ShieldCheck,
+  ArrowUpDown,
+  ChevronUp,
+  ChevronDown,
+  Download,
+  CheckSquare,
+  Square,
+  FileDown
 } from 'lucide-react';
 import { formatCurrency } from '../utils/formatters';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
@@ -91,6 +98,72 @@ export function Reports() {
   const [harvestViewMode, setHarvestViewMode] = useState<'consolidated' | 'breakup' | 'lots'>('consolidated');
   const [harvestAccountFilter, setHarvestAccountFilter] = useState<string>('ALL');
   const [harvestSearchQuery, setHarvestSearchQuery] = useState<string>('');
+
+  // Tax-Loss Harvesting Terminal Enhancement States
+  const [matrixSort, setMatrixSort] = useState<{ key: string; direction: 'asc' | 'desc' }>({
+    key: 'harvestable_losses_total',
+    direction: 'desc',
+  });
+  const [lotsSort, setLotsSort] = useState<{ key: string; direction: 'asc' | 'desc' }>({
+    key: 'unrealized_loss',
+    direction: 'desc',
+  });
+  const [lotsTermFilter, setLotsTermFilter] = useState<'ALL' | 'SHORT_TERM' | 'LONG_TERM'>('ALL');
+  const [lotsMinLossFilter, setLotsMinLossFilter] = useState<number>(0);
+  const [lotsDensity, setLotsDensity] = useState<'normal' | 'compact'>('normal');
+  const [selectedLotKeys, setSelectedLotKeys] = useState<Set<string>>(new Set());
+
+  // Lot unique key helper
+  const getLotKey = (opp: any) => `${opp.account_id || ''}_${opp.symbol || ''}_${opp.qty || 0}_${opp.term || ''}`;
+
+  // CSV Exporter using native browser Blob & Data URI
+  const exportLotsToCsv = (lots: any[], filename = 'vaultra_tax_harvesting_lots.csv') => {
+    if (!lots || lots.length === 0) return;
+    const headers = [
+      'Account ID',
+      'Account Label',
+      'Broker',
+      'Symbol',
+      'Shares',
+      'Avg Price (INR)',
+      'Current Price (INR)',
+      'Invested Amount (INR)',
+      'Current Value (INR)',
+      'Unrealized Loss (INR)',
+      'Tax Term',
+      'Tax Rate (%)',
+      'Potential Tax Savings (INR)',
+      'Paired Proxy',
+      'Proxy Reallocation Reason'
+    ];
+    const rows = lots.map((l: any) => [
+      `"${l.account_id || ''}"`,
+      `"${l.account_label || ''}"`,
+      `"${l.broker_name || l.broker || ''}"`,
+      `"${l.symbol || ''}"`,
+      l.qty || 0,
+      l.avg_price || 0,
+      l.current_price || 0,
+      l.invested_amount || 0,
+      l.current_value || 0,
+      l.unrealized_loss || 0,
+      `"${l.term || ''}"`,
+      l.tax_rate_pct || 0,
+      l.potential_tax_savings || 0,
+      `"${l.paired_proxy || ''}"`,
+      `"${(l.paired_proxy_reason || '').replace(/"/g, '""')}"`
+    ]);
+    const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', filename);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
 
   // Sorting and Search
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
@@ -228,6 +301,120 @@ export function Reports() {
   const activeTodayTrades = useMemo(() => {
     return filterByExecutionFilter(todayTrades, tradeExecutionFilter);
   }, [todayTrades, tradeExecutionFilter]);
+
+  // Tax Harvesting: Table 1 (Matrix) Sort & Totals
+  const matrixByAccount = harvestingData?.summary?.by_account || [];
+  const sortedByAccount = useMemo(() => {
+    const list = [...matrixByAccount];
+    const { key, direction } = matrixSort;
+    return list.sort((a: any, b: any) => {
+      let valA = a[key];
+      let valB = b[key];
+      if (typeof valA === 'string') {
+        valA = (valA || '').toLowerCase();
+        valB = (valB || '').toLowerCase();
+        return direction === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
+      }
+      valA = Number(valA || 0);
+      valB = Number(valB || 0);
+      return direction === 'asc' ? valA - valB : valB - valA;
+    });
+  }, [matrixByAccount, matrixSort]);
+
+  const matrixTotals = useMemo(() => {
+    return matrixByAccount.reduce((acc: any, item: any) => ({
+      lots: acc.lots + (item.eligible_lots_count || 0),
+      loss: acc.loss + (item.harvestable_losses_total || 0),
+      savings: acc.savings + (item.potential_tax_savings || 0),
+      baselineTax: acc.baselineTax + (item.current_tax_liability || 0),
+      netTax: acc.netTax + (item.net_tax_liability_post_harvest || 0),
+    }), { lots: 0, loss: 0, savings: 0, baselineTax: 0, netTax: 0 });
+  }, [matrixByAccount]);
+
+  // Tax Harvesting: Table 2 (Lots) Filter, Sort, Pagination & Batch Selection
+  const allOpportunities = harvestingData?.opportunities || [];
+  const filteredAndSortedOpps = useMemo(() => {
+    const list = allOpportunities.filter((opp: any) => {
+      const matchesAccount = harvestAccountFilter === 'ALL' || opp.account_id === harvestAccountFilter;
+      const matchesQuery = !harvestSearchQuery || 
+        opp.symbol.toLowerCase().includes(harvestSearchQuery.toLowerCase()) ||
+        (opp.paired_proxy || '').toLowerCase().includes(harvestSearchQuery.toLowerCase()) ||
+        (opp.account_label || '').toLowerCase().includes(harvestSearchQuery.toLowerCase()) ||
+        (opp.broker_name || '').toLowerCase().includes(harvestSearchQuery.toLowerCase());
+      const matchesTerm = lotsTermFilter === 'ALL' || opp.term === lotsTermFilter;
+      const matchesMinLoss = (opp.unrealized_loss || 0) >= lotsMinLossFilter;
+      return matchesAccount && matchesQuery && matchesTerm && matchesMinLoss;
+    });
+
+    const { key, direction } = lotsSort;
+    return list.sort((a: any, b: any) => {
+      let valA = a[key];
+      let valB = b[key];
+      if (typeof valA === 'string') {
+        valA = (valA || '').toLowerCase();
+        valB = (valB || '').toLowerCase();
+        return direction === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
+      }
+      valA = Number(valA || 0);
+      valB = Number(valB || 0);
+      return direction === 'asc' ? valA - valB : valB - valA;
+    });
+  }, [allOpportunities, harvestAccountFilter, harvestSearchQuery, lotsTermFilter, lotsMinLossFilter, lotsSort]);
+
+  const lotsPagination = useTablePagination(filteredAndSortedOpps, 10);
+  const paginatedLotsList = lotsPagination.paginatedItems;
+
+  const lotsTotals = useMemo(() => {
+    return filteredAndSortedOpps.reduce((acc: any, opp: any) => ({
+      shares: acc.shares + (opp.qty || 0),
+      currentValue: acc.currentValue + (opp.current_value || 0),
+      unrealizedLoss: acc.unrealizedLoss + (opp.unrealized_loss || 0),
+      savings: acc.savings + (opp.potential_tax_savings || 0),
+    }), { shares: 0, currentValue: 0, unrealizedLoss: 0, savings: 0 });
+  }, [filteredAndSortedOpps]);
+
+  const selectedLotsArray = useMemo(() => {
+    return allOpportunities.filter((o: any) => selectedLotKeys.has(getLotKey(o)));
+  }, [allOpportunities, selectedLotKeys]);
+
+  const selectedTotals = useMemo(() => {
+    return selectedLotsArray.reduce((acc: any, opp: any) => ({
+      count: acc.count + 1,
+      loss: acc.loss + (opp.unrealized_loss || 0),
+      savings: acc.savings + (opp.potential_tax_savings || 0),
+      currentValue: acc.currentValue + (opp.current_value || 0),
+    }), { count: 0, loss: 0, savings: 0, currentValue: 0 });
+  }, [selectedLotsArray]);
+
+  const isCurrentLotsPageAllSelected = useMemo(() => {
+    if (paginatedLotsList.length === 0) return false;
+    return paginatedLotsList.every((opp: any) => selectedLotKeys.has(getLotKey(opp)));
+  }, [paginatedLotsList, selectedLotKeys]);
+
+  const toggleSelectCurrentLotsPage = () => {
+    setSelectedLotKeys(prev => {
+      const next = new Set(prev);
+      if (isCurrentLotsPageAllSelected) {
+        paginatedLotsList.forEach((opp: any) => next.delete(getLotKey(opp)));
+      } else {
+        paginatedLotsList.forEach((opp: any) => next.add(getLotKey(opp)));
+      }
+      return next;
+    });
+  };
+
+  const toggleSelectLot = (opp: any) => {
+    const key = getLotKey(opp);
+    setSelectedLotKeys(prev => {
+      const next = new Set(prev);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
+  };
 
   return (
     <main className="reports-page-shell overflow-x-hidden w-full max-w-full">
@@ -1541,20 +1728,122 @@ export function Reports() {
                       <table className="harvest-matrix-table">
                         <thead>
                           <tr>
-                            <th>Account / Owner</th>
-                            <th>Broker Platform</th>
-                            <th style={{ textAlign: 'center' }}>Loss Lots</th>
-                            <th style={{ textAlign: 'right' }}>Harvestable Loss</th>
-                            <th style={{ textAlign: 'right' }}>Potential Savings</th>
-                            <th style={{ textAlign: 'right' }}>Baseline Tax</th>
-                            <th style={{ textAlign: 'right' }}>Post-Harvest Tax</th>
-                            <th style={{ textAlign: 'center' }}>Pool Share</th>
+                            <th 
+                              className="sortable-th"
+                              onClick={() => setMatrixSort(prev => ({ key: 'account_label', direction: prev.key === 'account_label' && prev.direction === 'asc' ? 'desc' : 'asc' }))}
+                            >
+                              <div className="th-content">
+                                <span>Account / Owner</span>
+                                {matrixSort.key === 'account_label' ? (
+                                  matrixSort.direction === 'asc' ? <ChevronUp size={12} className="sort-icon-active" /> : <ChevronDown size={12} className="sort-icon-active" />
+                                ) : (
+                                  <ArrowUpDown size={11} className="sort-icon-muted" />
+                                )}
+                              </div>
+                            </th>
+                            <th 
+                              className="sortable-th"
+                              onClick={() => setMatrixSort(prev => ({ key: 'broker_name', direction: prev.key === 'broker_name' && prev.direction === 'asc' ? 'desc' : 'asc' }))}
+                            >
+                              <div className="th-content">
+                                <span>Broker Platform</span>
+                                {matrixSort.key === 'broker_name' ? (
+                                  matrixSort.direction === 'asc' ? <ChevronUp size={12} className="sort-icon-active" /> : <ChevronDown size={12} className="sort-icon-active" />
+                                ) : (
+                                  <ArrowUpDown size={11} className="sort-icon-muted" />
+                                )}
+                              </div>
+                            </th>
+                            <th 
+                              className="sortable-th"
+                              style={{ textAlign: 'center' }}
+                              onClick={() => setMatrixSort(prev => ({ key: 'eligible_lots_count', direction: prev.key === 'eligible_lots_count' && prev.direction === 'asc' ? 'desc' : 'asc' }))}
+                            >
+                              <div className="th-content center">
+                                <span>Loss Lots</span>
+                                {matrixSort.key === 'eligible_lots_count' ? (
+                                  matrixSort.direction === 'asc' ? <ChevronUp size={12} className="sort-icon-active" /> : <ChevronDown size={12} className="sort-icon-active" />
+                                ) : (
+                                  <ArrowUpDown size={11} className="sort-icon-muted" />
+                                )}
+                              </div>
+                            </th>
+                            <th 
+                              className="sortable-th"
+                              style={{ textAlign: 'right' }}
+                              onClick={() => setMatrixSort(prev => ({ key: 'harvestable_losses_total', direction: prev.key === 'harvestable_losses_total' && prev.direction === 'asc' ? 'desc' : 'asc' }))}
+                            >
+                              <div className="th-content right">
+                                <span>Harvestable Loss</span>
+                                {matrixSort.key === 'harvestable_losses_total' ? (
+                                  matrixSort.direction === 'asc' ? <ChevronUp size={12} className="sort-icon-active" /> : <ChevronDown size={12} className="sort-icon-active" />
+                                ) : (
+                                  <ArrowUpDown size={11} className="sort-icon-muted" />
+                                )}
+                              </div>
+                            </th>
+                            <th 
+                              className="sortable-th"
+                              style={{ textAlign: 'right' }}
+                              onClick={() => setMatrixSort(prev => ({ key: 'potential_tax_savings', direction: prev.key === 'potential_tax_savings' && prev.direction === 'asc' ? 'desc' : 'asc' }))}
+                            >
+                              <div className="th-content right">
+                                <span>Potential Savings</span>
+                                {matrixSort.key === 'potential_tax_savings' ? (
+                                  matrixSort.direction === 'asc' ? <ChevronUp size={12} className="sort-icon-active" /> : <ChevronDown size={12} className="sort-icon-active" />
+                                ) : (
+                                  <ArrowUpDown size={11} className="sort-icon-muted" />
+                                )}
+                              </div>
+                            </th>
+                            <th 
+                              className="sortable-th"
+                              style={{ textAlign: 'right' }}
+                              onClick={() => setMatrixSort(prev => ({ key: 'current_tax_liability', direction: prev.key === 'current_tax_liability' && prev.direction === 'asc' ? 'desc' : 'asc' }))}
+                            >
+                              <div className="th-content right">
+                                <span>Baseline Tax</span>
+                                {matrixSort.key === 'current_tax_liability' ? (
+                                  matrixSort.direction === 'asc' ? <ChevronUp size={12} className="sort-icon-active" /> : <ChevronDown size={12} className="sort-icon-active" />
+                                ) : (
+                                  <ArrowUpDown size={11} className="sort-icon-muted" />
+                                )}
+                              </div>
+                            </th>
+                            <th 
+                              className="sortable-th"
+                              style={{ textAlign: 'right' }}
+                              onClick={() => setMatrixSort(prev => ({ key: 'net_tax_liability_post_harvest', direction: prev.key === 'net_tax_liability_post_harvest' && prev.direction === 'asc' ? 'desc' : 'asc' }))}
+                            >
+                              <div className="th-content right">
+                                <span>Post-Harvest Tax</span>
+                                {matrixSort.key === 'net_tax_liability_post_harvest' ? (
+                                  matrixSort.direction === 'asc' ? <ChevronUp size={12} className="sort-icon-active" /> : <ChevronDown size={12} className="sort-icon-active" />
+                                ) : (
+                                  <ArrowUpDown size={11} className="sort-icon-muted" />
+                                )}
+                              </div>
+                            </th>
+                            <th 
+                              className="sortable-th"
+                              style={{ textAlign: 'center' }}
+                              onClick={() => setMatrixSort(prev => ({ key: 'percentage_of_total_loss', direction: prev.key === 'percentage_of_total_loss' && prev.direction === 'asc' ? 'desc' : 'asc' }))}
+                            >
+                              <div className="th-content center">
+                                <span>Pool Share</span>
+                                {matrixSort.key === 'percentage_of_total_loss' ? (
+                                  matrixSort.direction === 'asc' ? <ChevronUp size={12} className="sort-icon-active" /> : <ChevronDown size={12} className="sort-icon-active" />
+                                ) : (
+                                  <ArrowUpDown size={11} className="sort-icon-muted" />
+                                )}
+                              </div>
+                            </th>
                             <th style={{ textAlign: 'center' }}>Status</th>
                             <th style={{ textAlign: 'center' }}>Action</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {byAccount.map((acc: any) => (
+                          {sortedByAccount.map((acc: any) => (
                             <tr key={acc.account_id}>
                               <td>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -1602,9 +1891,20 @@ export function Reports() {
                                 {formatCurrency(acc.net_tax_liability_post_harvest)}
                               </td>
                               <td style={{ textAlign: 'center' }}>
-                                <span className="mono bold" style={{ fontSize: '12px' }}>
-                                  {acc.percentage_of_total_loss}%
-                                </span>
+                                <div className="harvest-pool-cell-wrap">
+                                  <span className="mono bold" style={{ fontSize: '12px' }}>
+                                    {acc.percentage_of_total_loss}%
+                                  </span>
+                                  <div className="harvest-pool-gauge-track" title={`${acc.percentage_of_total_loss}% of family loss pool`}>
+                                    <div 
+                                      className="harvest-pool-gauge-bar" 
+                                      style={{ 
+                                        width: `${Math.min(100, Math.max(0, acc.percentage_of_total_loss || 0))}%`,
+                                        background: accountColors[byAccount.findIndex((a: any) => a.account_id === acc.account_id) % accountColors.length] || 'var(--accent-cyan)'
+                                      }} 
+                                    />
+                                  </div>
+                                </div>
                               </td>
                               <td style={{ textAlign: 'center' }}>
                                 <span className={`harvest-status-pill ${acc.eligible_lots_count > 0 ? 'active' : 'clean'}`}>
@@ -1639,6 +1939,66 @@ export function Reports() {
                             </tr>
                           ))}
                         </tbody>
+                        <tfoot>
+                          <tr className="harvest-matrix-tfoot-row">
+                            <td>
+                              <div style={{ fontWeight: 800, color: 'var(--text-primary)', fontSize: '12.5px' }}>
+                                TOTAL ({sortedByAccount.length} Accounts)
+                              </div>
+                            </td>
+                            <td>
+                              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>All Configured</span>
+                            </td>
+                            <td style={{ textAlign: 'center' }}>
+                              <span className="mono bold" style={{ 
+                                fontSize: '12px',
+                                padding: '2px 8px',
+                                borderRadius: '4px',
+                                background: matrixTotals.lots > 0 ? 'rgba(244, 63, 94, 0.15)' : 'rgba(255, 255, 255, 0.05)',
+                                color: matrixTotals.lots > 0 ? 'var(--loss-red)' : 'var(--text-muted)'
+                              }}>
+                                {matrixTotals.lots} lots
+                              </span>
+                            </td>
+                            <td style={{ textAlign: 'right' }}>
+                              <span className="mono bold" style={{ color: matrixTotals.loss > 0 ? 'var(--loss-red)' : 'var(--text-muted)' }}>
+                                {matrixTotals.loss > 0 ? `-${formatCurrency(matrixTotals.loss)}` : '₹0.00'}
+                              </span>
+                            </td>
+                            <td style={{ textAlign: 'right' }}>
+                              <span className="mono bold" style={{ color: matrixTotals.savings > 0 ? 'var(--profit-green)' : 'var(--text-muted)' }}>
+                                {matrixTotals.savings > 0 ? `+${formatCurrency(matrixTotals.savings)}` : '₹0.00'}
+                              </span>
+                            </td>
+                            <td style={{ textAlign: 'right' }} className="mono">
+                              {formatCurrency(matrixTotals.baselineTax)}
+                            </td>
+                            <td className="mono bold" style={{ textAlign: 'right', color: 'var(--accent-cyan)' }}>
+                              {formatCurrency(matrixTotals.netTax)}
+                            </td>
+                            <td style={{ textAlign: 'center' }}>
+                              <span className="mono bold" style={{ fontSize: '12px', color: 'var(--text-primary)' }}>
+                                100%
+                              </span>
+                            </td>
+                            <td style={{ textAlign: 'center' }}>
+                              <span className="harvest-status-pill active" style={{ fontSize: '10.5px' }}>
+                                Consolidated
+                              </span>
+                            </td>
+                            <td style={{ textAlign: 'center' }}>
+                              <button
+                                type="button"
+                                className="btn-secondary"
+                                style={{ padding: '3px 8px', fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                                onClick={() => exportLotsToCsv(allOpportunities, 'vaultra_consolidated_harvest_matrix.csv')}
+                                title="Export full consolidated portfolio loss lots to CSV"
+                              >
+                                <FileDown size={11} /> CSV
+                              </button>
+                            </td>
+                          </tr>
+                        </tfoot>
                       </table>
                     </div>
                   </div>
@@ -1786,9 +2146,9 @@ export function Reports() {
 
               {/* ── VIEW 3: All Actionable Lots Ledger ───────────────────────── */}
               {harvestViewMode === 'lots' && (
-                <div className="glass-card" style={{ padding: '24px' }}>
+                <div className="glass-card" style={{ padding: '24px', position: 'relative' }}>
                   {/* Table Control Bar: Search + Account Info */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
                     <div>
                       <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: 'var(--text-primary)' }}>
                         Actionable Loss Lots &amp; Paired Wash-Sale Switches
@@ -1798,85 +2158,284 @@ export function Reports() {
                       </p>
                     </div>
 
-                    {/* Search & Filter Input */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                        <Search size={13} style={{ position: 'absolute', left: '10px', color: 'var(--text-muted)' }} />
-                        <input
-                          type="text"
-                          placeholder="Search ticker or proxy..."
-                          value={harvestSearchQuery}
-                          onChange={(e) => setHarvestSearchQuery(e.target.value)}
-                          className="mono"
-                          style={{
-                            padding: '6px 12px 6px 30px',
-                            fontSize: '12px',
-                            background: 'var(--bg-surface)',
-                            border: '1px solid var(--border-color)',
-                            borderRadius: '6px',
-                            color: 'var(--text-primary)',
-                            outline: 'none',
-                            width: '200px'
-                          }}
-                        />
-                        {harvestSearchQuery && (
-                          <button
-                            type="button"
-                            onClick={() => setHarvestSearchQuery('')}
-                            style={{ position: 'absolute', right: '8px', background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '13px' }}
-                          >
-                            ×
-                          </button>
-                        )}
-                      </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.05)', padding: '5px 10px', borderRadius: '6px' }}>
-                        {filteredOpps.length} lots
+                        {filteredAndSortedOpps.length} actionable lots ({allOpportunities.length} total)
                       </span>
                     </div>
                   </div>
 
-                  {filteredOpps.length === 0 ? (
+                  {/* Terminal-Grade Filter Toolbar */}
+                  <div className="harvest-terminal-toolbar">
+                    {/* Search box */}
+                    <div className="harvest-search-box">
+                      <Search size={13} className="harvest-search-icon" />
+                      <input
+                        type="text"
+                        placeholder="Search ticker, proxy, account, broker..."
+                        value={harvestSearchQuery}
+                        onChange={(e) => setHarvestSearchQuery(e.target.value)}
+                        className="harvest-search-input mono"
+                      />
+                      {harvestSearchQuery && (
+                        <button
+                          type="button"
+                          onClick={() => setHarvestSearchQuery('')}
+                          className="harvest-search-clear"
+                          title="Clear search"
+                        >
+                          ×
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Term Filters */}
+                    <div className="harvest-filter-group">
+                      <span className="harvest-filter-label">Term:</span>
+                      <div className="harvest-filter-pills">
+                        <button
+                          type="button"
+                          className={`harvest-filter-pill ${lotsTermFilter === 'ALL' ? 'active' : ''}`}
+                          onClick={() => setLotsTermFilter('ALL')}
+                        >
+                          All Lots
+                        </button>
+                        <button
+                          type="button"
+                          className={`harvest-filter-pill ${lotsTermFilter === 'SHORT_TERM' ? 'active' : ''}`}
+                          onClick={() => setLotsTermFilter('SHORT_TERM')}
+                        >
+                          STCG 20% (&lt; 12M)
+                        </button>
+                        <button
+                          type="button"
+                          className={`harvest-filter-pill ${lotsTermFilter === 'LONG_TERM' ? 'active' : ''}`}
+                          onClick={() => setLotsTermFilter('LONG_TERM')}
+                        >
+                          LTCG 12.5% (≥ 12M)
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Min Loss Filter */}
+                    <div className="harvest-filter-group">
+                      <span className="harvest-filter-label">Min Loss:</span>
+                      <div className="harvest-filter-pills">
+                        {[
+                          { label: 'Any', value: 0 },
+                          { label: '> ₹5k', value: 5000 },
+                          { label: '> ₹10k', value: 10000 },
+                          { label: '> ₹25k', value: 25000 },
+                        ].map(f => (
+                          <button
+                            key={f.value}
+                            type="button"
+                            className={`harvest-filter-pill ${lotsMinLossFilter === f.value ? 'active' : ''}`}
+                            onClick={() => setLotsMinLossFilter(f.value)}
+                          >
+                            {f.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Right: Density & Export */}
+                    <div className="harvest-toolbar-right">
+                      <div className="harvest-density-toggle">
+                        <button
+                          type="button"
+                          className={`density-btn ${lotsDensity === 'normal' ? 'active' : ''}`}
+                          onClick={() => setLotsDensity('normal')}
+                          title="Normal spacious layout"
+                        >
+                          Normal
+                        </button>
+                        <button
+                          type="button"
+                          className={`density-btn ${lotsDensity === 'compact' ? 'active' : ''}`}
+                          onClick={() => setLotsDensity('compact')}
+                          title="Compact high-density matrix"
+                        >
+                          Compact
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        className="btn-secondary harvest-export-btn"
+                        onClick={() => exportLotsToCsv(filteredAndSortedOpps, 'vaultra_harvestable_lots.csv')}
+                        title="Export filtered lots to CSV"
+                      >
+                        <Download size={12} />
+                        <span>Export CSV ({filteredAndSortedOpps.length})</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {filteredAndSortedOpps.length === 0 ? (
                     <div style={{ padding: '40px 20px', textAlign: 'center', background: 'rgba(16, 185, 129, 0.04)', borderRadius: '12px', border: '1px solid rgba(16, 185, 129, 0.15)', margin: '12px 0' }}>
                       <CheckCircle2 size={36} color="var(--profit-green)" style={{ margin: '0 auto 12px' }} />
                       <h4 style={{ color: 'var(--text-primary)', marginBottom: '6px', fontSize: '15px' }}>Zero Harvestable Loss Lots in Selected Scope</h4>
                       <p style={{ color: 'var(--text-secondary)', fontSize: '13px', maxWidth: '520px', margin: '0 auto', lineHeight: 1.5 }}>
-                        All active equity holdings in this specific account or filter are trading at unrealized gains. Switch account filter to inspect other family vaults.
+                        All active equity holdings matching this query or filter are trading at unrealized gains or filtered out. Adjust search or filters above.
                       </p>
                     </div>
                   ) : (
                     <>
                       {/* Desktop Table View */}
-                      <div className="table-responsive desktop-table-view">
-                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                      <div className="table-responsive desktop-table-view" style={{ marginTop: '12px' }}>
+                        <table className={`harvest-lots-table ${lotsDensity === 'compact' ? 'compact-mode' : ''}`}>
                           <thead>
-                            <tr style={{ borderBottom: '1px solid var(--glass-border-bright)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>
-                              <th style={{ padding: '12px 10px' }}>Holding &amp; Vault</th>
-                              <th style={{ padding: '12px 10px', textAlign: 'right' }}>Shares</th>
-                              <th style={{ padding: '12px 10px', textAlign: 'right' }}>Avg Price / LTP</th>
-                              <th style={{ padding: '12px 10px', textAlign: 'right' }}>Current Value</th>
-                              <th style={{ padding: '12px 10px', textAlign: 'right' }}>Unrealized Loss</th>
-                              <th style={{ padding: '12px 10px', textAlign: 'center' }}>Tax Category</th>
-                              <th style={{ padding: '12px 10px', textAlign: 'right' }}>Potential Savings</th>
-                              <th style={{ padding: '12px 10px' }}>Paired Wash-Sale Proxy</th>
-                              <th style={{ padding: '12px 10px', textAlign: 'center' }}>Action</th>
+                            <tr>
+                              <th style={{ width: '38px', textAlign: 'center' }}>
+                                <button
+                                  type="button"
+                                  className="harvest-checkbox-btn"
+                                  onClick={toggleSelectCurrentLotsPage}
+                                  title={isCurrentLotsPageAllSelected ? "Deselect all on this page" : "Select all on this page"}
+                                >
+                                  {isCurrentLotsPageAllSelected ? (
+                                    <CheckSquare size={15} color="var(--accent-cyan)" />
+                                  ) : (
+                                    <Square size={15} color="var(--text-muted)" />
+                                  )}
+                                </button>
+                              </th>
+                              <th 
+                                className="sortable-th"
+                                onClick={() => setLotsSort(prev => ({ key: 'symbol', direction: prev.key === 'symbol' && prev.direction === 'asc' ? 'desc' : 'asc' }))}
+                              >
+                                <div className="th-content">
+                                  <span>Holding &amp; Vault</span>
+                                  {lotsSort.key === 'symbol' ? (
+                                    lotsSort.direction === 'asc' ? <ChevronUp size={12} className="sort-icon-active" /> : <ChevronDown size={12} className="sort-icon-active" />
+                                  ) : (
+                                    <ArrowUpDown size={11} className="sort-icon-muted" />
+                                  )}
+                                </div>
+                              </th>
+                              <th 
+                                className="sortable-th" 
+                                style={{ textAlign: 'right' }} 
+                                onClick={() => setLotsSort(prev => ({ key: 'qty', direction: prev.key === 'qty' && prev.direction === 'asc' ? 'desc' : 'asc' }))}
+                              >
+                                <div className="th-content right">
+                                  <span>Shares</span>
+                                  {lotsSort.key === 'qty' ? (
+                                    lotsSort.direction === 'asc' ? <ChevronUp size={12} className="sort-icon-active" /> : <ChevronDown size={12} className="sort-icon-active" />
+                                  ) : (
+                                    <ArrowUpDown size={11} className="sort-icon-muted" />
+                                  )}
+                                </div>
+                              </th>
+                              <th 
+                                className="sortable-th" 
+                                style={{ textAlign: 'right' }} 
+                                onClick={() => setLotsSort(prev => ({ key: 'current_price', direction: prev.key === 'current_price' && prev.direction === 'asc' ? 'desc' : 'asc' }))}
+                              >
+                                <div className="th-content right">
+                                  <span>Avg / LTP</span>
+                                  {lotsSort.key === 'current_price' ? (
+                                    lotsSort.direction === 'asc' ? <ChevronUp size={12} className="sort-icon-active" /> : <ChevronDown size={12} className="sort-icon-active" />
+                                  ) : (
+                                    <ArrowUpDown size={11} className="sort-icon-muted" />
+                                  )}
+                                </div>
+                              </th>
+                              <th 
+                                className="sortable-th" 
+                                style={{ textAlign: 'right' }} 
+                                onClick={() => setLotsSort(prev => ({ key: 'current_value', direction: prev.key === 'current_value' && prev.direction === 'asc' ? 'desc' : 'asc' }))}
+                              >
+                                <div className="th-content right">
+                                  <span>Current Value</span>
+                                  {lotsSort.key === 'current_value' ? (
+                                    lotsSort.direction === 'asc' ? <ChevronUp size={12} className="sort-icon-active" /> : <ChevronDown size={12} className="sort-icon-active" />
+                                  ) : (
+                                    <ArrowUpDown size={11} className="sort-icon-muted" />
+                                  )}
+                                </div>
+                              </th>
+                              <th 
+                                className="sortable-th" 
+                                style={{ textAlign: 'right' }} 
+                                onClick={() => setLotsSort(prev => ({ key: 'unrealized_loss', direction: prev.key === 'unrealized_loss' && prev.direction === 'asc' ? 'desc' : 'asc' }))}
+                              >
+                                <div className="th-content right">
+                                  <span>Unrealized Loss</span>
+                                  {lotsSort.key === 'unrealized_loss' ? (
+                                    lotsSort.direction === 'asc' ? <ChevronUp size={12} className="sort-icon-active" /> : <ChevronDown size={12} className="sort-icon-active" />
+                                  ) : (
+                                    <ArrowUpDown size={11} className="sort-icon-muted" />
+                                  )}
+                                </div>
+                              </th>
+                              <th 
+                                className="sortable-th" 
+                                style={{ textAlign: 'center' }} 
+                                onClick={() => setLotsSort(prev => ({ key: 'term', direction: prev.key === 'term' && prev.direction === 'asc' ? 'desc' : 'asc' }))}
+                              >
+                                <div className="th-content center">
+                                  <span>Tax Category</span>
+                                  {lotsSort.key === 'term' ? (
+                                    lotsSort.direction === 'asc' ? <ChevronUp size={12} className="sort-icon-active" /> : <ChevronDown size={12} className="sort-icon-active" />
+                                  ) : (
+                                    <ArrowUpDown size={11} className="sort-icon-muted" />
+                                  )}
+                                </div>
+                              </th>
+                              <th 
+                                className="sortable-th" 
+                                style={{ textAlign: 'right' }} 
+                                onClick={() => setLotsSort(prev => ({ key: 'potential_tax_savings', direction: prev.key === 'potential_tax_savings' && prev.direction === 'asc' ? 'desc' : 'asc' }))}
+                              >
+                                <div className="th-content right">
+                                  <span>Potential Savings</span>
+                                  {lotsSort.key === 'potential_tax_savings' ? (
+                                    lotsSort.direction === 'asc' ? <ChevronUp size={12} className="sort-icon-active" /> : <ChevronDown size={12} className="sort-icon-active" />
+                                  ) : (
+                                    <ArrowUpDown size={11} className="sort-icon-muted" />
+                                  )}
+                                </div>
+                              </th>
+                              <th>Paired Wash-Sale Proxy</th>
+                              <th style={{ textAlign: 'center' }}>Action</th>
                             </tr>
                           </thead>
                           <tbody>
-                            {filteredOpps.map((opp: any, idx: number) => {
+                            {paginatedLotsList.map((opp: any) => {
                               const lossPct = opp.invested_amount > 0 ? ((opp.unrealized_loss / opp.invested_amount) * 100).toFixed(1) : '0.0';
+                              const key = getLotKey(opp);
+                              const isSelected = selectedLotKeys.has(key);
 
                               return (
-                                <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', fontSize: '13px' }}>
+                                <tr key={key} className={isSelected ? 'row-selected' : ''}>
+                                  {/* Selection Checkbox */}
+                                  <td style={{ textAlign: 'center' }}>
+                                    <button
+                                      type="button"
+                                      className="harvest-checkbox-btn"
+                                      onClick={() => toggleSelectLot(opp)}
+                                      title={isSelected ? "Deselect this lot" : "Select this lot for batch action"}
+                                    >
+                                      {isSelected ? (
+                                        <CheckSquare size={15} color="var(--accent-cyan)" />
+                                      ) : (
+                                        <Square size={15} color="var(--text-muted)" />
+                                      )}
+                                    </button>
+                                  </td>
+
                                   {/* Holding & Account Details */}
-                                  <td style={{ padding: '14px 10px' }}>
+                                  <td>
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
                                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                        <span className="mono bold" style={{ color: 'var(--text-primary)', fontSize: '14px' }}>
+                                        <span className="mono bold" style={{ color: 'var(--text-primary)', fontSize: lotsDensity === 'compact' ? '13px' : '14px' }}>
                                           {opp.symbol}
                                         </span>
                                         <BrokerLogo broker={opp.broker} size="xs" />
                                         <span style={{ 
-                                          fontSize: '11px', 
+                                          fontSize: '10.5px', 
                                           fontWeight: 700,
                                           background: 'rgba(99, 102, 241, 0.15)', 
                                           color: 'var(--color-accent-hi)', 
@@ -1886,32 +2445,32 @@ export function Reports() {
                                           {opp.account_label || opp.account_id}
                                         </span>
                                       </div>
-                                      <span className="mono" style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
+                                      <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
                                         {opp.account_id} · {opp.broker_name}
                                       </span>
                                     </div>
                                   </td>
 
                                   {/* Shares */}
-                                  <td className="mono" style={{ padding: '14px 10px', textAlign: 'right', fontWeight: 600 }}>
-                                    {opp.qty}
+                                  <td className="mono" style={{ textAlign: 'right', fontWeight: 600 }}>
+                                    {opp.qty.toLocaleString()}
                                   </td>
 
                                   {/* Avg Price / LTP */}
-                                  <td className="mono" style={{ padding: '14px 10px', textAlign: 'right' }}>
-                                    <div>{formatCurrency(opp.current_price)}</div>
+                                  <td className="mono" style={{ textAlign: 'right' }}>
+                                    <div style={{ fontWeight: 600 }}>{formatCurrency(opp.current_price)}</div>
                                     <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
                                       avg {formatCurrency(opp.avg_price)}
                                     </div>
                                   </td>
 
                                   {/* Current Value */}
-                                  <td className="mono" style={{ padding: '14px 10px', textAlign: 'right' }}>
+                                  <td className="mono" style={{ textAlign: 'right' }}>
                                     {formatCurrency(opp.current_value)}
                                   </td>
 
                                   {/* Unrealized Loss */}
-                                  <td className="mono" style={{ padding: '14px 10px', textAlign: 'right' }}>
+                                  <td className="mono" style={{ textAlign: 'right' }}>
                                     <div style={{ color: 'var(--loss-red)', fontWeight: 800 }}>
                                       -{formatCurrency(opp.unrealized_loss)}
                                     </div>
@@ -1921,12 +2480,12 @@ export function Reports() {
                                   </td>
 
                                   {/* Tax Category */}
-                                  <td style={{ padding: '14px 10px', textAlign: 'center' }}>
+                                  <td style={{ textAlign: 'center' }}>
                                     <span className="mono" style={{ 
                                       fontSize: '11px', 
                                       background: opp.term === 'SHORT_TERM' ? 'var(--rep-blue-soft, rgba(59, 130, 246, 0.12))' : 'var(--rep-purple-soft, rgba(168, 85, 247, 0.12))', 
                                       color: opp.term === 'SHORT_TERM' ? 'var(--accent-cyan, #00f5d4)' : 'var(--color-accent, #6366f1)', 
-                                      padding: '3px 8px', 
+                                      padding: '2px 7px', 
                                       borderRadius: '4px', 
                                       fontWeight: 700 
                                     }}>
@@ -1935,27 +2494,27 @@ export function Reports() {
                                   </td>
 
                                   {/* Potential Savings */}
-                                  <td className="mono" style={{ padding: '14px 10px', textAlign: 'right', color: 'var(--profit-green)', fontWeight: 800, fontSize: '13.5px' }}>
+                                  <td className="mono" style={{ textAlign: 'right', color: 'var(--profit-green)', fontWeight: 800, fontSize: lotsDensity === 'compact' ? '12.5px' : '13.5px' }}>
                                     +{formatCurrency(opp.potential_tax_savings)}
                                   </td>
 
                                   {/* Paired Wash-Sale Proxy */}
-                                  <td style={{ padding: '14px 10px' }}>
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                                  <td>
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
                                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                        <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Switch to:</span>
-                                        <span className="mono bold" style={{ color: 'var(--accent-cyan)', background: 'rgba(0,245,212,0.1)', padding: '2px 6px', borderRadius: '3px' }}>
+                                        <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>Switch to:</span>
+                                        <span className="mono bold" style={{ color: 'var(--accent-cyan)', background: 'rgba(0,245,212,0.1)', padding: '1px 5px', borderRadius: '3px', fontSize: '11px' }}>
                                           {opp.paired_proxy}
                                         </span>
                                       </div>
-                                      <span style={{ fontSize: '11px', color: 'var(--text-secondary)', maxWidth: '280px', lineHeight: 1.3 }}>
+                                      <span style={{ fontSize: '10.5px', color: 'var(--text-secondary)', maxWidth: '260px', lineHeight: 1.25 }}>
                                         {opp.paired_proxy_reason}
                                       </span>
                                     </div>
                                   </td>
 
                                   {/* Quick Action Button */}
-                                  <td style={{ padding: '14px 10px', textAlign: 'center' }}>
+                                  <td style={{ textAlign: 'center' }}>
                                     <button
                                       type="button"
                                       className="btn-harvest-deploy"
@@ -1974,72 +2533,214 @@ export function Reports() {
                               );
                             })}
                           </tbody>
+                          <tfoot>
+                            <tr className="harvest-matrix-tfoot-row">
+                              <td style={{ textAlign: 'center' }}>
+                                <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Σ</span>
+                              </td>
+                              <td>
+                                <div style={{ fontWeight: 800, color: 'var(--text-primary)', fontSize: '12px' }}>
+                                  TOTAL ({filteredAndSortedOpps.length} Lots Filtered)
+                                </div>
+                              </td>
+                              <td className="mono bold" style={{ textAlign: 'right' }}>
+                                {lotsTotals.shares.toLocaleString()}
+                              </td>
+                              <td style={{ textAlign: 'right', color: 'var(--text-muted)' }} className="mono">
+                                —
+                              </td>
+                              <td className="mono bold" style={{ textAlign: 'right' }}>
+                                {formatCurrency(lotsTotals.currentValue)}
+                              </td>
+                              <td className="mono bold" style={{ textAlign: 'right', color: 'var(--loss-red)' }}>
+                                -{formatCurrency(lotsTotals.unrealizedLoss)}
+                              </td>
+                              <td style={{ textAlign: 'center' }}>
+                                <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Blended</span>
+                              </td>
+                              <td className="mono bold" style={{ textAlign: 'right', color: 'var(--profit-green)' }}>
+                                +{formatCurrency(lotsTotals.savings)}
+                              </td>
+                              <td>
+                                <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                                  Switch preserves market beta
+                                </span>
+                              </td>
+                              <td style={{ textAlign: 'center' }}>
+                                <button
+                                  type="button"
+                                  className="btn-harvest-deploy"
+                                  style={{ padding: '3px 8px', fontSize: '11px' }}
+                                  onClick={() => {
+                                    if (filteredAndSortedOpps.length > 0) {
+                                      const first = filteredAndSortedOpps[0];
+                                      openQuickTrade({
+                                        symbol: first.symbol,
+                                        initialTxType: 'SELL',
+                                        initialPrice: first.current_price,
+                                        initialQuantity: first.qty
+                                      });
+                                    }
+                                  }}
+                                  title="Open Quick Trade for primary candidate"
+                                >
+                                  <Zap size={11} /> Primary
+                                </button>
+                              </td>
+                            </tr>
+                          </tfoot>
                         </table>
                       </div>
 
+                      {/* Pagination Controller */}
+                      <TablePagination
+                        currentPage={lotsPagination.currentPage}
+                        totalItems={lotsPagination.totalItems}
+                        pageSize={lotsPagination.pageSize}
+                        onPageChange={lotsPagination.setCurrentPage}
+                        onPageSizeChange={lotsPagination.setPageSize}
+                      />
+
                       {/* Mobile High-Density Cards View */}
                       <div className="mobile-cards-view">
-                        {filteredOpps.map((opp: any, idx: number) => (
-                          <div key={idx} className="mobile-report-card">
-                            <div className="mobile-card-main-row">
-                              <div className="mobile-card-left">
-                                <div className="mobile-card-title-line">
-                                  <span className="mobile-card-symbol">{opp.symbol}</span>
-                                  <BrokerLogo broker={opp.broker} size="xs" />
-                                  <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-accent-hi)', background: 'rgba(99, 102, 241, 0.15)', padding: '1px 5px', borderRadius: '3px' }}>
-                                    {opp.account_label || opp.account_id}
+                        {paginatedLotsList.map((opp: any) => {
+                          const key = getLotKey(opp);
+                          const isSelected = selectedLotKeys.has(key);
+                          return (
+                            <div key={key} className={`mobile-report-card ${isSelected ? 'row-selected' : ''}`}>
+                              <div className="mobile-card-main-row">
+                                <div className="mobile-card-left">
+                                  <div className="mobile-card-title-line">
+                                    <button
+                                      type="button"
+                                      className="harvest-checkbox-btn"
+                                      onClick={() => toggleSelectLot(opp)}
+                                      style={{ marginRight: '4px' }}
+                                    >
+                                      {isSelected ? (
+                                        <CheckSquare size={14} color="var(--accent-cyan)" />
+                                      ) : (
+                                        <Square size={14} color="var(--text-muted)" />
+                                      )}
+                                    </button>
+                                    <span className="mobile-card-symbol">{opp.symbol}</span>
+                                    <BrokerLogo broker={opp.broker} size="xs" />
+                                    <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-accent-hi)', background: 'rgba(99, 102, 241, 0.15)', padding: '1px 5px', borderRadius: '3px' }}>
+                                      {opp.account_label || opp.account_id}
+                                    </span>
+                                  </div>
+                                  <div className="mobile-card-sub-line">
+                                    <span>{opp.qty} shares</span>
+                                    <span className="dot-sep">·</span>
+                                    <span className="mono">Val {formatCurrency(opp.current_value)}</span>
+                                  </div>
+                                </div>
+                                <div className="mobile-card-right">
+                                  <span className="mono bold" style={{ color: 'var(--profit-green)', fontSize: '13px' }}>
+                                    +{formatCurrency(opp.potential_tax_savings)}
+                                  </span>
+                                  <span className="mono" style={{ color: 'var(--loss-red)', fontSize: '11px', fontWeight: 600 }}>
+                                    -{formatCurrency(opp.unrealized_loss)} loss
                                   </span>
                                 </div>
-                                <div className="mobile-card-sub-line">
-                                  <span>{opp.qty} shares</span>
-                                  <span className="dot-sep">·</span>
-                                  <span className="mono">Val {formatCurrency(opp.current_value)}</span>
-                                </div>
                               </div>
-                              <div className="mobile-card-right">
-                                <span className="mono bold" style={{ color: 'var(--profit-green)', fontSize: '13px' }}>
-                                  +{formatCurrency(opp.potential_tax_savings)}
-                                </span>
-                                <span className="mono" style={{ color: 'var(--loss-red)', fontSize: '11px', fontWeight: 600 }}>
-                                  -{formatCurrency(opp.unrealized_loss)} loss
-                                </span>
+
+                              {/* Proxy Switch Recommendation */}
+                              <div className="mobile-report-proxy-box">
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '3px' }}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                    <span style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Paired Proxy:</span>
+                                    <span className="mono bold" style={{ color: 'var(--accent-cyan)', background: 'rgba(0,245,212,0.12)', padding: '1px 6px', borderRadius: '4px', fontSize: '11px' }}>
+                                      {opp.paired_proxy}
+                                    </span>
+                                  </div>
+                                  <span className="mono bold" style={{ fontSize: '9.5px', color: opp.term === 'SHORT_TERM' ? 'var(--accent-cyan)' : 'var(--color-accent)' }}>
+                                    {opp.term === 'SHORT_TERM' ? 'STCG 20%' : 'LTCG 12.5%'}
+                                  </span>
+                                </div>
+                                <div style={{ fontSize: '11px', color: 'var(--text-secondary)', lineHeight: 1.35, marginBottom: '8px' }}>
+                                  {opp.paired_proxy_reason}
+                                </div>
+
+                                <button
+                                  type="button"
+                                  className="btn-harvest-deploy"
+                                  style={{ width: '100%', justifyContent: 'center', padding: '6px 12px' }}
+                                  onClick={() => openQuickTrade({
+                                    symbol: opp.symbol,
+                                    initialTxType: 'SELL',
+                                    initialPrice: opp.current_price,
+                                    initialQuantity: opp.qty
+                                  })}
+                                >
+                                  <Zap size={12} /> Deploy Tax Harvest Order
+                                </button>
                               </div>
                             </div>
+                          );
+                        })}
+                      </div>
 
-                            {/* Proxy Switch Recommendation */}
-                            <div className="mobile-report-proxy-box">
-                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '3px' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                  <span style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Paired Proxy:</span>
-                                  <span className="mono bold" style={{ color: 'var(--accent-cyan)', background: 'rgba(0,245,212,0.12)', padding: '1px 6px', borderRadius: '4px', fontSize: '11px' }}>
-                                    {opp.paired_proxy}
-                                  </span>
-                                </div>
-                                <span className="mono bold" style={{ fontSize: '9.5px', color: opp.term === 'SHORT_TERM' ? 'var(--accent-cyan)' : 'var(--color-accent)' }}>
-                                  {opp.term === 'SHORT_TERM' ? 'STCG 20%' : 'LTCG 12.5%'}
-                                </span>
-                              </div>
-                              <div style={{ fontSize: '11px', color: 'var(--text-secondary)', lineHeight: 1.35, marginBottom: '8px' }}>
-                                {opp.paired_proxy_reason}
-                              </div>
-
-                              <button
-                                type="button"
-                                className="btn-harvest-deploy"
-                                style={{ width: '100%', justifyContent: 'center', padding: '6px 12px' }}
-                                onClick={() => openQuickTrade({
-                                  symbol: opp.symbol,
-                                  initialTxType: 'SELL',
-                                  initialPrice: opp.current_price,
-                                  initialQuantity: opp.qty
-                                })}
-                              >
-                                <Zap size={12} /> Deploy Tax Harvest Order
-                              </button>
+                      {/* Floating Sticky Batch Action Bar */}
+                      {selectedLotKeys.size > 0 && (
+                        <div className="harvest-floating-batch-bar anim-slide-up">
+                          <div className="batch-bar-left">
+                            <span className="batch-badge">
+                              {selectedTotals.count} {selectedTotals.count === 1 ? 'Lot' : 'Lots'} Selected
+                            </span>
+                            <div className="batch-stats">
+                              <span className="batch-stat-item">
+                                Selected Loss: <strong className="mono" style={{ color: 'var(--loss-red)' }}>-{formatCurrency(selectedTotals.loss)}</strong>
+                              </span>
+                              <span className="dot-sep">·</span>
+                              <span className="batch-stat-item">
+                                Tax Savings: <strong className="mono" style={{ color: 'var(--profit-green)' }}>+{formatCurrency(selectedTotals.savings)}</strong>
+                              </span>
+                              <span className="dot-sep">·</span>
+                              <span className="batch-stat-item">
+                                Market Value: <strong className="mono" style={{ color: 'var(--text-primary)' }}>{formatCurrency(selectedTotals.currentValue)}</strong>
+                              </span>
                             </div>
                           </div>
-                        ))}
-                      </div>
+
+                          <div className="batch-bar-actions">
+                            <button
+                              type="button"
+                              className="btn-secondary"
+                              style={{ padding: '6px 12px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                              onClick={() => exportLotsToCsv(selectedLotsArray, 'vaultra_selected_harvest_lots.csv')}
+                            >
+                              <Download size={13} /> Export CSV
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-harvest-deploy"
+                              style={{ padding: '6px 14px', fontSize: '12px' }}
+                              onClick={() => {
+                                if (selectedLotsArray.length > 0) {
+                                  const first = selectedLotsArray[0];
+                                  openQuickTrade({
+                                    symbol: first.symbol,
+                                    initialTxType: 'SELL',
+                                    initialPrice: first.current_price,
+                                    initialQuantity: first.qty
+                                  });
+                                }
+                              }}
+                            >
+                              <Zap size={13} /> Stage Primary ({selectedLotsArray[0]?.symbol})
+                            </button>
+                            <button
+                              type="button"
+                              className="batch-btn-clear"
+                              onClick={() => setSelectedLotKeys(new Set())}
+                              title="Clear selection"
+                            >
+                              Deselect All
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </>
                   )}
                 </div>
