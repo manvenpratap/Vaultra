@@ -82,7 +82,7 @@ export function Trading() {
       const sym = sp.get('symbol');
       if (sym) return sym.toUpperCase();
     }
-    return 'NIFTY50';
+    return 'RELIANCE';
   });
   const [availableSymbols, setAvailableSymbols] = useState<string[]>([
     ...DEFAULT_BENCHMARKS,

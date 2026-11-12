@@ -7,6 +7,23 @@ from typing import List, Union, Optional
 
 router = APIRouter(prefix="/api/orders", tags=["Orders"])
 
+NON_TRADABLE_INDICES = {
+    "NIFTY", "NIFTY50", "NIFTY 50", "BANKNIFTY", "NIFTY BANK", "FINNIFTY",
+    "MIDCPNIFTY", "SENSEX", "BSE:SENSEX", "NIFTY IT", "NIFTY AUTO",
+    "NIFTY PHARMA", "NIFTY FMCG", "NIFTY METAL"
+}
+
+def is_spot_index(symbol: str) -> bool:
+    s = (symbol or "").strip().upper()
+    if s in NON_TRADABLE_INDICES:
+        return True
+    norm = s.replace("NSE:", "").replace("BSE:", "").replace(" ", "").replace("-", "")
+    return norm in {
+        "NIFTY", "NIFTY50", "BANKNIFTY", "NIFTYBANK", "FINNIFTY", "NIFTYFINSERVICE",
+        "MIDCPNIFTY", "NIFTYMIDCAPSELECT", "SENSEX", "NIFTYIT", "NIFTYAUTO",
+        "NIFTYPHARMA", "NIFTYFMCG", "NIFTYMETAL"
+    }
+
 class OrderRequest(BaseModel):
     symbol: str = Field(..., min_length=1)
     quantity: int = Field(..., gt=0)
@@ -26,6 +43,12 @@ async def place_order(order: OrderRequest, request: Request):
     symbol = order.symbol.strip().upper()
     if not symbol:
         raise HTTPException(status_code=400, detail="Symbol is required")
+    if is_spot_index(symbol):
+        raise HTTPException(
+            status_code=400, 
+            detail=f"'{symbol}' is a non-tradable cash spot index. Direct orders cannot be placed on benchmark indices. "
+                   f"Please route orders to an active Futures contract (e.g. NIFTY26NOVFUT) or cash ETF (e.g. NIFTYBEES)."
+        )
     tx = (order.transaction_type or order.transactionType or "BUY").strip().upper()
     if tx not in ("BUY", "SELL"):
         raise HTTPException(status_code=400, detail=f"Invalid transaction_type: {tx}")

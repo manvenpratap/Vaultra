@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Search, X } from 'lucide-react';
 import { searchMasterInstruments, MasterInstrument } from '../utils/api';
+import { isSpotIndex } from '../utils/indices';
 import './TickerAutocomplete.css';
 
 export interface TickerAutocompleteProps {
@@ -15,6 +16,7 @@ export interface TickerAutocompleteProps {
   disabled?: boolean;
   clearable?: boolean;
   id?: string;
+  filterTradableOnly?: boolean;
 }
 
 // Global in-memory cache for all 2,639 official instruments
@@ -62,7 +64,8 @@ export function TickerAutocomplete({
   allowCustom = true,
   disabled = false,
   clearable = true,
-  id
+  id,
+  filterTradableOnly = false
 }: TickerAutocompleteProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState<number>(-1);
@@ -143,8 +146,12 @@ export function TickerAutocomplete({
       }
     }
 
-    return topLocal;
-  }, [cleanQ, instruments, remoteResults]);
+    const resultList = filterTradableOnly
+      ? topLocal.filter(item => item.series !== 'INDEX' && !isSpotIndex(item.symbol))
+      : topLocal;
+
+    return resultList;
+  }, [cleanQ, instruments, remoteResults, filterTradableOnly]);
 
   // Query backend search if query is longer and few local results
   useEffect(() => {
@@ -287,10 +294,11 @@ export function TickerAutocomplete({
             </div>
           ) : (
             filteredItems.map((item, idx) => {
+              const isIndex = item.series === 'INDEX' || isSpotIndex(item.symbol);
               const isBse = item.exchange === 'BSE' || item.symbol.startsWith('BSE:');
               const isNfo = item.exchange === 'NFO' || item.symbol.startsWith('NFO:') || item.series === 'FUT' || item.series === 'CE' || item.series === 'PE';
-              const exchangeLabel = isNfo ? 'NFO' : isBse ? 'BSE' : 'NSE';
-              const exchangeClass = isNfo ? 'nfo' : isBse ? 'bse' : 'nse';
+              const exchangeLabel = isIndex ? 'INDEX' : isNfo ? 'NFO' : isBse ? 'BSE' : 'NSE';
+              const exchangeClass = isIndex ? 'index' : isNfo ? 'nfo' : isBse ? 'bse' : 'nse';
               const lotSize = item.lot_size || item.lotSize;
 
               return (
@@ -314,15 +322,23 @@ export function TickerAutocomplete({
                     </span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    {lotSize && lotSize > 1 && (
-                      <span className="mono" style={{ fontSize: '9.5px', color: 'var(--accent-amber)', background: 'color-mix(in srgb, var(--accent-amber) 12%, transparent)', padding: '1px 5px', borderRadius: '3px' }}>
-                        Lot: {lotSize}
+                    {isIndex ? (
+                      <span className="tac-series-badge index mono">
+                        NON-TRADABLE
                       </span>
-                    )}
-                    {item.series && item.series !== 'EQ' && (
-                      <span className="mono" style={{ fontSize: '10px', color: isNfo ? 'var(--accent-purple, #ba68c8)' : 'var(--text-muted)', fontWeight: isNfo ? 700 : 500 }}>
-                        {item.series}
-                      </span>
+                    ) : (
+                      <>
+                        {lotSize && lotSize > 1 && (
+                          <span className="mono" style={{ fontSize: '9.5px', color: 'var(--accent-amber)', background: 'color-mix(in srgb, var(--accent-amber) 12%, transparent)', padding: '1px 5px', borderRadius: '3px' }}>
+                            Lot: {lotSize}
+                          </span>
+                        )}
+                        {item.series && item.series !== 'EQ' && (
+                          <span className="mono" style={{ fontSize: '10px', color: isNfo ? 'var(--accent-purple, #ba68c8)' : 'var(--text-muted)', fontWeight: isNfo ? 700 : 500 }}>
+                            {item.series}
+                          </span>
+                        )}
+                      </>
                     )}
                   </div>
                 </div>

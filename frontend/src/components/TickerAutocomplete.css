@@ -205,6 +205,23 @@
   border: 1px solid color-mix(in srgb, var(--accent-purple, #ba68c8) 35%, transparent);
 }
 
+.tac-exchange-pill.index {
+  background: color-mix(in srgb, var(--accent-amber, #ffab00) 18%, transparent);
+  color: var(--accent-amber, #ffab00);
+  border: 1px solid color-mix(in srgb, var(--accent-amber, #ffab00) 35%, transparent);
+}
+
+.tac-series-badge.index {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(255, 171, 0, 0.12);
+  color: #ffab00;
+  border: 1px solid rgba(255, 171, 0, 0.28);
+  letter-spacing: 0.04em;
+}
+
 /* Match Highlighting */
 .t-match {
   background: color-mix(in srgb, var(--accent-cyan, #00f5d4) 25%, transparent);

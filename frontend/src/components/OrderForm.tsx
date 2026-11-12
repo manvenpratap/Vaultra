@@ -6,6 +6,7 @@ import { placeOrder, fetchOrderMargins, fetchVirtualContractNote, fetchQuotes } 
 import { OrderRequest } from '../types';
 import { formatCurrency } from '../utils/formatters';
 import { calculateProRataSplit, SplitResult } from '../utils/orderSplit';
+import { getSpotIndexMapping, TRADABLE_DEFAULT_SYMBOL } from '../utils/indices';
 import { 
   Zap, Info, CheckCircle2, AlertTriangle, Layers, 
   Receipt, X, Clock, Plus, Minus, ArrowUpRight, 
@@ -42,7 +43,7 @@ export function OrderForm({
     return activeAccount || accounts.find(a => a.id === selectedAccountId || a.userId === selectedAccountId) || accounts[0] || null;
   }, [isSingleAccountMode, activeAccount, accounts, selectedAccountId]);
 
-  const [symbol, setSymbol] = useState(initialSymbol || 'NIFTY50');
+  const [symbol, setSymbol] = useState(initialSymbol || TRADABLE_DEFAULT_SYMBOL);
   const [qty, setQty] = useState<number>(50);
   const [txType, setTxType] = useState<'BUY' | 'SELL'>('BUY');
   const [orderType, setOrderType] = useState<'MARKET' | 'LIMIT' | 'SL' | 'SL-M'>('MARKET');
@@ -50,9 +51,11 @@ export function OrderForm({
   const [price, setPrice] = useState<number>(
     initialPrice && initialPrice > 0 
       ? initialPrice 
-      : ((initialSymbol || 'NIFTY50').toUpperCase().startsWith('NIFTY') ? 25044.65 : 1335.0)
+      : ((initialSymbol || TRADABLE_DEFAULT_SYMBOL).toUpperCase().startsWith('NIFTY') ? 25044.65 : 2473.40)
   );
   const [triggerPrice, setTriggerPrice] = useState<number | ''>('');
+  
+  const spotIndexInfo = useMemo(() => getSpotIndexMapping(symbol), [symbol]);
   
   const [selectedAccounts, setSelectedAccounts] = useState<string[]>([]);
   const [isAllAccounts, setIsAllAccounts] = useState(true);
@@ -301,6 +304,13 @@ export function OrderForm({
 
   const executeOrder = async () => {
     if (!symbol || !qty || qty <= 0) return;
+    if (spotIndexInfo) {
+      setToast({
+        msg: `${symbol} is a non-tradable spot index. Route orders to its Futures contract or ETF.`,
+        type: 'error'
+      });
+      return;
+    }
 
     setLoading(true);
     const req: OrderRequest = {
@@ -384,6 +394,13 @@ export function OrderForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!symbol || !qty || qty <= 0) return;
+    if (spotIndexInfo) {
+      setToast({
+        msg: `${symbol} is a non-tradable spot index. Route orders to its Futures contract or ETF.`,
+        type: 'error'
+      });
+      return;
+    }
 
     // Check if autoApprove is explicitly enabled in settings (defaults to requiring verification)
     const isAutoApprove = typeof window !== 'undefined' && localStorage.getItem('multitrader_auto_approve') === 'true';
@@ -539,18 +556,16 @@ export function OrderForm({
           </div>
 
           <div className="oht-ticker-meta">
-            <span className="oht-exchange mono">
-              {symbol.startsWith('BSE:') 
-                ? 'BSE · A' 
-                : symbol.startsWith('NFO:') || symbol.endsWith('FUT') 
-                  ? 'NFO · FUT' 
-                  : symbol.endsWith('CE') || symbol.endsWith('PE') 
-                    ? 'NFO · OPT' 
-                    : ['NIFTY 50', 'BANKNIFTY', 'FINNIFTY', 'MIDCPNIFTY'].includes(symbol) 
-                      ? 'NSE · INDEX' 
-                      : symbol === 'SENSEX' 
-                        ? 'BSE · INDEX' 
-                        : 'NSE · EQ'}
+            <span className={`oht-exchange mono ${spotIndexInfo ? 'index-warning' : ''}`}>
+              {spotIndexInfo 
+                ? `${spotIndexInfo.exchange} · INDEX (NON-TRADABLE)` 
+                : symbol.startsWith('BSE:') 
+                  ? 'BSE · A' 
+                  : symbol.startsWith('NFO:') || symbol.endsWith('FUT') 
+                    ? 'NFO · FUT' 
+                    : symbol.endsWith('CE') || symbol.endsWith('PE') 
+                      ? 'NFO · OPT' 
+                      : 'NSE · EQ'}
             </span>
 
             {effectivePrice > 0 && (
@@ -636,6 +651,55 @@ export function OrderForm({
           ))}
         </div>
       </div>
+
+      {/* ── Spot Index Non-Tradable Warning & Smart Conversion ── */}
+      {spotIndexInfo && (
+        <div className="non-tradable-index-banner" role="alert">
+          <div className="ntib-top">
+            <div className="ntib-icon-wrap">
+              <AlertTriangle size={16} color="#ffab00" />
+            </div>
+            <div className="ntib-content">
+              <div className="ntib-title">
+                <strong>{spotIndexInfo.name}</strong> is a non-tradable spot index
+              </div>
+              <div className="ntib-desc">
+                Spot benchmark indices cannot be bought or sold directly. Select an active derivative contract or liquid cash ETF:
+              </div>
+            </div>
+          </div>
+          <div className="ntib-actions">
+            <button
+              type="button"
+              className="ntib-switch-btn future"
+              onClick={() => {
+                setSymbol(spotIndexInfo.future);
+                setProduct('NRML');
+                setQty(spotIndexInfo.lotSize);
+              }}
+              title={`Switch to active Futures contract ${spotIndexInfo.future} (Lot: ${spotIndexInfo.lotSize})`}
+            >
+              <Zap size={13} />
+              <span>Switch to <strong>{spotIndexInfo.future}</strong> (Futures · Lot {spotIndexInfo.lotSize})</span>
+            </button>
+            {spotIndexInfo.etf && (
+              <button
+                type="button"
+                className="ntib-switch-btn etf"
+                onClick={() => {
+                  setSymbol(spotIndexInfo.etf!);
+                  setProduct('CNC');
+                  setQty(10);
+                }}
+                title={`Switch to cash ETF ${spotIndexInfo.etf} (${spotIndexInfo.etfName})`}
+              >
+                <Layers size={13} />
+                <span>Switch to <strong>{spotIndexInfo.etf}</strong> (Cash ETF · CNC)</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} className="order-form-body">
         {/* ── Form Row 1: Quantity & Price / Market Execution with Height Parity ── */}
@@ -1056,8 +1120,8 @@ export function OrderForm({
         <div className="execute-btn-wrap">
           <button 
             type="submit" 
-            className={`execute-order-btn ${txType.toLowerCase()}`}
-            disabled={loading || targetAccounts.length === 0}
+            className={`execute-order-btn ${txType.toLowerCase()} ${spotIndexInfo ? 'disabled-blocked' : ''}`}
+            disabled={loading || targetAccounts.length === 0 || Boolean(spotIndexInfo)}
           >
             {loading ? (
               <>
@@ -1068,6 +1132,11 @@ export function OrderForm({
                     : `Routing orders across ${targetAccounts.length} broker vaults…`}
                 </span>
               </>
+            ) : spotIndexInfo ? (
+              <div className="eob-main">
+                <AlertTriangle size={15} />
+                <span>Non-Tradable Index · Switch to Future/ETF Above</span>
+              </div>
             ) : (
               <>
                 <div className="eob-main">
@@ -1080,7 +1149,7 @@ export function OrderForm({
               </>
             )}
           </button>
-          {!loading && (
+          {!loading && !spotIndexInfo && (
             <div className="execute-shortcut-hint" aria-hidden="true">⌘↵ to execute</div>
           )}
         </div>

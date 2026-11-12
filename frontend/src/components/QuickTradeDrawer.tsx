@@ -2,12 +2,13 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { 
   X, Zap, ShieldCheck, ArrowUpRight, ArrowDownRight, 
-  Layers, Clock, Plus, Minus 
+  Layers, Clock, Plus, Minus, AlertTriangle 
 } from 'lucide-react';
 import { useAccounts } from '../hooks/useAccounts';
 import { placeOrder, fetchQuotes } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
 import { calculateProRataSplit, SplitResult } from '../utils/orderSplit';
+import { getSpotIndexMapping, TRADABLE_DEFAULT_SYMBOL } from '../utils/indices';
 import { FormValidationBadge, SuccessStateModal } from './common/StateView';
 import { OrderPreFlightModal, PreFlightInstruction } from './common/OrderPreFlightModal';
 import { TickerAutocomplete } from './TickerAutocomplete';
@@ -34,7 +35,7 @@ export function QuickTradeDrawer({
   initialQuantity
 }: QuickTradeDrawerProps) {
   const { accounts } = useAccounts();
-  const [symbol, setSymbol] = useState(initialSymbol || 'NIFTY50');
+  const [symbol, setSymbol] = useState(initialSymbol || TRADABLE_DEFAULT_SYMBOL);
   const [qty, setQty] = useState<number>(initialQuantity && initialQuantity > 0 ? initialQuantity : 100);
   const [txType, setTxType] = useState<'BUY' | 'SELL'>(initialTxType);
   const [orderType, setOrderType] = useState<'MARKET' | 'LIMIT'>(initialPrice > 0 ? 'LIMIT' : 'MARKET');
@@ -47,12 +48,14 @@ export function QuickTradeDrawer({
   const [successModalData, setSuccessModalData] = useState<any | null>(null);
   const [marketPrice, setMarketPrice] = useState<number>(initialPrice || 0);
 
+  const spotIndexInfo = useMemo(() => getSpotIndexMapping(symbol), [symbol]);
+
   // Sync initial symbol
   useEffect(() => {
     if (initialSymbol) {
       setSymbol(initialSymbol.toUpperCase());
     } else if (!symbol) {
-      setSymbol('NIFTY50');
+      setSymbol(TRADABLE_DEFAULT_SYMBOL);
     }
   }, [initialSymbol, isOpen]);
 
@@ -146,6 +149,11 @@ export function QuickTradeDrawer({
   if (!isOpen) return null;
 
   const executeOrder = async () => {
+    if (!symbol || !qty || qty <= 0) return;
+    if (spotIndexInfo) {
+      setStatusMsg(`${symbol} is a non-tradable spot index. Switch to its Future contract or ETF.`);
+      return;
+    }
     setIsSubmitting(true);
     setStatusMsg(null);
 
@@ -191,6 +199,10 @@ export function QuickTradeDrawer({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!symbol || !qty || qty <= 0) return;
+    if (spotIndexInfo) {
+      setStatusMsg(`${symbol} is a non-tradable spot index. Switch to its Future contract or ETF.`);
+      return;
+    }
 
     const isAutoApprove = typeof window !== 'undefined' && localStorage.getItem('multitrader_auto_approve') === 'true';
 
@@ -363,6 +375,50 @@ export function QuickTradeDrawer({
                   </button>
                 ))}
               </div>
+
+              {spotIndexInfo && (
+                <div className="non-tradable-index-banner" role="alert" style={{ marginTop: '10px' }}>
+                  <div className="ntib-top">
+                    <div className="ntib-icon-wrap">
+                      <AlertTriangle size={15} color="#ffab00" />
+                    </div>
+                    <div className="ntib-content">
+                      <div className="ntib-title">
+                        <strong>{spotIndexInfo.name}</strong> is a non-tradable spot index
+                      </div>
+                      <div className="ntib-desc">
+                        Direct cash delivery orders cannot be executed on spot indices. Select a tradable derivative or cash ETF:
+                      </div>
+                    </div>
+                  </div>
+                  <div className="ntib-actions">
+                    <button
+                      type="button"
+                      className="ntib-switch-btn future"
+                      onClick={() => {
+                        setSymbol(spotIndexInfo.future);
+                        setQty(spotIndexInfo.lotSize);
+                      }}
+                    >
+                      <Zap size={13} />
+                      <span>Switch to <strong>{spotIndexInfo.future}</strong> (Futures · Lot {spotIndexInfo.lotSize})</span>
+                    </button>
+                    {spotIndexInfo.etf && (
+                      <button
+                        type="button"
+                        className="ntib-switch-btn etf"
+                        onClick={() => {
+                          setSymbol(spotIndexInfo.etf!);
+                          setQty(10);
+                        }}
+                      >
+                        <Layers size={13} />
+                        <span>Switch to <strong>{spotIndexInfo.etf}</strong> (Cash ETF · CNC)</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Total Quantity Controls */}
@@ -599,10 +655,12 @@ export function QuickTradeDrawer({
               type="submit"
               form="order-router-form"
               className={`full-exec-btn ${txType === 'BUY' ? 'btn-buy' : 'btn-sell'}`}
-              disabled={isSubmitting || activeAccounts.length === 0}
+              disabled={isSubmitting || activeAccounts.length === 0 || Boolean(spotIndexInfo)}
             >
               {isSubmitting ? (
                 <span>Dispatching orders…</span>
+              ) : spotIndexInfo ? (
+                <span>Non-Tradable Index · Switch to Future/ETF</span>
               ) : (
                 <span>Dispatch {txType.toLowerCase()} order ({qty} {symbol})</span>
               )}

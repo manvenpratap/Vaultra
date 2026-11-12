@@ -9,6 +9,23 @@ from market_data.symbols import apportion_units
 
 logger = logging.getLogger(__name__)
 
+NON_TRADABLE_INDICES = {
+    "NIFTY", "NIFTY50", "NIFTY 50", "BANKNIFTY", "NIFTY BANK", "FINNIFTY",
+    "MIDCPNIFTY", "SENSEX", "BSE:SENSEX", "NIFTY IT", "NIFTY AUTO",
+    "NIFTY PHARMA", "NIFTY FMCG", "NIFTY METAL"
+}
+
+def is_spot_index(symbol: str) -> bool:
+    s = (symbol or "").strip().upper()
+    if s in NON_TRADABLE_INDICES:
+        return True
+    norm = s.replace("NSE:", "").replace("BSE:", "").replace(" ", "").replace("-", "")
+    return norm in {
+        "NIFTY", "NIFTY50", "BANKNIFTY", "NIFTYBANK", "FINNIFTY", "NIFTYFINSERVICE",
+        "MIDCPNIFTY", "NIFTYMIDCAPSELECT", "SENSEX", "NIFTYIT", "NIFTYAUTO",
+        "NIFTYPHARMA", "NIFTYFMCG", "NIFTYMETAL"
+    }
+
 class MultiBrokerOrchestrator:
     def __init__(self, token_manager):
         self.token_manager = token_manager
@@ -66,6 +83,14 @@ class MultiBrokerOrchestrator:
     ) -> List[OrderResponse]:
         if total_qty <= 0:
             raise ValueError("total_qty must be positive")
+        sym_clean = (symbol or "").strip().upper()
+        if not sym_clean:
+            raise ValueError("symbol is required")
+        if is_spot_index(sym_clean):
+            raise ValueError(
+                f"'{sym_clean}' is a non-tradable cash spot index. Direct orders cannot be placed on benchmark indices. "
+                f"Please route orders to an active Futures contract or cash ETF."
+            )
         tx_upper = tx_type.strip().upper()
         if tx_upper not in ("BUY", "SELL"):
             raise ValueError(f"Invalid transaction type: {tx_type}")
