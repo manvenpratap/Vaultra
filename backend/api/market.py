@@ -1010,6 +1010,8 @@ def _compute_local_order_margins(orders: list) -> list:
         price = float(o.get("price") or 0.0)
         if price <= 0:
             price = _get_fallback_price(symbol)
+        if price <= 0:
+            price = 1000.0 if not symbol.startswith("NIFTY") else 25000.0
         tx_type = str(o.get("transaction_type") or "BUY").upper()
         turnover = price * qty
 
@@ -1143,7 +1145,12 @@ async def kite_order_margins(request: Request):
     if broker and getattr(broker, "is_authenticated", False) and getattr(broker, "kite", None):
         try:
             live_margins = await broker.get_order_margins(orders)
-            if live_margins:
+            margin_list = live_margins if isinstance(live_margins, list) else [live_margins]
+            has_positive_total = any(
+                float((m if isinstance(m, dict) else getattr(m, "__dict__", {})).get("total", 0) or 0) > 0
+                for m in margin_list
+            )
+            if live_margins and has_positive_total:
                 return {"status": "success", "source": "kite_live", "data": live_margins}
         except Exception as e:
             logger.warning(f"Live Kite margin check fallback: {e}")

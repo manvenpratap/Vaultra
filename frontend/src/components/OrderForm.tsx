@@ -1,7 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useAccounts } from '../hooks/useAccounts';
-import { placeOrder, fetchOrderMargins, fetchVirtualContractNote } from '../utils/api';
+import { usePortfolioScope } from '../context/PortfolioScopeContext';
+import { placeOrder, fetchOrderMargins, fetchVirtualContractNote, fetchQuotes } from '../utils/api';
 import { OrderRequest } from '../types';
 import { formatCurrency } from '../utils/formatters';
 import { calculateProRataSplit, SplitResult } from '../utils/orderSplit';
@@ -33,7 +34,14 @@ export function OrderForm({
   availableSymbols = DEFAULT_POPULAR_CHIPS,
   onOrderExecuted 
 }: OrderFormProps) {
-  const { accounts } = useAccounts();
+  const { accounts, margins } = useAccounts();
+  const { scope, selectedAccountId, activeAccount } = usePortfolioScope();
+  const isSingleAccountMode = scope === 'individual' && selectedAccountId !== 'ALL';
+  const singleAccount = useMemo(() => {
+    if (!isSingleAccountMode) return null;
+    return activeAccount || accounts.find(a => a.id === selectedAccountId || a.userId === selectedAccountId) || accounts[0] || null;
+  }, [isSingleAccountMode, activeAccount, accounts, selectedAccountId]);
+
   const [symbol, setSymbol] = useState(initialSymbol || 'NIFTY50');
   const [qty, setQty] = useState<number>(50);
   const [txType, setTxType] = useState<'BUY' | 'SELL'>('BUY');
@@ -95,10 +103,30 @@ export function OrderForm({
   }, [initialSymbol]);
 
   useEffect(() => {
-    if (initialPrice && initialPrice > 0) {
+    if (initialPrice && initialPrice > 0 && initialSymbol && symbol.toUpperCase() === initialSymbol.toUpperCase()) {
       setPrice(initialPrice);
     }
-  }, [initialPrice]);
+  }, [initialPrice, initialSymbol, symbol]);
+
+  // When symbol changes, fetch current LTP if not matching initialSymbol
+  useEffect(() => {
+    if (!symbol) return;
+    if (initialSymbol && symbol.toUpperCase() === initialSymbol.toUpperCase() && initialPrice && initialPrice > 0) {
+      setPrice(initialPrice);
+      return;
+    }
+    let isCurrent = true;
+    fetchQuotes([symbol.toUpperCase()])
+      .then(quotes => {
+        if (!isCurrent) return;
+        const q = quotes.find(item => item.symbol.toUpperCase() === symbol.toUpperCase() || item.symbol.toUpperCase().includes(symbol.toUpperCase()));
+        if (q?.ltp && q.ltp > 0) {
+          setPrice(q.ltp);
+        }
+      })
+      .catch(() => {});
+    return () => { isCurrent = false; };
+  }, [symbol, initialSymbol, initialPrice]);
 
   // Global hotkeys for Buy/Sell toggling & Cmd+Enter Execution Dispatch
   useEffect(() => {
@@ -141,22 +169,48 @@ export function OrderForm({
     return () => window.removeEventListener('keydown', handleEscape);
   }, [showChargesModal]);
 
-  // Connected Active Accounts
+  // Connected Active Accounts & Routing Target
   const activeAccounts = accounts.filter(a => a.status === 'connected');
-  const targetAccounts = isAllAccounts 
-    ? activeAccounts 
-    : activeAccounts.filter(a => selectedAccounts.includes(a.id));
+  const targetAccounts = useMemo(() => {
+    if (isSingleAccountMode && singleAccount) {
+      return [singleAccount];
+    }
+    if (isAllAccounts) {
+      return activeAccounts;
+    }
+    return activeAccounts.filter(a => selectedAccounts.includes(a.id));
+  }, [isSingleAccountMode, singleAccount, isAllAccounts, activeAccounts, selectedAccounts]);
 
   // Current Estimated Price & Total Capital Value
-  const effectivePrice = orderType === 'LIMIT' || orderType === 'SL' 
-    ? Number(price || initialPrice || 1335.0) 
-    : Number(initialPrice || price || 1335.0);
+  const effectivePrice = useMemo(() => {
+    const symbolMatchesInitial = Boolean(initialSymbol && symbol.toUpperCase() === initialSymbol.toUpperCase());
+    if (orderType === 'LIMIT' || orderType === 'SL') {
+      return Number(price || (symbolMatchesInitial ? initialPrice : 0) || 1335.0);
+    }
+    if (symbolMatchesInitial && initialPrice && initialPrice > 0) {
+      return Number(initialPrice);
+    }
+    if (price && price > 0) {
+      return Number(price);
+    }
+    return symbol.toUpperCase().startsWith('NIFTY') ? 25044.65 : 1335.0;
+  }, [orderType, price, initialPrice, initialSymbol, symbol]);
   const estTotalValue = Math.round(Number(qty || 0) * effectivePrice * 100) / 100;
 
   // Hamilton Pro-Rata Share Allocations
   const proRataAllocations: SplitResult[] = useMemo(() => {
+    if (isSingleAccountMode && singleAccount) {
+      return [{
+        accountId: singleAccount.id,
+        label: singleAccount.label,
+        broker: singleAccount.broker,
+        qty: Number(qty || 0),
+        estValue: estTotalValue,
+        weight: 1.0
+      }];
+    }
     return calculateProRataSplit(qty, targetAccounts, effectivePrice);
-  }, [qty, targetAccounts, effectivePrice]);
+  }, [isSingleAccountMode, singleAccount, qty, estTotalValue, targetAccounts, effectivePrice]);
 
   // Margin & Virtual Contract Note Calculation
   useEffect(() => {
@@ -179,8 +233,9 @@ export function OrderForm({
           product,
           order_type: orderType
         };
+        const targetAccountId = isSingleAccountMode && singleAccount ? singleAccount.id : 'ALL';
         const [marginRes, noteRes] = await Promise.allSettled([
-          fetchOrderMargins([orderPayload]),
+          fetchOrderMargins([orderPayload], targetAccountId),
           fetchVirtualContractNote([orderPayload])
         ]);
 
@@ -189,7 +244,11 @@ export function OrderForm({
         if (marginRes.status === 'fulfilled' && marginRes.value) {
           const res = marginRes.value;
           const total = res.data?.[0]?.total ?? res[0]?.total ?? res.data?.total ?? null;
-          setRequiredMargin(total !== null ? Number(total) : null);
+          if (total !== null && Number(total) > 0) {
+            setRequiredMargin(Number(total));
+          } else {
+            setRequiredMargin(null);
+          }
         } else {
           setRequiredMargin(null);
         }
@@ -216,7 +275,7 @@ export function OrderForm({
       isMounted = false;
       clearTimeout(timer);
     };
-  }, [symbol, qty, txType, orderType, product, effectivePrice]);
+  }, [symbol, qty, txType, orderType, product, effectivePrice, isSingleAccountMode, singleAccount]);
 
   // Stepper handlers
   const handleStepQty = (delta: number) => {
@@ -252,7 +311,7 @@ export function OrderForm({
       product,
       price: orderType === 'LIMIT' || orderType === 'SL' ? Number(price) : undefined,
       triggerPrice: orderType === 'SL' || orderType === 'SL-M' ? Number(triggerPrice) : undefined,
-      accounts: isAllAccounts ? 'ALL' : selectedAccounts,
+      accounts: isSingleAccountMode && singleAccount ? [singleAccount.id] : (isAllAccounts ? 'ALL' : selectedAccounts),
       autoslice: autoSlice
     };
 
@@ -335,16 +394,17 @@ export function OrderForm({
         triggerPrice: orderType === 'SL' || orderType === 'SL-M' ? Number(triggerPrice) : undefined,
         quantity: Number(qty),
         estTotalValue,
-        requiredMargin: requiredMargin || undefined,
+        requiredMargin: effectiveMargin || undefined,
         allocations: targetAccounts.map(a => {
           const alloc = proRataAllocations.find(p => p.accountId === a.id);
           return {
             accountId: a.id,
             label: a.label,
             broker: a.broker,
-            qty: alloc ? alloc.qty : Math.round(Number(qty) / Math.max(1, targetAccounts.length)),
-            weight: a.allocationWeight,
-            estValue: alloc ? alloc.estValue : (Number(qty) / Math.max(1, targetAccounts.length)) * effectivePrice
+            qty: alloc ? alloc.qty : (isSingleAccountMode ? Number(qty) : Math.round(Number(qty) / Math.max(1, targetAccounts.length))),
+            weight: isSingleAccountMode ? 1.0 : a.allocationWeight,
+            estValue: alloc ? alloc.estValue : (isSingleAccountMode ? estTotalValue : (Number(qty) / Math.max(1, targetAccounts.length)) * effectivePrice),
+            availableCash: margins[a.id]?.availableCash ?? a.cashBalance ?? 0
           };
         }),
         chargesBreakdown: activeNote?.charges ? {
@@ -389,9 +449,13 @@ export function OrderForm({
     breakeven_points: fallbackBE
   };
 
-  const effectiveMargin = requiredMargin !== null 
+  const fallbackMargin = Math.round(
+    estTotalValue * (product === 'CNC' ? 1.0 : (product === 'MIS' ? 0.20 : 0.25)) * 100
+  ) / 100;
+
+  const effectiveMargin = (requiredMargin !== null && requiredMargin > 0) 
     ? requiredMargin 
-    : Math.round(estTotalValue * (product === 'CNC' ? 1.0 : (product === 'MIS' ? 0.20 : 0.25)) * 100) / 100;
+    : fallbackMargin;
 
   // ── State 9: Real-time Field Validations ──────────────────────────────────
   const qtyError = useMemo(() => {
@@ -414,8 +478,17 @@ export function OrderForm({
   }, [orderType, price, initialPrice]);
 
   const totalAvailableMargin = useMemo(() => {
-    return targetAccounts.reduce((sum, a) => sum + (Number((a as any).marginAvailable) || Number((a as any).margin_available) || 100000), 0);
-  }, [targetAccounts]);
+    if (isSingleAccountMode && singleAccount) {
+      const cash = margins[singleAccount.id]?.availableCash;
+      if (cash !== undefined && cash !== null) return Number(cash);
+      return Number(singleAccount.cashBalance || 0);
+    }
+    return targetAccounts.reduce((sum, a) => {
+      const cash = margins[a.id]?.availableCash;
+      if (cash !== undefined && cash !== null) return sum + Number(cash);
+      return sum + Number(a.cashBalance || 0);
+    }, 0);
+  }, [isSingleAccountMode, singleAccount, targetAccounts, margins]);
 
   const marginWarning = useMemo(() => {
     if (effectiveMargin > totalAvailableMargin && totalAvailableMargin > 0) {
@@ -471,10 +544,10 @@ export function OrderForm({
                         : 'NSE · EQ'}
             </span>
 
-            {initialPrice && initialPrice > 0 && (
+            {effectivePrice > 0 && (
               <div className="oht-ltp-pill mono">
                 <span className="oht-ltp-label">LTP:</span>
-                <strong className="oht-ltp-val">{formatCurrency(initialPrice)}</strong>
+                <strong className="oht-ltp-val">{formatCurrency(effectivePrice)}</strong>
               </div>
             )}
 
@@ -783,22 +856,18 @@ export function OrderForm({
           </div>
         )}
 
-        {/* ── Form Row 3: Multi-Vault Pro-Rata Allocation Bar ── */}
-        <div className="vaults-allocation-section">
-          <div className="vaults-unified-bar">
-            <label className="vaults-toggle-label">
-              <input 
-                type="checkbox" 
-                checked={isAllAccounts} 
-                onChange={e => setIsAllAccounts(e.target.checked)} 
-              />
-              <span className="vth-text">
-                <Layers size={13} color="var(--accent-cyan)" />
-                <span className="vth-title">Auto-split pro-rata</span>
-              </span>
-            </label>
-
-            <div className="vaults-bar-right">
+        {/* ── Form Row 3: Multi-Vault Pro-Rata Allocation Bar OR Single Account Route ── */}
+        {isSingleAccountMode && singleAccount ? (
+          <div className="single-vault-routing-bar">
+            <div className="svr-left">
+              <div className="svr-dot live-pulse" />
+              <BrokerLogo broker={singleAccount.broker} size="xs" />
+              <div className="svr-info">
+                <span className="svr-name">{singleAccount.label}</span>
+                <span className="mono svr-sub">({singleAccount.id}) · Direct Route</span>
+              </div>
+            </div>
+            <div className="svr-right">
               <label className={`autoslice-toggle-chip ${autoSlice ? 'active' : ''}`} title="Kite Iceberg Order: automatically splits high-volume lots into micro-slices to reduce slippage">
                 <input 
                   type="checkbox" 
@@ -808,91 +877,120 @@ export function OrderForm({
                 <SplitSquareVertical size={12} color={autoSlice ? 'var(--profit-green)' : 'var(--text-muted)'} />
                 <span className="mono slice-text">Iceberg Slice</span>
               </label>
-
-              {targetAccounts.length > 0 && qty > 0 && (
-                <button
-                  type="button"
-                  className={`vaults-summary-pill ${isVaultsExpanded ? 'expanded' : ''}`}
-                  onClick={() => setIsVaultsExpanded(!isVaultsExpanded)}
-                  aria-expanded={isVaultsExpanded}
-                >
-                  <span className="mono vsp-badge">{targetAccounts.length} Vaults</span>
-                  <span className="mono vsp-shares">{qty} sh</span>
-                  {isVaultsExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-                </button>
-              )}
+              <span className="mono svr-pill">Single Account (100%)</span>
             </div>
           </div>
-          
-          {/* Custom Vault Selection */}
-          {!isAllAccounts && (
-            <div className="custom-accounts-grid">
-              {activeAccounts.map(acc => {
-                const isSelected = selectedAccounts.includes(acc.id);
-                return (
-                  <label key={acc.id} className={`custom-account-chip ${isSelected ? 'selected' : ''}`}>
-                    <input 
-                      type="checkbox" 
-                      checked={isSelected}
-                      onChange={(e) => {
-                        if (e.target.checked) setSelectedAccounts([...selectedAccounts, acc.id]);
-                        else setSelectedAccounts(selectedAccounts.filter(id => id !== acc.id));
-                      }}
-                    />
-                    <div className="chip-content">
-                      <span className="chip-label">{acc.label}</span>
-                      <span className="mono chip-broker" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                        <BrokerLogo broker={acc.broker} size="xs" />
-                        <span>{(acc.allocationWeight * 100).toFixed(0)}%</span>
-                      </span>
-                    </div>
-                  </label>
-                );
-              })}
-            </div>
-          )}
+        ) : (
+          <div className="vaults-allocation-section">
+            <div className="vaults-unified-bar">
+              <label className="vaults-toggle-label">
+                <input 
+                  type="checkbox" 
+                  checked={isAllAccounts} 
+                  onChange={e => setIsAllAccounts(e.target.checked)} 
+                />
+                <span className="vth-text">
+                  <Layers size={13} color="var(--accent-cyan)" />
+                  <span className="vth-title">Auto-split pro-rata</span>
+                </span>
+              </label>
 
-          {/* Expandable Pro-Rata Allocation Table */}
-          {isVaultsExpanded && targetAccounts.length > 0 && (
-            <div className="vault-table-wrapper animated-fade-in">
-              <div className="vault-table-head-info mono">
-                <span>Weight Allocation across {targetAccounts.length} Connected Vaults</span>
-                <span className="text-secondary">{qty} Total Shares</span>
+              <div className="vaults-bar-right">
+                <label className={`autoslice-toggle-chip ${autoSlice ? 'active' : ''}`} title="Kite Iceberg Order: automatically splits high-volume lots into micro-slices to reduce slippage">
+                  <input 
+                    type="checkbox" 
+                    checked={autoSlice} 
+                    onChange={e => setAutoSlice(e.target.checked)} 
+                  />
+                  <SplitSquareVertical size={12} color={autoSlice ? 'var(--profit-green)' : 'var(--text-muted)'} />
+                  <span className="mono slice-text">Iceberg Slice</span>
+                </label>
+
+                {targetAccounts.length > 0 && qty > 0 && (
+                  <button
+                    type="button"
+                    className={`vaults-summary-pill ${isVaultsExpanded ? 'expanded' : ''}`}
+                    onClick={() => setIsVaultsExpanded(!isVaultsExpanded)}
+                    aria-expanded={isVaultsExpanded}
+                  >
+                    <span className="mono vsp-badge">{targetAccounts.length} Vaults</span>
+                    <span className="mono vsp-shares">{qty} sh</span>
+                    {isVaultsExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                  </button>
+                )}
               </div>
-              <table className="vault-table">
-                <thead>
-                  <tr>
-                    <th>Vault account</th>
-                    <th style={{ textAlign: 'center' }}>Weight</th>
-                    <th style={{ textAlign: 'right' }}>Shares</th>
-                    <th style={{ textAlign: 'right' }}>Est. value</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {proRataAllocations.map(alloc => (
-                    <tr key={alloc.accountId}>
-                      <td>
-                        <div className="vault-cell-account" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <BrokerLogo broker={alloc.broker} size="xs" />
-                          <span className="vault-name">{alloc.label}</span>
-                        </div>
-                      </td>
-                      <td style={{ textAlign: 'center' }} className="mono text-muted">
-                        {(alloc.weight * 100).toFixed(1)}%
-                      </td>
-                      <td style={{ textAlign: 'right' }} className="mono bold">
-                        {alloc.qty} <span className="text-muted" style={{ fontWeight: 400, fontSize: '11px' }}>shares</span>
-                      </td>
-                      <td style={{ textAlign: 'right' }} className="mono text-secondary">
-                        {formatCurrency(alloc.estValue)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
             </div>
-          )}
-        </div>
+            
+            {/* Custom Vault Selection */}
+            {!isAllAccounts && (
+              <div className="custom-accounts-grid">
+                {activeAccounts.map(acc => {
+                  const isSelected = selectedAccounts.includes(acc.id);
+                  return (
+                    <label key={acc.id} className={`custom-account-chip ${isSelected ? 'selected' : ''}`}>
+                      <input 
+                        type="checkbox" 
+                        checked={isSelected}
+                        onChange={(e) => {
+                          if (e.target.checked) setSelectedAccounts([...selectedAccounts, acc.id]);
+                          else setSelectedAccounts(selectedAccounts.filter(id => id !== acc.id));
+                        }}
+                      />
+                      <div className="chip-content">
+                        <span className="chip-label">{acc.label}</span>
+                        <span className="mono chip-broker" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                          <BrokerLogo broker={acc.broker} size="xs" />
+                          <span>{(acc.allocationWeight * 100).toFixed(0)}%</span>
+                        </span>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Expandable Pro-Rata Allocation Table */}
+            {isVaultsExpanded && targetAccounts.length > 0 && (
+              <div className="vault-table-wrapper animated-fade-in">
+                <div className="vault-table-head-info mono">
+                  <span>Weight Allocation across {targetAccounts.length} Connected Vaults</span>
+                  <span className="text-secondary">{qty} Total Shares</span>
+                </div>
+                <table className="vault-table">
+                  <thead>
+                    <tr>
+                      <th>Vault account</th>
+                      <th style={{ textAlign: 'center' }}>Weight</th>
+                      <th style={{ textAlign: 'right' }}>Shares</th>
+                      <th style={{ textAlign: 'right' }}>Est. value</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {proRataAllocations.map(alloc => (
+                      <tr key={alloc.accountId}>
+                        <td>
+                          <div className="vault-cell-account" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <BrokerLogo broker={alloc.broker} size="xs" />
+                            <span className="vault-name">{alloc.label}</span>
+                          </div>
+                        </td>
+                        <td style={{ textAlign: 'center' }} className="mono text-muted">
+                          {(alloc.weight * 100).toFixed(1)}%
+                        </td>
+                        <td style={{ textAlign: 'right' }} className="mono bold">
+                          {alloc.qty} <span className="text-muted" style={{ fontWeight: 400, fontSize: '11px' }}>shares</span>
+                        </td>
+                        <td style={{ textAlign: 'right' }} className="mono text-secondary">
+                          {formatCurrency(alloc.estValue)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* ── Required Margin & Virtual Contract Note Preview ── */}
         <div className="telemetry-twin-grid">
@@ -950,13 +1048,20 @@ export function OrderForm({
           {loading ? (
             <>
               <RefreshCw size={15} className="spin-icon" />
-              <span>Routing orders across {targetAccounts.length} broker vaults…</span>
+              <span>
+                {isSingleAccountMode && singleAccount 
+                  ? `Routing order to ${singleAccount.label}…`
+                  : `Routing orders across ${targetAccounts.length} broker vaults…`}
+              </span>
             </>
           ) : (
             <>
               <div className="eob-main">
                 <Zap size={15} />
-                <span>Execute {txType} {qty} shares ({formatCurrency(estTotalValue)})</span>
+                <span>
+                  Execute {txType} {qty} shares ({formatCurrency(estTotalValue)})
+                  {isSingleAccountMode && singleAccount ? ` · ${singleAccount.label}` : ''}
+                </span>
               </div>
               <span className="mono eob-key-hint" title="Press ⌘+Enter (or Ctrl+Enter) to execute">
                 ⌘↵

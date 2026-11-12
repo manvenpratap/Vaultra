@@ -84,8 +84,11 @@ class MultiBrokerOrchestrator:
             if not authenticated_clients:
                 raise ValueError("No matching authenticated brokers available")
 
-            weights = [max(0.0, float(getattr(c.config, "allocation_weight", 0.0) or 0.0)) for c in authenticated_clients]
-            qtys = apportion_units(total_qty, weights)
+            if len(authenticated_clients) == 1:
+                qtys = [total_qty]
+            else:
+                weights = [max(0.0, float(getattr(c.config, "allocation_weight", 0.0) or 0.0)) for c in authenticated_clients]
+                qtys = apportion_units(total_qty, weights)
 
             tasks = []
             planned = []
