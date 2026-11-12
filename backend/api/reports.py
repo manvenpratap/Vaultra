@@ -23,12 +23,20 @@ router = APIRouter(prefix="/api/reports", tags=["Backoffice Reports"])
 
 
 def _get_zerodha_broker(request: Request, account_id: Optional[str] = None):
-    """Get ZerodhaClient instance from orchestrator."""
+    """Get active broker client instance from orchestrator by account_id or default to Zerodha."""
     orchestrator = getattr(request.app.state, 'orchestrator', None)
     if not orchestrator:
         raise HTTPException(status_code=404, detail="No active orchestrator found")
+    if account_id and account_id != 'ALL':
+        broker = orchestrator.get_client(account_id) or orchestrator.get_broker(account_id=account_id)
+        if broker:
+            return broker
     broker = orchestrator.get_broker("zerodha", account_id=account_id)
     if not broker:
+        # Fallback to any authenticated client
+        auth_clients = orchestrator.get_clients(authenticated_only=True)
+        if auth_clients:
+            return auth_clients[0]
         raise HTTPException(status_code=404, detail="No active broker accounts found")
     return broker
 

@@ -22,7 +22,10 @@ except ImportError:
     certifi = None
 import base64
 from typing import List, Dict, Any, Optional
-from brokers.base import BrokerClient, Holding, MFHolding, Position, MarginInfo, OrderResponse, Order, Quote
+from brokers.base import (
+    BrokerClient, Holding, MFHolding, Position, MarginInfo, OrderResponse, Order, Quote,
+    TradeRecord, PnLRecord
+)
 from config import AccountConfig, DEV_MODE
 
 logger = logging.getLogger(__name__)
@@ -52,16 +55,20 @@ def _make_upstox_request(
     if not proxy_url:
         proxy_url = os.getenv("UPSTOX_PROXY") or os.getenv("HTTPS_PROXY") or os.getenv("HTTP_PROXY")
 
+    req_headers = dict(headers or {})
+    if "User-Agent" not in req_headers:
+        req_headers["User-Agent"] = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+
     if proxy_url:
         parsed = urllib.parse.urlparse(proxy_url)
         if parsed.scheme not in ("http", "https") or not parsed.netloc:
             raise ValueError(f"Invalid proxy URL scheme or host: {proxy_url}")
         proxy_handler = urllib.request.ProxyHandler({"http": proxy_url, "https": proxy_url})
         opener = urllib.request.build_opener(proxy_handler, urllib.request.HTTPSHandler(context=ssl_ctx))
-        req = urllib.request.Request(url, data=data, headers=headers, method=method)
+        req = urllib.request.Request(url, data=data, headers=req_headers, method=method)
         return opener.open(req, timeout=timeout)
     else:
-        req = urllib.request.Request(url, data=data, headers=headers, method=method)
+        req = urllib.request.Request(url, data=data, headers=req_headers, method=method)
         return urllib.request.urlopen(req, timeout=timeout, context=ssl_ctx)
 
 
@@ -1044,3 +1051,192 @@ class UpstoxClient(BrokerClient):
     async def get_quotes(self, symbols: List[str]) -> Dict[str, Quote]:
         await asyncio.sleep(0.05)
         return {}
+
+    # ── Historical Reports & Backoffice Ledger ────────────────────────────────
+
+    def _fetch_upstox_historical_trades_sync(
+        self, from_date: str, to_date: str, segment: Optional[str] = None, max_pages: int = 5
+    ) -> List[Dict[str, Any]]:
+        """Fetch historical executed trades from Upstox API v2 /charges/historical-trades."""
+        token = self.clean_token
+        if not token or token == "mock_upstox_token":
+            return []
+
+        headers = {
+            "Accept": "application/json",
+            "Authorization": f"Bearer {token}",
+        }
+
+        all_trades = []
+        seg_param = f"&segment={segment.upper()}" if (segment and segment.upper() != "ALL") else ""
+
+        for page in range(1, max_pages + 1):
+            url = f"{UPSTOX_BASE_URL}/charges/historical-trades?start_date={from_date}&end_date={to_date}&page_number={page}&page_size=100{seg_param}"
+            try:
+                with _make_upstox_request(url, headers, proxy_url=self.proxy_url, timeout=12) as resp:
+                    if resp.status == 200:
+                        payload = json.loads(resp.read().decode("utf-8"))
+                        items = payload.get("data", [])
+                        if not items:
+                            break
+                        all_trades.extend(items)
+                        if len(items) < 100:
+                            break
+                    else:
+                        break
+            except Exception as e:
+                logger.warning(f"Error fetching Upstox historical trades page {page}: {e}")
+                break
+
+        return all_trades
+
+    async def get_ledger(
+        self, from_date: str, to_date: str, segment: Optional[str] = "EQ", **kwargs: Any
+    ) -> List[Dict[str, Any]]:
+        """Construct double-entry accounting ledger entries from Upstox historical trades."""
+        if not self.is_authenticated:
+            return []
+
+        raw_trades = await asyncio.to_thread(
+            self._fetch_upstox_historical_trades_sync, from_date, to_date, segment
+        )
+        if not raw_trades:
+            return []
+
+        # Sort trades chronologically to compute running balance
+        sorted_trades = sorted(
+            raw_trades,
+            key=lambda x: str(x.get("trade_date") or "")
+        )
+
+        entries = []
+        running_balance = 0.0
+
+        for idx, tr in enumerate(sorted_trades, 1):
+            tx_type = str(tr.get("transaction_type") or "BUY").upper()
+            amt = float(tr.get("amount") or 0.0)
+            qty = float(tr.get("quantity") or 0.0)
+            price = float(tr.get("price") or 0.0)
+            scrip = tr.get("scrip_name") or tr.get("symbol") or tr.get("isin") or "Scrip"
+            t_date = str(tr.get("trade_date") or "")
+            seg = tr.get("segment") or "EQ"
+            exch = tr.get("exchange") or "NSE"
+            trade_id = str(tr.get("trade_id") or f"{idx:04d}")
+
+            if tx_type == "BUY":
+                debit = amt
+                credit = 0.0
+                running_balance -= amt
+                voucher_type = "MF Subscription" if seg == "MF" else "Trade Settlement"
+                particulars = f"Purchase: {qty:.0f} shs of {scrip} @ ₹{price:.2f}"
+            else:
+                debit = 0.0
+                credit = amt
+                running_balance += amt
+                voucher_type = "MF Redemption" if seg == "MF" else "Sale Realization"
+                particulars = f"Sale: {qty:.0f} shs of {scrip} @ ₹{price:.2f}"
+
+            voucher_no = f"UPX-{seg}-{trade_id}"
+
+            entries.append({
+                "id": f"UPX_{trade_id}_{idx}",
+                "date": t_date,
+                "posting_date": t_date,
+                "transaction_date": t_date,
+                "particulars": particulars,
+                "remarks": particulars,
+                "narration": particulars,
+                "voucher_type": voucher_type,
+                "voucher_no": voucher_no,
+                "cost_center": f"{exch}-{seg}",
+                "debit": debit,
+                "credit": credit,
+                "balance": round(running_balance, 2),
+                "net_balance": round(running_balance, 2),
+                "account_id": self.account_id,
+                "client_id": getattr(self.config, "user_id", "") or self.account_id,
+                "broker": "upstox",
+            })
+
+        # Return sorted descending by date for ledger presentation
+        entries.sort(key=lambda x: str(x.get("date") or ""), reverse=True)
+        return entries
+
+    async def get_tradebook(
+        self, from_date: str, to_date: str, segment: Optional[str] = None
+    ) -> List[TradeRecord]:
+        """Fetch tradebook from Upstox historical trades."""
+        if not self.is_authenticated:
+            return []
+
+        raw_trades = await asyncio.to_thread(
+            self._fetch_upstox_historical_trades_sync, from_date, to_date, segment
+        )
+        results = []
+        for idx, tr in enumerate(raw_trades, 1):
+            t_date = str(tr.get("trade_date") or "")
+            t_id = str(tr.get("trade_id") or f"UPX_{idx:04d}")
+            results.append(TradeRecord(
+                trade_id      = t_id,
+                order_id      = f"ORD-{t_id}",
+                tradingsymbol = tr.get("symbol") or tr.get("scrip_name") or "",
+                exchange      = tr.get("exchange") or "NSE",
+                segment       = tr.get("segment") or "EQ",
+                tx_type       = (tr.get("transaction_type") or "BUY").upper(),
+                quantity      = float(tr.get("quantity") or 0.0),
+                price         = float(tr.get("price") or 0.0),
+                trade_date    = t_date,
+                product       = "CNC" if tr.get("segment") == "EQ" else ("MF" if tr.get("segment") == "MF" else "MIS"),
+                broker        = "upstox",
+                account_id    = self.account_id,
+            ))
+        return results
+
+    async def get_pnl_report(
+        self, from_date: str, to_date: str, segment: Optional[str] = None
+    ) -> List[PnLRecord]:
+        """Generate realized P&L records from Upstox trades."""
+        trades = await self.get_tradebook(from_date, to_date, segment)
+        by_symbol: Dict[str, Dict[str, Any]] = {}
+        for tr in trades:
+            sym = tr.tradingsymbol
+            if sym not in by_symbol:
+                by_symbol[sym] = {
+                    "exchange": tr.exchange,
+                    "segment": tr.segment,
+                    "buy_qty": 0.0,
+                    "buy_value": 0.0,
+                    "sell_qty": 0.0,
+                    "sell_value": 0.0,
+                }
+            val = tr.quantity * tr.price
+            if tr.tx_type == "BUY":
+                by_symbol[sym]["buy_qty"] += tr.quantity
+                by_symbol[sym]["buy_value"] += val
+            else:
+                by_symbol[sym]["sell_qty"] += tr.quantity
+                by_symbol[sym]["sell_value"] += val
+
+        pnl_records = []
+        for sym, d in by_symbol.items():
+            closed_qty = min(d["buy_qty"], d["sell_qty"])
+            realized_pnl = 0.0
+            if closed_qty > 0 and d["buy_qty"] > 0 and d["sell_qty"] > 0:
+                avg_buy = d["buy_value"] / d["buy_qty"]
+                avg_sell = d["sell_value"] / d["sell_qty"]
+                realized_pnl = closed_qty * (avg_sell - avg_buy)
+
+            pnl_records.append(PnLRecord(
+                tradingsymbol = sym,
+                exchange      = d["exchange"],
+                segment       = d["segment"],
+                buy_qty       = d["buy_qty"],
+                buy_value     = d["buy_value"],
+                sell_qty      = d["sell_qty"],
+                sell_value    = d["sell_value"],
+                realized_pnl  = round(realized_pnl, 2),
+                unrealized_pnl= 0.0,
+                broker        = "upstox",
+                account_id    = self.account_id,
+            ))
+        return pnl_records
