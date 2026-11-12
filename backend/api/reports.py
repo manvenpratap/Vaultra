@@ -813,24 +813,43 @@ async def get_ledger(
     entries = []
 
     if account_id and account_id != 'ALL':
-        broker = _get_zerodha_broker(request, account_id)
+        broker = None
+        try:
+            broker = orchestrator.get_broker(account_id=account_id) if orchestrator else None
+        except Exception:
+            pass
+        if not broker:
+            broker = _get_zerodha_broker(request, account_id)
+
         try:
             if hasattr(broker, 'get_ledger'):
-                entries = await asyncio.wait_for(
-                    broker.get_ledger(from_date=from_date, to_date=to_date, segment=seg),
-                    timeout=10.0
-                )
+                try:
+                    entries = await asyncio.wait_for(
+                        broker.get_ledger(from_date=from_date, to_date=to_date, segment=seg),
+                        timeout=12.0
+                    )
+                except TypeError:
+                    entries = await asyncio.wait_for(
+                        broker.get_ledger(from_date=from_date, to_date=to_date),
+                        timeout=12.0
+                    )
         except Exception as e:
             logger.warning(f"Error/Timeout fetching ledger for {account_id}: {e}")
     else:
         # Consolidated view across all authenticated family vaults
         clients = orchestrator.get_clients(authenticated_only=True) or orchestrator.get_clients() if orchestrator else []
 
-        tasks = []
-        for broker in clients:
-            if hasattr(broker, 'get_ledger'):
-                tasks.append(broker.get_ledger(from_date=from_date, to_date=to_date, segment=seg))
-        
+        async def _fetch_broker_ledger(b):
+            try:
+                try:
+                    return await b.get_ledger(from_date=from_date, to_date=to_date, segment=seg)
+                except TypeError:
+                    return await b.get_ledger(from_date=from_date, to_date=to_date)
+            except Exception as be:
+                logger.warning(f"Ledger task error for {getattr(b, 'account_id', 'unknown')}: {be}")
+                return []
+
+        tasks = [_fetch_broker_ledger(b) for b in clients if hasattr(b, 'get_ledger')]
         if tasks:
             results = await asyncio.gather(*tasks, return_exceptions=True)
             for res in results:

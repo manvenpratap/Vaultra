@@ -408,7 +408,7 @@ class BrokerClient(ABC):
     async def get_tradebook(self, from_date: str, to_date: str, segment: Optional[str] = None) -> List[TradeRecord]:
         return []
 
-    async def get_ledger(self, from_date: str, to_date: str) -> List[Dict[str, Any]]:
+    async def get_ledger(self, from_date: str, to_date: str, segment: Optional[str] = "EQ", **kwargs: Any) -> List[Dict[str, Any]]:
         return []
 
     @property

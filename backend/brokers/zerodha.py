@@ -692,9 +692,8 @@ class ZerodhaClient(BrokerClient):
 
     # ── Console (Backoffice) APIs ─────────────────────────────────────────────
 
-    async def get_pnl_report(
-        self, from_date: str, to_date: str, segment: Optional[str] = None
-    ) -> List[PnLRecord]:
+    def _ensure_console(self) -> Optional[Any]:
+        """Ensure authenticated Zerodha Console session is available."""
         if not self._console:
             try:
                 from kite_ext import VaultraConsole
@@ -702,15 +701,23 @@ class ZerodhaClient(BrokerClient):
                 self._console.login()
             except Exception as ce:
                 logger.warning(f"Console session not available: {ce}")
-                return []
+                return None
         if self._console and not getattr(self._console, "is_authenticated", False):
             try:
                 self._console.login()
             except Exception as ce:
                 logger.warning(f"Console session login failed: {ce}")
+        return self._console
+
+    async def get_pnl_report(
+        self, from_date: str, to_date: str, segment: Optional[str] = None
+    ) -> List[PnLRecord]:
+        console = self._ensure_console()
+        if not console:
+            return []
         try:
             raw = await asyncio.to_thread(
-                self._console.pnl, from_date=from_date, to_date=to_date, segment=segment
+                console.pnl, from_date=from_date, to_date=to_date, segment=segment
             )
             results = []
             def _f(val):
@@ -746,8 +753,8 @@ class ZerodhaClient(BrokerClient):
         self, from_date: str, to_date: str, segment: Optional[str] = None
     ) -> List[TradeRecord]:
         """Fetch full tradebook from Zerodha Console. Requires Console session."""
-        if not self._console:
-            logger.warning("Console session not available; tradebook unavailable.")
+        console = self._ensure_console()
+        if not console:
             return []
         
         segments_to_query = [segment.upper()] if (segment and segment.upper() != 'ALL') else ['EQ', 'FO', 'MF']
@@ -755,7 +762,7 @@ class ZerodhaClient(BrokerClient):
         async def _fetch_seg(seg: str):
             try:
                 res = await asyncio.to_thread(
-                    self._console.tradebook, from_date=from_date, to_date=to_date, segment=seg
+                    console.tradebook, from_date=from_date, to_date=to_date, segment=seg
                 )
                 if isinstance(res, dict):
                     return res.get("result", [])
@@ -793,13 +800,13 @@ class ZerodhaClient(BrokerClient):
         self, from_date: str, to_date: str, segment: str = "EQ"
     ) -> List[Dict[str, Any]]:
         """Fetch account ledger from Zerodha Console. Requires Console session."""
-        if not self._console:
-            logger.warning("Console session not available; ledger unavailable.")
+        console = self._ensure_console()
+        if not console:
             return []
         try:
             seg = (segment or "EQ").strip()
             raw = await asyncio.to_thread(
-                self._console.ledger, from_date=from_date, to_date=to_date, segment=seg
+                console.ledger, from_date=from_date, to_date=to_date, segment=seg
             )
             if not raw:
                 return []
