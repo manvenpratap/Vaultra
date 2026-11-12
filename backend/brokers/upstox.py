@@ -1048,9 +1048,115 @@ class UpstoxClient(BrokerClient):
             return []
         return await asyncio.to_thread(self._fetch_upstox_order_book_sync)
 
+    def _fetch_upstox_quotes_sync(self, symbols: List[str]) -> Dict[str, Quote]:
+        """Synchronously query Upstox v2 /market-quote/quotes."""
+        token = self.clean_token
+        if not token or token == "mock_upstox_token" or not symbols:
+            return {}
+
+        token_to_sym = {self.resolve_instrument_token(s): s for s in symbols}
+        keys_csv = ",".join(token_to_sym.keys())
+        url = f"{UPSTOX_BASE_URL}/market-quote/quotes?instrument_key={urllib.parse.quote(keys_csv)}"
+        headers = {
+            "Accept": "application/json",
+            "Authorization": f"Bearer {token}",
+        }
+
+        try:
+            with _make_upstox_request(url, headers, proxy_url=self.proxy_url, timeout=8) as resp:
+                if resp.status != 200:
+                    return {}
+                data = json.loads(resp.read().decode("utf-8"))
+                q_dict = data.get("data", {})
+                quotes_res = {}
+                for k, item in q_dict.items():
+                    raw_token = item.get("instrument_token", "")
+                    sym = token_to_sym.get(raw_token, k.split(":")[-1])
+                    ohlc = item.get("ohlc", {}) or {}
+                    ltp = float(item.get("last_price", 0.0) or 0.0)
+                    close = float(ohlc.get("close", ltp) or ltp)
+                    chg_pct = round(((ltp - close) / close * 100), 2) if close > 0 else 0.0
+                    quotes_res[sym] = Quote(
+                        symbol=sym,
+                        ltp=ltp,
+                        open=float(ohlc.get("open", 0.0) or 0.0),
+                        high=float(ohlc.get("high", 0.0) or 0.0),
+                        low=float(ohlc.get("low", 0.0) or 0.0),
+                        close=close,
+                        volume=int(item.get("volume", 0) or 0),
+                        change_pct=chg_pct,
+                        depth=item.get("depth"),
+                        buy_quantity=int(item.get("total_buy_quantity", 0) or 0),
+                        sell_quantity=int(item.get("total_sell_quantity", 0) or 0),
+                        lower_circuit_limit=float(item.get("lower_circuit_limit", 0.0) or 0.0),
+                        upper_circuit_limit=float(item.get("upper_circuit_limit", 0.0) or 0.0),
+                    )
+                return quotes_res
+        except Exception as e:
+            logger.debug("Upstox quotes fetch notice: %s", e)
+            return {}
+
     async def get_quotes(self, symbols: List[str]) -> Dict[str, Quote]:
-        await asyncio.sleep(0.05)
-        return {}
+        """Fetch full live market quotes from Upstox API v2 /market-quote/quotes."""
+        return await asyncio.to_thread(self._fetch_upstox_quotes_sync, symbols)
+
+    def _fetch_upstox_ltp_sync(self, symbols: List[str]) -> Dict[str, float]:
+        """Synchronously query Upstox v2 /market-quote/ltp."""
+        token = self.clean_token
+        if not token or token == "mock_upstox_token" or not symbols:
+            return {}
+
+        token_to_sym = {self.resolve_instrument_token(s): s for s in symbols}
+        keys_csv = ",".join(token_to_sym.keys())
+        url = f"{UPSTOX_BASE_URL}/market-quote/ltp?instrument_key={urllib.parse.quote(keys_csv)}"
+        headers = {
+            "Accept": "application/json",
+            "Authorization": f"Bearer {token}",
+        }
+
+        try:
+            with _make_upstox_request(url, headers, proxy_url=self.proxy_url, timeout=6) as resp:
+                if resp.status != 200:
+                    return {}
+                data = json.loads(resp.read().decode("utf-8"))
+                q_dict = data.get("data", {})
+                res = {}
+                for k, item in q_dict.items():
+                    raw_token = item.get("instrument_token", "")
+                    sym = token_to_sym.get(raw_token, k.split(":")[-1])
+                    res[sym] = float(item.get("last_price", 0.0) or 0.0)
+                return res
+        except Exception as e:
+            logger.debug("Upstox LTP fetch notice: %s", e)
+            return {}
+
+    async def get_ltp(self, symbols: List[str]) -> Dict[str, float]:
+        """Fetch live Last Traded Price (LTP) from Upstox API v2 /market-quote/ltp."""
+        return await asyncio.to_thread(self._fetch_upstox_ltp_sync, symbols)
+
+    def _fetch_upstox_feed_ws_url_sync(self) -> Optional[str]:
+        """Authorize Upstox v3 Market Data Feed WebSocket."""
+        token = self.clean_token
+        if not token or token == "mock_upstox_token":
+            return None
+        url = "https://api.upstox.com/v3/feed/market-data-feed/authorize"
+        headers = {
+            "Accept": "application/json",
+            "Authorization": f"Bearer {token}",
+        }
+        try:
+            with _make_upstox_request(url, headers, proxy_url=self.proxy_url, timeout=6) as resp:
+                if resp.status == 200:
+                    data = json.loads(resp.read().decode("utf-8"))
+                    d = data.get("data", {})
+                    return d.get("authorizedRedirectUri") or d.get("authorized_redirect_uri")
+        except Exception as e:
+            logger.warning("Upstox WebSocket authorization notice: %s", e)
+        return None
+
+    async def get_market_feed_ws_url(self) -> Optional[str]:
+        """Returns single-use authorized wss:// redirect URI for Upstox Market Data Feed."""
+        return await asyncio.to_thread(self._fetch_upstox_feed_ws_url_sync)
 
     async def get_virtual_contract_note(self, orders: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """Compute pre-trade brokerage & statutory charge breakdown using Upstox /charges/brokerage."""

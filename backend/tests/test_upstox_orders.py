@@ -142,10 +142,32 @@ def test_upstox_panic_kill_and_exit_positions():
     assert "Mock kill switch" in kill_resp["message"]
 
 
+def test_upstox_quotes_and_ltp():
+    cfg = AccountConfig(
+        account_id="upstox_8588859886",
+        broker="upstox",
+        user_id="8588859886",
+        password="mock_upstox_token",
+        totp_secret="",
+        label="Primary Upstox Vault"
+    )
+    client = UpstoxClient(cfg)
+
+    q = asyncio.run(client.get_quotes(["RELIANCE", "INFY"]))
+    assert isinstance(q, dict)
+
+    ltp = asyncio.run(client.get_ltp(["RELIANCE"]))
+    assert isinstance(ltp, dict)
+
+    ws_url = asyncio.run(client.get_market_feed_ws_url())
+    assert ws_url is None
+
+
 if __name__ == "__main__":
     test_upstox_instrument_token_resolution()
     test_upstox_order_placement_flow()
     test_upstox_read_only_token_detection()
     test_upstox_panic_kill_and_exit_positions()
+    test_upstox_quotes_and_ltp()
     print("All Upstox tests passed successfully!")
 

@@ -2060,4 +2060,21 @@ async def get_rsi_confluence_matrix() -> Dict[str, Any]:
     }
 
 
+@router.get("/upstox/ws-feed-url")
+async def get_upstox_ws_feed_url(request: Request):
+    """Returns single-use authorized wss:// redirect URI for Upstox v3 Market Data Feed."""
+    orchestrator = getattr(request.app.state, 'orchestrator', None)
+    if not orchestrator:
+        raise HTTPException(status_code=503, detail="Orchestrator unavailable")
+    upstox_client = next((c for c in orchestrator.clients if getattr(c, 'broker_name', '') == 'upstox'), None)
+    if not upstox_client or not hasattr(upstox_client, 'get_market_feed_ws_url'):
+        raise HTTPException(status_code=400, detail="No active Upstox account found")
+
+    ws_url = await upstox_client.get_market_feed_ws_url()
+    if not ws_url:
+        raise HTTPException(status_code=502, detail="Failed to authorize Upstox WebSocket feed")
+    return {"status": "success", "ws_url": ws_url}
+
+
+
 

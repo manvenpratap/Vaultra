@@ -63,12 +63,23 @@ class MarketDataBroadcaster:
                 return c
         return None
 
+    async def _get_upstox_broker(self) -> Optional[Any]:
+        if not self.orchestrator:
+            return None
+        clients = getattr(self.orchestrator, "clients", [])
+        if isinstance(clients, dict):
+            clients = list(clients.values())
+        for c in clients:
+            if getattr(c, "broker_name", "") == "upstox" and getattr(c, "is_authenticated", False):
+                return c
+        return None
+
     async def fetch_ticks(self):
         try:
             ticks = []
             quotes_map: Dict[str, float] = {}
 
-            # Attempt live Kite quotes if authenticated Zerodha broker available
+            # 1. Attempt live Kite quotes if authenticated Zerodha broker available
             zerodha = await self._get_zerodha_broker()
             if zerodha:
                 try:
@@ -97,7 +108,37 @@ class MarketDataBroadcaster:
                 except Exception as ke:
                     logger.debug(f"Kite tick fetch fallback: {ke}")
 
-            # Fallback to yfinance if Kite didn't populate all benchmark symbols
+            # 2. Attempt live Upstox quotes if Zerodha didn't populate ticks and Upstox is available
+            if not ticks:
+                upstox = await self._get_upstox_broker()
+                if upstox:
+                    try:
+                        symbols_to_query = list(TRACKED_SYMBOLS.keys())
+                        if self.portfolio_manager:
+                            holdings = await self.portfolio_manager.get_consolidated_holdings()
+                            for h in holdings[:15]:
+                                sym = h.get("symbol", "") if isinstance(h, dict) else getattr(h, "symbol", "")
+                                if sym and sym not in symbols_to_query:
+                                    symbols_to_query.append(sym)
+
+                        upstox_quotes = await upstox.get_quotes(symbols_to_query)
+                        if upstox_quotes:
+                            for sym, q in upstox_quotes.items():
+                                ltp = float(getattr(q, "ltp", 0.0))
+                                close = float(getattr(q, "close", ltp) or ltp)
+                                chg_pct = round(((ltp - close) / close * 100), 2) if close > 0 else 0.0
+                                ticks.append({
+                                    "symbol": sym,
+                                    "ltp": round(ltp, 2),
+                                    "changePct": chg_pct,
+                                    "change_pct": chg_pct,
+                                    "source": "upstox_live"
+                                })
+                                quotes_map[sym] = ltp
+                    except Exception as ue:
+                        logger.debug(f"Upstox tick fetch fallback: {ue}")
+
+            # 3. Fallback to yfinance if neither Kite nor Upstox populated all benchmark symbols
             if not ticks:
                 yf_syms = list(TRACKED_SYMBOLS.values())
                 tickers = await asyncio.to_thread(yf.Tickers, " ".join(yf_syms))
