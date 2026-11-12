@@ -54,7 +54,16 @@ export function Reports() {
     setTradeExecutionFilter,
   } = usePortfolioScope();
 
-  const [activeTab, setActiveTab] = useState<'pnl' | 'tradebook' | 'ledger' | 'today' | 'funds' | 'harvesting' | 'dividends'>('pnl');
+  const [activeTab, setActiveTab] = useState<'pnl' | 'tradebook' | 'ledger' | 'today' | 'funds' | 'harvesting' | 'dividends'>(() => {
+    if (typeof window !== 'undefined') {
+      const search = new URLSearchParams(window.location.search);
+      const rTab = search.get('subtab') || search.get('reportTab');
+      if (rTab && ['pnl', 'tradebook', 'ledger', 'today', 'funds', 'harvesting', 'dividends'].includes(rTab)) {
+        return rTab as any;
+      }
+    }
+    return 'pnl';
+  });
   
   // Filters
   const [fromDate, setFromDate] = useState<string>('');
