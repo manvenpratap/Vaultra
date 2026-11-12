@@ -191,6 +191,46 @@ class TestAlgoScheduler(unittest.TestCase):
 
         asyncio.run(run_test())
 
+    def test_exchange_holidays_detection_and_rollover(self):
+        import datetime
+        from zoneinfo import ZoneInfo
+        KOLKATA_TZ = ZoneInfo("Asia/Kolkata")
+        sched = AlgoScheduler()
+
+        # Republic Day 2026-01-26 is a known trading holiday
+        republic_day = datetime.date(2026, 1, 26)
+        hol = sched.is_trading_holiday(republic_day)
+        self.assertIsNotNone(hol)
+        self.assertEqual(hol["description"], "Republic Day")
+
+        # Regular trading day 2026-01-28 is not a holiday
+        wednesday = datetime.date(2026, 1, 28)
+        self.assertIsNone(sched.is_trading_holiday(wednesday))
+
+        # Rollover check: Sunday Jan 25 -> Next trading date should skip Monday Jan 26 (Holiday) and land on Tuesday Jan 27
+        sun_25 = datetime.date(2026, 1, 25)
+        next_trade = sched.get_next_trading_date(sun_25)
+        self.assertEqual(next_trade, datetime.date(2026, 1, 27))
+        self.assertEqual(next_trade.weekday(), 1)  # Tuesday
+
+    def test_countdown_on_exchange_holiday(self):
+        import datetime
+        from zoneinfo import ZoneInfo
+        from orchestrator.algo_scheduler import MarketSchedulePhase
+        KOLKATA_TZ = ZoneInfo("Asia/Kolkata")
+
+        sched = AlgoScheduler()
+        # Mock current time to Republic Day 10:30 AM IST
+        sched.get_current_ist_time = lambda: datetime.datetime(2026, 1, 26, 10, 30, 0, tzinfo=KOLKATA_TZ)
+
+        cd = sched.compute_countdown_seconds()
+        self.assertEqual(cd["phase"], MarketSchedulePhase.HOLIDAY.value)
+        self.assertFalse(cd["is_trading_day"])
+        self.assertTrue(cd["is_holiday"])
+        self.assertEqual(cd["holiday"], "Republic Day")
+        self.assertIn("Trading Holiday", cd["status_text"])
+        self.assertIn("Tuesday", cd["status_text"])
+        self.assertGreater(cd["seconds_remaining"], 0)
 
 
 if __name__ == "__main__":

@@ -628,4 +628,31 @@ async def square_off_paper_positions():
     return algo_scheduler.square_off_paper_positions()
 
 
+@router.get("/holidays")
+async def get_exchange_holidays():
+    """Returns official exchange trading holidays calendar and current day status."""
+    today_hol = algo_scheduler.is_trading_holiday()
+    countdown = algo_scheduler.compute_countdown_seconds()
+    return {
+        "status": "success",
+        "today_is_holiday": today_hol is not None,
+        "today_holiday": today_hol,
+        "phase": countdown.get("phase"),
+        "status_text": countdown.get("status_text"),
+        "holidays": list(algo_scheduler._holidays_cache.values())
+    }
+
+
+@router.post("/holidays/sync")
+async def sync_exchange_holidays():
+    """Forces an on-demand synchronization with the Upstox market holidays API."""
+    holidays = await algo_scheduler.sync_exchange_holidays(force=True)
+    return {
+        "status": "success",
+        "synced_count": len(holidays),
+        "holidays": holidays
+    }
+
+
+
 

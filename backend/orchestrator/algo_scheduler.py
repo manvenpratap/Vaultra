@@ -13,8 +13,10 @@ from __future__ import annotations
 import asyncio
 import datetime
 from enum import Enum
+import json
 import logging
 from typing import Dict, Any, List, Optional
+import urllib.request
 from zoneinfo import ZoneInfo
 
 logger = logging.getLogger(__name__)
@@ -24,6 +26,7 @@ class MarketSchedulePhase(str, Enum):
     PRE_ENTRY = "PRE_ENTRY"
     INTRADAY_ACTIVE = "INTRADAY_ACTIVE"
     POST_MARKET = "POST_MARKET"
+    HOLIDAY = "HOLIDAY"
 
 class DeploymentState(str, Enum):
     NO_ACTIVE_DEPLOYMENT = "NO_ACTIVE_DEPLOYMENT"
@@ -44,6 +47,26 @@ DAY_ABBREVS = {
     "Friday": "Fri",
     "Saturday": "Sat",
     "Sunday": "Sun"
+}
+
+
+UPSTOX_HOLIDAYS_URL = "https://api.upstox.com/v2/market/holidays"
+
+# Baseline fallback for Indian NSE/BSE statutory holidays
+DEFAULT_STATUTORY_HOLIDAYS: Dict[str, Dict[str, Any]] = {
+    "2026-01-26": {"date": "2026-01-26", "description": "Republic Day", "holiday_type": "TRADING_HOLIDAY", "closed_exchanges": ["NSE", "BSE"]},
+    "2026-03-03": {"date": "2026-03-03", "description": "Holi", "holiday_type": "TRADING_HOLIDAY", "closed_exchanges": ["NSE", "BSE"]},
+    "2026-03-27": {"date": "2026-03-27", "description": "Shri Ram Navami", "holiday_type": "TRADING_HOLIDAY", "closed_exchanges": ["NSE", "BSE"]},
+    "2026-04-03": {"date": "2026-04-03", "description": "Good Friday", "holiday_type": "TRADING_HOLIDAY", "closed_exchanges": ["NSE", "BSE"]},
+    "2026-04-14": {"date": "2026-04-14", "description": "Dr. Ambedkar Jayanti", "holiday_type": "TRADING_HOLIDAY", "closed_exchanges": ["NSE", "BSE"]},
+    "2026-05-01": {"date": "2026-05-01", "description": "Maharashtra Day", "holiday_type": "TRADING_HOLIDAY", "closed_exchanges": ["NSE", "BSE"]},
+    "2026-08-15": {"date": "2026-08-15", "description": "Independence Day", "holiday_type": "TRADING_HOLIDAY", "closed_exchanges": ["NSE", "BSE"]},
+    "2026-10-02": {"date": "2026-10-02", "description": "Mahatma Gandhi Jayanti", "holiday_type": "TRADING_HOLIDAY", "closed_exchanges": ["NSE", "BSE"]},
+    "2026-10-20": {"date": "2026-10-20", "description": "Dussehra", "holiday_type": "TRADING_HOLIDAY", "closed_exchanges": ["NSE", "BSE"]},
+    "2026-11-09": {"date": "2026-11-09", "description": "Diwali Laxmi Pujan", "holiday_type": "TRADING_HOLIDAY", "closed_exchanges": ["NSE", "BSE"]},
+    "2026-11-10": {"date": "2026-11-10", "description": "Diwali Balipratipada", "holiday_type": "TRADING_HOLIDAY", "closed_exchanges": ["NSE", "BSE"]},
+    "2026-11-24": {"date": "2026-11-24", "description": "Gurunanak Jayanti", "holiday_type": "TRADING_HOLIDAY", "closed_exchanges": ["NSE", "BSE"]},
+    "2026-12-25": {"date": "2026-12-25", "description": "Christmas", "holiday_type": "TRADING_HOLIDAY", "closed_exchanges": ["NSE", "BSE"]},
 }
 
 
@@ -90,18 +113,76 @@ class AlgoScheduler:
         self.last_trigger_date: Optional[str] = None
         self.today_triggered: bool = False
 
+        # Live exchange trading holidays cache
+        self._holidays_cache: Dict[str, Dict[str, Any]] = dict(DEFAULT_STATUTORY_HOLIDAYS)
+        self._holidays_last_fetched: Optional[datetime.datetime] = None
+
     def set_orchestrator(self, orchestrator) -> None:
         self._orchestrator = orchestrator
 
     def get_current_ist_time(self) -> datetime.datetime:
         return datetime.datetime.now(KOLKATA_TZ)
 
+    def sync_exchange_holidays_sync(self) -> List[Dict[str, Any]]:
+        """Synchronously fetches live exchange holidays from Upstox API with fallback."""
+        try:
+            req = urllib.request.Request(
+                UPSTOX_HOLIDAYS_URL,
+                headers={
+                    "Accept": "application/json",
+                    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) MultiTrader/1.0"
+                }
+            )
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                holidays_list = data.get("data", [])
+                if holidays_list and isinstance(holidays_list, list):
+                    for h in holidays_list:
+                        dt_str = h.get("date")
+                        if dt_str:
+                            self._holidays_cache[dt_str] = h
+                    self._holidays_last_fetched = self.get_current_ist_time()
+                    logger.info("Successfully synced %d exchange holidays from Upstox.", len(self._holidays_cache))
+        except Exception as e:
+            logger.warning("Upstox exchange holiday sync notice (using statutory fallback): %s", e)
+            if not self._holidays_cache:
+                self._holidays_cache = dict(DEFAULT_STATUTORY_HOLIDAYS)
+        return list(self._holidays_cache.values())
+
+    async def sync_exchange_holidays(self, force: bool = False) -> List[Dict[str, Any]]:
+        """Asynchronously syncs exchange holidays."""
+        now = self.get_current_ist_time()
+        if not force and self._holidays_last_fetched and (now - self._holidays_last_fetched).total_seconds() < 43200:
+            return list(self._holidays_cache.values())
+        return await asyncio.to_thread(self.sync_exchange_holidays_sync)
+
+    def is_trading_holiday(self, check_date: Optional[datetime.date] = None) -> Optional[Dict[str, Any]]:
+        """Returns holiday metadata if check_date is an NSE/BSE trading holiday."""
+        if check_date is None:
+            check_date = self.get_current_ist_time().date()
+        dt_str = check_date.isoformat()
+        h = self._holidays_cache.get(dt_str)
+        if not h:
+            return None
+        h_type = h.get("holiday_type", "TRADING_HOLIDAY")
+        closed = h.get("closed_exchanges", [])
+        if h_type == "TRADING_HOLIDAY" or ("NSE" in closed or "BSE" in closed):
+            return h
+        return None
+
+    def get_next_trading_date(self, after_date: datetime.date) -> datetime.date:
+        """Finds next calendar date that is neither a weekend nor an exchange trading holiday."""
+        candidate = after_date + datetime.timedelta(days=1)
+        while candidate.weekday() >= 5 or self.is_trading_holiday(candidate):
+            candidate += datetime.timedelta(days=1)
+        return candidate
+
     def compute_countdown_seconds(self) -> Dict[str, Any]:
-        """Calculates time remaining until next 09:20 IST entry trigger."""
+        """Calculates time remaining until next 09:20 IST entry trigger, respecting exchange holidays."""
         now_ist = self.get_current_ist_time()
         today_date = now_ist.date()
 
-        # Target entry time: 09:20:00 IST
+        # Target entry time today: 09:20:00 IST
         target_entry = datetime.datetime(
             year=today_date.year,
             month=today_date.month,
@@ -112,7 +193,7 @@ class AlgoScheduler:
             tzinfo=KOLKATA_TZ
         )
 
-        # Target square-off time: 15:15:00 IST
+        # Target square-off time today: 15:15:00 IST
         target_exit = datetime.datetime(
             year=today_date.year,
             month=today_date.month,
@@ -123,35 +204,58 @@ class AlgoScheduler:
             tzinfo=KOLKATA_TZ
         )
 
-        weekday = now_ist.weekday() # 0 = Monday, 6 = Sunday
+        weekday = now_ist.weekday()  # 0 = Monday, 6 = Sunday
         weekday_name = WEEKDAY_NAMES[weekday]
-        is_trading_day = weekday < 5
+        holiday = self.is_trading_holiday(today_date)
+        is_trading_day = (weekday < 5) and (holiday is None)
 
-        # Determine phase
+        # Determine phase and next trading session
         if not is_trading_day:
-            # Next trading day is Monday
-            days_ahead = (7 - weekday) % 7
-            if days_ahead == 0:
-                days_ahead = 1
-            next_target = target_entry + datetime.timedelta(days=days_ahead)
+            next_date = self.get_next_trading_date(today_date)
+            next_target = datetime.datetime(
+                year=next_date.year,
+                month=next_date.month,
+                day=next_date.day,
+                hour=9,
+                minute=20,
+                second=0,
+                tzinfo=KOLKATA_TZ
+            )
             seconds_remaining = max(0, int((next_target - now_ist).total_seconds()))
-            status_text = f"Weekend ({weekday_name}) - Next entry Monday 09:20 IST"
-            phase = MarketSchedulePhase.WEEKEND.value
+
+            if holiday:
+                desc = holiday.get("description", "Statutory Trading Holiday")
+                status_text = f"Trading Holiday ({desc}) - Next session {WEEKDAY_NAMES[next_date.weekday()]} ({next_date.strftime('%d %b')}) 09:20 IST"
+                phase = MarketSchedulePhase.HOLIDAY.value
+            else:
+                status_text = f"Weekend ({weekday_name}) - Next entry {WEEKDAY_NAMES[next_date.weekday()]} 09:20 IST"
+                phase = MarketSchedulePhase.WEEKEND.value
+
         elif now_ist < target_entry:
             seconds_remaining = max(0, int((target_entry - now_ist).total_seconds()))
             status_text = f"Pre-Market Monitoring - Entry trigger at 09:20 IST ({seconds_remaining // 60}m remaining)"
             phase = MarketSchedulePhase.PRE_ENTRY.value
+
         elif now_ist <= target_exit:
             seconds_remaining = 0
             time_to_exit = max(0, int((target_exit - now_ist).total_seconds()))
             status_text = f"Active Market Hours - Intraday Square-off at 15:15 IST ({time_to_exit // 60}m remaining)"
             phase = MarketSchedulePhase.INTRADAY_ACTIVE.value
+
         else:
-            # Post market close, next is tomorrow 09:20 IST
-            next_day_delta = 3 if weekday == 4 else 1 # Friday moves to Monday
-            next_target = target_entry + datetime.timedelta(days=next_day_delta)
+            # Post market close, next is tomorrow (or next non-holiday weekday)
+            next_date = self.get_next_trading_date(today_date)
+            next_target = datetime.datetime(
+                year=next_date.year,
+                month=next_date.month,
+                day=next_date.day,
+                hour=9,
+                minute=20,
+                second=0,
+                tzinfo=KOLKATA_TZ
+            )
             seconds_remaining = max(0, int((next_target - now_ist).total_seconds()))
-            status_text = f"Market Closed - Next session at 09:20 IST"
+            status_text = f"Market Closed - Next session {WEEKDAY_NAMES[next_date.weekday()]} ({next_date.strftime('%d %b')}) 09:20 IST"
             phase = MarketSchedulePhase.POST_MARKET.value
 
         return {
@@ -159,6 +263,8 @@ class AlgoScheduler:
             "current_date": today_date.isoformat(),
             "weekday": weekday_name,
             "is_trading_day": is_trading_day,
+            "is_holiday": holiday is not None,
+            "holiday": holiday.get("description") if holiday else None,
             "phase": phase,
             "seconds_remaining": seconds_remaining,
             "status_text": status_text,
@@ -278,12 +384,16 @@ class AlgoScheduler:
                 if today_abbrev.lower() in day.lower() or today_weekday.lower() in day.lower():
                     active_today_strategies.append(s)
 
+        holiday = self.is_trading_holiday(now_ist.date())
         return {
             "is_armed": self.deployment is not None,
             "deployment": self.deployment,
             "countdown": countdown,
             "today_active_strategies": active_today_strategies,
             "today_triggered": self.today_triggered,
+            "is_holiday": holiday is not None,
+            "holiday": holiday.get("description") if holiday else None,
+            "exchange_holidays_count": len(self._holidays_cache),
             "telemetry_log": self.telemetry_log[:20]
         }
 
@@ -541,6 +651,7 @@ class AlgoScheduler:
             return
         self._is_running = True
         self._monitor_task = asyncio.create_task(self._monitor_loop())
+        asyncio.create_task(self.sync_exchange_holidays())
         logger.info("AlgoScheduler background daemon started.")
 
     def stop_background_monitor(self) -> None:
@@ -570,8 +681,8 @@ class AlgoScheduler:
                     if self.deployment:
                         self.deployment["today_executed"] = False
 
-                # Check if trading day
-                if now_ist.weekday() >= 5: # Saturday or Sunday
+                # Check if trading day (skip weekend or statutory trading holiday)
+                if now_ist.weekday() >= 5 or self.is_trading_holiday(now_ist.date()):
                     continue
 
                 # Check if time matches entry window (09:20 IST)

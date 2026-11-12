@@ -480,6 +480,11 @@ export function AlgoMarketplace({ initialSection }: AlgoMarketplaceProps = {}) {
                     Consolidated Family (4 Vaults)
                   </span>
                 )}
+                {schedulerStatus?.is_holiday && (
+                  <span className="scheduler-mode-badge" style={{ background: 'rgba(239, 68, 68, 0.2)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.4)', marginLeft: '6px' }}>
+                    Holiday: {schedulerStatus.holiday}
+                  </span>
+                )}
               </h3>
               <p className="scheduler-desc">
                 Scope: <strong className="mono text-cyan">{schedulerStatus.deployment?.broker_target && schedulerStatus.deployment?.broker_target !== 'ALL_VAULTS' ? `Single Vault (${schedulerStatus.deployment.broker_target})` : 'Consolidated Family (Pro-Rata across 4 Vaults)'}</strong> &bull; Entry target: <strong className="mono text-cyan">09:20 IST</strong> &bull; Intraday square-off: <strong className="mono text-amber">15:15 IST</strong> &bull; Current phase: <strong className="mono">{schedulerStatus.countdown?.status_text || 'Active Monitoring'}</strong>
