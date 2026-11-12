@@ -266,6 +266,18 @@ class UpstoxIpRegisterRequest(BaseModel):
     secondary_ip: Optional[str] = Field("", description="Optional secondary static IP address")
     proxy_url: Optional[str] = None
 
+class UpstoxTokenInspectRequest(BaseModel):
+    token: Optional[str] = None
+    account_id: Optional[str] = None
+
+class UpstoxExchangeCodeRequest(BaseModel):
+    code: str = Field(..., description="Authorization code from Upstox redirect URL")
+    client_id: str = Field(..., description="Upstox API Key")
+    client_secret: str = Field(..., description="Upstox API Secret")
+    redirect_uri: str = Field(..., description="Registered Redirect URI")
+    account_id: Optional[str] = None
+    proxy_url: Optional[str] = None
+
 @router.post("/upstox/test-proxy")
 async def api_test_proxy(payload: ProxyTestRequest):
     """Test connecting through a proxy URL to measure latency and verify public egress IP."""
@@ -346,6 +358,88 @@ async def api_register_upstox_ip(payload: UpstoxIpRegisterRequest, request: Requ
         
     res = await client.update_registered_static_ip(payload.primary_ip, payload.secondary_ip)
     return res
+
+
+@router.post("/upstox/inspect-token")
+async def api_inspect_upstox_token(payload: UpstoxTokenInspectRequest, request: Request):
+    """Inspect an Upstox JWT token payload to check if it is an Analytics (Read-Only) or Interactive Trading token."""
+    from brokers.upstox import inspect_token_payload, UpstoxClient
+    tok = (payload.token or "").strip()
+    if not tok and payload.account_id:
+        token_manager = request.app.state.token_manager
+        client = token_manager.get_client(payload.account_id)
+        if client and isinstance(client, UpstoxClient):
+            tok = client.clean_token
+    if not tok:
+        raise HTTPException(status_code=400, detail="Token or account_id required")
+    return inspect_token_payload(tok)
+
+
+@router.post("/upstox/exchange-code")
+async def api_exchange_upstox_code(payload: UpstoxExchangeCodeRequest, request: Request):
+    """Exchange Upstox OAuth authorization code for a daily interactive trading access token."""
+    from brokers.upstox import exchange_upstox_auth_code_sync
+    import urllib.error
+    import json
+    import asyncio
+
+    proxy_url = payload.proxy_url or os.getenv("UPSTOX_PROXY") or ""
+    try:
+        res = await asyncio.to_thread(
+            exchange_upstox_auth_code_sync,
+            code=payload.code,
+            client_id=payload.client_id,
+            client_secret=payload.client_secret,
+            redirect_uri=payload.redirect_uri,
+            proxy_url=proxy_url
+        )
+    except urllib.error.HTTPError as he:
+        try:
+            err_json = json.loads(he.read().decode("utf-8"))
+            detail = err_json.get("errors", [{}])[0].get("message") or f"Upstox HTTP {he.code}"
+        except Exception:
+            detail = f"Upstox HTTP {he.code}"
+        raise HTTPException(status_code=he.code if he.code in (400, 401, 403) else 500, detail=detail)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"OAuth exchange failed: {e}")
+
+    access_token = res.get("access_token")
+    if not access_token:
+        errors = res.get("errors") or []
+        msg = errors[0].get("message") if errors else "Failed to obtain access token from Upstox"
+        raise HTTPException(status_code=400, detail=msg)
+
+    # If account_id provided, update account's stored token
+    if payload.account_id:
+        token_manager = request.app.state.token_manager
+        cfg = token_manager.configs.get(payload.account_id)
+        if cfg:
+            cfg.password = access_token
+            from auth.credential_vault import vault
+            from config import _get_accounts_file
+            try:
+                fpath = _get_accounts_file()
+                if os.path.exists(fpath):
+                    with open(fpath, "r") as f:
+                        acc_list = json.load(f)
+                    for item in acc_list:
+                        if item.get("account_id") == payload.account_id:
+                            item["encrypted_password"] = vault.encrypt(access_token)
+                    with open(fpath, "w") as f:
+                        json.dump(acc_list, f, indent=2)
+                token_manager.load_accounts()
+            except Exception as e:
+                logger.warning(f"Failed to persist updated Upstox token to disk: {e}")
+
+    return {
+        "status": "success",
+        "access_token": access_token,
+        "user_id": res.get("user_id"),
+        "user_name": res.get("user_name"),
+        "email": res.get("email"),
+        "is_active": res.get("is_active", True)
+    }
+
 
 
 

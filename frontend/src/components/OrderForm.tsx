@@ -317,6 +317,14 @@ export function OrderForm({
 
     try {
       const res = await placeOrder(req);
+      const responses = res.responses || [];
+      const rejectedResp = responses.find((r: any) => r.status === 'REJECTED');
+      const successfulOrders = responses.filter((r: any) => r.status !== 'REJECTED');
+
+      if (responses.length > 0 && successfulOrders.length === 0) {
+        throw new Error(rejectedResp?.message || 'Order rejected by broker');
+      }
+
       const executionRecord = {
         id: `ORD-${Date.now().toString().slice(-6)}`,
         time: new Date().toLocaleTimeString('en-US', { hour12: false }),
@@ -356,13 +364,14 @@ export function OrderForm({
       }
     } catch (err: any) {
       const errMsg = err?.message || '';
-      // State 8: Detect broker session expiration and auto-preserve draft
-      if (errMsg.includes('401') || errMsg.toLowerCase().includes('session') || errMsg.toLowerCase().includes('token') || errMsg.toLowerCase().includes('unauthorized')) {
+      // State 8: Detect broker session expiration or read-only token and auto-preserve draft
+      if (errMsg.includes('401') || errMsg.toLowerCase().includes('session') || errMsg.toLowerCase().includes('token') || errMsg.toLowerCase().includes('unauthorized') || errMsg.toLowerCase().includes('read only')) {
         setSessionExpiredState({
           isOpen: true,
-          accountId: targetAccounts[0]?.id || 'zerodha_primary',
+          accountId: targetAccounts[0]?.id || 'upstox_8588859886',
           draft: { symbol: symbol.toUpperCase(), qty, price: effectivePrice, orderType, product }
         });
+        setToast({ msg: errMsg, type: 'error' });
       } else {
         setToast({ msg: errMsg || 'Order execution failed across broker endpoints', type: 'error' });
       }

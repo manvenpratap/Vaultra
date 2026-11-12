@@ -549,3 +549,159 @@
   color: var(--accent-cyan);
   text-decoration: underline;
 }
+
+/* ── Upstox Token Classification & OAuth Station ── */
+.upstox-token-status-pill {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 11px;
+}
+
+.upstox-token-status-pill.warning {
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  color: var(--text-primary);
+}
+
+.upstox-token-status-pill.success {
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  color: var(--profit-green);
+}
+
+.utsp-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.utsp-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--accent-amber);
+}
+
+.upstox-token-status-pill.success .utsp-title {
+  color: var(--profit-green);
+}
+
+.utsp-desc {
+  margin: 0;
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.btn-utsp-toggle {
+  align-self: flex-start;
+  margin-top: 3px;
+  background: transparent;
+  border: none;
+  color: var(--accent-cyan);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+}
+
+.btn-utsp-toggle:hover {
+  color: #fff;
+}
+
+.upstox-oauth-station {
+  grid-column: 1 / -1;
+  background: rgba(6, 182, 212, 0.05);
+  border: 1px solid rgba(6, 182, 212, 0.22);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.uos-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--accent-cyan);
+}
+
+.uos-sub {
+  margin: 0;
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.uos-actions-bar {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.btn-uos-login {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  background: rgba(6, 182, 212, 0.15);
+  border: 1px solid rgba(6, 182, 212, 0.4);
+  color: var(--accent-cyan);
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-uos-login:hover:not(.disabled) {
+  background: rgba(6, 182, 212, 0.25);
+  color: #fff;
+}
+
+.btn-uos-login.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.uos-code-exchange-strip {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.uos-code-exchange-strip input {
+  flex: 1;
+}
+
+.btn-uos-exchange {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: var(--profit-green);
+  border: none;
+  color: #fff;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter 0.15s ease;
+}
+
+.btn-uos-exchange:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.btn-uos-exchange:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

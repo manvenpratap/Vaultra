@@ -20,6 +20,7 @@ try:
     import certifi
 except ImportError:
     certifi = None
+import base64
 from typing import List, Dict, Any, Optional
 from brokers.base import BrokerClient, Holding, MFHolding, Position, MarginInfo, OrderResponse, Order, Quote
 from config import AccountConfig, DEV_MODE
@@ -228,6 +229,76 @@ def _parse_mf_item(item: dict, account_id: str) -> Optional[MFHolding]:
     )
 
 
+def inspect_token_payload(token: str) -> dict:
+    """Decode Upstox JWT token payload to check if it is a 1-year Analytics (read-only) or Interactive Trading token."""
+    if not token or token == "mock_upstox_token":
+        return {
+            "is_read_only": False,
+            "is_extended": False,
+            "token_type": "Mock Development Token",
+            "can_trade": True,
+            "exp": None
+        }
+    try:
+        parts = token.split(".")
+        if len(parts) >= 2:
+            padded = parts[1] + "=" * ((4 - len(parts[1]) % 4) % 4)
+            payload = json.loads(base64.urlsafe_b64decode(padded))
+            is_extended = bool(payload.get("isExtended", False))
+            exp = payload.get("exp")
+            return {
+                "is_read_only": is_extended,
+                "is_extended": is_extended,
+                "token_type": "Analytics / Extended Token (Read-Only)" if is_extended else "Interactive Trading Token",
+                "can_trade": not is_extended,
+                "exp": exp,
+                "user_id": payload.get("user_id") or payload.get("sub"),
+                "iat": payload.get("iat")
+            }
+    except Exception as e:
+        logger.debug(f"Failed to decode Upstox token payload: {e}")
+    return {
+        "is_read_only": False,
+        "is_extended": False,
+        "token_type": "Standard Access Token",
+        "can_trade": True,
+        "exp": None
+    }
+
+
+def exchange_upstox_auth_code_sync(
+    code: str,
+    client_id: str,
+    client_secret: str,
+    redirect_uri: str,
+    proxy_url: str = ""
+) -> dict:
+    """Exchange OAuth 2.0 authorization code for an interactive trading access token."""
+    url = f"{UPSTOX_BASE_URL}/login/authorization/token"
+    params = {
+        "code": code.strip(),
+        "client_id": client_id.strip(),
+        "client_secret": client_secret.strip(),
+        "redirect_uri": redirect_uri.strip(),
+        "grant_type": "authorization_code"
+    }
+    data = urllib.parse.urlencode(params).encode("utf-8")
+    headers = {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "Accept": "application/json",
+        "User-Agent": "Vaultra/1.0"
+    }
+    with _make_upstox_request(
+        url,
+        headers=headers,
+        proxy_url=proxy_url,
+        method="POST",
+        data=data,
+        timeout=12
+    ) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
 class UpstoxClient(BrokerClient):
     """Upstox API v2 Client for Vaultra multi-account system."""
 
@@ -331,6 +402,10 @@ class UpstoxClient(BrokerClient):
         tok = tok.strip("'\"")
         return tok
 
+    @property
+    def token_metadata(self) -> dict:
+        return inspect_token_payload(self.clean_token)
+
     def _test_upstox_connection_sync(self) -> tuple[bool, str]:
         token = self.clean_token
         if not token or token == "mock_upstox_token":
@@ -349,7 +424,10 @@ class UpstoxClient(BrokerClient):
                 if resp.status == 200:
                     res_data = json.loads(resp.read().decode("utf-8")).get("data", {})
                     name = res_data.get("user_name") or res_data.get("user_id") or "Upstox User"
-                    return True, f"Authentication successful for {name}!"
+                    meta = self.token_metadata
+                    if meta.get("is_read_only"):
+                        return True, f"Connected to {name} via 1-Year Analytics Token (Read-Only). Note: Placing live orders requires a daily Interactive Trading Token via OAuth."
+                    return True, f"Authentication successful for {name}! (Interactive Trading Enabled)"
         except urllib.error.HTTPError as he:
             pub_ip = _get_public_ip()
             ip_str = f" [Your Current Public IP: {pub_ip}]" if pub_ip else ""
@@ -521,6 +599,16 @@ class UpstoxClient(BrokerClient):
                 message=f"Simulated Upstox order executed ({status})"
             )
 
+        # Check if token is Read-Only / Extended Analytics Token
+        meta = self.token_metadata
+        if meta.get("is_read_only"):
+            logger.warning(f"Upstox live order blocked on {self.account_id}: Token is an Analytics/Extended Token (read-only)")
+            return OrderResponse(
+                order_id="",
+                status="REJECTED",
+                message="Upstox rejected: The connected account is using a 1-Year Analytics Token (Read-Only). Placing live orders requires a daily Interactive Trading Token generated via Upstox OAuth login."
+            )
+
         # Real Live Upstox Order Routing via v2 /order/place
         payload = {
             "quantity": int(qty),
@@ -581,6 +669,8 @@ class UpstoxClient(BrokerClient):
                 err_msg = errors[0].get("message") if errors else f"HTTP {he.code}"
                 if "static ip" in err_msg.lower():
                     err_msg = f"SEBI Static IP Error:{ip_str} {err_msg}"
+                elif "read only token" in err_msg.lower():
+                    err_msg = "Upstox rejected: The API you are trying to access is not permitted with a read only token. Live orders require a daily Interactive Trading Token via Upstox OAuth login."
             except Exception:
                 err_msg = f"HTTP Error {he.code}.{ip_str}"
             logger.error(f"Upstox HTTP error on order placement ({self.account_id}): {err_msg}")

@@ -75,8 +75,51 @@ def test_upstox_order_placement_flow():
     assert cancelled is True
 
 
+def test_upstox_read_only_token_detection():
+    import json
+    import base64
+    from brokers.upstox import inspect_token_payload
+
+    # Create synthetic read-only token (isExtended: True)
+    header = base64.urlsafe_b64encode(json.dumps({"typ": "JWT", "alg": "HS256"}).encode()).decode().rstrip("=")
+    payload_read_only = base64.urlsafe_b64encode(json.dumps({"sub": "12345", "isExtended": True}).encode()).decode().rstrip("=")
+    token_ro = f"{header}.{payload_read_only}.signature"
+    meta_ro = inspect_token_payload(token_ro)
+    assert meta_ro["is_read_only"] is True
+    assert meta_ro["can_trade"] is False
+    assert "Read-Only" in meta_ro["token_type"]
+
+    # Create synthetic trading token (isExtended: False)
+    payload_trade = base64.urlsafe_b64encode(json.dumps({"sub": "12345", "isExtended": False}).encode()).decode().rstrip("=")
+    token_tr = f"{header}.{payload_trade}.signature"
+    meta_tr = inspect_token_payload(token_tr)
+    assert meta_tr["is_read_only"] is False
+    assert meta_tr["can_trade"] is True
+
+    # Test that order placement with read-only token is rejected with clear message
+    cfg = AccountConfig(
+        account_id="upstox_ro_test",
+        broker="upstox",
+        user_id="8588859886",
+        password=token_ro,
+        totp_secret="",
+        label="Read Only Upstox"
+    )
+    client = UpstoxClient(cfg)
+    resp = asyncio.run(client.place_order(
+        symbol="RELIANCE",
+        qty=1,
+        tx_type="BUY",
+        order_type="MARKET",
+        product="CNC"
+    ))
+    assert resp.status == "REJECTED"
+    assert "Analytics Token (Read-Only)" in resp.message
+
+
 if __name__ == "__main__":
     test_upstox_instrument_token_resolution()
     test_upstox_order_placement_flow()
+    test_upstox_read_only_token_detection()
     print("All Upstox tests passed successfully!")
 

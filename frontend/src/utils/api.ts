@@ -1011,6 +1011,29 @@ export const fetchUpstoxRegisteredIp = (accountId: string) => apiFetch<any>(
   `/accounts/upstox/registered-ip?account_id=${encodeURIComponent(accountId)}`
 );
 
+export const inspectUpstoxToken = (payload: { token?: string; account_id?: string }) => apiFetch<any>(
+  '/accounts/upstox/inspect-token',
+  {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  }
+);
+
+export const exchangeUpstoxAuthCode = (payload: {
+  code: string;
+  client_id: string;
+  client_secret: string;
+  redirect_uri: string;
+  account_id?: string;
+  proxy_url?: string;
+}) => apiFetch<any>(
+  '/accounts/upstox/exchange-code',
+  {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  }
+);
+
 export const fetchPollingStatus = () => apiFetch<{mode: string, is_active: boolean}>('/market/polling-status', {}, { mode: 'AUTO', is_active: false });
 
 export const togglePolling = (mode: 'AUTO' | 'FORCE_ON' | 'PAUSED') => apiFetch<{status: string, mode: string, is_active: boolean}>('/market/polling-toggle', {

@@ -20,9 +20,10 @@ import {
   Server,
   HelpCircle,
   ShieldCheck,
-  Zap
+  Zap,
+  ExternalLink
 } from 'lucide-react';
-import { testAccountCredentials, testProxyUrl, registerUpstoxStaticIp } from '../utils/api';
+import { testAccountCredentials, testProxyUrl, registerUpstoxStaticIp, inspectUpstoxToken, exchangeUpstoxAuthCode } from '../utils/api';
 import { BrokerLogo } from './BrokerLogo';
 import { useAppModal } from '../context/AppModalContext';
 import './AccountModal.css';
@@ -54,6 +55,18 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
   const [proxyTestResult, setProxyTestResult] = useState<{ success: boolean; egress_ip?: string; latency_ms?: number; message: string } | null>(null);
   const [isRegisteringIp, setIsRegisteringIp] = useState(false);
   const [showProxyGuide, setShowProxyGuide] = useState(false);
+  const [upstoxTokenMeta, setUpstoxTokenMeta] = useState<{
+    is_read_only?: boolean;
+    token_type?: string;
+    can_trade?: boolean;
+    exp?: number;
+  } | null>(null);
+  const [showOauthHelper, setShowOauthHelper] = useState(false);
+  const [oauthApiKey, setOauthApiKey] = useState('');
+  const [oauthApiSecret, setOauthApiSecret] = useState('');
+  const [oauthRedirectUri, setOauthRedirectUri] = useState('https://127.0.0.1:8001/api/accounts/upstox/callback');
+  const [oauthCode, setOauthCode] = useState('');
+  const [isExchangingCode, setIsExchangingCode] = useState(false);
 
   useEffect(() => {
     fetch('https://api.ipify.org?format=json')
@@ -82,6 +95,26 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
       setAllocationWeight(0.0);
     }
   }, [accountToEdit, isOpen]);
+
+  // Live inspect Upstox token permissions (Analytics Read-Only vs Interactive Trading)
+  useEffect(() => {
+    if (broker !== 'upstox') {
+      setUpstoxTokenMeta(null);
+      return;
+    }
+    const tokenToInspect = password.trim();
+    if (tokenToInspect) {
+      inspectUpstoxToken({ token: tokenToInspect })
+        .then(res => setUpstoxTokenMeta(res))
+        .catch(() => setUpstoxTokenMeta(null));
+    } else if (accountToEdit && accountToEdit.broker.toLowerCase() === 'upstox') {
+      inspectUpstoxToken({ account_id: accountToEdit.id })
+        .then(res => setUpstoxTokenMeta(res))
+        .catch(() => setUpstoxTokenMeta(null));
+    } else {
+      setUpstoxTokenMeta(null);
+    }
+  }, [broker, password, accountToEdit]);
 
   // Lock background body scroll while modal is open
   useEffect(() => {
@@ -234,6 +267,54 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
       });
     } finally {
       setIsRegisteringIp(false);
+    }
+  };
+
+  const handleExchangeOauthCode = async () => {
+    if (!oauthCode.trim()) {
+      showError({
+        title: 'Authorization Code Required',
+        badge: 'OAUTH // CODE_MISSING',
+        message: 'Please paste the authorization code from the redirected browser URL (after ?code=...).'
+      });
+      return;
+    }
+    if (!oauthApiKey.trim() || !oauthApiSecret.trim()) {
+      showError({
+        title: 'API Credentials Required',
+        badge: 'OAUTH // CREDS_MISSING',
+        message: 'Please enter your Upstox App API Key and API Secret to exchange the authorization code.'
+      });
+      return;
+    }
+    setIsExchangingCode(true);
+    try {
+      const res = await exchangeUpstoxAuthCode({
+        code: oauthCode.trim(),
+        client_id: oauthApiKey.trim(),
+        client_secret: oauthApiSecret.trim(),
+        redirect_uri: oauthRedirectUri.trim(),
+        account_id: accountToEdit?.id,
+        proxy_url: proxyUrl.trim() || undefined
+      });
+      if (res.access_token) {
+        setPassword(res.access_token);
+        showSuccess({
+          title: 'Interactive Trading Token Generated!',
+          badge: 'UPSTOX // TRADING_ENABLED',
+          message: `Successfully generated a daily Interactive Trading Access Token for ${res.user_name || res.user_id || 'Upstox User'}! Live orders can now be executed.`
+        });
+        setOauthCode('');
+        setShowOauthHelper(false);
+      }
+    } catch (err: any) {
+      showError({
+        title: 'Token Exchange Failed',
+        badge: 'OAUTH // EXCHANGE_FAILED',
+        message: err.message || 'Upstox rejected the authorization code. Check your API key, secret, and registered redirect URI.'
+      });
+    } finally {
+      setIsExchangingCode(false);
     }
   };
 
@@ -423,6 +504,34 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
+
+              {broker === 'upstox' && upstoxTokenMeta && (
+                <div className={`upstox-token-status-pill ${upstoxTokenMeta.is_read_only ? 'warning' : 'success'}`}>
+                  {upstoxTokenMeta.is_read_only ? (
+                    <div className="utsp-inner">
+                      <div className="utsp-title">
+                        <AlertTriangle size={13} color="var(--accent-amber)" />
+                        <strong>1-Year Analytics Token Detected (Read-Only)</strong>
+                      </div>
+                      <p className="utsp-desc">
+                        Upstox permits market data with this token but blocks order placement. To place real trades, generate a daily <strong>Interactive Trading Token</strong> via OAuth.
+                      </p>
+                      <button 
+                        type="button" 
+                        className="btn-utsp-toggle"
+                        onClick={() => setShowOauthHelper(!showOauthHelper)}
+                      >
+                        {showOauthHelper ? '▲ Hide OAuth Generator' : '▼ Generate Daily Trading Token (OAuth)'}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="utsp-title">
+                      <CheckCircle2 size={13} color="var(--profit-green)" />
+                      <span>Interactive Trading Token Active (Order Placement Permitted)</span>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* 2FA TOTP Secret Key */}
@@ -450,6 +559,86 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
               </div>
             </div>
           </div>
+
+          {broker === 'upstox' && showOauthHelper && (
+            <div className="upstox-oauth-station animated-fade-in">
+              <div className="uos-title">
+                <Zap size={14} color="var(--accent-cyan)" />
+                <span>Upstox OAuth 2.0 Daily Trading Token Generator</span>
+              </div>
+              <p className="uos-sub">
+                Upstox requires a daily interactive login to permit order placement. Follow these 2 quick steps:
+              </p>
+              <div className="grid-2" style={{ gap: '10px' }}>
+                <div className="form-group">
+                  <label className="form-label" style={{ fontSize: '11px' }}>Upstox App API Key (Client ID)</label>
+                  <input 
+                    type="text" 
+                    className="input-field mono" 
+                    placeholder="e.g. 5xxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" 
+                    value={oauthApiKey} 
+                    onChange={e => setOauthApiKey(e.target.value)} 
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" style={{ fontSize: '11px' }}>Upstox App API Secret</label>
+                  <input 
+                    type="password" 
+                    className="input-field mono" 
+                    placeholder="e.g. 7xxxxxxxx" 
+                    value={oauthApiSecret} 
+                    onChange={e => setOauthApiSecret(e.target.value)} 
+                  />
+                </div>
+              </div>
+              <div className="form-group" style={{ marginTop: '8px' }}>
+                <label className="form-label" style={{ fontSize: '11px' }}>Registered Redirect URI (Must match Upstox App Console)</label>
+                <input 
+                  type="text" 
+                  className="input-field mono" 
+                  value={oauthRedirectUri} 
+                  onChange={e => setOauthRedirectUri(e.target.value)} 
+                />
+              </div>
+
+              <div className="uos-actions-bar">
+                <a
+                  href={oauthApiKey ? `https://api.upstox.com/v2/login/authorization/dialog?response_type=code&client_id=${encodeURIComponent(oauthApiKey)}&redirect_uri=${encodeURIComponent(oauthRedirectUri)}` : '#'}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={`btn-uos-login ${!oauthApiKey ? 'disabled' : ''}`}
+                  onClick={e => {
+                    if (!oauthApiKey) {
+                      e.preventDefault();
+                      showError({ title: 'API Key Required', message: 'Enter your Upstox App API Key above before opening the login dialog.' });
+                    }
+                  }}
+                >
+                  <ExternalLink size={13} />
+                  Step 1: Open Upstox Login Dialog ↗
+                </a>
+              </div>
+
+              <div className="uos-code-exchange-strip">
+                <input 
+                  type="text" 
+                  className="input-field mono" 
+                  placeholder="Step 2: Paste the 'code' parameter from the redirected URL (?code=XXXXXX)" 
+                  value={oauthCode} 
+                  onChange={e => setOauthCode(e.target.value)} 
+                />
+                <button
+                  type="button"
+                  className="btn-uos-exchange"
+                  onClick={handleExchangeOauthCode}
+                  disabled={isExchangingCode || !oauthCode.trim()}
+                >
+                  {isExchangingCode ? <RefreshCw size={13} className="spin-icon" /> : <ShieldCheck size={13} />}
+                  Exchange &amp; Apply
+                </button>
+              </div>
+            </div>
+          )}
 
           {broker === 'upstox' && (
             <div className="upstox-gateway-card">
