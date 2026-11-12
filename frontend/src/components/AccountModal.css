@@ -222,7 +222,7 @@
 
 .security-notice code {
   color: var(--profit-green);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
 }
 
 .shield-icon {

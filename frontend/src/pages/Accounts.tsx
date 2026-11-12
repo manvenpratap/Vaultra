@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { EmptyState } from '../components/common/StateView';
 import { AccountCard } from '../components/AccountCard';
 import { AccountModal } from '../components/AccountModal';
 import { useAccounts } from '../hooks/useAccounts';
@@ -562,33 +563,22 @@ export function Accounts() {
 
           {/* Accounts Cards Grid */}
           {accounts.length === 0 ? (
-            <div className="glass-card" style={{ textAlign: 'center', padding: '40px 24px', color: 'var(--text-secondary)' }}>
-              <p style={{ fontSize: '16px', fontWeight: '700', marginBottom: '8px', color: 'var(--text-primary)' }}>No Family Accounts Connected</p>
-              <p style={{ fontSize: '13px', marginBottom: '24px', color: 'var(--text-muted)', maxWidth: '520px', margin: '0 auto 24px auto' }}>
-                If you already added your accounts on your desktop workstation, sync them directly to this device over your local network without re-entering credentials.
-              </p>
-              <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
-                <button
-                  className="btn-primary"
-                  onClick={() => {
+            <div className="glass-card" style={{ padding: '24px' }}>
+              <EmptyState
+                title="No Family Accounts Connected"
+                description="If you already added your accounts on your desktop workstation, sync them directly to this device over your local network without re-entering credentials."
+                primaryAction={{
+                  label: "Sync Desktop Vault",
+                  onClick: () => {
                     localStorage.setItem('multitrader_api_base', 'http://192.168.1.5:8001');
                     window.location.reload();
-                  }}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap' }}
-                >
-                  <RefreshCw size={16} /> Sync Desktop Vault
-                </button>
-                <a
-                  href="/settings"
-                  className="btn-secondary"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', textDecoration: 'none' }}
-                >
-                  <Smartphone size={16} /> Server Settings
-                </a>
-                <button className="btn-secondary" onClick={handleOpenAddModal} style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                  <Plus size={16} /> Add Manually
-                </button>
-              </div>
+                  }
+                }}
+                secondaryAction={{
+                  label: "Add Manually",
+                  onClick: handleOpenAddModal
+                }}
+              />
             </div>
           ) : (
             <div className="grid grid-cols-3" style={{ marginBottom: '2.5rem' }}>

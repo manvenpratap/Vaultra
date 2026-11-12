@@ -17,12 +17,12 @@
   --otr-action-ink: #ffffff;
   --otr-buy-bg: #047857;
   --otr-buy-hover: #059669;
-  --otr-buy-subtle: rgba(16, 185, 129, 0.12);
-  --otr-buy-text: #34d399;
+  --otr-buy-subtle: var(--profit-green-soft, rgba(16, 185, 129, 0.12));
+  --otr-buy-text: var(--profit-green, #34d399);
   --otr-sell-bg: #b91c1c;
   --otr-sell-hover: #dc2626;
-  --otr-sell-subtle: rgba(239, 68, 68, 0.12);
-  --otr-sell-text: #f87171;
+  --otr-sell-subtle: var(--loss-red-soft, rgba(239, 68, 68, 0.12));
+  --otr-sell-text: var(--loss-red, #f87171);
   --otr-amber-subtle: rgba(245, 158, 11, 0.12);
   --otr-amber-border: rgba(245, 158, 11, 0.28);
   --otr-amber-text: #f59e0b;

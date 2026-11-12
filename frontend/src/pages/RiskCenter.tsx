@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { LoadingState, EmptyState } from '../components/common/StateView';
 import { 
   AlertTriangle, 
   Info,
@@ -389,7 +390,7 @@ function MultiFactorRiskRadar({ subScores }: { subScores: any[] }) {
   const benchmarkPolygonPoints = getPoints(() => 0.5);
 
   return (
-    <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 14, padding: 20, marginBottom: 24 }}>
+    <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-card, 10px)', padding: 20, marginBottom: 24 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 10 }}>
         <div>
           <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>Multi-Factor Attribution Radar</div>
@@ -519,7 +520,7 @@ function ParetoLorenzCurve({ holdings }: { holdings: any[] }) {
   const cr10 = sorted.slice(0, 10).reduce((acc, h) => acc + (h.weight_pct || 0), 0).toFixed(1);
 
   return (
-    <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 14, padding: 20, marginBottom: 24 }}>
+    <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-card, 10px)', padding: 20, marginBottom: 24 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14, flexWrap: 'wrap', gap: 12 }}>
         <div>
           <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>Pareto Lorenz Concentration Curve</div>
@@ -597,7 +598,7 @@ function YieldWaterfallChart({ cagr }: { cagr: any }) {
   const alpha = (blended - nifty).toFixed(2);
 
   return (
-    <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 14, padding: 20, marginBottom: 24 }}>
+    <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-card, 10px)', padding: 20, marginBottom: 24 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 10 }}>
         <div>
           <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>Comparative Annualized Yield &amp; Benchmark Alpha</div>
@@ -643,7 +644,7 @@ function YieldWaterfallChart({ cagr }: { cagr: any }) {
 
 function UnderwaterDrawdownChart() {
   return (
-    <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 14, padding: 20, marginBottom: 24 }}>
+    <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-card, 10px)', padding: 20, marginBottom: 24 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
         <div>
           <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>Underwater Drawdown Depth &amp; Peak Recovery Curve</div>
@@ -711,7 +712,7 @@ function LiquidityStackChart({ metrics }: { metrics: any }) {
   const runwayMonths = +(liquidCashAmount / Math.max(1, monthlySip)).toFixed(1);
 
   return (
-    <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 14, padding: 20, marginBottom: 24 }}>
+    <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-card, 10px)', padding: 20, marginBottom: 24 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
         <div>
           <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>Decomposed Portfolio Liquidity Structure</div>
@@ -803,7 +804,7 @@ function WealthConeDetailChart({ future, summary }: { future: any[]; summary: an
   const selPoint = points.find(p => p.m === selectedHorizon) || points[points.length - 1];
 
   return (
-    <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 14, padding: 20, marginBottom: 24 }}>
+    <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-card, 10px)', padding: 20, marginBottom: 24 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
         <div>
           <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>20-Year Multi-Horizon Compounding Wealth Cone</div>
@@ -1037,20 +1038,19 @@ export function RiskCenter() {
 
   if (loading && (!riskProfile || !trajectory)) {
     return (
-      <div className="risk-center" style={{ padding: 60, textAlign: 'center' }}>
-        <div style={{ color: 'var(--accent-cyan)', fontSize: '15px', fontWeight: 700, marginTop: '20px' }}>
-          Loading live portfolio risk matrix...
-        </div>
+      <div className="risk-center" style={{ padding: '60px 20px', display: 'flex', justifyContent: 'center' }}>
+        <LoadingState title="Loading live portfolio risk matrix..." compact />
       </div>
     );
   }
 
   if (!riskProfile || !trajectory) {
     return (
-      <div className="risk-center" style={{ padding: 60, textAlign: 'center' }}>
-        <div style={{ color: 'var(--text-secondary)', fontSize: '15px', marginTop: '20px' }}>
-          No risk profile data available. Authenticate your broker account in Settings / Accounts to load live portfolio analytics.
-        </div>
+      <div className="risk-center" style={{ padding: '60px 20px', display: 'flex', justifyContent: 'center' }}>
+        <EmptyState 
+          title="No Risk Profile Data" 
+          description="Authenticate your broker account in Vaults to load live portfolio analytics." 
+        />
       </div>
     );
   }
@@ -1871,7 +1871,7 @@ function ScoreDetailPanel({ data }: { data: any }) {
   return (
     <div>
       {/* Hero Banner */}
-      <div style={{ background: 'rgba(0,245,212,0.05)', border: '1px solid rgba(0,245,212,0.2)', padding: '20px 24px', borderRadius: 14, marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
+      <div style={{ background: 'rgba(0,245,212,0.05)', border: '1px solid rgba(0,245,212,0.2)', padding: '20px 24px', borderRadius: 'var(--radius-card, 10px)', marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
         <div style={{ flex: 1, minWidth: 250 }}>
           <div style={{ fontSize: 13, color: 'var(--accent-cyan)', fontWeight: 700, marginBottom: 6 }}>INSTITUTIONAL RISK COMPOSITE SCORE</div>
           <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.6 }}>
@@ -2001,7 +2001,7 @@ function HHIDetailPanel({ data }: { data: any }) {
     <div>
       {/* Hero Row: HHI Score + Scale */}
       <div className="risk-drawer-grid-2" style={{ marginBottom: 24 }}>
-        <div style={{ background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.2)', padding: '20px 24px', borderRadius: 14 }}>
+        <div style={{ background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.2)', padding: '20px 24px', borderRadius: 'var(--radius-card, 10px)' }}>
           <div style={{ fontSize: 13, color: 'var(--accent-blue, #3b82f6)', fontWeight: 700, marginBottom: 8 }}>HERFINDAHL-HIRSCHMAN INDEX</div>
           <div className="mono" style={{ fontSize: 44, fontWeight: 900, color: hhiColor, lineHeight: 1 }}>{hhi}</div>
           <div style={{ marginTop: 8, fontSize: 11, fontWeight: 700, color: hhiColor, letterSpacing: 0.5 }}>{hhiLabel}</div>
@@ -2010,7 +2010,7 @@ function HHIDetailPanel({ data }: { data: any }) {
           </p>
         </div>
 
-        <div style={{ background: 'rgba(255,255,255,0.03)', padding: '20px 24px', borderRadius: 14, border: '1px solid rgba(255,255,255,0.06)' }}>
+        <div style={{ background: 'rgba(255,255,255,0.03)', padding: '20px 24px', borderRadius: 'var(--radius-card, 10px)', border: '1px solid rgba(255,255,255,0.06)' }}>
           <h4 style={{ margin: '0 0 14px 0', fontSize: 14, color: 'var(--text-primary)' }}>Concentration Scale Reference</h4>
           <div style={{ fontSize: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', borderRadius: 6, background: hhi < 1500 ? 'rgba(34,197,94,0.1)' : 'transparent', border: hhi < 1500 ? '1px solid rgba(34,197,94,0.25)' : '1px solid rgba(255,255,255,0.05)' }}>
@@ -2136,17 +2136,17 @@ function CAGRDetailPanel({ data }: { data: any }) {
     <div>
       {/* Hero KPI Row */}
       <div className="risk-drawer-grid-3" style={{ marginBottom: 28 }}>
-        <div style={{ background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.2)', padding: '20px 24px', borderRadius: 14, textAlign: 'center' }}>
+        <div style={{ background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.2)', padding: '20px 24px', borderRadius: 'var(--radius-card, 10px)', textAlign: 'center' }}>
           <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.5 }}>Equities CAGR</div>
           <div className="mono" style={{ fontSize: 32, fontWeight: 900, color: 'var(--profit-green)', lineHeight: 1 }}>+{cagr.equity_cagr_pct || 0}%</div>
           <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 6 }}>Estimated annualized return</div>
         </div>
-        <div style={{ background: 'rgba(34,197,94,0.05)', border: '1px solid rgba(34,197,94,0.15)', padding: '20px 24px', borderRadius: 14, textAlign: 'center' }}>
+        <div style={{ background: 'rgba(34,197,94,0.05)', border: '1px solid rgba(34,197,94,0.15)', padding: '20px 24px', borderRadius: 'var(--radius-card, 10px)', textAlign: 'center' }}>
           <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.5 }}>Mutual Funds CAGR</div>
           <div className="mono" style={{ fontSize: 32, fontWeight: 900, color: 'var(--profit-green)', lineHeight: 1 }}>+{cagr.mf_cagr_pct || 0}%</div>
           <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 6 }}>NAV-based compound growth</div>
         </div>
-        <div style={{ background: 'rgba(34,197,94,0.12)', border: '1px solid rgba(34,197,94,0.3)', padding: '20px 24px', borderRadius: 14, textAlign: 'center' }}>
+        <div style={{ background: 'rgba(34,197,94,0.12)', border: '1px solid rgba(34,197,94,0.3)', padding: '20px 24px', borderRadius: 'var(--radius-card, 10px)', textAlign: 'center' }}>
           <div style={{ fontSize: 11, color: 'var(--profit-green)', fontWeight: 700, marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.5 }}>Blended Portfolio CAGR</div>
           <div className="mono" style={{ fontSize: 40, fontWeight: 900, color: 'var(--profit-green)', lineHeight: 1 }}>+{cagr.blended_cagr_pct || 0}%</div>
           <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 6 }}>Weighted across all asset classes</div>
@@ -2437,7 +2437,7 @@ function CashDetailPanel({ data }: { data: any }) {
   return (
     <div>
       {/* Hero banner */}
-      <div style={{ background: 'rgba(0,245,212,0.06)', border: '1px solid rgba(0,245,212,0.2)', padding: '20px 24px', borderRadius: 14, marginBottom: 24 }}>
+      <div style={{ background: 'rgba(0,245,212,0.06)', border: '1px solid rgba(0,245,212,0.2)', padding: '20px 24px', borderRadius: 'var(--radius-card, 10px)', marginBottom: 24 }}>
         <div style={{ fontSize: 13, color: 'var(--accent-cyan)', fontWeight: 700, marginBottom: 6 }}>LIQUID CASH BUFFER &amp; MARGIN BALANCE</div>
         <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.6 }}>
           Available unencumbered cash balance across all connected broker family vaults. Higher cash reserves provide downside protection and margin for new opportunities.
@@ -2481,7 +2481,7 @@ function SubscoreDetailPanel({ data }: { data: any }) {
 
   return (
     <div>
-      <div style={{ background: 'rgba(255,255,255,0.03)', padding: 20, borderRadius: 14, marginBottom: 24, display: 'flex', alignItems: 'center', justifyContent: 'space-between', border: '1px solid rgba(255,255,255,0.06)' }}>
+      <div style={{ background: 'rgba(255,255,255,0.03)', padding: 20, borderRadius: 'var(--radius-card, 10px)', marginBottom: 24, display: 'flex', alignItems: 'center', justifyContent: 'space-between', border: '1px solid rgba(255,255,255,0.06)' }}>
         <div>
           <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--text-primary)', marginBottom: 6 }}>{score.name}</div>
           <div className="mono" style={{ fontSize: 28, fontWeight: 900, color: score.color, marginBottom: 4 }}>
@@ -3200,7 +3200,7 @@ function SIPDetailPanel({ data }: { data: any }) {
     <div>
       {/* Summary KPI Row */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 24 }}>
-        <div style={{ background: 'rgba(255,159,28,0.08)', border: '1px solid rgba(255,159,28,0.2)', padding: '20px 24px', borderRadius: 14, textAlign: 'center' }}>
+        <div style={{ background: 'rgba(255,159,28,0.08)', border: '1px solid rgba(255,159,28,0.2)', padding: '20px 24px', borderRadius: 'var(--radius-card, 10px)', textAlign: 'center' }}>
           <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 8 }}>
             {isAllWeekly ? 'Weekly Outflow (Monthly Run-Rate)' : 'Total Monthly SIP'}
           </div>
@@ -3211,7 +3211,7 @@ function SIPDetailPanel({ data }: { data: any }) {
             {isAllWeekly ? `(~₹${Math.round(totalMonthlyRunRate).toLocaleString('en-IN')}/mo) · ${sipProjections.length} Active SIPs` : `${sipProjections.length} Active SIPs`}
           </div>
         </div>
-        <div style={{ background: 'rgba(132,204,22,0.08)', border: '1px solid rgba(132,204,22,0.2)', padding: '20px 24px', borderRadius: 14, textAlign: 'center' }}>
+        <div style={{ background: 'rgba(132,204,22,0.08)', border: '1px solid rgba(132,204,22,0.2)', padding: '20px 24px', borderRadius: 'var(--radius-card, 10px)', textAlign: 'center' }}>
           <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 8 }}>Projected 12M Corpus</div>
           <div className="mono" style={{ fontSize: 32, fontWeight: 900, color: 'var(--accent-lime, #84cc16)', lineHeight: 1 }}>₹{totalProjected.toLocaleString('en-IN')}</div>
           <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 6 }}>Aggregate projection</div>

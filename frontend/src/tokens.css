@@ -9,6 +9,7 @@
   --bg-section:          #0f1524;
   --bg-secondary:        #111726;
   --bg-card:             rgba(17, 23, 38, 0.90);
+  --card-bg:             var(--bg-card);
   --bg-card-hover:       #182036;
   --bg-surface:          rgba(255, 255, 255, 0.04);
   --glass:               rgba(17, 23, 38, 0.88);
@@ -48,8 +49,10 @@
   --accent-emerald:      #10b981;
 
   --profit-green:        #10b981;
+  --profit-green-soft:   color-mix(in srgb, var(--profit-green) 12%, transparent);
   --profit-glow:         rgba(16, 185, 129, 0.25);
   --loss-red:            #fb7185;
+  --loss-red-soft:       color-mix(in srgb, var(--loss-red) 12%, transparent);
   --loss-glow:           rgba(244, 63, 94, 0.25);
 
   /* Dual-Vocabulary Aliases */
@@ -96,6 +99,19 @@
   --control-height:      34px;
   --control-radius:      6px;
   --button-radius:       6px;
+
+  /* Standardized Layer Hierarchy (Z-Index Scale) */
+  --z-base:              0;
+  --z-elevated:          10;
+  --z-sticky:            50;
+  --z-header:            100;
+  --z-dropdown:          500;
+  --z-drawer:            900;
+  --z-modal-backdrop:    1000;
+  --z-modal:             1050;
+  --z-popover:           1100;
+  --z-toast:             2000;
+  --z-tooltip:           3000;
 
   /* Timing */
   --dur-micro:           100ms;

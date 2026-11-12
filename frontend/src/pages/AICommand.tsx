@@ -550,9 +550,9 @@ export function AICommand() {
             <div className="glass-card" style={{ 
               padding: '14px 20px', 
               marginBottom: '24px', 
-              background: actionNotice.type === 'success' ? 'rgba(0, 230, 118, 0.1)' : 'rgba(255, 23, 68, 0.1)', 
-              border: actionNotice.type === 'success' ? '1px solid rgba(0, 230, 118, 0.3)' : '1px solid rgba(255, 23, 68, 0.3)',
-              color: actionNotice.type === 'success' ? '#00e676' : '#ff1744',
+              background: actionNotice.type === 'success' ? 'var(--profit-green-soft, rgba(16, 185, 129, 0.12))' : 'var(--loss-red-soft, rgba(239, 68, 68, 0.12))', 
+              border: actionNotice.type === 'success' ? '1px solid var(--profit-green)' : '1px solid var(--loss-red)',
+              color: actionNotice.type === 'success' ? 'var(--profit-green)' : 'var(--loss-red)',
               display: 'flex',
               alignItems: 'center',
               gap: '10px'
@@ -1022,8 +1022,8 @@ export function AICommand() {
                           borderRadius: '4px', 
                           fontSize: '11px', 
                           fontWeight: 800,
-                          background: h.status === 'APPROVED' ? 'rgba(0, 230, 118, 0.15)' : 'rgba(255, 23, 68, 0.15)',
-                          color: h.status === 'APPROVED' ? '#00e676' : '#ff1744'
+                          background: h.status === 'APPROVED' ? 'var(--profit-green-soft, rgba(16, 185, 129, 0.15))' : 'var(--loss-red-soft, rgba(239, 68, 68, 0.15))',
+                          color: h.status === 'APPROVED' ? 'var(--profit-green)' : 'var(--loss-red)'
                         }}>
                           {h.status}
                         </span>
@@ -1056,8 +1056,8 @@ export function AICommand() {
                       borderRadius: '4px', 
                       fontSize: '11px', 
                       fontWeight: 800,
-                      background: h.status === 'APPROVED' ? 'rgba(0, 230, 118, 0.15)' : 'rgba(255, 23, 68, 0.15)',
-                      color: h.status === 'APPROVED' ? '#00e676' : '#ff1744'
+                      background: h.status === 'APPROVED' ? 'var(--profit-green-soft, rgba(16, 185, 129, 0.15))' : 'var(--loss-red-soft, rgba(239, 68, 68, 0.15))',
+                      color: h.status === 'APPROVED' ? 'var(--profit-green)' : 'var(--loss-red)'
                     }}>
                       {h.status}
                     </span>

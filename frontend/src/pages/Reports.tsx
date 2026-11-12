@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { LoadingState } from '../components/common/StateView';
 import { 
   fetchPnlReport, 
   fetchTradebook, 
@@ -665,7 +666,11 @@ export function Reports() {
 
       {/* Tab Body */}
       <div className="tab-content">
-        {loading && <div className="reports-loading-banner">Fetching backoffice statements…</div>}
+        {loading && (
+          <div style={{ padding: '40px 0', display: 'flex', justifyContent: 'center' }}>
+            <LoadingState title="Fetching backoffice statements…" compact />
+          </div>
+        )}
         
         {!loading && activeTab === 'pnl' && (
           <div>
