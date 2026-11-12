@@ -12,11 +12,25 @@ from __future__ import annotations
 
 import asyncio
 import datetime
+from enum import Enum
 import logging
 from typing import Dict, Any, List, Optional
 from zoneinfo import ZoneInfo
 
 logger = logging.getLogger(__name__)
+
+class MarketSchedulePhase(str, Enum):
+    WEEKEND = "WEEKEND"
+    PRE_ENTRY = "PRE_ENTRY"
+    INTRADAY_ACTIVE = "INTRADAY_ACTIVE"
+    POST_MARKET = "POST_MARKET"
+
+class DeploymentState(str, Enum):
+    NO_ACTIVE_DEPLOYMENT = "NO_ACTIVE_DEPLOYMENT"
+    ARMED = "ARMED"
+    DISARMED = "DISARMED"
+    SKIPPED = "SKIPPED"
+    EXECUTED = "EXECUTED"
 
 KOLKATA_TZ = ZoneInfo("Asia/Kolkata")
 
@@ -122,23 +136,23 @@ class AlgoScheduler:
             next_target = target_entry + datetime.timedelta(days=days_ahead)
             seconds_remaining = max(0, int((next_target - now_ist).total_seconds()))
             status_text = f"Weekend ({weekday_name}) - Next entry Monday 09:20 IST"
-            phase = "WEEKEND"
+            phase = MarketSchedulePhase.WEEKEND.value
         elif now_ist < target_entry:
             seconds_remaining = max(0, int((target_entry - now_ist).total_seconds()))
             status_text = f"Pre-Market Monitoring - Entry trigger at 09:20 IST ({seconds_remaining // 60}m remaining)"
-            phase = "PRE_ENTRY"
+            phase = MarketSchedulePhase.PRE_ENTRY.value
         elif now_ist <= target_exit:
             seconds_remaining = 0
             time_to_exit = max(0, int((target_exit - now_ist).total_seconds()))
             status_text = f"Active Market Hours - Intraday Square-off at 15:15 IST ({time_to_exit // 60}m remaining)"
-            phase = "INTRADAY_ACTIVE"
+            phase = MarketSchedulePhase.INTRADAY_ACTIVE.value
         else:
             # Post market close, next is tomorrow 09:20 IST
             next_day_delta = 3 if weekday == 4 else 1 # Friday moves to Monday
             next_target = target_entry + datetime.timedelta(days=next_day_delta)
             seconds_remaining = max(0, int((next_target - now_ist).total_seconds()))
             status_text = f"Market Closed - Next session at 09:20 IST"
-            phase = "POST_MARKET"
+            phase = MarketSchedulePhase.POST_MARKET.value
 
         return {
             "current_time_ist": now_ist.strftime("%H:%M:%S IST"),
@@ -175,7 +189,7 @@ class AlgoScheduler:
                 "execution_mode": execution_mode.upper(), # "PAPER" or "LIVE"
                 "broker_target": broker_target, # "ALL_VAULTS" or account_id
                 "armed_at": timestamp,
-                "status": "ARMED",
+                "status": DeploymentState.ARMED.value,
                 "family_allocations": family_allocations,
                 "strategy_allocations": strategy_allocations,
                 "today_executed": False
@@ -220,7 +234,7 @@ class AlgoScheduler:
     def cancel_deployment(self) -> Dict[str, Any]:
         """Disarms active deployment."""
         if not self.deployment:
-            return {"status": "NO_ACTIVE_DEPLOYMENT", "message": "No deployment is currently armed."}
+            return {"status": DeploymentState.NO_ACTIVE_DEPLOYMENT.value, "message": "No deployment is currently armed."}
 
         prev = self.deployment
         self.deployment = None
@@ -233,7 +247,7 @@ class AlgoScheduler:
             details={"disarmed_at": self.get_current_ist_time().strftime("%H:%M:%S IST")}
         )
 
-        return {"status": "DISARMED", "message": "Deployment successfully disarmed."}
+        return {"status": DeploymentState.DISARMED.value, "message": "Deployment successfully disarmed."}
 
     def _log_event(self, event_type: str, message: str, details: Optional[Dict[str, Any]] = None) -> None:
         ist_now = self.get_current_ist_time()

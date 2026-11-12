@@ -27,9 +27,27 @@ export function QuantLab() {
   const [viewMode, setViewMode] = useState<'tabs' | 'cockpit'>(initialMode);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
 
-  // Cockpit view controls
+  // Cockpit view controls & layout FSM
   const [cockpitSplit, setCockpitSplit] = useState<CockpitSplit>('50-50');
+  const [savedSplit, setSavedSplit] = useState<'50-50' | '60-40' | '40-60'>('50-50');
   const [sharedUnderlying, setSharedUnderlying] = useState<CockpitUnderlying>('ALL');
+
+  const selectSplit = (split: '50-50' | '60-40' | '40-60') => {
+    setSavedSplit(split);
+    setCockpitSplit(split);
+  };
+
+  const toggleMaximize = (target: 'focus-left' | 'focus-right') => {
+    setCockpitSplit(current => {
+      if (current === target) {
+        return savedSplit;
+      }
+      if (current !== 'focus-left' && current !== 'focus-right') {
+        setSavedSplit(current as '50-50' | '60-40' | '40-60');
+      }
+      return target;
+    });
+  };
 
   useEffect(() => {
     if (searchParams.get('mode') === 'cockpit' || searchParams.get('tab') === 'cockpit') {
@@ -264,7 +282,7 @@ export function QuantLab() {
                 <button
                   type="button"
                   className={`cockpit-split-btn ${cockpitSplit === '50-50' ? 'active' : ''}`}
-                  onClick={() => setCockpitSplit('50-50')}
+                  onClick={() => selectSplit('50-50')}
                   title="Equal 50:50 View"
                 >
                   50:50
@@ -272,7 +290,7 @@ export function QuantLab() {
                 <button
                   type="button"
                   className={`cockpit-split-btn ${cockpitSplit === '60-40' ? 'active' : ''}`}
-                  onClick={() => setCockpitSplit('60-40')}
+                  onClick={() => selectSplit('60-40')}
                   title="SMC Focus (60:40)"
                 >
                   60:40 SMC
@@ -280,7 +298,7 @@ export function QuantLab() {
                 <button
                   type="button"
                   className={`cockpit-split-btn ${cockpitSplit === '40-60' ? 'active' : ''}`}
-                  onClick={() => setCockpitSplit('40-60')}
+                  onClick={() => selectSplit('40-60')}
                   title="Options Focus (40:60)"
                 >
                   40:60 Opt
@@ -337,7 +355,7 @@ export function QuantLab() {
                       <button
                         type="button"
                         className={`cockpit-pane-action-btn ${cockpitSplit === 'focus-left' ? 'active' : ''}`}
-                        onClick={() => setCockpitSplit(cockpitSplit === 'focus-left' ? '50-50' : 'focus-left')}
+                        onClick={() => toggleMaximize('focus-left')}
                         title={cockpitSplit === 'focus-left' ? 'Restore Dual View' : 'Maximize SMC Radar'}
                       >
                         {cockpitSplit === 'focus-left' ? <Minimize2 size={11} /> : <Maximize2 size={11} />}
@@ -367,7 +385,7 @@ export function QuantLab() {
                       <button
                         type="button"
                         className={`cockpit-pane-action-btn ${cockpitSplit === 'focus-right' ? 'active' : ''}`}
-                        onClick={() => setCockpitSplit(cockpitSplit === 'focus-right' ? '50-50' : 'focus-right')}
+                        onClick={() => toggleMaximize('focus-right')}
                         title={cockpitSplit === 'focus-right' ? 'Restore Dual View' : 'Maximize Option Clock'}
                       >
                         {cockpitSplit === 'focus-right' ? <Minimize2 size={11} /> : <Maximize2 size={11} />}

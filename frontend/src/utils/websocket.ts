@@ -22,13 +22,15 @@ function getWsUrl(): string {
   return `${protocol}//${window.location.host}/ws`;
 }
 
+export type WebSocketConnectionState = 'DISCONNECTED' | 'CONNECTING' | 'CONNECTED' | 'RECONNECTING';
+
 class WebSocketManager {
   private ws: WebSocket | null = null;
   private listeners: Set<Listener> = new Set();
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
-  private isConnecting = false;
+  private reconnectAttempts = 0;
+  public state: WebSocketConnectionState = 'DISCONNECTED';
   public marketData: Record<string, Quote> = {};
-  public isConnected = false;
   public lastMTM: {
     total_value: number;
     equity_value?: number;
@@ -38,6 +40,10 @@ class WebSocketManager {
     timestamp: string;
   } | null = null;
 
+  public get isConnected(): boolean {
+    return this.state === 'CONNECTED';
+  }
+
   constructor() {
     // Singleton
   }
@@ -46,16 +52,18 @@ class WebSocketManager {
     if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
       return;
     }
-    if (this.isConnecting) return;
+    if (this.state === 'CONNECTING') return;
 
-    this.isConnecting = true;
+    this.state = 'CONNECTING';
+    this.notifyListeners({ type: 'status', connected: false, state: this.state });
+
     try {
       this.ws = new WebSocket(getWsUrl());
 
       this.ws.onopen = () => {
-        this.isConnected = true;
-        this.isConnecting = false;
-        this.notifyListeners({ type: 'status', connected: true });
+        this.state = 'CONNECTED';
+        this.reconnectAttempts = 0;
+        this.notifyListeners({ type: 'status', connected: true, state: this.state });
       };
 
       this.ws.onmessage = (event) => {
@@ -99,27 +107,32 @@ class WebSocketManager {
       };
 
       this.ws.onclose = () => {
-        this.isConnected = false;
-        this.isConnecting = false;
-        this.notifyListeners({ type: 'status', connected: false });
-        this.scheduleReconnect();
+        this.transitionToReconnecting();
       };
 
       this.ws.onerror = () => {
-        this.isConnected = false;
-        this.isConnecting = false;
+        this.transitionToReconnecting();
       };
     } catch (err) {
-      this.isConnecting = false;
-      this.scheduleReconnect();
+      this.transitionToReconnecting();
     }
+  }
+
+  private transitionToReconnecting() {
+    if (this.state === 'RECONNECTING') return;
+    this.state = 'RECONNECTING';
+    this.notifyListeners({ type: 'status', connected: false, state: this.state });
+    this.scheduleReconnect();
   }
 
   private scheduleReconnect() {
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    this.reconnectAttempts += 1;
+    // Exponential backoff with jitter: 1.5s * 1.4^attempts (capped at 25s) + random jitter (0-500ms)
+    const backoffMs = Math.min(25000, Math.floor(1500 * Math.pow(1.4, this.reconnectAttempts - 1))) + Math.floor(Math.random() * 500);
     this.reconnectTimer = setTimeout(() => {
       this.connect();
-    }, 5000);
+    }, backoffMs);
   }
 
   public subscribe(listener: Listener) {

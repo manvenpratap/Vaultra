@@ -2,6 +2,7 @@
 portfolio CAGR estimate, SIP trajectory projection, and deep risk profile.
 """
 from __future__ import annotations
+from enum import Enum
 import math
 import logging
 from datetime import date, timedelta
@@ -9,6 +10,12 @@ from typing import Dict, Any, List, Optional, Tuple
 from orchestrator.portfolio_manager import get_sector
 
 logger = logging.getLogger(__name__)
+
+class RiskCircuitState(str, Enum):
+    ARMED_SAFE = "ARMED_SAFE"
+    DAILY_DRAWDOWN_WARNING = "DAILY_DRAWDOWN_WARNING"
+    CIRCUIT_BREAKER_TRIGGERED = "CIRCUIT_BREAKER_TRIGGERED"
+    HALTED = "HALTED"
 
 # ── SEBI Risk-o-meter categories ─────────────────────────────────────────────
 # Mapped from fund name keywords (heuristic — no AMFI API needed)
@@ -54,7 +61,15 @@ class RiskManager:
         self.max_daily_loss_pct     = max_daily_loss_pct
         self.max_stock_pct          = max_stock_pct
         self.large_order_threshold  = large_order_threshold
-        self.circuit_breaker_triggered = False
+        self.state                  = RiskCircuitState.ARMED_SAFE
+
+    @property
+    def circuit_breaker_triggered(self) -> bool:
+        return self.state in (RiskCircuitState.CIRCUIT_BREAKER_TRIGGERED, RiskCircuitState.HALTED)
+
+    @circuit_breaker_triggered.setter
+    def circuit_breaker_triggered(self, val: bool) -> None:
+        self.state = RiskCircuitState.CIRCUIT_BREAKER_TRIGGERED if val else RiskCircuitState.ARMED_SAFE
 
     # ── Herfindahl-Hirschman Index ────────────────────────────────────────────
     @staticmethod
@@ -734,19 +749,22 @@ class RiskManager:
         }
 
     def reset_circuit_breaker(self) -> None:
-        self.circuit_breaker_triggered = False
+        self.state = RiskCircuitState.ARMED_SAFE
 
     def get_risk_status(self, total_family_value: float = 0.0, current_daily_pnl: float = 0.0) -> Dict[str, Any]:
         drawdown_pct = (current_daily_pnl / total_family_value * 100) if total_family_value > 0 else 0.0
+        
+        # State machine transition guards
         if total_family_value > 0 and drawdown_pct <= -self.max_daily_loss_pct:
-            self.circuit_breaker_triggered = True
-        status_text = "ARMED_SAFE"
-        if self.circuit_breaker_triggered:
-            status_text = "CIRCUIT_BREAKER_TRIGGERED"
-        elif drawdown_pct < -self.max_daily_loss_pct:
-            status_text = "DAILY_DRAWDOWN_WARNING"
+            self.state = RiskCircuitState.CIRCUIT_BREAKER_TRIGGERED
+        elif self.state != RiskCircuitState.CIRCUIT_BREAKER_TRIGGERED:
+            if drawdown_pct < -(self.max_daily_loss_pct * 0.75):
+                self.state = RiskCircuitState.DAILY_DRAWDOWN_WARNING
+            else:
+                self.state = RiskCircuitState.ARMED_SAFE
+
         return {
-            "status":                status_text,
+            "status":                self.state.value,
             "circuit_breaker_active": self.circuit_breaker_triggered,
             "max_daily_loss_pct":     self.max_daily_loss_pct,
             "max_single_stock_pct":   self.max_stock_pct,

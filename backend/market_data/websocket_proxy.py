@@ -6,7 +6,7 @@ import logging
 from typing import Set, Optional, Any, Dict, List
 from fastapi import WebSocket
 import yfinance as yf
-from .market_hours import is_market_open
+from .market_hours import is_market_open, get_mode_change_event
 from .symbols import TRACKED_SYMBOLS
 
 logger = logging.getLogger(__name__)
@@ -186,8 +186,13 @@ class MarketDataBroadcaster:
                 if not self.last_fetched_ticks and self.active_connections:
                     await self.fetch_ticks()
                 
-                # Sleep in a suspended idle state until next market check (checking every 30s if market opened)
-                await asyncio.sleep(30.0)
+                # Sleep in a suspended idle state until next market check or until master mode changes
+                ev = get_mode_change_event()
+                ev.clear()
+                try:
+                    await asyncio.wait_for(ev.wait(), timeout=30.0)
+                except asyncio.TimeoutError:
+                    pass
 
     # Backward compatibility alias
     start_mock_stream = start_market_stream

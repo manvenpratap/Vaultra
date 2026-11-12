@@ -312,6 +312,7 @@ export function OrderForm({
       return;
     }
 
+    setPendingPreFlight(null);
     setLoading(true);
     const req: OrderRequest = {
       symbol: symbol.toUpperCase(),

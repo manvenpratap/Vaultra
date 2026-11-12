@@ -4,6 +4,7 @@ from typing import List, Dict, Any, Optional
 import datetime
 import logging
 import asyncio
+from enum import Enum
 from .base import (
     BrokerClient, Holding, Position, Order, MarginInfo, Quote,
     OrderResponse, MFHolding, SIPItem,
@@ -12,9 +13,17 @@ from .base import (
 
 logger = logging.getLogger(__name__)
 
+class ZerodhaAuthState(str, Enum):
+    UNAUTHENTICATED = "UNAUTHENTICATED"
+    AUTHENTICATING = "AUTHENTICATING"
+    AUTHENTICATED = "AUTHENTICATED"
+    EXPIRED = "EXPIRED"
+    FAILED = "FAILED"
+
 class ZerodhaClient(BrokerClient):
     def __init__(self, config: Any):
         self.config = config
+        self.state = ZerodhaAuthState.UNAUTHENTICATED
         self._authenticated = False
         self.kite = None          # VaultraKiteSession instance after login
         self._console = None      # VaultraConsole instance after login (optional)
@@ -37,16 +46,17 @@ class ZerodhaClient(BrokerClient):
 
     @property
     def is_authenticated(self) -> bool:
-        return self._authenticated
+        return self.state == ZerodhaAuthState.AUTHENTICATED or bool(self._authenticated)
 
     async def authenticate(self) -> bool:
-        """Authenticate using kite_ext VaultraKiteSession (enctoken / TOTP login)."""
+        """Authenticate using kite_ext VaultraKiteSession (enctoken / TOTP login) with guarded FSM transitions."""
         async with self.auth_lock:
             import time
             now = time.time()
-            if self._authenticated and self.kite and (now - self._last_auth_time < 5.0):
+            if self.state == ZerodhaAuthState.AUTHENTICATED and self.kite and (now - self._last_auth_time < 5.0):
                 return True
 
+            self.state = ZerodhaAuthState.AUTHENTICATING
             try:
                 user_id    = self.config.user_id
                 password   = getattr(self.config, "password", "")
@@ -54,6 +64,7 @@ class ZerodhaClient(BrokerClient):
 
                 if not user_id or not password or not totp_secret:
                     logger.warning(f"Zerodha credentials incomplete for {self.account_id}. kite will be None — live API calls unavailable.")
+                    self.state = ZerodhaAuthState.FAILED
                     self._authenticated = False
                     return False
 
@@ -67,6 +78,7 @@ class ZerodhaClient(BrokerClient):
                     return session
 
                 self.kite = await asyncio.to_thread(_login)
+                self.state = ZerodhaAuthState.AUTHENTICATED
                 self._authenticated = True
                 self._last_auth_time = time.time()
                 logger.info(f"kite_ext: Successfully authenticated Zerodha account {user_id} via local encrypted TOTP secret.")
@@ -74,6 +86,7 @@ class ZerodhaClient(BrokerClient):
                 # Register expiry hook if supported
                 if hasattr(self.kite, "set_session_expiry_hook"):
                     def _on_expiry():
+                        self.state = ZerodhaAuthState.EXPIRED
                         self._authenticated = False
                     self.kite.set_session_expiry_hook(_on_expiry)
 
@@ -90,12 +103,13 @@ class ZerodhaClient(BrokerClient):
                 return True
             except Exception as e:
                 logger.error(f"Failed to authenticate Zerodha account {self.account_id}: {e}")
+                self.state = ZerodhaAuthState.FAILED
                 self._authenticated = False
                 return False
 
     async def _execute_kite(self, op: Any, *args, **kwargs) -> Any:
         """Execute a kite call with automatic reauthentication on TokenException / session expiry."""
-        if not self._authenticated or not self.kite:
+        if not self.is_authenticated or not self.kite:
             ok = await self.authenticate()
             if not ok or not self.kite:
                 return None
@@ -119,9 +133,12 @@ class ZerodhaClient(BrokerClient):
                 or "403" in err_msg
             ):
                 logger.warning(f"Zerodha session expired for {self.account_id} ({e}). Triggering auto-reauthentication...")
+                self.state = ZerodhaAuthState.EXPIRED
                 self._authenticated = False
                 reauth_ok = await self.authenticate()
                 if reauth_ok and self.kite:
+                    self.state = ZerodhaAuthState.AUTHENTICATED
+                    self._authenticated = True
                     logger.info(f"Auto-reauthentication succeeded for {self.account_id}. Retrying operation...")
                     return await asyncio.to_thread(_invoke)
                 else:

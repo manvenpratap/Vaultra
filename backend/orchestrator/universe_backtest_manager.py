@@ -14,11 +14,20 @@ import logging
 import math
 import os
 from typing import Dict, Any, List, Optional
+from enum import Enum
 import numpy as np
 
 from orchestrator.backtest_engine import BacktestEngine, sanitize_json_values
 
 logger = logging.getLogger(__name__)
+
+class BacktestJobState(str, Enum):
+    IDLE = "idle"
+    RUNNING = "running"
+    CANCELLING = "cancelling"
+    CANCELLED = "cancelled"
+    COMPLETED = "completed"
+    FAILED = "failed"
 
 CACHE_FILE_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "universe_backtest_cache.json")
 
@@ -99,7 +108,7 @@ class UniverseBacktestManager:
         self.backtest_engine = backtest_engine or BacktestEngine()
         self._current_job: Dict[str, Any] = {
             "job_id": None,
-            "status": "idle",  # "idle" | "running" | "completed" | "cancelled" | "failed"
+            "status": BacktestJobState.IDLE.value,  # "idle" | "running" | "completed" | "cancelled" | "failed"
             "progress_pct": 0.0,
             "completed_tests": 0,
             "total_tests": 0,
@@ -161,12 +170,12 @@ class UniverseBacktestManager:
 
     def cancel_job(self) -> Dict[str, Any]:
         """Signals the running background job to cancel gracefully."""
-        if self._current_job.get("status") == "running":
+        if self._current_job.get("status") == BacktestJobState.RUNNING.value:
             self._cancel_requested = True
-            self._current_job["status"] = "cancelling"
+            self._current_job["status"] = BacktestJobState.CANCELLING.value
             self._add_log("Cancellation requested by user.")
-            return {"status": "cancelling", "message": "Cancellation signal sent."}
-        return {"status": "idle", "message": "No running universe backtest to cancel."}
+            return {"status": BacktestJobState.CANCELLING.value, "message": "Cancellation signal sent."}
+        return {"status": self._current_job.get("status", BacktestJobState.IDLE.value), "message": "No running universe backtest to cancel."}
 
     def _add_log(self, msg: str) -> None:
         ts = datetime.datetime.now().strftime("%H:%M:%S")
@@ -183,13 +192,14 @@ class UniverseBacktestManager:
         to_date: Optional[str] = None,
         initial_capital: float = 100000.0
     ) -> Dict[str, Any]:
-        """Initiates an asynchronous background universe backtesting job."""
-        if self._current_job.get("status") == "running":
+        """Initiates an asynchronous background universe backtesting job with FSM guard."""
+        current_status = self._current_job.get("status")
+        if current_status in (BacktestJobState.RUNNING.value, BacktestJobState.CANCELLING.value):
             return {
                 "status": "already_running",
                 "job_id": self._current_job.get("job_id"),
                 "progress_pct": self._current_job.get("progress_pct", 0.0),
-                "message": "A universe analysis job is already in progress."
+                "message": "A universe analysis job is already in progress or completing cancellation."
             }
 
         target_instruments = instruments or DEFAULT_UNIVERSE
@@ -319,7 +329,7 @@ class UniverseBacktestManager:
                     await asyncio.sleep(0.005)
 
             if self._cancel_requested:
-                self._current_job["status"] = "cancelled"
+                self._current_job["status"] = BacktestJobState.CANCELLED.value
                 self._add_log(f"Universe scan cancelled after {completed} tests.")
                 return
 
@@ -332,7 +342,7 @@ class UniverseBacktestManager:
                 initial_capital=initial_capital
             )
 
-            self._current_job["status"] = "completed"
+            self._current_job["status"] = BacktestJobState.COMPLETED.value
             self._current_job["completed_at"] = datetime.datetime.now().isoformat()
             self._current_job["result"] = analysis_results
             self._cached_results = analysis_results
@@ -341,7 +351,7 @@ class UniverseBacktestManager:
 
         except Exception as e:
             logger.error(f"Fatal error in universe background worker: {e}", exc_info=True)
-            self._current_job["status"] = "failed"
+            self._current_job["status"] = BacktestJobState.FAILED.value
             self._current_job["error"] = str(e)
             self._add_log(f"Worker failed with error: {str(e)}")
 
