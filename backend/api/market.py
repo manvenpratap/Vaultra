@@ -1142,7 +1142,7 @@ async def kite_order_margins(request: Request):
     pm = getattr(request.app.state, "portfolio_manager", None)
     broker = pm.get_broker(account_id) if pm else None
 
-    if broker and getattr(broker, "is_authenticated", False) and getattr(broker, "kite", None):
+    if broker and getattr(broker, "is_authenticated", False):
         try:
             live_margins = await broker.get_order_margins(orders)
             margin_list = live_margins if isinstance(live_margins, list) else [live_margins]
@@ -1151,9 +1151,10 @@ async def kite_order_margins(request: Request):
                 for m in margin_list
             )
             if live_margins and has_positive_total:
-                return {"status": "success", "source": "kite_live", "data": live_margins}
+                src = "upstox_live" if getattr(broker, "broker_name", "") == "upstox" else "kite_live"
+                return {"status": "success", "source": src, "data": live_margins}
         except Exception as e:
-            logger.warning(f"Live Kite margin check fallback: {e}")
+            logger.warning(f"Live broker margin check fallback: {e}")
 
     # Fallback to local SEBI-compliant free calculator
     local_res = _compute_local_order_margins(orders)
@@ -1177,13 +1178,14 @@ async def kite_basket_margins(request: Request):
     pm = getattr(request.app.state, "portfolio_manager", None)
     broker = pm.get_broker(account_id) if pm else None
 
-    if broker and getattr(broker, "is_authenticated", False) and getattr(broker, "kite", None):
+    if broker and getattr(broker, "is_authenticated", False):
         try:
             live_basket = await broker.get_basket_margins(orders)
             if live_basket:
-                return {"status": "success", "source": "kite_live", "data": live_basket}
+                src = "upstox_live" if getattr(broker, "broker_name", "") == "upstox" else "kite_live"
+                return {"status": "success", "source": src, "data": live_basket}
         except Exception as e:
-            logger.warning(f"Live Kite basket margin check fallback: {e}")
+            logger.warning(f"Live broker basket margin check fallback: {e}")
 
     local_basket = _compute_local_basket_margins(orders)
     return {"status": "success", "source": "local_engine", "data": local_basket}

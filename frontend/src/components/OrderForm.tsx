@@ -64,6 +64,7 @@ export function OrderForm({
   const [toast, setToast] = useState<{msg: string, type: 'success'|'error'} | null>(null);
   const [selectedAnalyticsSymbol, setSelectedAnalyticsSymbol] = useState<string | null>(null);
   const [requiredMargin, setRequiredMargin] = useState<number | null>(null);
+  const [marginSource, setMarginSource] = useState<string>('local_engine');
   const [chargesNote, setChargesNote] = useState<any | null>(null);
   const [showChargesModal, setShowChargesModal] = useState(false);
   const [marginLoading, setMarginLoading] = useState(false);
@@ -239,13 +240,14 @@ export function OrderForm({
         const targetAccountId = isSingleAccountMode && singleAccount ? singleAccount.id : 'ALL';
         const [marginRes, noteRes] = await Promise.allSettled([
           fetchOrderMargins([orderPayload], targetAccountId),
-          fetchVirtualContractNote([orderPayload])
+          fetchVirtualContractNote([orderPayload], targetAccountId)
         ]);
 
         if (!isMounted) return;
 
         if (marginRes.status === 'fulfilled' && marginRes.value) {
           const res = marginRes.value;
+          setMarginSource(res.source || 'local_engine');
           const total = res.data?.[0]?.total ?? res[0]?.total ?? res.data?.total ?? null;
           if (total !== null && Number(total) > 0) {
             setRequiredMargin(Number(total));
@@ -254,6 +256,7 @@ export function OrderForm({
           }
         } else {
           setRequiredMargin(null);
+          setMarginSource('local_engine');
         }
 
         if (noteRes.status === 'fulfilled' && noteRes.value) {
@@ -1076,7 +1079,9 @@ export function OrderForm({
           <div className="telemetry-cell margin">
             <div className="tc-header">
               <span className="tc-title">Required margin</span>
-              <span className="tc-badge mono">{product}</span>
+              <span className="tc-badge mono" style={{ fontSize: '10px' }}>
+                {marginSource === 'upstox_live' ? '⚡ Upstox SPAN' : (marginSource === 'kite_live' ? '⚡ Kite SPAN' : product)}
+              </span>
             </div>
             <div className="mono tc-value margin">
               {marginLoading ? 'Calculating…' : formatCurrency(effectiveMargin)}

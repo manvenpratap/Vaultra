@@ -237,6 +237,32 @@ def test_upstox_gtt_order_lifecycle():
     assert del_res is True
 
 
+def test_upstox_margins_and_contract_note():
+    cfg = AccountConfig(
+        account_id="upstox_8588859886",
+        broker="upstox",
+        user_id="8588859886",
+        password="mock_upstox_token",
+        totp_secret="",
+        label="Primary Upstox Vault"
+    )
+    client = UpstoxClient(cfg)
+
+    test_orders = [
+        {"tradingsymbol": "RELIANCE", "quantity": 10, "product": "CNC", "transaction_type": "BUY", "price": 2500.0, "exchange": "NSE"}
+    ]
+
+    # Offline / mock behavior returns empty list gracefully
+    margins = asyncio.run(client.get_order_margins(test_orders))
+    assert isinstance(margins, list)
+
+    basket = asyncio.run(client.get_basket_margins(test_orders))
+    assert isinstance(basket, dict)
+
+    notes = asyncio.run(client.get_virtual_contract_note(test_orders))
+    assert isinstance(notes, list)
+
+
 if __name__ == "__main__":
     test_upstox_instrument_token_resolution()
     test_upstox_order_placement_flow()
@@ -244,5 +270,6 @@ if __name__ == "__main__":
     test_upstox_panic_kill_and_exit_positions()
     test_upstox_quotes_and_ltp()
     test_upstox_gtt_order_lifecycle()
+    test_upstox_margins_and_contract_note()
     print("All Upstox tests passed successfully!")
 

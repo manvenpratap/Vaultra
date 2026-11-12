@@ -1744,3 +1744,231 @@ class UpstoxClient(BrokerClient):
     async def delete_gtt(self, trigger_id: Any) -> bool:
         """Cancel a Good-Till-Triggered order via Upstox v3 GTT API."""
         return await asyncio.to_thread(self._cancel_upstox_gtt_sync, trigger_id)
+
+    # ── Pre-trade SPAN, Exposure & Basket Margins via Upstox API ─────────────
+
+    def _compute_upstox_margins_sync(self, orders: List[Dict[str, Any]]) -> Dict[str, Any]:
+        token = self.clean_token
+        if not token or token == "mock_upstox_token" or not orders:
+            return {}
+
+        instruments = []
+        for o in orders:
+            sym = str(o.get("tradingsymbol") or o.get("symbol") or "").upper().strip()
+            exch = str(o.get("exchange") or "NSE").upper().strip()
+            inst_key = self.resolve_instrument_token(sym, exch)
+            raw_tx = str(o.get("transaction_type") or "BUY").upper().strip()
+            raw_prod = str(o.get("product") or "D").upper().strip()
+            prod = "D" if raw_prod in ("D", "CNC", "DELIVERY") else "I"
+            qty = max(int(o.get("quantity") or 1), 1)
+            instruments.append({
+                "instrument_key": inst_key,
+                "quantity": qty,
+                "transaction_type": raw_tx,
+                "product": prod
+            })
+
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+            "User-Agent": "Vaultra/1.0"
+        }
+        url = "https://api.upstox.com/v2/charges/margin"
+        payload = {"instruments": instruments}
+        try:
+            with _make_upstox_request(
+                url,
+                headers,
+                proxy_url=self.proxy_url,
+                method="POST",
+                data=json.dumps(payload).encode("utf-8"),
+                timeout=8
+            ) as resp:
+                if resp.status == 200:
+                    data = json.loads(resp.read().decode("utf-8"))
+                    if data.get("status") == "success":
+                        return data.get("data") or {}
+        except Exception as e:
+            logger.warning(f"Upstox charges margin error for {self.account_id}: {e}")
+        return {}
+
+    async def get_order_margins(self, orders: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """Calculate live pre-trade exchange margins for proposed orders via Upstox API."""
+        raw_data = await asyncio.to_thread(self._compute_upstox_margins_sync, orders)
+        if not raw_data or "margins" not in raw_data:
+            return []
+
+        margins_list = raw_data.get("margins", [])
+        results = []
+        for idx, m in enumerate(margins_list):
+            o = orders[idx] if idx < len(orders) else {}
+            prod = str(o.get("product") or "CNC").upper()
+            results.append({
+                "type": "equity" if prod in ("CNC", "D", "MIS", "I") else "derivative",
+                "tradingsymbol": o.get("tradingsymbol") or o.get("symbol", ""),
+                "exchange": o.get("exchange", "NSE"),
+                "span": float(m.get("span_margin", 0.0)),
+                "exposure": float(m.get("exposure_margin", 0.0)),
+                "option_premium": float(m.get("net_buy_premium", 0.0)),
+                "additional": float(m.get("additional_margin", 0.0)),
+                "bo": 0.0,
+                "cash": float(m.get("equity_margin", 0.0)),
+                "var": 0.0,
+                "pnl": {"realised": 0.0, "unrealised": 0.0},
+                "leverage": 5.0 if prod in ("MIS", "I") else 1.0,
+                "charges": {},
+                "total": float(m.get("total_margin", 0.0))
+            })
+        return results
+
+    async def get_basket_margins(
+        self, orders: List[Dict[str, Any]], consider_positions: bool = True
+    ) -> Dict[str, Any]:
+        """Calculate live multi-order basket margins including cross-leg margin benefits via Upstox API."""
+        raw_data = await asyncio.to_thread(self._compute_upstox_margins_sync, orders)
+        if not raw_data:
+            return {}
+
+        margins_list = raw_data.get("margins", [])
+        itemized = []
+        for idx, m in enumerate(margins_list):
+            o = orders[idx] if idx < len(orders) else {}
+            prod = str(o.get("product") or "CNC").upper()
+            itemized.append({
+                "type": "equity" if prod in ("CNC", "D", "MIS", "I") else "derivative",
+                "tradingsymbol": o.get("tradingsymbol") or o.get("symbol", ""),
+                "exchange": o.get("exchange", "NSE"),
+                "span": float(m.get("span_margin", 0.0)),
+                "exposure": float(m.get("exposure_margin", 0.0)),
+                "option_premium": float(m.get("net_buy_premium", 0.0)),
+                "additional": float(m.get("additional_margin", 0.0)),
+                "bo": 0.0,
+                "cash": float(m.get("equity_margin", 0.0)),
+                "var": 0.0,
+                "pnl": {"realised": 0.0, "unrealised": 0.0},
+                "leverage": 5.0 if prod in ("MIS", "I") else 1.0,
+                "charges": {},
+                "total": float(m.get("total_margin", 0.0))
+            })
+
+        req_margin = float(raw_data.get("required_margin", 0.0))
+        final_margin = float(raw_data.get("final_margin", req_margin))
+
+        return {
+            "initial": {
+                "type": "basket",
+                "exchange": "NSE",
+                "span": sum(item["span"] for item in itemized),
+                "exposure": sum(item["exposure"] for item in itemized),
+                "option_premium": sum(item["option_premium"] for item in itemized),
+                "additional": sum(item["additional"] for item in itemized),
+                "bo": 0.0,
+                "cash": sum(item["cash"] for item in itemized),
+                "var": 0.0,
+                "pnl": {"realised": 0.0, "unrealised": 0.0},
+                "leverage": 1.0,
+                "charges": {},
+                "total": req_margin
+            },
+            "final": {
+                "type": "basket",
+                "exchange": "NSE",
+                "span": sum(item["span"] for item in itemized),
+                "exposure": sum(item["exposure"] for item in itemized),
+                "option_premium": sum(item["option_premium"] for item in itemized),
+                "additional": sum(item["additional"] for item in itemized),
+                "bo": 0.0,
+                "cash": sum(item["cash"] for item in itemized),
+                "var": 0.0,
+                "pnl": {"realised": 0.0, "unrealised": 0.0},
+                "leverage": 1.0,
+                "total": final_margin
+            },
+            "orders": itemized
+        }
+
+    # ── Pre-trade Brokerage & Virtual Contract Note via Upstox API ───────────
+
+    def _fetch_upstox_brokerage_sync(self, o: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        token = self.clean_token
+        if not token or token == "mock_upstox_token":
+            return None
+
+        sym = str(o.get("tradingsymbol") or o.get("symbol") or "").upper().strip()
+        exch = str(o.get("exchange") or "NSE").upper().strip()
+        inst_token = self.resolve_instrument_token(sym, exch)
+        raw_tx = str(o.get("transaction_type") or "BUY").upper().strip()
+        raw_prod = str(o.get("product") or "D").upper().strip()
+        prod = "D" if raw_prod in ("D", "CNC", "DELIVERY") else "I"
+        qty = max(int(o.get("quantity") or 1), 1)
+        price = float(o.get("price") or 0.0)
+        if price <= 0:
+            price = 100.0
+
+        params = urllib.parse.urlencode({
+            "instrument_token": inst_token,
+            "quantity": qty,
+            "product": prod,
+            "transaction_type": raw_tx,
+            "price": price
+        })
+        url = f"https://api.upstox.com/v2/charges/brokerage?{params}"
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/json",
+            "User-Agent": "Vaultra/1.0"
+        }
+        try:
+            with _make_upstox_request(url, headers, proxy_url=self.proxy_url, timeout=8) as resp:
+                if resp.status == 200:
+                    payload = json.loads(resp.read().decode("utf-8"))
+                    if payload.get("status") == "success":
+                        return payload.get("data", {}).get("charges")
+        except Exception as e:
+            logger.debug(f"Upstox brokerage charges error for {sym}: {e}")
+        return None
+
+    async def get_virtual_contract_note(self, orders: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """Calculate detailed Virtual Contract Note breakdown (brokerage, STT, GST, taxes) via Upstox API."""
+        notes = []
+        for o in orders:
+            sym = str(o.get("tradingsymbol") or o.get("symbol") or "STOCK").upper().strip()
+            qty = max(float(o.get("quantity") or 1), 1.0)
+            price = float(o.get("price") or 0.0)
+            turnover = round(qty * price, 2)
+            tx_type = str(o.get("transaction_type") or "BUY").upper()
+            exch = str(o.get("exchange") or "NSE").upper()
+
+            charges_raw = await asyncio.to_thread(self._fetch_upstox_brokerage_sync, o)
+            if charges_raw:
+                taxes = charges_raw.get("taxes") or {}
+                other = charges_raw.get("other_charges") or charges_raw.get("otherTaxes") or {}
+                brokerage = float(charges_raw.get("brokerage", 0.0))
+                stt = float(taxes.get("stt", 0.0))
+                exch_turnover = float(other.get("transaction", 0.0))
+                stamp_duty = float(taxes.get("stamp_duty", 0.0))
+                sebi_turnover = float(other.get("sebi_turnover", 0.0))
+                gst = float(taxes.get("gst", 0.0))
+                total_charges = float(charges_raw.get("total", brokerage + stt + exch_turnover + stamp_duty + sebi_turnover + gst))
+                be_points = round(total_charges / qty, 2) if qty > 0 else 0.0
+
+                notes.append({
+                    "tradingsymbol": sym,
+                    "exchange": exch,
+                    "transaction_type": tx_type,
+                    "quantity": qty,
+                    "price": price,
+                    "turnover": turnover,
+                    "charges": {
+                        "brokerage": brokerage,
+                        "stt": stt,
+                        "exchange_turnover_charge": exch_turnover,
+                        "stamp_duty": stamp_duty,
+                        "sebi_turnover_charge": sebi_turnover,
+                        "gst": gst,
+                        "total": total_charges,
+                    },
+                    "breakeven_points": be_points
+                })
+        return notes
