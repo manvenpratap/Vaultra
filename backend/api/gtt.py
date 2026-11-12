@@ -115,20 +115,33 @@ async def list_gtt_orders(request: Request):
 
 
 # ── In-memory local fallback store for offline/simulation GTT ─────────────────
-_LOCAL_GTT_STORE: Dict[int, dict] = {}
+_LOCAL_GTT_STORE: Dict[Any, dict] = {}
 _NEXT_GTT_ID: int = 700001
 
 
 @router.get("/{trigger_id}")
-async def get_gtt_order(trigger_id: int, account_id: str, request: Request):
+async def get_gtt_order(trigger_id: str, account_id: str, request: Request):
     """Get details for a single GTT trigger by ID."""
     if trigger_id in _LOCAL_GTT_STORE:
         return {"status": "success", "data": _LOCAL_GTT_STORE[trigger_id]}
     try:
+        int_id = int(trigger_id) if trigger_id.isdigit() else None
+        if int_id is not None and int_id in _LOCAL_GTT_STORE:
+            return {"status": "success", "data": _LOCAL_GTT_STORE[int_id]}
+    except Exception:
+        pass
+
+    try:
         broker = _get_broker(request, account_id)
         if hasattr(broker, 'kite') and broker.kite:
-            raw = await asyncio.to_thread(broker.kite.get_gtt, trigger_id)
+            int_id = int(trigger_id) if trigger_id.isdigit() else 0
+            raw = await asyncio.to_thread(broker.kite.get_gtt, int_id)
             return {"status": "success", "data": raw}
+        elif hasattr(broker, 'get_gtt_orders'):
+            gtts = await broker.get_gtt_orders()
+            match = next((g for g in gtts if str(getattr(g, 'trigger_id', '')) == str(trigger_id)), None)
+            if match:
+                return {"status": "success", "data": match}
     except Exception as e:
         logger.warning(f"Live GTT get failed: {e}")
     raise HTTPException(status_code=404, detail="GTT trigger not found")
@@ -136,22 +149,34 @@ async def get_gtt_order(trigger_id: int, account_id: str, request: Request):
 
 @router.post("/place")
 async def place_gtt_order(req: GTTOrderRequest, request: Request):
-    """Place a new GTT trigger (Live Kite API or local zero-cost simulation)."""
+    """Place a new GTT trigger (Live Broker API or local zero-cost simulation)."""
     global _NEXT_GTT_ID
     symbol_name = (req.tradingsymbol or req.symbol or "NIFTY 50").upper()
     try:
         broker = _get_broker(request, req.account_id)
-        if hasattr(broker, 'kite') and broker.kite and getattr(broker, 'is_authenticated', False):
-            result = await asyncio.to_thread(
-                broker.kite.place_gtt,
-                req.trigger_type,
-                symbol_name,
-                req.exchange,
-                req.trigger_values,
-                req.last_price,
-                req.orders,
-            )
-            return {"status": "success", "data": result}
+        if getattr(broker, 'is_authenticated', False):
+            if hasattr(broker, 'place_gtt'):
+                result = await broker.place_gtt(
+                    req.trigger_type,
+                    symbol_name,
+                    req.exchange,
+                    req.trigger_values,
+                    req.last_price,
+                    req.orders,
+                )
+                if result and result.get("status") != "error":
+                    return {"status": "success", "data": result, "trigger_id": result.get("trigger_id")}
+            elif hasattr(broker, 'kite') and broker.kite:
+                result = await asyncio.to_thread(
+                    broker.kite.place_gtt,
+                    req.trigger_type,
+                    symbol_name,
+                    req.exchange,
+                    req.trigger_values,
+                    req.last_price,
+                    req.orders,
+                )
+                return {"status": "success", "data": result}
     except Exception as e:
         logger.info(f"Using local GTT engine for {symbol_name}: {e}")
 
@@ -177,11 +202,14 @@ async def place_gtt_order(req: GTTOrderRequest, request: Request):
 
 
 @router.put("/{trigger_id}")
-async def modify_gtt_order(trigger_id: int, req: GTTModifyRequest, request: Request):
+async def modify_gtt_order(trigger_id: str, req: GTTModifyRequest, request: Request):
     """Modify an existing GTT trigger."""
     symbol_name = (req.tradingsymbol or req.symbol or "NIFTY 50").upper()
-    if trigger_id in _LOCAL_GTT_STORE:
-        _LOCAL_GTT_STORE[trigger_id].update({
+    int_id = int(trigger_id) if trigger_id.isdigit() else None
+    loc_key = trigger_id if trigger_id in _LOCAL_GTT_STORE else (int_id if int_id in _LOCAL_GTT_STORE else None)
+
+    if loc_key is not None:
+        _LOCAL_GTT_STORE[loc_key].update({
             "trigger_type": req.trigger_type,
             "symbol": symbol_name,
             "exchange": req.exchange,
@@ -190,14 +218,25 @@ async def modify_gtt_order(trigger_id: int, req: GTTModifyRequest, request: Requ
             "orders": req.orders,
             "updated_at": "Just now",
         })
-        return {"status": "success", "data": {"trigger_id": trigger_id}}
+        return {"status": "success", "data": {"trigger_id": loc_key}}
 
     try:
         broker = _get_broker(request, req.account_id)
-        if hasattr(broker, 'kite') and broker.kite:
+        if hasattr(broker, 'modify_gtt'):
+            result = await broker.modify_gtt(
+                int_id if int_id is not None else trigger_id,
+                req.trigger_type,
+                symbol_name,
+                req.exchange,
+                req.trigger_values,
+                req.last_price,
+                req.orders,
+            )
+            return {"status": "success", "data": result}
+        elif hasattr(broker, 'kite') and broker.kite and int_id is not None:
             result = await asyncio.to_thread(
                 broker.kite.modify_gtt,
-                trigger_id,
+                int_id,
                 req.trigger_type,
                 symbol_name,
                 req.exchange,
@@ -212,16 +251,24 @@ async def modify_gtt_order(trigger_id: int, req: GTTModifyRequest, request: Requ
 
 
 @router.delete("/{trigger_id}")
-async def delete_gtt_order(trigger_id: int, account_id: str, request: Request):
+async def delete_gtt_order(trigger_id: str, account_id: str, request: Request):
     """Delete a GTT trigger."""
+    int_id = int(trigger_id) if trigger_id.isdigit() else None
     if trigger_id in _LOCAL_GTT_STORE:
         _LOCAL_GTT_STORE.pop(trigger_id, None)
         return {"status": "success", "data": {"trigger_id": trigger_id}}
+    if int_id is not None and int_id in _LOCAL_GTT_STORE:
+        _LOCAL_GTT_STORE.pop(int_id, None)
+        return {"status": "success", "data": {"trigger_id": int_id}}
 
     try:
         broker = _get_broker(request, account_id)
-        if hasattr(broker, 'kite') and broker.kite:
-            result = await asyncio.to_thread(broker.kite.delete_gtt, trigger_id)
+        if hasattr(broker, 'delete_gtt'):
+            res = await broker.delete_gtt(int_id if int_id is not None else trigger_id)
+            if res:
+                return {"status": "success", "data": {"trigger_id": trigger_id}}
+        elif hasattr(broker, 'kite') and broker.kite and int_id is not None:
+            result = await asyncio.to_thread(broker.kite.delete_gtt, int_id)
             return {"status": "success", "data": result}
     except HTTPException:
         raise
@@ -234,7 +281,7 @@ async def delete_gtt_order(trigger_id: int, account_id: str, request: Request):
 # ── Dynamic Trailing Stop-Loss GTT Engine ──────────────────────────────────────
 
 class TrailingGTTRule(BaseModel):
-    trigger_id: int
+    trigger_id: Any                    # int or str
     symbol: str
     trail_pct: float = 3.0              # Trailing stop percentage (e.g. 3.0%)
     high_water_mark: float             # Peak price observed since activation
@@ -243,7 +290,7 @@ class TrailingGTTRule(BaseModel):
     is_active: bool = True
 
 
-_TRAILING_GTT_RULES: Dict[int, Dict[str, Any]] = {}
+_TRAILING_GTT_RULES: Dict[Any, Dict[str, Any]] = {}
 
 
 @router.get("/trailing/rules")
@@ -255,18 +302,20 @@ async def list_trailing_rules():
 @router.post("/trailing/register")
 async def register_trailing_rule(rule: TrailingGTTRule):
     """Register or update a dynamic trailing stop-loss rule for a GTT order."""
-    _TRAILING_GTT_RULES[rule.trigger_id] = rule.model_dump()
+    _TRAILING_GTT_RULES[str(rule.trigger_id)] = rule.model_dump()
     return {
         "status": "success",
         "message": f"Trailing rule active: trailing {rule.trail_pct}% below peak for {rule.symbol}",
-        "rule": _TRAILING_GTT_RULES[rule.trigger_id]
+        "rule": _TRAILING_GTT_RULES[str(rule.trigger_id)]
     }
 
 
 @router.delete("/trailing/{trigger_id}")
-async def remove_trailing_rule(trigger_id: int):
+async def remove_trailing_rule(trigger_id: str):
     """Deregister an active trailing stop-loss rule."""
-    removed = _TRAILING_GTT_RULES.pop(trigger_id, None)
+    removed = _TRAILING_GTT_RULES.pop(str(trigger_id), None)
+    if not removed and trigger_id.isdigit():
+        removed = _TRAILING_GTT_RULES.pop(int(trigger_id), None)
     if removed:
         return {"status": "success", "message": f"Trailing rule removed for trigger {trigger_id}"}
     raise HTTPException(status_code=404, detail=f"Trailing rule not found for trigger {trigger_id}")
@@ -318,15 +367,33 @@ async def ratchet_trailing_gtts(request: Request):
                     broker = orchestrator.get_broker(account_id=acc_id) if acc_id != "ALL" else None
                     candidates = [broker] if broker else (orchestrator.get_clients() if hasattr(orchestrator, "get_clients") else [])
                     for client in candidates:
-                        if client and hasattr(client, "kite") and client.kite:
-                            try:
+                        if not client or not getattr(client, "is_authenticated", False):
+                            continue
+                        try:
+                            if hasattr(client, "get_gtt_orders"):
+                                live_gtts = await client.get_gtt_orders()
+                                match = next((g for g in (live_gtts or []) if str(getattr(g, 'trigger_id', '')) == str(trigger_id)), None)
+                                if match and match.orders:
+                                    await client.modify_gtt(
+                                        trigger_id,
+                                        getattr(match, 'trigger_type', 'single'),
+                                        getattr(match, 'symbol', sym),
+                                        getattr(match, 'exchange', 'NSE'),
+                                        [new_stop],
+                                        current_ltp,
+                                        match.orders,
+                                    )
+                                    broker_modified = True
+                                    break
+                            elif hasattr(client, "kite") and client.kite:
+                                int_id = int(trigger_id) if str(trigger_id).isdigit() else 0
                                 live_gtts = await asyncio.to_thread(client.kite.get_gtts)
-                                match = next((g for g in (live_gtts or []) if g.get("id") == trigger_id), None)
+                                match = next((g for g in (live_gtts or []) if g.get("id") == int_id), None)
                                 if match and match.get("orders"):
                                     cond = match.get("condition", {})
                                     await asyncio.to_thread(
                                         client.kite.modify_gtt,
-                                        trigger_id,
+                                        int_id,
                                         match.get("type", "single"),
                                         cond.get("tradingsymbol", sym),
                                         cond.get("exchange", "NSE"),
@@ -336,8 +403,8 @@ async def ratchet_trailing_gtts(request: Request):
                                     )
                                     broker_modified = True
                                     break
-                            except Exception as exc:
-                                logger.warning("Live GTT ratchet failed for trigger %s: %s", trigger_id, exc)
+                        except Exception as exc:
+                            logger.warning("Live GTT ratchet failed for trigger %s: %s", trigger_id, exc)
 
                 updates.append({
                     "trigger_id": trigger_id,
@@ -418,22 +485,38 @@ async def replicate_gtt_across_vaults(req: GTTReplicationRequest, request: Reque
 
         # Attempt live placement on broker if connected
         live_placed = False
-        if hasattr(client, "kite") and client.kite and getattr(client, "is_authenticated", False):
-            try:
-                live_res = await asyncio.to_thread(
-                    client.kite.place_gtt,
-                    req.trigger_type,
-                    symbol_name,
-                    req.exchange,
-                    req.trigger_values,
-                    req.last_price,
-                    [order_item]
-                )
-                if live_res and isinstance(live_res, dict) and "trigger_id" in live_res:
-                    trigger_id = live_res["trigger_id"]
-                live_placed = True
-            except Exception as le:
-                logger.info(f"Live GTT replication fallback for {acc_id}: {le}")
+        if getattr(client, "is_authenticated", False):
+            if hasattr(client, "place_gtt"):
+                try:
+                    live_res = await client.place_gtt(
+                        req.trigger_type,
+                        symbol_name,
+                        req.exchange,
+                        req.trigger_values,
+                        req.last_price,
+                        [order_item]
+                    )
+                    if live_res and isinstance(live_res, dict) and live_res.get("status") != "error":
+                        trigger_id = live_res.get("trigger_id", trigger_id)
+                        live_placed = True
+                except Exception as le:
+                    logger.info(f"Live GTT replication fallback for {acc_id}: {le}")
+            elif hasattr(client, "kite") and client.kite:
+                try:
+                    live_res = await asyncio.to_thread(
+                        client.kite.place_gtt,
+                        req.trigger_type,
+                        symbol_name,
+                        req.exchange,
+                        req.trigger_values,
+                        req.last_price,
+                        [order_item]
+                    )
+                    if live_res and isinstance(live_res, dict) and "trigger_id" in live_res:
+                        trigger_id = live_res["trigger_id"]
+                    live_placed = True
+                except Exception as le:
+                    logger.info(f"Live Kite GTT replication fallback for {acc_id}: {le}")
 
         record = {
             "trigger_id":    trigger_id,

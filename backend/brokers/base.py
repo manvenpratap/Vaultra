@@ -141,7 +141,7 @@ class Quote:
 @dataclass
 class GTTOrder:
     """A Good Till Triggered (GTT) order."""
-    trigger_id: int
+    trigger_id: Any            # int (Zerodha) or str (Upstox e.g. GTT-C26131100000174)
     trigger_type: str          # 'single' or 'two-leg'
     status: str                # active, triggered, disabled, expired, cancelled, rejected, deleted
     symbol: str
@@ -168,6 +168,50 @@ class GTTOrder:
             created_at    = str(raw.get("created_at", "")),
             updated_at    = str(raw.get("updated_at", "")),
             orders        = raw.get("orders", []),
+            broker        = broker,
+            account_id    = account_id,
+        )
+
+    @classmethod
+    def from_upstox(cls, raw: dict, broker: str, account_id: str) -> GTTOrder:
+        rules = raw.get("rules", []) or []
+        trigger_vals = [float(r.get("trigger_price", 0.0)) for r in rules if "trigger_price" in r]
+        gtt_type = "two-leg" if len(rules) > 1 or raw.get("type") == "OCO" else "single"
+
+        rule_status = (rules[0].get("status") if rules else None) or "active"
+        norm_status = {
+            "SCHEDULED": "active",
+            "ACTIVE": "active",
+            "TRIGGERED": "triggered",
+            "CANCELLED": "cancelled",
+            "REJECTED": "rejected",
+            "EXPIRED": "expired"
+        }.get(rule_status.upper(), rule_status.lower())
+
+        orders = []
+        for r in rules:
+            orders.append({
+                "transaction_type": r.get("transaction_type", raw.get("transaction_type", "BUY")),
+                "quantity": raw.get("quantity", 1),
+                "order_type": r.get("order_type", "LIMIT"),
+                "product": "CNC" if raw.get("product") == "D" else ("MIS" if raw.get("product") == "I" else raw.get("product", "CNC")),
+                "price": float(r.get("price") or r.get("trigger_price") or 0.0),
+                "trigger_price": float(r.get("trigger_price", 0.0)),
+                "strategy": r.get("strategy", ""),
+                "order_id": r.get("order_id"),
+            })
+
+        return cls(
+            trigger_id    = raw.get("gtt_order_id", ""),
+            trigger_type  = gtt_type,
+            status        = norm_status,
+            symbol        = raw.get("trading_symbol", ""),
+            exchange      = str(raw.get("exchange", "NSE")).replace("_EQ", "").replace("_FO", ""),
+            trigger_values= trigger_vals,
+            last_price    = float(raw.get("last_price", 0.0)),
+            created_at    = str(raw.get("created_at", "")),
+            updated_at    = str(raw.get("updated_at", "")),
+            orders        = orders,
             broker        = broker,
             account_id    = account_id,
         )
@@ -363,6 +407,32 @@ class BrokerClient(ABC):
     # Optional extended capabilities — return empty/None by default
     async def get_gtt_orders(self) -> List[GTTOrder]:
         return []
+
+    async def place_gtt(
+        self,
+        trigger_type: str,
+        symbol: str,
+        exchange: str,
+        trigger_values: List[float],
+        last_price: float,
+        orders: List[Dict[str, Any]],
+    ) -> Dict[str, Any]:
+        return {}
+
+    async def modify_gtt(
+        self,
+        trigger_id: Any,
+        trigger_type: str,
+        symbol: str,
+        exchange: str,
+        trigger_values: List[float],
+        last_price: float,
+        orders: List[Dict[str, Any]],
+    ) -> Dict[str, Any]:
+        return {}
+
+    async def delete_gtt(self, trigger_id: Any) -> bool:
+        return False
 
     async def get_trades(self) -> List[Trade]:
         return []

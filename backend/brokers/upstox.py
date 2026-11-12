@@ -24,7 +24,7 @@ import base64
 from typing import List, Dict, Any, Optional
 from brokers.base import (
     BrokerClient, Holding, MFHolding, Position, MarginInfo, OrderResponse, Order, Quote,
-    TradeRecord, PnLRecord
+    TradeRecord, PnLRecord, GTTOrder
 )
 from config import AccountConfig, DEV_MODE
 
@@ -1461,3 +1461,286 @@ class UpstoxClient(BrokerClient):
                 account_id    = self.account_id,
             ))
         return pnl_records
+
+    # ── GTT (Good Till Triggered) Orders via Upstox v3 API ───────────────────
+
+    def _fetch_upstox_gtts_sync(self) -> List[GTTOrder]:
+        token = self.clean_token
+        if not token or token == "mock_upstox_token":
+            return []
+
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/json",
+            "User-Agent": "Vaultra/1.0"
+        }
+        url = "https://api.upstox.com/v3/order/gtt"
+        try:
+            with _make_upstox_request(url, headers, proxy_url=self.proxy_url, timeout=8) as resp:
+                if resp.status == 200:
+                    payload = json.loads(resp.read().decode("utf-8"))
+                    raw_list = payload.get("data") or []
+                    return [GTTOrder.from_upstox(r, self.broker_name, self.account_id) for r in raw_list]
+        except Exception as e:
+            logger.warning(f"Failed to fetch Upstox GTT orders for {self.account_id}: {e}")
+        return []
+
+    async def get_gtt_orders(self) -> List[GTTOrder]:
+        """Fetch all active and past GTT orders for this Upstox account."""
+        return await asyncio.to_thread(self._fetch_upstox_gtts_sync)
+
+    def _place_upstox_gtt_sync(
+        self,
+        trigger_type: str,
+        symbol: str,
+        exchange: str,
+        trigger_values: List[float],
+        last_price: float,
+        orders: List[Dict[str, Any]],
+    ) -> Dict[str, Any]:
+        token = self.clean_token
+        if not token or token == "mock_upstox_token":
+            mock_id = f"GTT-MOCK-{int(time.time()*1000)}"
+            logger.info(f"[MOCK] Placed Upstox GTT {mock_id} for {symbol}")
+            return {"status": "success", "trigger_id": mock_id, "gtt_order_ids": [mock_id]}
+
+        if not orders:
+            raise ValueError("GTT orders payload cannot be empty")
+
+        first_ord = orders[0]
+        tx_type = str(first_ord.get("transaction_type") or "BUY").upper()
+        raw_prod = str(first_ord.get("product") or "D").upper()
+        product = "D" if raw_prod in ("D", "CNC", "DELIVERY") else "I"
+        quantity = int(first_ord.get("quantity") or 1)
+        inst_token = self.resolve_instrument_token(symbol, exchange)
+
+        is_oco = (len(trigger_values) > 1 or trigger_type.lower() in ("two-leg", "oco"))
+        gtt_type = "OCO" if is_oco else "SINGLE"
+
+        rules: List[Dict[str, Any]] = []
+        if is_oco:
+            # Leg 1: Stoploss (BELOW)
+            sl_price = float(trigger_values[0])
+            sl_ord_price = float(orders[0].get("price") or sl_price)
+            rules.append({
+                "strategy": "STOPLOSS",
+                "trigger_type": "BELOW",
+                "trigger_price": sl_price,
+                "order_type": orders[0].get("order_type", "LIMIT"),
+                "price": sl_ord_price
+            })
+            # Leg 2: Target (ABOVE)
+            tgt_price = float(trigger_values[1])
+            tgt_ord = orders[1] if len(orders) > 1 else orders[0]
+            tgt_ord_price = float(tgt_ord.get("price") or tgt_price)
+            rules.append({
+                "strategy": "TARGET",
+                "trigger_type": "ABOVE",
+                "trigger_price": tgt_price,
+                "order_type": tgt_ord.get("order_type", "LIMIT"),
+                "price": tgt_ord_price
+            })
+        else:
+            trig_val = float(trigger_values[0])
+            trig_type = "ABOVE" if (last_price > 0 and trig_val >= last_price) or tx_type == "BUY" else "BELOW"
+            strategy = "ENTRY" if tx_type == "BUY" else "STOPLOSS"
+            rules.append({
+                "strategy": strategy,
+                "trigger_type": trig_type,
+                "trigger_price": trig_val,
+                "order_type": first_ord.get("order_type", "LIMIT"),
+                "price": float(first_ord.get("price") or trig_val)
+            })
+
+        payload = {
+            "type": gtt_type,
+            "quantity": quantity,
+            "product": product,
+            "instrument_token": inst_token,
+            "transaction_type": tx_type,
+            "rules": rules
+        }
+
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "Vaultra/1.0"
+        }
+        body = json.dumps(payload).encode("utf-8")
+        url = "https://api.upstox.com/v3/order/gtt/place"
+
+        try:
+            with _make_upstox_request(url, headers, proxy_url=self.proxy_url, method="POST", data=body, timeout=10) as resp:
+                resp_json = json.loads(resp.read().decode("utf-8"))
+                if resp.status in (200, 201) and resp_json.get("status") == "success":
+                    gtt_ids = resp_json.get("data", {}).get("gtt_order_ids", [])
+                    tid = gtt_ids[0] if gtt_ids else ""
+                    logger.info(f"Placed live Upstox GTT order {tid} for {symbol} on {self.account_id}")
+                    return {"status": "success", "trigger_id": tid, "gtt_order_ids": gtt_ids, "data": resp_json.get("data")}
+                else:
+                    err_msg = str(resp_json.get("errors") or resp_json.get("message"))
+                    logger.warning(f"Upstox GTT placement failed: {err_msg}")
+                    return {"status": "error", "message": err_msg}
+        except urllib.error.HTTPError as he:
+            err_body = he.read().decode("utf-8")
+            logger.error(f"HTTPError placing Upstox GTT ({he.code}): {err_body}")
+            return {"status": "error", "message": f"HTTP {he.code}: {err_body}"}
+        except Exception as e:
+            logger.error(f"Error placing Upstox GTT: {e}")
+            return {"status": "error", "message": str(e)}
+
+    async def place_gtt(
+        self,
+        trigger_type: str,
+        symbol: str,
+        exchange: str,
+        trigger_values: List[float],
+        last_price: float,
+        orders: List[Dict[str, Any]],
+    ) -> Dict[str, Any]:
+        """Place a Good-Till-Triggered order via Upstox v3 GTT API."""
+        return await asyncio.to_thread(
+            self._place_upstox_gtt_sync,
+            trigger_type,
+            symbol,
+            exchange,
+            trigger_values,
+            last_price,
+            orders
+        )
+
+    def _modify_upstox_gtt_sync(
+        self,
+        trigger_id: Any,
+        trigger_type: str,
+        symbol: str,
+        exchange: str,
+        trigger_values: List[float],
+        last_price: float,
+        orders: List[Dict[str, Any]],
+    ) -> Dict[str, Any]:
+        token = self.clean_token
+        tid_str = str(trigger_id).strip()
+        if not token or token == "mock_upstox_token" or tid_str.startswith("GTT-MOCK"):
+            logger.info(f"[MOCK] Modified Upstox GTT {tid_str}")
+            return {"status": "success", "trigger_id": tid_str}
+
+        first_ord = orders[0] if orders else {}
+        quantity = int(first_ord.get("quantity") or 1)
+        is_oco = (len(trigger_values) > 1 or trigger_type.lower() in ("two-leg", "oco"))
+        gtt_type = "OCO" if is_oco else "SINGLE"
+
+        rules: List[Dict[str, Any]] = []
+        if is_oco:
+            sl_price = float(trigger_values[0])
+            sl_ord_price = float(orders[0].get("price") or sl_price) if orders else sl_price
+            rules.append({
+                "strategy": "STOPLOSS",
+                "trigger_type": "BELOW",
+                "trigger_price": sl_price,
+                "order_type": "LIMIT",
+                "price": sl_ord_price
+            })
+            tgt_price = float(trigger_values[1])
+            tgt_ord = orders[1] if len(orders) > 1 else (orders[0] if orders else {})
+            tgt_ord_price = float(tgt_ord.get("price") or tgt_price)
+            rules.append({
+                "strategy": "TARGET",
+                "trigger_type": "ABOVE",
+                "trigger_price": tgt_price,
+                "order_type": "LIMIT",
+                "price": tgt_ord_price
+            })
+        else:
+            trig_val = float(trigger_values[0])
+            trig_type = "ABOVE" if (last_price > 0 and trig_val >= last_price) else "BELOW"
+            rules.append({
+                "strategy": "ENTRY" if first_ord.get("transaction_type") == "BUY" else "STOPLOSS",
+                "trigger_type": trig_type,
+                "trigger_price": trig_val,
+                "order_type": first_ord.get("order_type", "LIMIT"),
+                "price": float(first_ord.get("price") or trig_val)
+            })
+
+        payload = {
+            "gtt_order_id": tid_str,
+            "type": gtt_type,
+            "quantity": quantity,
+            "rules": rules
+        }
+
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "Vaultra/1.0"
+        }
+        body = json.dumps(payload).encode("utf-8")
+        url = "https://api.upstox.com/v3/order/gtt/modify"
+
+        try:
+            with _make_upstox_request(url, headers, proxy_url=self.proxy_url, method="PUT", data=body, timeout=10) as resp:
+                resp_json = json.loads(resp.read().decode("utf-8"))
+                if resp.status in (200, 201) and resp_json.get("status") == "success":
+                    return {"status": "success", "trigger_id": tid_str, "data": resp_json.get("data")}
+                else:
+                    return {"status": "error", "message": str(resp_json.get("errors") or resp_json.get("message"))}
+        except Exception as e:
+            logger.error(f"Error modifying Upstox GTT {tid_str}: {e}")
+            return {"status": "error", "message": str(e)}
+
+    async def modify_gtt(
+        self,
+        trigger_id: Any,
+        trigger_type: str,
+        symbol: str,
+        exchange: str,
+        trigger_values: List[float],
+        last_price: float,
+        orders: List[Dict[str, Any]],
+    ) -> Dict[str, Any]:
+        """Modify an active Good-Till-Triggered order via Upstox v3 GTT API."""
+        return await asyncio.to_thread(
+            self._modify_upstox_gtt_sync,
+            trigger_id,
+            trigger_type,
+            symbol,
+            exchange,
+            trigger_values,
+            last_price,
+            orders
+        )
+
+    def _cancel_upstox_gtt_sync(self, trigger_id: Any) -> bool:
+        token = self.clean_token
+        tid_str = str(trigger_id).strip()
+        if not token or token == "mock_upstox_token" or tid_str.startswith("GTT-MOCK"):
+            logger.info(f"[MOCK] Cancelled Upstox GTT {tid_str}")
+            return True
+
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "Vaultra/1.0"
+        }
+        body = json.dumps({"gtt_order_id": tid_str}).encode("utf-8")
+        url = "https://api.upstox.com/v3/order/gtt/cancel"
+
+        try:
+            with _make_upstox_request(url, headers, proxy_url=self.proxy_url, method="DELETE", data=body, timeout=10) as resp:
+                resp_json = json.loads(resp.read().decode("utf-8"))
+                if resp.status in (200, 201) and resp_json.get("status") == "success":
+                    logger.info(f"Successfully cancelled Upstox GTT {tid_str} on {self.account_id}")
+                    return True
+                else:
+                    logger.warning(f"Failed to cancel Upstox GTT {tid_str}: {resp_json}")
+                    return False
+        except Exception as e:
+            logger.error(f"Error cancelling Upstox GTT {tid_str}: {e}")
+            return False
+
+    async def delete_gtt(self, trigger_id: Any) -> bool:
+        """Cancel a Good-Till-Triggered order via Upstox v3 GTT API."""
+        return await asyncio.to_thread(self._cancel_upstox_gtt_sync, trigger_id)

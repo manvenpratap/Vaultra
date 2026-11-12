@@ -545,6 +545,57 @@ class ZerodhaClient(BrokerClient):
             logger.error(f"Error fetching GTT orders for {self.account_id}: {e}")
             return []
 
+    async def place_gtt(
+        self,
+        trigger_type: str,
+        symbol: str,
+        exchange: str,
+        trigger_values: List[float],
+        last_price: float,
+        orders: List[Dict[str, Any]],
+    ) -> Dict[str, Any]:
+        """Place a GTT order on Zerodha Kite."""
+        res = await self._execute_kite(
+            "place_gtt",
+            trigger_type,
+            symbol,
+            exchange,
+            trigger_values,
+            last_price,
+            orders,
+        )
+        return res if isinstance(res, dict) else {"trigger_id": res}
+
+    async def modify_gtt(
+        self,
+        trigger_id: Any,
+        trigger_type: str,
+        symbol: str,
+        exchange: str,
+        trigger_values: List[float],
+        last_price: float,
+        orders: List[Dict[str, Any]],
+    ) -> Dict[str, Any]:
+        """Modify an active GTT order on Zerodha Kite."""
+        int_id = int(trigger_id) if str(trigger_id).isdigit() else trigger_id
+        res = await self._execute_kite(
+            "modify_gtt",
+            int_id,
+            trigger_type,
+            symbol,
+            exchange,
+            trigger_values,
+            last_price,
+            orders,
+        )
+        return res if isinstance(res, dict) else {"trigger_id": res}
+
+    async def delete_gtt(self, trigger_id: Any) -> bool:
+        """Cancel an active GTT order on Zerodha Kite."""
+        int_id = int(trigger_id) if str(trigger_id).isdigit() else trigger_id
+        await self._execute_kite("delete_gtt", int_id)
+        return True
+
     async def get_trades(self) -> List[Trade]:
         """Retrieve all executed trades for today."""
         try:

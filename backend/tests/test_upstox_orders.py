@@ -163,11 +163,86 @@ def test_upstox_quotes_and_ltp():
     assert ws_url is None
 
 
+def test_upstox_gtt_order_lifecycle():
+    from brokers.base import GTTOrder
+    cfg = AccountConfig(
+        account_id="upstox_8588859886",
+        broker="upstox",
+        user_id="8588859886",
+        password="mock_upstox_token",
+        totp_secret="",
+        label="Primary Upstox Vault"
+    )
+    client = UpstoxClient(cfg)
+
+    # 1. Test GTTOrder.from_upstox normalization
+    raw_sample = {
+        "type": "SINGLE",
+        "exchange": "NSE_EQ",
+        "quantity": 5,
+        "product": "D",
+        "trading_symbol": "RELIANCE",
+        "instrument_token": "NSE_EQ|INE002A01018",
+        "gtt_order_id": "GTT-C26131100000174",
+        "rules": [
+            {
+                "strategy": "ENTRY",
+                "status": "SCHEDULED",
+                "trigger_type": "BELOW",
+                "trigger_price": 2400.0,
+                "transaction_type": "BUY",
+                "order_type": "LIMIT",
+                "price": 2405.0
+            }
+        ]
+    }
+    gtt = GTTOrder.from_upstox(raw_sample, "upstox", "upstox_8588859886")
+    assert gtt.trigger_id == "GTT-C26131100000174"
+    assert gtt.trigger_type == "single"
+    assert gtt.status == "active"
+    assert gtt.symbol == "RELIANCE"
+    assert gtt.exchange == "NSE"
+    assert gtt.trigger_values == [2400.0]
+    assert len(gtt.orders) == 1
+    assert gtt.orders[0]["product"] == "CNC"
+    assert gtt.orders[0]["price"] == 2405.0
+
+    # 2. Test mock GTT placement
+    place_res = asyncio.run(client.place_gtt(
+        trigger_type="single",
+        symbol="RELIANCE",
+        exchange="NSE",
+        trigger_values=[2400.0],
+        last_price=2450.0,
+        orders=[{"transaction_type": "BUY", "quantity": 5, "product": "CNC", "price": 2405.0}]
+    ))
+    assert place_res["status"] == "success"
+    assert "trigger_id" in place_res
+    mock_tid = place_res["trigger_id"]
+
+    # 3. Test mock GTT modification
+    mod_res = asyncio.run(client.modify_gtt(
+        trigger_id=mock_tid,
+        trigger_type="single",
+        symbol="RELIANCE",
+        exchange="NSE",
+        trigger_values=[2420.0],
+        last_price=2450.0,
+        orders=[{"transaction_type": "BUY", "quantity": 5, "product": "CNC", "price": 2425.0}]
+    ))
+    assert mod_res["status"] == "success"
+
+    # 4. Test mock GTT deletion
+    del_res = asyncio.run(client.delete_gtt(mock_tid))
+    assert del_res is True
+
+
 if __name__ == "__main__":
     test_upstox_instrument_token_resolution()
     test_upstox_order_placement_flow()
     test_upstox_read_only_token_detection()
     test_upstox_panic_kill_and_exit_positions()
     test_upstox_quotes_and_ltp()
+    test_upstox_gtt_order_lifecycle()
     print("All Upstox tests passed successfully!")
 

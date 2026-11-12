@@ -1284,14 +1284,14 @@ export const placeGTTOrder = (req: {
   }>;
 }) => apiFetch<any>('/gtt/place', { method: 'POST', body: JSON.stringify(req) });
 
-export const modifyGTTOrder = (triggerId: number, req: any) => apiFetch<any>(`/gtt/${triggerId}`, { method: 'PUT', body: JSON.stringify(req) });
+export const modifyGTTOrder = (triggerId: number | string, req: any) => apiFetch<any>(`/gtt/${triggerId}`, { method: 'PUT', body: JSON.stringify(req) });
 
-export const deleteGTTOrder = (triggerId: number, accountId: string) => apiFetch<any>(`/gtt/${triggerId}?account_id=${accountId}`, { method: 'DELETE' });
+export const deleteGTTOrder = (triggerId: number | string, accountId: string) => apiFetch<any>(`/gtt/${triggerId}?account_id=${accountId}`, { method: 'DELETE' });
 
 export const fetchTrailingGTTRules = () => apiFetch<any>('/gtt/trailing/rules', {}, { count: 0, rules: [] });
 
 export const registerTrailingGTTRule = (rule: {
-  trigger_id: number;
+  trigger_id: number | string;
   symbol: string;
   trail_pct: number;
   high_water_mark: number;
@@ -1299,7 +1299,7 @@ export const registerTrailingGTTRule = (rule: {
   account_id?: string;
 }) => apiFetch<any>('/gtt/trailing/register', { method: 'POST', body: JSON.stringify(rule) });
 
-export const removeTrailingGTTRule = (triggerId: number) =>
+export const removeTrailingGTTRule = (triggerId: number | string) =>
   apiFetch<any>(`/gtt/trailing/${triggerId}`, { method: 'DELETE' });
 
 export const replicateGTTAcrossVaults = (req: {

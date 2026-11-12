@@ -76,7 +76,7 @@ export function GTTManager() {
     setTimeout(() => setToast(null), 3000);
   };
 
-  const handleDelete = async (triggerId: number, accId: string) => {
+  const handleDelete = async (triggerId: number | string, accId: string) => {
     try {
       setLoading(true);
       await deleteGTTOrder(triggerId, accId);
