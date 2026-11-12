@@ -5,10 +5,10 @@
 ---
 
 > [!NOTE]
-> **Document Status**: Production Specification v1.0
+> **Document Status**: Production Specification v2.5 Institutional Edition
 > **Classification**: Technical & Operational Reference Manual
-> **Applies to**: Vaultra Engine v1.0.0 (FastAPI / Vite React HUD)
-> **Last Updated**: August 2026
+> **Applies to**: Vaultra Institutional Engine v2.5.0 (FastAPI 0.115 / Vite React HUD / Capacitor 8.5)
+> **Last Updated**: November 2026 · Confidential & Proprietary
 
 ---
 
@@ -16,17 +16,18 @@
 
 | # | Section | Description |
 | :--- | :--- | :--- |
-| **1** | **Executive Overview & Product Philosophy** | System vision, target personas, and core value pillars. |
-| **2** | **High-Level System Architecture** | C4 container diagram, tech stack, and ecosystem map. |
-| **3** | **Deep-Dive Module Capabilities** | Asset engine, risk engine, and AI signal module mechanics. |
-| **4** | **Security, Encryption & Credential Vault** | Fernet AES-256 vault architecture and session lifecycle. |
-| **5** | **Intelligence & Analytics Engine** | Mathematical formulations, HHI, CAGR, and SMA guardrails. |
-| **6** | **Order Management & Execution System** | GTT, OCO orders, pre-trade margin checks, and position conversion. |
-| **7** | **User Experience & Dynamic Themes** | Theme engine, density modes, and WCAG 2.2 AA compliance. |
-| **8** | **API Reference & Data Contracts** | REST endpoints, WebSocket protocol, and sample payloads. |
-| **9** | **Troubleshooting, Error Codes & Diagnostics** | Error matrix, system health check commands. |
-| **10** | **Deployment & Environment Setup** | Installation, environment variables, and production checklist. |
-| **11** | **Glossary of Technical Terms** | Key terms and definitions used throughout this manual. |
+| **1** | **Executive Overview & Product Philosophy** | System vision, target persona matrix, 4 core value pillars, and consolidated wealth cockpit. |
+| **2** | **High-Level System Architecture & Archify Blueprints** | C4 container blueprint, tech stack breakdown, and the 5 Core Archify Engineering Blueprints. |
+| **3** | **Quant Lab Cockpit & Institutional SMC Radar** | Dual workspace layout FSM, Cartesian dispersion map, smart labels, and radial option clock. |
+| **4** | **12-Algo Quantitative Portfolio & Execution Scheduler** | Automated 09:20 IST entry, 15:15 IST square-off, paper blotter, Monte Carlo & Walk-Forward backtesting. |
+| **5** | **Trading Terminal, Depth Matrix & Order Execution** | Pro charting, Level-2 depth matrix, spot index derivative router, and SEBI margin estimation. |
+| **6** | **Multi-Broker Order Routing & Proportional Allocation** | Hamilton largest-remainder lot split, 10-state UX pre-flight modal, and GTT trailing ratchet. |
+| **7** | **Security, Encryption & Credential Vault Architecture** | Zero-cloud local AES-256 Fernet vault, native RFC-6238 TOTP, and SEBI static IP auto-recovery. |
+| **8** | **Intelligence, Risk Center & 8-Factor Mathematical Model** | HHI concentration, CAGR, drawdown circuit breaker FSM, and 200-SMA structural trend guards. |
+| **9** | **Family Portfolio Management & Capital Rebalancing** | Multi-vault holdings aggregation, rebalancing spectra, buy-the-dip smart SIP, and tax-loss harvesting. |
+| **10** | **Multi-Vault Management, SEBI IP Diagnostics & QR Mobile Connect** | 5-account family vaults, session health monitor, Android APK, iOS app, iPhone Safari PWA & QR launcher. |
+| **11** | **Reports & Tax P&L Ledger** | Capital gains STCG/LTCG ledger, dividend yield on cost, and multi-broker tradebook blotter. |
+| **12** | **Deployment Runbooks, Finite State Machine Specifications & Glossary** | Formal FSM transition tables, complete REST/WebSocket API directory, error codes, and technical glossary. |
 
 ---
 
@@ -34,617 +35,470 @@
 
 ### 1.1 System Vision & Problem Statement
 
-Modern wealth accumulation across retail traders, High-Net-Worth Individuals (HNWIs), and family offices in Indian equity markets (NSE/BSE) is plagued by **fragmentation and short-term noise**. Investors split assets across multiple brokerages (e.g., Zerodha, Upstox, Groww) to manage margin constraints, distinct strategies, or family member folios. This introduces critical operational bottlenecks:
+Modern wealth accumulation across retail traders, High-Net-Worth Individuals (HNWIs), and family offices in Indian equity markets (NSE/BSE) is plagued by **fragmentation, cloud security risks, and short-term tactical noise**. Investors split capital across multiple brokerages (Zerodha, Upstox, AngelOne, Groww) to manage margin rules, distinct algorithmic strategies, or family member tax folios (e.g., Father, Mother, Son, Daughter). This introduces severe structural liabilities:
 
-1. **Fragmented Risk Visibility**: Inability to calculate real-time consolidated portfolio metrics, Herfindahl-Hirschman concentration indices, or blended Drawdown across multiple accounts.
-2. **Cloud Credential Vulnerability**: Standard aggregator tools require uploading broker API keys, passwords, and TOTP secrets to third-party cloud servers, creating high-value attack surfaces for credential leaks.
-3. **Short-Term Tactical Bias**: Traditional algorithmic trading tools focus exclusively on intraday scalping, ignoring multi-year structural compounding, 200-day moving average integrity, and long-term capital preservation.
+1. **Fragmented Risk Visibility**: Inability to calculate real-time consolidated portfolio metrics, Herfindahl-Hirschman concentration indices (HHI), or blended Drawdown across multiple disconnected broker accounts.
+2. **Cloud Credential Vulnerability**: Standard aggregator tools require uploading broker API keys, passwords, and 2FA TOTP secrets to third-party cloud servers, creating high-value attack surfaces for credential leaks.
+3. **Execution Friction & Order Sizing**: Executing a rebalancing trade or quantitative model requires manually logging into 5 different broker portals, calculating manual lot sizes, and entering orders sequentially—incurring execution slippage.
+4. **Short-Term Tactical Bias**: Traditional algorithmic trading tools focus exclusively on intraday scalping, ignoring multi-year structural compounding, 200-day moving average integrity, and long-term capital preservation.
 
-**Vaultra** resolves these challenges by combining a **Zero-Cloud Local Credential Vault**, a **Consolidated Multi-Broker Execution Engine**, and an **Investment Profile-Aware AI Signal Engine** into a single, high-performance dark-mode terminal.
+**Vaultra** resolves these challenges by uniting a **Zero-Cloud Local Credential Vault**, a **Consolidated Multi-Broker Execution Engine**, a **Dual Workspace Quant Cockpit**, and an **Institutional 12-Algo Portfolio** into a single, high-performance dark-mode terminal.
 
 ---
 
 ### 1.2 Target Persona Matrix
 
-| Persona | Primary Needs | Key Vaultra Capabilities Utilized |
+| Persona | Primary Needs & Pain Points | Key Vaultra Capabilities Utilized |
 | :--- | :--- | :--- |
-| **Retail Multi-Account Investor** | Unified portfolio view across Zerodha, Upstox & Mutual Fund folios without manual CSV exports. | Consolidated Assets Engine, Account Grouping, Real-time P&L Aggregation. |
-| **Long-Term Wealth Accumulator** | Capital preservation, SIP trajectory forecasting, 200-day structural trend checks. | Risk & Trajectory Engine, 12M/36M/60M Compound Projection, Portfolio Insurance. |
-| **Systematic Swing Trader** | Multi-terminal GTT order execution, automated OCO stop-loss/target triggers, pre-trade margin calculations. | GTT Order Manager, Pre-Trade Exposure Calculator, Multi-Account Execution. |
-| **Family Office Administrator** | Independent tracking of family member accounts with consolidated risk boundaries. | Account Vault, Allocation Weighting, Sector Concentration Treemaps. |
+| **Multi-Account Family Investor** | Unified portfolio view across Zerodha, Upstox & Mutual Fund folios without uploading credentials or manual CSV exports. | Consolidated Assets Engine, Account Grouping, Real-time MTM Aggregation, Rebalancing Spectra. |
+| **Long-Term Wealth Accumulator** | Capital preservation, SIP trajectory forecasting, 200-day structural trend checks, tax-loss harvesting. | Risk & Trajectory Engine, 12M/36M/60M Compound Projection, Portfolio Insurance, STCG/LTCG Tax Ledger. |
+| **Systematic Quantitative Trader** | Multi-strategy portfolio execution, automated entry/exit scheduling, Monte Carlo backtesting, GTT trailing stops. | 12-Algo Portfolio Scheduler, Active Paper Trading Blotter, Institutional Backtest Engine, GTT Ratchet. |
+| **Active Derivatives & SMC Trader** | Liquidity zone identification, order block retests, option clock delta buildup, spot index derivative routing. | Quant Lab Dual Cockpit, Cartesian Dispersion Map, Radial Option Clock, Spot Index Derivative Router. |
+| **Family Office Administrator** | Independent tracking of family member accounts with consolidated risk boundaries and proportional lot distribution. | Hardware-Bound Credential Vault, Hamilton Pro-Rata Order Splitting, Allocation Weighting, Drawdown Breaker. |
 
 ---
 
 ### 1.3 Core Value Pillars
 
-Vaultra is built on three non-negotiable architectural pillars that differentiate it from commodity trading tools:
-
-1. **Hardware-Bound Local Security**: All credentials remain 100% encrypted on the host device (`~/.vaultra_vault.enc`). No password or TOTP secret is ever transmitted to remote cloud databases.
-2. **Institutional Multi-Broker Aggregation**: Parallel non-blocking execution across connected accounts with unified portfolio deduplication by symbol and ISIN.
-3. **Profile-Aware Intelligence**: System recommendations adapt dynamically to the user's explicit investment horizon (1-3Y, 3-5Y, 5-10Y, 10Y+) and risk tolerance (Conservative, Moderate, Aggressive).
-
-```mermaid
-flowchart LR
-    P1["Pillar 1\nZero-Cloud Local Vault\nFernet AES-256 Encryption\nNo Credentials in Transit"]
-    P2["Pillar 2\nConsolidated Analytics\nBlended CAGR, HHI, Drawdown\nSector Concentration Treemaps"]
-    P3["Pillar 3\nLT-Focused AI Engine\n200-SMA Structural Trend\nProfile-Aware Multipliers"]
-    P1 --- P2 --- P3
-    style P1 fill:#1e3a8a,color:#f8fafc,stroke:#3b82f6
-    style P2 fill:#92400e,color:#f8fafc,stroke:#d97706
-    style P3 fill:#065f46,color:#f8fafc,stroke:#10b981
-```
+1. **Hardware-Bound Local Security**: All credentials, passwords, and TOTP base32 keys remain 100% encrypted on the host device using AES-256-CBC (Fernet) with PBKDF2 HMAC-SHA256 derivation. Zero keys ever touch external cloud servers.
+2. **Institutional Multi-Broker Aggregation**: Non-blocking parallel execution across Zerodha Kite Connect and Upstox Developer APIs via asyncio. Concurrent proportional order dispatching with zero lost shares using Hamilton largest-remainder algorithms.
+3. **Dual Quant Cockpit & Smart Money Intelligence**: Side-by-side visualization of institutional order blocks and options flow with synchronized cross-asset filtering, collision-free smart pill labeling, and single-click trade triggers.
+4. **10-State UX Architecture & Safe Trading Guarantees**: Every interface interaction enforces the 10 vital UX states (Empty, Loading, Error, Offline, Slow Network, No Search Results, Permission Denied, Session Expired, Form Validation, Success) with pre-flight margin checks, spot index guards, and automatic draft preservation.
 
 ---
 
-## Part 2: High-Level System Architecture & Ecosystem Map
+## Part 2: High-Level System Architecture & Archify Blueprints
 
-### 2.1 C4 Container Architecture Diagram
+### 2.1 C4 Container Architecture Blueprint
 
-The diagram below illustrates the architectural boundaries and data flows across the Vaultra frontend HUD, FastAPI orchestrator, local encrypted storage, and external exchange infrastructure.
+Vaultra is architected as an asynchronous modular monolith with decoupled presentation, orchestration, brokerage, and cryptographic layers:
 
-```mermaid
-flowchart TD
-    USER["Trader / Investor\nInteracts with trading HUD\nmonitors portfolio risk\nexecutes multi-account orders"]
-
-    subgraph FRONTEND["Vaultra Frontend HUD - React / Vite SPA"]
-        UI["React 18 + TypeScript UI\nCyberpunk / Bloomberg HUD\nInteractive charts and controls"]
-        THEME["Theme Engine\nCyberpunk - Bloomberg - Zen - Light\nCSS Variable Token System"]
-    end
-
-    subgraph BACKEND["Vaultra Core Engine - FastAPI / Uvicorn"]
-        API["REST and WebSocket Router\n/api/portfolio, /api/risk\n/api/trading, /api/reports"]
-        TM["Token Manager\nAutomated TOTP Login Cycles\nBroker Session Health Monitor"]
-        PM["Portfolio Manager\nParallel Multi-Broker Fetch\nSymbol and ISIN Deduplication"]
-        RM["Risk Engine\nHHI, CAGR, Max Drawdown\n8-Factor Risk Sub-Scores"]
-        AI["AI and News Engine\n200-SMA Structural Trend\nCapex Sentiment Scoring"]
-    end
-
-    subgraph LOCAL["Host Machine Local Storage"]
-        VAULT[("~/.vaultra_vault.enc\nFernet AES-256 Encrypted\nPasswords and TOTP Base32 Keys")]
-        PROF[("~/.vaultra_profile.json\nInvestment Horizon\nRisk Tolerance and Sector Prefs")]
-    end
-
-    ZERODHA["Zerodha Kite Connect v3\nKite API and WebSocket\nLive NSE/BSE Feed and Execution"]
-    UPSTOX["Upstox API v2\nOAuth2 and REST\nDemat Holdings and Trading"]
-
-    USER -->|"HTTPS localhost:5173"| UI
-    UI -->|"REST JSON and WebSockets"| API
-    API --> TM
-    API --> PM
-    API --> RM
-    API --> AI
-    TM -->|"Local File I/O"| VAULT
-    AI -->|"Local File I/O"| PROF
-    PM -->|"HTTPS / WSS"| ZERODHA
-    PM -->|"HTTPS"| UPSTOX
-
-    style FRONTEND fill:#0f172a,color:#e2e8f0,stroke:#3b82f6
-    style BACKEND fill:#0f172a,color:#e2e8f0,stroke:#10b981
-    style LOCAL fill:#0f172a,color:#e2e8f0,stroke:#d97706
-```
+1. **Presentation Layer (React 18 / Vite 5 SPA)**: Cyberpunk & Bloomberg-inspired dark terminal HUD featuring TradingView Lightweight Charts, Chart.js, HTML5 Canvas, and Lucide vector iconography.
+2. **Application & API Layer (FastAPI / Uvicorn)**: Asynchronous REST endpoints and WebSocket tick broadcaser operating on local loopback or local Wi-Fi interfaces.
+3. **Orchestrator Layer**: Python quantitative engines including Portfolio Manager, Risk Manager, SMC Engine, Algo Scheduler, and Universe Backtest Manager.
+4. **Brokerage Layer**: Native Python adapters translating unified orders into broker-specific protocols (Zerodha Kite v3 web session and Upstox Developer REST v2/v3).
+5. **Security & Cryptographic Layer**: Local encrypted vault `~/.vaultra_vault.enc` and native RFC-6238 TOTP generator.
 
 ---
 
-### 2.2 Tech Stack Breakdown
+### 2.2 The 5 Core Archify Engineering Blueprints
 
-| Component Layer | Technology | Primary Role |
+Vaultra maintains 5 authoritative Archify system blueprints ensuring zero architectural ambiguity:
+
+1. **Architecture Blueprint**: Micro-component interconnectivity mapping how API routers connect to the multi-broker orchestrator, risk engine, and local encrypted vault.
+2. **Workflow Blueprint**: The complete operational workflow of an active trading day: 08:30 IST session health check, 09:00 IST pre-market diagnostics, 09:20 IST automated algo entry, continuous MTM monitoring, and 15:15 IST intraday square-off.
+3. **Sequence Blueprint**: Step-by-step transaction sequence for multi-account basket orders: pre-flight check, Hamilton proportional lot sizing, concurrent broker dispatch via asyncio.gather, and atomic execution reporting.
+4. **Dataflow Blueprint**: High-frequency market data tick proxy, level-2 depth accumulation, streaming MTM calculation, and broadcast to subscribed WebSocket UI clients.
+5. **Lifecycle Blueprint**: Vault credential initialization, TOTP generation, token capture, session health monitoring, and automated self-healing re-authentication.
+
+---
+
+### 2.3 Tech Stack Breakdown
+
+| Component Layer | Technology | Primary Role in Production |
 | :--- | :--- | :--- |
-| **Frontend Framework** | React 18, Vite 5, TypeScript | SPA UI with modular component hierarchy. |
-| **Styling and Design System** | CSS Variables, Glassmorphism tokens, Custom UI utilities | Dynamic theme engine (4 themes) and WCAG 2.2 AA compliance. |
-| **Charting and Visualization** | Chart.js, Canvas SVG, TradingView Lightweight Charts | Interactive P&L, risk gauge, sector treemaps, and candlestick charts. |
-| **Backend Framework** | Python 3.14+, FastAPI, Uvicorn | Async REST API and WebSocket proxy server. |
-| **Broker Protocols** | `kiteconnect`, `jugaad-trader`, Upstox REST v2 | Multi-broker protocol translation and exchange session control. |
-| **Cryptography / Storage** | `cryptography.fernet`, `pyotp` (RFC 6238), PBKDF2 | Hardware-bound credential encryption (`~/.vaultra_vault.enc`). |
-| **Data Processing** | Pandas, NumPy, YFinance API | Quantitative indicator analysis, HHI computation, and SIP projection. |
-| **Documentation** | Playwright, python-docx, Mermaid | Automated app screenshot capture and Word document generation. |
+| **Frontend Framework** | React 18.2, TypeScript 5.2, Vite 5.4 | High-performance SPA with sub-millisecond component reactivity. |
+| **Mobile Native Container** | Capacitor 8.5 (iOS & Android) | Native Xcode project, Android Gradle APK, and PWA Add-to-Home-Screen bridge. |
+| **Styling & Tokens** | CSS Variables, Glassmorphism, Responsive Safe Areas | Linear/Cyberpunk theme engine with dynamic viewport adaptation. |
+| **Charting Engines** | TradingView Lightweight Charts 5.2, Chart.js 4.4 | Real-time multi-timeframe candlestick charts, P&L curves, and depth matrix. |
+| **Backend Core Server** | Python 3.14+, FastAPI 0.115, Uvicorn | Async ASGI server providing REST endpoints and WebSocket broadcast proxy. |
+| **Broker Protocols** | `kiteconnect`, `jugaad-trader`, Upstox Developer API v2/v3 | Headless web session capture, OAuth2 exchange, and order execution. |
+| **Local Cryptography** | `cryptography.fernet`, `pyotp` (RFC 6238), PBKDF2 | Hardware-bound AES-256-CBC local encrypted credential vault. |
+| **Quantitative Data Stack** | Pandas, NumPy, pandas-ta, YFinance | Algorithmic signal calculation, HHI, CAGR, and statistical backtesting. |
 
 ---
 
-## Part 3: Deep-Dive Module Capabilities
+## Part 3: Quant Lab Cockpit & Institutional SMC Radar
 
-### Module 3.1: Consolidated Multi-Broker Asset Engine
+### 3.1 Dual Workspace Cockpit Architecture
 
-#### Description
+The **Quant Lab Cockpit** provides an integrated command center combining Smart Money Concepts (SMC) zone tracking with real-time Option Clock delta buildup:
 
-The Asset Engine aggregates stock holdings, mutual fund folios, ETFs, and smallcases across all linked accounts into a unified data structure. It handles symbol normalization (e.g., mapping `TATAMOTORS` across Zerodha and Upstox) and deduplicates ISIN codes so holdings in the same scrip across multiple accounts are presented as a single consolidated row with blended average cost.
-
-#### Data Fetch & Processing Sequence
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor User as Trader / Investor
-    participant UI as Frontend HUD
-    participant API as FastAPI Router
-    participant PM as Portfolio Manager
-    participant ZC as Zerodha Adapter
-    participant UC as Upstox Adapter
-
-    User->>UI: Selects Consolidated Portfolio ALL
-    UI->>API: GET /api/portfolio/holdings?account_id=ALL
-    API->>PM: get_consolidated_holdings ALL
-    par Parallel Broker Fetch
-        PM->>ZC: get_holdings()
-        PM->>UC: get_holdings()
-    end
-    ZC-->>PM: Return List of Holdings Zerodha
-    UC-->>PM: Return List of Holdings Upstox
-    PM->>PM: Aggregate and Deduplicate by Symbol and ISIN
-    PM->>PM: Compute Blended Avg Price and Total P&L
-    PM-->>API: Return Consolidated Holdings List
-    API-->>UI: 200 OK with JSON Payload
-    UI->>User: Renders Portfolio Table with Account Badges
-```
-
-#### Parameter Input Matrix
-
-| Parameter Name | Data Type | Required | Description |
-| :--- | :--- | :--- | :--- |
-| `account_id` | `string` | No (Default: `ALL`) | Filter portfolio scope (`ALL` or specific account ID such as `zerodha_DEMO_01`). |
-| `segment` | `string` | No (Default: `ALL`) | Asset segment filter: `EQ`, `MF`, `FO`, or `SGB`. |
-| `density` | `string` | No (Default: `default`) | UI table density mode: `compact`, `default`, or `comfortable`. |
+1. **Flexible Split Layouts**: Supports `50:50` balanced view, `60:40 SMC Focus` (wider chart for price action), and `40:60 Options Focus` (expanded matrix for strike inspection).
+2. **Single-Click Pane Maximization & FSM Memory**: Users can maximize either the SMC Radar or Option Clock to 100% width. The layout state machine caches the prior split ratio and restores it seamlessly upon un-maximizing.
+3. **Synchronized Multi-Asset Filtering**: Top ribbon allows 1-click filtering across `ALL F&O`, `NIFTY`, `BANKNIFTY`, and `FINNIFTY`. Selecting an underlying instantly filters both the SMC dispersion map and options open interest matrix simultaneously.
 
 ---
 
-### Module 3.2: Risk & Trajectory Engine
+### 3.2 Smart Money Concepts (SMC) & Order Blocks Engine
 
-#### Description
+The SMC Engine scans liquid Indian instruments to identify institutional footprint patterns:
 
-Calculates institutional-grade risk metrics including Herfindahl-Hirschman Index (HHI), Maximum Drawdown, Portfolio CAGR, and 8 sub-score factors. It projects portfolio growth over 12M, 36M, and 60M horizons across Base (+12%), Bull (+15%), and Bear (+8%) scenarios.
-
-#### Risk Metric Reference Matrix
-
-| Indicator / Metric | Calculation Basis | Healthy Target Range |
-| :--- | :--- | :--- |
-| **Herfindahl-Hirschman Index (HHI)** | Sum of squared asset weight percentages | Less than 1500 = Well-Diversified. Greater than 2500 signals concentration risk. |
-| **Portfolio CAGR** | Weighted annual return of Equity + MF components | Greater than 12.0% annual target compounding rate. |
-| **Max Drawdown** | Peak-to-trough drop over 3-year lookback | Greater than -15.0% limit for conservative profiles. |
-| **Cash Liquidity %** | Liquid cash and collateral balance / Total Portfolio Value | 5% to 15% buffer requirement. |
-| **Risk Score (0-100)** | Composite of 8 sub-factors (HHI, Drawdown, Liquidity, etc.) | Less than 40 is Healthy; 40-70 is Moderate; Greater than 70 is High Risk. |
+1. **Order Blocks (OB)**: Detects the final opposing candle before an explosive institutional displacement (>1.5x ATR). Marks Bullish Demand Zones (support) and Bearish Supply Zones (resistance).
+2. **Fair Value Gaps (FVG)**: Identifies 3-candle imbalance gaps where price moved too fast for two-sided liquidity. Highlights unfilled liquidity pockets awaiting retest.
+3. **Break of Structure (BOS) & Change of Character (CHoCH)**: Tracks swing highs and lows across 5m, 15m, 1h, and 1d timeframes to confirm trend continuation or structural reversal.
 
 ---
 
-### Module 3.3: Long-Term AI Signal & News Intelligence Engine
+### 3.3 Cartesian Dispersion Map (Momentum vs Zone Distance)
 
-#### Description
-
-Scans portfolio holdings and market instruments for long-term accumulation opportunities. Unlike short-term trading scanners, Vaultra's AI Engine incorporates the **200-day Simple Moving Average (SMA200)** for structural trend integrity and evaluates financial news for multi-year capital expenditure (capex), order book expansions, and promoter holding shifts.
-
-> [!TIP]
-> **Long-Term Signal Adjustment**: For profiles with a 5-10 Year horizon, the AI Engine automatically increases price targets to +25% for STRONG_BUY signals and suppresses low-confidence signals (Confidence less than 80%) for CONSERVATIVE profiles.
-
-#### Signal Generation Process
-
-```mermaid
-flowchart TD
-    RAW["Raw Market and News Data\nYFinance Historical OHLCV\nRSS Financial News Feed"]
-    SMA["SMA 200 Structural Trend Check\nPrice vs 200-Day Moving Average\nSMA20 vs SMA50 Momentum Cross"]
-    BULL["Bullish Structure\nPrice Above 200-Day SMA\nApply Horizon Multipliers"]
-    BEAR["Downtrend Pressure\nPrice Below 200-Day SMA\nReduce Confidence Score"]
-    TARG["Adjusted Price Target\n10Y Horizon: +40% Target\n5Y Horizon: +25% Target\n3Y Horizon: +15% Target"]
-    HEDGE["Protective Action\nFlag PORTFOLIO_INSURANCE\nSuggest Protective Put Entry"]
-    OUT["Final Signal Output\nSignal: STRONG_BUY / BUY / HOLD\nConfidence Score 0-100\nTime Horizon Recommendation"]
-
-    RAW --> SMA
-    SMA -->|"Above 200-SMA"| BULL
-    SMA -->|"Below 200-SMA"| BEAR
-    BULL --> TARG --> OUT
-    BEAR --> HEDGE --> OUT
-
-    style RAW fill:#1e3a8a,color:#f8fafc,stroke:#3b82f6
-    style SMA fill:#92400e,color:#f8fafc,stroke:#d97706
-    style BULL fill:#065f46,color:#f8fafc,stroke:#10b981
-    style BEAR fill:#7f1d1d,color:#f8fafc,stroke:#ef4444
-    style OUT fill:#312e81,color:#f8fafc,stroke:#818cf8
-```
+Unlike cluttered tables, the **Cartesian Dispersion Map** plots setups on an X-Y coordinate grid:
+* **X-Axis**: Relative Displacement Momentum ($-4\%$ to $+4\%$).
+* **Y-Axis**: Zone Distance ($-3.5\%$ to $+3.5\%$).
+* **Primary Deduplication**: Aggregates multiple micro-zones down to the single highest-impact zone per stock, eliminating vertical clustering.
+* **Logarithmic Outlier Soft-Compression**: Replaces rigid boundary clamping with a continuous logarithmic decay curve ($2.5 + \log_{1p}(\text{excess}) \times 0.55$), spreading outer tickers naturally.
+* **Smart Collision-Free Pill Labels**: Smart Focus mode displays contrast pill badges only for the top 10 highest-ranked setups plus the hovered node.
+* **Interactive Hover HUD & Reticle**: Hovering over any bubble activates crosshair axis guides, displays exact metrics, and offers a 1-click **Quick Trade** launch button.
 
 ---
 
-## Part 4: Security, Encryption & Credential Vault Architecture
+### 3.4 Radial Option Clock & Order Flow Matrix
 
-### 4.1 Encryption Protocols & Storage Mechanics
-
-Vaultra protects user credentials using industry-standard cryptography with a zero-cloud-transmission guarantee:
-
-1. **Symmetric Encryption**: Fernet implementation of **AES-256-CBC** with HMAC-SHA256 authentication.
-2. **Key Derivation**: Hardware-bound unique salt combined with PBKDF2 HMAC-SHA256 (100,000 iterations).
-3. **Automated TOTP Generation**: Time-based One-Time Password generation conforming to **RFC 6238** using stored Base32 secret keys.
-4. **Zero Network Transmission**: The vault file `~/.vaultra_vault.enc` never leaves the host machine at any point in the authentication lifecycle.
-
-```mermaid
-flowchart TD
-    INPUT["User Input\nAPI Key, TOTP Base32 Secret\nBroker Password"]
-    KD["Key Derivation\nPBKDF2 HMAC-SHA256\n100,000 Iterations + Local Machine Salt"]
-    ENC["Fernet AES-256-CBC Encryption Engine\nHMAC-SHA256 Authentication\nTimestamp-Bound Token"]
-    VAULT["Encrypted Vault File\n~/.vaultra_vault.enc\nNEVER leaves Local Machine"]
-    TOTP["RFC 6238 TOTP Generator\nComputes 6-Digit One-Time Code\nfrom Stored Base32 Secret"]
-    BROKER["Broker API\nZerodha Kite / Upstox OAuth\nHTTPS Session Establishment"]
-
-    INPUT --> KD --> ENC --> VAULT
-    VAULT -->|"On Login Request"| TOTP
-    TOTP -->|"HTTPS Only"| BROKER
-
-    style INPUT fill:#1e3a8a,color:#f8fafc,stroke:#3b82f6
-    style VAULT fill:#065f46,color:#f8fafc,stroke:#10b981
-    style BROKER fill:#78350f,color:#f8fafc,stroke:#d97706
-```
+The Option Clock maps derivative market structure to determine institutional positioning:
+* **Call vs Put Open Interest (OI) Delta**: Displays cumulative delta buildup across strikes to identify call writing (bearish resistance) and put writing (bullish support).
+* **Put-Call Ratio (PCR)**: Real-time sentiment oscillator ($<0.75$ oversold / bullish reversal potential; $>1.35$ overbought / bearish pullback alert).
+* **Max Pain Strike**: Identifies the strike price where option sellers incur minimum payout at expiry.
+* **Futures Carry & Basis Spread**: Tracks annualized basis premium or discount of near-month futures relative to spot.
 
 ---
 
-### 4.2 Broker Session Token Lifecycle
+## Part 4: 12-Algo Quantitative Portfolio & Execution Scheduler
 
-The diagram below details the state machine governing automated session initialization, TOTP verification, live polling, and token refresh.
+### 4.1 12 Production Algos Inventory
 
-```mermaid
-stateDiagram-v2
-    [*] --> Unauthenticated: System Startup or Account Added
+Vaultra integrates 12 institutional-grade quantitative trading strategies engineered for Indian market regimes:
 
-    Unauthenticated --> Authenticating: Unlock Encrypted Vault
-    Authenticating --> Active: HTTP 200 Token Granted
-    Authenticating --> ErrorAuth: Invalid Credentials or TOTP Mismatch
-
-    Active --> LivePolling: Begin Ticker and Holdings Stream
-    LivePolling --> Active: Healthy HTTP 200 Response
-
-    LivePolling --> Expired: HTTP 401 Unauthorized
-    Expired --> AutoRenewed: Auto TOTP Relogin Success
-    AutoRenewed --> Active: Session Restored Zero Relogin Prompt
-    Expired --> ErrorAuth: Re-Authentication Failed
-
-    ErrorAuth --> Unauthenticated: Display Session Lost Alert Banner
-    Unauthenticated --> [*]: Account Removed
-```
+| # | Strategy Name | Classical Author / Pioneer | Category | Optimal Regime |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **Connors RSI(2)** | Larry Connors | Mean Reversion | High-volatility pullbacks in long-term uptrends. |
+| **2** | **Stan Weinstein Stage 2** | Stan Weinstein | Trend Following | Stage 1 consolidation breakouts above rising 30-week SMA. |
+| **3** | **TTM Squeeze Breakout** | John Carter | Volatility Breakout | Bollinger Bands contracting inside Keltner Channels. |
+| **4** | **Supertrend ATR Breakout** | Olivier Seban | Trend Following | Sustained directional trends in index futures. |
+| **5** | **Donchian Turtle Channel** | Richard Donchian | Trend Following | 20-day high breakouts and 10-day low exits. |
+| **6** | **Antonacci Dual Momentum** | Gary Antonacci | Relative Strength | Top percentile momentum outperformance across asset classes. |
+| **7** | **Darvas Box Breakout** | Nicolas Darvas | Momentum Breakout | High-volume consolidation breakouts into all-time highs. |
+| **8** | **Chandelier Trend Ratchet** | Chuck LeBeau | Trend Following | ATR-based trailing trailing stop-loss preservation. |
+| **9** | **RSI(14) Mean Reversion** | J. Welles Wilder | Mean Reversion | Extreme oversold ($<30$) and overbought ($>70$) reversals. |
+| **10** | **MACD Dynamic Momentum** | Gerald Appel | Momentum Cross | Signal line divergence and centerline crossovers. |
+| **11** | **Bollinger Volatility Bands** | John Bollinger | Mean Reversion | Statistical $2\sigma$ standard deviation envelope bounces. |
+| **12** | **EMA 9/21 Dynamic Cross** | Institutional Desk Standard | Trend Following | Short-term fast/slow moving average trend confirmation. |
 
 ---
 
-## Part 5: Intelligence & Analytics Engine Mechanics
+### 4.2 Scheduler Intraday Lifecycle & Execution Modes
 
-### 5.1 Mathematical Formulations
+The **Algo Scheduler** runs as an autonomous background daemon governed by Indian market hours:
+1. **Clock Phases**: `WEEKEND` → `PRE_ENTRY` (00:00–09:20 IST) → `INTRADAY_ACTIVE` (09:20–15:15 IST) → `POST_MARKET` (15:15–23:59 IST).
+2. **Automated 09:20 IST Entry**: At 09:20 IST (after initial 5-minute opening volatility settles), the scheduler evaluates active strategies, calculates lot sizes, and triggers orders.
+3. **Mandatory 15:15 IST Square-Off**: At 15:15 IST (15 minutes prior to cash close), all open intraday positions are closed to prevent overnight carry risk.
+4. **Execution Mode Toggle**:
+   * **Paper Trading Mode**: Simulates fills with realistic bid/ask slippage, tracks active paper positions, and computes live simulated MTM.
+   * **Live Multi-Broker Mode**: Dispatches live orders concurrently across connected family broker vaults using Hamilton pro-rata allocation.
 
-#### 1. Herfindahl-Hirschman Index (HHI)
+---
 
-Measures asset concentration across portfolio holdings. Where $w_i$ = Current Value of Asset $i$ / Total Portfolio Value:
+### 4.3 Institutional Backtesting Suite (Monte Carlo & Walk-Forward)
 
-$$HHI = \sum_{i=1}^{N} \left( w_i \times 100 \right)^2$$
+Vaultra includes a zero-lookahead backtest engine tested against Indian statutory costs:
+* **Statutory Cost Simulation**: Integrates STT (0.1% delivery, 0.025% intraday sell), Exchange charges (0.00325%), GST (18% on brokerage + exchange), Stamp duty (0.015%), and SEBI turnover fees.
+* **Monte Carlo Bootstrap (1,000 Iterations)**: Reshuffles historical trade sequences with replacement to compute 95% worst-case drawdown and probability of ruin.
+* **Walk-Forward Analysis (WFA)**: Splits history into rolling In-Sample (training) and Out-of-Sample (testing) windows. Computes Walk-Forward Efficiency (WFE); a score $>50\%$ confirms algorithmic robustness over curve fitting.
 
-- $HHI < 1500$: Well-diversified.
-- $1500 \le HHI \le 2500$: Moderately concentrated.
-- $HHI > 2500$: High concentration risk.
+---
+
+## Part 5: Trading Terminal, Depth Matrix & Order Execution
+
+### 5.1 Unified Trading Terminal Layout
+
+The **Trading Terminal** provides a comprehensive multi-asset workspace:
+* **Interactive Charting**: Multi-timeframe TradingView charts with custom technical overlays (SMA20, SMA50, SMA200, VWAP, Bollinger Bands).
+* **Level-2 Market Depth Matrix**: Real-time 5-level bid and ask books with depth bar visualization and order flow imbalance ratios.
+* **Dynamic Order Form**: Real-time margin estimation, order routing controls, auto-slice large order toggles, and pre-trade contract note breakdown.
+
+---
+
+### 5.2 Spot Index Detection & Derivative / ETF Router
+
+In Indian equity markets, **spot indices (e.g. NIFTY 50, NIFTY BANK, FINNIFTY) are non-tradable assets**. Placing a cash market BUY order for `NIFTY 50` results in immediate broker rejection (`Input exception: Invalid trading symbol`).
+
+Vaultra eliminates this operational failure via an automated **Spot Index Detection & Router**:
+1. When a user enters or selects a spot index, Vaultra flags the symbol with an amber advisory.
+2. The order form displays an automatic switch chip recommending liquid tradable instruments (e.g. `NIFTYBEES` ETF, `BANKBEES` ETF, or current near-month Index Futures).
+3. Clicking the suggestion instantly switches the symbol and populates the current live tradable price.
+
+---
+
+### 5.3 Pre-Trade Margin Estimation & Virtual Contract Note
+
+Before committing capital, Vaultra calculates the complete regulatory and financial breakdown locally:
+* **SPAN & Exposure Margins**: Fetches upstream broker margin requirements for equity intraday (MIS), delivery (CNC), and derivatives (NRML).
+* **Virtual Contract Note**: Computes total statutory taxes (Brokerage, STT, Exchange transaction charges, Stamp Duty, SEBI turnover fees, GST).
+* **Breakeven Point Analysis**: Computes the exact minimum point movement required in the underlying scrip to clear all execution costs.
+
+---
+
+## Part 6: Multi-Broker Order Routing & Proportional Allocation
+
+### 6.1 Hamilton Largest-Remainder Lot Allocation Algorithm
+
+When splitting a consolidated family order (e.g. 100 shares of Reliance) across 5 accounts with custom allocation weights (e.g. 35%, 25%, 20%, 10%, 10%), naive percentage multiplication yields fractional quantities ($35.0, 25.0, 20.0, 10.0, 10.0$). In non-round lot sizes, naive rounding can create a **lost or surplus share discrepancy** (e.g. sum of rounded lots = 99 or 101 shares).
+
+Vaultra resolves this via the **Hamilton Largest-Remainder Formulation**:
+1. Compute exact integer floor quota for each vault: $q_i = \lfloor Q \times w_i \rfloor$.
+2. Calculate remaining unassigned shares: $R = Q - \sum q_i$.
+3. Compute fractional remainder for each vault: $r_i = (Q \times w_i) - q_i$.
+4. Sort accounts descending by remainder $r_i$ and award +1 share to the top $R$ accounts.
+5. **Guarantee**: $\sum \text{allocated lots} = Q$ exactly, with zero dropped or surplus shares.
+
+---
+
+### 6.2 10-State UX Architecture & Order Pre-Flight Modal
+
+Every order dispatch follows a formal pre-flight verification sequence:
+1. **Verification**: Displays target accounts, allocated share quantities, estimated capital, and required margin.
+2. **State Protection**: Submitting an order transitions the form into `SUBMITTING`, immediately dismissing the pre-flight dialog to prevent duplicate multi-clicks.
+3. **Draft Auto-Preservation**: If a broker rejects an order due to a 401 token expiry or read-only token, the order payload is automatically saved to local storage draft memory, allowing 1-click retry after re-authentication.
+
+---
+
+### 6.3 GTT OCO Orders & Trailing Stop Ratchet Engine
+
+Vaultra provides a high-reliability Good-Till-Triggered (GTT) One-Cancels-Other (OCO) engine:
+* **Two-Leg Protection**: Sets a simultaneous target price (+5%) and stop-loss trigger (-2.5%). If either trigger fires, the opposing leg is automatically cancelled.
+* **Trailing Stop Ratchet Engine**: Automatically tracks the highest peak price reached by an active holding. As price advances, the stop-loss trigger ratchets upward by a user-defined percentage, locking in paper profits without manual intervention.
+
+---
+
+## Part 7: Security, Encryption & Credential Vault Architecture
+
+### 7.1 Zero-Cloud Local Credential Vault Mechanics
+
+Vaultra guarantees zero network transmission of sensitive credentials:
+1. **Symmetric Encryption**: Fernet implementation of **AES-256-CBC** with HMAC-SHA256 data authentication.
+2. **Key Derivation**: Combines a hardware-bound unique salt with PBKDF2 HMAC-SHA256 (100,000 hashing rounds).
+3. **Local File Isolation**: Credentials reside exclusively in `~/.vaultra_vault.enc` with strict POSIX `0600` read/write permissions.
+
+---
+
+### 7.2 Native RFC-6238 TOTP Generator
+
+Manual 2FA authentication is the leading bottleneck in daily multi-broker trading. Vaultra eliminates this by embedding an RFC-6238 compliant TOTP generator:
+* User enters their broker TOTP setup key once during account configuration.
+* At daily market open, Vaultra automatically computes the cryptographic 6-digit TOTP code in memory, authenticating all 5 accounts in parallel without user interaction.
+
+---
+
+### 7.3 Upstox SEBI Static IP Auto-Recovery
+
+SEBI regulations mandate static IP whitelisting for high-volume broker developer apps. When dynamic ISP connections shift, Upstox API requests reject with error `UDAPI1221 (Invalid Source IP)`.
+* Vaultra detects `UDAPI1221` errors automatically.
+* Probes the current external IP via secure DNS/HTTPS lookups.
+* Surfaces an interactive IP mismatch banner displaying the current IP and a direct 1-click link to update the Upstox Developer Portal.
+
+---
+
+## Part 8: Intelligence, Risk Center & 8-Factor Mathematical Model
+
+### 8.1 Mathematical Formulations
+
+#### 1. Herfindahl-Hirschman Concentration Index (HHI)
+
+$$\text{HHI} = \sum_{i=1}^{N} (s_i)^2$$
+
+Where $s_i$ is the percentage market value of holding $i$ relative to total portfolio value.
+* $\text{HHI} < 1500$: Highly Diversified (Low Concentration Risk).
+* $1500 \le \text{HHI} \le 2500$: Moderately Concentrated.
+* $\text{HHI} > 2500$: Highly Concentrated (Triggers Risk Warning).
 
 #### 2. Compound Annual Growth Rate (CAGR)
 
-Computes geometric annual return, where $n$ is the investment duration in years:
-
-$$CAGR = \left( \frac{V_{\text{final}}}{V_{\text{initial}}} \right)^{\frac{1}{n}} - 1$$
+$$\text{CAGR} = \left( \frac{V_{\text{final}}}{V_{\text{initial}}} \right)^{\frac{1}{T}} - 1$$
 
 #### 3. Maximum Drawdown (MDD)
 
-Evaluates maximum peak-to-trough capital decline:
-
-$$MDD = \frac{V_{\text{trough}} - V_{\text{peak}}}{V_{\text{peak}}}$$
-
-#### 4. Long-Term Technical Score
-
-The technical score $S_{\text{tech}}$ incorporates 20-day, 50-day, and 200-day moving averages plus RSI:
-
-$$S_{\text{tech}} = \text{SMA}_{200}\text{Score} + \text{Momentum Score} + \text{RSI Score}$$
-
-Where SMA200 Score = +25 if price above SMA200, -25 if below. Momentum Score = +15 if SMA20 > SMA50, -15 if below.
+$$\text{MDD} = \max_{t \in (0, T)} \left( \frac{\text{Peak}_t - V_t}{\text{Peak}_t} \right)$$
 
 ---
 
-### 5.2 Risk Score Sub-Factor Breakdown
+### 8.2 8-Factor Risk Score Matrix
 
-The composite Risk Score (0-100) is derived from 8 independent sub-factors, each weighted and capped:
+| # | Factor Dimension | Weight | Healthy Range | Risk Threshold Flag |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **Asset Concentration (HHI)** | 20% | $<1500$ | $>2500$ (+20 Risk Score) |
+| **2** | **Single-Stock Exposure** | 15% | $<15\%$ of portfolio | $>25\%$ (+15 Risk Score) |
+| **3** | **Sector Concentration** | 15% | $<25\%$ in single sector | $>40\%$ (+15 Risk Score) |
+| **4** | **3-Year Historical Drawdown** | 15% | $>-15\%$ peak drop | $<-25\%$ (+15 Risk Score) |
+| **5** | **Cash / Collateral Liquidity** | 10% | $5\% \text{ to } 15\%$ | $<3\%$ (+10 Risk Score) |
+| **6** | **Beta Relative to NIFTY 50** | 10% | $0.80 \text{ to } 1.15$ | $>1.40$ (+10 Risk Score) |
+| **7** | **Mutual Fund Overlap** | 8% | $<25\%$ common holdings | $>50\%$ (+8 Risk Score) |
+| **8** | **Structural Trend Integrity** | 7% | Price $>200\text{-SMA}$ | Price $<200\text{-SMA}$ (+7 Risk Score) |
 
-| Sub-Factor | Weight | Healthy Threshold | Penalty Logic |
+---
+
+### 8.3 Daily Drawdown Circuit Breaker FSM
+
+To prevent catastrophic intraday drawdowns, Vaultra implements a strict Finite State Machine:
+* `ARMED_SAFE`: Normal trading mode; all incoming orders evaluated normally.
+* `DAILY_DRAWDOWN_WARNING`: Triggered when daily losses reach 75% of max daily limit (e.g. -1.85%).
+* `CIRCUIT_BREAKER_TRIGGERED`: Fired when daily losses reach the configured limit (e.g. -2.5%). Immediately halts all new order submissions and alerts the trader.
+* `MANUAL_OVERRIDE_RESET`: Requires explicit user confirmation via the Risk Center to restore trading state.
+
+---
+
+## Part 9: Family Portfolio Management & Capital Rebalancing
+
+### 9.1 Multi-Vault Holdings Aggregation
+
+Vaultra merges stock holdings across all family accounts into a unified view:
+* **Symbol & ISIN Deduplication**: Scrips held across multiple folios (e.g. 50 shares of TCS in Father's Zerodha + 30 shares in Mother's Upstox) are presented as a single consolidated row with blended cost price.
+* **Vault Filter Switcher**: Top Scope Ribbon enables instant toggling between `Consolidated (All 5 Accounts)` and any individual account.
+
+---
+
+### 9.2 Capital Rebalancing Spectra
+
+The Rebalancing Spectra visualizes asset drift across accounts:
+1. **Flow View**: Sankey-style capital flow mapping how target asset allocation distributes across family members.
+2. **Divergence View**: Highlights deviations between current holding weights and target strategy models.
+3. **Comparative View**: Side-by-side performance benchmarking across individual family accounts.
+
+---
+
+### 9.3 Buy-the-Dip Smart SIP & Tax-Loss Harvesting
+
+* **Smart SIP Inflow**: Allocates monthly SIP contributions dynamically toward holdings trading near strong support or undervalued 200-SMAs rather than blind calendar purchases.
+* **Tax-Loss Harvesting**: Identifies short-term capital loss (STCL) positions that can be booked against short-term capital gains (STCG) before financial year-end, minimizing net tax liabilities.
+
+---
+
+## Part 10: Multi-Vault Management, SEBI IP Diagnostics & QR Mobile Connect
+
+### 10.1 Multi-Broker Family Accounts Overview
+
+Vaultra provides centralized credential and session management for 5 active broker vaults:
+* **Zerodha Vaults**: Accounts 1 to 4 with automated TOTP login.
+* **Upstox Vault**: Account 5 with Developer API v2 token management.
+* **Health Monitoring Banner**: Real-time probe of session health; alerts instantly if any session expires or requires re-authentication.
+
+---
+
+### 10.2 Cross-Platform Mobile Apps & Local Wi-Fi Access
+
+Vaultra is fully cross-platform with 100% feature parity:
+* **Standalone Android APK**: Compiled native debug APK (`MultiTrader-debug.apk`, 5.2 MB) ready for instant sideloading.
+* **Native iOS Project**: Complete Xcode workspace under `frontend/ios` configured with safe-area notch handling.
+* **iPhone Safari PWA (Add to Home Screen)**: Connects directly to the host machine over local Wi-Fi with web manifest support and app icon integration.
+* **Desktop Header QR Code Launcher**: Clicking the `Mobile` icon in the desktop top header opens an instant QR code modal. Scanning the code with an iPhone camera instantly launches Vaultra on Safari over the local network.
+
+---
+
+## Part 11: Reports & Tax P&L Ledger
+
+### 11.1 Consolidated Capital Gains Tax Ledger
+
+* **STCG Ledger**: Tracks short-term gains (holdings $<12$ months) taxed at 20% under Section 111A.
+* **LTCG Ledger**: Tracks long-term gains (holdings $>12$ months) eligible for ₹1.25 Lakh annual exemption under Section 112A.
+* **Dividend Tracker & TDS**: Records gross dividend income, tracking 10% TDS deducted at source under Section 194.
+* **Consolidated Tradebook**: Searchable and filterable transaction blotter across all linked broker accounts.
+
+---
+
+## Part 12: Deployment Runbooks, Finite State Machine Specifications & Technical Glossary
+
+### 12.1 Formalized Finite State Machine (FSM) Transition Tables
+
+#### FSM 1: Zerodha Broker Session & Re-Auth State Machine
+
+| Current State | Trigger / Event | Guard / Condition | Next State | Action / Transition Effect |
+| :--- | :--- | :--- | :--- | :--- |
+| `UNAUTHENTICATED` | `authenticate()` invoked | Valid user ID, password, and TOTP secret configured | `AUTHENTICATING` | Initiates HTTP POST to Kite login step 1. |
+| `AUTHENTICATING` | Step 1 & 2 succeed | Valid enctoken cookie captured | `AUTHENTICATED` | Saves session cookie to disk; marks client ready. |
+| `AUTHENTICATING` | Step 1 or 2 fails | Incorrect password or invalid TOTP | `FAILED` | Logs warning; halts live order dispatch. |
+| `AUTHENTICATED` | API operation returns 403 | TokenException intercepted in `_execute_kite` | `EXPIRED` | Invalidates active token; queues auto-reauth. |
+| `EXPIRED` | Auto-reauth triggered | `auth_lock` acquired | `AUTHENTICATING` | Re-executes automated TOTP login and replays operation. |
+
+#### FSM 2: Risk Circuit Breaker State Machine
+
+| Current State | Trigger / Event | Guard / Condition | Next State | Action / Transition Effect |
+| :--- | :--- | :--- | :--- | :--- |
+| `ARMED_SAFE` | Portfolio P&L update | Daily drawdown reaches 75% of limit | `DAILY_DRAWDOWN_WARNING` | Displays amber risk alert in HUD header. |
+| `ARMED_SAFE` | Portfolio P&L update | Daily drawdown breaches max loss limit | `CIRCUIT_BREAKER_TRIGGERED` | Halts all order execution; rejects new orders. |
+| `DAILY_DRAWDOWN_WARNING` | Portfolio P&L update | Daily drawdown breaches max loss limit | `CIRCUIT_BREAKER_TRIGGERED` | Activates circuit breaker lock. |
+| `CIRCUIT_BREAKER_TRIGGERED` | User reset request | Trader clicks "Reset Circuit Breaker" in Risk Center | `ARMED_SAFE` | Restores order execution capabilities. |
+
+#### FSM 3: Master Market Hours & Polling State Machine
+
+| Current State | Trigger / Event | Guard / Condition | Next State | Action / Transition Effect |
+| :--- | :--- | :--- | :--- | :--- |
+| `AUTO` (Streaming) | Time reaches 15:30 IST | Weekday market close reached | `AUTO` (Suspended) | Reduces tick polling from 3.0s to 30.0s standby. |
+| `AUTO` (Suspended) | Time reaches 09:00 IST | Trading day market open reached | `AUTO` (Streaming) | Restores 3.0s live market streaming. |
+| `ANY` | User toggles Force On | Trader clicks "FORCE_ON" override | `FORCE_ON` | Fires `asyncio.Event` wakeup; stream runs 24/7. |
+| `ANY` | User toggles Pause | Trader clicks "PAUSED" override | `PAUSED` | Immediately suspends all broker polling. |
+
+#### FSM 4: Realtime WebSocket Gateway State Machine
+
+| Current State | Trigger / Event | Guard / Condition | Next State | Action / Transition Effect |
+| :--- | :--- | :--- | :--- | :--- |
+| `DISCONNECTED` | Client calls `connect()` | No active socket in progress | `CONNECTING` | Opens WebSocket connection to `/ws`. |
+| `CONNECTING` | Socket `onopen` fires | TCP handshake completed | `CONNECTED` | Resets reconnect attempts to 0; broadcasts live ticks. |
+| `CONNECTED` | Socket `onclose` fires | Network drop or server restart | `RECONNECTING` | Starts exponential backoff timer with jitter. |
+| `RECONNECTING` | Backoff timer expires | Timer elapsed | `CONNECTING` | Attempts fresh socket handshake. |
+
+---
+
+### 12.2 Complete REST API Reference & Data Contracts
+
+| Method | Endpoint | Primary Parameters | Description |
 | :--- | :--- | :--- | :--- |
-| **HHI Concentration** | 25% | Less than 1500 | Scaled penalty for HHI 1500-5000. |
-| **Drawdown Severity** | 20% | Greater than -15% | Full penalty if drawdown less than -30%. |
-| **Sector Diversity** | 15% | 5 or more sectors | Penalty per missing sector below 5. |
-| **Cash Liquidity** | 15% | 5% to 15% | Penalty if less than 3% or greater than 30% cash. |
-| **Portfolio CAGR** | 10% | Greater than 12% | Penalty if CAGR less than 8%. |
-| **SIP Consistency** | 5% | Active monthly SIP | Penalty if no active SIP found. |
-| **Leverage Exposure** | 5% | Less than 10% FO notional | Penalty for high FO/leverage exposure. |
-| **Profile Alignment** | 5% | Horizon match | Penalty if profile mismatch detected. |
+| `GET` | `/api/portfolio/holdings` | `account_id` | Aggregated equity and mutual fund holdings. |
+| `GET` | `/api/portfolio/positions` | `account_id` | Open intraday and derivative positions. |
+| `GET` | `/api/risk/status` | `account_id` | HHI concentration, 8-factor score, and circuit breaker state. |
+| `POST` | `/api/orders/place` | `OrderRequest` payload | Multi-broker proportional order dispatch. |
+| `GET` | `/api/smc/scanner` | `timeframe`, `direction` | Smart Money Concepts order blocks and FVG signals. |
+| `GET` | `/api/derivatives/options-clock` | `underlying` | Radial option clock open interest and PCR metrics. |
+| `GET` | `/api/algo/status` | — | 12-Algo scheduler phase, armed deployment, and paper blotter. |
+| `POST` | `/api/algo/deploy` | `DeploymentRequest` | Arms portfolio deployment in Paper or Live mode. |
+| `GET` | `/api/accounts/diagnostics` | — | Session health, LAN IP, and mobile pairing endpoint. |
+| `POST` | `/api/accounts/{id}/reauth` | — | Triggers automated headless re-authentication for account. |
+| `WS` | `/ws` | WebSocket protocol | Real-time tick stream and live MTM telemetry broadcast. |
 
 ---
 
-## Part 6: Multi-Terminal Order Management & Execution System
+### 12.3 System Troubleshooting & Error Codes Matrix
 
-### 6.1 Supported Order Matrix
-
-| Order Type | Trigger Condition | Execution Parameters | Use Case |
-| :--- | :--- | :--- | :--- |
-| **LIMIT** | Market Price at or below Limit Price (BUY) | Quantity, Price, Product (CNC/MIS/NRML) | Controlled entry at specific valuation. |
-| **MARKET** | Instant Execution | Quantity, Product | Immediate execution at best available offer. |
-| **GTT Single** | Market Price crosses Trigger Price | Trigger Price, Limit Price, Quantity | Long-term breakout buy or stop loss. |
-| **GTT OCO Two-Leg** | Leg 1: Stop-Loss Trigger OR Leg 2: Target Trigger | Stop-Loss Price, Target Price, Limit Prices | Complete automated position management. |
-
----
-
-### 6.2 GTT OCO Order Flow
-
-```mermaid
-flowchart TD
-    FORM["GTT OCO Order Form\nEnter Symbol, Qty, Stop-Loss, Target\nSelect Account, Exchange, Product"]
-    MARGIN["Pre-Trade Margin Check\nFetch Available Cash\nCompute Required Margin"]
-    OK{"Margin\nSufficient?"}
-    WARN["Inline Warning Badge\nDisplays Cash Deficit Amount\nSuggests Qty Reduction"]
-    DISPATCH["Dispatch to Broker API\nPOST /api/gtt/place\nBroker: Zerodha Kite v3"]
-    LEG1["Leg 1: Stop-Loss Trigger\nActivates on Price Drop\nExecutes Sell at Stop-Loss Limit"]
-    LEG2["Leg 2: Target Trigger\nActivates on Price Rise\nExecutes Sell at Target Limit"]
-    RESULT["GTT Order Confirmed\nTrigger ID Assigned\nMonitored by Exchange"]
-
-    FORM --> MARGIN --> OK
-    OK -->|"Yes"| DISPATCH
-    OK -->|"No"| WARN
-    DISPATCH --> LEG1
-    DISPATCH --> LEG2
-    LEG1 --> RESULT
-    LEG2 --> RESULT
-
-    style FORM fill:#1e3a8a,color:#f8fafc,stroke:#3b82f6
-    style RESULT fill:#065f46,color:#f8fafc,stroke:#10b981
-    style WARN fill:#7f1d1d,color:#f8fafc,stroke:#ef4444
-```
-
-> [!IMPORTANT]
-> **Pre-Trade Exposure Checks**: Before dispatching an order to exchange routers, Vaultra verifies `required_margin <= available_cash`. If margin is insufficient, an inline warning badge is rendered with the exact cash deficit amount.
-
-#### Position Conversion Logic (MIS to CNC)
-
-For open intraday positions (product = MIS), users can perform seamless conversion to long-term delivery (product = CNC):
-
-1. **API Call**: `POST /api/trading/convert-position`
-2. **Payload**:
-
-```json
-{
-  "account_id": "zerodha_DEMO_01",
-  "symbol": "INFY",
-  "exchange": "NSE",
-  "quantity": 50,
-  "old_product": "MIS",
-  "new_product": "CNC"
-}
-```
-
-3. **Execution**: Upstream broker converts margin obligation to delivery holding without closing open trades.
-
----
-
-## Part 7: User Experience, Layout Systems & Dynamic Themes
-
-### 7.1 Visual Theme Engine
-
-Vaultra supports **4 distinct theme experiences**, toggled instantly via the header control:
-
-| Theme | Background | Accent Colors | Typography | Ideal Use |
-| :--- | :--- | :--- | :--- | :--- |
-| **Cyberpunk HUD** | `#05070f` Deep Black | Neon Cyan `#00d4ff` and Amber `#ffb703` | Syne and JetBrains Mono | Multi-monitor trading desk. |
-| **Bloomberg Pro** | `#0a0c10` Charcoal | Amber `#ffb703` | IBM Plex Mono | Professional terminal aesthetic. |
-| **Neumorphic Zen** | `#0b1329` Slate | Indigo `#6366f1` and Emerald `#10b981` | Outfit and Fira Code | Focused long-term monitoring. |
-| **Solar Aurora** | `#f8fafc` Pristine White | Royal Blue `#1e3a8a` and Slate `#334155` | Plus Jakarta Sans | Daytime readability and presentations. |
-
----
-
-### 7.2 Table Density Modes
-
-| Mode | Row Height | Font Size | Cell Padding | Ideal Display Device |
-| :--- | :--- | :--- | :--- | :--- |
-| **Compact** | `32px` | `12px` | `4px 12px` | High-density multi-monitor setups (1080p / 4K). |
-| **Default** | `44px` | `13px` | `12px 16px` | Standard laptop displays (13" to 16"). |
-| **Comfortable** | `56px` | `14px` | `18px 20px` | Touchscreens and tablet interfaces. |
-
----
-
-### 7.3 Accessibility & Input Standards (WCAG 2.2 AA)
-
-- **Focus Rings**: Distinctive `2px solid var(--accent-cyan)` outline with `2px` offset on `:focus-visible`.
-- **Touch Targets**: Minimum interactive element height of `36px` to `38px` across buttons, inputs, and toggles.
-- **Tabular Data**: Monospace font (`font-family: var(--font-mono)`) applied to all numerical figures for clean vertical column alignment.
-- **Color Contrast**: All text/background pairs meet WCAG 2.2 AA minimum 4.5:1 contrast ratio.
-- **Keyboard Navigation**: Full tab-order support across sidebar navigation, header controls, and modal dialogs.
-
----
-
-## Part 8: API Reference & Data Contracts
-
-### 8.1 REST API Endpoints Summary
-
-| Endpoint Path | Method | Description | Request Query / Body | Sample Response Key |
-| :--- | :--- | :--- | :--- | :--- |
-| `/api/accounts/` | `GET` | Return list of configured broker accounts and connection statuses. | None | `[{"account_id": "zerodha_1", "is_authenticated": true}]` |
-| `/api/portfolio/holdings` | `GET` | Fetch consolidated equity holdings. | `account_id=ALL` | `[{"symbol": "RELIANCE", "current_value": 150000}]` |
-| `/api/portfolio/mf-holdings` | `GET` | Fetch consolidated mutual fund folios. | `account_id=ALL` | `[{"fund_name": "Parag Parikh", "current_value": 91095}]` |
-| `/api/risk/profile` | `GET` | Calculate deep risk profile, HHI, and sub-scores. | `account_id=ALL` | `{"score": 42, "level": "MODERATE", "hhi": 1240}` |
-| `/api/profile` | `GET` | Fetch current user investment profile. | None | `{"horizon": "5-10Y", "risk": "MODERATE"}` |
-| `/api/profile` | `POST` | Save user investment profile. | `InvestmentProfile` JSON | `{"status": "saved"}` |
-| `/api/gtt/place` | `POST` | Place single or OCO GTT trigger order. | `GTTOrderRequest` JSON | `{"status": "success", "trigger_id": 98124}` |
-| `/api/reports/pnl` | `GET` | Fetch historical P&L report. | `from_date`, `to_date` | `{"realized_pnl": 45200.50, "items": [...]}` |
-| `/api/reports/tradebook` | `GET` | Fetch tradebook entries for date range. | `from_date`, `to_date` | `[{"symbol": "INFY", "trade_type": "BUY", "qty": 10}]` |
-| `/api/reports/fund-balance` | `GET` | Fetch live fund / margin balance. | `account_id` | `{"available_cash": 125000, "used_margin": 43000}` |
-
----
-
-### 8.2 WebSocket Market Data Feed Protocol
-
-- **Endpoint**: `ws://localhost:8000/ws/market-data`
-- **Protocol**: JSON-formatted ticker broadcast on live NSE/BSE price updates.
-- **Sample Payload**:
-
-```json
-{
-  "type": "ticker_update",
-  "timestamp": "2026-08-12T07:45:00Z",
-  "data": {
-    "NIFTY 50": { "last_price": 24350.15, "change": 120.40, "change_pct": 0.50 },
-    "BANKNIFTY": { "last_price": 51200.80, "change": -85.20, "change_pct": -0.17 },
-    "RELIANCE": { "last_price": 2943.60, "change": 28.10, "change_pct": 0.96 }
-  }
-}
-```
-
----
-
-### 8.3 Investment Profile Schema
-
-```json
-{
-  "horizon": "5-10Y",
-  "risk_tolerance": "MODERATE",
-  "monthly_sip_amount": 25000,
-  "target_corpus": 10000000,
-  "sector_preferences": ["Technology", "Healthcare", "Financials"],
-  "avoid_sectors": ["Tobacco", "Gambling"],
-  "insurance_threshold_pct": 15.0
-}
-```
-
----
-
-## Part 9: System Troubleshooting, Error Codes & Maintenance Guide
-
-### 9.1 Error Code Resolution Matrix
-
-| Error Code / Message | Root Cause | Remediation Procedure |
+| Error Code / Symptom | Root Cause | Exact Resolution Runbook |
 | :--- | :--- | :--- |
-| `HTTP Error 401: Unauthorized` | Broker OAuth access token expired or TOTP secret mismatch. | Open **Accounts & Vault**, click **Edit Token**, paste fresh token or trigger TOTP re-login. |
-| `Upstox UDAPI1221: Static IP Error` | Upstox API app requires static IP registration for live private endpoints. | Copy the public IP shown in the amber recovery bar and register at `upstox.com/developer/apps`. |
-| `INSUFFICIENT_MARGIN` | Account available cash is lower than required order margin. | Reduce quantity, select a different account, or change order product type from CNC to MIS. |
-| `INVALID_ISIN_FORMAT` | Upstox or Zerodha item missing valid ISIN string. | System auto-extracts ISIN from `instrument_key`. Ensure v1.0.0+ is installed. |
-| `WEBSOCKET_DISCONNECTED` | Local dev server stream closed or network interrupted. | Auto-reconnect fires every 5s. Toggle **POLLING: AUTO** in header if stream stalls. |
-| `ProfileNotFound` | Investment Profile Wizard not completed. | Navigate to **Settings > Investment Profile** and complete the 6-step wizard. |
+| `UDAPI1221 (Invalid Source IP)` | Upstox Developer App IP whitelist mismatch due to dynamic ISP change. | Open Desktop QR Modal or Accounts page. Copy current detected IP and paste into Upstox Developer App Settings. |
+| `TokenException: 403 Forbidden` | Zerodha access token expired after 06:00 AM daily reset. | Vaultra automatically detects and re-authenticates via TOTP. Alternatively, click "Re-Authenticate" on the Accounts card. |
+| `Order Rejected: Read-Only Token` | Upstox token generated without order execution privileges. | Log into Upstox Developer Console and enable full trading scope on your API app. |
+| `Spot Index Order Rejection` | Attempted to place a cash market order for NIFTY 50 or BANKNIFTY. | Use the automated Derivative/ETF Switch chip to route to `NIFTYBEES` or Index Futures. |
+| `WebSocket Disconnected (Red Pill)` | Backend Uvicorn server stopped or port 8001 blocked. | Verify backend daemon is active via `ps aux | grep uvicorn` or restart using `./start.sh`. |
 
 ---
 
-### 9.2 System Diagnostics & Health Check Command
-
-To verify complete end-to-end environment integrity, execute the backend diagnostic suite:
+### 12.4 Production Deployment Quickstart & Environment Runbook
 
 ```bash
-cd backend
-./venv/bin/python -c "
-import asyncio
-from auth.token_manager import TokenManager
-from orchestrator.multi_broker import MultiBrokerOrchestrator
-from orchestrator.portfolio_manager import PortfolioManager
-
-async def run_diagnostics():
-    print('== Vaultra System Diagnostic Suite ==')
-    tm = TokenManager()
-    await tm.connect_all()
-    orch = MultiBrokerOrchestrator(tm)
-    pm = PortfolioManager(orch)
-    holdings = await pm.get_consolidated_holdings()
-    mf = await pm.get_consolidated_mf_holdings()
-    print(f'Status: OK | Accounts Loaded: {len(tm.clients)}')
-    print(f'Equities Count: {len(holdings)} | MF Schemes Count: {len(mf)}')
-
-asyncio.run(run_diagnostics())
-"
-```
-
----
-
-## Part 10: Deployment & Environment Setup
-
-### 10.1 Prerequisites
-
-| Requirement | Minimum Version | Notes |
-| :--- | :--- | :--- |
-| **Python** | 3.11+ (Tested: 3.14) | Required for backend engine and FastAPI server. |
-| **Node.js** | 18.0+ | Required for Vite/React frontend HUD. |
-| **pip / venv** | Latest | Backend dependency isolation. |
-| **npm** | 9.0+ | Frontend package management. |
-| **OS** | macOS 13+ / Ubuntu 22.04+ / Windows 11 | Cross-platform support. |
-
----
-
-### 10.2 Installation Steps
-
-1. **Clone the repository**:
-
-```bash
+# 1. Clone the repository and enter directory
 git clone https://github.com/manvenpratap/Vaultra.git
 cd Vaultra
+
+# 2. Configure environment credentials (.env)
+cp .env.example .env
+# Fill in Zerodha user IDs, passwords, and Base32 TOTP secrets
+
+# 3. Launch one-command development workstation
+./start.sh
+
+# 4. Compile and sync mobile applications
+cd frontend
+npm run cap:build   # Syncs web assets to iOS & Android containers
+npm run cap:apk     # Compiles standalone Android APK (MultiTrader-debug.apk)
 ```
-
-2. **Set up the backend environment**:
-
-```bash
-cd backend
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-```
-
-3. **Start the backend server**:
-
-```bash
-uvicorn main:app --host 0.0.0.0 --port 8000 --reload
-```
-
-4. **Set up the frontend**:
-
-```bash
-cd ../frontend
-npm install
-npm run dev
-```
-
-5. **Open the HUD**: Navigate to `http://localhost:5173` in your browser.
 
 ---
 
-### 10.3 Environment Variables Reference
+### 12.5 Technical Glossary of Institutional Terms
 
-| Variable | Required | Description | Example |
-| :--- | :--- | :--- | :--- |
-| `UPSTOX_PROXY` | No | HTTP/HTTPS proxy URL for Upstox API routing (SEBI Static IP bypass). | `http://user:pass@proxy.example.com:8080` |
-| `VAULTRA_VAULT_PATH` | No | Override default vault file location. | `/custom/path/.vaultra_vault.enc` |
-| `VAULTRA_PORT` | No | Override backend server port (default: 8000). | `9000` |
-
-> [!WARNING]
-> **Static IP Requirement**: Upstox API's private endpoints (Portfolio, Holdings, Orders) require a registered static IP in the Upstox Developer Console. If your machine's public IP changes, configure `UPSTOX_PROXY` to route through a stable egress IP such as a Cloudflare Worker relay.
-
----
-
-### 10.4 Production Readiness Checklist
-
-- All broker accounts added via Accounts and Vault modal.
-- TOTP secrets verified and automated login tested for each account.
-- Upstox static IP registered at `upstox.com/developer/apps`.
-- Investment Profile Wizard completed.
-- Backend diagnostic suite reports `Status: OK`.
-- Frontend HUD accessible at `localhost:5173`.
-
----
-
-## Part 11: Glossary of Technical Terms
-
-| Term | Definition |
-| :--- | :--- |
-| **AES-256-CBC** | Advanced Encryption Standard with 256-bit key in Cipher Block Chaining mode. Used by Fernet for credential encryption. |
-| **CAGR** | Compound Annual Growth Rate — the geometric mean annual return of an investment over a specified period. |
-| **CNC** | Cash and Carry — a delivery-based product type in Indian equity markets where shares are held in the demat account. |
-| **Enctoken** | Zerodha Kite's session token format returned after successful login, used to authenticate subsequent API calls. |
-| **Fernet** | A symmetric encryption scheme from the `cryptography` Python library implementing AES-256-CBC with HMAC-SHA256. |
-| **GTT** | Good Till Triggered — a persistent conditional order type on Zerodha Kite that remains active until the trigger price is hit. |
-| **HHI** | Herfindahl-Hirschman Index — a measure of market or portfolio concentration calculated as the sum of squared weight percentages. |
-| **ISIN** | International Securities Identification Number — a 12-character alphanumeric code uniquely identifying a financial security globally. |
-| **MDD** | Maximum Drawdown — the maximum observed loss from a portfolio peak to a subsequent trough before a new peak is attained. |
-| **MIS** | Margin Intraday Square-off — an intraday product type where positions are automatically squared off before market close. |
-| **NRML** | Normal — a product type used for F&O positions carried overnight using standard margin requirements. |
-| **OCO** | One-Cancels-the-Other — a two-leg GTT order where triggering one leg automatically cancels the other. |
-| **PBKDF2** | Password-Based Key Derivation Function 2 — a key stretching algorithm using HMAC-SHA256 with 100,000 iterations. |
-| **RFC 6238** | The IETF standard specification for Time-Based One-Time Passwords (TOTP) used for 2FA authentication. |
-| **SIP** | Systematic Investment Plan — a disciplined periodic investment strategy into mutual funds at fixed intervals. |
-| **SMA200** | 200-Day Simple Moving Average — a key long-term technical indicator used to identify structural bull/bear market regimes. |
-| **TOTP** | Time-Based One-Time Password — a 6-digit authentication code generated from a shared Base32 secret key, valid for 30 seconds. |
-| **UDAPI1221** | Upstox API error code indicating a SEBI-mandated static IP mismatch for private account endpoint access. |
-
----
-
-*End of Vaultra Product Capability Manual — Document Revision 1.0 · August 2026*
+* **Algorithmic Apportionment**: Mathematical distribution of a master order quantity across multiple portfolios according to predefined risk capital weights.
+* **Basis Spread**: The price difference between a futures contract and its underlying spot asset.
+* **Break of Structure (BOS)**: A technical price action event where price closes beyond a prior major swing high or low, confirming trend continuation.
+* **Fair Value Gap (FVG)**: A 3-candle price pattern where the range between candle 1 and candle 3 leaves an unfilled liquidity pocket.
+* **Fernet Symmetric Cryptography**: An authenticated cryptography standard that uses 128-bit AES in CBC mode with PKCS7 padding and HMAC-SHA256.
+* **Hamilton Method**: A largest-remainder proportional representation algorithm that guarantees exact discrete lot distribution with zero lost shares.
+* **Herfindahl-Hirschman Index (HHI)**: A statistical measure of market and portfolio concentration calculated by summing the squares of individual holding weights.
+* **Max Pain Strike**: The options strike price at which the total dollar value of expiring options expires worthless, minimizing payouts for option underwriters.
+* **Order Block (OB)**: The specific candlestick representing institutional order accumulation immediately preceding a sharp displacement move.
+* **PBKDF2**: Password-Based Key Derivation Function 2 applying 100,000 iterations of HMAC-SHA256 to produce cryptographic keys from secret passphrases.
+* **Put-Call Ratio (PCR)**: The ratio of total traded put option open interest to call option open interest, used as a contrarian sentiment indicator.
+* **Walk-Forward Efficiency (WFE)**: The ratio of out-of-sample annualized return to in-sample annualized return during walk-forward quantitative testing.
