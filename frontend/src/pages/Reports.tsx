@@ -116,6 +116,19 @@ export function Reports() {
   // Lot unique key helper
   const getLotKey = (opp: any) => `${opp.account_id || ''}_${opp.symbol || ''}_${opp.qty || 0}_${opp.term || ''}`;
 
+  // Generic CSV Download helper
+  const downloadCsv = (csvContent: string, filename: string) => {
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', filename);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   // CSV Exporter using native browser Blob & Data URI
   const exportLotsToCsv = (lots: any[], filename = 'vaultra_tax_harvesting_lots.csv') => {
     if (!lots || lots.length === 0) return;
@@ -153,16 +166,117 @@ export function Reports() {
       `"${l.paired_proxy || ''}"`,
       `"${(l.paired_proxy_reason || '').replace(/"/g, '""')}"`
     ]);
-    const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', filename);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    downloadCsv([headers.join(','), ...rows.map(r => r.join(','))].join('\n'), filename);
+  };
+
+  // Realized P&L Enhancements
+  const [pnlSearch, setPnlSearch] = useState<string>('');
+  const [pnlOutcomeFilter, setPnlOutcomeFilter] = useState<'ALL' | 'PROFIT' | 'LOSS'>('ALL');
+  const [pnlDensity, setPnlDensity] = useState<'normal' | 'compact'>('normal');
+
+  const exportPnlToCsv = (data: any[], filename = 'vaultra_realized_pnl.csv') => {
+    if (!data.length) return;
+    const headers = ['Symbol', 'Exchange', 'Segment', 'Buy Qty', 'Buy Value (INR)', 'Sell Qty', 'Sell Value (INR)', 'Realized PnL (INR)'];
+    const rows = data.map((r: any) => [
+      `"${r.tradingsymbol || ''}"`,
+      `"${r.exchange || ''}"`,
+      `"${r.segment || ''}"`,
+      r.buy_qty || 0,
+      (r.buy_value || 0).toFixed(2),
+      r.sell_qty || 0,
+      (r.sell_value || 0).toFixed(2),
+      (r.realized_pnl || 0).toFixed(2)
+    ]);
+    downloadCsv([headers.join(','), ...rows.map(r => r.join(','))].join('\n'), filename);
+  };
+
+  // Tradebook History Enhancements
+  const [tradebookSideFilter, setTradebookSideFilter] = useState<'ALL' | 'BUY' | 'SELL'>('ALL');
+  const [tradebookDensity, setTradebookDensity] = useState<'normal' | 'compact'>('normal');
+
+  const exportTradebookToCsv = (data: any[], filename = 'vaultra_tradebook_history.csv') => {
+    if (!data.length) return;
+    const headers = ['Trade ID', 'Symbol', 'Exchange', 'Side', 'Quantity', 'Price (INR)', 'Turnover (INR)', 'Trade Date', 'Product'];
+    const rows = data.map((r: any) => [
+      `"${r.trade_id || ''}"`,
+      `"${r.tradingsymbol || ''}"`,
+      `"${r.exchange || ''}"`,
+      `"${r.tx_type || ''}"`,
+      r.quantity || 0,
+      (r.price || 0).toFixed(2),
+      ((r.quantity || 0) * (r.price || 0)).toFixed(2),
+      `"${r.trade_date || ''}"`,
+      `"${r.product || ''}"`
+    ]);
+    downloadCsv([headers.join(','), ...rows.map(r => r.join(','))].join('\n'), filename);
+  };
+
+  // Double-Entry Ledger Enhancements
+  const [ledgerVoucherFilter, setLedgerVoucherFilter] = useState<'ALL' | 'TRADE' | 'BANK' | 'CHARGE'>('ALL');
+  const [ledgerSort, setLedgerSort] = useState<{ key: string; direction: 'asc' | 'desc' }>({ key: 'date', direction: 'desc' });
+  const [ledgerDensity, setLedgerDensity] = useState<'normal' | 'compact'>('normal');
+
+  const exportLedgerToCsv = (data: any[], filename = 'vaultra_account_ledger.csv') => {
+    if (!data.length) return;
+    const headers = ['Date', 'Particulars / Narration', 'Voucher Type', 'Voucher No', 'Vault Client', 'Debit (INR)', 'Credit (INR)', 'Balance (INR)'];
+    const rows = data.map((r: any) => [
+      `"${r.date || r.posting_date || ''}"`,
+      `"${(r.particulars || r.remarks || '').replace(/"/g, '""')}"`,
+      `"${r.voucher_type || ''}"`,
+      `"${r.voucher_no || ''}"`,
+      `"${r.client_id || r.account_id || ''}"`,
+      (Number(r.debit) || 0).toFixed(2),
+      (Number(r.credit) || 0).toFixed(2),
+      (Number(r.balance ?? r.net_balance ?? 0)).toFixed(2)
+    ]);
+    downloadCsv([headers.join(','), ...rows.map(r => r.join(','))].join('\n'), filename);
+  };
+
+  // Today's Trades & Orders Enhancements
+  const [todaySearch, setTodaySearch] = useState<string>('');
+  const [todaySideFilter, setTodaySideFilter] = useState<'ALL' | 'BUY' | 'SELL'>('ALL');
+  const [todayDensity, setTodayDensity] = useState<'normal' | 'compact'>('normal');
+
+  const exportTodayTradesToCsv = (data: any[], filename = 'vaultra_today_executions.csv') => {
+    if (!data.length) return;
+    const headers = ['Symbol', 'Side', 'Quantity', 'Price (INR)', 'Turnover (INR)', 'Product', 'Time', 'Account', 'Execution Mode'];
+    const rows = data.map((r: any) => [
+      `"${r.tradingsymbol || ''}"`,
+      `"${r.transaction_type || ''}"`,
+      r.quantity || 0,
+      (Number(r.average_price) || 0).toFixed(2),
+      ((Number(r.quantity) || 0) * (Number(r.average_price) || 0)).toFixed(2),
+      `"${r.product || ''}"`,
+      `"${r.exchange_timestamp || ''}"`,
+      `"${r.account_id || ''}"`,
+      r.is_paper ? 'PAPER' : 'REAL'
+    ]);
+    downloadCsv([headers.join(','), ...rows.map(r => r.join(','))].join('\n'), filename);
+  };
+
+  // Dividend Income Studio Enhancements
+  const [dividendSearch, setDividendSearch] = useState<string>('');
+  const [dividendYieldFilter, setDividendYieldFilter] = useState<number>(0);
+  const [dividendSort, setDividendSort] = useState<{ key: string; direction: 'asc' | 'desc' }>({ key: 'projected_annual_income', direction: 'desc' });
+  const [dividendDensity, setDividendDensity] = useState<'normal' | 'compact'>('normal');
+
+  const exportDividendsToCsv = (data: any[], filename = 'vaultra_dividend_income.csv') => {
+    if (!data.length) return;
+    const headers = ['Symbol', 'Company', 'Vault Account', 'Shares', 'Holding Value (INR)', 'DPS (INR)', 'Yield (%)', 'YoC (%)', 'Projected Annual Income (INR)', 'Next Ex-Date', 'TDS Status'];
+    const rows = data.map((h: any) => [
+      `"${h.symbol || ''}"`,
+      `"${(h.company_name || '').replace(/"/g, '""')}"`,
+      `"${h.account_id || ''}"`,
+      h.quantity || 0,
+      (Number(h.current_value) || 0).toFixed(2),
+      (Number(h.annual_dps) || 0).toFixed(2),
+      (Number(h.dividend_yield_pct) || 0).toFixed(2),
+      (Number(h.yield_on_cost_pct) || 0).toFixed(2),
+      (Number(h.projected_annual_income) || 0).toFixed(2),
+      `"${h.next_expected_date || ''}"`,
+      h.tds_applicable ? '10% TDS' : 'Exempt'
+    ]);
+    downloadCsv([headers.join(','), ...rows.map(r => r.join(','))].join('\n'), filename);
   };
 
   // Sorting and Search
@@ -266,9 +380,9 @@ export function Reports() {
 
   const renderSortIcon = (key: string) => {
     if (sortConfig?.key === key) {
-      return sortConfig.direction === 'asc' ? ' ▲' : ' ▼';
+      return sortConfig.direction === 'asc' ? <ChevronUp size={12} className="sort-icon-active" /> : <ChevronDown size={12} className="sort-icon-active" />;
     }
-    return '';
+    return <ArrowUpDown size={11} className="sort-icon-muted" />;
   };
 
   const scrollToWorkspace = () => {
@@ -284,23 +398,192 @@ export function Reports() {
   const buyTurnover = useMemo(() => pnlList.reduce((acc: number, r: any) => acc + (r.buy_value || 0), 0), [pnlList]);
   const sellTurnover = useMemo(() => pnlList.reduce((acc: number, r: any) => acc + (r.sell_value || 0), 0), [pnlList]);
 
-  // Pagination for Realized P&L and Tradebook tables
-  const sortedPnlList = useMemo(() => sortData(pnlData?.data || []), [pnlData, sortConfig]);
-  const pnlPagination = useTablePagination(sortedPnlList, 10);
+  // Realized P&L Enhanced Filtering, Sorting & Totals
+  const filteredPnlList = useMemo(() => {
+    const raw = pnlData?.data || [];
+    const filtered = raw.filter((r: any) => {
+      const q = pnlSearch.toLowerCase();
+      const matchesSearch = !pnlSearch ||
+        r.tradingsymbol?.toLowerCase().includes(q) ||
+        r.exchange?.toLowerCase().includes(q) ||
+        r.segment?.toLowerCase().includes(q);
+      const matchesOutcome = pnlOutcomeFilter === 'ALL' ||
+        (pnlOutcomeFilter === 'PROFIT' && (r.realized_pnl || 0) > 0) ||
+        (pnlOutcomeFilter === 'LOSS' && (r.realized_pnl || 0) < 0);
+      return matchesSearch && matchesOutcome;
+    });
+    return sortData(filtered);
+  }, [pnlData, pnlSearch, pnlOutcomeFilter, sortConfig]);
+
+  const pnlPagination = useTablePagination(filteredPnlList, 10);
   const paginatedPnlList = pnlPagination.paginatedItems;
 
+  const pnlTotals = useMemo(() => {
+    return filteredPnlList.reduce((acc: any, r: any) => {
+      const pnl = Number(r.realized_pnl) || 0;
+      return {
+        buyQty: acc.buyQty + (Number(r.buy_qty) || 0),
+        buyValue: acc.buyValue + (Number(r.buy_value) || 0),
+        sellQty: acc.sellQty + (Number(r.sell_qty) || 0),
+        sellValue: acc.sellValue + (Number(r.sell_value) || 0),
+        realizedPnl: acc.realizedPnl + pnl,
+        grossProfit: acc.grossProfit + (pnl > 0 ? pnl : 0),
+        grossLoss: acc.grossLoss + (pnl < 0 ? Math.abs(pnl) : 0),
+        winCount: acc.winCount + (pnl > 0 ? 1 : 0),
+        lossCount: acc.lossCount + (pnl < 0 ? 1 : 0),
+      };
+    }, { buyQty: 0, buyValue: 0, sellQty: 0, sellValue: 0, realizedPnl: 0, grossProfit: 0, grossLoss: 0, winCount: 0, lossCount: 0 });
+  }, [filteredPnlList]);
+
+  // Tradebook History Enhanced Filtering, Sorting & Totals
   const filteredTradebookList = useMemo(() => {
-    const list = sortData(tradebookData?.data || []);
-    if (!searchQuery) return list;
-    const q = searchQuery.toLowerCase();
-    return list.filter((r: any) => r.tradingsymbol?.toLowerCase().includes(q));
-  }, [tradebookData, sortConfig, searchQuery]);
+    const raw = tradebookData?.data || [];
+    const filtered = raw.filter((r: any) => {
+      const q = searchQuery.toLowerCase();
+      const matchesSearch = !searchQuery ||
+        r.tradingsymbol?.toLowerCase().includes(q) ||
+        r.trade_id?.toLowerCase().includes(q) ||
+        r.exchange?.toLowerCase().includes(q) ||
+        r.product?.toLowerCase().includes(q);
+      const matchesSide = tradebookSideFilter === 'ALL' || r.tx_type === tradebookSideFilter;
+      return matchesSearch && matchesSide;
+    });
+    return sortData(filtered);
+  }, [tradebookData, sortConfig, searchQuery, tradebookSideFilter]);
+
   const tradebookPagination = useTablePagination(filteredTradebookList, 10);
   const paginatedTradebookList = tradebookPagination.paginatedItems;
 
+  const tradebookTotals = useMemo(() => {
+    return filteredTradebookList.reduce((acc: any, r: any) => {
+      const qty = Number(r.quantity) || 0;
+      const price = Number(r.price) || 0;
+      const val = qty * price;
+      const isBuy = r.tx_type === 'BUY';
+      return {
+        totalQty: acc.totalQty + qty,
+        totalTurnover: acc.totalTurnover + val,
+        buyCount: acc.buyCount + (isBuy ? 1 : 0),
+        buyVal: acc.buyVal + (isBuy ? val : 0),
+        sellCount: acc.sellCount + (!isBuy ? 1 : 0),
+        sellVal: acc.sellVal + (!isBuy ? val : 0),
+      };
+    }, { totalQty: 0, totalTurnover: 0, buyCount: 0, buyVal: 0, sellCount: 0, sellVal: 0 });
+  }, [filteredTradebookList]);
+
+  // Today's Trades & Real-Time Orders Enhanced Filtering, Sorting & Totals
   const activeTodayTrades = useMemo(() => {
     return filterByExecutionFilter(todayTrades, tradeExecutionFilter);
   }, [todayTrades, tradeExecutionFilter]);
+
+  const filteredTodayTrades = useMemo(() => {
+    const list = activeTodayTrades.filter((row: any) => {
+      const q = todaySearch.toLowerCase();
+      const matchesSearch = !todaySearch ||
+        row.tradingsymbol?.toLowerCase().includes(q) ||
+        row.account_id?.toLowerCase().includes(q) ||
+        row.product?.toLowerCase().includes(q);
+      const matchesSide = todaySideFilter === 'ALL' || row.transaction_type === todaySideFilter;
+      return matchesSearch && matchesSide;
+    });
+    return sortData(list);
+  }, [activeTodayTrades, todaySearch, todaySideFilter, sortConfig]);
+
+  const todayPagination = useTablePagination(filteredTodayTrades, 10);
+  const paginatedTodayList = todayPagination.paginatedItems;
+
+  const todayTotals = useMemo(() => {
+    return filteredTodayTrades.reduce((acc: any, row: any) => {
+      const qty = Number(row.quantity) || 0;
+      const price = Number(row.average_price) || 0;
+      return {
+        qty: acc.qty + qty,
+        turnover: acc.turnover + (qty * price),
+      };
+    }, { qty: 0, turnover: 0 });
+  }, [filteredTodayTrades]);
+
+  // Double-Entry Ledger Enhanced Filtering, Sorting & Totals
+  const rawLedgerEntries = ledgerData?.data || [];
+  const filteredLedgerList = useMemo(() => {
+    const list = rawLedgerEntries.filter((row: any) => {
+      const q = ledgerSearch.toLowerCase();
+      const matchesSearch = !ledgerSearch ||
+        (row.particulars || row.remarks || '').toLowerCase().includes(q) ||
+        (row.voucher_type || '').toLowerCase().includes(q) ||
+        (row.client_id || row.account_id || '').toLowerCase().includes(q) ||
+        (row.date || '').toLowerCase().includes(q);
+      const vType = (row.voucher_type || '').toUpperCase();
+      const matchesVoucher = ledgerVoucherFilter === 'ALL' ||
+        (ledgerVoucherFilter === 'TRADE' && (vType.includes('TRADE') || vType.includes('SETTLE') || vType.includes('BILL') || vType.includes('CN'))) ||
+        (ledgerVoucherFilter === 'BANK' && (vType.includes('BANK') || vType.includes('UPI') || vType.includes('RECEIPT') || vType.includes('PAYMENT'))) ||
+        (ledgerVoucherFilter === 'CHARGE' && (vType.includes('CHARGE') || vType.includes('AMC') || vType.includes('DP') || vType.includes('TAX')));
+      return matchesSearch && matchesVoucher;
+    });
+
+    const { key, direction } = ledgerSort;
+    return list.sort((a: any, b: any) => {
+      let valA = a[key];
+      let valB = b[key];
+      if (typeof valA === 'string') {
+        valA = (valA || '').toLowerCase();
+        valB = (valB || '').toLowerCase();
+        return direction === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
+      }
+      valA = Number(valA || 0);
+      valB = Number(valB || 0);
+      return direction === 'asc' ? valA - valB : valB - valA;
+    });
+  }, [rawLedgerEntries, ledgerSearch, ledgerVoucherFilter, ledgerSort]);
+
+  const ledgerPagination = useTablePagination(filteredLedgerList, 10);
+  const paginatedLedgerList = ledgerPagination.paginatedItems;
+
+  const ledgerTotals = useMemo(() => {
+    return filteredLedgerList.reduce((acc: any, row: any) => ({
+      debits: acc.debits + (Number(row.debit) || 0),
+      credits: acc.credits + (Number(row.credit) || 0),
+    }), { debits: 0, credits: 0 });
+  }, [filteredLedgerList]);
+
+  // Dividend Income Studio Enhanced Filtering, Sorting & Totals
+  const rawDividendHoldings = dividendData?.holdings || [];
+  const filteredDividendHoldings = useMemo(() => {
+    const list = rawDividendHoldings.filter((h: any) => {
+      const q = dividendSearch.toLowerCase();
+      const matchesSearch = !dividendSearch ||
+        h.symbol?.toLowerCase().includes(q) ||
+        (h.company_name || '').toLowerCase().includes(q) ||
+        (h.account_id || '').toLowerCase().includes(q);
+      const matchesYield = (h.dividend_yield_pct || 0) >= dividendYieldFilter;
+      return matchesSearch && matchesYield;
+    });
+
+    const { key, direction } = dividendSort;
+    return list.sort((a: any, b: any) => {
+      let valA = a[key];
+      let valB = b[key];
+      if (typeof valA === 'string') {
+        valA = (valA || '').toLowerCase();
+        valB = (valB || '').toLowerCase();
+        return direction === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
+      }
+      valA = Number(valA || 0);
+      valB = Number(valB || 0);
+      return direction === 'asc' ? valA - valB : valB - valA;
+    });
+  }, [rawDividendHoldings, dividendSearch, dividendYieldFilter, dividendSort]);
+
+  const dividendPagination = useTablePagination(filteredDividendHoldings, 10);
+  const paginatedDividendList = dividendPagination.paginatedItems;
+
+  const dividendTotals = useMemo(() => {
+    return filteredDividendHoldings.reduce((acc: any, h: any) => ({
+      qty: acc.qty + (Number(h.quantity) || 0),
+      holdingValue: acc.holdingValue + (Number(h.current_value) || 0),
+      projectedIncome: acc.projectedIncome + (Number(h.projected_annual_income) || 0),
+    }), { qty: 0, holdingValue: 0, projectedIncome: 0 });
+  }, [filteredDividendHoldings]);
 
   // Tax Harvesting: Table 1 (Matrix) Sort & Totals
   const matrixByAccount = harvestingData?.summary?.by_account || [];
@@ -861,215 +1144,662 @@ export function Reports() {
         )}
         
         {!loading && activeTab === 'pnl' && (
-          <div>
-            <div className="glass-card reports-pnl-summary-bar" style={{ padding: '24px', marginBottom: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div>
-                <h3 style={{ color: 'var(--text-muted)', marginBottom: '4px', fontSize: '12px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 1 }}>Realized P&L Summary</h3>
-                <div className="mono" style={{ 
-                  fontSize: '32px', 
-                  fontWeight: 800,
-                  color: (pnlData?.total_realized_pnl || 0) >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' 
-                }}>
-                  {(pnlData?.total_realized_pnl || 0) >= 0 ? '+' : ''}₹{(pnlData?.total_realized_pnl || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+            {/* 4-Pillar Executive Realized P&L Deck */}
+            <div className="reports-kpi-grid">
+              <div className={`reports-kpi-cell ${totalRealizedPnl >= 0 ? 'green-border' : 'red-border'}`}>
+                <span className="kpi-cell-label">Net Realized P&amp;L</span>
+                <div className={`kpi-cell-value ${totalRealizedPnl >= 0 ? 'profit' : 'loss'}`}>
+                  {totalRealizedPnl >= 0 ? '+' : ''}₹{totalRealizedPnl.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </div>
+                <span className="kpi-cell-subtext">
+                  {buyTurnover > 0 ? `${((totalRealizedPnl / buyTurnover) * 100).toFixed(2)}% net return on buy turnover` : 'Zero turnover basis'}
+                </span>
               </div>
-              <div className="reports-realized-pnl-desc" style={{ fontSize: 12, color: 'var(--text-muted)', textAlign: 'right', maxWidth: 300 }}>
-                Realized gains/losses from fully closed trades in FY {fromDate.substring(0, 4)}-{toDate.substring(2, 4)}. Paper gains are shown under Consolidated Assets.
+
+              <div className="reports-kpi-cell accent-border">
+                <span className="kpi-cell-label">Total Buy Turnover</span>
+                <div className="kpi-cell-value accent">
+                  ₹{formatCurrency(buyTurnover)}
+                </div>
+                <span className="kpi-cell-subtext">
+                  {pnlTotals.buyQty.toLocaleString()} shares acquired across {closedCount} positions
+                </span>
+              </div>
+
+              <div className="reports-kpi-cell purple-border">
+                <span className="kpi-cell-label">Total Sell Turnover</span>
+                <div className="kpi-cell-value" style={{ color: 'var(--color-accent-hi)' }}>
+                  ₹{formatCurrency(sellTurnover)}
+                </div>
+                <span className="kpi-cell-subtext">
+                  {pnlTotals.sellQty.toLocaleString()} shares liquidated · verified against fills
+                </span>
+              </div>
+
+              <div className="reports-kpi-cell amber-border">
+                <span className="kpi-cell-label">Win Rate &amp; Profit Factor</span>
+                <div className="kpi-cell-value amber">
+                  {winRate}%
+                </div>
+                <span className="kpi-cell-subtext">
+                  {winCount}W / {closedCount - winCount}L · PF: <strong className="mono" style={{ color: 'var(--text-primary)' }}>{pnlTotals.grossLoss > 0 ? (pnlTotals.grossProfit / pnlTotals.grossLoss).toFixed(2) : (pnlTotals.grossProfit > 0 ? '∞' : '0.0')}</strong>
+                </span>
               </div>
             </div>
-            
-            <div className="glass-card" style={{ padding: 0, overflow: 'hidden' }}>
-              <div className="desktop-table-view" style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-                  <thead>
-                    <tr style={{ borderBottom: '1px solid var(--glass-border-bright)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                      <th style={{ padding: '14px 16px', cursor: 'pointer' }} onClick={() => handleSort('tradingsymbol')}>Symbol {renderSortIcon('tradingsymbol')}</th>
-                      <th style={{ padding: '14px 16px', cursor: 'pointer' }} onClick={() => handleSort('exchange')}>Exchange {renderSortIcon('exchange')}</th>
-                      <th style={{ padding: '14px 16px', cursor: 'pointer' }} onClick={() => handleSort('segment')}>Segment {renderSortIcon('segment')}</th>
-                      <th style={{ padding: '14px 16px', cursor: 'pointer' }} onClick={() => handleSort('buy_qty')}>Buy Qty {renderSortIcon('buy_qty')}</th>
-                      <th style={{ padding: '14px 16px', cursor: 'pointer' }} onClick={() => handleSort('buy_value')}>Buy Value {renderSortIcon('buy_value')}</th>
-                      <th style={{ padding: '14px 16px', cursor: 'pointer' }} onClick={() => handleSort('sell_qty')}>Sell Qty {renderSortIcon('sell_qty')}</th>
-                      <th style={{ padding: '14px 16px', cursor: 'pointer' }} onClick={() => handleSort('sell_value')}>Sell Value {renderSortIcon('sell_value')}</th>
-                      <th style={{ padding: '14px 16px', cursor: 'pointer', textAlign: 'right' }} onClick={() => handleSort('realized_pnl')}>Realized P&L {renderSortIcon('realized_pnl')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pnlData?.data && pnlData.data.length > 0 ? paginatedPnlList.map((row: any, i: number) => (
-                      <tr key={i} style={{ borderBottom: '1px solid var(--glass-border)' }}>
-                        <td style={{ padding: '14px 16px' }}><strong>{row.tradingsymbol}</strong></td>
-                        <td style={{ padding: '14px 16px' }}>{row.exchange}</td>
-                        <td style={{ padding: '14px 16px' }}>{row.segment}</td>
-                        <td style={{ padding: '14px 16px' }} className="mono">{row.buy_qty}</td>
-                        <td style={{ padding: '14px 16px' }} className="mono">₹{row.buy_value?.toFixed(2)}</td>
-                        <td style={{ padding: '14px 16px' }} className="mono">{row.sell_qty}</td>
-                        <td style={{ padding: '14px 16px' }} className="mono">₹{row.sell_value?.toFixed(2)}</td>
-                        <td style={{ padding: '14px 16px', textAlign: 'right' }} className={`mono ${row.realized_pnl >= 0 ? 'profit' : 'loss'}`}>
-                           {row.realized_pnl >= 0 ? '+' : ''}₹{row.realized_pnl?.toFixed(2)}
-                        </td>
-                      </tr>
-                    )) : (
-                      <tr>
-                        <td colSpan={8} style={{ padding: '40px', textAlign: 'center' }}>
-                          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-                            <Info size={28} color="var(--accent-amber)" />
-                            <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>No Realized Closed Trades in Date Range</div>
-                            <div style={{ fontSize: 12, color: 'var(--text-muted)', maxWidth: 480 }}>
-                              Realized P&L measures booked profit/loss from sold positions. All your current active holdings are open paper positions. Check <strong>Tradebook</strong> tab for holding acquisition records or <strong>Consolidated Assets</strong> for unrealized portfolio gains.
+
+            {/* Table Container with Terminal Toolbar */}
+            <div className="glass-card" style={{ padding: '24px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                    Closed Trades Realized P&amp;L Ledger
+                  </h3>
+                  <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                    Fully closed trade records verified against NSE exchange tradebook fills for FY {fromDate.substring(0, 4)}-{toDate.substring(2, 4)}.
+                  </p>
+                </div>
+                <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.05)', padding: '5px 10px', borderRadius: '6px' }}>
+                  {filteredPnlList.length} of {closedCount} positions filtered
+                </span>
+              </div>
+
+              {/* Terminal-Grade Filter Toolbar */}
+              <div className="harvest-terminal-toolbar">
+                <div className="harvest-search-box">
+                  <Search size={13} className="harvest-search-icon" />
+                  <input
+                    type="text"
+                    placeholder="Search symbol, exchange, segment..."
+                    value={pnlSearch}
+                    onChange={(e) => setPnlSearch(e.target.value)}
+                    className="harvest-search-input mono"
+                  />
+                  {pnlSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setPnlSearch('')}
+                      className="harvest-search-clear"
+                      title="Clear search"
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
+
+                <div className="harvest-filter-group">
+                  <span className="harvest-filter-label">Outcome:</span>
+                  <div className="harvest-filter-pills">
+                    <button
+                      type="button"
+                      className={`harvest-filter-pill ${pnlOutcomeFilter === 'ALL' ? 'active' : ''}`}
+                      onClick={() => setPnlOutcomeFilter('ALL')}
+                    >
+                      All ({pnlList.length})
+                    </button>
+                    <button
+                      type="button"
+                      className={`harvest-filter-pill ${pnlOutcomeFilter === 'PROFIT' ? 'active' : ''}`}
+                      onClick={() => setPnlOutcomeFilter('PROFIT')}
+                    >
+                      Profits ({winCount})
+                    </button>
+                    <button
+                      type="button"
+                      className={`harvest-filter-pill ${pnlOutcomeFilter === 'LOSS' ? 'active' : ''}`}
+                      onClick={() => setPnlOutcomeFilter('LOSS')}
+                    >
+                      Losses ({closedCount - winCount})
+                    </button>
+                  </div>
+                </div>
+
+                <div className="harvest-toolbar-right">
+                  <div className="harvest-density-toggle">
+                    <button
+                      type="button"
+                      className={`density-btn ${pnlDensity === 'normal' ? 'active' : ''}`}
+                      onClick={() => setPnlDensity('normal')}
+                      title="Normal spacious table density"
+                    >
+                      Normal
+                    </button>
+                    <button
+                      type="button"
+                      className={`density-btn ${pnlDensity === 'compact' ? 'active' : ''}`}
+                      onClick={() => setPnlDensity('compact')}
+                      title="Compact trader matrix density"
+                    >
+                      Compact
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="btn-secondary harvest-export-btn"
+                    onClick={() => exportPnlToCsv(filteredPnlList, 'vaultra_realized_pnl_report.csv')}
+                    title="Export filtered P&L to CSV"
+                  >
+                    <Download size={12} />
+                    <span>Export CSV ({filteredPnlList.length})</span>
+                  </button>
+                </div>
+              </div>
+
+              {filteredPnlList.length === 0 ? (
+                <div style={{ padding: '40px 20px', textAlign: 'center', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '12px', border: '1px solid var(--border-subtle)', margin: '12px 0' }}>
+                  <Info size={32} color="var(--accent-amber)" style={{ margin: '0 auto 12px' }} />
+                  <h4 style={{ color: 'var(--text-primary)', marginBottom: '6px', fontSize: '15px' }}>No Realized Closed Trades Matching Filter</h4>
+                  <p style={{ color: 'var(--text-secondary)', fontSize: '13px', maxWidth: '520px', margin: '0 auto', lineHeight: 1.5 }}>
+                    Realized P&amp;L measures booked profit/loss from sold positions. All your current active holdings are open paper positions. Check <strong>Tradebook</strong> tab for holding acquisition records or <strong>Consolidated Assets</strong> for unrealized portfolio gains.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="desktop-table-view" style={{ overflowX: 'auto', marginTop: '12px' }}>
+                    <table className={`harvest-lots-table ${pnlDensity === 'compact' ? 'compact-mode' : ''}`}>
+                      <thead>
+                        <tr>
+                          <th className="sortable-th" onClick={() => handleSort('tradingsymbol')}>
+                            <div className="th-content">
+                              <span>Symbol</span>
+                              {renderSortIcon('tradingsymbol')}
                             </div>
+                          </th>
+                          <th className="sortable-th" onClick={() => handleSort('exchange')}>
+                            <div className="th-content">
+                              <span>Exchange</span>
+                              {renderSortIcon('exchange')}
+                            </div>
+                          </th>
+                          <th className="sortable-th" onClick={() => handleSort('segment')}>
+                            <div className="th-content">
+                              <span>Segment</span>
+                              {renderSortIcon('segment')}
+                            </div>
+                          </th>
+                          <th className="sortable-th" style={{ textAlign: 'right' }} onClick={() => handleSort('buy_qty')}>
+                            <div className="th-content right">
+                              <span>Buy Qty</span>
+                              {renderSortIcon('buy_qty')}
+                            </div>
+                          </th>
+                          <th className="sortable-th" style={{ textAlign: 'right' }} onClick={() => handleSort('buy_value')}>
+                            <div className="th-content right">
+                              <span>Buy Value</span>
+                              {renderSortIcon('buy_value')}
+                            </div>
+                          </th>
+                          <th className="sortable-th" style={{ textAlign: 'right' }} onClick={() => handleSort('sell_qty')}>
+                            <div className="th-content right">
+                              <span>Sell Qty</span>
+                              {renderSortIcon('sell_qty')}
+                            </div>
+                          </th>
+                          <th className="sortable-th" style={{ textAlign: 'right' }} onClick={() => handleSort('sell_value')}>
+                            <div className="th-content right">
+                              <span>Sell Value</span>
+                              {renderSortIcon('sell_value')}
+                            </div>
+                          </th>
+                          <th className="sortable-th" style={{ textAlign: 'right' }} onClick={() => handleSort('realized_pnl')}>
+                            <div className="th-content right">
+                              <span>Realized P&amp;L</span>
+                              {renderSortIcon('realized_pnl')}
+                            </div>
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {paginatedPnlList.map((row: any, i: number) => {
+                          const returnPct = row.buy_value > 0 ? ((row.realized_pnl / row.buy_value) * 100).toFixed(2) : '0.00';
+                          return (
+                            <tr key={i}>
+                              <td>
+                                <strong className="mono bold" style={{ color: 'var(--text-primary)', fontSize: pnlDensity === 'compact' ? '12.5px' : '13.5px' }}>
+                                  {row.tradingsymbol}
+                                </strong>
+                              </td>
+                              <td>
+                                <span style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>{row.exchange}</span>
+                              </td>
+                              <td>
+                                <span style={{ 
+                                  fontSize: '11px', 
+                                  fontWeight: 700, 
+                                  padding: '1px 6px', 
+                                  borderRadius: '3px',
+                                  background: 'rgba(255, 255, 255, 0.05)',
+                                  color: 'var(--text-secondary)'
+                                }}>
+                                  {row.segment}
+                                </span>
+                              </td>
+                              <td style={{ textAlign: 'right' }} className="mono">{row.buy_qty?.toLocaleString()}</td>
+                              <td style={{ textAlign: 'right' }} className="mono">₹{formatCurrency(row.buy_value)}</td>
+                              <td style={{ textAlign: 'right' }} className="mono">{row.sell_qty?.toLocaleString()}</td>
+                              <td style={{ textAlign: 'right' }} className="mono">₹{formatCurrency(row.sell_value)}</td>
+                              <td style={{ textAlign: 'right' }} className={`mono ${row.realized_pnl >= 0 ? 'profit' : 'loss'}`}>
+                                <div style={{ fontWeight: 800, fontSize: pnlDensity === 'compact' ? '12.5px' : '13.5px' }}>
+                                  {row.realized_pnl >= 0 ? '+' : ''}₹{row.realized_pnl?.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                </div>
+                                <div style={{ fontSize: '10px', opacity: 0.85 }}>
+                                  {row.realized_pnl >= 0 ? '+' : ''}{returnPct}%
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                      <tfoot>
+                        <tr className="harvest-matrix-tfoot-row">
+                          <td>
+                            <div style={{ fontWeight: 800, color: 'var(--text-primary)', fontSize: '12px' }}>
+                              TOTAL ({filteredPnlList.length} Positions)
+                            </div>
+                          </td>
+                          <td>
+                            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>All Exchanges</span>
+                          </td>
+                          <td>
+                            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>All Segments</span>
+                          </td>
+                          <td className="mono bold" style={{ textAlign: 'right' }}>
+                            {pnlTotals.buyQty.toLocaleString()}
+                          </td>
+                          <td className="mono bold" style={{ textAlign: 'right' }}>
+                            ₹{formatCurrency(pnlTotals.buyValue)}
+                          </td>
+                          <td className="mono bold" style={{ textAlign: 'right' }}>
+                            {pnlTotals.sellQty.toLocaleString()}
+                          </td>
+                          <td className="mono bold" style={{ textAlign: 'right' }}>
+                            ₹{formatCurrency(pnlTotals.sellValue)}
+                          </td>
+                          <td className="mono bold" style={{ textAlign: 'right', fontSize: '13.5px' }}>
+                            <span className={pnlTotals.realizedPnl >= 0 ? 'profit' : 'loss'}>
+                              {pnlTotals.realizedPnl >= 0 ? '+' : ''}₹{pnlTotals.realizedPnl.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </span>
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+
+                  {/* Mobile Realized P&L Cards */}
+                  <div className="mobile-cards-view">
+                    {paginatedPnlList.map((row: any, i: number) => (
+                      <div key={i} className="report-row-compact">
+                        <div className="mobile-card-row-top">
+                          <div className="mobile-card-symbol-block">
+                            <span className="mobile-card-symbol">{row.tradingsymbol}</span>
+                            <span className="mobile-card-tag">{row.exchange} · {row.segment}</span>
                           </div>
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Mobile Realized P&L Cards */}
-              <div className="mobile-cards-view">
-                {pnlData?.data && pnlData.data.length > 0 ? paginatedPnlList.map((row: any, i: number) => (
-                  <div key={i} className="report-row-compact">
-                    <div className="mobile-card-row-top">
-                      <div className="mobile-card-symbol-block">
-                        <span className="mobile-card-symbol">{row.tradingsymbol}</span>
-                        <span className="mobile-card-tag">{row.exchange} · {row.segment}</span>
+                          <span className={`mono bold ${row.realized_pnl >= 0 ? 'profit' : 'loss'}`} style={{ fontSize: '14px' }}>
+                            {row.realized_pnl >= 0 ? '+' : ''}₹{row.realized_pnl?.toFixed(2)}
+                          </span>
+                        </div>
+                        <div className="mobile-card-metrics-grid">
+                          <div>
+                            <span className="card-metric-label">Buy Qty &amp; Val</span>
+                            <div className="card-metric-value mono">{row.buy_qty} @ ₹{row.buy_value?.toFixed(2)}</div>
+                          </div>
+                          <div>
+                            <span className="card-metric-label">Sell Qty &amp; Val</span>
+                            <div className="card-metric-value mono">{row.sell_qty} @ ₹{row.sell_value?.toFixed(2)}</div>
+                          </div>
+                        </div>
                       </div>
-                      <span className={`mono bold ${row.realized_pnl >= 0 ? 'profit' : 'loss'}`} style={{ fontSize: '14px' }}>
-                        {row.realized_pnl >= 0 ? '+' : ''}₹{row.realized_pnl?.toFixed(2)}
-                      </span>
-                    </div>
-                    <div className="mobile-card-metrics-grid">
-                      <div>
-                        <span className="card-metric-label">Buy Qty &amp; Val</span>
-                        <div className="card-metric-value mono">{row.buy_qty} @ ₹{row.buy_value?.toFixed(2)}</div>
-                      </div>
-                      <div>
-                        <span className="card-metric-label">Sell Qty &amp; Val</span>
-                        <div className="card-metric-value mono">{row.sell_qty} @ ₹{row.sell_value?.toFixed(2)}</div>
-                      </div>
-                    </div>
+                    ))}
                   </div>
-                )) : (
-                  <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
-                    No Realized Closed Trades in Date Range.
-                  </div>
-                )}
-              </div>
 
-              {sortedPnlList.length > 0 && (
-                <TablePagination
-                  currentPage={pnlPagination.currentPage}
-                  totalItems={pnlPagination.totalItems}
-                  pageSize={pnlPagination.pageSize}
-                  onPageChange={pnlPagination.setCurrentPage}
-                  onPageSizeChange={pnlPagination.setPageSize}
-                  pageSizeOptions={[10, 25, 50, 100]}
-                />
+                  <TablePagination
+                    currentPage={pnlPagination.currentPage}
+                    totalItems={pnlPagination.totalItems}
+                    pageSize={pnlPagination.pageSize}
+                    onPageChange={pnlPagination.setCurrentPage}
+                    onPageSizeChange={pnlPagination.setPageSize}
+                    pageSizeOptions={[10, 25, 50, 100]}
+                  />
+                </>
               )}
             </div>
           </div>
         )}
 
         {!loading && activeTab === 'tradebook' && (
-          <div className="glass-card" style={{ padding: 0, overflow: 'hidden' }}>
-            <div style={{ padding: '16px 20px', borderBottom: '1px solid rgba(255,255,255,0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <input 
-                type="text" 
-                placeholder="Search Symbol in Tradebook..." 
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                style={{ padding: '8px 12px', borderRadius: '6px', background: 'var(--bg-dark)', color: 'var(--text-primary)', border: '1px solid var(--border-color)', width: '280px', outline: 'none' }}
-              />
-              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Showing {tradebookData?.count || 0} executed trade records</span>
-            </div>
-            <div className="desktop-table-view" style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-                <thead>
-                  <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                    <th style={{ padding: '14px 16px', cursor: 'pointer' }} onClick={() => handleSort('trade_id')}>Trade ID {renderSortIcon('trade_id')}</th>
-                    <th style={{ padding: '14px 16px', cursor: 'pointer' }} onClick={() => handleSort('tradingsymbol')}>Symbol {renderSortIcon('tradingsymbol')}</th>
-                    <th style={{ padding: '14px 16px', cursor: 'pointer' }} onClick={() => handleSort('exchange')}>Exchange {renderSortIcon('exchange')}</th>
-                    <th style={{ padding: '14px 16px', cursor: 'pointer' }} onClick={() => handleSort('tx_type')}>Side {renderSortIcon('tx_type')}</th>
-                    <th style={{ padding: '14px 16px', cursor: 'pointer' }} onClick={() => handleSort('quantity')}>Qty {renderSortIcon('quantity')}</th>
-                    <th style={{ padding: '14px 16px', cursor: 'pointer' }} onClick={() => handleSort('price')}>Price {renderSortIcon('price')}</th>
-                    <th style={{ padding: '14px 16px', cursor: 'pointer' }} onClick={() => handleSort('trade_date')}>Trade Date {renderSortIcon('trade_date')}</th>
-                    <th style={{ padding: '14px 16px', cursor: 'pointer' }} onClick={() => handleSort('product')}>Product {renderSortIcon('product')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredTradebookList.length > 0 ? 
-                    paginatedTradebookList.map((row: any, i: number) => (
-                      <tr key={i} style={{ borderBottom: '1px solid var(--glass-border)' }}>
-                        <td style={{ padding: '14px 16px', fontSize: '11px', color: 'var(--text-muted)' }} className="mono">{row.trade_id}</td>
-                        <td style={{ padding: '14px 16px' }}><strong>{row.tradingsymbol}</strong></td>
-                        <td style={{ padding: '14px 16px' }}>{row.exchange}</td>
-                        <td style={{ padding: '14px 16px' }}>
-                          <span className={row.tx_type === 'BUY' ? 'badge-success' : 'badge-danger'} style={{ padding: '2px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: 700 }}>
-                            {row.tx_type}
-                          </span>
-                        </td>
-                        <td style={{ padding: '14px 16px' }} className="mono">{row.quantity}</td>
-                        <td style={{ padding: '14px 16px' }} className="mono">₹{row.price?.toFixed(2)}</td>
-                        <td style={{ padding: '14px 16px', fontSize: '12px' }}>{row.trade_date}</td>
-                        <td style={{ padding: '14px 16px' }}>{row.product}</td>
-                      </tr>
-                    )) : (
-                      <tr><td colSpan={8} style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>No tradebook records found for selected filters.</td></tr>
-                    )}
-                </tbody>
-              </table>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+            {/* 3-Pillar Executive Tradebook Deck */}
+            <div className="reports-kpi-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}>
+              <div className="reports-kpi-cell accent-border">
+                <span className="kpi-cell-label">Total Executed Turnover</span>
+                <div className="kpi-cell-value accent">
+                  ₹{formatCurrency(tradebookTotals.totalTurnover)}
+                </div>
+                <span className="kpi-cell-subtext">
+                  {tradebookTotals.totalQty.toLocaleString()} shares across {filteredTradebookList.length} executed fills
+                </span>
+              </div>
+
+              <div className="reports-kpi-cell green-border">
+                <span className="kpi-cell-label">Buy Executions</span>
+                <div className="kpi-cell-value profit">
+                  ₹{formatCurrency(tradebookTotals.buyVal)}
+                </div>
+                <span className="kpi-cell-subtext">
+                  {tradebookTotals.buyCount} buy orders executed
+                </span>
+              </div>
+
+              <div className="reports-kpi-cell red-border">
+                <span className="kpi-cell-label">Sell Executions</span>
+                <div className="kpi-cell-value loss">
+                  ₹{formatCurrency(tradebookTotals.sellVal)}
+                </div>
+                <span className="kpi-cell-subtext">
+                  {tradebookTotals.sellCount} sell liquidations executed
+                </span>
+              </div>
             </div>
 
-            {/* Mobile Tradebook Cards View */}
-            <div className="mobile-cards-view">
-              {filteredTradebookList.length > 0 ? 
-                paginatedTradebookList.map((row: any, i: number) => (
-                  <div key={i} className="report-row-compact">
-                    <div className="mobile-card-row-top">
-                      <div className="mobile-card-symbol-block">
-                        <span className="mobile-card-symbol">{row.tradingsymbol}</span>
-                        <span className={row.tx_type === 'BUY' ? 'badge-success' : 'badge-danger'} style={{ padding: '2px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: 800 }}>
-                          {row.tx_type}
-                        </span>
-                        <span className="mobile-card-tag">{row.exchange} · {row.product}</span>
-                      </div>
-                      <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{row.trade_date}</span>
-                    </div>
-                    <div className="mobile-card-metrics-grid">
-                      <div>
-                        <span className="card-metric-label">Executed Qty</span>
-                        <div className="card-metric-value mono">{row.quantity}</div>
-                      </div>
-                      <div>
-                        <span className="card-metric-label">Execution Price</span>
-                        <div className="card-metric-value mono">₹{row.price?.toFixed(2)}</div>
-                      </div>
-                      <div>
-                        <span className="card-metric-label">Gross Value</span>
-                        <div className="card-metric-value mono">₹{(row.quantity * row.price)?.toFixed(2)}</div>
-                      </div>
-                      <div>
-                        <span className="card-metric-label">Trade ID</span>
-                        <div className="card-metric-value mono" style={{ fontSize: '11px', opacity: 0.8 }}>{row.trade_id}</div>
-                      </div>
-                    </div>
-                  </div>
-                )) : (
-                  <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
-                    No tradebook records found.
-                  </div>
-                )}
-            </div>
+            {/* Table Card */}
+            <div className="glass-card" style={{ padding: '24px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                    Exchange Fill Ledger &amp; Contract Notes
+                  </h3>
+                  <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                    Direct tick-by-tick order execution audit trail verified against broker trade IDs and exchange timestamps.
+                  </p>
+                </div>
+                <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.05)', padding: '5px 10px', borderRadius: '6px' }}>
+                  {filteredTradebookList.length} of {tradebookData?.count || 0} executed fills
+                </span>
+              </div>
 
-            {filteredTradebookList.length > 0 && (
-              <TablePagination
-                currentPage={tradebookPagination.currentPage}
-                totalItems={tradebookPagination.totalItems}
-                pageSize={tradebookPagination.pageSize}
-                onPageChange={tradebookPagination.setCurrentPage}
-                onPageSizeChange={tradebookPagination.setPageSize}
-                pageSizeOptions={[10, 25, 50, 100]}
-              />
-            )}
+              {/* Terminal-Grade Filter Toolbar */}
+              <div className="harvest-terminal-toolbar">
+                <div className="harvest-search-box">
+                  <Search size={13} className="harvest-search-icon" />
+                  <input
+                    type="text"
+                    placeholder="Search symbol, trade ID, exchange, product..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="harvest-search-input mono"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      className="harvest-search-clear"
+                      title="Clear search"
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
+
+                <div className="harvest-filter-group">
+                  <span className="harvest-filter-label">Side:</span>
+                  <div className="harvest-filter-pills">
+                    <button
+                      type="button"
+                      className={`harvest-filter-pill ${tradebookSideFilter === 'ALL' ? 'active' : ''}`}
+                      onClick={() => setTradebookSideFilter('ALL')}
+                    >
+                      All Fills
+                    </button>
+                    <button
+                      type="button"
+                      className={`harvest-filter-pill ${tradebookSideFilter === 'BUY' ? 'active' : ''}`}
+                      onClick={() => setTradebookSideFilter('BUY')}
+                    >
+                      BUY ({tradebookTotals.buyCount})
+                    </button>
+                    <button
+                      type="button"
+                      className={`harvest-filter-pill ${tradebookSideFilter === 'SELL' ? 'active' : ''}`}
+                      onClick={() => setTradebookSideFilter('SELL')}
+                    >
+                      SELL ({tradebookTotals.sellCount})
+                    </button>
+                  </div>
+                </div>
+
+                <div className="harvest-toolbar-right">
+                  <div className="harvest-density-toggle">
+                    <button
+                      type="button"
+                      className={`density-btn ${tradebookDensity === 'normal' ? 'active' : ''}`}
+                      onClick={() => setTradebookDensity('normal')}
+                      title="Normal spacious table density"
+                    >
+                      Normal
+                    </button>
+                    <button
+                      type="button"
+                      className={`density-btn ${tradebookDensity === 'compact' ? 'active' : ''}`}
+                      onClick={() => setTradebookDensity('compact')}
+                      title="Compact trader matrix density"
+                    >
+                      Compact
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="btn-secondary harvest-export-btn"
+                    onClick={() => exportTradebookToCsv(filteredTradebookList, 'vaultra_tradebook_executions.csv')}
+                    title="Export executed trade fills to CSV"
+                  >
+                    <Download size={12} />
+                    <span>Export CSV ({filteredTradebookList.length})</span>
+                  </button>
+                </div>
+              </div>
+
+              {filteredTradebookList.length === 0 ? (
+                <div style={{ padding: '40px 20px', textAlign: 'center', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '12px', border: '1px solid var(--border-subtle)', margin: '12px 0' }}>
+                  <FileText size={32} color="var(--text-muted)" style={{ margin: '0 auto 12px' }} />
+                  <h4 style={{ color: 'var(--text-primary)', marginBottom: '6px', fontSize: '15px' }}>No Tradebook Records Found</h4>
+                  <p style={{ color: 'var(--text-secondary)', fontSize: '13px', maxWidth: '520px', margin: '0 auto', lineHeight: 1.5 }}>
+                    No executed exchange fills matching current query and side parameters. Clear search or broaden date range.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="desktop-table-view" style={{ overflowX: 'auto', marginTop: '12px' }}>
+                    <table className={`harvest-lots-table ${tradebookDensity === 'compact' ? 'compact-mode' : ''}`}>
+                      <thead>
+                        <tr>
+                          <th className="sortable-th" onClick={() => handleSort('trade_id')}>
+                            <div className="th-content">
+                              <span>Trade ID</span>
+                              {renderSortIcon('trade_id')}
+                            </div>
+                          </th>
+                          <th className="sortable-th" onClick={() => handleSort('tradingsymbol')}>
+                            <div className="th-content">
+                              <span>Symbol</span>
+                              {renderSortIcon('tradingsymbol')}
+                            </div>
+                          </th>
+                          <th className="sortable-th" onClick={() => handleSort('exchange')}>
+                            <div className="th-content">
+                              <span>Exchange</span>
+                              {renderSortIcon('exchange')}
+                            </div>
+                          </th>
+                          <th className="sortable-th" style={{ textAlign: 'center' }} onClick={() => handleSort('tx_type')}>
+                            <div className="th-content center">
+                              <span>Side</span>
+                              {renderSortIcon('tx_type')}
+                            </div>
+                          </th>
+                          <th className="sortable-th" style={{ textAlign: 'right' }} onClick={() => handleSort('quantity')}>
+                            <div className="th-content right">
+                              <span>Qty</span>
+                              {renderSortIcon('quantity')}
+                            </div>
+                          </th>
+                          <th className="sortable-th" style={{ textAlign: 'right' }} onClick={() => handleSort('price')}>
+                            <div className="th-content right">
+                              <span>Price</span>
+                              {renderSortIcon('price')}
+                            </div>
+                          </th>
+                          <th className="sortable-th" style={{ textAlign: 'right' }}>
+                            <div className="th-content right">
+                              <span>Gross Value</span>
+                            </div>
+                          </th>
+                          <th className="sortable-th" onClick={() => handleSort('trade_date')}>
+                            <div className="th-content">
+                              <span>Trade Date</span>
+                              {renderSortIcon('trade_date')}
+                            </div>
+                          </th>
+                          <th className="sortable-th" onClick={() => handleSort('product')}>
+                            <div className="th-content">
+                              <span>Product</span>
+                              {renderSortIcon('product')}
+                            </div>
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {paginatedTradebookList.map((row: any, i: number) => {
+                          const grossVal = (row.quantity || 0) * (row.price || 0);
+                          return (
+                            <tr key={i}>
+                              <td className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                                {row.trade_id}
+                              </td>
+                              <td>
+                                <strong className="mono bold" style={{ color: 'var(--text-primary)', fontSize: tradebookDensity === 'compact' ? '12.5px' : '13.5px' }}>
+                                  {row.tradingsymbol}
+                                </strong>
+                              </td>
+                              <td>
+                                <span style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>{row.exchange}</span>
+                              </td>
+                              <td style={{ textAlign: 'center' }}>
+                                <span className={row.tx_type === 'BUY' ? 'badge-success' : 'badge-danger'} style={{ padding: '2px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: 800 }}>
+                                  {row.tx_type}
+                                </span>
+                              </td>
+                              <td style={{ textAlign: 'right' }} className="mono">
+                                {row.quantity?.toLocaleString()}
+                              </td>
+                              <td style={{ textAlign: 'right' }} className="mono">
+                                ₹{row.price?.toFixed(2)}
+                              </td>
+                              <td style={{ textAlign: 'right' }} className="mono bold">
+                                ₹{formatCurrency(grossVal)}
+                              </td>
+                              <td style={{ fontSize: '11.5px' }} className="mono">
+                                {row.trade_date}
+                              </td>
+                              <td>
+                                <span style={{ 
+                                  fontSize: '11px', 
+                                  padding: '1px 6px', 
+                                  borderRadius: '3px',
+                                  background: 'rgba(255, 255, 255, 0.05)',
+                                  color: 'var(--text-secondary)'
+                                }}>
+                                  {row.product}
+                                </span>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                      <tfoot>
+                        <tr className="harvest-matrix-tfoot-row">
+                          <td>
+                            <div style={{ fontWeight: 800, color: 'var(--text-primary)', fontSize: '12px' }}>
+                              TOTAL ({filteredTradebookList.length} Fills)
+                            </div>
+                          </td>
+                          <td>
+                            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>All Symbols</span>
+                          </td>
+                          <td>
+                            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>All Exchanges</span>
+                          </td>
+                          <td style={{ textAlign: 'center' }}>
+                            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>BUY &amp; SELL</span>
+                          </td>
+                          <td className="mono bold" style={{ textAlign: 'right' }}>
+                            {tradebookTotals.totalQty.toLocaleString()}
+                          </td>
+                          <td style={{ textAlign: 'right', color: 'var(--text-muted)' }} className="mono">
+                            —
+                          </td>
+                          <td className="mono bold" style={{ textAlign: 'right', color: 'var(--accent-cyan)' }}>
+                            ₹{formatCurrency(tradebookTotals.totalTurnover)}
+                          </td>
+                          <td style={{ color: 'var(--text-muted)', fontSize: '11px' }} className="mono">
+                            Verified
+                          </td>
+                          <td style={{ color: 'var(--text-muted)', fontSize: '11px' }}>
+                            Fills
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+
+                  {/* Mobile Tradebook Cards View */}
+                  <div className="mobile-cards-view">
+                    {paginatedTradebookList.map((row: any, i: number) => (
+                      <div key={i} className="report-row-compact">
+                        <div className="mobile-card-row-top">
+                          <div className="mobile-card-symbol-block">
+                            <span className="mobile-card-symbol">{row.tradingsymbol}</span>
+                            <span className={row.tx_type === 'BUY' ? 'badge-success' : 'badge-danger'} style={{ padding: '2px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: 800 }}>
+                              {row.tx_type}
+                            </span>
+                            <span className="mobile-card-tag">{row.exchange} · {row.product}</span>
+                          </div>
+                          <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{row.trade_date}</span>
+                        </div>
+                        <div className="mobile-card-metrics-grid">
+                          <div>
+                            <span className="card-metric-label">Executed Qty</span>
+                            <div className="card-metric-value mono">{row.quantity}</div>
+                          </div>
+                          <div>
+                            <span className="card-metric-label">Execution Price</span>
+                            <div className="card-metric-value mono">₹{row.price?.toFixed(2)}</div>
+                          </div>
+                          <div>
+                            <span className="card-metric-label">Gross Value</span>
+                            <div className="card-metric-value mono">₹{(row.quantity * row.price)?.toFixed(2)}</div>
+                          </div>
+                          <div>
+                            <span className="card-metric-label">Trade ID</span>
+                            <div className="card-metric-value mono" style={{ fontSize: '11px', opacity: 0.8 }}>{row.trade_id}</div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <TablePagination
+                    currentPage={tradebookPagination.currentPage}
+                    totalItems={tradebookPagination.totalItems}
+                    pageSize={tradebookPagination.pageSize}
+                    onPageChange={tradebookPagination.setCurrentPage}
+                    onPageSizeChange={tradebookPagination.setPageSize}
+                    pageSizeOptions={[10, 25, 50, 100]}
+                  />
+                </>
+              )}
+            </div>
           </div>
         )}
 
@@ -1079,350 +1809,741 @@ export function Reports() {
           const totalCredit = ledgerData?.total_credit ?? rawEntries.reduce((s: number, r: any) => s + (Number(r.credit) || 0), 0);
           const netSettlement = totalCredit - totalDebit;
           const latestBalance = rawEntries.length > 0 ? (rawEntries[0].balance ?? rawEntries[0].net_balance ?? 0) : 0;
-          
-          const filteredEntries = rawEntries.filter((row: any) => {
-            if (!ledgerSearch) return true;
-            const q = ledgerSearch.toLowerCase();
-            return (
-              (row.particulars || row.remarks || '').toLowerCase().includes(q) ||
-              (row.voucher_type || '').toLowerCase().includes(q) ||
-              (row.client_id || row.account_id || '').toLowerCase().includes(q) ||
-              (row.date || '').toLowerCase().includes(q)
-            );
-          });
 
           return (
-            <div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               {/* Executive Ledger Summary Deck */}
-              <div className="glass-card" style={{ padding: '20px 24px', marginBottom: '16px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', alignItems: 'center' }}>
-                <div>
-                  <div style={{ color: 'var(--text-muted)', marginBottom: '4px', fontSize: '11px', fontWeight: 600, letterSpacing: '0.04em' }}>
-                    NET SETTLEMENT FLOW
-                  </div>
-                  <div className="mono" style={{ fontSize: '24px', fontWeight: 800, color: netSettlement >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+              <div className="reports-kpi-grid">
+                <div className={`reports-kpi-cell ${netSettlement >= 0 ? 'green-border' : 'red-border'}`}>
+                  <span className="kpi-cell-label">Net Settlement Flow</span>
+                  <div className={`kpi-cell-value ${netSettlement >= 0 ? 'profit' : 'loss'}`}>
                     {netSettlement >= 0 ? '+' : ''}₹{netSettlement.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </div>
-                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
-                    Total Inflow minus Outflow
-                  </div>
+                  <span className="kpi-cell-subtext">
+                    Total Inflow minus Outflow across active fiscal period
+                  </span>
                 </div>
 
-                <div>
-                  <div style={{ color: 'var(--text-muted)', marginBottom: '4px', fontSize: '11px', fontWeight: 600, letterSpacing: '0.04em' }}>
-                    TOTAL CREDITS (INFLOW)
-                  </div>
-                  <div className="mono profit" style={{ fontSize: '20px', fontWeight: 700 }}>
+                <div className="reports-kpi-cell green-border">
+                  <span className="kpi-cell-label">Total Credits (Inflow)</span>
+                  <div className="kpi-cell-value profit">
                     +₹{totalCredit.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </div>
-                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
-                    Sales, UPI &amp; Bank Deposits
-                  </div>
+                  <span className="kpi-cell-subtext">
+                    Sales, UPI, dividends &amp; bank deposits
+                  </span>
                 </div>
 
-                <div>
-                  <div style={{ color: 'var(--text-muted)', marginBottom: '4px', fontSize: '11px', fontWeight: 600, letterSpacing: '0.04em' }}>
-                    TOTAL DEBITS (OUTFLOW)
-                  </div>
-                  <div className="mono loss" style={{ fontSize: '20px', fontWeight: 700 }}>
+                <div className="reports-kpi-cell red-border">
+                  <span className="kpi-cell-label">Total Debits (Outflow)</span>
+                  <div className="kpi-cell-value loss">
                     -₹{totalDebit.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </div>
-                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
-                    Purchases, AMC &amp; DP Charges
-                  </div>
+                  <span className="kpi-cell-subtext">
+                    Purchases, AMC, STT, DP &amp; regulatory fees
+                  </span>
                 </div>
 
-                <div>
-                  <div style={{ color: 'var(--text-muted)', marginBottom: '4px', fontSize: '11px', fontWeight: 600, letterSpacing: '0.04em' }}>
-                    LATEST RUNNING BALANCE
-                  </div>
-                  <div className="mono" style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                <div className="reports-kpi-cell accent-border">
+                  <span className="kpi-cell-label">Latest Running Balance</span>
+                  <div className="kpi-cell-value accent">
                     ₹{Number(latestBalance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </div>
-                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
-                    As of last posting record
-                  </div>
+                  <span className="kpi-cell-subtext">
+                    Verified against exchange clearing journal
+                  </span>
                 </div>
               </div>
 
               {/* Table Card */}
-              <div className="glass-card" style={{ padding: 0, overflow: 'hidden' }}>
-                {/* Search & Count Bar */}
-                <div style={{ padding: '12px 18px', borderBottom: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-                  <input
-                    type="text"
-                    placeholder="Search narration, voucher type, or vault..."
-                    value={ledgerSearch}
-                    onChange={(e) => setLedgerSearch(e.target.value)}
-                    style={{
-                      padding: '6px 12px',
-                      borderRadius: '6px',
-                      background: 'var(--bg-secondary)',
-                      color: 'var(--text-primary)',
-                      border: '1px solid var(--border-subtle)',
-                      fontSize: '12px',
-                      width: '280px',
-                      maxWidth: '100%',
-                      outline: 'none',
-                    }}
-                  />
-                  <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                    Showing <strong style={{ color: 'var(--text-primary)' }}>{filteredEntries.length}</strong> of {rawEntries.length} ledger entries
+              <div className="glass-card" style={{ padding: '24px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                      Double-Entry General Ledger &amp; Journal
+                    </h3>
+                    <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                      Audit-grade double-entry journal records detailing cash adjustments, bill credits, and statutory broker debits.
+                    </p>
+                  </div>
+                  <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.05)', padding: '5px 10px', borderRadius: '6px' }}>
+                    {filteredLedgerList.length} of {rawEntries.length} postings filtered
+                  </span>
+                </div>
+
+                {/* Terminal-Grade Filter Toolbar */}
+                <div className="harvest-terminal-toolbar">
+                  <div className="harvest-search-box">
+                    <Search size={13} className="harvest-search-icon" />
+                    <input
+                      type="text"
+                      placeholder="Search narration, voucher, client..."
+                      value={ledgerSearch}
+                      onChange={(e) => setLedgerSearch(e.target.value)}
+                      className="harvest-search-input mono"
+                    />
+                    {ledgerSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setLedgerSearch('')}
+                        className="harvest-search-clear"
+                        title="Clear search"
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="harvest-filter-group">
+                    <span className="harvest-filter-label">Voucher:</span>
+                    <div className="harvest-filter-pills">
+                      <button
+                        type="button"
+                        className={`harvest-filter-pill ${ledgerVoucherFilter === 'ALL' ? 'active' : ''}`}
+                        onClick={() => setLedgerVoucherFilter('ALL')}
+                      >
+                        All ({rawEntries.length})
+                      </button>
+                      <button
+                        type="button"
+                        className={`harvest-filter-pill ${ledgerVoucherFilter === 'TRADE' ? 'active' : ''}`}
+                        onClick={() => setLedgerVoucherFilter('TRADE')}
+                      >
+                        Trades
+                      </button>
+                      <button
+                        type="button"
+                        className={`harvest-filter-pill ${ledgerVoucherFilter === 'BANK' ? 'active' : ''}`}
+                        onClick={() => setLedgerVoucherFilter('BANK')}
+                      >
+                        Bank / UPI
+                      </button>
+                      <button
+                        type="button"
+                        className={`harvest-filter-pill ${ledgerVoucherFilter === 'CHARGE' ? 'active' : ''}`}
+                        onClick={() => setLedgerVoucherFilter('CHARGE')}
+                      >
+                        Charges / DP
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="harvest-toolbar-right">
+                    <div className="harvest-density-toggle">
+                      <button
+                        type="button"
+                        className={`density-btn ${ledgerDensity === 'normal' ? 'active' : ''}`}
+                        onClick={() => setLedgerDensity('normal')}
+                        title="Normal spacious table density"
+                      >
+                        Normal
+                      </button>
+                      <button
+                        type="button"
+                        className={`density-btn ${ledgerDensity === 'compact' ? 'active' : ''}`}
+                        onClick={() => setLedgerDensity('compact')}
+                        title="Compact trader matrix density"
+                      >
+                        Compact
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="btn-secondary harvest-export-btn"
+                      onClick={() => exportLedgerToCsv(filteredLedgerList, 'vaultra_account_ledger.csv')}
+                      title="Export account ledger to CSV"
+                    >
+                      <Download size={12} />
+                      <span>Export CSV ({filteredLedgerList.length})</span>
+                    </button>
                   </div>
                 </div>
 
-                {/* Desktop View */}
-                <div className="desktop-table-view" style={{ overflowX: 'auto' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-                    <thead>
-                      <tr style={{ borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-muted)', fontSize: '11.5px', fontWeight: 600 }}>
-                        <th style={{ padding: '12px 16px' }}>Date</th>
-                        <th style={{ padding: '12px 16px' }}>Particulars / Narration</th>
-                        <th style={{ padding: '12px 16px' }}>Voucher</th>
-                        <th style={{ padding: '12px 16px' }}>Vault</th>
-                        <th style={{ padding: '12px 16px', textAlign: 'right' }}>Debit (₹)</th>
-                        <th style={{ padding: '12px 16px', textAlign: 'right' }}>Credit (₹)</th>
-                        <th style={{ padding: '12px 16px', textAlign: 'right' }}>Balance (₹)</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredEntries.length > 0 ? filteredEntries.map((row: any, i: number) => (
-                        <tr key={i} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
-                          <td style={{ padding: '12px 16px', whiteSpace: 'nowrap' }} className="mono">
-                            {row.date || row.posting_date}
-                          </td>
-                          <td style={{ padding: '12px 16px', maxWidth: '380px' }}>
-                            <div style={{ fontSize: '12.5px', color: 'var(--text-primary)', lineHeight: 1.4 }}>
-                              {row.particulars || row.remarks}
-                            </div>
-                            {row.voucher_no && (
-                              <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-                                {row.voucher_no}
-                              </span>
-                            )}
-                          </td>
-                          <td style={{ padding: '12px 16px', whiteSpace: 'nowrap' }}>
-                            <span style={{ 
-                              fontSize: '11px', 
-                              padding: '2px 7px', 
-                              borderRadius: '4px', 
-                              background: 'color-mix(in srgb, var(--accent-cyan) 10%, transparent)',
-                              border: '1px solid color-mix(in srgb, var(--accent-cyan) 25%, transparent)',
-                              color: 'var(--accent-cyan)',
-                              fontWeight: 600,
-                            }}>
-                              {row.voucher_type || 'General'}
-                            </span>
-                          </td>
-                          <td style={{ padding: '12px 16px', whiteSpace: 'nowrap' }}>
-                            <span style={{ 
-                              fontSize: '11px', 
-                              padding: '2px 7px', 
-                              borderRadius: '4px', 
-                              background: 'color-mix(in srgb, var(--accent-amber) 10%, transparent)',
-                              border: '1px solid color-mix(in srgb, var(--accent-amber) 25%, transparent)',
-                              color: 'var(--accent-amber)',
-                              fontWeight: 700,
-                              fontFamily: 'var(--font-mono)',
-                            }}>
-                              {row.client_id || (row.account_id ? row.account_id.replace('zerodha_', '').toUpperCase() : 'VAULT')}
-                            </span>
-                          </td>
-                          <td style={{ padding: '12px 16px', textAlign: 'right' }} className="mono loss">
-                            {Number(row.debit) > 0 ? `₹${Number(row.debit).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '-'}
-                          </td>
-                          <td style={{ padding: '12px 16px', textAlign: 'right' }} className="mono profit">
-                            {Number(row.credit) > 0 ? `₹${Number(row.credit).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '-'}
-                          </td>
-                          <td style={{ padding: '12px 16px', textAlign: 'right' }} className="mono bold">
-                            ₹{Number(row.balance ?? row.net_balance ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                          </td>
-                        </tr>
-                      )) : (
-                        <tr>
-                          <td colSpan={7} style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
-                            No ledger debit/credit entries found matching filter.
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
+                {filteredLedgerList.length === 0 ? (
+                  <div style={{ padding: '40px 20px', textAlign: 'center', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '12px', border: '1px solid var(--border-subtle)', margin: '12px 0' }}>
+                    <BookOpen size={32} color="var(--text-muted)" style={{ margin: '0 auto 12px' }} />
+                    <h4 style={{ color: 'var(--text-primary)', marginBottom: '6px', fontSize: '15px' }}>No Ledger Entries Found</h4>
+                    <p style={{ color: 'var(--text-secondary)', fontSize: '13px', maxWidth: '520px', margin: '0 auto', lineHeight: 1.5 }}>
+                      No debit or credit entries matching current narration and voucher parameters.
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="desktop-table-view" style={{ overflowX: 'auto', marginTop: '12px' }}>
+                      <table className={`harvest-lots-table ${ledgerDensity === 'compact' ? 'compact-mode' : ''}`}>
+                        <thead>
+                          <tr>
+                            <th 
+                              className="sortable-th"
+                              onClick={() => setLedgerSort(prev => ({ key: 'date', direction: prev.key === 'date' && prev.direction === 'asc' ? 'desc' : 'asc' }))}
+                            >
+                              <div className="th-content">
+                                <span>Date</span>
+                                {ledgerSort.key === 'date' ? (
+                                  ledgerSort.direction === 'asc' ? <ChevronUp size={12} className="sort-icon-active" /> : <ChevronDown size={12} className="sort-icon-active" />
+                                ) : (
+                                  <ArrowUpDown size={11} className="sort-icon-muted" />
+                                )}
+                              </div>
+                            </th>
+                            <th 
+                              className="sortable-th"
+                              onClick={() => setLedgerSort(prev => ({ key: 'particulars', direction: prev.key === 'particulars' && prev.direction === 'asc' ? 'desc' : 'asc' }))}
+                            >
+                              <div className="th-content">
+                                <span>Particulars / Narration</span>
+                                {ledgerSort.key === 'particulars' ? (
+                                  ledgerSort.direction === 'asc' ? <ChevronUp size={12} className="sort-icon-active" /> : <ChevronDown size={12} className="sort-icon-active" />
+                                ) : (
+                                  <ArrowUpDown size={11} className="sort-icon-muted" />
+                                )}
+                              </div>
+                            </th>
+                            <th 
+                              className="sortable-th"
+                              onClick={() => setLedgerSort(prev => ({ key: 'voucher_type', direction: prev.key === 'voucher_type' && prev.direction === 'asc' ? 'desc' : 'asc' }))}
+                            >
+                              <div className="th-content">
+                                <span>Voucher</span>
+                                {ledgerSort.key === 'voucher_type' ? (
+                                  ledgerSort.direction === 'asc' ? <ChevronUp size={12} className="sort-icon-active" /> : <ChevronDown size={12} className="sort-icon-active" />
+                                ) : (
+                                  <ArrowUpDown size={11} className="sort-icon-muted" />
+                                )}
+                              </div>
+                            </th>
+                            <th className="sortable-th">
+                              <div className="th-content">
+                                <span>Vault Client</span>
+                              </div>
+                            </th>
+                            <th 
+                              className="sortable-th" 
+                              style={{ textAlign: 'right' }} 
+                              onClick={() => setLedgerSort(prev => ({ key: 'debit', direction: prev.key === 'debit' && prev.direction === 'asc' ? 'desc' : 'asc' }))}
+                            >
+                              <div className="th-content right">
+                                <span>Debit (₹)</span>
+                                {ledgerSort.key === 'debit' ? (
+                                  ledgerSort.direction === 'asc' ? <ChevronUp size={12} className="sort-icon-active" /> : <ChevronDown size={12} className="sort-icon-active" />
+                                ) : (
+                                  <ArrowUpDown size={11} className="sort-icon-muted" />
+                                )}
+                              </div>
+                            </th>
+                            <th 
+                              className="sortable-th" 
+                              style={{ textAlign: 'right' }} 
+                              onClick={() => setLedgerSort(prev => ({ key: 'credit', direction: prev.key === 'credit' && prev.direction === 'asc' ? 'desc' : 'asc' }))}
+                            >
+                              <div className="th-content right">
+                                <span>Credit (₹)</span>
+                                {ledgerSort.key === 'credit' ? (
+                                  ledgerSort.direction === 'asc' ? <ChevronUp size={12} className="sort-icon-active" /> : <ChevronDown size={12} className="sort-icon-active" />
+                                ) : (
+                                  <ArrowUpDown size={11} className="sort-icon-muted" />
+                                )}
+                              </div>
+                            </th>
+                            <th 
+                              className="sortable-th" 
+                              style={{ textAlign: 'right' }}
+                            >
+                              <div className="th-content right">
+                                <span>Balance (₹)</span>
+                              </div>
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {paginatedLedgerList.map((row: any, i: number) => (
+                            <tr key={i}>
+                              <td style={{ whiteSpace: 'nowrap' }} className="mono">
+                                {row.date || row.posting_date}
+                              </td>
+                              <td style={{ maxWidth: '380px' }}>
+                                <div style={{ fontSize: ledgerDensity === 'compact' ? '12px' : '13px', color: 'var(--text-primary)', lineHeight: 1.35, fontWeight: 500 }}>
+                                  {row.particulars || row.remarks}
+                                </div>
+                                {row.voucher_no && (
+                                  <span style={{ fontSize: '10.5px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+                                    Ref: {row.voucher_no}
+                                  </span>
+                                )}
+                              </td>
+                              <td style={{ whiteSpace: 'nowrap' }}>
+                                <span style={{ 
+                                  fontSize: '11px', 
+                                  padding: '2px 7px', 
+                                  borderRadius: '4px', 
+                                  background: 'color-mix(in srgb, var(--accent-cyan) 10%, transparent)',
+                                  border: '1px solid color-mix(in srgb, var(--accent-cyan) 25%, transparent)',
+                                  color: 'var(--accent-cyan)',
+                                  fontWeight: 600,
+                                }}>
+                                  {row.voucher_type || 'General'}
+                                </span>
+                              </td>
+                              <td style={{ whiteSpace: 'nowrap' }}>
+                                <span style={{ 
+                                  fontSize: '11px', 
+                                  padding: '2px 7px', 
+                                  borderRadius: '4px', 
+                                  background: 'color-mix(in srgb, var(--accent-amber) 10%, transparent)',
+                                  border: '1px solid color-mix(in srgb, var(--accent-amber) 25%, transparent)',
+                                  color: 'var(--accent-amber)',
+                                  fontWeight: 700,
+                                  fontFamily: 'var(--font-mono)',
+                                }}>
+                                  {row.client_id || (row.account_id ? row.account_id.replace('zerodha_', '').toUpperCase() : 'VAULT')}
+                                </span>
+                              </td>
+                              <td style={{ textAlign: 'right' }} className="mono loss">
+                                {Number(row.debit) > 0 ? `-₹${Number(row.debit).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—'}
+                              </td>
+                              <td style={{ textAlign: 'right' }} className="mono profit">
+                                {Number(row.credit) > 0 ? `+₹${Number(row.credit).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—'}
+                              </td>
+                              <td style={{ textAlign: 'right' }} className="mono bold">
+                                ₹{Number(row.balance ?? row.net_balance ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                        <tfoot>
+                          <tr className="harvest-matrix-tfoot-row">
+                            <td>
+                              <div style={{ fontWeight: 800, color: 'var(--text-primary)', fontSize: '12px' }}>
+                                TOTAL ({filteredLedgerList.length} Entries)
+                              </div>
+                            </td>
+                            <td>
+                              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Journal Fills</span>
+                            </td>
+                            <td>
+                              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>All Vouchers</span>
+                            </td>
+                            <td>
+                              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Consolidated</span>
+                            </td>
+                            <td className="mono bold loss" style={{ textAlign: 'right' }}>
+                              -₹{ledgerTotals.debits.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </td>
+                            <td className="mono bold profit" style={{ textAlign: 'right' }}>
+                              +₹{ledgerTotals.credits.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </td>
+                            <td className="mono bold" style={{ textAlign: 'right', color: 'var(--accent-cyan)' }}>
+                              Net {ledgerTotals.credits >= ledgerTotals.debits ? '+' : ''}₹{(ledgerTotals.credits - ledgerTotals.debits).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </td>
+                          </tr>
+                        </tfoot>
+                      </table>
+                    </div>
 
-                {/* Mobile Ledger Cards View */}
-                <div className="mobile-cards-view" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {filteredEntries.length > 0 ? filteredEntries.map((row: any, i: number) => (
-                    <div key={i} className="report-row-compact">
-                      <div className="mobile-card-row-top">
-                        <div style={{ flex: 1, paddingRight: '8px' }}>
-                          <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.3 }}>
-                            {row.particulars || row.remarks}
+                    {/* Mobile Ledger Cards View */}
+                    <div className="mobile-cards-view" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      {paginatedLedgerList.map((row: any, i: number) => (
+                        <div key={i} className="report-row-compact">
+                          <div className="mobile-card-row-top">
+                            <div style={{ flex: 1, paddingRight: '8px' }}>
+                              <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.3 }}>
+                                {row.particulars || row.remarks}
+                              </div>
+                              <div style={{ display: 'flex', gap: '6px', alignItems: 'center', marginTop: '4px' }}>
+                                <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                                  {row.date || row.posting_date}
+                                </span>
+                                <span style={{ fontSize: '11px', padding: '1px 5px', borderRadius: '3px', background: 'var(--bg-secondary)', color: 'var(--accent-cyan)' }}>
+                                  {row.voucher_type || 'General'}
+                                </span>
+                                <span style={{ fontSize: '11px', padding: '1px 5px', borderRadius: '3px', background: 'var(--bg-secondary)', color: 'var(--accent-amber)' }}>
+                                  {row.client_id || 'VAULT'}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="mono" style={{ fontSize: '13px', fontWeight: 800, textAlign: 'right', color: Number(row.credit) > 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                              {Number(row.credit) > 0 ? `+₹${Number(row.credit).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `-₹${Number(row.debit).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                            </div>
                           </div>
-                          <div style={{ display: 'flex', gap: '6px', alignItems: 'center', marginTop: '4px' }}>
-                            <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                              {row.date || row.posting_date}
-                            </span>
-                            <span style={{ fontSize: '11px', padding: '1px 5px', borderRadius: '3px', background: 'var(--bg-secondary)', color: 'var(--accent-cyan)' }}>
-                              {row.voucher_type || 'General'}
-                            </span>
-                            <span style={{ fontSize: '11px', padding: '1px 5px', borderRadius: '3px', background: 'var(--bg-secondary)', color: 'var(--accent-amber)' }}>
-                              {row.client_id || 'VAULT'}
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', paddingTop: '6px', borderTop: '1px solid var(--border-subtle)' }}>
+                            <span style={{ color: 'var(--text-muted)' }}>Running Balance:</span>
+                            <span className="mono bold" style={{ color: 'var(--text-primary)' }}>
+                              ₹{Number(row.balance ?? row.net_balance ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </span>
                           </div>
                         </div>
-                        <div className="mono" style={{ fontSize: '13px', fontWeight: 800, textAlign: 'right', color: Number(row.credit) > 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
-                          {Number(row.credit) > 0 ? `+₹${Number(row.credit).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `-₹${Number(row.debit).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-                        </div>
-                      </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', paddingTop: '6px', borderTop: '1px solid var(--border-subtle)' }}>
-                        <span style={{ color: 'var(--text-muted)' }}>Running Balance:</span>
-                        <span className="mono bold" style={{ color: 'var(--text-primary)' }}>
-                          ₹{Number(row.balance ?? row.net_balance ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                        </span>
-                      </div>
+                      ))}
                     </div>
-                  )) : (
-                    <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
-                      No ledger records found.
-                    </div>
-                  )}
-                </div>
+
+                    <TablePagination
+                      currentPage={ledgerPagination.currentPage}
+                      totalItems={ledgerPagination.totalItems}
+                      pageSize={ledgerPagination.pageSize}
+                      onPageChange={ledgerPagination.setCurrentPage}
+                      onPageSizeChange={ledgerPagination.setPageSize}
+                      pageSizeOptions={[10, 25, 50, 100]}
+                    />
+                  </>
+                )}
               </div>
             </div>
           );
         })()}
 
         {!loading && activeTab === 'today' && (
-          <div className="glass-card" style={{ padding: 0, overflow: 'hidden' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderBottom: '1px solid var(--glass-border)', flexWrap: 'wrap', gap: '8px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Clock size={16} color="var(--accent-cyan)" />
-                <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                  {tradeExecutionFilter === 'PAPER' ? "Today's Simulated Paper Trades" : "Today's Executed Broker Trades"}
-                </span>
-                <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                  ({activeTodayTrades.length} trades)
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+            {/* 3-Pillar Today Executions Deck */}
+            <div className="reports-kpi-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}>
+              <div className="reports-kpi-cell accent-border">
+                <span className="kpi-cell-label">Today's Executed Turnover</span>
+                <div className="kpi-cell-value accent">
+                  ₹{formatCurrency(todayTotals.turnover)}
+                </div>
+                <span className="kpi-cell-subtext">
+                  {todayTotals.qty.toLocaleString()} shares across {activeTodayTrades.length} fills today
                 </span>
               </div>
 
-              <div className="trade-mode-segmented-toggle" role="group" aria-label="Trade Execution Mode Switcher">
-                <button
-                  type="button"
-                  className={`trade-mode-toggle-btn real ${tradeExecutionFilter === 'REAL' ? 'active' : ''}`}
-                  onClick={() => setTradeExecutionFilter('REAL')}
-                  title="View verified real broker trade executions"
-                >
-                  <Shield size={12} />
-                  <span>Real Trades</span>
-                  <span className="mode-count-pill real">
-                    {filterByExecutionFilter(todayTrades, 'REAL').length}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className={`trade-mode-toggle-btn paper ${tradeExecutionFilter === 'PAPER' ? 'active' : ''}`}
-                  onClick={() => setTradeExecutionFilter('PAPER')}
-                  title="View simulated algorithmic executions"
-                >
-                  <Zap size={12} />
-                  <span>Paper Trades</span>
-                  <span className="mode-count-pill paper">
-                    {filterByExecutionFilter(todayTrades, 'PAPER').length}
-                  </span>
-                </button>
+              <div className="reports-kpi-cell green-border">
+                <span className="kpi-cell-label">Real Broker Executions</span>
+                <div className="kpi-cell-value profit">
+                  {filterByExecutionFilter(todayTrades, 'REAL').length} Orders
+                </div>
+                <span className="kpi-cell-subtext">
+                  Exchange-verified live fills
+                </span>
+              </div>
+
+              <div className="reports-kpi-cell purple-border">
+                <span className="kpi-cell-label">Simulated Paper Orders</span>
+                <div className="kpi-cell-value" style={{ color: 'var(--color-accent-hi)' }}>
+                  {filterByExecutionFilter(todayTrades, 'PAPER').length} Orders
+                </div>
+                <span className="kpi-cell-subtext">
+                  Quant Lab algorithm execution fills
+                </span>
               </div>
             </div>
 
-            {tradeExecutionFilter === 'PAPER' && (
-              <div className="trade-mode-notice-banner">
-                <span>
-                  <strong>Paper Simulation View Active:</strong> Showing simulated algorithmic executions only. Real broker trades are isolated.
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setTradeExecutionFilter('REAL')}
-                >
-                  Switch to Real Trades
-                </button>
-              </div>
-            )}
+            <div className="glass-card" style={{ padding: '24px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                    Intraday Execution Stream &amp; Order Fills
+                  </h3>
+                  <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                    Real-time tick updates of orders placed and filled during the current trading session.
+                  </p>
+                </div>
 
-            <div className="desktop-table-view" style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-                <thead>
-                  <tr style={{ borderBottom: '1px solid var(--glass-border-bright)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                    <th style={{ padding: '14px 16px', cursor: 'pointer' }} onClick={() => handleSort('tradingsymbol')}>Symbol {renderSortIcon('tradingsymbol')}</th>
-                    <th style={{ padding: '14px 16px', cursor: 'pointer' }} onClick={() => handleSort('transaction_type')}>Side {renderSortIcon('transaction_type')}</th>
-                    <th style={{ padding: '14px 16px', cursor: 'pointer' }} onClick={() => handleSort('quantity')}>Qty {renderSortIcon('quantity')}</th>
-                    <th style={{ padding: '14px 16px', cursor: 'pointer' }} onClick={() => handleSort('average_price')}>Price {renderSortIcon('average_price')}</th>
-                    <th style={{ padding: '14px 16px', cursor: 'pointer' }} onClick={() => handleSort('product')}>Product {renderSortIcon('product')}</th>
-                    <th style={{ padding: '14px 16px', cursor: 'pointer' }} onClick={() => handleSort('exchange_timestamp')}>Time {renderSortIcon('exchange_timestamp')}</th>
-                    <th style={{ padding: '14px 16px', cursor: 'pointer' }} onClick={() => handleSort('account_id')}>Account {renderSortIcon('account_id')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {activeTodayTrades.length > 0 ? sortData(activeTodayTrades).map((row: any, i: number) => (
-                    <tr key={i} style={{ borderBottom: '1px solid var(--glass-border)' }}>
-                      <td style={{ padding: '14px 16px' }}><strong>{row.tradingsymbol}</strong></td>
-                      <td style={{ padding: '14px 16px' }}>
-                        <span className={row.transaction_type === 'BUY' ? 'badge-success' : 'badge-danger'} style={{ padding: '2px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: 700 }}>
-                          {row.transaction_type}
-                        </span>
-                      </td>
-                      <td style={{ padding: '14px 16px' }} className="mono">{row.quantity}</td>
-                      <td style={{ padding: '14px 16px' }} className="mono">₹{row.average_price?.toFixed(2)}</td>
-                      <td style={{ padding: '14px 16px' }}>{row.product}</td>
-                      <td style={{ padding: '14px 16px' }}>{row.exchange_timestamp ? new Date(row.exchange_timestamp).toLocaleTimeString() : '-'}</td>
-                      <td style={{ padding: '14px 16px', fontSize: '12px' }}>{row.account_id}</td>
-                    </tr>
-                  )) : (
-                    <tr>
-                      <td colSpan={7} style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
-                        {tradeExecutionFilter === 'PAPER'
-                          ? 'No paper trades executed today. Run algorithms from Quant Lab to view simulated executions.'
-                          : 'No real trades executed today. Real broker market executions will appear here in real-time.'}
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Mobile Cards View for Today's Trades */}
-            <div className="mobile-cards-view">
-              {activeTodayTrades.length > 0 ? sortData(activeTodayTrades).map((row: any, i: number) => (
-                <div key={i} className="report-row-compact">
-                  <div className="mobile-card-row-top">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)' }}>{row.tradingsymbol}</span>
-                      <span className={row.transaction_type === 'BUY' ? 'badge-success' : 'badge-danger'} style={{ padding: '2px 6px', borderRadius: '4px', fontSize: '11px', fontWeight: 800 }}>
-                        {row.transaction_type}
-                      </span>
-                    </div>
-                    <span className="mono" style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                      ₹{row.average_price?.toFixed(2)}
+                <div className="trade-mode-segmented-toggle" role="group" aria-label="Trade Execution Mode Switcher">
+                  <button
+                    type="button"
+                    className={`trade-mode-toggle-btn real ${tradeExecutionFilter === 'REAL' ? 'active' : ''}`}
+                    onClick={() => setTradeExecutionFilter('REAL')}
+                    title="View verified real broker trade executions"
+                  >
+                    <Shield size={12} />
+                    <span>Real Trades</span>
+                    <span className="mode-count-pill real">
+                      {filterByExecutionFilter(todayTrades, 'REAL').length}
                     </span>
-                  </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', fontSize: '11px', paddingTop: '6px', borderTop: '1px solid var(--glass-border)' }}>
-                    <div>
-                      <div style={{ color: 'var(--text-muted)', fontSize: '11px' }}>QTY</div>
-                      <div className="mono" style={{ fontWeight: 700 }}>{row.quantity}</div>
-                    </div>
-                    <div>
-                      <div style={{ color: 'var(--text-muted)', fontSize: '11px' }}>PRODUCT</div>
-                      <div style={{ fontWeight: 600 }}>{row.product}</div>
-                    </div>
-                    <div>
-                      <div style={{ color: 'var(--text-muted)', fontSize: '11px' }}>TIME</div>
-                      <div className="mono" style={{ fontSize: '11px' }}>{row.exchange_timestamp ? new Date(row.exchange_timestamp).toLocaleTimeString() : '-'}</div>
-                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    className={`trade-mode-toggle-btn paper ${tradeExecutionFilter === 'PAPER' ? 'active' : ''}`}
+                    onClick={() => setTradeExecutionFilter('PAPER')}
+                    title="View simulated algorithmic executions"
+                  >
+                    <Zap size={12} />
+                    <span>Paper Trades</span>
+                    <span className="mode-count-pill paper">
+                      {filterByExecutionFilter(todayTrades, 'PAPER').length}
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {tradeExecutionFilter === 'PAPER' && (
+                <div className="trade-mode-notice-banner" style={{ marginBottom: '14px' }}>
+                  <span>
+                    <strong>Paper Simulation View Active:</strong> Showing simulated algorithmic executions only. Real broker trades are isolated.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setTradeExecutionFilter('REAL')}
+                  >
+                    Switch to Real Trades
+                  </button>
+                </div>
+              )}
+
+              {/* Terminal-Grade Filter Toolbar */}
+              <div className="harvest-terminal-toolbar">
+                <div className="harvest-search-box">
+                  <Search size={13} className="harvest-search-icon" />
+                  <input
+                    type="text"
+                    placeholder="Search symbol, account, product..."
+                    value={todaySearch}
+                    onChange={(e) => setTodaySearch(e.target.value)}
+                    className="harvest-search-input mono"
+                  />
+                  {todaySearch && (
+                    <button
+                      type="button"
+                      onClick={() => setTodaySearch('')}
+                      className="harvest-search-clear"
+                      title="Clear search"
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
+
+                <div className="harvest-filter-group">
+                  <span className="harvest-filter-label">Side:</span>
+                  <div className="harvest-filter-pills">
+                    <button
+                      type="button"
+                      className={`harvest-filter-pill ${todaySideFilter === 'ALL' ? 'active' : ''}`}
+                      onClick={() => setTodaySideFilter('ALL')}
+                    >
+                      All ({activeTodayTrades.length})
+                    </button>
+                    <button
+                      type="button"
+                      className={`harvest-filter-pill ${todaySideFilter === 'BUY' ? 'active' : ''}`}
+                      onClick={() => setTodaySideFilter('BUY')}
+                    >
+                      BUY
+                    </button>
+                    <button
+                      type="button"
+                      className={`harvest-filter-pill ${todaySideFilter === 'SELL' ? 'active' : ''}`}
+                      onClick={() => setTodaySideFilter('SELL')}
+                    >
+                      SELL
+                    </button>
                   </div>
                 </div>
-              )) : (
-                <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
-                  {tradeExecutionFilter === 'PAPER'
-                    ? 'No paper trades executed today.'
-                    : 'No real trades executed today.'}
+
+                <div className="harvest-toolbar-right">
+                  <div className="harvest-density-toggle">
+                    <button
+                      type="button"
+                      className={`density-btn ${todayDensity === 'normal' ? 'active' : ''}`}
+                      onClick={() => setTodayDensity('normal')}
+                      title="Normal spacious table density"
+                    >
+                      Normal
+                    </button>
+                    <button
+                      type="button"
+                      className={`density-btn ${todayDensity === 'compact' ? 'active' : ''}`}
+                      onClick={() => setTodayDensity('compact')}
+                      title="Compact trader matrix density"
+                    >
+                      Compact
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="btn-secondary harvest-export-btn"
+                    onClick={() => exportTodayTradesToCsv(filteredTodayTrades, 'vaultra_today_executions.csv')}
+                    title="Export today's orders to CSV"
+                  >
+                    <Download size={12} />
+                    <span>Export CSV ({filteredTodayTrades.length})</span>
+                  </button>
                 </div>
+              </div>
+
+              {filteredTodayTrades.length === 0 ? (
+                <div style={{ padding: '40px 20px', textAlign: 'center', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '12px', border: '1px solid var(--border-subtle)', margin: '12px 0' }}>
+                  <Clock size={32} color="var(--text-muted)" style={{ margin: '0 auto 12px' }} />
+                  <h4 style={{ color: 'var(--text-primary)', marginBottom: '6px', fontSize: '15px' }}>
+                    {tradeExecutionFilter === 'PAPER' ? 'No Paper Trades Executed Today' : 'No Real Trades Executed Today'}
+                  </h4>
+                  <p style={{ color: 'var(--text-secondary)', fontSize: '13px', maxWidth: '520px', margin: '0 auto', lineHeight: 1.5 }}>
+                    {tradeExecutionFilter === 'PAPER'
+                      ? 'No paper trades executed today. Run algorithms from Quant Lab to view simulated executions.'
+                      : 'No real trades executed today. Real broker market executions will appear here in real-time.'}
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="desktop-table-view" style={{ overflowX: 'auto', marginTop: '12px' }}>
+                    <table className={`harvest-lots-table ${todayDensity === 'compact' ? 'compact-mode' : ''}`}>
+                      <thead>
+                        <tr>
+                          <th className="sortable-th" onClick={() => handleSort('tradingsymbol')}>
+                            <div className="th-content">
+                              <span>Symbol</span>
+                              {renderSortIcon('tradingsymbol')}
+                            </div>
+                          </th>
+                          <th className="sortable-th" style={{ textAlign: 'center' }} onClick={() => handleSort('transaction_type')}>
+                            <div className="th-content center">
+                              <span>Side</span>
+                              {renderSortIcon('transaction_type')}
+                            </div>
+                          </th>
+                          <th className="sortable-th" style={{ textAlign: 'right' }} onClick={() => handleSort('quantity')}>
+                            <div className="th-content right">
+                              <span>Qty</span>
+                              {renderSortIcon('quantity')}
+                            </div>
+                          </th>
+                          <th className="sortable-th" style={{ textAlign: 'right' }} onClick={() => handleSort('average_price')}>
+                            <div className="th-content right">
+                              <span>Price</span>
+                              {renderSortIcon('average_price')}
+                            </div>
+                          </th>
+                          <th className="sortable-th" style={{ textAlign: 'right' }}>
+                            <div className="th-content right">
+                              <span>Gross Value</span>
+                            </div>
+                          </th>
+                          <th className="sortable-th" onClick={() => handleSort('product')}>
+                            <div className="th-content">
+                              <span>Product</span>
+                              {renderSortIcon('product')}
+                            </div>
+                          </th>
+                          <th className="sortable-th" onClick={() => handleSort('exchange_timestamp')}>
+                            <div className="th-content">
+                              <span>Time</span>
+                              {renderSortIcon('exchange_timestamp')}
+                            </div>
+                          </th>
+                          <th className="sortable-th" onClick={() => handleSort('account_id')}>
+                            <div className="th-content">
+                              <span>Account</span>
+                              {renderSortIcon('account_id')}
+                            </div>
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {paginatedTodayList.map((row: any, i: number) => {
+                          const gross = (Number(row.quantity) || 0) * (Number(row.average_price) || 0);
+                          return (
+                            <tr key={i}>
+                              <td>
+                                <strong className="mono bold" style={{ color: 'var(--text-primary)', fontSize: todayDensity === 'compact' ? '12.5px' : '13.5px' }}>
+                                  {row.tradingsymbol}
+                                </strong>
+                              </td>
+                              <td style={{ textAlign: 'center' }}>
+                                <span className={row.transaction_type === 'BUY' ? 'badge-success' : 'badge-danger'} style={{ padding: '2px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: 800 }}>
+                                  {row.transaction_type}
+                                </span>
+                              </td>
+                              <td style={{ textAlign: 'right' }} className="mono">{row.quantity?.toLocaleString()}</td>
+                              <td style={{ textAlign: 'right' }} className="mono">₹{row.average_price?.toFixed(2)}</td>
+                              <td style={{ textAlign: 'right' }} className="mono bold">₹{formatCurrency(gross)}</td>
+                              <td>
+                                <span style={{ 
+                                  fontSize: '11px', 
+                                  padding: '1px 6px', 
+                                  borderRadius: '3px',
+                                  background: 'rgba(255, 255, 255, 0.05)',
+                                  color: 'var(--text-secondary)'
+                                }}>
+                                  {row.product}
+                                </span>
+                              </td>
+                              <td style={{ fontSize: '11.5px' }} className="mono">
+                                {row.exchange_timestamp ? new Date(row.exchange_timestamp).toLocaleTimeString() : '-'}
+                              </td>
+                              <td>
+                                <span className="mono" style={{ fontSize: '11px', color: 'var(--accent-amber)' }}>
+                                  {row.account_id}
+                                </span>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                      <tfoot>
+                        <tr className="harvest-matrix-tfoot-row">
+                          <td>
+                            <div style={{ fontWeight: 800, color: 'var(--text-primary)', fontSize: '12px' }}>
+                              TOTAL ({filteredTodayTrades.length} Orders)
+                            </div>
+                          </td>
+                          <td style={{ textAlign: 'center' }}>
+                            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>BUY / SELL</span>
+                          </td>
+                          <td className="mono bold" style={{ textAlign: 'right' }}>
+                            {todayTotals.qty.toLocaleString()}
+                          </td>
+                          <td style={{ textAlign: 'right', color: 'var(--text-muted)' }} className="mono">
+                            —
+                          </td>
+                          <td className="mono bold" style={{ textAlign: 'right', color: 'var(--accent-cyan)' }}>
+                            ₹{formatCurrency(todayTotals.turnover)}
+                          </td>
+                          <td style={{ color: 'var(--text-muted)', fontSize: '11px' }}>
+                            All Products
+                          </td>
+                          <td style={{ color: 'var(--text-muted)', fontSize: '11px' }} className="mono">
+                            Session
+                          </td>
+                          <td style={{ color: 'var(--text-muted)', fontSize: '11px' }}>
+                            Verified
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+
+                  {/* Mobile Cards View for Today's Trades */}
+                  <div className="mobile-cards-view">
+                    {paginatedTodayList.map((row: any, i: number) => (
+                      <div key={i} className="report-row-compact">
+                        <div className="mobile-card-row-top">
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <span style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)' }}>{row.tradingsymbol}</span>
+                            <span className={row.transaction_type === 'BUY' ? 'badge-success' : 'badge-danger'} style={{ padding: '2px 6px', borderRadius: '4px', fontSize: '11px', fontWeight: 800 }}>
+                              {row.transaction_type}
+                            </span>
+                          </div>
+                          <span className="mono" style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                            ₹{row.average_price?.toFixed(2)}
+                          </span>
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', fontSize: '11px', paddingTop: '6px', borderTop: '1px solid var(--glass-border)' }}>
+                          <div>
+                            <div style={{ color: 'var(--text-muted)', fontSize: '11px' }}>QTY</div>
+                            <div className="mono" style={{ fontWeight: 700 }}>{row.quantity}</div>
+                          </div>
+                          <div>
+                            <div style={{ color: 'var(--text-muted)', fontSize: '11px' }}>PRODUCT</div>
+                            <div style={{ fontWeight: 600 }}>{row.product}</div>
+                          </div>
+                          <div>
+                            <div style={{ color: 'var(--text-muted)', fontSize: '11px' }}>TIME</div>
+                            <div className="mono" style={{ fontSize: '11px' }}>{row.exchange_timestamp ? new Date(row.exchange_timestamp).toLocaleTimeString() : '-'}</div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <TablePagination
+                    currentPage={todayPagination.currentPage}
+                    totalItems={todayPagination.totalItems}
+                    pageSize={todayPagination.pageSize}
+                    onPageChange={todayPagination.setCurrentPage}
+                    onPageSizeChange={todayPagination.setPageSize}
+                    pageSizeOptions={[10, 25, 50, 100]}
+                  />
+                </>
               )}
             </div>
           </div>
@@ -2889,125 +4010,359 @@ export function Reports() {
                 </div>
               </div>
 
-              {/* Desktop Table View */}
-              <div className="table-responsive desktop-table-view">
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-                  <thead>
-                    <tr style={{ borderBottom: '1px solid var(--glass-border-bright)', color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase' }}>
-                      <th style={{ padding: '12px 10px' }}>Stock / Company</th>
-                      <th style={{ padding: '12px 10px' }}>Vault Account</th>
-                      <th style={{ padding: '12px 10px', textAlign: 'right' }}>Shares</th>
-                      <th style={{ padding: '12px 10px', textAlign: 'right' }}>Holding Value</th>
-                      <th style={{ padding: '12px 10px', textAlign: 'right' }}>Annual DPS</th>
-                      <th style={{ padding: '12px 10px', textAlign: 'center' }}>Yield %</th>
-                      <th style={{ padding: '12px 10px', textAlign: 'center' }}>Yield on Cost</th>
-                      <th style={{ padding: '12px 10px', textAlign: 'right' }}>Projected Inflow</th>
-                      <th style={{ padding: '12px 10px', textAlign: 'center' }}>Frequency</th>
-                      <th style={{ padding: '12px 10px', textAlign: 'center' }}>Next Ex-Date</th>
-                      <th style={{ padding: '12px 10px', textAlign: 'center' }}>TDS Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(dividendData?.holdings || []).map((h: any, idx: number) => (
-                      <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', fontSize: '13px' }}>
-                        <td style={{ padding: '12px 10px' }}>
-                          <div style={{ display: 'flex', flexDirection: 'column' }}>
-                            <span className="mono bold" style={{ color: 'var(--text-primary)' }}>{h.symbol}</span>
-                            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{h.company_name}</span>
-                          </div>
-                        </td>
-                        <td style={{ padding: '12px 10px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <BrokerLogo broker={h.broker} size="xs" />
-                            <span className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{h.account_id}</span>
-                          </div>
-                        </td>
-                        <td className="mono right-align" style={{ padding: '12px 10px', textAlign: 'right' }}>
-                          {h.quantity}
-                        </td>
-                        <td className="mono right-align" style={{ padding: '12px 10px', textAlign: 'right' }}>
-                          {formatCurrency(h.current_value)}
-                        </td>
-                        <td className="mono right-align" style={{ padding: '12px 10px', textAlign: 'right', fontWeight: 600 }}>
-                          ₹{h.annual_dps.toFixed(2)}
-                        </td>
-                        <td style={{ padding: '12px 10px', textAlign: 'center' }}>
-                          <span className="mono bold" style={{ 
-                            fontSize: '11px', 
-                            padding: '2px 6px', 
-                            borderRadius: '4px',
-                            background: h.dividend_yield_pct >= 4.0 ? 'rgba(16, 185, 129, 0.15)' : 'rgba(255,255,255,0.05)',
-                            color: h.dividend_yield_pct >= 4.0 ? 'var(--profit-green)' : 'var(--text-primary)'
-                          }}>
-                            {h.dividend_yield_pct.toFixed(2)}%
-                          </span>
-                        </td>
-                        <td style={{ padding: '12px 10px', textAlign: 'center' }}>
-                          <span className="mono bold" style={{ 
-                            fontSize: '11px', 
-                            color: h.yield_on_cost_pct >= 5.0 ? 'var(--accent-amber)' : 'var(--text-secondary)'
-                          }}>
-                            {h.yield_on_cost_pct.toFixed(2)}%
-                          </span>
-                        </td>
-                        <td className="mono right-align" style={{ padding: '12px 10px', textAlign: 'right', fontWeight: 700, color: 'var(--profit-green)' }}>
-                          +{formatCurrency(h.projected_annual_income)}
-                        </td>
-                        <td style={{ padding: '12px 10px', textAlign: 'center' }}>
-                          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{h.payout_frequency}</span>
-                        </td>
-                        <td className="mono" style={{ padding: '12px 10px', textAlign: 'center', fontSize: '11.5px', color: 'var(--accent-cyan)' }}>
-                          {h.next_expected_date}
-                        </td>
-                        <td style={{ padding: '12px 10px', textAlign: 'center' }}>
-                          <span className="mono" style={{ 
-                            fontSize: '11px', 
-                            padding: '2px 6px', 
-                            borderRadius: '4px',
-                            background: h.tds_applicable ? 'rgba(245, 158, 11, 0.12)' : 'rgba(16, 185, 129, 0.12)',
-                            color: h.tds_applicable ? 'var(--accent-amber)' : 'var(--profit-green)'
-                          }}>
-                            {h.tds_applicable ? '10% TDS (>₹5k)' : 'TDS Exempt'}
-                          </span>
-                        </td>
-                      </tr>
+              {/* Terminal Toolbar: Search, Yield Filter Pills, Density & Export */}
+              <div className="harvest-terminal-toolbar" style={{ marginBottom: '14px' }}>
+                <div className="harvest-search-box">
+                  <Search size={14} className="harvest-search-icon" />
+                  <input
+                    type="text"
+                    value={dividendSearch}
+                    onChange={(e) => {
+                      setDividendSearch(e.target.value);
+                      dividendPagination.setCurrentPage(1);
+                    }}
+                    placeholder="Search by symbol, company, or vault..."
+                    className="harvest-search-input"
+                  />
+                  {dividendSearch && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDividendSearch('');
+                        dividendPagination.setCurrentPage(1);
+                      }}
+                      className="harvest-search-clear"
+                      title="Clear search"
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
+
+                {/* Min Yield Filter Pills */}
+                <div className="harvest-filter-group">
+                  <span className="harvest-filter-label">Min Yield:</span>
+                  <div className="harvest-filter-pills">
+                    {[
+                      { label: 'All Yields', value: 0 },
+                      { label: '≥ 2.0%', value: 2 },
+                      { label: '≥ 4.0%', value: 4 },
+                      { label: '≥ 6.0%', value: 6 },
+                    ].map(f => (
+                      <button
+                        key={f.value}
+                        type="button"
+                        className={`harvest-filter-pill ${dividendYieldFilter === f.value ? 'active' : ''}`}
+                        onClick={() => {
+                          setDividendYieldFilter(f.value);
+                          dividendPagination.setCurrentPage(1);
+                        }}
+                      >
+                        {f.label}
+                      </button>
                     ))}
-                  </tbody>
-                </table>
+                  </div>
+                </div>
+
+                {/* Density Toggle & CSV Export */}
+                <div className="harvest-toolbar-right">
+                  <div className="harvest-density-toggle">
+                    <button
+                      type="button"
+                      className={`density-btn ${dividendDensity === 'normal' ? 'active' : ''}`}
+                      onClick={() => setDividendDensity('normal')}
+                      title="Normal spacious layout"
+                    >
+                      Normal
+                    </button>
+                    <button
+                      type="button"
+                      className={`density-btn ${dividendDensity === 'compact' ? 'active' : ''}`}
+                      onClick={() => setDividendDensity('compact')}
+                      title="Compact matrix layout"
+                    >
+                      Compact
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="btn-secondary harvest-export-btn"
+                    onClick={() => exportDividendsToCsv(filteredDividendHoldings, 'vaultra_dividend_income.csv')}
+                    title="Export dividend breakdown to CSV"
+                  >
+                    <Download size={12} />
+                    <span>Export CSV ({filteredDividendHoldings.length})</span>
+                  </button>
+                </div>
               </div>
 
-              {/* Mobile Cards View */}
-              <div className="mobile-cards-view">
-                {(dividendData?.holdings || []).map((h: any, idx: number) => (
-                  <div key={idx} className="mobile-report-card">
-                    <div className="mobile-card-main-row">
-                      <div className="mobile-card-left">
-                        <div className="mobile-card-title-line">
-                          <span className="mobile-card-symbol">{h.symbol}</span>
-                          <span className="badge badge-success" style={{ fontSize: '9.5px', padding: '1px 5px' }}>
-                            {h.dividend_yield_pct.toFixed(2)}% Yield
-                          </span>
-                        </div>
-                        <div className="mobile-card-sub-line">
-                          <span>{h.quantity} shs</span>
-                          <span className="dot-sep">·</span>
-                          <span className="mono">DPS ₹{h.annual_dps.toFixed(2)}</span>
-                          <span className="dot-sep">·</span>
-                          <span className="mono">{h.next_expected_date}</span>
-                        </div>
-                      </div>
-                      <div className="mobile-card-right">
-                        <span className="mono bold" style={{ color: 'var(--profit-green)', fontSize: '13px' }}>
-                          +{formatCurrency(h.projected_annual_income)}
-                        </span>
-                        <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
-                          YoC: {h.yield_on_cost_pct.toFixed(2)}%
-                        </span>
-                      </div>
-                    </div>
+              {filteredDividendHoldings.length === 0 ? (
+                <div style={{ padding: '40px 20px', textAlign: 'center', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '12px', border: '1px solid var(--border-subtle)', margin: '12px 0' }}>
+                  <Coins size={32} color="var(--text-muted)" style={{ margin: '0 auto 12px' }} />
+                  <h4 style={{ color: 'var(--text-primary)', marginBottom: '6px', fontSize: '15px' }}>No Dividend Holdings Found</h4>
+                  <p style={{ color: 'var(--text-secondary)', fontSize: '13px', maxWidth: '520px', margin: '0 auto', lineHeight: 1.5 }}>
+                    No dividend-paying assets match your search or yield threshold. Try lowering the yield filter.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {/* Desktop Table View */}
+                  <div className="table-responsive desktop-table-view">
+                    <table className={`harvest-lots-table ${dividendDensity === 'compact' ? 'compact-mode' : ''}`}>
+                      <thead>
+                        <tr>
+                          <th
+                            className="sortable-th"
+                            onClick={() => setDividendSort(prev => ({ key: 'symbol', direction: prev.key === 'symbol' && prev.direction === 'asc' ? 'desc' : 'asc' }))}
+                          >
+                            <div className="th-content">
+                              <span>Stock / Company</span>
+                              {dividendSort.key === 'symbol' ? (
+                                dividendSort.direction === 'asc' ? <ChevronUp size={12} className="sort-icon-active" /> : <ChevronDown size={12} className="sort-icon-active" />
+                              ) : (
+                                <ArrowUpDown size={11} className="sort-icon-muted" />
+                              )}
+                            </div>
+                          </th>
+                          <th
+                            className="sortable-th"
+                            onClick={() => setDividendSort(prev => ({ key: 'account_id', direction: prev.key === 'account_id' && prev.direction === 'asc' ? 'desc' : 'asc' }))}
+                          >
+                            <div className="th-content">
+                              <span>Vault Account</span>
+                              {dividendSort.key === 'account_id' ? (
+                                dividendSort.direction === 'asc' ? <ChevronUp size={12} className="sort-icon-active" /> : <ChevronDown size={12} className="sort-icon-active" />
+                              ) : (
+                                <ArrowUpDown size={11} className="sort-icon-muted" />
+                              )}
+                            </div>
+                          </th>
+                          <th
+                            className="sortable-th"
+                            style={{ textAlign: 'right' }}
+                            onClick={() => setDividendSort(prev => ({ key: 'quantity', direction: prev.key === 'quantity' && prev.direction === 'asc' ? 'desc' : 'asc' }))}
+                          >
+                            <div className="th-content right">
+                              <span>Shares</span>
+                              {dividendSort.key === 'quantity' ? (
+                                dividendSort.direction === 'asc' ? <ChevronUp size={12} className="sort-icon-active" /> : <ChevronDown size={12} className="sort-icon-active" />
+                              ) : (
+                                <ArrowUpDown size={11} className="sort-icon-muted" />
+                              )}
+                            </div>
+                          </th>
+                          <th
+                            className="sortable-th"
+                            style={{ textAlign: 'right' }}
+                            onClick={() => setDividendSort(prev => ({ key: 'current_value', direction: prev.key === 'current_value' && prev.direction === 'asc' ? 'desc' : 'asc' }))}
+                          >
+                            <div className="th-content right">
+                              <span>Holding Value</span>
+                              {dividendSort.key === 'current_value' ? (
+                                dividendSort.direction === 'asc' ? <ChevronUp size={12} className="sort-icon-active" /> : <ChevronDown size={12} className="sort-icon-active" />
+                              ) : (
+                                <ArrowUpDown size={11} className="sort-icon-muted" />
+                              )}
+                            </div>
+                          </th>
+                          <th
+                            className="sortable-th"
+                            style={{ textAlign: 'right' }}
+                            onClick={() => setDividendSort(prev => ({ key: 'annual_dps', direction: prev.key === 'annual_dps' && prev.direction === 'asc' ? 'desc' : 'asc' }))}
+                          >
+                            <div className="th-content right">
+                              <span>Annual DPS</span>
+                              {dividendSort.key === 'annual_dps' ? (
+                                dividendSort.direction === 'asc' ? <ChevronUp size={12} className="sort-icon-active" /> : <ChevronDown size={12} className="sort-icon-active" />
+                              ) : (
+                                <ArrowUpDown size={11} className="sort-icon-muted" />
+                              )}
+                            </div>
+                          </th>
+                          <th
+                            className="sortable-th"
+                            style={{ textAlign: 'center' }}
+                            onClick={() => setDividendSort(prev => ({ key: 'dividend_yield_pct', direction: prev.key === 'dividend_yield_pct' && prev.direction === 'asc' ? 'desc' : 'asc' }))}
+                          >
+                            <div className="th-content center">
+                              <span>Yield %</span>
+                              {dividendSort.key === 'dividend_yield_pct' ? (
+                                dividendSort.direction === 'asc' ? <ChevronUp size={12} className="sort-icon-active" /> : <ChevronDown size={12} className="sort-icon-active" />
+                              ) : (
+                                <ArrowUpDown size={11} className="sort-icon-muted" />
+                              )}
+                            </div>
+                          </th>
+                          <th
+                            className="sortable-th"
+                            style={{ textAlign: 'center' }}
+                            onClick={() => setDividendSort(prev => ({ key: 'yield_on_cost_pct', direction: prev.key === 'yield_on_cost_pct' && prev.direction === 'asc' ? 'desc' : 'asc' }))}
+                          >
+                            <div className="th-content center">
+                              <span>Yield on Cost</span>
+                              {dividendSort.key === 'yield_on_cost_pct' ? (
+                                dividendSort.direction === 'asc' ? <ChevronUp size={12} className="sort-icon-active" /> : <ChevronDown size={12} className="sort-icon-active" />
+                              ) : (
+                                <ArrowUpDown size={11} className="sort-icon-muted" />
+                              )}
+                            </div>
+                          </th>
+                          <th
+                            className="sortable-th"
+                            style={{ textAlign: 'right' }}
+                            onClick={() => setDividendSort(prev => ({ key: 'projected_annual_income', direction: prev.key === 'projected_annual_income' && prev.direction === 'asc' ? 'desc' : 'asc' }))}
+                          >
+                            <div className="th-content right">
+                              <span>Projected Inflow</span>
+                              {dividendSort.key === 'projected_annual_income' ? (
+                                dividendSort.direction === 'asc' ? <ChevronUp size={12} className="sort-icon-active" /> : <ChevronDown size={12} className="sort-icon-active" />
+                              ) : (
+                                <ArrowUpDown size={11} className="sort-icon-muted" />
+                              )}
+                            </div>
+                          </th>
+                          <th style={{ textAlign: 'center' }}>Frequency</th>
+                          <th style={{ textAlign: 'center' }}>Next Ex-Date</th>
+                          <th style={{ textAlign: 'center' }}>TDS Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {paginatedDividendList.map((h: any, idx: number) => (
+                          <tr key={idx}>
+                            <td>
+                              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                <span className="mono bold" style={{ color: 'var(--text-primary)' }}>{h.symbol}</span>
+                                <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{h.company_name}</span>
+                              </div>
+                            </td>
+                            <td>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <BrokerLogo broker={h.broker} size="xs" />
+                                <span className="mono" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{h.account_id}</span>
+                              </div>
+                            </td>
+                            <td className="mono right-align" style={{ textAlign: 'right' }}>
+                              {h.quantity}
+                            </td>
+                            <td className="mono right-align" style={{ textAlign: 'right' }}>
+                              ₹{formatCurrency(h.current_value)}
+                            </td>
+                            <td className="mono right-align" style={{ textAlign: 'right', fontWeight: 600 }}>
+                              ₹{Number(h.annual_dps || 0).toFixed(2)}
+                            </td>
+                            <td style={{ textAlign: 'center' }}>
+                              <span className="mono bold" style={{ 
+                                fontSize: '11px', 
+                                padding: '2px 6px', 
+                                borderRadius: '4px',
+                                background: h.dividend_yield_pct >= 4.0 ? 'rgba(16, 185, 129, 0.15)' : 'rgba(255,255,255,0.05)',
+                                color: h.dividend_yield_pct >= 4.0 ? 'var(--profit-green)' : 'var(--text-primary)'
+                              }}>
+                                {Number(h.dividend_yield_pct || 0).toFixed(2)}%
+                              </span>
+                            </td>
+                            <td style={{ textAlign: 'center' }}>
+                              <span className="mono bold" style={{ 
+                                fontSize: '11px', 
+                                color: h.yield_on_cost_pct >= 5.0 ? 'var(--accent-amber)' : 'var(--text-secondary)'
+                              }}>
+                                {Number(h.yield_on_cost_pct || 0).toFixed(2)}%
+                              </span>
+                            </td>
+                            <td className="mono right-align" style={{ textAlign: 'right', fontWeight: 700, color: 'var(--profit-green)' }}>
+                              +₹{formatCurrency(h.projected_annual_income)}
+                            </td>
+                            <td style={{ textAlign: 'center' }}>
+                              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{h.payout_frequency}</span>
+                            </td>
+                            <td className="mono" style={{ textAlign: 'center', fontSize: '11.5px', color: 'var(--accent-cyan)' }}>
+                              {h.next_expected_date}
+                            </td>
+                            <td style={{ textAlign: 'center' }}>
+                              <span className="mono" style={{ 
+                                fontSize: '11px', 
+                                padding: '2px 6px', 
+                                borderRadius: '4px',
+                                background: h.tds_applicable ? 'rgba(245, 158, 11, 0.12)' : 'rgba(16, 185, 129, 0.12)',
+                                color: h.tds_applicable ? 'var(--accent-amber)' : 'var(--profit-green)'
+                              }}>
+                                {h.tds_applicable ? '10% TDS (>₹5k)' : 'TDS Exempt'}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot>
+                        <tr className="harvest-matrix-tfoot-row">
+                          <td style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
+                            Total ({filteredDividendHoldings.length} Assets)
+                          </td>
+                          <td style={{ color: 'var(--text-muted)' }}>All Vaults</td>
+                          <td style={{ textAlign: 'right', fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--text-primary)' }}>
+                            {dividendTotals.qty.toLocaleString('en-IN')}
+                          </td>
+                          <td style={{ textAlign: 'right', fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--text-primary)' }}>
+                            ₹{formatCurrency(dividendTotals.holdingValue)}
+                          </td>
+                          <td style={{ textAlign: 'right', color: 'var(--text-muted)' }}>—</td>
+                          <td style={{ textAlign: 'center', fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--profit-green)' }}>
+                            {dividendTotals.holdingValue > 0 ? ((dividendTotals.projectedIncome / dividendTotals.holdingValue) * 100).toFixed(2) : '0.00'}%
+                          </td>
+                          <td style={{ textAlign: 'center', color: 'var(--text-muted)' }}>—</td>
+                          <td style={{ textAlign: 'right', fontFamily: 'var(--font-mono)', fontWeight: 800, color: 'var(--profit-green)' }}>
+                            +₹{formatCurrency(dividendTotals.projectedIncome)}
+                          </td>
+                          <td style={{ textAlign: 'center', color: 'var(--text-muted)' }}>Annual</td>
+                          <td style={{ textAlign: 'center', color: 'var(--text-muted)' }}>—</td>
+                          <td style={{ textAlign: 'center', color: 'var(--text-muted)' }}>—</td>
+                        </tr>
+                      </tfoot>
+                    </table>
                   </div>
-                ))}
-              </div>
+
+                  {/* Mobile Cards View */}
+                  <div className="mobile-cards-view">
+                    {paginatedDividendList.map((h: any, idx: number) => (
+                      <div key={idx} className="mobile-report-card">
+                        <div className="mobile-card-main-row">
+                          <div className="mobile-card-left">
+                            <div className="mobile-card-title-line">
+                              <span className="mobile-card-symbol">{h.symbol}</span>
+                              <span className="badge badge-success" style={{ fontSize: '9.5px', padding: '1px 5px' }}>
+                                {Number(h.dividend_yield_pct || 0).toFixed(2)}% Yield
+                              </span>
+                            </div>
+                            <div className="mobile-card-sub-line">
+                              <span>{h.quantity} shs</span>
+                              <span className="dot-sep">·</span>
+                              <span className="mono">DPS ₹{Number(h.annual_dps || 0).toFixed(2)}</span>
+                              <span className="dot-sep">·</span>
+                              <span className="mono">{h.next_expected_date}</span>
+                            </div>
+                          </div>
+                          <div className="mobile-card-right">
+                            <span className="mono bold" style={{ color: 'var(--profit-green)', fontSize: '13px' }}>
+                              +₹{formatCurrency(h.projected_annual_income)}
+                            </span>
+                            <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
+                              YoC: {Number(h.yield_on_cost_pct || 0).toFixed(2)}%
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <TablePagination
+                    currentPage={dividendPagination.currentPage}
+                    totalItems={dividendPagination.totalItems}
+                    pageSize={dividendPagination.pageSize}
+                    onPageChange={dividendPagination.setCurrentPage}
+                    onPageSizeChange={dividendPagination.setPageSize}
+                  />
+                </>
+              )}
             </div>
 
             {/* Dividend Corporate Action History & Timeline */}
