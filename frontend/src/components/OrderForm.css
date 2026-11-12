@@ -192,7 +192,7 @@
 .order-form-body {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 11px;
 }
 
 /* ── Tactile Buy / Sell Segmented Switcher ── */
@@ -224,9 +224,10 @@
 }
 
 .tx-toggle-btn .key-hint {
-  font-size: 11px;
-  opacity: 1;
-  font-weight: 700;
+  font-size: 9px;
+  opacity: 0.35;
+  font-weight: 600;
+  letter-spacing: 0.5px;
 }
 
 .tx-toggle-btn.buy:hover {
@@ -637,11 +638,31 @@
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.15s ease;
+  position: relative;
+}
+
+.custom-account-chip input[type="checkbox"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.custom-account-chip:hover {
+  border-color: var(--border-medium);
+  background: rgba(255, 255, 255, 0.04);
 }
 
 .custom-account-chip.selected {
-  border-color: var(--accent-amber);
-  background: rgba(245, 158, 11, 0.06);
+  border-color: var(--accent-cyan);
+  background: rgba(0, 245, 212, 0.07);
+  box-shadow: 0 0 0 1px rgba(0, 245, 212, 0.2);
 }
 
 .chip-content {
@@ -859,21 +880,42 @@
   min-height: 40px;
 }
 
+.execute-order-btn:active:not(:disabled) {
+  transform: scale(0.98) !important;
+  filter: brightness(0.93) !important;
+}
+
 .eob-main {
   display: inline-flex;
   align-items: center;
   gap: 8px;
 }
 
+/* Key hint moved out of button, shown below as floating badge */
 .eob-key-hint {
-  font-size: 11px;
-  font-weight: 700;
-  padding: 3px 7px;
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 4px;
-  color: rgba(255, 255, 255, 0.95);
+  font-size: 10px;
+  font-weight: 600;
+  opacity: 0.4;
   letter-spacing: 0.5px;
+  color: rgba(255, 255, 255, 0.9);
+  pointer-events: none;
+}
+
+.execute-btn-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.execute-shortcut-hint {
+  text-align: right;
+  font-size: 10px;
+  color: var(--text-muted);
+  opacity: 0.45;
+  font-family: var(--font-mono, monospace);
+  letter-spacing: 0.3px;
+  user-select: none;
+  padding-right: 2px;
 }
 
 .execute-order-btn.buy {
@@ -972,10 +1014,11 @@
 }
 
 .segmented-pill-btn.active {
-  background: var(--color-paper-2, #1b263b);
-  color: var(--color-ink, #f8fafc);
-  border-color: var(--color-rule, rgba(255, 255, 255, 0.16));
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  background: rgba(0, 245, 212, 0.14);
+  color: var(--accent-cyan, #00f5d4);
+  border-color: rgba(0, 245, 212, 0.4);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(0, 245, 212, 0.15);
+  font-weight: 700;
 }
 
 .segmented-pill-btn:focus-visible {
@@ -987,18 +1030,18 @@
 .quick-lots-grid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  gap: 4px;
+  gap: 3px;
   margin-top: 6px;
   width: 100%;
   box-sizing: border-box;
 }
 
 .quick-lot-chip {
-  height: 24px;
+  height: 26px;
   padding: 0 4px;
   border-radius: 5px;
-  border: 1px solid var(--color-rule-subtle, rgba(255, 255, 255, 0.08));
-  background: var(--color-paper, rgba(0, 0, 0, 0.25));
+  border: 1px solid var(--color-rule-subtle, rgba(255, 255, 255, 0.1));
+  background: rgba(255, 255, 255, 0.05);
   color: var(--color-muted, #94a3b8);
   font-size: 10.5px;
   cursor: pointer;
@@ -1011,20 +1054,32 @@
 }
 
 .quick-lot-chip:hover {
-  background: var(--color-paper-3, rgba(255, 255, 255, 0.08));
+  background: rgba(255, 255, 255, 0.11);
   color: var(--color-ink, #f8fafc);
-  border-color: var(--color-rule, rgba(255, 255, 255, 0.2));
+  border-color: rgba(255, 255, 255, 0.22);
 }
 
 .quick-lot-chip.reset {
   color: var(--color-accent-2, #f59e0b);
-  border-color: rgba(245, 158, 11, 0.25);
+  border-color: rgba(245, 158, 11, 0.3);
+  background: rgba(245, 158, 11, 0.07);
+}
+
+.quick-lot-chip.reset:hover {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.5);
 }
 
 .quick-lot-chip.snap {
   color: var(--accent-cyan, #06b6d4);
-  border-color: rgba(6, 182, 212, 0.25);
+  border-color: rgba(6, 182, 212, 0.3);
+  background: rgba(6, 182, 212, 0.07);
   font-size: 9.5px;
+}
+
+.quick-lot-chip.snap:hover {
+  background: rgba(6, 182, 212, 0.14);
+  border-color: rgba(6, 182, 212, 0.5);
 }
 
 .quick-lot-chip:focus-visible {
@@ -1042,13 +1097,13 @@
 .market-fill-inner {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  height: 66px;
-  padding: 6px 12px;
-  background: transparent;
-  border: none;
-  border-left: 2px solid var(--border-subtle);
-  border-radius: 0;
+  justify-content: center;
+  gap: 6px;
+  flex: 1;
+  padding: 10px 12px;
+  background: rgba(0, 245, 212, 0.04);
+  border: 1px solid rgba(0, 245, 212, 0.14);
+  border-radius: 8px;
   box-sizing: border-box;
 }
 
@@ -1059,30 +1114,26 @@
 }
 
 .mfi-title {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
-  color: var(--color-accent);
+  color: var(--accent-cyan, #00f5d4);
 }
 
 .mfi-sub {
-  font-size: 11px;
-  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-primary);
   margin-left: auto;
+  font-family: var(--font-mono, monospace);
 }
 
+/* Hidden — marketing badges removed */
 .mfi-badges-row {
-  display: flex;
-  gap: 6px;
-  align-items: center;
+  display: none;
 }
 
 .mfi-badge {
-  font-size: 9.5px;
-  padding: 2px 6px;
-  background: rgba(0, 245, 212, 0.08);
-  color: var(--accent-cyan);
-  border: 1px solid rgba(0, 245, 212, 0.2);
-  border-radius: 4px;
+  display: none;
 }
 
 .market-fill-indicator {
@@ -1103,11 +1154,12 @@
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 10px 14px;
-  background: rgba(14, 165, 233, 0.05);
-  border: 1px solid rgba(14, 165, 233, 0.2);
+  padding: 12px 14px;
+  background: rgba(14, 165, 233, 0.07);
+  border: 1px solid rgba(14, 165, 233, 0.22);
   border-radius: 8px;
   box-sizing: border-box;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .svr-left {
@@ -1169,9 +1221,9 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 8px 0;
-  border-top: 1px solid var(--border-subtle);
-  border-bottom: 1px solid var(--border-subtle);
+  padding: 10px 0 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
 }
 
 .vaults-unified-bar {
@@ -1192,22 +1244,30 @@
   color: var(--color-ink, #f8fafc);
   white-space: nowrap;
   flex-shrink: 0;
+  position: relative;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.03);
+  transition: all 0.15s ease;
 }
 
-.vaults-toggle-label input[type="checkbox"],
-.custom-account-chip input[type="checkbox"] {
-  appearance: auto !important;
-  -webkit-appearance: checkbox !important;
-  width: 14px !important;
-  height: 14px !important;
-  min-height: 14px !important;
-  max-width: 14px !important;
-  max-height: 14px !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  accent-color: var(--accent-cyan, #06b6d4) !important;
-  cursor: pointer;
-  flex-shrink: 0;
+.vaults-toggle-label input[type="checkbox"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.vaults-toggle-label:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: var(--border-medium);
 }
 
 .vth-text {
@@ -1255,19 +1315,18 @@
   border-color: rgba(16, 185, 129, 0.4);
 }
 
+/* Visually hide the native checkbox — label click still toggles it */
 .autoslice-toggle-chip input[type="checkbox"] {
-  appearance: auto !important;
-  -webkit-appearance: checkbox !important;
-  width: 13px !important;
-  height: 13px !important;
-  min-height: 13px !important;
-  max-width: 13px !important;
-  max-height: 13px !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  accent-color: var(--profit-green, #10b981) !important;
-  cursor: pointer;
-  flex-shrink: 0;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
 }
 
 .slice-text {
@@ -1407,11 +1466,10 @@
 
 /* ── Telemetry Twin Cells ── */
 .telemetry-cell {
-  padding: 6px 12px;
-  background: transparent;
-  border: none;
-  border-left: 2px solid var(--border-subtle);
-  border-radius: 0;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -1419,17 +1477,19 @@
 }
 
 .telemetry-cell.margin {
-  border-left: 2px solid var(--border-subtle);
+  border-color: rgba(0, 245, 212, 0.18);
+  background: rgba(0, 245, 212, 0.03);
 }
 
 .telemetry-cell.charges {
   cursor: pointer;
-  border-left: 2px solid var(--border-subtle);
+  border-color: rgba(245, 158, 11, 0.2);
+  background: rgba(245, 158, 11, 0.03);
 }
 
 .telemetry-cell.charges:hover {
-  background: rgba(245, 158, 11, 0.05);
-  border-color: rgba(245, 158, 11, 0.4);
+  background: rgba(245, 158, 11, 0.07);
+  border-color: rgba(245, 158, 11, 0.45);
   transform: translateY(-1px);
 }
 
@@ -1852,6 +1912,15 @@
 }
 
 /* ── Mobile Viewports ────────────────────────────────────────────────── */
+/* Pill label responsive: short on small screens, long on wider */
+.pill-label-short { display: none; }
+.pill-label-long  { display: inline; }
+
+@media (max-width: 480px) {
+  .pill-label-short { display: inline; }
+  .pill-label-long  { display: none; }
+}
+
 @media (max-width: 600px) {
   .order-form-container {
     padding: 14px 12px;

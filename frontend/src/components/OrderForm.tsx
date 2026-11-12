@@ -570,6 +570,7 @@ export function OrderForm({
               className={`tx-toggle-btn buy ${txType === 'BUY' ? 'active' : ''}`}
               onClick={() => setTxType('BUY')}
               aria-pressed={txType === 'BUY'}
+              title="Buy [B]"
             >
               <ArrowUpRight size={14} />
               <span>Buy</span>
@@ -580,6 +581,7 @@ export function OrderForm({
               className={`tx-toggle-btn sell ${txType === 'SELL' ? 'active' : ''}`}
               onClick={() => setTxType('SELL')}
               aria-pressed={txType === 'SELL'}
+              title="Sell [S]"
             >
               <ArrowDownRight size={14} />
               <span>Sell</span>
@@ -632,7 +634,7 @@ export function OrderForm({
           {/* Quantity with Precision Stepper */}
           <div className="form-group">
             <div className="form-group-label">
-              <span>Quantity <span className="label-sub-hint">(Basket Total)</span></span>
+              <span>Quantity</span>
               <span className="label-val mono">
                 Est. {formatCurrency(estTotalValue)}
               </span>
@@ -687,7 +689,7 @@ export function OrderForm({
                 onClick={() => setQty(1)}
                 title="Reset quantity to 1"
               >
-                ↺ 1
+                ×1
               </button>
             </div>
 
@@ -803,8 +805,10 @@ export function OrderForm({
                   aria-checked={product === p}
                   className={`segmented-pill-btn ${product === p ? 'active' : ''}`}
                   onClick={() => setProduct(p)}
+                  title={p === 'CNC' ? 'Delivery (CNC)' : p === 'MIS' ? 'Intraday (MIS)' : 'Derivatives (NRML)'}
                 >
-                  {p === 'CNC' ? 'Delivery (CNC)' : p === 'MIS' ? 'Intraday (MIS)' : 'Derivatives (NRML)'}
+                  <span className="pill-label-short">{p}</span>
+                  <span className="pill-label-long">{p === 'CNC' ? 'Delivery' : p === 'MIS' ? 'Intraday' : 'Derivatives'}</span>
                 </button>
               ))}
             </div>
@@ -1040,35 +1044,37 @@ export function OrderForm({
         </div>
 
         {/* ── Execution Action Button ── */}
-        <button 
-          type="submit" 
-          className={`execute-order-btn ${txType.toLowerCase()}`}
-          disabled={loading || targetAccounts.length === 0}
-        >
-          {loading ? (
-            <>
-              <RefreshCw size={15} className="spin-icon" />
-              <span>
-                {isSingleAccountMode && singleAccount 
-                  ? `Routing order to ${singleAccount.label}…`
-                  : `Routing orders across ${targetAccounts.length} broker vaults…`}
-              </span>
-            </>
-          ) : (
-            <>
-              <div className="eob-main">
-                <Zap size={15} />
+        <div className="execute-btn-wrap">
+          <button 
+            type="submit" 
+            className={`execute-order-btn ${txType.toLowerCase()}`}
+            disabled={loading || targetAccounts.length === 0}
+          >
+            {loading ? (
+              <>
+                <RefreshCw size={15} className="spin-icon" />
                 <span>
-                  Execute {txType} {qty} shares ({formatCurrency(estTotalValue)})
-                  {isSingleAccountMode && singleAccount ? ` · ${singleAccount.label}` : ''}
+                  {isSingleAccountMode && singleAccount 
+                    ? `Routing order to ${singleAccount.label}…`
+                    : `Routing orders across ${targetAccounts.length} broker vaults…`}
                 </span>
-              </div>
-              <span className="mono eob-key-hint" title="Press ⌘+Enter (or Ctrl+Enter) to execute">
-                ⌘↵
-              </span>
-            </>
+              </>
+            ) : (
+              <>
+                <div className="eob-main">
+                  <Zap size={15} />
+                  <span>
+                    Execute {txType} {qty} shares ({formatCurrency(estTotalValue)})
+                    {isSingleAccountMode && singleAccount ? ` · ${singleAccount.label}` : ''}
+                  </span>
+                </div>
+              </>
+            )}
+          </button>
+          {!loading && (
+            <div className="execute-shortcut-hint" aria-hidden="true">⌘↵ to execute</div>
           )}
-        </button>
+        </div>
 
         {targetAccounts.length === 0 && (
           <FormValidationBadge
