@@ -591,6 +591,27 @@ class WealthEngine:
             {"bucket": "Cash", "current": round(current_alloc.get("cash", 0), 1), "target": round(target.get("cash", 0), 1)},
         ]
 
+        from orchestrator.statutory_costs import calculate_indian_statutory_costs
+        for a in actions:
+            val = a.get("estimated_value", 0.0) or (a.get("quantity", 0) * a.get("price", 0.0))
+            is_sell = a.get("action") in ("SELL", "TRIM", "REDEEM_MF")
+            is_equity = a.get("bucket") == "Equity"
+            if is_equity and val > 0:
+                a["charges"] = calculate_indian_statutory_costs(
+                    turnover=val,
+                    side="SELL" if is_sell else "BUY",
+                    product="CNC",
+                    brokerage_fixed=0.0
+                )
+            else:
+                a["charges"] = {
+                    "brokerage": 0.0, "stt": 0.0, "exchange_txn": 0.0,
+                    "sebi": 0.0, "stamp_duty": 0.0, "gst": 0.0, "total": 0.0
+                }
+
+        total_rebalance_val = round(sum(a["estimated_value"] for a in actions), 2)
+        total_statutory = round(sum(a.get("charges", {}).get("total", 0.0) for a in actions), 2)
+
         plan = {
             "plan_id": plan_id,
             "account_id": account_id or "ALL",
@@ -604,7 +625,8 @@ class WealthEngine:
             "action_count": len(actions),
             "simulation": simulation,
             "account_simulation": account_simulation,
-            "total_rebalance_value": round(sum(a["estimated_value"] for a in actions), 2),
+            "total_rebalance_value": total_rebalance_val,
+            "total_statutory_charges": total_statutory,
             "current_allocation": {k: current_alloc.get(k) for k in ["equity", "mutual_fund", "cash"]},
             "target_allocation": {k: target.get(k) for k in ["equity", "mutual_fund", "cash"]},
             "status": "GENERATED",

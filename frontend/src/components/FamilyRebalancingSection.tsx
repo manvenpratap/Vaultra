@@ -12,11 +12,14 @@ import {
   Layers,
   ArrowLeftRight,
   Sparkles,
-  Lock
+  Lock,
+  Loader2
 } from 'lucide-react';
 import { Account } from '../types';
 import { BrokerLogo } from './BrokerLogo';
 import { formatCurrency } from '../utils/formatters';
+import { generateRebalancePlan } from '../utils/api';
+import { RebalanceExecutionModal } from './RebalanceExecutionModal';
 import './FamilyRebalancingSection.css';
 
 export const ACCOUNT_PALETTE = [
@@ -65,6 +68,7 @@ export interface FamilyRebalancingSectionProps {
   onEqualize: () => void;
   onTargetWeightChange: (accId: string, value: number) => void;
   onSaveTargets: () => void;
+  onRebalanceComplete?: () => void;
 }
 
 export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> = ({
@@ -77,11 +81,28 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
   onResetToHoldings,
   onEqualize,
   onTargetWeightChange,
-  onSaveTargets
+  onSaveTargets,
+  onRebalanceComplete
 }) => {
   const [spectraView, setSpectraView] = useState<'flow' | 'divergence' | 'comparative'>('flow');
   const [hoveredAccountId, setHoveredAccountId] = useState<string | null>(null);
   const [pinnedAccountId, setPinnedAccountId] = useState<string | null>(null);
+  const [isGeneratingPlan, setIsGeneratingPlan] = useState(false);
+  const [rebalancePlan, setRebalancePlan] = useState<any | null>(null);
+  const [isRebalanceModalOpen, setIsRebalanceModalOpen] = useState(false);
+
+  const handleOpenRebalancePlan = async () => {
+    setIsGeneratingPlan(true);
+    try {
+      const plan = await generateRebalancePlan('ALL', 'TACTICAL', targetWeights);
+      setRebalancePlan(plan);
+      setIsRebalanceModalOpen(true);
+    } catch (err: any) {
+      console.error('Failed to generate rebalance plan:', err);
+    } finally {
+      setIsGeneratingPlan(false);
+    }
+  };
 
   // Active inspected account (hover priority, then pin, then first account)
   const inspectedAccountId = hoveredAccountId || pinnedAccountId || (accounts.length > 0 ? accounts[0].id : null);
@@ -264,6 +285,25 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
               title="Persist target rebalancing allocation to secure store"
             >
               <Save size={13} /> {isSavingTargets ? 'Saving...' : 'Save Rebalance Targets'}
+            </button>
+            <button 
+              type="button" 
+              className="rebalance-btn rebalance-btn-execute" 
+              onClick={handleOpenRebalancePlan}
+              disabled={isGeneratingPlan || !isTargetSumValid}
+              title="Generate 1-click multi-vault order basket to align portfolio drift"
+            >
+              {isGeneratingPlan ? (
+                <>
+                  <Loader2 size={13} className="spinning" />
+                  <span>Generating Plan...</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles size={13} className="text-amber" />
+                  <span>Auto-Align Drift</span>
+                </>
+              )}
             </button>
           </div>
         </div>
@@ -973,8 +1013,33 @@ export const FamilyRebalancingSection: React.FC<FamilyRebalancingSectionProps> =
               {formatCurrency(totalTrimCapital)}
             </span>
           </div>
+
+          <div className="summary-stat-action">
+            <button 
+              type="button" 
+              className="summary-rebalance-trigger-btn"
+              onClick={handleOpenRebalancePlan}
+              disabled={isGeneratingPlan || !isTargetSumValid}
+              title="Review actionable rebalance order basket across all family vaults"
+            >
+              <Sparkles size={13} />
+              <span>Review Rebalance Orders</span>
+            </button>
+          </div>
         </div>
       </div>
+
+      {/* ── Rebalance Execution Modal ── */}
+      <RebalanceExecutionModal
+        isOpen={isRebalanceModalOpen}
+        onClose={() => setIsRebalanceModalOpen(false)}
+        plan={rebalancePlan}
+        accounts={accounts}
+        onSuccess={() => {
+          onSaveTargets();
+          onRebalanceComplete?.();
+        }}
+      />
     </section>
   );
 };

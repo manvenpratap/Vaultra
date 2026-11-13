@@ -63,5 +63,21 @@ class TestHoldingsAllocationRebalance(unittest.TestCase):
         self.assertIsNotNone(alpha_action)
         self.assertIn("Vault Alpha holds", alpha_action["rationale"])
 
+        # Check plan statutory charges field is populated
+        self.assertIn("total_statutory_charges", plan)
+        self.assertIn("total_rebalance_value", plan)
+        self.assertGreaterEqual(plan["total_rebalance_value"], 0.0)
+
+        # Verify rebalance execution recording
+        plan_record = {
+            "plan_id": plan["plan_id"],
+            "account_id": "ALL",
+            "actions": plan["actions"],
+            "execution_results": [{"status": "REALIGNED", "account_id": "vault_alpha"}]
+        }
+        self.engine.record_rebalance_execution(plan_record, "ALL")
+        hist = self.engine.get_plan_history("ALL")
+        self.assertGreaterEqual(len(hist), 1)
+
 if __name__ == "__main__":
     unittest.main()

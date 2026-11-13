@@ -2066,6 +2066,7 @@ export function Portfolio() {
             onEqualize={handleEqualize}
             onTargetWeightChange={handleTargetWeightChange}
             onSaveTargets={handleSaveRebalanceTargets}
+            onRebalanceComplete={() => loadData(true)}
           />
         </div>
       )}

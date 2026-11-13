@@ -1,11 +1,5 @@
 [
   {
-    "date": "09-Nov-2026",
-    "fii_net_cr": 7212.22,
-    "dii_net_cr": -7172.53,
-    "net_total_cr": 39.69
-  },
-  {
     "date": "11-Nov-2026",
     "fii_net_cr": 12563.33,
     "dii_net_cr": -8434.53,
@@ -34,6 +28,15 @@
     "fii_net_cr": 7830.6,
     "dii_net_cr": -6331.17,
     "net_total_cr": 1499.43,
+    "fii_long_contracts": 0,
+    "fii_short_contracts": 0,
+    "source": "nse_direct"
+  },
+  {
+    "date": "13-Nov-2026",
+    "fii_net_cr": 5736.55,
+    "dii_net_cr": -2253.58,
+    "net_total_cr": 3482.97,
     "fii_long_contracts": 0,
     "fii_short_contracts": 0,
     "source": "nse_direct"
