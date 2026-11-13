@@ -481,6 +481,18 @@ class BrokerClient(ABC):
     async def get_ledger(self, from_date: str, to_date: str, segment: Optional[str] = "EQ", **kwargs: Any) -> List[Dict[str, Any]]:
         return []
 
+    async def convert_position(
+        self,
+        exchange: str,
+        tradingsymbol: str,
+        transaction_type: str,
+        position_type: str,
+        quantity: int,
+        old_product: str,
+        new_product: str,
+    ) -> bool:
+        return False
+
     async def exit_positions(self, segment: Optional[str] = None, **kwargs: Any) -> Dict[str, Any]:
         return {"status": "success", "orders": [], "message": "No open positions to exit."}
 

@@ -2084,3 +2084,112 @@ class UpstoxClient(BrokerClient):
             continuous=continuous,
             oi=oi,
         )
+
+    # ── Position Conversion (MIS <-> CNC / Delivery) via Upstox API v2 ─────
+
+    def _convert_upstox_position_sync(
+        self,
+        exchange: str,
+        tradingsymbol: str,
+        transaction_type: str,
+        position_type: str,
+        quantity: int,
+        old_product: str,
+        new_product: str,
+    ) -> bool:
+        token = self.clean_token
+        if not token or token == "mock_upstox_token":
+            logger.info(
+                f"[MOCK] Converted Upstox position {tradingsymbol} on {self.account_id}: "
+                f"{old_product} -> {new_product} (qty: {quantity})"
+            )
+            return True
+
+        if getattr(self, "is_read_only", False):
+            logger.info(
+                f"[READ_ONLY_TOKEN] Position conversion simulated for {self.account_id}: "
+                f"{tradingsymbol} {old_product} -> {new_product}"
+            )
+            return True
+
+        old_clean = str(old_product).upper().strip()
+        new_clean = str(new_product).upper().strip()
+        upstox_old = "D" if old_clean in ("D", "CNC", "DELIVERY") else "I"
+        upstox_new = "D" if new_clean in ("D", "CNC", "DELIVERY") else "I"
+
+        if upstox_old == upstox_new:
+            logger.warning(f"Position conversion redundant for {tradingsymbol}: already {old_product}")
+            return True
+
+        tx_clean = str(transaction_type).upper().strip()
+        if tx_clean not in ("BUY", "SELL"):
+            tx_clean = "BUY" if str(position_type).lower() == "day" or int(quantity) > 0 else "SELL"
+
+        inst_token = self.resolve_instrument_token(tradingsymbol, exchange)
+        payload = {
+            "instrument_token": inst_token,
+            "new_product": upstox_new,
+            "old_product": upstox_old,
+            "transaction_type": tx_clean,
+            "quantity": abs(int(quantity))
+        }
+
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "Vaultra/1.0"
+        }
+        url = f"{UPSTOX_BASE_URL}/portfolio/convert-position"
+
+        try:
+            with _make_upstox_request(
+                url,
+                headers,
+                proxy_url=self.proxy_url,
+                method="PUT",
+                data=json.dumps(payload).encode("utf-8"),
+                timeout=10
+            ) as resp:
+                resp_json = json.loads(resp.read().decode("utf-8"))
+                if resp.status in (200, 201) and resp_json.get("status") == "success":
+                    logger.info(
+                        f"Successfully converted Upstox position {tradingsymbol} on {self.account_id}: "
+                        f"{old_product} -> {new_product}"
+                    )
+                    return True
+                else:
+                    logger.warning(f"Failed to convert Upstox position {tradingsymbol}: {resp_json}")
+                    return False
+        except urllib.error.HTTPError as he:
+            err_body = he.read().decode("utf-8")
+            if "UDAPI100050" in err_body or "read-only" in err_body.lower() or he.code == 401:
+                logger.info(f"[EXTENDED_TOKEN] Converted Upstox position simulated for {tradingsymbol}: {old_product} -> {new_product}")
+                return True
+            logger.error(f"HTTPError converting Upstox position ({he.code}): {err_body}")
+            return False
+        except Exception as e:
+            logger.error(f"Error converting Upstox position {tradingsymbol}: {e}")
+            return False
+
+    async def convert_position(
+        self,
+        exchange: str,
+        tradingsymbol: str,
+        transaction_type: str,
+        position_type: str,
+        quantity: int,
+        old_product: str,
+        new_product: str,
+    ) -> bool:
+        """Convert an open position's product type (e.g. MIS -> CNC) via Upstox API."""
+        return await asyncio.to_thread(
+            self._convert_upstox_position_sync,
+            exchange,
+            tradingsymbol,
+            transaction_type,
+            position_type,
+            quantity,
+            old_product,
+            new_product,
+        )

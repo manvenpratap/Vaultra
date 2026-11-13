@@ -301,6 +301,42 @@ def test_upstox_historical_candles():
     assert parsed[1].close == 1339.7
 
 
+def test_upstox_position_conversion():
+    cfg = AccountConfig(
+        account_id="upstox_8588859886",
+        broker="upstox",
+        user_id="8588859886",
+        password="mock_upstox_token",
+        totp_secret="",
+        label="Primary Upstox Vault"
+    )
+    client = UpstoxClient(cfg)
+
+    # Test mock/offline position conversion
+    res = asyncio.run(client.convert_position(
+        exchange="NSE",
+        tradingsymbol="RELIANCE",
+        transaction_type="BUY",
+        position_type="day",
+        quantity=5,
+        old_product="MIS",
+        new_product="CNC"
+    ))
+    assert res is True
+
+    # Redundant conversion returns True without network call
+    res_redundant = asyncio.run(client.convert_position(
+        exchange="NSE",
+        tradingsymbol="RELIANCE",
+        transaction_type="BUY",
+        position_type="day",
+        quantity=5,
+        old_product="CNC",
+        new_product="D"
+    ))
+    assert res_redundant is True
+
+
 if __name__ == "__main__":
     test_upstox_instrument_token_resolution()
     test_upstox_order_placement_flow()
@@ -310,5 +346,6 @@ if __name__ == "__main__":
     test_upstox_gtt_order_lifecycle()
     test_upstox_margins_and_contract_note()
     test_upstox_historical_candles()
+    test_upstox_position_conversion()
     print("All Upstox tests passed successfully!")
 

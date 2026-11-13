@@ -176,8 +176,12 @@ class PositionConvertRequest(BaseModel):
 
 @router.post("/positions/convert")
 async def convert_position(request: Request, payload: PositionConvertRequest):
-    orchestrator = request.app.state.orchestrator
-    client = orchestrator.get_client(payload.account_id)
+    orchestrator = getattr(request.app.state, "orchestrator", None)
+    client = orchestrator.get_client(payload.account_id) if orchestrator else None
+    if not client:
+        pm = getattr(request.app.state, "portfolio_manager", None)
+        client = pm.get_broker(payload.account_id) if pm else None
+
     if not client:
         raise HTTPException(status_code=404, detail=f"Account {payload.account_id} not found")
     if hasattr(client, "convert_position"):
