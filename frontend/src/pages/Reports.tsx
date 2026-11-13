@@ -9,6 +9,8 @@ import {
   fetchMargins,
   fetchTaxLossHarvesting,
   fetchDividendIncome,
+  previewDeLeverage,
+  executeDeLeverage,
   apiFetch
 } from '../utils/api';
 import { usePortfolioScope, filterByExecutionFilter } from '../context/PortfolioScopeContext';
@@ -44,7 +46,8 @@ import {
   Download,
   CheckSquare,
   Square,
-  FileDown
+  FileDown,
+  X
 } from 'lucide-react';
 import { formatCurrency } from '../utils/formatters';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
@@ -91,6 +94,54 @@ export function Reports() {
   const [dividendData, setDividendData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
+
+  // Emergency Risk Firewall & De-Leveraging States
+  const [isDeLeverageModalOpen, setIsDeLeverageModalOpen] = useState(false);
+  const [deLeveragePreview, setDeLeveragePreview] = useState<any>(null);
+  const [deLeverageLoading, setDeLeverageLoading] = useState(false);
+  const [deLeverageExecuting, setDeLeverageExecuting] = useState(false);
+  const [deLeverageResult, setDeLeverageResult] = useState<any>(null);
+  const [deLeverageTargetAcc, setDeLeverageTargetAcc] = useState<string | null>(null);
+
+  const handleOpenDeLeverage = async (targetAccId?: string) => {
+    setIsDeLeverageModalOpen(true);
+    setDeLeverageLoading(true);
+    setDeLeverageResult(null);
+    setDeLeverageTargetAcc(targetAccId || null);
+    try {
+      const acc = targetAccId || (selectedAccountId !== 'ALL' ? selectedAccountId : undefined);
+      const data = await previewDeLeverage(acc, 75.0);
+      setDeLeveragePreview(data);
+    } catch (err) {
+      console.error('Failed to preview de-leveraging:', err);
+    } finally {
+      setDeLeverageLoading(false);
+    }
+  };
+
+  const handleExecuteDeLeverage = async () => {
+    setDeLeverageExecuting(true);
+    try {
+      const acc = deLeverageTargetAcc || (selectedAccountId !== 'ALL' ? selectedAccountId : undefined);
+      const res = await executeDeLeverage({
+        account_id: acc,
+        target_utilization_pct: 75.0,
+        dry_run: false
+      });
+      setDeLeverageResult(res);
+      const [freshFunds, freshMargins] = await Promise.all([
+        fetchFundBalance(selectedAccountId),
+        fetchMargins()
+      ]);
+      setFundData(freshFunds);
+      setMarginsData(freshMargins?.margins || []);
+      setMarginsSummary(freshMargins?.summary || null);
+    } catch (err) {
+      console.error('Failed to execute de-leveraging:', err);
+    } finally {
+      setDeLeverageExecuting(false);
+    }
+  };
 
   // Quick Trade execution integration
   const { openQuickTrade } = useQuickTrade();
@@ -2635,6 +2686,26 @@ export function Reports() {
                         </div>
                       </div>
                     )}
+                    <button
+                      onClick={() => handleOpenDeLeverage()}
+                      className="btn"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        padding: '8px 14px',
+                        borderRadius: '6px',
+                        background: marginsSummary.portfolio_utilization_pct >= 80 || marginsSummary.total_deficit > 0 ? 'var(--loss-red)' : 'rgba(59, 130, 246, 0.2)',
+                        color: '#fff',
+                        border: '1px solid rgba(255,255,255,0.15)',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <Zap size={14} />
+                      Emergency De-Leverage
+                    </button>
                   </div>
                 </div>
               </div>
@@ -2739,6 +2810,31 @@ export function Reports() {
                                 : `+₹${buffer80.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`}
                             </span>
                           </div>
+                          {(utilPct >= 80 || deficit > 0) && (
+                            <button
+                              onClick={() => handleOpenDeLeverage(m.account_id)}
+                              className="btn"
+                              style={{
+                                marginTop: 8,
+                                width: '100%',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: 6,
+                                fontSize: 11,
+                                fontWeight: 700,
+                                padding: '6px 12px',
+                                borderRadius: 6,
+                                background: 'rgba(239, 68, 68, 0.15)',
+                                color: 'var(--loss-red)',
+                                border: '1px solid rgba(239, 68, 68, 0.3)',
+                                cursor: 'pointer'
+                              }}
+                            >
+                              <Zap size={13} />
+                              De-Leverage Vault (&lt;75%)
+                            </button>
+                          )}
                         </div>
                       </div>
                     );
@@ -4577,6 +4673,297 @@ export function Reports() {
       </div>
         </div>
       </section>
+
+      {/* Emergency Risk Firewall & De-Leverage Modal */}
+      {isDeLeverageModalOpen && (
+        <div 
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0, 0, 0, 0.75)',
+            backdropFilter: 'blur(6px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '20px'
+          }}
+          onClick={() => !deLeverageExecuting && setIsDeLeverageModalOpen(false)}
+        >
+          <div 
+            className="glass-card"
+            style={{
+              width: '100%',
+              maxWidth: '680px',
+              maxHeight: '90vh',
+              overflowY: 'auto',
+              background: 'var(--color-paper)',
+              border: '1px solid rgba(255, 255, 255, 0.1)',
+              borderRadius: '12px',
+              padding: '24px',
+              boxShadow: '0 20px 50px rgba(0, 0, 0, 0.6)'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <ShieldAlert style={{ color: 'var(--loss-red)', width: 22, height: 22 }} />
+                  <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                    Emergency Risk Firewall &amp; De-Leverager
+                  </h3>
+                </div>
+                <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                  Restore broker margin buffer safely below 75% utilization with minimal market impact.
+                </p>
+              </div>
+              <button 
+                onClick={() => setIsDeLeverageModalOpen(false)}
+                disabled={deLeverageExecuting}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--text-muted)',
+                  cursor: 'pointer',
+                  padding: '4px'
+                }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* Demat Protection Invariant Badge */}
+            <div 
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                padding: '10px 14px',
+                borderRadius: '8px',
+                background: 'rgba(16, 185, 129, 0.1)',
+                border: '1px solid rgba(16, 185, 129, 0.25)',
+                marginBottom: '16px'
+              }}
+            >
+              <ShieldCheck style={{ color: 'var(--profit-green)', width: 18, height: 18, flexShrink: 0 }} />
+              <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                <strong style={{ color: 'var(--profit-green)' }}>Demat CNC Protection Invariant:</strong> Long-term equity delivery holdings are strictly protected and never squared off. Only leveraged intraday (<span className="mono">MIS</span>) and derivative (<span className="mono">NRML</span>) positions are eligible.
+              </div>
+            </div>
+
+            {/* Modal Body */}
+            {deLeverageLoading ? (
+              <div style={{ padding: '40px 0', textAlign: 'center' }}>
+                <LoadingState title="Analyzing margin utilization and computing minimal square-off subset..." />
+              </div>
+            ) : deLeverageResult ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                <div 
+                  style={{
+                    padding: '16px',
+                    borderRadius: '8px',
+                    background: deLeverageResult.status === 'success' ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)',
+                    border: `1px solid ${deLeverageResult.status === 'success' ? 'var(--profit-green)' : 'var(--loss-red)'}`
+                  }}
+                >
+                  <strong style={{ fontSize: '14px', color: deLeverageResult.status === 'success' ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                    {deLeverageResult.status === 'success' ? 'Emergency De-Leveraging Executed Successfully' : 'De-Leveraging Notice'}
+                  </strong>
+                  <p style={{ margin: '6px 0 0', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                    {deLeverageResult.message || `Executed ${deLeverageResult.executed_count || 0} order(s). ${deLeverageResult.failed_count || 0} failed.`}
+                  </p>
+                </div>
+
+                {deLeverageResult.executed_orders && deLeverageResult.executed_orders.length > 0 && (
+                  <div>
+                    <h4 style={{ fontSize: '13px', fontWeight: 700, margin: '8px 0', color: 'var(--text-primary)' }}>
+                      Orders Dispatched to Exchanges:
+                    </h4>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      {deLeverageResult.executed_orders.map((ord: any, idx: number) => (
+                        <div 
+                          key={idx}
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            padding: '8px 12px',
+                            background: 'rgba(255, 255, 255, 0.03)',
+                            borderRadius: '6px',
+                            fontSize: '12px'
+                          }}
+                        >
+                          <div>
+                            <span className="mono bold" style={{ color: 'var(--text-primary)', marginRight: '8px' }}>{ord.symbol}</span>
+                            <span className="badge badge-warning" style={{ fontSize: '10px' }}>{ord.product}</span>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                            <span className="mono" style={{ color: ord.tx_type === 'SELL' ? 'var(--loss-red)' : 'var(--profit-green)' }}>
+                              {ord.tx_type} {ord.qty} Qty
+                            </span>
+                            <span className="mono" style={{ color: 'var(--text-muted)', fontSize: '11px' }}>ID: {ord.order_id}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '12px' }}>
+                  <button 
+                    onClick={() => setIsDeLeverageModalOpen(false)}
+                    className="btn btn-primary"
+                    style={{ padding: '8px 18px', fontSize: '13px' }}
+                  >
+                    Done
+                  </button>
+                </div>
+              </div>
+            ) : deLeveragePreview?.is_safe ? (
+              <div style={{ padding: '24px 0', textAlign: 'center' }}>
+                <CheckCircle2 style={{ color: 'var(--profit-green)', width: 40, height: 40, margin: '0 auto 12px' }} />
+                <h4 style={{ margin: 0, fontSize: '15px', color: 'var(--text-primary)' }}>
+                  All Broker Vaults Are Safe
+                </h4>
+                <p style={{ margin: '8px 0 16px', fontSize: '13px', color: 'var(--text-secondary)' }}>
+                  No accounts are currently in deficit or exceeding the {deLeveragePreview?.target_utilization_pct || 75}% utilization threshold.
+                </p>
+                <button 
+                  onClick={() => setIsDeLeverageModalOpen(false)}
+                  className="btn btn-secondary"
+                  style={{ padding: '8px 18px', fontSize: '13px' }}
+                >
+                  Close
+                </button>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 14px', background: 'rgba(255, 255, 255, 0.03)', borderRadius: '8px' }}>
+                  <div>
+                    <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Target Margin Utilization</span>
+                    <div className="mono bold" style={{ fontSize: '15px', color: 'var(--profit-green)' }}>
+                      &lt; {deLeveragePreview?.target_utilization_pct || 75}%
+                    </div>
+                  </div>
+                  <div>
+                    <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Positions to Square Off</span>
+                    <div className="mono bold" style={{ fontSize: '15px', color: 'var(--accent-amber)' }}>
+                      {deLeveragePreview?.total_positions_to_close || 0} position(s)
+                    </div>
+                  </div>
+                  <div>
+                    <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Estimated Margin Relief</span>
+                    <div className="mono bold" style={{ fontSize: '15px', color: 'var(--accent-cyan)' }}>
+                      ₹{(deLeveragePreview?.total_estimated_relief || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    </div>
+                  </div>
+                </div>
+
+                {deLeveragePreview?.plans?.map((plan: any, idx: number) => (
+                  <div 
+                    key={idx}
+                    style={{
+                      border: '1px solid rgba(255, 255, 255, 0.08)',
+                      borderRadius: '8px',
+                      padding: '14px',
+                      background: 'rgba(0, 0, 0, 0.2)'
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span className="mono bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
+                          {plan.account_id}
+                        </span>
+                        <span className="badge badge-warning" style={{ fontSize: '10px' }}>
+                          {plan.broker.toUpperCase()}
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span className="mono" style={{ fontSize: '12px', color: 'var(--loss-red)' }}>
+                          {plan.current_utilization_pct}%
+                        </span>
+                        <ArrowRight size={12} style={{ color: 'var(--text-muted)' }} />
+                        <span className="mono bold" style={{ fontSize: '12px', color: 'var(--profit-green)' }}>
+                          {plan.projected_utilization_pct}%
+                        </span>
+                      </div>
+                    </div>
+
+                    {plan.positions_to_close?.length > 0 ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        {plan.positions_to_close.map((p: any, pIdx: number) => (
+                          <div 
+                            key={pIdx}
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              padding: '8px 10px',
+                              background: 'rgba(255, 255, 255, 0.02)',
+                              borderRadius: '6px',
+                              fontSize: '12px'
+                            }}
+                          >
+                            <div>
+                              <strong className="mono" style={{ color: 'var(--text-primary)', marginRight: '6px' }}>{p.symbol}</strong>
+                              <span className="badge badge-info" style={{ fontSize: '10px', marginRight: '6px' }}>{p.product}</span>
+                              <span className="mono" style={{ color: 'var(--text-muted)', fontSize: '11px' }}>Qty: {p.qty}</span>
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                              <span className="mono" style={{ color: p.pnl < 0 ? 'var(--loss-red)' : 'var(--profit-green)', fontSize: '11px' }}>
+                                PnL: ₹{p.pnl.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                              </span>
+                              <span className="mono bold" style={{ color: 'var(--accent-cyan)', fontSize: '12px' }}>
+                                +₹{p.estimated_margin_relief.toLocaleString('en-IN', { minimumFractionDigits: 2 })} relief
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-muted)' }}>
+                        No open leveraged positions eligible for square-off. Immediate fund pay-in recommended.
+                      </p>
+                    )}
+                  </div>
+                ))}
+
+                {/* Footer Controls */}
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '8px' }}>
+                  <button 
+                    onClick={() => setIsDeLeverageModalOpen(false)}
+                    disabled={deLeverageExecuting}
+                    className="btn btn-secondary"
+                    style={{ padding: '8px 16px', fontSize: '13px' }}
+                  >
+                    Cancel
+                  </button>
+                  <button 
+                    onClick={handleExecuteDeLeverage}
+                    disabled={deLeverageExecuting || (deLeveragePreview?.total_positions_to_close || 0) === 0}
+                    className="btn btn-primary"
+                    style={{
+                      padding: '8px 18px',
+                      fontSize: '13px',
+                      background: 'var(--loss-red)',
+                      borderColor: 'var(--loss-red)',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px'
+                    }}
+                  >
+                    <Zap size={14} />
+                    {deLeverageExecuting 
+                      ? 'Executing Square-offs...' 
+                      : `Execute Square-off (${deLeveragePreview?.total_positions_to_close || 0} Orders)`}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Ubiquitous Contextual Section Help Modal */}
       <SectionHelpModal

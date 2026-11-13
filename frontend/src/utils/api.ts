@@ -525,6 +525,31 @@ export const fetchMargins = async () => {
   return { margins: [] };
 };
 
+export const fetchMarginAlerts = (accountId?: string) =>
+  apiFetch<{
+    status: string;
+    timestamp: string;
+    summary: any;
+    active_alerts: any[];
+  }>(`/portfolio/margins/alerts${accountId ? `?account_id=${encodeURIComponent(accountId)}` : ''}`);
+
+export const previewDeLeverage = (accountId?: string, targetUtilization: number = 75.0) => {
+  const params = new URLSearchParams();
+  if (accountId && accountId !== 'ALL') params.append('account_id', accountId);
+  params.append('target_utilization_pct', targetUtilization.toString());
+  return apiFetch<any>(`/portfolio/margins/de-leverage/preview?${params.toString()}`);
+};
+
+export const executeDeLeverage = (payload: {
+  account_id?: string;
+  target_utilization_pct?: number;
+  selected_positions?: any[];
+  dry_run?: boolean;
+}) => apiFetch<any>('/portfolio/margins/de-leverage', {
+  method: 'POST',
+  body: JSON.stringify(payload)
+});
+
 export const placeOrder = (order: OrderRequest) => apiFetch<{status: string, message?: string, responses?: any[]}>('/orders/place', {
   method: 'POST',
   body: JSON.stringify(order)

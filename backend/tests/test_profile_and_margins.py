@@ -196,6 +196,149 @@ def test_margin_alerts_and_deficit_guard():
     assert "High Margin Utilization" in warn_alerts[0]["title"]
 
 
+def test_de_leverage_firewall_and_squareoff():
+    from unittest.mock import MagicMock, AsyncMock
+    from api.portfolio import _plan_de_leveraging, preview_de_leverage, execute_de_leverage, DeLeverageRequest
+    from brokers.base import MarginInfo
+
+    margins_list = [
+        {
+            "account_id": "zerodha_AB1234",
+            "broker": "zerodha",
+            "available_cash": 15000.0,
+            "used_margin": 85000.0,
+            "total_collateral": 0.0,
+            "total_margin_limit": 100000.0,
+            "utilization_pct": 85.0,
+            "deficit_amount": 0.0,
+            "risk_level": "WARNING"
+        },
+        {
+            "account_id": "upstox_998877",
+            "broker": "upstox",
+            "available_cash": 80000.0,
+            "used_margin": 20000.0,
+            "total_collateral": 0.0,
+            "total_margin_limit": 100000.0,
+            "utilization_pct": 20.0,
+            "deficit_amount": 0.0,
+            "risk_level": "SAFE"
+        }
+    ]
+
+    positions_list = [
+        # Long-term CNC holding (MUST BE PROTECTED)
+        {
+            "account_id": "zerodha_AB1234",
+            "symbol": "RELIANCE",
+            "product": "CNC",
+            "qty": 50,
+            "current_price": 2500.0,
+            "pnl": -5000.0,
+            "broker": "zerodha"
+        },
+        # Leveraged MIS bleeding loss
+        {
+            "account_id": "zerodha_AB1234",
+            "symbol": "TCS",
+            "product": "MIS",
+            "qty": 20,
+            "current_price": 3500.0,
+            "pnl": -3000.0,
+            "broker": "zerodha"
+        },
+        # Leveraged NRML F&O position
+        {
+            "account_id": "zerodha_AB1234",
+            "symbol": "NIFTY24NOVFUT",
+            "product": "NRML",
+            "qty": 50,
+            "current_price": 24000.0,
+            "pnl": 1500.0,
+            "broker": "zerodha"
+        },
+        # Paper position (MUST BE EXCLUDED)
+        {
+            "account_id": "zerodha_AB1234",
+            "symbol": "PAPER-INFY",
+            "product": "MIS",
+            "qty": 10,
+            "current_price": 1800.0,
+            "pnl": 200.0,
+            "is_paper": True
+        }
+    ]
+
+    # 1. Plan preview: should target 75% utilization on zerodha_AB1234 (current 85%)
+    # Required reduction: 85,000 - 75,000 = 10,000
+    plan = _plan_de_leveraging(margins_list, positions_list, target_utilization_pct=75.0)
+    assert plan["status"] == "success"
+    assert plan["target_utilization_pct"] == 75.0
+    assert plan["at_risk_accounts_count"] == 1
+    assert len(plan["plans"]) == 1
+
+    z_plan = plan["plans"][0]
+    assert z_plan["account_id"] == "zerodha_AB1234"
+    assert z_plan["current_utilization_pct"] == 85.0
+    assert z_plan["projected_utilization_pct"] <= 75.0
+
+    # Invariant: CNC RELIANCE and PAPER-INFY must NEVER be in positions_to_close
+    symbols_to_close = [p["symbol"] for p in z_plan["positions_to_close"]]
+    assert "RELIANCE" not in symbols_to_close
+    assert "PAPER-INFY" not in symbols_to_close
+    # TCS (loss of -3000) should be prioritized before profitable NIFTY24NOVFUT
+    assert symbols_to_close[0] == "TCS"
+
+    # 2. Test preview_de_leverage FastAPI endpoint mock
+    class MockBroker:
+        broker_name = "zerodha"
+        account_id = "zerodha_AB1234"
+        is_authenticated = True
+        async def get_margins(self):
+            return MarginInfo(available_cash=15000.0, used_margin=85000.0, total_collateral=0.0, broker="zerodha", account_id="zerodha_AB1234")
+        async def place_order(self, **kwargs):
+            mock_res = MagicMock()
+            mock_res.order_id = "ZORD-998811"
+            return mock_res
+
+    mock_client = MockBroker()
+    dummy_pm = MagicMock()
+    dummy_pm.get_all_brokers.return_value = [mock_client]
+    dummy_pm.get_broker.return_value = mock_client
+    dummy_pm.get_consolidated_positions = AsyncMock(return_value=positions_list)
+
+    req = MagicMock()
+    req.app.state.portfolio_manager = dummy_pm
+    req.app.state.orchestrator = None
+
+    preview_res = asyncio.run(preview_de_leverage(req, account_id="zerodha_AB1234", target_utilization_pct=75.0))
+    assert preview_res["status"] == "success"
+    assert preview_res["total_positions_to_close"] >= 1
+
+    # 3. Dry-run execution
+    dry_req = DeLeverageRequest(account_id="zerodha_AB1234", target_utilization_pct=75.0, dry_run=True)
+    dry_res = asyncio.run(execute_de_leverage(req, dry_req))
+    assert dry_res["status"] == "dry_run_success"
+
+    # 4. Live execution
+    live_req = DeLeverageRequest(account_id="zerodha_AB1234", target_utilization_pct=75.0, dry_run=False)
+    exec_res = asyncio.run(execute_de_leverage(req, live_req))
+    assert exec_res["status"] == "success"
+    assert exec_res["executed_count"] >= 1
+    assert exec_res["executed_orders"][0]["order_id"] == "ZORD-998811"
+    assert exec_res["executed_orders"][0]["tx_type"] == "SELL"
+
+    # 5. Invariant check: CNC square-off attempt is blocked
+    cnc_attempt_req = DeLeverageRequest(
+        account_id="zerodha_AB1234",
+        selected_positions=[{"symbol": "INFY", "product": "CNC", "qty": 10, "account_id": "zerodha_AB1234"}],
+        dry_run=False
+    )
+    cnc_res = asyncio.run(execute_de_leverage(req, cnc_attempt_req))
+    assert cnc_res["failed_count"] == 1
+    assert "strictly protected" in cnc_res["failed_orders"][0]["error"]
+
+
 if __name__ == "__main__":
     test_profile_strategy_name()
     test_profile_save_and_load()
@@ -203,4 +346,5 @@ if __name__ == "__main__":
     test_zero_cost_contract_note()
     test_risk_and_broker_security_invariants()
     test_margin_alerts_and_deficit_guard()
+    test_de_leverage_firewall_and_squareoff()
     print("ALL TESTS PASSED SUCCESSFULLY!")

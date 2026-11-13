@@ -433,6 +433,40 @@ class ZerodhaClient(BrokerClient):
             logger.error(f"Error converting position for {self.account_id}: {e}")
             return False
 
+    async def exit_positions(self, segment: Optional[str] = None, **kwargs: Any) -> Dict[str, Any]:
+        """Square off open positions on Zerodha with emergency market protection."""
+        positions = await self.get_positions()
+        order_ids = []
+        for pos in positions:
+            if getattr(pos, "qty", 0) == 0:
+                continue
+            if segment:
+                seg_clean = segment.upper()
+                if seg_clean in ("FO", "NFO", "NSE_FO") and getattr(pos, "product", "") not in ("NRML", "MIS"):
+                    continue
+                if seg_clean in ("EQ", "NSE_EQ") and getattr(pos, "product", "") not in ("MIS", "CNC"):
+                    continue
+            qty = getattr(pos, "qty", 0)
+            tx_type = "SELL" if qty > 0 else "BUY"
+            try:
+                res = await self.place_order(
+                    symbol=pos.symbol,
+                    qty=abs(qty),
+                    tx_type=tx_type,
+                    order_type="MARKET",
+                    product=getattr(pos, "product", "MIS"),
+                    exchange=getattr(pos, "exchange", "NSE")
+                )
+                if getattr(res, "order_id", None):
+                    order_ids.append(res.order_id)
+            except Exception as e:
+                logger.error(f"Error squaring off Zerodha position {pos.symbol}: {e}")
+        return {
+            "status": "success",
+            "orders": order_ids,
+            "message": f"Closed {len(order_ids)} open position(s)."
+        }
+
     async def get_margins(self) -> MarginInfo:
         try:
             m = await self._execute_kite("margins")

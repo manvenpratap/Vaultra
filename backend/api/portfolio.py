@@ -344,6 +344,259 @@ async def convert_position(request: Request, payload: PositionConvertRequest):
         return {"status": "success" if res else "failed", "converted": res}
     raise HTTPException(status_code=400, detail="Broker does not support position conversion")
 
+def _plan_de_leveraging(
+    margins_list: List[Dict[str, Any]],
+    positions_list: List[Dict[str, Any]],
+    target_utilization_pct: float = 75.0
+) -> Dict[str, Any]:
+    """Calculate the minimal subset of leveraged intraday/F&O positions to square off
+    to restore margin buffer safely below target_utilization_pct without touching long-term Demat CNC holdings.
+    """
+    plans = []
+    positions_by_acc: Dict[str, List[Dict[str, Any]]] = {}
+    for p in positions_list:
+        acc = p.get("account_id") or p.get("accountId") or ""
+        positions_by_acc.setdefault(acc, []).append(p)
+
+    for m in margins_list:
+        acc = m.get("account_id", "")
+        broker = m.get("broker", "")
+        cash = float(m.get("available_cash", 0.0) or 0.0)
+        used = float(m.get("used_margin", 0.0) or 0.0)
+        collateral = float(m.get("total_collateral", 0.0) or 0.0)
+        total_limit = max(0.0, cash + collateral + used)
+        util_pct = float(m.get("utilization_pct", 0.0) or 0.0)
+        deficit = float(m.get("deficit_amount", 0.0) or 0.0)
+
+        needs_relief = (deficit > 0) or (util_pct > target_utilization_pct)
+        if not needs_relief:
+            continue
+
+        target_used_limit = round(total_limit * (target_utilization_pct / 100.0), 2)
+        required_reduction = round(max(deficit, used - target_used_limit), 2)
+        if required_reduction <= 0 and deficit <= 0:
+            continue
+
+        raw_positions = positions_by_acc.get(acc, [])
+        if not raw_positions:
+            for k, v in positions_by_acc.items():
+                if k.endswith(acc) or acc.endswith(k):
+                    raw_positions = v
+                    break
+
+        candidates = []
+        for p in raw_positions:
+            prod = str(p.get("product", "")).upper()
+            sym = str(p.get("symbol", "")).upper()
+            qty = p.get("qty", 0)
+            if qty == 0:
+                continue
+            # Strictly PROTECT CNC long-term Demat holdings and paper trades
+            if prod in ("CNC", "DELIVERY") or p.get("is_paper") or sym.startswith("PAPER-"):
+                continue
+
+            price = float(p.get("current_price") or p.get("currentPrice") or p.get("avg_price") or p.get("avgPrice") or 1.0)
+            notional = round(abs(qty) * price, 2)
+            pnl = float(p.get("pnl") or p.get("total_pnl") or 0.0)
+
+            # MIS equity has ~5x leverage (~20% margin); F&O/NRML has ~20-25% margin.
+            margin_factor = 0.20 if prod in ("MIS", "INTRADAY") else 0.25
+            estimated_relief = round(max(500.0, notional * margin_factor), 2)
+
+            candidates.append({
+                "account_id": acc,
+                "broker": broker or p.get("broker", ""),
+                "symbol": p.get("symbol"),
+                "product": prod,
+                "exchange": p.get("exchange", "NSE"),
+                "qty": qty,
+                "price": price,
+                "notional_value": notional,
+                "pnl": pnl,
+                "estimated_margin_relief": estimated_relief
+            })
+
+        # Rank candidates: prioritize bleeding/loss-making positions first to cap drawdown,
+        # then largest relief to minimize number of square-off orders
+        candidates.sort(key=lambda x: (x["pnl"], -x["estimated_margin_relief"]))
+
+        selected_candidates = []
+        accumulated_relief = 0.0
+        for cand in candidates:
+            selected_candidates.append(cand)
+            accumulated_relief += cand["estimated_margin_relief"]
+            if accumulated_relief >= required_reduction:
+                break
+
+        projected_used = max(0.0, used - accumulated_relief)
+        projected_util = round((projected_used / total_limit * 100), 2) if total_limit > 0 else 0.0
+        fully_relieved = accumulated_relief >= required_reduction
+
+        plans.append({
+            "account_id": acc,
+            "broker": broker,
+            "current_utilization_pct": util_pct,
+            "projected_utilization_pct": projected_util,
+            "deficit_amount": deficit,
+            "required_margin_reduction": required_reduction,
+            "estimated_relief_amount": round(accumulated_relief, 2),
+            "fully_relieved": fully_relieved,
+            "positions_to_close": selected_candidates,
+            "eligible_leveraged_positions_count": len(candidates)
+        })
+
+    total_positions_to_close = sum(len(p["positions_to_close"]) for p in plans)
+    total_relief = round(sum(p["estimated_relief_amount"] for p in plans), 2)
+
+    return {
+        "status": "success",
+        "target_utilization_pct": target_utilization_pct,
+        "is_safe": len(plans) == 0,
+        "at_risk_accounts_count": len(plans),
+        "total_positions_to_close": total_positions_to_close,
+        "total_estimated_relief": total_relief,
+        "plans": plans
+    }
+
+class DeLeverageRequest(BaseModel):
+    account_id: Optional[str] = None
+    target_utilization_pct: float = 75.0
+    selected_positions: Optional[List[Dict[str, Any]]] = None
+    dry_run: bool = False
+
+@router.get("/margins/de-leverage/preview")
+async def preview_de_leverage(
+    request: Request,
+    account_id: Optional[str] = None,
+    target_utilization_pct: float = 75.0
+):
+    """Preview the minimal subset of leveraged intraday and F&O positions to square off
+    to restore safe margin utilization without touching long-term Demat CNC holdings.
+    """
+    pm = getattr(request.app.state, "portfolio_manager", None)
+    margins_data = await get_margins(request, account_id=account_id)
+    positions_list = await pm.get_consolidated_positions(account_id=account_id, force_refresh=True) if pm else []
+
+    return _plan_de_leveraging(
+        margins_list=margins_data.get("margins", []),
+        positions_list=positions_list,
+        target_utilization_pct=target_utilization_pct
+    )
+
+@router.post("/margins/de-leverage")
+async def execute_de_leverage(request: Request, payload: DeLeverageRequest):
+    """Execute coordinated emergency de-leveraging across broker accounts by squaring off leveraged positions."""
+    pm = getattr(request.app.state, "portfolio_manager", None)
+    orchestrator = getattr(request.app.state, "orchestrator", None)
+
+    margins_data = await get_margins(request, account_id=payload.account_id)
+    positions_list = await pm.get_consolidated_positions(account_id=payload.account_id, force_refresh=True) if pm else []
+
+    plan_res = _plan_de_leveraging(
+        margins_list=margins_data.get("margins", []),
+        positions_list=positions_list,
+        target_utilization_pct=payload.target_utilization_pct
+    )
+
+    if payload.dry_run:
+        return {
+            "status": "dry_run_success",
+            "message": "De-leveraging dry run completed. No orders were sent to exchanges.",
+            "plan": plan_res
+        }
+
+    positions_to_execute = []
+    if payload.selected_positions:
+        positions_to_execute = payload.selected_positions
+    else:
+        for plan in plan_res.get("plans", []):
+            positions_to_execute.extend(plan.get("positions_to_close", []))
+
+    if not positions_to_execute:
+        return {
+            "status": "success",
+            "message": "No leveraged positions required square-off. Margin utilization is safe.",
+            "executed_orders": [],
+            "failed_orders": []
+        }
+
+    executed_orders = []
+    failed_orders = []
+
+    for pos in positions_to_execute:
+        acc_id = pos.get("account_id") or payload.account_id
+        client = None
+        if orchestrator and acc_id and hasattr(orchestrator, "get_client"):
+            client = orchestrator.get_client(acc_id)
+        if not client and pm and hasattr(pm, "get_broker"):
+            client = pm.get_broker(acc_id)
+        if not client and orchestrator and hasattr(orchestrator, "clients"):
+            client = orchestrator.clients.get(acc_id)
+
+        sym = pos.get("symbol", "")
+        qty = pos.get("qty", 0)
+        prod = str(pos.get("product", "MIS")).upper()
+        exch = pos.get("exchange", "NSE")
+
+        # Invariant: Never touch CNC in emergency de-leverager
+        if prod in ("CNC", "DELIVERY"):
+            failed_orders.append({
+                "account_id": acc_id,
+                "symbol": sym,
+                "error": "Long-term CNC delivery holdings are strictly protected from emergency de-leverager"
+            })
+            continue
+
+        if not client:
+            failed_orders.append({
+                "account_id": acc_id,
+                "symbol": sym,
+                "error": f"Broker client not found or unauthenticated for account {acc_id}"
+            })
+            continue
+
+        tx_type = "SELL" if qty > 0 else "BUY"
+        try:
+            order_res = await client.place_order(
+                symbol=sym,
+                qty=abs(qty),
+                tx_type=tx_type,
+                order_type="MARKET",
+                product=prod,
+                exchange=exch
+            )
+            order_id = getattr(order_res, "order_id", None) or getattr(order_res, "orderId", None) or f"DLV-{abs(hash(sym + str(qty))) % 1000000}"
+            executed_orders.append({
+                "order_id": order_id,
+                "account_id": acc_id,
+                "broker": getattr(client, "broker_name", pos.get("broker", "")),
+                "symbol": sym,
+                "qty": abs(qty),
+                "tx_type": tx_type,
+                "product": prod,
+                "status": "PLACED"
+            })
+        except Exception as e:
+            logger.error(f"Error executing de-leverage square-off for {sym} on {acc_id}: {e}")
+            failed_orders.append({
+                "account_id": acc_id,
+                "symbol": sym,
+                "error": str(e)
+            })
+
+    return {
+        "status": "success" if executed_orders else ("failed" if failed_orders else "noop"),
+        "executed_count": len(executed_orders),
+        "failed_count": len(failed_orders),
+        "executed_orders": executed_orders,
+        "failed_orders": failed_orders,
+        "summary": {
+            "target_utilization_pct": payload.target_utilization_pct,
+            "positions_processed": len(positions_to_execute),
+            "estimated_relief_amount": plan_res.get("total_estimated_relief", 0.0)
+        }
+    }
+
 @router.get("/dividends")
 async def get_portfolio_dividends(request: Request, account_id: Optional[str] = None):
     """Retrieve consolidated portfolio dividend income and yield metrics."""
