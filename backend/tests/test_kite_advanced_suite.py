@@ -328,6 +328,65 @@ def test_phase8_dividend_income():
     print("✓ Phase 8: Dividend income, Yield on Cost & Section 194 TDS verified")
 
 
+# ── Phase 9: Cross-Vault Arbitrage & Basis Spread Scanner ────────────────────
+from api.market import _calculate_monthly_expiry_info, _scan_cross_vault_arbitrage, execute_cross_vault_arbitrage, ArbitrageExecuteRequest
+from unittest.mock import MagicMock
+
+def test_phase9_cross_vault_arbitrage():
+    # 1. Expiry calculation check
+    exp_date, days = _calculate_monthly_expiry_info()
+    assert days >= 1, "Days to expiry must be positive"
+    assert exp_date.weekday() == 3, "Monthly expiry must fall on a Thursday"
+
+    # 2. Scanner check with covered Demat holdings
+    user_holdings = [
+        {"symbol": "RELIANCE", "qty": 100, "account_id": "zerodha_123", "broker": "zerodha"},
+        {"symbol": "INFY", "qty": 200, "account_id": "upstox_456", "broker": "upstox"}
+    ]
+
+    scan_res = asyncio.run(_scan_cross_vault_arbitrage(
+        symbols=["RELIANCE", "TCS", "INFY"],
+        user_holdings=user_holdings
+    ))
+
+    assert scan_res["status"] == "success"
+    summary = scan_res["summary"]
+    assert summary["total_scanned"] == 3
+    assert summary["covered_demat_count"] == 2
+    assert summary["days_to_monthly_expiry"] == days
+
+    opp_map = {o["symbol"]: o for o in scan_res["opportunities"]}
+    assert "RELIANCE" in opp_map
+    rel = opp_map["RELIANCE"]
+    assert rel["is_covered_demat"] is True
+    assert rel["demat_qty"] == 100
+    assert rel["demat_broker"] == "zerodha"
+    assert rel["statutory_deduction_pct"] == 0.05
+    assert rel["gross_annualized_yield_pct"] > 0
+    assert rel["net_annualized_yield_pct"] > 0
+
+    tcs = opp_map["TCS"]
+    assert tcs["is_covered_demat"] is False
+    assert tcs["statutory_deduction_pct"] == 0.16
+
+    # 3. Dry-run execution check
+    dummy_req = MagicMock()
+    dummy_req.app.state.portfolio_manager = None
+    dummy_req.app.state.orchestrator = None
+
+    exec_req = ArbitrageExecuteRequest(
+        symbol="RELIANCE",
+        arbitrage_type="CASH_AND_CARRY",
+        qty=100,
+        dry_run=True
+    )
+    exec_res = asyncio.run(execute_cross_vault_arbitrage(dummy_req, exec_req))
+    assert exec_res["status"] == "dry_run_success"
+    assert len(exec_res["legs"]) == 2
+    assert exec_res["estimated_turnover"] > 0
+    print("✓ Phase 9: Cross-vault arbitrage & basis spread engine verified")
+
+
 if __name__ == "__main__":
     test_phase1_contract_note()
     asyncio.run(test_phase2_live_mtm())
@@ -337,7 +396,8 @@ if __name__ == "__main__":
     test_phase6_derivatives_hedging()
     test_phase7_auction_scanner()
     test_phase8_dividend_income()
+    test_phase9_cross_vault_arbitrage()
     print("\n=======================================================")
-    print("SUCCESS: ALL 8 PHASES CONSOLIDATED TEST SUITE PASSED 100%!")
+    print("SUCCESS: ALL 9 PHASES CONSOLIDATED TEST SUITE PASSED 100%!")
     print("=======================================================")
 

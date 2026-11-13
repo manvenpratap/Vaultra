@@ -3,7 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { 
   Activity, Sparkles, Newspaper, Crosshair, Clock, Columns2, 
   LayoutGrid, Shield, BarChart2, Maximize2, Minimize2, SplitSquareVertical,
-  Filter
+  Filter, ArrowLeftRight
 } from 'lucide-react';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 import { Backtest } from './Backtest';
@@ -12,6 +12,7 @@ import { SMCScanner } from '../components/SMCScanner';
 import { OptionsMatrix } from '../components/OptionsMatrix';
 import { MarketNewsFeed } from '../components/MarketNewsFeed';
 import { AlgoMarketplace } from '../components/AlgoMarketplace';
+import { ArbitrageSpreadScanner } from '../components/ArbitrageSpreadScanner';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import './QuantLab.css';
@@ -247,6 +248,17 @@ export function QuantLab() {
                 <Newspaper size={14} />
                 <span>Market News &amp; Sentiment</span>
               </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={currentTab === 'arbitrage'}
+                className={`quant-lab-tab-btn ${currentTab === 'arbitrage' ? 'active' : ''}`}
+                onClick={() => setTab('arbitrage')}
+              >
+                <ArrowLeftRight size={14} />
+                <span>Cross-Vault Arbitrage</span>
+              </button>
             </div>
           ) : (
             <div className="quant-lab-cockpit-command-strip">
@@ -420,6 +432,7 @@ export function QuantLab() {
                   <MarketNewsFeed />
                 </div>
               )}
+              {currentTab === 'arbitrage' && <ArbitrageSpreadScanner />}
             </>
           )}
         </Suspense>

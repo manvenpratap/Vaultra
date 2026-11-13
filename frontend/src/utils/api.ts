@@ -550,6 +550,26 @@ export const executeDeLeverage = (payload: {
   body: JSON.stringify(payload)
 });
 
+export const fetchCrossVaultArbitrage = (accountId?: string, minSpreadPct: number = 0.0, arbitrageType: string = 'ALL') => {
+  const params = new URLSearchParams();
+  if (accountId && accountId !== 'ALL') params.append('account_id', accountId);
+  if (minSpreadPct > 0.0) params.append('min_spread_pct', minSpreadPct.toString());
+  if (arbitrageType && arbitrageType !== 'ALL') params.append('arbitrage_type', arbitrageType);
+  return apiFetch<any>(`/market/cross-vault-arbitrage?${params.toString()}`);
+};
+
+export const executeCrossVaultArbitrage = (payload: {
+  symbol: string;
+  arbitrage_type?: string;
+  qty?: number;
+  dry_run?: boolean;
+  long_vault?: string;
+  short_vault?: string;
+}) => apiFetch<any>('/market/cross-vault-arbitrage/execute', {
+  method: 'POST',
+  body: JSON.stringify(payload)
+});
+
 export const placeOrder = (order: OrderRequest) => apiFetch<{status: string, message?: string, responses?: any[]}>('/orders/place', {
   method: 'POST',
   body: JSON.stringify(order)
