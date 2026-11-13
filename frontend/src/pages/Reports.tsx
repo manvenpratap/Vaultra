@@ -86,6 +86,7 @@ export function Reports() {
   const [todayTrades, setTodayTrades] = useState<any[]>([]);
   const [fundData, setFundData] = useState<any>(null);
   const [marginsData, setMarginsData] = useState<any[]>([]);
+  const [marginsSummary, setMarginsSummary] = useState<any>(null);
   const [harvestingData, setHarvestingData] = useState<any>(null);
   const [dividendData, setDividendData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
@@ -337,6 +338,7 @@ export function Reports() {
         ]);
         setFundData(data);
         setMarginsData(marginsRes?.margins || []);
+        setMarginsSummary(marginsRes?.summary || null);
       } else if (activeTab === 'harvesting') {
         const data = await fetchTaxLossHarvesting(selectedAccountId);
         setHarvestingData(data);
@@ -2582,33 +2584,130 @@ export function Reports() {
               </div>
             )}
 
+            {/* SEBI Peak Margin & Deficit Guard Alert Banner */}
+            {marginsSummary && (
+              <div 
+                className="glass-card" 
+                style={{ 
+                  padding: '16px 20px', 
+                  borderLeft: `4px solid ${marginsSummary.sebi_peak_penalty_active || marginsSummary.total_deficit > 0 ? 'var(--loss-red)' : (marginsSummary.portfolio_utilization_pct >= 80 ? 'var(--accent-amber)' : 'var(--profit-green)')}`,
+                  background: marginsSummary.sebi_peak_penalty_active || marginsSummary.total_deficit > 0 ? 'rgba(239, 68, 68, 0.08)' : 'var(--color-paper)'
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <strong style={{ fontSize: '14px', color: 'var(--text-primary)' }}>
+                        SEBI Peak Margin &amp; Real-Time Deficit Guard
+                      </strong>
+                      <span 
+                        className="mono" 
+                        style={{ 
+                          fontSize: '11px', 
+                          fontWeight: 800, 
+                          padding: '2px 8px', 
+                          borderRadius: '4px',
+                          background: marginsSummary.overall_status === 'CRITICAL' ? 'rgba(239, 68, 68, 0.2)' : (marginsSummary.overall_status === 'WARNING' ? 'rgba(245, 158, 11, 0.2)' : 'rgba(16, 185, 129, 0.2)'),
+                          color: marginsSummary.overall_status === 'CRITICAL' ? 'var(--loss-red)' : (marginsSummary.overall_status === 'WARNING' ? 'var(--accent-amber)' : 'var(--profit-green)')
+                        }}
+                      >
+                        {marginsSummary.overall_status}
+                      </span>
+                    </div>
+                    <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                      {marginsSummary.sebi_peak_penalty_active || marginsSummary.total_deficit > 0
+                        ? `Critical margin shortfall detected across ${marginsSummary.at_risk_vaults_count} vault(s). Deposit funds or reduce open F&O/MIS positions to prevent exchange penalties.`
+                        : `All active broker vaults are operating within SEBI intraday peak collection limits (${marginsSummary.portfolio_utilization_pct}% portfolio utilization).`}
+                    </p>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                    <div>
+                      <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Portfolio Utilization</span>
+                      <div className="mono bold" style={{ fontSize: '16px', color: marginsSummary.portfolio_utilization_pct >= 80 ? 'var(--loss-red)' : 'var(--text-primary)' }}>
+                        {marginsSummary.portfolio_utilization_pct}%
+                      </div>
+                    </div>
+                    {marginsSummary.total_deficit > 0 && (
+                      <div>
+                        <span style={{ fontSize: '11px', color: 'var(--loss-red)' }}>Total Deficit</span>
+                        <div className="mono bold" style={{ fontSize: '16px', color: 'var(--loss-red)' }}>
+                          -₹{marginsSummary.total_deficit.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Individual Account Margin Breakdowns */}
             {((fundData?.margins && fundData.margins.length > 0) || marginsData.length > 0) && (
               <div>
                 <h3 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '16px' }}>
-                  Broker Account Margins & Collateral
+                  Broker Account Margins &amp; Peak Utilization
                 </h3>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '20px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
                   {(fundData?.margins && fundData.margins.length > 0 ? fundData.margins : marginsData).map((m: any, idx: number) => {
                     const cash = m.available_cash ?? m.availableCash ?? 0;
                     const used = m.used_margin ?? m.usedMargin ?? 0;
                     const collateral = m.total_collateral ?? m.totalCollateral ?? 0;
+                    const utilPct = m.utilization_pct ?? (cash + collateral + used > 0 ? Math.round((used / (cash + collateral + used)) * 100) : 0);
+                    const riskLevel = m.risk_level ?? (utilPct >= 90 ? 'CRITICAL' : (utilPct >= 80 ? 'WARNING' : 'SAFE'));
+                    const statusText = m.status ? m.status.replace(/_/g, ' ') : (utilPct >= 80 ? 'HIGH UTIL' : 'NORMAL');
+                    const deficit = m.deficit_amount ?? 0;
+                    const buffer80 = m.buffer_to_80pct ?? 0;
 
                     return (
                       <div key={idx} className="glass-card" style={{ padding: '24px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                             <BrokerLogo broker={m.broker} size="sm" />
                             <span style={{ fontSize: 15, color: 'var(--text-primary)', fontWeight: 700 }}>Vault</span>
                           </div>
-                          <span className="mono" style={{ fontSize: 11, color: 'var(--accent-cyan)', background: 'rgba(0,245,212,0.1)', padding: '2px 8px', borderRadius: '4px' }}>
-                            {m.account_id || m.accountId || 'UNKNOWN'}
-                          </span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <span 
+                              className="mono" 
+                              style={{ 
+                                fontSize: 10, 
+                                fontWeight: 800,
+                                padding: '2px 7px', 
+                                borderRadius: '4px',
+                                background: riskLevel === 'CRITICAL' ? 'rgba(239, 68, 68, 0.2)' : (riskLevel === 'WARNING' ? 'rgba(245, 158, 11, 0.2)' : 'rgba(16, 185, 129, 0.15)'),
+                                color: riskLevel === 'CRITICAL' ? 'var(--loss-red)' : (riskLevel === 'WARNING' ? 'var(--accent-amber)' : 'var(--profit-green)')
+                              }}
+                            >
+                              {statusText}
+                            </span>
+                            <span className="mono" style={{ fontSize: 11, color: 'var(--accent-cyan)', background: 'rgba(0,245,212,0.1)', padding: '2px 8px', borderRadius: '4px' }}>
+                              {m.account_id || m.accountId || 'UNKNOWN'}
+                            </span>
+                          </div>
                         </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+
+                        {/* Utilization Bar */}
+                        <div style={{ marginBottom: 14 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Intraday Margin Utilization</span>
+                            <span className="mono bold" style={{ fontSize: 12, color: utilPct >= 80 ? 'var(--loss-red)' : (utilPct >= 70 ? 'var(--accent-amber)' : 'var(--profit-green)') }}>
+                              {utilPct}%
+                            </span>
+                          </div>
+                          <div style={{ width: '100%', height: 6, background: 'rgba(255, 255, 255, 0.08)', borderRadius: 3, overflow: 'hidden' }}>
+                            <div 
+                              style={{ 
+                                width: `${Math.min(100, Math.max(0, utilPct))}%`, 
+                                height: '100%', 
+                                background: utilPct >= 90 ? 'var(--loss-red)' : (utilPct >= 80 ? 'var(--accent-amber)' : 'var(--profit-green)'),
+                                transition: 'width 0.3s ease'
+                              }} 
+                            />
+                          </div>
+                        </div>
+
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                             <span style={{ color: 'var(--text-muted)', fontSize: 13 }}>Available Cash</span>
-                            <span className="mono" style={{ color: 'var(--accent-cyan)', fontWeight: 800, fontSize: 16 }}>
+                            <span className="mono" style={{ color: 'var(--accent-cyan)', fontWeight: 800, fontSize: 15 }}>
                               ₹{cash.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                             </span>
                           </div>
@@ -2622,6 +2721,22 @@ export function Reports() {
                             <span style={{ color: 'var(--text-muted)', fontSize: 13 }}>Collateral Value</span>
                             <span className="mono" style={{ fontWeight: 700, fontSize: 14 }}>
                               ₹{collateral.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                            </span>
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 8, borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                            <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>
+                              {deficit > 0 ? 'Shortfall Deficit' : 'Buffer to 80% Peak'}
+                            </span>
+                            <span 
+                              className="mono bold" 
+                              style={{ 
+                                fontSize: 13, 
+                                color: deficit > 0 ? 'var(--loss-red)' : 'var(--profit-green)' 
+                              }}
+                            >
+                              {deficit > 0 
+                                ? `-₹${deficit.toLocaleString('en-IN', { minimumFractionDigits: 2 })}` 
+                                : `+₹${buffer80.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`}
                             </span>
                           </div>
                         </div>

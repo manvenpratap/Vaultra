@@ -869,6 +869,11 @@ class PortfolioManager:
 
             total_cash = sum(getattr(m, "available_cash", 0.0) for m in margins)
             total_used = sum(getattr(m, "used_margin", 0.0) for m in margins)
+            total_collateral = sum(getattr(m, "total_collateral", 0.0) for m in margins)
+            total_margin_limit = total_cash + total_collateral + total_used
+            margin_utilization_pct = round((total_used / total_margin_limit * 100), 2) if total_margin_limit > 0 else 0.0
+            margin_deficit = max(0.0, total_used - (total_cash + total_collateral)) if (total_cash + total_collateral) < total_used else 0.0
+            margin_status = "DEFICIT" if margin_deficit > 0 else ("WARNING" if margin_utilization_pct >= 80 else ("ELEVATED" if margin_utilization_pct >= 70 else "NORMAL"))
             
             stock_pnl = sum((h.get("pnl") or h.get("total_pnl") or 0.0) for h in stock_holdings)
             stock_holdings_value = sum((h.get("qty") or h.get("total_qty") or 0) * (h.get("currentPrice") or h.get("current_price") or 0.0) for h in stock_holdings)
@@ -913,6 +918,14 @@ class PortfolioManager:
                 "totalPnlPct": total_pnl_pct,
                 "total_cash": round(total_cash, 2),
                 "totalCash": round(total_cash, 2),
+                "total_used_margin": round(total_used, 2),
+                "totalUsedMargin": round(total_used, 2),
+                "total_collateral": round(total_collateral, 2),
+                "totalCollateral": round(total_collateral, 2),
+                "total_margin_limit": round(total_margin_limit, 2),
+                "margin_utilization_pct": margin_utilization_pct,
+                "margin_deficit": round(margin_deficit, 2),
+                "margin_status": margin_status,
 
                 "total_stock_value": round(stock_holdings_value, 2),
                 "totalStockValue": round(stock_holdings_value, 2),

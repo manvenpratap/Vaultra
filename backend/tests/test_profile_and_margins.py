@@ -1,6 +1,7 @@
 """Assert-based test check for profile persistence and zero-cost margin/contract note engines."""
 import sys
 import os
+import asyncio
 
 # Add backend directory to path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
@@ -138,10 +139,68 @@ def test_risk_and_broker_security_invariants():
     assert tm.get_client("1234") is None
 
 
+def test_margin_alerts_and_deficit_guard():
+    from unittest.mock import MagicMock
+    from api.portfolio import get_margins, get_margin_alerts
+    from brokers.base import MarginInfo
+
+    class MockBrokerZ:
+        broker_name = "zerodha"
+        account_id = "zerodha_AB1234"
+        is_authenticated = True
+        async def get_margins(self):
+            # 85% utilization -> HIGH_UTILIZATION / WARNING
+            return MarginInfo(available_cash=15000.0, used_margin=85000.0, total_collateral=0.0, broker="zerodha", account_id="zerodha_AB1234")
+
+    class MockBrokerU:
+        broker_name = "upstox"
+        account_id = "upstox_998877"
+        is_authenticated = True
+        async def get_margins(self):
+            # Negative cash shortfall -> DEFICIT / CRITICAL
+            return MarginInfo(available_cash=-5000.0, used_margin=20000.0, total_collateral=0.0, broker="upstox", account_id="upstox_998877")
+
+    class MockPM:
+        def get_all_brokers(self):
+            return [MockBrokerZ(), MockBrokerU()]
+
+    dummy_req = MagicMock()
+    dummy_req.app.state.orchestrator = None
+    dummy_req.app.state.portfolio_manager = MockPM()
+
+    # 1. Test get_margins
+    res = asyncio.run(get_margins(dummy_req))
+    assert len(res["margins"]) == 2
+    summary = res["summary"]
+    assert summary["at_risk_vaults_count"] == 2
+    assert summary["overall_status"] == "CRITICAL"
+    assert summary["total_deficit"] == 5000.0
+    assert summary["sebi_peak_penalty_active"] is True
+
+    m_map = {m["account_id"]: m for m in res["margins"]}
+    assert m_map["zerodha_AB1234"]["status"] == "HIGH_UTILIZATION"
+    assert m_map["zerodha_AB1234"]["utilization_pct"] == 85.0
+    assert m_map["upstox_998877"]["status"] == "DEFICIT"
+    assert m_map["upstox_998877"]["sebi_penalty_risk"] is True
+
+    # 2. Test get_margin_alerts
+    alerts_res = asyncio.run(get_margin_alerts(dummy_req))
+    assert alerts_res["status"] == "success"
+    alerts = alerts_res["active_alerts"]
+    assert len(alerts) == 2
+    crit_alerts = [a for a in alerts if a["severity"] == "CRITICAL"]
+    warn_alerts = [a for a in alerts if a["severity"] == "WARNING"]
+    assert len(crit_alerts) == 1
+    assert "Margin Call Deficit" in crit_alerts[0]["title"]
+    assert len(warn_alerts) == 1
+    assert "High Margin Utilization" in warn_alerts[0]["title"]
+
+
 if __name__ == "__main__":
     test_profile_strategy_name()
     test_profile_save_and_load()
     test_zero_cost_margin_engine()
     test_zero_cost_contract_note()
     test_risk_and_broker_security_invariants()
+    test_margin_alerts_and_deficit_guard()
     print("ALL TESTS PASSED SUCCESSFULLY!")
