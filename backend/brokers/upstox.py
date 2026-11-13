@@ -24,7 +24,7 @@ import base64
 from typing import List, Dict, Any, Optional
 from brokers.base import (
     BrokerClient, Holding, MFHolding, Position, MarginInfo, OrderResponse, Order, Quote,
-    TradeRecord, PnLRecord, GTTOrder
+    TradeRecord, PnLRecord, GTTOrder, OHLCBar
 )
 from config import AccountConfig, DEV_MODE
 
@@ -1972,3 +1972,115 @@ class UpstoxClient(BrokerClient):
                     "breakeven_points": be_points
                 })
         return notes
+
+    # ── Historical OHLCV Candlesticks via Upstox API v2 ──────────────────────
+
+    def _fetch_upstox_historical_candles_sync(
+        self,
+        instrument_token: Any,
+        from_date: str,
+        to_date: str,
+        interval: str = "day",
+        **kwargs
+    ) -> List[OHLCBar]:
+        token = self.clean_token
+        if not token or token == "mock_upstox_token":
+            return []
+
+        # 1. Resolve instrument key
+        raw_key = str(instrument_token).strip()
+        if "|" in raw_key:
+            inst_key = raw_key
+        else:
+            inst_key = self.resolve_instrument_token(raw_key)
+
+        encoded_key = urllib.parse.quote(inst_key, safe="")
+
+        # 2. Map standard interval to Upstox API interval
+        iv_clean = str(interval).lower().strip()
+        if iv_clean in ("minute", "1minute", "1m"):
+            upstox_iv = "1minute"
+        elif iv_clean in ("30minute", "30m", "60minute", "hour"):
+            upstox_iv = "30minute"
+        elif iv_clean in ("week", "1w", "weekly"):
+            upstox_iv = "week"
+        elif iv_clean in ("month", "1m", "monthly"):
+            upstox_iv = "month"
+        else:
+            upstox_iv = "day"
+
+        # 3. Format dates to YYYY-MM-DD
+        from_str = str(from_date).split("T")[0].split(" ")[0]
+        to_str = str(to_date).split("T")[0].split(" ")[0]
+        if from_str > to_str:
+            from_str, to_str = to_str, from_str
+
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/json",
+            "User-Agent": "Vaultra/1.0"
+        }
+
+        # Try historical candle endpoint first
+        url = f"{UPSTOX_BASE_URL}/historical-candle/{encoded_key}/{upstox_iv}/{to_str}/{from_str}"
+        candles_raw = []
+        try:
+            with _make_upstox_request(url, headers, proxy_url=self.proxy_url, timeout=10) as resp:
+                if resp.status == 200:
+                    payload = json.loads(resp.read().decode("utf-8"))
+                    if payload.get("status") == "success":
+                        candles_raw = payload.get("data", {}).get("candles", []) or []
+        except Exception as e:
+            logger.debug(f"Upstox historical candle fetch error for {inst_key}: {e}")
+
+        # If empty and interval is intraday, attempt intraday endpoint
+        if not candles_raw and upstox_iv in ("1minute", "30minute"):
+            intraday_url = f"{UPSTOX_BASE_URL}/historical-candle/intraday/{encoded_key}/{upstox_iv}"
+            try:
+                with _make_upstox_request(intraday_url, headers, proxy_url=self.proxy_url, timeout=8) as resp:
+                    if resp.status == 200:
+                        payload = json.loads(resp.read().decode("utf-8"))
+                        if payload.get("status") == "success":
+                            candles_raw = payload.get("data", {}).get("candles", []) or []
+            except Exception as e:
+                logger.debug(f"Upstox intraday candle fetch error for {inst_key}: {e}")
+
+        bars: List[OHLCBar] = []
+        for c in candles_raw:
+            try:
+                date_val = datetime.datetime.fromisoformat(c[0]) if isinstance(c[0], str) else c[0]
+                bars.append(OHLCBar(
+                    date=date_val,
+                    open=float(c[1]),
+                    high=float(c[2]),
+                    low=float(c[3]),
+                    close=float(c[4]),
+                    volume=int(c[5]),
+                    oi=int(c[6]) if len(c) > 6 else 0
+                ))
+            except Exception:
+                continue
+
+        # Sort ascending chronologically
+        bars.sort(key=lambda b: str(b.date))
+        return bars
+
+    async def get_historical_data(
+        self,
+        instrument_token: Any,
+        from_date: str,
+        to_date: str,
+        interval: str = "day",
+        continuous: bool = False,
+        oi: bool = False,
+    ) -> List[OHLCBar]:
+        """Retrieve historical OHLCV candle data for an instrument via Upstox API."""
+        return await asyncio.to_thread(
+            self._fetch_upstox_historical_candles_sync,
+            instrument_token,
+            from_date,
+            to_date,
+            interval,
+            continuous=continuous,
+            oi=oi,
+        )

@@ -918,7 +918,7 @@ async def kite_ohlc(symbols: str, request: Request):
 
 @router.get("/kite/historical/{instrument_token}")
 async def kite_historical(
-    instrument_token: int,
+    instrument_token: str,
     from_date: str,
     to_date: str,
     request: Request,
@@ -927,16 +927,26 @@ async def kite_historical(
     oi: bool = False,
 ):
     """
-    Fetch OHLCV historical candles for an instrument via Kite API.
+    Fetch OHLCV historical candles for an instrument via Kite API or connected broker fallback.
 
     **interval** options: `minute`, `3minute`, `5minute`, `10minute`, `15minute`,
     `30minute`, `60minute`, `day`, `week`, `month`
     """
     broker = _get_any_zerodha_broker(request)
+    if not broker or not getattr(broker, "is_authenticated", False):
+        pm = getattr(request.app.state, "portfolio_manager", None)
+        if pm:
+            for b in pm.get_all_brokers():
+                if getattr(b, "is_authenticated", False):
+                    broker = b
+                    break
+
     if not broker:
-        return {"status": "error", "message": "No Kite session available"}
+        return {"status": "error", "message": "No active broker session available"}
+
+    token_param: Any = int(instrument_token) if instrument_token.isdigit() else instrument_token
     candles = await broker.get_historical_data(
-        instrument_token=instrument_token,
+        instrument_token=token_param,
         from_date=from_date,
         to_date=to_date,
         interval=interval,
@@ -948,7 +958,84 @@ async def kite_historical(
          "low": c.low, "close": c.close, "volume": c.volume, "oi": c.oi}
         for c in candles
     ]
-    return {"status": "success", "count": len(data), "data": data}
+    return {
+        "status": "success",
+        "source": f"{getattr(broker, 'broker_name', 'broker')}_live",
+        "count": len(data),
+        "data": data
+    }
+
+
+@router.get("/candles/{symbol}")
+async def get_symbol_candles(
+    symbol: str,
+    from_date: str,
+    to_date: str,
+    request: Request,
+    interval: str = "day"
+):
+    """
+    Unified multi-broker OHLCV candlestick endpoint.
+    Attempts live broker feed (Zerodha or Upstox), falling back to HistoricalDataService.
+    """
+    pm = getattr(request.app.state, "portfolio_manager", None)
+    if pm:
+        for b in pm.get_all_brokers():
+            if not getattr(b, "is_authenticated", False):
+                continue
+            # Zerodha historical API requires numerical integer tokens
+            if getattr(b, "broker_name", "") == "zerodha" and not str(symbol).isdigit():
+                continue
+            try:
+                candles = await b.get_historical_data(
+                    instrument_token=symbol,
+                    from_date=from_date,
+                    to_date=to_date,
+                    interval=interval
+                )
+                if candles:
+                    data = [
+                        {"date": str(c.date), "open": c.open, "high": c.high,
+                         "low": c.low, "close": c.close, "volume": c.volume, "oi": c.oi}
+                        for c in candles
+                    ]
+                    return {
+                        "status": "success",
+                        "source": f"{getattr(b, 'broker_name', 'broker')}_live",
+                        "count": len(data),
+                        "data": data
+                    }
+            except Exception as e:
+                logger.debug(f"Broker historical fetch error for {symbol} on {getattr(b, 'account_id', '')}: {e}")
+
+    try:
+        from_d = datetime.date.fromisoformat(from_date)
+        to_d = datetime.date.fromisoformat(to_date)
+    except Exception:
+        today = datetime.date.today()
+        from_d = today - datetime.timedelta(days=30)
+        to_d = today
+
+    df = await hist_service.get_stock_history(symbol, from_d, to_d)
+    if not df.empty:
+        records = []
+        for _, row in df.iterrows():
+            records.append({
+                "date": str(row["DATE"]),
+                "open": float(row["OPEN"]),
+                "high": float(row["HIGH"]),
+                "low": float(row["LOW"]),
+                "close": float(row["CLOSE"]),
+                "volume": int(row["VOLUME"]),
+                "oi": 0
+            })
+        return {
+            "status": "success",
+            "source": "historical_service",
+            "count": len(records),
+            "data": records
+        }
+    return {"status": "error", "message": f"No candlestick data available for {symbol}"}
 
 
 @router.get("/kite/instruments")

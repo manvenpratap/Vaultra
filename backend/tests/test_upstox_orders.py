@@ -263,6 +263,44 @@ def test_upstox_margins_and_contract_note():
     assert isinstance(notes, list)
 
 
+def test_upstox_historical_candles():
+    from brokers.base import OHLCBar
+    cfg = AccountConfig(
+        account_id="upstox_8588859886",
+        broker="upstox",
+        user_id="8588859886",
+        password="mock_upstox_token",
+        totp_secret="",
+        label="Primary Upstox Vault"
+    )
+    client = UpstoxClient(cfg)
+
+    # 1. Mock token behavior returns empty list gracefully
+    bars = asyncio.run(client.get_historical_data("RELIANCE", "2026-11-01", "2026-11-12", interval="day"))
+    assert isinstance(bars, list)
+
+    # 2. Test manual OHLCBar parsing
+    raw_sample = [
+        ["2026-11-12T15:29:00+05:30", 1339.7, 1342.5, 1330.9, 1339.7, 728255, 0],
+        ["2026-11-11T15:29:00+05:30", 1333.5, 1349.4, 1327.0, 1335.4, 17554310, 0]
+    ]
+    parsed = []
+    for c in raw_sample:
+        parsed.append(OHLCBar(
+            date=c[0],
+            open=float(c[1]),
+            high=float(c[2]),
+            low=float(c[3]),
+            close=float(c[4]),
+            volume=int(c[5]),
+            oi=int(c[6])
+        ))
+    parsed.sort(key=lambda b: str(b.date))
+    assert len(parsed) == 2
+    assert parsed[0].close == 1335.4
+    assert parsed[1].close == 1339.7
+
+
 if __name__ == "__main__":
     test_upstox_instrument_token_resolution()
     test_upstox_order_placement_flow()
@@ -271,5 +309,6 @@ if __name__ == "__main__":
     test_upstox_quotes_and_ltp()
     test_upstox_gtt_order_lifecycle()
     test_upstox_margins_and_contract_note()
+    test_upstox_historical_candles()
     print("All Upstox tests passed successfully!")
 

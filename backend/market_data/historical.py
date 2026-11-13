@@ -19,12 +19,42 @@ class HistoricalDataService:
         self._history_cache: Dict[str, Tuple[float, pd.DataFrame]] = {}
         self._in_flight: Dict[str, asyncio.Future] = {}
 
+    def _fetch_from_upstox_sync(self, sym: str, start_str: str, end_str: str) -> pd.DataFrame:
+        try:
+            from config import load_accounts
+            from brokers.upstox import UpstoxClient
+            accs = [a for a in load_accounts() if a.broker == "upstox" and a.password]
+            if not accs:
+                return pd.DataFrame()
+            client = UpstoxClient(accs[0])
+            if not client.clean_token or client.clean_token == "mock_upstox_token":
+                return pd.DataFrame()
+            bars = client._fetch_upstox_historical_candles_sync(sym, start_str, end_str, interval="day")
+            if not bars:
+                return pd.DataFrame()
+            records = []
+            for b in bars:
+                d_str = b.date.strftime("%Y-%m-%d") if hasattr(b.date, "strftime") else str(b.date).split("T")[0]
+                records.append({
+                    "DATE": d_str,
+                    "OPEN": b.open,
+                    "HIGH": b.high,
+                    "LOW": b.low,
+                    "CLOSE": b.close,
+                    "VOLUME": b.volume
+                })
+            return pd.DataFrame(records)
+        except Exception as e:
+            logger.debug(f"Upstox fallback in HistoricalDataService error: {e}")
+            return pd.DataFrame()
+
     def _sync_fetch_history(self, yf_sym: str, start_str: str, end_str: str) -> pd.DataFrame:
         try:
             ticker = yf.Ticker(yf_sym)
             df = ticker.history(start=start_str, end=end_str)
             if df.empty:
-                return pd.DataFrame()
+                clean_name = yf_sym.replace(".NS", "").replace("^", "")
+                return self._fetch_from_upstox_sync(clean_name, start_str, end_str)
 
             df = df.reset_index()
             df = df.rename(columns={
@@ -43,8 +73,9 @@ class HistoricalDataService:
             df["DATE"] = df["DATE"].dt.strftime("%Y-%m-%d")
             return df[["DATE", "OPEN", "HIGH", "LOW", "CLOSE", "VOLUME"]].copy()
         except Exception as e:
-            logger.error(f"Error in _sync_fetch_history for {yf_sym}: {e}")
-            return pd.DataFrame()
+            logger.warning(f"Error in _sync_fetch_history for {yf_sym}: {e}, trying Upstox fallback")
+            clean_name = yf_sym.replace(".NS", "").replace("^", "")
+            return self._fetch_from_upstox_sync(clean_name, start_str, end_str)
 
     async def get_stock_history(self, symbol: str, from_date: datetime.date, to_date: datetime.date) -> pd.DataFrame:
         yf_sym = clean_symbol(symbol)

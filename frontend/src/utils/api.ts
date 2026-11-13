@@ -1445,6 +1445,19 @@ export const fetchAuctionOpportunities = (accountId?: string) => {
   return apiFetch<any>(`/market/auction-opportunities${query}`, {}, null);
 };
 
+// Unified Multi-Broker Historical & Intraday Candlestick Feed (Upstox / Zerodha)
+export const fetchCandles = (
+  symbol: string,
+  fromDate: string,
+  toDate: string,
+  interval: string = 'day'
+) =>
+  apiFetch<{ status: string; source: string; count: number; data: any[] }>(
+    `/market/candles/${encodeURIComponent(symbol)}?from_date=${fromDate}&to_date=${toDate}&interval=${interval}`,
+    {},
+    { status: 'error', source: 'none', count: 0, data: [] }
+  );
+
 // Pre-trade Margin Calculation & Virtual Contract Note (Kite v3)
 export const fetchOrderMargins = (orders: any[], accountId: string = 'ALL') =>
   apiFetch<any>('/market/kite/order-margins', {

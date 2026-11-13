@@ -445,7 +445,7 @@ class BrokerClient(ABC):
 
     async def get_historical_data(
         self,
-        instrument_token: int,
+        instrument_token: Any,
         from_date: str,
         to_date: str,
         interval: str = "day",
