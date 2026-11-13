@@ -33,6 +33,8 @@ async def lifespan(app: FastAPI):
     wealth_engine = WealthEngine()
     from orchestrator.algo_scheduler import algo_scheduler
     algo_scheduler.set_orchestrator(orchestrator)
+    from orchestrator.smart_order_router import SmartOrderRouter
+    smart_order_router = SmartOrderRouter(orchestrator, token_manager)
     market_broadcaster = MarketDataBroadcaster()
     market_broadcaster.set_services(portfolio_manager, orchestrator)
     
@@ -43,6 +45,7 @@ async def lifespan(app: FastAPI):
     app.state.risk_manager = risk_manager
     app.state.wealth_engine = wealth_engine
     app.state.algo_scheduler = algo_scheduler
+    app.state.smart_order_router = smart_order_router
     app.state.market_broadcaster = market_broadcaster
     
     # Start background tasks

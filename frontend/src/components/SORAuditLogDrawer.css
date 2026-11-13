@@ -1,0 +1,422 @@
+.sor-audit-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(8px);
+  z-index: 1200;
+  display: flex;
+  justify-content: flex-end;
+  animation: fadeIn 0.25s ease-out;
+}
+
+.sor-audit-container {
+  width: 92vw;
+  max-width: 1200px;
+  height: 100vh;
+  background: var(--bg-surface, #0f172a);
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: -8px 0 32px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: slideLeft 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes slideLeft {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+/* ── Header ── */
+.sor-audit-header {
+  padding: 24px 32px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.6) 0%, transparent 100%);
+}
+
+.sor-audit-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 171, 0, 0.12);
+  border: 1px solid rgba(255, 171, 0, 0.3);
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffb703;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.sor-zap-icon {
+  color: #ffb703;
+}
+
+.sor-sub-tag {
+  color: var(--text-muted, #94a3b8);
+  font-weight: 500;
+  margin-left: 6px;
+  border-left: 1px solid rgba(255, 255, 255, 0.15);
+  padding-left: 6px;
+}
+
+.sor-audit-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: #fff;
+  margin: 0 0 4px;
+}
+
+.sor-audit-desc {
+  font-size: 12px;
+  color: var(--text-muted, #94a3b8);
+  margin: 0;
+  max-width: 760px;
+  line-height: 1.5;
+}
+
+.sor-audit-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sor-btn-icon {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text-primary, #e2e8f0);
+  border-radius: 8px;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.sor-btn-icon:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.sor-btn-icon.danger {
+  color: #ff5252;
+}
+.sor-btn-icon.danger:hover {
+  background: rgba(255, 82, 82, 0.15);
+  border-color: rgba(255, 82, 82, 0.4);
+}
+
+.sor-btn-close {
+  background: transparent;
+  border: none;
+  color: var(--text-muted, #94a3b8);
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: all 0.2s;
+}
+
+.sor-btn-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+/* ── Metrics Scoreboard Strip ── */
+.sor-metrics-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  padding: 16px 32px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(15, 23, 42, 0.4);
+}
+
+.sor-metric-card {
+  background: rgba(30, 41, 59, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 12px 16px;
+  position: relative;
+  overflow: hidden;
+}
+
+.sor-metric-card.highlight-green {
+  border-color: rgba(0, 230, 118, 0.25);
+  background: linear-gradient(135deg, rgba(0, 230, 118, 0.06), rgba(30, 41, 59, 0.6));
+}
+
+.sor-metric-card.highlight-cyan {
+  border-color: rgba(0, 229, 255, 0.25);
+  background: linear-gradient(135deg, rgba(0, 229, 255, 0.06), rgba(30, 41, 59, 0.6));
+}
+
+.sor-metric-card.highlight-gold {
+  border-color: rgba(255, 171, 0, 0.3);
+  background: linear-gradient(135deg, rgba(255, 171, 0, 0.08), rgba(30, 41, 59, 0.6));
+}
+
+.sor-metric-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-muted, #94a3b8);
+  margin-bottom: 4px;
+}
+
+.sor-metric-val {
+  font-size: 19px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.sor-metric-val.green { color: #00e676; }
+.sor-metric-val.cyan { color: #00e5ff; }
+.sor-metric-val.gold { color: #ffb703; }
+
+.sor-metric-sub {
+  font-size: 11px;
+  color: var(--text-muted, #64748b);
+  margin-top: 4px;
+}
+
+/* ── Filter Bar ── */
+.sor-filter-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 32px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.sor-filter-tabs {
+  display: flex;
+  gap: 8px;
+}
+
+.sor-filter-tab {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--text-muted, #94a3b8);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.sor-filter-tab:hover {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.sor-filter-tab.active {
+  background: rgba(255, 171, 0, 0.15);
+  border-color: #ffb703;
+  color: #ffb703;
+}
+
+.sor-record-count {
+  font-size: 11px;
+  color: var(--text-muted, #64748b);
+}
+
+/* ── Table ── */
+.sor-table-wrapper {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 32px 32px;
+}
+
+.sor-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 14px;
+}
+
+.sor-table th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-muted, #94a3b8);
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--bg-surface, #0f172a);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.sor-table td {
+  padding: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 12px;
+  vertical-align: middle;
+}
+
+.sor-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.sor-td-audit {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sor-audit-code {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-cyan, #00e5ff);
+}
+
+.sor-audit-time {
+  font-size: 10px;
+  color: var(--text-muted, #64748b);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sor-symbol-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.sor-symbol-link:hover .sor-sym-text {
+  color: var(--accent-cyan, #00e5ff);
+}
+
+.sor-sym-text {
+  font-size: 13px;
+  color: #fff;
+}
+
+.sor-side-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.sor-side-pill.buy {
+  background: rgba(0, 230, 118, 0.15);
+  color: #00e676;
+}
+
+.sor-side-pill.sell {
+  background: rgba(255, 82, 82, 0.15);
+  color: #ff5252;
+}
+
+.sor-sym-sub {
+  font-size: 11px;
+  color: var(--text-muted, #94a3b8);
+  margin-top: 3px;
+}
+
+.sor-venue-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sor-venue-broker {
+  color: #fff;
+  font-size: 12px;
+}
+
+.sor-venue-account {
+  font-size: 11px;
+  color: var(--text-muted, #94a3b8);
+}
+
+.sor-strat-badge {
+  display: inline-block;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-muted, #94a3b8);
+  margin-top: 3px;
+  text-transform: uppercase;
+}
+
+.sor-td-num .green { color: #00e676; }
+.sor-td-num .cyan { color: #00e5ff; }
+.sor-td-num .gold { color: #ffb703; }
+
+.sor-mini-sub {
+  font-size: 10px;
+  color: var(--text-muted, #64748b);
+  margin-top: 2px;
+}
+
+.sor-total-adv-pill {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.sor-td-rationale {
+  max-width: 320px;
+}
+
+.sor-lat-pill {
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffb703;
+  margin-bottom: 3px;
+}
+
+.sor-rationale-text {
+  font-size: 11px;
+  color: var(--text-muted, #94a3b8);
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Empty State ── */
+.sor-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  text-align: center;
+}
+
+.sor-empty-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+  margin: 14px 0 6px;
+}
+
+.sor-empty-desc {
+  font-size: 12px;
+  color: var(--text-muted, #94a3b8);
+  max-width: 480px;
+  line-height: 1.6;
+  margin: 0;
+}

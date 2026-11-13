@@ -210,8 +210,10 @@ export interface OrderRequest {
   product: 'CNC' | 'MIS' | 'NRML';
   price?: number;
   triggerPrice?: number;
-  accounts: string[] | 'ALL';
+  accounts: string[] | 'ALL' | 'SOR' | 'SMART_ROUTER';
   autoslice?: boolean;
+  smart_route?: boolean;
+  strategy_preference?: string;
 }
 
 export interface TradeSignal {

@@ -36,6 +36,104 @@ class OrderRequest(BaseModel):
     autoslice: Optional[bool] = False
     price: Optional[float] = Field(0.0, ge=0.0)
     trigger_price: Optional[float] = Field(0.0, ge=0.0)
+    smart_route: Optional[bool] = False
+    strategy_preference: Optional[str] = "BEST_EXECUTION"
+
+class SmartRouteAnalyzeRequest(BaseModel):
+    symbol: str = Field(..., min_length=1)
+    quantity: int = Field(..., gt=0)
+    transaction_type: str = "BUY"
+    order_type: str = "MARKET"
+    product: str = "CNC"
+    price: Optional[float] = 0.0
+    accounts: Optional[Union[List[str], str]] = None
+    strategy_preference: Optional[str] = "BEST_EXECUTION"
+
+class SmartRouteExecuteRequest(BaseModel):
+    symbol: str = Field(..., min_length=1)
+    quantity: int = Field(..., gt=0)
+    transaction_type: str = "BUY"
+    order_type: str = "MARKET"
+    product: str = "CNC"
+    price: Optional[float] = 0.0
+    trigger_price: Optional[float] = 0.0
+    autoslice: Optional[bool] = False
+    strategy_preference: Optional[str] = "BEST_EXECUTION"
+
+@router.post("/smart-route/analyze")
+async def analyze_smart_route(req: SmartRouteAnalyzeRequest, request: Request):
+    """Evaluates cross-broker best execution (spreads, latency, margins, statutory fees)."""
+    sor = getattr(request.app.state, "smart_order_router", None)
+    if not sor:
+        raise HTTPException(status_code=503, detail="Smart Order Router engine not initialized")
+    try:
+        analysis = await sor.analyze_routing(
+            symbol=req.symbol,
+            quantity=req.quantity,
+            transaction_type=req.transaction_type,
+            order_type=req.order_type,
+            product=req.product,
+            price=req.price or 0.0,
+            accounts_filter=req.accounts,
+            strategy_preference=req.strategy_preference or "BEST_EXECUTION"
+        )
+        return {"status": "success", "analysis": analysis}
+    except Exception as e:
+        logger.error(f"SOR analysis error: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
+
+@router.post("/smart-route/execute")
+async def execute_smart_route(req: SmartRouteExecuteRequest, request: Request):
+    """Executes order via optimal best-execution venue and records audit telemetry."""
+    sor = getattr(request.app.state, "smart_order_router", None)
+    if not sor:
+        raise HTTPException(status_code=503, detail="Smart Order Router engine not initialized")
+    try:
+        res = await sor.execute_smart_routed_order(
+            symbol=req.symbol,
+            quantity=req.quantity,
+            transaction_type=req.transaction_type,
+            order_type=req.order_type,
+            product=req.product,
+            price=req.price or 0.0,
+            trigger_price=req.trigger_price or 0.0,
+            autoslice=bool(req.autoslice),
+            strategy_preference=req.strategy_preference or "BEST_EXECUTION"
+        )
+        pm = getattr(request.app.state, "portfolio_manager", None)
+        if pm:
+            pm.invalidate_cache()
+        return res
+    except Exception as e:
+        logger.error(f"SOR execution error: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
+
+@router.get("/smart-route/audit-logs")
+async def get_smart_route_audit_logs(request: Request, limit: int = 50):
+    """Returns persistent execution audit logs with price improvement and statutory savings."""
+    sor = getattr(request.app.state, "smart_order_router", None)
+    if not sor:
+        return {"logs": [], "summary": {}}
+    return {
+        "logs": sor.get_audit_logs(limit=limit),
+        "summary": sor.get_audit_summary()
+    }
+
+@router.get("/smart-route/summary")
+async def get_smart_route_summary(request: Request):
+    """Returns cumulative realized price improvement and cost savings across all SOR routed trades."""
+    sor = getattr(request.app.state, "smart_order_router", None)
+    if not sor:
+        return {}
+    return sor.get_audit_summary()
+
+@router.delete("/smart-route/audit-logs")
+async def clear_smart_route_audit_logs(request: Request):
+    """Clears all SOR execution audit logs."""
+    sor = getattr(request.app.state, "smart_order_router", None)
+    if not sor:
+        return {"status": "success", "cleared_count": 0}
+    return sor.clear_audit_logs()
 
 @router.post("/place")
 async def place_order(order: OrderRequest, request: Request):
@@ -64,6 +162,29 @@ async def place_order(order: OrderRequest, request: Request):
         risk_res = risk_manager.verify_order(symbol, order.quantity, float(order.price or 0.0))
         if not risk_res.get("approved", True):
             raise HTTPException(status_code=403, detail=risk_res.get("reason") or "Order blocked by risk circuit breaker")
+
+    # Smart Order Router interception if requested
+    is_sor = bool(order.smart_route) or (isinstance(order.accounts, str) and order.accounts.upper() in ("SOR", "SMART_ROUTER", "SMART_ROUTE"))
+    sor = getattr(request.app.state, "smart_order_router", None)
+    if is_sor and sor:
+        try:
+            sor_res = await sor.execute_smart_routed_order(
+                symbol=symbol,
+                quantity=order.quantity,
+                transaction_type=tx,
+                order_type=ot,
+                product=prod,
+                price=order.price or 0.0,
+                trigger_price=order.trigger_price or 0.0,
+                autoslice=bool(order.autoslice),
+                strategy_preference=order.strategy_preference or "BEST_EXECUTION"
+            )
+            pm = getattr(request.app.state, "portfolio_manager", None)
+            if pm:
+                pm.invalidate_cache()
+            return sor_res
+        except Exception as se:
+            logger.warning(f"SOR execution fallback to pro-rata orchestrator: {se}")
 
     try:
         responses = await orchestrator.execute_order_basket(

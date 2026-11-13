@@ -387,6 +387,90 @@ def test_phase9_cross_vault_arbitrage():
     print("✓ Phase 9: Cross-vault arbitrage & basis spread engine verified")
 
 
+# ── Phase 10: Multi-Broker Smart Order Router (SOR) & Best Execution ─────────
+from orchestrator.smart_order_router import SmartOrderRouter
+from config import AccountConfig
+from brokers.zerodha import ZerodhaClient
+from brokers.upstox import UpstoxClient
+from brokers.base import OrderResponse
+
+class _MockTokenManager:
+    def __init__(self, clients):
+        self._clients = {c.account_id: c for c in clients}
+    def get_all_clients(self):
+        return list(self._clients.values())
+    def get_client(self, account_id):
+        return self._clients.get(account_id)
+
+class _MockOrchestrator:
+    def __init__(self):
+        self.dispatched = []
+    async def execute_order_basket(self, **kwargs):
+        self.dispatched.append(kwargs)
+        return [OrderResponse(order_id="SOR-TEST-01", status="COMPLETE", message="Filled")]
+
+def test_phase10_smart_order_router():
+    zc = ZerodhaClient(AccountConfig(
+        account_id="zerodha_LV5439", broker="zerodha", user_id="LV5439",
+        password="p", totp_secret="t", label="Manv"
+    ))
+    zc._authenticated = True
+    zc._last_auth_time = 9999999999
+
+    uc = UpstoxClient(AccountConfig(
+        account_id="upstox_8588859886", broker="upstox", user_id="8588859886",
+        password="mock_upstox_token", totp_secret="", label="Aryan"
+    ))
+    uc._is_authenticated = True
+
+    tm = _MockTokenManager([zc, uc])
+    orch = _MockOrchestrator()
+    sor = SmartOrderRouter(orch, tm)
+    sor.clear_audit_logs()
+
+    # 1. Routing analysis test
+    analysis = asyncio.run(sor.analyze_routing(
+        symbol="RELIANCE",
+        quantity=100,
+        transaction_type="BUY",
+        order_type="MARKET",
+        product="CNC",
+        price=2500.0
+    ))
+
+    assert analysis["symbol"] == "RELIANCE"
+    assert analysis["recommended_route"] in ("ZERODHA", "UPSTOX", "HYBRID_SPLIT")
+    assert "price_improvement" in analysis
+    assert "statutory_differential" in analysis
+    assert analysis["total_financial_advantage_rupees"] >= 0.0
+    assert len(analysis["allocations"]) > 0
+
+    # 2. Execution & Audit logging test
+    res = asyncio.run(sor.execute_smart_routed_order(
+        symbol="TCS",
+        quantity=50,
+        transaction_type="BUY",
+        order_type="MARKET",
+        product="CNC",
+        price=3800.0
+    ))
+
+    assert res["status"] == "dispatched"
+    assert "audit_log" in res
+    assert res["audit_log"]["symbol"] == "TCS"
+    assert res["audit_log"]["quantity"] == 50
+    assert res["audit_log"]["audit_id"].startswith("SOR-")
+
+    logs = sor.get_audit_logs(limit=10)
+    assert len(logs) == 1
+    assert logs[0]["symbol"] == "TCS"
+
+    summary = sor.get_audit_summary()
+    assert summary["total_orders_routed"] == 1
+    assert summary["total_realized_advantage_rupees"] >= 0.0
+    print("✓ Phase 10: Multi-broker Smart Order Router (SOR) & Best-Execution engine verified")
+
+
 if __name__ == "__main__":
     test_phase1_contract_note()
     asyncio.run(test_phase2_live_mtm())
@@ -397,7 +481,8 @@ if __name__ == "__main__":
     test_phase7_auction_scanner()
     test_phase8_dividend_income()
     test_phase9_cross_vault_arbitrage()
+    test_phase10_smart_order_router()
     print("\n=======================================================")
-    print("SUCCESS: ALL 9 PHASES CONSOLIDATED TEST SUITE PASSED 100%!")
+    print("SUCCESS: ALL 10 PHASES CONSOLIDATED TEST SUITE PASSED 100%!")
     print("=======================================================")
 

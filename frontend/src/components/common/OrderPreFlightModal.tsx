@@ -55,6 +55,15 @@ export interface PreFlightInstruction {
   requiredMargin?: number;
   allocations?: PreFlightAllocation[];
   chargesBreakdown?: PreFlightCharges;
+  sorRecommendation?: {
+    recommendedRoute?: string;
+    strategyUsed?: string;
+    priceImprovement?: number;
+    statutorySavings?: number;
+    totalAdvantage?: number;
+    latencyAdvantageMs?: number;
+    reasoning?: string;
+  };
   // For Modify
   originalOrder?: {
     orderId: string;
@@ -237,6 +246,41 @@ export const OrderPreFlightModal: React.FC<OrderPreFlightModalProps> = ({
                 </div>
                 <div className="preflight-stat-sub mono">
                   {instruction.quantity} Total Shares
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Smart Order Router (SOR) Recommendation Banner */}
+          {instruction.sorRecommendation && (
+            <div style={{
+              background: 'linear-gradient(135deg, rgba(255, 171, 0, 0.12), rgba(0, 230, 118, 0.08))',
+              border: '1px solid rgba(255, 171, 0, 0.35)',
+              borderRadius: '8px',
+              padding: '10px 14px',
+              marginBottom: '14px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Zap size={16} color="#ffb703" />
+                <div>
+                  <div style={{ fontSize: '11px', fontWeight: 800, color: '#ffb703', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+                    SMART ORDER ROUTER // BEST EXECUTION VERIFIED
+                  </div>
+                  <div style={{ fontSize: '12px', color: '#fff', marginTop: '2px' }}>
+                    Venue: <strong>{instruction.sorRecommendation.recommendedRoute}</strong> · Strategy: <span className="mono">{instruction.sorRecommendation.strategyUsed}</span>
+                  </div>
+                </div>
+              </div>
+              <div style={{ textAlign: 'right' }}>
+                <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>
+                  Total Realized Advantage
+                </div>
+                <div style={{ fontSize: '13px', fontWeight: 800, color: '#00e676' }} className="mono">
+                  +{formatCurrency(instruction.sorRecommendation.totalAdvantage || 0)}
                 </div>
               </div>
             </div>

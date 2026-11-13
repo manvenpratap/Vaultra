@@ -82,6 +82,11 @@ A multi-broker, multi-login trader workstation for managing multiple Zerodha and
   - **1-Click IP Registration**: Integrated `PUT /v2/user/ip` dispatch directly from the account configuration modal.
   - **Automated Cloud VPS Deployment**: Standalone setup script (`scripts/upstox_proxy_setup.sh`) automating tinyproxy/squid and userland Python HTTPS tunnels with authentication and latency verification.
 - **Native iOS & Android Apps**: 100% feature parity powered by Capacitor. Pre-configured native Xcode project (`frontend/ios`) and Android Studio project (`frontend/android`) with notch/dynamic-island safe-area handling, responsive touch ergonomics, and automatic LAN/emulator API routing.
+- **Multi-Broker Smart Order Router (SOR) & Best-Execution Engine**:
+  - **Pre-Trade & In-Flight Venue Optimization**: Continuously analyzes quotes across connected broker vaults (Zerodha Kite vs Upstox) to select the optimal venue based on real-time bid-ask spread tightness, order book depth, round-trip network latency, and available cash margins.
+  - **Statutory Cost & Brokerage Arbitrage**: Exploits Indian statutory fee differentials (e.g. Zerodha ₹0 equity delivery brokerage vs Upstox flat ₹20/order + 18% GST) to minimize friction on cash investments.
+  - **Dynamic Margin-Aware Hybrid Splitting**: Automatically fragments large orders across multiple vaults when a single account lacks sufficient free cash margin, preventing order rejections.
+  - **Comprehensive Execution Audit Trail**: Real-time telemetry strip in the execution terminal, pre-flight verification badges, and an interactive audit drawer tracking cumulative price improvement (₹), statutory fee savings (₹), and realized alpha persisted locally.
 - **Hallmark Dusk Design System**: High-craft financial workstation engineered under Hallmark standards — slate paper ground (`oklch(17.5% 0.014 268)`), smoked glass cards with lit top edges (`var(--glass-hi)`), Wix Madefor Display & Text typography, restrained periwinkle/apricot dual signals, instant focus rings (`:focus-visible`), and zero transition bloat.
 
 ---

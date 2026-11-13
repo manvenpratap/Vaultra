@@ -575,6 +575,44 @@ export const placeOrder = (order: OrderRequest) => apiFetch<{status: string, mes
   body: JSON.stringify(order)
 });
 
+export const analyzeSmartRoute = (payload: {
+  symbol: string;
+  quantity: number;
+  transaction_type?: string;
+  order_type?: string;
+  product?: string;
+  price?: number;
+  accounts?: string[] | string;
+  strategy_preference?: string;
+}) => apiFetch<any>('/orders/smart-route/analyze', {
+  method: 'POST',
+  body: JSON.stringify(payload)
+});
+
+export const executeSmartRoute = (payload: {
+  symbol: string;
+  quantity: number;
+  transaction_type?: string;
+  order_type?: string;
+  product?: string;
+  price?: number;
+  trigger_price?: number;
+  autoslice?: boolean;
+  strategy_preference?: string;
+}) => apiFetch<any>('/orders/smart-route/execute', {
+  method: 'POST',
+  body: JSON.stringify(payload)
+});
+
+export const fetchSmartRouteAuditLogs = (limit: number = 50) =>
+  apiFetch<any>(`/orders/smart-route/audit-logs?limit=${limit}`);
+
+export const fetchSmartRouteSummary = () =>
+  apiFetch<any>('/orders/smart-route/summary');
+
+export const clearSmartRouteAuditLogs = () =>
+  apiFetch<any>('/orders/smart-route/audit-logs', { method: 'DELETE' });
+
 export const cancelOrder = (orderId: string, accountId: string) => apiFetch<{status: string}>(`/orders/${encodeURIComponent(orderId)}?account_id=${encodeURIComponent(accountId)}`, {
   method: 'DELETE'
 });

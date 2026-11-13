@@ -18,6 +18,8 @@ import { FormValidationBadge, SuccessStateModal, SessionExpiredModal } from './c
 import { OrderPreFlightModal, PreFlightInstruction } from './common/OrderPreFlightModal';
 import { TickerAutocomplete } from './TickerAutocomplete';
 import { BrokerLogo } from './BrokerLogo';
+import { SmartOrderRouterStrip } from './SmartOrderRouterStrip';
+import { SORAuditLogDrawer } from './SORAuditLogDrawer';
 import './OrderForm.css';
 
 export interface OrderFormProps {
@@ -70,6 +72,9 @@ export function OrderForm({
   const [marginLoading, setMarginLoading] = useState(false);
   const [isVaultsExpanded, setIsVaultsExpanded] = useState(false);
   const [autoSlice, setAutoSlice] = useState(false);
+  const [routingMode, setRoutingMode] = useState<'SOR' | 'PRO_RATA' | 'SINGLE'>('SOR');
+  const [showAuditDrawer, setShowAuditDrawer] = useState(false);
+  const [sorAnalysis, setSorAnalysis] = useState<any | null>(null);
 
   // ── 10 States Architecture Additions ───────────────────────────────────────
   // State 8: Session Expired & Draft Preservation
@@ -325,8 +330,12 @@ export function OrderForm({
       product,
       price: orderType === 'LIMIT' || orderType === 'SL' ? Number(price) : undefined,
       triggerPrice: orderType === 'SL' || orderType === 'SL-M' ? Number(triggerPrice) : undefined,
-      accounts: isSingleAccountMode && singleAccount ? [singleAccount.id] : (isAllAccounts ? 'ALL' : selectedAccounts),
-      autoslice: autoSlice
+      accounts: routingMode === 'SOR'
+        ? 'SOR'
+        : (isSingleAccountMode && singleAccount ? [singleAccount.id] : (isAllAccounts ? 'ALL' : selectedAccounts)),
+      autoslice: autoSlice,
+      smart_route: routingMode === 'SOR',
+      strategy_preference: 'BEST_EXECUTION'
     };
 
     try {
@@ -445,6 +454,15 @@ export function OrderForm({
           sebi_turnover_charge: activeNote.charges.sebi_turnover_charge,
           gst: activeNote.charges.gst,
           total: activeNote.charges.total
+        } : undefined,
+        sorRecommendation: routingMode === 'SOR' && sorAnalysis ? {
+          recommendedRoute: sorAnalysis.recommended_route,
+          strategyUsed: sorAnalysis.strategy_used,
+          priceImprovement: sorAnalysis.price_improvement?.total_rupees,
+          statutorySavings: sorAnalysis.statutory_differential?.net_savings_rupees,
+          totalAdvantage: sorAnalysis.total_financial_advantage_rupees,
+          latencyAdvantageMs: sorAnalysis.latency_differential_ms,
+          reasoning: sorAnalysis.reasoning
         } : undefined
       };
       setPendingPreFlight(instruction);
@@ -937,7 +955,43 @@ export function OrderForm({
           </div>
         )}
 
-        {/* ── Form Row 3: Multi-Vault Pro-Rata Allocation Bar OR Single Account Route ── */}
+        {/* ── Form Row 3: Multi-Vault Routing Engine Selector & Allocation Bar ── */}
+        {!isSingleAccountMode && (
+          <div className="routing-mode-selector-bar">
+            <div className="rms-tabs">
+              <button
+                type="button"
+                className={`rms-tab ${routingMode === 'SOR' ? 'active sor' : ''}`}
+                onClick={() => setRoutingMode('SOR')}
+                title="Smart Order Router: Best-execution bid-ask spread & statutory cost routing"
+              >
+                <Zap size={12} className={routingMode === 'SOR' ? 'sor-pulse' : ''} />
+                <span>Smart Router (SOR)</span>
+                <span className="rms-badge">Best Execution</span>
+              </button>
+              <button
+                type="button"
+                className={`rms-tab ${routingMode === 'PRO_RATA' ? 'active' : ''}`}
+                onClick={() => setRoutingMode('PRO_RATA')}
+                title="Pro-rata allocation across vaults according to capital allocation weight"
+              >
+                <Layers size={12} />
+                <span>Pro-Rata Vaults</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              className="rms-audit-btn"
+              onClick={() => setShowAuditDrawer(true)}
+              title="View Realized Price Improvements & Statutory Savings Audit Trail"
+            >
+              <Receipt size={12} />
+              <span>SOR Audit Trail</span>
+            </button>
+          </div>
+        )}
+
         {isSingleAccountMode && singleAccount ? (
           <div className="single-vault-routing-bar">
             <div className="svr-left">
@@ -961,6 +1015,17 @@ export function OrderForm({
               <span className="mono svr-pill">Single Account (100%)</span>
             </div>
           </div>
+        ) : routingMode === 'SOR' ? (
+          <SmartOrderRouterStrip
+            symbol={symbol}
+            quantity={Number(qty) || 1}
+            transactionType={txType}
+            product={product}
+            orderType={orderType}
+            price={Number(price) || undefined}
+            onOpenAuditLogs={() => setShowAuditDrawer(true)}
+            onAnalysisUpdate={setSorAnalysis}
+          />
         ) : (
           <div className="vaults-allocation-section">
             <div className="vaults-unified-bar">
@@ -1351,6 +1416,13 @@ export function OrderForm({
           window.location.href = '/accounts';
         }}
         onDismiss={() => setSessionExpiredState(prev => ({ ...prev, isOpen: false }))}
+      />
+
+      {/* ── Smart Order Router (SOR) Execution Audit Log Drawer ── */}
+      <SORAuditLogDrawer
+        isOpen={showAuditDrawer}
+        onClose={() => setShowAuditDrawer(false)}
+        onSelectSymbol={(sym) => setSymbol(sym)}
       />
     </div>
   );

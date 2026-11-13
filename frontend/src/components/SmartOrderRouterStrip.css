@@ -1,0 +1,193 @@
+.sor-strip-container {
+  background: linear-gradient(135deg, rgba(255, 171, 0, 0.08) 0%, rgba(15, 23, 42, 0.7) 100%);
+  border: 1px solid rgba(255, 171, 0, 0.28);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin: 10px 0 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
+  animation: fadeIn 0.2s ease-in-out;
+}
+
+.sor-strip-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.sor-strip-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sor-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(255, 171, 0, 0.16);
+  border: 1px solid rgba(255, 171, 0, 0.4);
+  color: #ffb703;
+  padding: 3px 8px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.sor-pulse-icon {
+  animation: pulse 1.6s infinite;
+}
+
+.sor-venue-tag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  padding: 3px 8px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.sor-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #00e676;
+  box-shadow: 0 0 8px #00e676;
+}
+
+.sor-venue-name {
+  font-size: 12px;
+  color: #fff;
+}
+
+.sor-strat-label {
+  font-size: 10px;
+  color: var(--text-muted, #94a3b8);
+}
+
+.sor-strip-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sor-advantage-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(0, 230, 118, 0.12);
+  border: 1px solid rgba(0, 230, 118, 0.3);
+  padding: 3px 8px;
+  border-radius: 5px;
+}
+
+.sor-adv-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted, #94a3b8);
+  text-transform: uppercase;
+}
+
+.sor-adv-val {
+  font-size: 12px;
+  color: #00e676;
+}
+
+.sor-audit-link-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: var(--text-primary, #e2e8f0);
+  border-radius: 5px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.sor-audit-link-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.3);
+  color: #fff;
+}
+
+/* ── Telemetry Grid ── */
+.sor-telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 6px;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.sor-telemetry-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sor-tel-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-muted, #94a3b8);
+  letter-spacing: 0.3px;
+}
+
+.sor-tel-spread-row,
+.sor-tel-cost-row,
+.sor-tel-lat-row {
+  font-size: 11px;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sor-sep {
+  color: var(--text-muted, #64748b);
+  font-size: 10px;
+}
+
+.sor-tel-sub {
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.sor-tel-sub.green { color: #00e676; }
+.sor-tel-sub.cyan { color: #00e5ff; }
+.sor-tel-sub.gold { color: #ffb703; }
+
+/* ── Footer ── */
+.sor-rationale-footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-muted, #94a3b8);
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  padding-top: 6px;
+}
+
+.sor-check-icon {
+  color: #00e676;
+  flex-shrink: 0;
+}
+
+.sor-rationale-str {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
