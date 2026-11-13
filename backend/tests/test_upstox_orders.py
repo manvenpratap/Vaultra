@@ -337,6 +337,66 @@ def test_upstox_position_conversion():
     assert res_redundant is True
 
 
+def test_broadcaster_multi_broker_failover_and_positions_mtm():
+    from market_data.websocket_proxy import MarketDataBroadcaster
+
+    class MockQuote:
+        def __init__(self, ltp, close):
+            self.ltp = ltp
+            self.close = close
+
+    class MockZerodha:
+        broker_name = "zerodha"
+        is_authenticated = True
+        async def get_quotes(self, symbols):
+            # Only returns quote for NIFTY 50, misses RELIANCE
+            return {"NIFTY 50": MockQuote(24500.0, 24400.0)}
+
+    class MockUpstox:
+        broker_name = "upstox"
+        is_authenticated = True
+        async def get_quotes(self, symbols):
+            # Returns quote for RELIANCE
+            res = {}
+            if "RELIANCE" in symbols:
+                res["RELIANCE"] = MockQuote(1400.0, 1380.0)
+            return res
+
+    class MockPM:
+        def get_all_brokers(self):
+            return [MockZerodha(), MockUpstox()]
+        async def get_consolidated_holdings(self):
+            return [{"symbol": "RELIANCE", "qty": 10, "avg_price": 1200.0, "current_price": 1350.0}]
+        async def get_consolidated_positions(self):
+            return [{"symbol": "RELIANCE", "qty": 5, "avg_price": 1300.0, "current_price": 1350.0, "pnl": 250.0}]
+        async def get_portfolio_summary(self):
+            return {"available_cash": 10000.0, "total_mf_value": 50000.0, "total_mf_invested": 40000.0}
+
+    broadcaster = MarketDataBroadcaster()
+    pm = MockPM()
+    # Test broker resolution via portfolio_manager when orchestrator is None
+    broadcaster.set_services(pm, None)
+
+    asyncio.run(broadcaster.fetch_ticks())
+
+    assert broadcaster.last_mtm_payload is not None
+    payload = broadcaster.last_mtm_payload
+    # Holdings: 10 * 1400 = 14000. Invested: 10 * 1200 = 12000. Holdings PnL = 2000.
+    # Positions: 5 * 1400 = 7000. Invested: 5 * 1300 = 6500. Positions PnL = 500.
+    # Cash: 10000. MF: 50000 (invested 40000, mf PnL = 10000).
+    # Total Val: 14000 + 50000 + 10000 + 7000 = 81000.
+    # Unrealized PnL: 2000 + 10000 + 500 = 12500.
+    assert payload["total_value"] == 81000.0
+    assert payload["equity_value"] == 14000.0
+    assert payload["unrealized_pnl"] == 12500.0
+    assert payload["active_vaults"] == 2
+
+    # Check that ticks contain both kite_live and upstox_live
+    sources = {t["symbol"]: t["source"] for t in broadcaster.last_fetched_ticks}
+    assert sources.get("NIFTY 50") == "kite_live"
+    assert sources.get("RELIANCE") == "upstox_live"
+
+
 if __name__ == "__main__":
     test_upstox_instrument_token_resolution()
     test_upstox_order_placement_flow()
@@ -347,5 +407,6 @@ if __name__ == "__main__":
     test_upstox_margins_and_contract_note()
     test_upstox_historical_candles()
     test_upstox_position_conversion()
+    test_broadcaster_multi_broker_failover_and_positions_mtm()
     print("All Upstox tests passed successfully!")
 

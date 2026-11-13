@@ -53,23 +53,25 @@ class MarketDataBroadcaster:
             self.active_connections.discard(conn)
 
     async def _get_zerodha_broker(self) -> Optional[Any]:
-        if not self.orchestrator:
-            return None
-        clients = getattr(self.orchestrator, "clients", [])
-        if isinstance(clients, dict):
-            clients = list(clients.values())
-        for c in clients:
+        candidates = []
+        if self.orchestrator:
+            cls = getattr(self.orchestrator, "clients", [])
+            candidates.extend(list(cls.values()) if isinstance(cls, dict) else list(cls))
+        if self.portfolio_manager and hasattr(self.portfolio_manager, "get_all_brokers"):
+            candidates.extend(self.portfolio_manager.get_all_brokers() or [])
+        for c in candidates:
             if getattr(c, "broker_name", "") == "zerodha" and getattr(c, "is_authenticated", False):
                 return c
         return None
 
     async def _get_upstox_broker(self) -> Optional[Any]:
-        if not self.orchestrator:
-            return None
-        clients = getattr(self.orchestrator, "clients", [])
-        if isinstance(clients, dict):
-            clients = list(clients.values())
-        for c in clients:
+        candidates = []
+        if self.orchestrator:
+            cls = getattr(self.orchestrator, "clients", [])
+            candidates.extend(list(cls.values()) if isinstance(cls, dict) else list(cls))
+        if self.portfolio_manager and hasattr(self.portfolio_manager, "get_all_brokers"):
+            candidates.extend(self.portfolio_manager.get_all_brokers() or [])
+        for c in candidates:
             if getattr(c, "broker_name", "") == "upstox" and getattr(c, "is_authenticated", False):
                 return c
         return None
@@ -79,19 +81,35 @@ class MarketDataBroadcaster:
             ticks = []
             quotes_map: Dict[str, float] = {}
 
-            # 1. Attempt live Kite quotes if authenticated Zerodha broker available
-            zerodha = await self._get_zerodha_broker()
-            if zerodha:
-                try:
-                    symbols_to_query = list(TRACKED_SYMBOLS.keys())
-                    if self.portfolio_manager:
+            symbols_to_query = list(TRACKED_SYMBOLS.keys())
+            if self.portfolio_manager:
+                if hasattr(self.portfolio_manager, "get_consolidated_holdings"):
+                    try:
                         holdings = await self.portfolio_manager.get_consolidated_holdings()
-                        for h in holdings[:15]:
+                        for h in (holdings or [])[:15]:
                             sym = h.get("symbol", "") if isinstance(h, dict) else getattr(h, "symbol", "")
                             if sym and sym not in symbols_to_query:
                                 symbols_to_query.append(sym)
-                    
-                    kite_quotes = await zerodha.get_quotes(symbols_to_query)
+                    except Exception as he:
+                        logger.debug(f"Holdings symbols query error: {he}")
+
+                if hasattr(self.portfolio_manager, "get_consolidated_positions"):
+                    try:
+                        positions = await self.portfolio_manager.get_consolidated_positions()
+                        for p in (positions or [])[:15]:
+                            sym = p.get("symbol", "") if isinstance(p, dict) else getattr(p, "symbol", "")
+                            if sym and sym not in symbols_to_query:
+                                symbols_to_query.append(sym)
+                    except Exception as pe:
+                        logger.debug(f"Positions symbols query error: {pe}")
+
+            remaining_symbols = set(symbols_to_query)
+
+            # 1. Attempt live Kite quotes if authenticated Zerodha broker available
+            zerodha = await self._get_zerodha_broker()
+            if zerodha and remaining_symbols:
+                try:
+                    kite_quotes = await zerodha.get_quotes(list(remaining_symbols))
                     if kite_quotes:
                         for sym, q in kite_quotes.items():
                             ltp = float(getattr(q, "ltp", 0.0))
@@ -105,23 +123,16 @@ class MarketDataBroadcaster:
                                 "source": "kite_live"
                             })
                             quotes_map[sym] = ltp
+                            remaining_symbols.discard(sym)
                 except Exception as ke:
                     logger.debug(f"Kite tick fetch fallback: {ke}")
 
-            # 2. Attempt live Upstox quotes if Zerodha didn't populate ticks and Upstox is available
-            if not ticks:
+            # 2. Attempt live Upstox quotes for remaining symbols if Upstox broker available
+            if remaining_symbols:
                 upstox = await self._get_upstox_broker()
                 if upstox:
                     try:
-                        symbols_to_query = list(TRACKED_SYMBOLS.keys())
-                        if self.portfolio_manager:
-                            holdings = await self.portfolio_manager.get_consolidated_holdings()
-                            for h in holdings[:15]:
-                                sym = h.get("symbol", "") if isinstance(h, dict) else getattr(h, "symbol", "")
-                                if sym and sym not in symbols_to_query:
-                                    symbols_to_query.append(sym)
-
-                        upstox_quotes = await upstox.get_quotes(symbols_to_query)
+                        upstox_quotes = await upstox.get_quotes(list(remaining_symbols))
                         if upstox_quotes:
                             for sym, q in upstox_quotes.items():
                                 ltp = float(getattr(q, "ltp", 0.0))
@@ -135,41 +146,53 @@ class MarketDataBroadcaster:
                                     "source": "upstox_live"
                                 })
                                 quotes_map[sym] = ltp
+                                remaining_symbols.discard(sym)
                     except Exception as ue:
                         logger.debug(f"Upstox tick fetch fallback: {ue}")
 
-            # 3. Fallback to yfinance if neither Kite nor Upstox populated all benchmark symbols
-            if not ticks:
-                yf_syms = list(TRACKED_SYMBOLS.values())
-                tickers = await asyncio.to_thread(yf.Tickers, " ".join(yf_syms))
-                for display_name, yf_sym in TRACKED_SYMBOLS.items():
-                    try:
-                        t = tickers.tickers[yf_sym]
-                        info = t.fast_info
-                        ltp = float(info.last_price or 0.0)
-                        prev_close = float(info.previous_close or ltp or 1.0)
-                        chg_pct = ((ltp - prev_close) / prev_close * 100) if prev_close > 0 else 0.0
+            # 3. Fallback to yfinance if tracked benchmark symbols remain unresolved
+            missing_benchmarks = [sym for sym in TRACKED_SYMBOLS if sym in remaining_symbols]
+            if missing_benchmarks:
+                try:
+                    yf_syms = [TRACKED_SYMBOLS[s] for s in missing_benchmarks]
+                    tickers = await asyncio.to_thread(yf.Tickers, " ".join(yf_syms))
+                    for display_name in missing_benchmarks:
+                        yf_sym = TRACKED_SYMBOLS[display_name]
+                        try:
+                            t = tickers.tickers[yf_sym]
+                            info = t.fast_info
+                            ltp = float(info.last_price or 0.0)
+                            prev_close = float(info.previous_close or ltp or 1.0)
+                            chg_pct = ((ltp - prev_close) / prev_close * 100) if prev_close > 0 else 0.0
 
-                        ticks.append({
-                            "symbol": display_name,
-                            "ltp": round(ltp, 2),
-                            "changePct": round(chg_pct, 2),
-                            "change_pct": round(chg_pct, 2),
-                            "source": "yfinance"
-                        })
-                        quotes_map[display_name] = ltp
-                    except Exception:
-                        pass
+                            ticks.append({
+                                "symbol": display_name,
+                                "ltp": round(ltp, 2),
+                                "changePct": round(chg_pct, 2),
+                                "change_pct": round(chg_pct, 2),
+                                "source": "yfinance"
+                            })
+                            quotes_map[display_name] = ltp
+                            remaining_symbols.discard(display_name)
+                        except Exception:
+                            pass
+                except Exception as yfe:
+                    logger.debug(f"yfinance tick fallback: {yfe}")
             
             if ticks:
                 self.last_fetched_ticks = ticks
                 await self.broadcast({"type": "ticks", "data": ticks})
 
             # Calculate Live MTM Telemetry for consolidated portfolio
-            if self.portfolio_manager and quotes_map:
+            if self.portfolio_manager:
                 try:
-                    holdings = await self.portfolio_manager.get_consolidated_holdings()
-                    summary = await self.portfolio_manager.get_portfolio_summary()
+                    holdings = []
+                    if hasattr(self.portfolio_manager, "get_consolidated_holdings"):
+                        holdings = await self.portfolio_manager.get_consolidated_holdings() or []
+                    
+                    summary = {}
+                    if hasattr(self.portfolio_manager, "get_portfolio_summary"):
+                        summary = await self.portfolio_manager.get_portfolio_summary() or {}
                     
                     total_live_equity = 0.0
                     total_invested_equity = 0.0
@@ -182,18 +205,47 @@ class MarketDataBroadcaster:
                         total_live_equity += (qty * cur_p)
                         total_invested_equity += (qty * avg_p)
 
+                    # Compute live position P&L and MTM
+                    positions_pnl = 0.0
+                    positions_live_val = 0.0
+                    if hasattr(self.portfolio_manager, "get_consolidated_positions"):
+                        try:
+                            positions = await self.portfolio_manager.get_consolidated_positions() or []
+                            for p in positions:
+                                sym = p.get("symbol", "") if isinstance(p, dict) else getattr(p, "symbol", "")
+                                qty = float(p.get("qty", p.get("total_qty", 0.0)) if isinstance(p, dict) else getattr(p, "qty", 0.0))
+                                avg_p = float(p.get("avg_price", p.get("avgPrice", 0.0)) if isinstance(p, dict) else getattr(p, "avg_price", 0.0))
+                                default_p = float(p.get("current_price", p.get("currentPrice", avg_p)) if isinstance(p, dict) else getattr(p, "current_price", avg_p))
+                                cur_p = quotes_map.get(sym, default_p)
+                                if qty != 0:
+                                    pos_pnl = (cur_p - avg_p) * qty
+                                    positions_pnl += pos_pnl
+                                    positions_live_val += (qty * cur_p)
+                                else:
+                                    positions_pnl += float(p.get("pnl", 0.0) or 0.0)
+                        except Exception as pe:
+                            logger.debug(f"Live MTM positions computation error: {pe}")
+
                     # Extract cash and mutual fund balances from summary
                     cash_bal = float(summary.get("total_cash", summary.get("available_cash", 0.0))) if isinstance(summary, dict) else getattr(summary, "total_cash", 0.0)
                     mf_val = float(summary.get("total_mf_value", 0.0)) if isinstance(summary, dict) else getattr(summary, "total_mf_value", 0.0)
                     mf_invested = float(summary.get("total_mf_invested", 0.0)) if isinstance(summary, dict) else getattr(summary, "total_mf_invested", 0.0)
 
                     # Consolidated portfolio net worth & total unrealized mark-to-market PnL
-                    total_portfolio_val = total_live_equity + mf_val + cash_bal
+                    total_portfolio_val = total_live_equity + mf_val + cash_bal + positions_live_val
                     total_invested_all = total_invested_equity + mf_invested
-                    unrealized_pnl = (total_live_equity - total_invested_equity) + (mf_val - mf_invested)
+                    holdings_pnl = total_live_equity - total_invested_equity
+                    mf_pnl = mf_val - mf_invested
+                    unrealized_pnl = holdings_pnl + mf_pnl + positions_pnl
                     pnl_pct = (unrealized_pnl / total_invested_all * 100) if total_invested_all > 0 else 0.0
 
-                    active_clients = getattr(self.orchestrator, "clients", []) if self.orchestrator else []
+                    active_clients = []
+                    if self.orchestrator:
+                        cls = getattr(self.orchestrator, "clients", [])
+                        active_clients = list(cls.values()) if isinstance(cls, dict) else list(cls)
+                    elif self.portfolio_manager and hasattr(self.portfolio_manager, "get_all_brokers"):
+                        active_clients = self.portfolio_manager.get_all_brokers() or []
+
                     mtm_data = {
                         "total_value": round(total_portfolio_val, 2),
                         "equity_value": round(total_live_equity, 2),
