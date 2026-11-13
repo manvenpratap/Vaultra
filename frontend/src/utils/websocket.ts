@@ -31,6 +31,8 @@ class WebSocketManager {
   private reconnectAttempts = 0;
   public state: WebSocketConnectionState = 'DISCONNECTED';
   public marketData: Record<string, Quote> = {};
+  public lastSorTelemetry: any | null = null;
+  private activeSorSubscription: any | null = null;
   public lastMTM: {
     total_value: number;
     equity_value?: number;
@@ -46,6 +48,36 @@ class WebSocketManager {
 
   constructor() {
     // Singleton
+  }
+
+  public send(data: any): boolean {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      try {
+        this.ws.send(typeof data === 'string' ? data : JSON.stringify(data));
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    return false;
+  }
+
+  public subscribeSOR(req: {
+    symbol: string;
+    quantity: number;
+    transaction_type: 'BUY' | 'SELL';
+    product: string;
+    order_type: string;
+    price?: number;
+  }) {
+    const payload = { type: 'sor_subscribe', ...req };
+    this.activeSorSubscription = payload;
+    this.send(payload);
+  }
+
+  public unsubscribeSOR() {
+    this.activeSorSubscription = null;
+    this.send({ type: 'sor_unsubscribe' });
   }
 
   public connect() {
@@ -64,13 +96,19 @@ class WebSocketManager {
         this.state = 'CONNECTED';
         this.reconnectAttempts = 0;
         this.notifyListeners({ type: 'status', connected: true, state: this.state });
+        if (this.activeSorSubscription) {
+          this.send(this.activeSorSubscription);
+        }
       };
 
       this.ws.onmessage = (event) => {
         try {
           const payload = JSON.parse(event.data);
           
-          if (payload.type === 'mtm_update' && payload.data) {
+          if (payload.type === 'sor_telemetry' && payload.data) {
+            this.lastSorTelemetry = payload.data;
+            this.notifyListeners({ type: 'sor_telemetry', data: payload.data });
+          } else if (payload.type === 'mtm_update' && payload.data) {
             this.lastMTM = payload.data;
             this.notifyListeners({ type: 'mtm_update', mtm: payload.data });
           } else if (payload.type === 'ticks' && Array.isArray(payload.data)) {

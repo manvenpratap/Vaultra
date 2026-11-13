@@ -100,6 +100,147 @@ class SmartOrderRouter:
             "hybrid_split_count": split_count
         }
 
+    def _normalize_depth_book(
+        self, 
+        depth_raw: Optional[Dict[str, Any]], 
+        ltp: float, 
+        b_name: str
+    ) -> Dict[str, Any]:
+        """Extracts 5 normalized bids and asks with cumulative quantities, or simulates realistic microstructure."""
+        bids: List[Dict[str, Any]] = []
+        asks: List[Dict[str, Any]] = []
+
+        if isinstance(depth_raw, dict):
+            raw_bids = depth_raw.get("buy") or []
+            raw_asks = depth_raw.get("sell") or []
+            
+            for b in raw_bids[:5]:
+                p = float(b.get("price", 0.0) or 0.0)
+                q = int(b.get("quantity", 0) or 0)
+                o = int(b.get("orders", 1) or 1)
+                if p > 0 and q > 0:
+                    bids.append({"price": round(p, 2), "quantity": q, "orders": o})
+                    
+            for a in raw_asks[:5]:
+                p = float(a.get("price", 0.0) or 0.0)
+                q = int(a.get("quantity", 0) or 0)
+                o = int(a.get("orders", 1) or 1)
+                if p > 0 and q > 0:
+                    asks.append({"price": round(p, 2), "quantity": q, "orders": o})
+
+        # If empty or synthetic depth, generate realistic 5-level book
+        if not bids or not asks:
+            bids = []
+            asks = []
+            tick = 0.05
+            spread_offset = tick if b_name == "zerodha" else (tick * 2)
+            base_bid = round(ltp - spread_offset, 2)
+            base_ask = round(ltp + spread_offset, 2)
+
+            qty_profile = [150, 320, 580, 840, 1250] if b_name == "zerodha" else [120, 280, 490, 720, 1100]
+            orders_profile = [2, 5, 8, 12, 19]
+
+            for i in range(5):
+                b_price = round(base_bid - (i * tick), 2)
+                a_price = round(base_ask + (i * tick), 2)
+                bids.append({
+                    "price": b_price,
+                    "quantity": qty_profile[i],
+                    "orders": orders_profile[i]
+                })
+                asks.append({
+                    "price": a_price,
+                    "quantity": qty_profile[i],
+                    "orders": orders_profile[i]
+                })
+
+        # Calculate cumulative quantities
+        cum_bid = 0
+        for b in bids:
+            cum_bid += b["quantity"]
+            b["cum_quantity"] = cum_bid
+
+        cum_ask = 0
+        for a in asks:
+            cum_ask += a["quantity"]
+            a["cum_quantity"] = cum_ask
+
+        total_bid_qty = cum_bid
+        total_ask_qty = cum_ask
+        total_depth_volume = total_bid_qty + total_ask_qty
+        bid_ratio = round((total_bid_qty / total_depth_volume * 100), 1) if total_depth_volume > 0 else 50.0
+
+        return {
+            "bids": bids,
+            "asks": asks,
+            "total_bid_qty": total_bid_qty,
+            "total_ask_qty": total_ask_qty,
+            "bid_ratio": bid_ratio,
+            "ask_ratio": round(100.0 - bid_ratio, 1)
+        }
+
+    def _compute_depth_fill(
+        self, 
+        levels: List[Dict[str, Any]], 
+        target_qty: int, 
+        fallback_price: float,
+        tx_type: str
+    ) -> Dict[str, Any]:
+        """Computes Weighted Average Fill Price (WAFP) across book levels for target_qty."""
+        if not levels or target_qty <= 0:
+            return {
+                "wafp": fallback_price,
+                "filled_qty": target_qty,
+                "levels_used": 1,
+                "is_exhausted": False,
+                "top_of_book": fallback_price,
+                "slippage_per_share": 0.0,
+                "total_slippage_rupees": 0.0,
+                "target_fill_level": 1
+            }
+
+        top_of_book = float(levels[0].get("price", fallback_price))
+        accumulated_qty = 0
+        accumulated_value = 0.0
+        levels_used = 0
+        target_fill_level = 1
+
+        for idx, lvl in enumerate(levels):
+            p = float(lvl.get("price", 0.0))
+            q = int(lvl.get("quantity", 0))
+            if p <= 0 or q <= 0:
+                continue
+
+            needed = target_qty - accumulated_qty
+            take = min(needed, q)
+            accumulated_value += (take * p)
+            accumulated_qty += take
+            levels_used = idx + 1
+            target_fill_level = idx + 1
+
+            if accumulated_qty >= target_qty:
+                break
+
+        is_exhausted = (accumulated_qty < target_qty)
+        if accumulated_qty > 0:
+            wafp = round(accumulated_value / accumulated_qty, 2)
+        else:
+            wafp = top_of_book
+
+        slippage = round(abs(wafp - top_of_book), 2)
+        total_slippage = round(slippage * accumulated_qty, 2)
+
+        return {
+            "wafp": wafp,
+            "filled_qty": accumulated_qty,
+            "levels_used": levels_used,
+            "is_exhausted": is_exhausted,
+            "top_of_book": top_of_book,
+            "slippage_per_share": slippage,
+            "total_slippage_rupees": total_slippage,
+            "target_fill_level": target_fill_level
+        }
+
     async def _probe_broker_venue(
         self, 
         client, 
@@ -135,29 +276,15 @@ class SmartOrderRouter:
             ltp = est_price if est_price > 0 else 1500.0
 
         depth = getattr(quote_obj, "depth", None) if quote_obj else None
-        best_bid = 0.0
-        best_ask = 0.0
-        if isinstance(depth, dict):
-            buy_levels = depth.get("buy") or []
-            sell_levels = depth.get("sell") or []
-            if buy_levels and isinstance(buy_levels[0], dict):
-                best_bid = float(buy_levels[0].get("price", 0.0) or 0.0)
-            if sell_levels and isinstance(sell_levels[0], dict):
-                best_ask = float(sell_levels[0].get("price", 0.0) or 0.0)
-
-        # Realistic tight spread simulation if API depth is off-market or synthetic
-        if best_bid <= 0 or best_ask <= 0:
-            half_spread = round(ltp * 0.00015, 2)
-            if half_spread < 0.05:
-                half_spread = 0.05
-            # Upstox venue spread variance (typically slightly wider retail order book)
-            if b_name == "upstox":
-                half_spread = round(half_spread * 1.35, 2)
-            best_bid = round(ltp - half_spread, 2)
-            best_ask = round(ltp + half_spread, 2)
-
+        depth_book = self._normalize_depth_book(depth, ltp, b_name)
+        best_bid = depth_book["bids"][0]["price"] if depth_book["bids"] else round(ltp - 0.05, 2)
+        best_ask = depth_book["asks"][0]["price"] if depth_book["asks"] else round(ltp + 0.05, 2)
         spread = round(best_ask - best_bid, 2)
         spread_pct = round((spread / ltp) * 100, 3) if ltp > 0 else 0.0
+
+        # Depth-weighted execution metrics
+        levels_to_eval = depth_book["asks"] if tx_type == "BUY" else depth_book["bids"]
+        fill_info = self._compute_depth_fill(levels_to_eval, qty, ltp, tx_type)
 
         # Margin query
         avail_cash = 0.0
@@ -200,7 +327,10 @@ class SmartOrderRouter:
             "margin_buffer": margin_buffer,
             "statutory_cost": statutory["total"],
             "brokerage": statutory["brokerage"],
-            "statutory_breakdown": statutory
+            "statutory_breakdown": statutory,
+            "depth": depth_book,
+            "wafp": fill_info["wafp"],
+            "fill_info": fill_info
         }
 
     async def analyze_routing(
@@ -281,6 +411,30 @@ class SmartOrderRouter:
 
         # Total realized advantage
         total_advantage = round(price_improvement_total + statutory_savings, 2)
+
+        # Depth-weighted fill analysis (Level 2)
+        z_wafp = float(z_venue.get("wafp", z_price) if z_venue else z_price)
+        u_wafp = float(u_venue.get("wafp", u_price) if u_venue else u_price)
+
+        if tx_upper == "BUY":
+            depth_price_diff = round(u_wafp - z_wafp, 2)
+            better_depth_broker = "ZERODHA" if z_wafp <= u_wafp else "UPSTOX"
+        else:
+            depth_price_diff = round(z_wafp - u_wafp, 2)
+            better_depth_broker = "ZERODHA" if z_wafp >= u_wafp else "UPSTOX"
+
+        depth_advantage_total = round(abs(depth_price_diff) * quantity, 2)
+        depth_comparison = {
+            "zerodha_wafp": z_wafp,
+            "upstox_wafp": u_wafp,
+            "better_depth_broker": better_depth_broker,
+            "depth_diff_per_unit": round(abs(depth_price_diff), 2),
+            "depth_advantage_rupees": depth_advantage_total,
+            "zerodha_fill_levels_used": z_venue.get("fill_info", {}).get("levels_used", 1) if z_venue else 1,
+            "upstox_fill_levels_used": u_venue.get("fill_info", {}).get("levels_used", 1) if u_venue else 1,
+            "zerodha_exhausted": z_venue.get("fill_info", {}).get("is_exhausted", False) if z_venue else False,
+            "upstox_exhausted": u_venue.get("fill_info", {}).get("is_exhausted", False) if u_venue else False,
+        }
 
         # Routing decision algorithm
         recommended_broker = "ZERODHA"
@@ -432,6 +586,8 @@ class SmartOrderRouter:
             },
             "latency_differential_ms": lat_diff,
             "total_financial_advantage_rupees": total_advantage,
+            "depth_comparison": depth_comparison,
+            "depth_exhaustion_warning": depth_comparison.get("zerodha_exhausted", False) or depth_comparison.get("upstox_exhausted", False),
             "reasoning": reason_str
         }
 
@@ -530,3 +686,4 @@ class SmartOrderRouter:
             "audit_log": audit_entry,
             "responses": [r.__dict__ if hasattr(r, "__dict__") else r for r in consolidated_responses]
         }
+

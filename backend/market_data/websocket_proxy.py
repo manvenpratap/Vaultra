@@ -19,10 +19,14 @@ class MarketDataBroadcaster:
         self.last_mtm_payload: Optional[Dict[str, Any]] = None
         self.portfolio_manager: Optional[Any] = None
         self.orchestrator: Optional[Any] = None
+        self.smart_order_router: Optional[Any] = None
+        self.sor_subscribers: Dict[WebSocket, Dict[str, Any]] = {}
 
-    def set_services(self, portfolio_manager: Any, orchestrator: Any):
+    def set_services(self, portfolio_manager: Any, orchestrator: Any, smart_order_router: Optional[Any] = None):
         self.portfolio_manager = portfolio_manager
         self.orchestrator = orchestrator
+        if smart_order_router:
+            self.smart_order_router = smart_order_router
 
     async def connect(self, websocket: WebSocket):
         await websocket.accept()
@@ -41,6 +45,41 @@ class MarketDataBroadcaster:
 
     def disconnect(self, websocket: WebSocket):
         self.active_connections.discard(websocket)
+        self.sor_subscribers.pop(websocket, None)
+
+    async def subscribe_sor(self, websocket: WebSocket, req: Dict[str, Any]):
+        """Registers a client websocket for real-time Level 2 depth & SOR spread telemetry."""
+        self.sor_subscribers[websocket] = req
+        await self.send_sor_telemetry(websocket, req)
+
+    def unsubscribe_sor(self, websocket: WebSocket):
+        """Unregisters a client websocket from SOR telemetry."""
+        self.sor_subscribers.pop(websocket, None)
+
+    async def send_sor_telemetry(self, websocket: WebSocket, req: Dict[str, Any]):
+        """Evaluates live cross-broker quotes and depth, and streams telemetry to client."""
+        if not self.smart_order_router:
+            return
+        sym = req.get("symbol")
+        if not sym:
+            return
+        qty = int(req.get("quantity", 1) or 1)
+        tx_type = str(req.get("transaction_type", "BUY")).upper()
+        order_type = str(req.get("order_type", "MARKET")).upper()
+        product = str(req.get("product", "CNC")).upper()
+        price = float(req.get("price", 0.0) or 0.0)
+        try:
+            analysis = await self.smart_order_router.analyze_routing(
+                symbol=sym,
+                quantity=qty,
+                transaction_type=tx_type,
+                order_type=order_type,
+                product=product,
+                price=price
+            )
+            await websocket.send_json({"type": "sor_telemetry", "data": analysis})
+        except Exception as e:
+            logger.debug(f"Error streaming SOR telemetry to websocket: {e}")
 
     async def broadcast(self, data: dict):
         disconnected = set()
@@ -258,6 +297,17 @@ class MarketDataBroadcaster:
                     await self.broadcast({"type": "mtm_update", "data": mtm_data})
                 except Exception as me:
                     logger.debug(f"Live MTM computation error: {me}")
+
+            # Stream live SOR Level-2 depth and spread telemetry to subscribed clients
+            if self.sor_subscribers and self.smart_order_router:
+                for ws, req in list(self.sor_subscribers.items()):
+                    if ws in self.active_connections:
+                        try:
+                            await self.send_sor_telemetry(ws, req)
+                        except Exception:
+                            self.sor_subscribers.pop(ws, None)
+                    else:
+                        self.sor_subscribers.pop(ws, None)
 
         except Exception as e:
             logger.warning(f"Error fetching ticks: {e}")

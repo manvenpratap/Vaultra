@@ -444,6 +444,14 @@ def test_phase10_smart_order_router():
     assert "statutory_differential" in analysis
     assert analysis["total_financial_advantage_rupees"] >= 0.0
     assert len(analysis["allocations"]) > 0
+    assert "depth_comparison" in analysis
+    assert "zerodha_wafp" in analysis["depth_comparison"]
+    assert "upstox_wafp" in analysis["depth_comparison"]
+    assert "depth" in analysis["metrics"]["zerodha"]
+    assert len(analysis["metrics"]["zerodha"]["depth"]["bids"]) == 5
+    assert len(analysis["metrics"]["zerodha"]["depth"]["asks"]) == 5
+    assert len(analysis["metrics"]["upstox"]["depth"]["bids"]) == 5
+    assert len(analysis["metrics"]["upstox"]["depth"]["asks"]) == 5
 
     # 2. Execution & Audit logging test
     res = asyncio.run(sor.execute_smart_routed_order(

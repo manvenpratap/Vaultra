@@ -1,6 +1,10 @@
 """WebSocket API."""
 from __future__ import annotations
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect, Request
+import json
+import logging
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["WebSocket"])
 
@@ -16,6 +20,16 @@ async def websocket_endpoint(websocket: WebSocket):
         
         while True:
             data = await websocket.receive_text()
-            # Handle incoming msgs if needed
+            if not data:
+                continue
+            try:
+                msg = json.loads(data)
+                mtype = msg.get("type")
+                if mtype == "sor_subscribe":
+                    await broadcaster.subscribe_sor(websocket, msg)
+                elif mtype == "sor_unsubscribe":
+                    broadcaster.unsubscribe_sor(websocket)
+            except Exception as pe:
+                logger.debug(f"WebSocket client message parsing notice: {pe}")
     except WebSocketDisconnect:
         broadcaster.disconnect(websocket)

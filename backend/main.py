@@ -36,7 +36,7 @@ async def lifespan(app: FastAPI):
     from orchestrator.smart_order_router import SmartOrderRouter
     smart_order_router = SmartOrderRouter(orchestrator, token_manager)
     market_broadcaster = MarketDataBroadcaster()
-    market_broadcaster.set_services(portfolio_manager, orchestrator)
+    market_broadcaster.set_services(portfolio_manager, orchestrator, smart_order_router)
     
     # Store in app state
     app.state.token_manager = token_manager
