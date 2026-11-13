@@ -14,6 +14,7 @@ export interface Account {
   holdingsAllocationPct?: number;
   wealthAllocationPct?: number;
   status: 'connected' | 'disconnected' | 'error';
+  auth_error?: string;
   hasPassword?: boolean;
   hasTotp?: boolean;
   totpMasked?: string;

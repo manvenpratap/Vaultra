@@ -47,6 +47,7 @@ export function useAccounts() {
           holdingsAllocationPct: acc.holdingsAllocationPct ?? acc.holdings_allocation_pct,
           wealthAllocationPct: acc.wealthAllocationPct ?? acc.wealth_allocation_pct,
           status: acc.status || (acc.is_authenticated ? 'connected' : 'disconnected'),
+          auth_error: acc.auth_error || '',
           hasPassword: acc.hasPassword ?? acc.has_password,
           hasTotp: acc.hasTotp ?? acc.has_totp,
           totpMasked: acc.totpMasked ?? acc.totp_masked
@@ -93,12 +94,14 @@ export function useAccounts() {
     loadData();
   }, [loadData]);
 
-  const reconnect = async (id: string) => {
+  const reconnect = async (id: string): Promise<any> => {
     try {
-      await apiReconnect(id);
+      const res = await apiReconnect(id);
       await loadData();
+      return res;
     } catch (err: any) {
       console.error('Reconnect failed', err);
+      throw err;
     }
   };
 
@@ -117,9 +120,15 @@ export function useAccounts() {
     await loadData();
   };
 
-  const reconnectAll = async () => {
-    await apiReconnectAll();
-    await loadData();
+  const reconnectAll = async (): Promise<any> => {
+    try {
+      const res = await apiReconnectAll();
+      await loadData();
+      return res;
+    } catch (err: any) {
+      console.error('Reconnect all failed', err);
+      throw err;
+    }
   };
 
   return { 

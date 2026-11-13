@@ -68,7 +68,8 @@ class TokenManager:
                 "allocation_weight": client.config.allocation_weight,
                 "has_password": bool(client.config.password),
                 "has_totp": bool(client.config.totp_secret),
-                "totp_masked": "Configured (Protected)" if client.config.totp_secret else "Not Configured"
+                "totp_masked": "Configured (Protected)" if client.config.totp_secret else "Not Configured",
+                "auth_error": getattr(client, "_last_auth_error", "")
             }
             for client in self.clients.values()
         ]
@@ -98,10 +99,16 @@ class TokenManager:
                     ok, msg = await asyncio.to_thread(client._test_upstox_connection_sync)
                     if not ok:
                         is_auth = False
+                        client._is_authenticated = False
+                        client._last_auth_error = msg
                         if "static ip" in msg.lower() or "udapi1221" in msg.lower():
                             ip_error_msg = msg
                             from brokers.upstox import _get_public_ip
                             pub_ip = await asyncio.to_thread(_get_public_ip)
+                    else:
+                        is_auth = True
+                        client._is_authenticated = True
+                        client._last_auth_error = ""
             elif client.broker_name == "zerodha":
                 if not is_auth and getattr(client.config, "password", "") and getattr(client.config, "totp_secret", ""):
                     try:
@@ -120,6 +127,7 @@ class TokenManager:
                 "allocation_weight": client.config.allocation_weight,
                 "ip_error": bool(ip_error_msg),
                 "ip_error_msg": ip_error_msg,
+                "auth_error": getattr(client, "_last_auth_error", ""),
                 "public_ip": pub_ip,
                 "developer_url": "https://upstox.com/developer/apps"
             }
@@ -151,6 +159,7 @@ class TokenManager:
 
     async def add_or_update_account(self, config: AccountConfig) -> bool:
         """Adds or updates an account configuration, encrypts & saves, and connects."""
+        self._health_cache = None
         self._register_client(config)
         save_accounts(list(self.configs.values()))
         # Authenticate newly registered client
@@ -159,6 +168,7 @@ class TokenManager:
 
     async def reauthenticate_account(self, account_id: str) -> bool:
         """Re-authenticates a single account using its locally saved encrypted credentials."""
+        self._health_cache = None
         client = self.clients.get(account_id)
         if not client:
             return False
@@ -167,6 +177,7 @@ class TokenManager:
 
     async def reauthenticate_all(self) -> Dict[str, Any]:
         """Re-authenticates all registered accounts using saved encrypted vault credentials."""
+        self._health_cache = None
         results = {}
         for acc_id, client in self.clients.items():
             logger.info(f"Auto-restoring broker session for {acc_id}...")

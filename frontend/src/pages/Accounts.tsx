@@ -137,15 +137,56 @@ export function Accounts() {
     showToast(`Account '${accountData.label}' saved & credentials updated successfully!`);
   };
 
+  const handleReconnectSingle = async (id: string) => {
+    try {
+      const res = await reconnect(id);
+      const acc = accounts.find(a => a.id === id);
+      const label = acc?.label || id;
+      if (res && (res.status === 'failed' || res.is_authenticated === false)) {
+        showError({
+          title: 'Session Authentication Failed',
+          badge: 'AUTH // 401_EXPIRED',
+          message: res.message || `Failed to authenticate '${label}'. Token is expired or invalid. Please click 'Edit' to update credentials.`
+        });
+      } else {
+        showSuccess({
+          title: 'Broker Session Restored',
+          badge: 'BROKER_LINK // ACTIVE',
+          message: `Active session for '${label}' restored successfully.`
+        });
+      }
+    } catch (err: any) {
+      showError({
+        title: 'Reconnection Error',
+        badge: 'NETWORK // ERROR',
+        message: err.message || 'Failed to reconnect broker account.'
+      });
+    }
+  };
+
   const handleReconnectAll = async () => {
     setIsReconnectingAll(true);
     try {
-      await reconnectAll();
-      showSuccess({
-        title: 'All Vault Accounts Reconnected',
-        badge: 'BROKER_LINK // ACTIVE',
-        message: 'Active sessions refreshed across all connected Zerodha and Upstox family vaults.'
-      });
+      const res = await reconnectAll();
+      if (res && res.status === 'failed') {
+        showError({
+          title: 'Reconnection Failed',
+          badge: 'BROKER_LINK // FAILED',
+          message: res.message || 'Failed to reconnect broker accounts. Please verify active credentials.'
+        });
+      } else if (res && res.status === 'partial') {
+        showError({
+          title: 'Partial Reconnection',
+          badge: 'BROKER_LINK // PARTIAL',
+          message: res.message || 'Some accounts could not be authenticated. One or more tokens may have expired.'
+        });
+      } else {
+        showSuccess({
+          title: 'All Vault Accounts Reconnected',
+          badge: 'BROKER_LINK // ACTIVE',
+          message: 'Active sessions refreshed across all connected Zerodha and Upstox family vaults.'
+        });
+      }
     } catch {
       showError({
         title: 'Reconnection Failed',
@@ -587,7 +628,7 @@ export function Accounts() {
                   key={acc.id}
                   account={acc}
                   margin={margins[acc.id]}
-                  onReconnect={reconnect}
+                  onReconnect={handleReconnectSingle}
                   onEdit={handleOpenEditModal}
                   onDelete={handleDeleteAccount}
                 />

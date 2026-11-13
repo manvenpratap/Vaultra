@@ -8,15 +8,28 @@ import './AccountCard.css';
 interface AccountCardProps {
   account: Account;
   margin?: MarginInfo;
-  onReconnect?: (id: string) => void;
+  onReconnect?: (id: string) => Promise<any> | void;
   onEdit?: (account: Account) => void;
   onDelete?: (id: string) => void;
+  isReconnecting?: boolean;
 }
 
-export function AccountCard({ account, margin, onReconnect, onEdit, onDelete }: AccountCardProps) {
+export function AccountCard({ account, margin, onReconnect, onEdit, onDelete, isReconnecting }: AccountCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [localReconnecting, setLocalReconnecting] = useState(false);
   const isZerodha = account.broker.toUpperCase() === 'ZERODHA';
   const isConnected = account.status === 'connected';
+
+  const handleReconnectClick = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!onReconnect || localReconnecting || isReconnecting) return;
+    setLocalReconnecting(true);
+    try {
+      await onReconnect(account.id);
+    } finally {
+      setLocalReconnecting(false);
+    }
+  };
 
   // Get initial for colorful avatar
   const initial = account.label ? account.label.charAt(0).toUpperCase() : 'A';
@@ -99,10 +112,11 @@ export function AccountCard({ account, margin, onReconnect, onEdit, onDelete }: 
           {onReconnect && (
             <button 
               className="account-action-btn reconnect" 
-              onClick={(e) => { e.stopPropagation(); onReconnect(account.id); }}
+              onClick={handleReconnectClick}
+              disabled={localReconnecting || isReconnecting}
               title="Reconnect Account"
             >
-              <RefreshCw size={12} /> Reconnect
+              <RefreshCw size={12} className={localReconnecting || isReconnecting ? 'spin' : ''} /> {localReconnecting || isReconnecting ? 'Testing...' : 'Reconnect'}
             </button>
           )}
           {onEdit && (
@@ -157,14 +171,40 @@ export function AccountCard({ account, margin, onReconnect, onEdit, onDelete }: 
           <div className="status-indicator" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <div className={`status-dot ${isConnected ? 'connected' : 'disconnected'}`}></div>
             <span className="status-text" style={{ fontSize: '13px', textTransform: 'capitalize', fontWeight: '600', color: isConnected ? 'var(--profit-green)' : 'var(--loss-red)' }}>
-              {account.status}
+              {isConnected ? 'Connected' : (account.auth_error ? 'Token Expired' : 'Disconnected')}
             </span>
+            {!isConnected && onEdit && (
+              <button 
+                type="button"
+                className="btn-accent-subtle" 
+                style={{ 
+                  padding: '2px 8px', 
+                  fontSize: '10px', 
+                  fontWeight: 700, 
+                  borderRadius: '4px', 
+                  background: 'rgba(255, 23, 68, 0.15)', 
+                  color: '#ff5252', 
+                  border: '1px solid rgba(255, 23, 68, 0.3)',
+                  cursor: 'pointer'
+                }}
+                onClick={(e) => { e.stopPropagation(); onEdit(account); }}
+                title="Update Expired Token / Credentials"
+              >
+                Renew Token ↗
+              </button>
+            )}
           </div>
 
           <div className="account-card-actions" style={{ display: 'flex', gap: '8px' }}>
             {onReconnect && (
-              <button className="btn-secondary" style={{ padding: '6px 10px', fontSize: '12px' }} onClick={(e) => { e.stopPropagation(); onReconnect(account.id); }} title="Reconnect Account">
-                <RefreshCw size={13} />
+              <button 
+                className="btn-secondary" 
+                style={{ padding: '6px 10px', fontSize: '12px' }} 
+                onClick={handleReconnectClick} 
+                disabled={localReconnecting || isReconnecting}
+                title="Reconnect / Refresh Session"
+              >
+                <RefreshCw size={13} className={localReconnecting || isReconnecting ? 'spin' : ''} />
               </button>
             )}
             {onEdit && (

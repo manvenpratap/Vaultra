@@ -49,11 +49,18 @@ export function SessionMonitorBanner() {
     setNotice(null);
     try {
       const res = await reconnectAllAccounts();
-      if (res && res.status === 'success') {
-        setNotice('Session & IP recovery test completed!');
-        await checkHealth();
+      const updatedHealth = await fetchSessionHealth();
+      setHealth(updatedHealth);
+      if (res && res.status === 'success' && !updatedHealth.has_lost_session) {
+        setNotice('All broker sessions auto-restored successfully!');
       } else {
-        setNotice('Reconnection attempted. If IP error persists, update developer portal IP.');
+        const failedCount = res?.failed_accounts?.length || updatedHealth.lost_sessions_count;
+        const isUpstox = updatedHealth.lost_sessions.some((s: any) => s.broker?.toLowerCase() === 'upstox');
+        if (isUpstox) {
+          setNotice(`Reconnection attempted (${failedCount} disconnected). Upstox access token expired — please click 'Manage Accounts' to paste a new token.`);
+        } else {
+          setNotice(`Reconnection attempted: ${failedCount} account(s) could not be restored. Please check credentials in Vaults.`);
+        }
       }
     } catch (err: any) {
       setNotice(err.message || 'Failed to reconnect broker sessions.');
@@ -252,8 +259,21 @@ export function SessionMonitorBanner() {
             Token expired or session unauthenticated for: <strong>{lostLabels}</strong>. Live market orders & telemetry disabled for lost accounts.
           </div>
           {notice && (
-            <div style={{ fontSize: '11px', color: '#00e676', fontWeight: 700, marginTop: '4px', display: 'flex', alignItems: 'center', gap: 4 }}>
-              <CheckCircle2 size={12} /> {notice}
+            <div style={{
+              fontSize: '11px',
+              color: notice.includes('expired') || notice.includes('could not') || notice.includes('disconnected') ? '#ffb703' : '#00e676',
+              fontWeight: 700,
+              marginTop: '4px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 4
+            }}>
+              {notice.includes('expired') || notice.includes('could not') || notice.includes('disconnected') ? (
+                <ShieldAlert size={12} color="#ffb703" />
+              ) : (
+                <CheckCircle2 size={12} />
+              )}
+              {notice}
             </div>
           )}
         </div>

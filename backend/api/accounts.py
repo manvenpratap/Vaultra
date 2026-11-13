@@ -227,12 +227,19 @@ async def reconnect_account(account_id: str, request: Request):
     
     # Authenticate using stored encrypted vault credentials
     success = await token_manager.reauthenticate_account(account_id)
+    auth_err = getattr(client, "_last_auth_error", "")
+    msg = (
+        f"Broker session for '{client.config.label}' auto-restored via encrypted local vault credentials."
+        if success else
+        (f"Failed to restore session for '{client.config.label}': {auth_err}" if auth_err else f"Failed to restore session for '{client.config.label}'. Token may be expired.")
+    )
     return {
         "status": "success" if success else "failed",
         "account_id": account_id,
         "label": client.config.label,
         "is_authenticated": success,
-        "message": f"Broker session for '{client.config.label}' auto-restored via encrypted local vault credentials." if success else f"Failed to restore session for '{client.config.label}'."
+        "auth_error": auth_err,
+        "message": msg
     }
 
 @router.post("/reconnect-all")
@@ -240,11 +247,19 @@ async def reconnect_account(account_id: str, request: Request):
 async def reconnect_all_accounts(request: Request):
     token_manager = request.app.state.token_manager
     results = await token_manager.reauthenticate_all()
+    all_success = all(results.values()) if results else True
+    failed = [acc_id for acc_id, ok in results.items() if not ok]
+    msg = (
+        "All broker sessions auto-restored using locally saved encrypted credentials."
+        if all_success else
+        f"Restored {len(results) - len(failed)} of {len(results)} sessions. {len(failed)} session(s) failed authentication (tokens may have expired)."
+    )
     return {
-        "status": "success",
+        "status": "success" if all_success else ("failed" if not any(results.values()) else "partial"),
         "reauthenticated_results": results,
+        "failed_accounts": failed,
         "accounts": token_manager.get_account_status(),
-        "message": "All broker sessions auto-restored using locally saved encrypted credentials."
+        "message": msg
     }
 
 @router.post("/weights")

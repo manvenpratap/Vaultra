@@ -313,11 +313,14 @@ class UpstoxClient(BrokerClient):
         self.config = config
         self.token: str = getattr(config, "password", "") or getattr(config, "access_token", "") or ""
         self._is_authenticated: bool = False
+        self._last_auth_error: str = ""
 
     @property
     def is_authenticated(self) -> bool:
+        if not self._is_authenticated:
+            return False
         tok = self.clean_token
-        return self._is_authenticated or (bool(tok) and tok != "mock_upstox_token")
+        return bool(tok)
 
     @property
     def account_id(self) -> str:
@@ -395,11 +398,21 @@ class UpstoxClient(BrokerClient):
 
     async def authenticate(self) -> bool:
         logger.info(f"Authenticating Upstox account {self.account_id}")
-        await asyncio.sleep(0.1)
-        self._is_authenticated = True
-        if not self.token:
-            self.token = "mock_upstox_token" if DEV_MODE else ""
-        return True
+        token = self.clean_token
+        if not token:
+            self._is_authenticated = False
+            self._last_auth_error = "No Upstox Access Token provided."
+            return False
+        if token == "mock_upstox_token":
+            self._is_authenticated = True
+            self._last_auth_error = ""
+            return True
+        ok, msg = await asyncio.to_thread(self._test_upstox_connection_sync)
+        self._is_authenticated = ok
+        self._last_auth_error = "" if ok else msg
+        if not ok:
+            logger.warning(f"Upstox authentication failed for {self.account_id}: {msg}")
+        return ok
 
     @property
     def clean_token(self) -> str:
@@ -416,7 +429,13 @@ class UpstoxClient(BrokerClient):
     def _test_upstox_connection_sync(self) -> tuple[bool, str]:
         token = self.clean_token
         if not token or token == "mock_upstox_token":
-            return False, "No Upstox Access Token provided. Please paste your OAuth token."
+            if token == "mock_upstox_token":
+                self._is_authenticated = True
+                self._last_auth_error = ""
+                return True, "Mock Upstox session active."
+            self._is_authenticated = False
+            self._last_auth_error = "No Upstox Access Token provided. Please paste your OAuth token."
+            return False, self._last_auth_error
 
         headers = {
             "Authorization": f"Bearer {token}",
@@ -432,10 +451,13 @@ class UpstoxClient(BrokerClient):
                     res_data = json.loads(resp.read().decode("utf-8")).get("data", {})
                     name = res_data.get("user_name") or res_data.get("user_id") or "Upstox User"
                     meta = self.token_metadata
+                    self._is_authenticated = True
+                    self._last_auth_error = ""
                     if meta.get("is_read_only"):
                         return True, f"Connected to {name} via 1-Year Analytics Token (Read-Only). Note: Placing live orders requires a daily Interactive Trading Token via OAuth."
                     return True, f"Authentication successful for {name}! (Interactive Trading Enabled)"
         except urllib.error.HTTPError as he:
+            self._is_authenticated = False
             pub_ip = _get_public_ip()
             ip_str = f" [Your Current Public IP: {pub_ip}]" if pub_ip else ""
             try:
@@ -444,15 +466,25 @@ class UpstoxClient(BrokerClient):
                 if errors:
                     msg = errors[0].get("message", "Authentication error")
                     if "static ip" in msg.lower():
-                        return False, f"Upstox SEBI Static IP Error:{ip_str} {msg}"
-                    return False, f"Upstox API Error ({he.code}):{ip_str} {msg}"
+                        err_res = f"Upstox SEBI Static IP Error:{ip_str} {msg}"
+                        self._last_auth_error = err_res
+                        return False, err_res
+                    err_res = f"Upstox API Error ({he.code}):{ip_str} {msg}"
+                    self._last_auth_error = err_res
+                    return False, err_res
             except Exception:
                 pass
             if he.code == 401:
-                return False, f"Upstox Access Token expired or invalid (HTTP 401).{ip_str} Please paste a new token from upstox.com/developer."
+                err_res = f"Upstox Access Token expired or invalid (HTTP 401).{ip_str} Please paste a new token from upstox.com/developer."
+                self._last_auth_error = err_res
+                return False, err_res
             elif he.code == 403:
-                return False, f"Upstox Access Forbidden (HTTP 403).{ip_str} Please check your API app permissions or static IP setting."
-            return False, f"Upstox authentication HTTP Error {he.code}.{ip_str}"
+                err_res = f"Upstox Access Forbidden (HTTP 403).{ip_str} Please check your API app permissions or static IP setting."
+                self._last_auth_error = err_res
+                return False, err_res
+            err_res = f"Upstox authentication HTTP Error {he.code}.{ip_str}"
+            self._last_auth_error = err_res
+            return False, err_res
         except Exception as e:
             logger.debug(f"Upstox user profile test failed: {e}")
 
@@ -460,8 +492,11 @@ class UpstoxClient(BrokerClient):
         try:
             with _make_upstox_request(f"{UPSTOX_BASE_URL}/portfolio/long-term-holdings", headers, proxy_url=self.proxy_url, timeout=8) as resp2:
                 if resp2.status == 200:
+                    self._is_authenticated = True
+                    self._last_auth_error = ""
                     return True, "Upstox API Authentication successful!"
         except urllib.error.HTTPError as he:
+            self._is_authenticated = False
             pub_ip = _get_public_ip()
             ip_str = f" [Your Current Public IP: {pub_ip}]" if pub_ip else ""
             try:
@@ -469,14 +504,22 @@ class UpstoxClient(BrokerClient):
                 errors = err_json.get("errors", [])
                 if errors:
                     msg = errors[0].get("message", "Authentication error")
-                    return False, f"Upstox API Error ({he.code}):{ip_str} {msg}"
+                    err_res = f"Upstox API Error ({he.code}):{ip_str} {msg}"
+                    self._last_auth_error = err_res
+                    return False, err_res
             except Exception:
                 pass
-            return False, f"Upstox authentication HTTP Error {he.code}.{ip_str}"
+            err_res = f"Upstox authentication HTTP Error {he.code}.{ip_str}"
+            self._last_auth_error = err_res
+            return False, err_res
         except Exception as e:
-            return False, f"Upstox authentication failed: {e}"
+            self._is_authenticated = False
+            self._last_auth_error = f"Upstox authentication failed: {e}"
+            return False, self._last_auth_error
 
-        return False, "Invalid Upstox Access Token or unauthorized request"
+        self._is_authenticated = False
+        self._last_auth_error = "Invalid Upstox Access Token or unauthorized request"
+        return False, self._last_auth_error
 
     async def test_connection(self) -> tuple[bool, str]:
         return await asyncio.to_thread(self._test_upstox_connection_sync)
@@ -891,6 +934,11 @@ class UpstoxClient(BrokerClient):
                         ik_h = item.get("instrument_key")
                         if ts_h and ik_h:
                             _UPSTOX_INSTRUMENT_CACHE[f"NSE:{ts_h.strip().upper()}"] = ik_h
+        except urllib.error.HTTPError as he:
+            if he.code == 401:
+                self._is_authenticated = False
+                self._last_auth_error = "Upstox Access Token expired (HTTP 401)."
+            logger.error(f"HTTPError fetching Upstox holdings for {self.account_id}: {he.code}")
         except Exception as e:
             logger.error(f"Error fetching Upstox holdings for {self.account_id}: {e}")
 
@@ -929,6 +977,11 @@ class UpstoxClient(BrokerClient):
                             broker=self.broker_name,
                             account_id=self.account_id
                         ))
+        except urllib.error.HTTPError as he:
+            if he.code == 401:
+                self._is_authenticated = False
+                self._last_auth_error = "Upstox Access Token expired (HTTP 401)."
+            logger.error(f"HTTPError fetching Upstox positions for {self.account_id}: {he.code}")
         except Exception as e:
             logger.error(f"Error fetching Upstox positions for {self.account_id}: {e}")
 
@@ -953,6 +1006,11 @@ class UpstoxClient(BrokerClient):
                     used = float(eq_data.get("used_margin", 0.0))
                     collateral = float(eq_data.get("payin", 0.0))
                     return MarginInfo(available_cash=cash, used_margin=used, total_collateral=collateral, broker=self.broker_name, account_id=self.account_id)
+        except urllib.error.HTTPError as he:
+            if he.code == 401:
+                self._is_authenticated = False
+                self._last_auth_error = "Upstox Access Token expired (HTTP 401)."
+            logger.error(f"HTTPError fetching Upstox margins for {self.account_id}: {he.code}")
         except Exception as e:
             logger.error(f"Error fetching Upstox margins for {self.account_id}: {e}")
 
@@ -1038,6 +1096,11 @@ class UpstoxClient(BrokerClient):
                             filled_qty=int(item.get("filled_quantity", 0)),
                             status_message=str(item.get("status_message") or "")
                         ))
+        except urllib.error.HTTPError as he:
+            if he.code == 401:
+                self._is_authenticated = False
+                self._last_auth_error = "Upstox Access Token expired (HTTP 401)."
+            logger.error(f"HTTPError fetching Upstox order book for {self.account_id}: {he.code}")
         except Exception as e:
             logger.debug(f"Upstox order book fetch error for {self.account_id}: {e}")
 
