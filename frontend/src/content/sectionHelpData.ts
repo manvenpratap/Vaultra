@@ -229,5 +229,69 @@ export const SECTION_HELP_DATA: Record<string, SectionHelpContent> = {
       'Pair mobile devices by scanning the local LAN IP displayed in the Remote Gateway section.',
       'Enable statutory fee previews to verify STT, stamp duty, and exchange turnover charges before firing trades.'
     ]
+  },
+
+  algoProtocol: {
+    title: 'Institutional Execution & Pre-Deployment Protocol',
+    badge: 'SEBI REGULATORY READY',
+    summary: 'Compliance standards, execution latency buffers, static IP regulatory mandates, and MultiTrader broker connectivity for the 12-strategy portfolio.',
+    features: [
+      'Virtual Execution Environment (VEE): SEBI-compliant fixed static IP routing via local daemons with zero third-party cloud leakage.',
+      'Market Protection Percentage (MPP): Limit triggers configured with 1.0%–3.0% protection bounds to prevent illiquid slippage.',
+      'Intraday Margin Turnover: All 12 algos square off before 15:15 IST, releasing 100% of collateral for the next trading day.',
+      'Multi-Broker Orchestration: Validated against AlgoTest benchmarks and natively routed across Zerodha Kite and Upstox.'
+    ],
+    methodology: [
+      {
+        label: 'VEE & STATIC IP RESOLUTION',
+        text: 'SEBI mandates fixed static IP resolution for all institutional and retail automated trading pipelines. MultiTrader routes broker API sessions through isolated master gateway daemons with zero third-party cloud leakage.'
+      },
+      {
+        label: 'EXECUTION LATENCY & MPP',
+        text: 'All intraday orders utilize Market Protection Percentage (MPP = 1.0% to 3.0%) limit triggers rather than raw market fills, protecting fills against illiquid spikes on weekly Sensex and Nifty expiry options.'
+      },
+      {
+        label: 'INTRADAY SETTLEMENT',
+        text: 'All 12 strategies close before 15:15 IST. Positions are never carried overnight, freeing 100% of deployed margins for the following session setups. Holiday shifts are dynamically handled by trading one day prior.'
+      },
+      {
+        label: 'MULTI-BROKER COMPATIBILITY',
+        text: 'Fully verified against AlgoTest benchmarks and natively deployable through MultiTrader MultiBroker router (Zerodha Kite, Upstox, DhanHQ, AngelOne, Fyers).'
+      }
+    ],
+    tips: [
+      'Ensure the active broker vault has sufficient peak day margin (₹3.25L for full allocation) before arming live execution.',
+      'Test execution in Paper mode at 09:20 IST to verify sub-second order dispatch timing before switching to live.'
+    ]
+  },
+
+  mfOverlap: {
+    title: 'Mutual Fund Overlap & Look-Through Guide',
+    badge: 'PORTFOLIO HYGIENE & FACTOR EXPOSURE',
+    summary: 'Analyzes underlying stock holdings across all mutual funds to uncover portfolio duplication, cross-asset concentration, and active SIP cash-flow drag.',
+    features: [
+      'Pairwise Overlap Matrix: Calculates portfolio intersection % and shared holding count between any two mutual funds.',
+      'Direct Demat Stock Conflict: Identifies when mutual funds hold identical stocks already present in your direct equity demat accounts.',
+      'Sector & Asset Concentration: Aggregates look-through sector weights to detect inadvertent concentration in single industries.',
+      '1-Click Folio Optimization: Consolidate overlapping funds and redirect SIP schedules to reduce expense ratio leakage.'
+    ],
+    methodology: [
+      {
+        label: 'OVERLAP INDEX FORMULA',
+        text: 'Min(Weight in Fund A, Weight in Fund B) summed across all common stocks, normalized between 0% (pure diversification) and 100% (exact duplicate).'
+      },
+      {
+        label: 'DIRECT HOLDING CONFLICTS',
+        text: 'Cross-references active Demat holdings against scheme monthly fact sheets to detect hidden single-stock over-allocation.'
+      },
+      {
+        label: 'EXPENSE RATIO DRAG',
+        text: 'Eliminates redundant fund holdings to streamline management fees and avoid paying duplicate active management costs for index-like overlap.'
+      }
+    ],
+    tips: [
+      'Keep pairwise overlap below 30% to ensure true diversification across fund managers and market caps.',
+      'Use the "Consolidate" button on high-overlap pairs (>50%) to switch into the lower expense-ratio fund seamlessly.'
+    ]
   }
 };

@@ -3,10 +3,12 @@ import {
   Layers, AlertTriangle, PieChart, Sparkles,
   CheckCircle2, TrendingUp,
   Info, RefreshCw, Filter, ShieldAlert,
-  Briefcase, Zap, Clock
+  Briefcase, Zap, Clock, HelpCircle
 } from 'lucide-react';
 import { fetchMFOverlapAnalysis, consolidateSchemes } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
+import { SectionHelpModal } from './common/SectionHelpModal';
+import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import './MFOverlapAnalyzer.css';
 
 interface MFOverlapAnalyzerProps {
@@ -23,6 +25,7 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
   const [expandedStockSchemes, setExpandedStockSchemes] = useState<Record<string, boolean>>({});
   const [isConsolidating, setIsConsolidating] = useState(false);
   const [consolidationResult, setConsolidationResult] = useState<string | null>(null);
+  const [showHelpModal, setShowHelpModal] = useState(false);
 
   const handleConsolidate = async (pair: any) => {
     if (!pair) return;
@@ -134,9 +137,20 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
           <h3 className="mf-header-title">
             MF Overlap &amp; Underlying Composition Analyzer
           </h3>
-          <p className="mf-header-desc">
-            Analyzes underlying stock holdings across all mutual funds to uncover duplication, cross-asset concentration, and active SIP cash-flow drag.
-          </p>
+          <div className="mf-header-desc-row">
+            <span className="mf-header-desc">
+              Look-through duplication, cross-asset concentration, and active SIP cash-flow drag.
+            </span>
+            <button
+              type="button"
+              className="mf-help-trigger-btn"
+              onClick={() => setShowHelpModal(true)}
+              title="View Mutual Fund Overlap Methodology & Look-Through Guide"
+            >
+              <HelpCircle size={11} />
+              <span>Overlap Guide</span>
+            </button>
+          </div>
         </div>
 
         <div className="mf-kpi-strip">
@@ -776,6 +790,13 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
           </div>
         </div>
       )}
+
+      {/* ── Help / Methodology Modal ── */}
+      <SectionHelpModal
+        isOpen={showHelpModal}
+        onClose={() => setShowHelpModal(false)}
+        content={SECTION_HELP_DATA.mfOverlap}
+      />
     </div>
   );
 }

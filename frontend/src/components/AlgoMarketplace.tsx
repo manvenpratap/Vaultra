@@ -9,7 +9,6 @@ import {
   CheckCircle2, 
   AlertCircle, 
   Info, 
-  Clock, 
   ChevronRight, 
   Crosshair,
   ArrowRight,
@@ -21,8 +20,12 @@ import {
   Users,
   Check,
   RefreshCw,
-  AlertOctagon
+  AlertOctagon,
+  ShieldCheck,
+  HelpCircle
 } from 'lucide-react';
+import { SectionHelpModal } from './common/SectionHelpModal';
+import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import algoDataRaw from '../data/algoPortfolioData.json';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { 
@@ -222,10 +225,17 @@ interface AlgoMarketplaceProps {
 }
 
 export function AlgoMarketplace({ initialSection }: AlgoMarketplaceProps = {}) {
-  const [activeSection, setActiveSection] = useState<'engine' | 'strategies' | 'correlation' | 'specs' | 'blotter'>(initialSection || 'engine');
+  const [activeSection, setActiveSection] = useState<'engine' | 'strategies' | 'correlation' | 'blotter'>(
+    initialSection === 'specs' ? 'engine' : (initialSection || 'engine')
+  );
+  const [isProtocolModalOpen, setIsProtocolModalOpen] = useState(initialSection === 'specs');
+  const [isCorrHelpOpen, setIsCorrHelpOpen] = useState(false);
 
   useEffect(() => {
-    if (initialSection) {
+    if (initialSection === 'specs') {
+      setIsProtocolModalOpen(true);
+      setActiveSection('engine');
+    } else if (initialSection) {
       setActiveSection(initialSection);
     }
   }, [initialSection]);
@@ -812,70 +822,71 @@ export function AlgoMarketplace({ initialSection }: AlgoMarketplaceProps = {}) {
         </div>
       </div>
 
-      {/* ── Subnav Section Switcher ─────────────────────────── */}
-      <div className="algo-section-tabs" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeSection === 'engine'}
-          className={`algo-tab-btn ${activeSection === 'engine' ? 'active' : ''}`}
-          onClick={() => setActiveSection('engine')}
-        >
-          <Sliders size={15} />
-          <span>Portfolio Allocation Engine</span>
-        </button>
+      {/* ── Subnav Section Switcher & Protocol Access ── */}
+      <div className="algo-section-tabs-wrapper">
+        <div className="algo-section-tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSection === 'engine'}
+            className={`algo-tab-btn ${activeSection === 'engine' ? 'active' : ''}`}
+            onClick={() => setActiveSection('engine')}
+          >
+            <Sliders size={15} />
+            <span>Portfolio Allocation Engine</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSection === 'blotter'}
+            className={`algo-tab-btn ${activeSection === 'blotter' ? 'active' : ''}`}
+            onClick={() => setActiveSection('blotter')}
+          >
+            <Activity size={15} />
+            <span>Active Paper Blotter &amp; MTM</span>
+            {paperPositionsData?.positions && paperPositionsData.positions.length > 0 ? (
+              <span className="blotter-active-count-badge">
+                {paperPositionsData.open_count} Open
+              </span>
+            ) : (
+              <span className="blotter-active-count-badge idle">
+                0 Active
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSection === 'strategies'}
+            className={`algo-tab-btn ${activeSection === 'strategies' ? 'active' : ''}`}
+            onClick={() => setActiveSection('strategies')}
+          >
+            <Layers size={15} />
+            <span>The 12 Strategies Directory</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSection === 'correlation'}
+            className={`algo-tab-btn ${activeSection === 'correlation' ? 'active' : ''}`}
+            onClick={() => setActiveSection('correlation')}
+          >
+            <Crosshair size={15} />
+            <span>Same-Day Correlation Matrix</span>
+          </button>
+        </div>
 
         <button
           type="button"
-          role="tab"
-          aria-selected={activeSection === 'blotter'}
-          className={`algo-tab-btn ${activeSection === 'blotter' ? 'active' : ''}`}
-          onClick={() => setActiveSection('blotter')}
+          className="algo-protocol-trigger-btn"
+          onClick={() => setIsProtocolModalOpen(true)}
+          title="Open Institutional Execution & Pre-Deployment Protocol"
         >
-          <Activity size={15} />
-          <span>Active Paper Blotter &amp; MTM</span>
-          {paperPositionsData?.positions && paperPositionsData.positions.length > 0 ? (
-            <span className="blotter-active-count-badge">
-              {paperPositionsData.open_count} Open
-            </span>
-          ) : (
-            <span className="blotter-active-count-badge idle">
-              0 Active
-            </span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeSection === 'strategies'}
-          className={`algo-tab-btn ${activeSection === 'strategies' ? 'active' : ''}`}
-          onClick={() => setActiveSection('strategies')}
-        >
-          <Layers size={15} />
-          <span>The 12 Strategies Directory</span>
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeSection === 'correlation'}
-          className={`algo-tab-btn ${activeSection === 'correlation' ? 'active' : ''}`}
-          onClick={() => setActiveSection('correlation')}
-        >
-          <Crosshair size={15} />
-          <span>Same-Day Correlation Matrix</span>
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeSection === 'specs'}
-          className={`algo-tab-btn ${activeSection === 'specs' ? 'active' : ''}`}
-          onClick={() => setActiveSection('specs')}
-        >
-          <Activity size={15} />
-          <span>Execution &amp; Broker Gateway</span>
+          <ShieldCheck size={14} className="text-cyan" />
+          <span>Execution Protocol</span>
         </button>
       </div>
 
@@ -1375,45 +1386,21 @@ export function AlgoMarketplace({ initialSection }: AlgoMarketplaceProps = {}) {
         <div className="algo-correlation-layout anim-fade-in">
           <div className="algo-bento-card">
             <div className="algo-card-header">
-              <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <h3 className="algo-card-title">Same-Day Correlation Matrix &amp; Non-Overlapping Risk</h3>
-                <p className="algo-card-desc">
-                  Why this 12-strategy portfolio achieves a 19.0 R/MDD: Drawdowns do not align.
-                  Correlation is measured strictly on days where two strategies are both in the market.
-                </p>
+                <button
+                  type="button"
+                  className="algo-protocol-trigger-btn"
+                  style={{ padding: '3px 8px', fontSize: '11px' }}
+                  onClick={() => setIsCorrHelpOpen(true)}
+                  title="View Correlation Principles & Drawdown Diversification Logic"
+                >
+                  <HelpCircle size={12} className="text-cyan" />
+                  <span>Methodology</span>
+                </button>
               </div>
               <div className="algo-corr-summary-pill mono">
                 9 Pairs &bull; Avg +0.07 &bull; Target [-0.30, +0.30]
-              </div>
-            </div>
-
-            {/* Principles Bar */}
-            <div className="algo-principles-grid">
-              <div className="principle-card">
-                <span className="p-num mono">01</span>
-                <h4>Same-Day Pairs Only</h4>
-                <p>
-                  Correlation is only computed on days when both strategies actively trade.
-                  Strategies on different days or different DTEs have zero margin overlap.
-                </p>
-              </div>
-
-              <div className="principle-card">
-                <span className="p-num mono">02</span>
-                <h4>Target Range: -0.30 to +0.30</h4>
-                <p>
-                  Values near zero confirm that the strategies capture distinct market inefficiencies rather than
-                  replicating identical exposure.
-                </p>
-              </div>
-
-              <div className="principle-card">
-                <span className="p-num mono">03</span>
-                <h4>5 Standalone Strategies</h4>
-                <p>
-                  IA-1, IA-5, IA-7, IA-8, and IA-12 have no other strategy on the same index with the same DTE,
-                  operating with pure structural independence.
-                </p>
               </div>
             </div>
 
@@ -1469,72 +1456,7 @@ export function AlgoMarketplace({ initialSection }: AlgoMarketplaceProps = {}) {
       )}
 
       {/* ══════════════════════════════════════════════════════ */}
-      {/* ── SECTION 4: EXECUTION & GATEWAY SPECS ────────────── */}
-      {/* ══════════════════════════════════════════════════════ */}
-      {activeSection === 'specs' && (
-        <div className="algo-specs-layout anim-fade-in">
-          <div className="algo-bento-card">
-            <div className="algo-card-header">
-              <div>
-                <h3 className="algo-card-title">Institutional Execution &amp; Pre-Deployment Protocol</h3>
-                <p className="algo-card-desc">
-                  Compliance, platform specifications, static IP regulatory mandates, and MultiTrader broker connectivity.
-                </p>
-              </div>
-              <span className="algo-badge-accent mono">SEBI REGULATORY READY</span>
-            </div>
-
-            <div className="algo-specs-checklist">
-              <div className="spec-step-card">
-                <div className="spec-icon text-cyan"><Clock size={20} /></div>
-                <div className="spec-body">
-                  <h4>Virtual Execution Environment (VEE) &amp; Static IP</h4>
-                  <p>
-                    SEBI mandates fixed static IP resolution for all institutional and retail automated trading pipelines.
-                    MultiTrader routes broker API sessions through isolated master gateway daemons with zero third-party cloud leakage.
-                  </p>
-                </div>
-              </div>
-
-              <div className="spec-step-card">
-                <div className="spec-icon text-emerald"><Zap size={20} /></div>
-                <div className="spec-body">
-                  <h4>Execution Latency &amp; MPP Protection</h4>
-                  <p>
-                    All intraday orders utilize Market Protection Percentage (MPP = 1.0% to 3.0%) limit triggers rather than raw market fills,
-                    protecting fills against illiquid spikes on weekly Sensex and Nifty expiry options.
-                  </p>
-                </div>
-              </div>
-
-              <div className="spec-step-card">
-                <div className="spec-icon text-amber"><Sliders size={20} /></div>
-                <div className="spec-body">
-                  <h4>Intraday Settlement &amp; Nightly Margin Freeing</h4>
-                  <p>
-                    All 12 strategies close before 15:15 IST. Positions are never carried overnight, freeing 100% of deployed margins
-                    for the following session's setups. Holiday shifts are dynamically handled by trading one day prior.
-                  </p>
-                </div>
-              </div>
-
-              <div className="spec-step-card">
-                <div className="spec-icon text-purple"><CheckCircle2 size={20} /></div>
-                <div className="spec-body">
-                  <h4>Multi-Broker Allocation &amp; AlgoTest Compatibility</h4>
-                  <p>
-                    Fully verified against AlgoTest benchmarks and natively deployable through MultiTrader's MultiBroker router
-                    (Zerodha Kite, DhanHQ, AngelOne, Fyers, and IIFL).
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ══════════════════════════════════════════════════════ */}
-      {/* ── SECTION 5: ACTIVE PAPER BLOTTER & MTM ───────────── */}
+      {/* ── SECTION 4: ACTIVE PAPER BLOTTER & MTM ───────────── */}
       {/* ══════════════════════════════════════════════════════ */}
       {activeSection === 'blotter' && (
         <div className="algo-blotter-layout anim-fade-in">
@@ -2024,6 +1946,44 @@ export function AlgoMarketplace({ initialSection }: AlgoMarketplaceProps = {}) {
           </div>
         </div>
       )}
+
+      {/* Institutional Execution & Pre-Deployment Protocol Modal */}
+      <SectionHelpModal
+        isOpen={isProtocolModalOpen}
+        onClose={() => setIsProtocolModalOpen(false)}
+        content={SECTION_HELP_DATA.algoProtocol}
+      />
+
+      {/* Same-Day Correlation & Diversification Principles Modal */}
+      <SectionHelpModal
+        isOpen={isCorrHelpOpen}
+        onClose={() => setIsCorrHelpOpen(false)}
+        content={{
+          title: 'Same-Day Correlation Matrix & Drawdown Diversification',
+          badge: 'PORTFOLIO DIVERSIFICATION LOGIC',
+          summary: 'Why this 12-strategy portfolio achieves a 19.0 R/MDD: Drawdowns do not align. Correlation is measured strictly on days where two strategies are both active in the market.',
+          features: [
+            'Same-Day Pairs Only: Correlation is only computed on days when both strategies actively trade.',
+            'Target Range [-0.30 to +0.30]: Low correlation confirms non-overlapping exposure.',
+            'Smooth Drawdown Curve: When one strategy experiences a pullback, its partner cushions performance.',
+            '5 Standalone Models: IA-1, IA-5, IA-7, IA-8, and IA-12 operate with pure structural independence with 0 same-day overlap.'
+          ],
+          methodology: [
+            {
+              label: 'PAIR CORRELATION FORMULA',
+              text: 'Pearson correlation coefficient r computed on joint daily PnL series for same-day pairs over the 34-month backtest.'
+            },
+            {
+              label: 'STRUCTURAL INDEPENDENCE',
+              text: 'Strategies on different trading days or different DTEs have zero margin overlap, allowing capital to be recycled with zero compounding risk.'
+            }
+          ],
+          tips: [
+            'Aim to deploy paired strategies together (e.g. IA-2 & IA-3 on Tuesday) to capture reciprocal drawdown dampening.',
+            'Monitor the Correlation matrix whenever adding custom lot multipliers.'
+          ]
+        }}
+      />
     </div>
   );
 }

@@ -26,6 +26,7 @@ import {
 import { testAccountCredentials, testProxyUrl, registerUpstoxStaticIp, inspectUpstoxToken, exchangeUpstoxAuthCode } from '../utils/api';
 import { BrokerLogo } from './BrokerLogo';
 import { useAppModal } from '../context/AppModalContext';
+import { SectionHelpModal } from './common/SectionHelpModal';
 import './AccountModal.css';
 
 interface AccountModalProps {
@@ -54,7 +55,7 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
   const [isTestingProxy, setIsTestingProxy] = useState(false);
   const [proxyTestResult, setProxyTestResult] = useState<{ success: boolean; egress_ip?: string; latency_ms?: number; message: string } | null>(null);
   const [isRegisteringIp, setIsRegisteringIp] = useState(false);
-  const [showProxyGuide, setShowProxyGuide] = useState(false);
+  const [showProxyGuideModal, setShowProxyGuideModal] = useState(false);
   const [upstoxTokenMeta, setUpstoxTokenMeta] = useState<{
     is_read_only?: boolean;
     token_type?: string;
@@ -708,9 +709,9 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                   <button
                     type="button"
                     className="upstox-proxy-guide-toggle"
-                    onClick={() => setShowProxyGuide(!showProxyGuide)}
+                    onClick={() => setShowProxyGuideModal(true)}
                   >
-                    <HelpCircle size={11} /> {showProxyGuide ? 'Hide Workaround Guide' : 'How does this workaround work?'}
+                    <HelpCircle size={11} /> Setup Guide &amp; Script
                   </button>
                 </div>
                 <div className="upstox-proxy-input-group">
@@ -742,41 +743,6 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
                     {proxyTestResult.message}
                   </div>
                 )}
-              </div>
-
-              {/* Expandable Proxy Workaround Setup Guide */}
-              {showProxyGuide && (
-                <div className="upstox-proxy-guide-box anim-fade-in">
-                  <div className="guide-title">
-                    <strong>Why is this workaround needed?</strong>
-                  </div>
-                  <p className="guide-desc">
-                    SEBI mandates that all algo/API order requests must come from a static registered IP. Indian home broadbands (Jio/Airtel) rotate dynamic IPs frequently, and Upstox only permits changing your registered IP <strong>once per calendar week</strong>.
-                  </p>
-                  <div className="guide-title" style={{ marginTop: '8px' }}>
-                    <strong>2 Proven Workarounds:</strong>
-                  </div>
-                  <ol className="guide-list">
-                    <li>
-                      <strong>Option A (Turnkey Proxy Service)</strong>: Subscribe to a dedicated trader static IP provider like <em>TrueIP.in</em> or <em>StaticIP.in</em> and paste the proxy URL above.
-                    </li>
-                    <li>
-                      <strong>Option B (Self-Hosted Mumbai Cloud VPS)</strong>: Spin up a free or ₹300/mo cloud VM (AWS Mumbai <code>ap-south-1</code> nano, Oracle Cloud Free Tier, or DigitalOcean) with an Elastic/Static IP. Run our included 1-command script:
-                      <pre className="guide-code-block mono">bash scripts/upstox_proxy_setup.sh 8888 trader MySecretPass99</pre>
-                      Then paste <code>http://trader:MySecretPass99@YOUR_VPS_IP:8888</code> into the proxy field above!
-                    </li>
-                  </ol>
-                </div>
-              )}
-
-              {/* Quick Setup Checklist */}
-              <div className="upstox-checklist">
-                <div className="checklist-heading">Quick Setup Steps:</div>
-                <div className="checklist-items">
-                  <span>1. Register Egress IP in <a href="https://upstox.com/developer/" target="_blank" rel="noreferrer">Upstox Developer Console</a> (or click Register above).</span>
-                  <span>2. Paste OAuth Access Token in the password field above.</span>
-                  <span>3. Click <strong>Test Connection</strong> to authenticate.</span>
-                </div>
               </div>
             </div>
           )}
@@ -925,6 +891,36 @@ export function AccountModal({ isOpen, onClose, onSave, accountToEdit }: Account
 
         </form>
       </div>
+
+      <SectionHelpModal
+        isOpen={showProxyGuideModal}
+        onClose={() => setShowProxyGuideModal(false)}
+        content={{
+          title: 'Upstox SEBI Static IP Compliance & Forward Proxy Guide',
+          badge: 'SEBI REGULATORY WORKAROUND',
+          summary: 'SEBI mandates that all algo/API order requests must originate from a registered static IP. Indian home broadbands (Jio/Airtel) rotate dynamic IPs frequently, and Upstox only permits changing your registered IP once per calendar week.',
+          features: [
+            'Option A (Turnkey Proxy Service): Subscribe to a dedicated trader static IP provider (TrueIP.in, StaticIP.in) and paste the proxy URL.',
+            'Option B (Self-Hosted Mumbai Cloud VPS): Spin up a cloud VM (AWS Mumbai ap-south-1 nano or Oracle Free Tier) with an Elastic IP.',
+            'Automated 1-Line Setup: Run bash scripts/upstox_proxy_setup.sh 8888 trader MySecretPass99 on your cloud server.',
+            'Weekly IP Registration: Use the "Register IP to Upstox" button once per week to update Upstox server records directly.'
+          ],
+          methodology: [
+            {
+              label: 'FORWARD PROXY EGRESS (proxy_url)',
+              text: 'MultiTrader routes API calls through http://user:pass@IP:port using a dedicated httpx proxy mount, presenting the static server IP to Upstox.'
+            },
+            {
+              label: 'LATENCY BENCHMARK',
+              text: 'Proxies deployed in Mumbai (AWS ap-south-1) maintain sub-15ms round-trip latency to Upstox exchange gateways.'
+            }
+          ],
+          tips: [
+            'Always click "Test Proxy" to verify egress IP and latency before saving credentials.',
+            'Ensure port 8888 (or your chosen proxy port) is open in your cloud security group.'
+          ]
+        }}
+      />
     </div>
   );
 

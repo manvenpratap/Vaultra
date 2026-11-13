@@ -19,7 +19,8 @@ import {
   Layers,
   CheckCircle2,
   PieChart,
-  DollarSign
+  DollarSign,
+  HelpCircle
 } from 'lucide-react';
 import { 
   Chart as ChartJS, 
@@ -1853,6 +1854,7 @@ function RiskDetailDrawer({
 
 /* ── Panel Components ────────────────────────────────────────────────────── */
 function ScoreDetailPanel({ data }: { data: any }) {
+  const [showMethodologyModal, setShowMethodologyModal] = useState(false);
   if (!data) return <div style={{ color: 'var(--text-muted)' }}>No data available</div>;
   const sub = data.sub_scores || {};
   const holdings: any[] = data.holdings_breakdown || [];
@@ -1873,10 +1875,32 @@ function ScoreDetailPanel({ data }: { data: any }) {
       {/* Hero Banner */}
       <div style={{ background: 'rgba(0,245,212,0.05)', border: '1px solid rgba(0,245,212,0.2)', padding: '20px 24px', borderRadius: 'var(--radius-card, 10px)', marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
         <div style={{ flex: 1, minWidth: 250 }}>
-          <div style={{ fontSize: 13, color: 'var(--accent-cyan)', fontWeight: 700, marginBottom: 6 }}>INSTITUTIONAL RISK COMPOSITE SCORE</div>
-          <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.6 }}>
-            Computed dynamically using a continuous multi-factor model combining sector concentration, single stock weight, asset class volatility, open leverage, Herfindahl Index, SEBI MF risk categories, SIP overlap, and liquid cash buffer.
-          </p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+            <span style={{ fontSize: 13, color: 'var(--accent-cyan)', fontWeight: 700 }}>INSTITUTIONAL RISK COMPOSITE SCORE</span>
+            <button
+              type="button"
+              onClick={() => setShowMethodologyModal(true)}
+              title="View multi-factor model methodology"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                background: 'rgba(0,245,212,0.1)',
+                border: '1px solid rgba(0,245,212,0.3)',
+                color: 'var(--accent-cyan)',
+                borderRadius: 4,
+                padding: '2px 8px',
+                fontSize: 11,
+                cursor: 'pointer',
+                fontWeight: 600
+              }}
+            >
+              <HelpCircle size={11} /> Methodology
+            </button>
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+            8-factor continuous multi-attribute risk score &bull; Max 100 PTS scale
+          </div>
         </div>
         <div style={{ textAlign: 'center', flexShrink: 0 }}>
           <div className="mono" style={{ fontSize: 48, fontWeight: 900, color: 'var(--accent-cyan)', lineHeight: 1 }}>{data.score}</div>
@@ -1971,6 +1995,12 @@ function ScoreDetailPanel({ data }: { data: any }) {
           </div>
         </div>
       )}
+
+      <SectionHelpModal
+        isOpen={showMethodologyModal}
+        onClose={() => setShowMethodologyModal(false)}
+        content={SECTION_HELP_DATA.riskCenter}
+      />
     </div>
   );
 }
