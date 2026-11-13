@@ -40,11 +40,11 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <h3 className="asc-title">Exchange Auction Market Yield Scanner</h3>
-              <span className="mono asc-session-pill">2:00 PM – 2:45 PM IST</span>
+              <h3 className="asc-title">Exchange Auction & Corporate Buyback Tender Yield Scanner</h3>
+              <span className="mono asc-session-pill">Multi-Broker Live</span>
             </div>
             <span className="asc-subtitle">
-              Short-Delivery Buyback Sessions (Kite Connect API) · Risk-Free Tender Premiums for CNC Holders
+              Short-Delivery Exchange Auctions & SEBI Corporate Buyback Tenders · Multi-Vault Demat Matching (Zerodha & Upstox)
             </span>
           </div>
         </div>
@@ -75,24 +75,30 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
           <thead>
             <tr>
               <th>Security</th>
-              <th>Exchange Session</th>
+              <th>Tender / Session Window</th>
               <th style={{ textAlign: 'right' }}>Market LTP</th>
-              <th style={{ textAlign: 'right' }}>Est. Auction Price</th>
-              <th style={{ textAlign: 'center' }}>Penalty Premium</th>
-              <th style={{ textAlign: 'right' }}>Demat Status</th>
+              <th style={{ textAlign: 'right' }}>Est. Tender / Auction Price</th>
+              <th style={{ textAlign: 'center' }}>Arbitrage Premium</th>
+              <th style={{ textAlign: 'right' }}>Multi-Vault Demat Status</th>
               <th style={{ textAlign: 'right' }}>Potential Tender Yield</th>
             </tr>
           </thead>
           <tbody>
             {(auctionData?.opportunities || []).map((item: any, idx: number) => {
               const isHeld = item.is_held_in_demat;
+              const vaultEntries = Object.entries(item.vault_distribution || {});
 
               return (
                 <tr key={idx} className={isHeld ? 'held-row' : ''}>
                   <td>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <strong className="mono asc-symbol">{item.symbol}</strong>
                       <span className="asc-exch-badge">{item.exchange}</span>
+                      {item.type === 'BUYBACK_TENDER' ? (
+                        <span className="asc-buyback-pill mono">BUYBACK</span>
+                      ) : (
+                        <span className="asc-auction-pill mono">AUCTION</span>
+                      )}
                     </div>
                   </td>
                   <td>
@@ -114,9 +120,16 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
                   </td>
                   <td style={{ textAlign: 'right' }}>
                     {isHeld ? (
-                      <span className="asc-held-pill mono">
-                        ✓ {item.eligible_qty} shares in Demat
-                      </span>
+                      <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end', gap: '2px' }}>
+                        <span className="asc-held-pill mono">
+                          ✓ {item.eligible_qty} shares in Demat
+                        </span>
+                        {vaultEntries.length > 1 && (
+                          <span className="asc-vault-breakdown mono">
+                            {vaultEntries.map(([_, v]: any) => `${(v.broker || 'VAULT').toUpperCase()}: ${v.qty}`).join(' · ')}
+                          </span>
+                        )}
+                      </div>
                     ) : (
                       <span className="mono text-muted" style={{ fontSize: '11px' }}>
                         Not held

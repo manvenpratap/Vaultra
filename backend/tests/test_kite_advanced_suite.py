@@ -196,6 +196,9 @@ def test_phase6_derivatives_hedging():
 
 
 # ── Phase 7: Exchange Auction Scanner ────────────────────────────────────────
+from api.market import get_auction_opportunities, SCHEDULED_AUCTION_AND_BUYBACK_REGISTRY
+from unittest.mock import AsyncMock, MagicMock
+
 def test_phase7_auction_scanner():
     held_qty = 50
     market_price = 800.0
@@ -203,6 +206,36 @@ def test_phase7_auction_scanner():
     auction_price = market_price * (1.0 + penalty)  # 840.0
     yield_inr = held_qty * (auction_price - market_price)  # 2000.0
     assert yield_inr == 2000.0
+
+    # Test multi-broker holdings aggregation and buyback tender matching
+    async def _test_multi_broker_matching():
+        dummy_request = MagicMock()
+        pm_mock = MagicMock()
+        pm_mock.get_consolidated_holdings = AsyncMock(return_value=[
+            {"symbol": "TCS", "qty": 100, "account_id": "zerodha_123", "broker": "zerodha"},
+            {"symbol": "TCS", "qty": 150, "account_id": "upstox_456", "broker": "upstox"},
+            {"symbol": "INFY", "qty": 50, "account_id": "zerodha_123", "broker": "zerodha"}
+        ])
+        pm_mock.get_all_brokers = MagicMock(return_value=[])
+        dummy_request.app.state.portfolio_manager = pm_mock
+        dummy_request.app.state.orchestrator = None
+
+        res = await get_auction_opportunities(dummy_request, account_id="ALL")
+        assert res["status"] == "success"
+        assert res["summary"]["held_eligible_scrips"] >= 2
+        opps = {o["symbol"]: o for o in res["opportunities"]}
+        assert "TCS" in opps
+        tcs = opps["TCS"]
+        assert tcs["is_held_in_demat"] is True
+        assert tcs["eligible_qty"] == 250  # 100 from Zerodha + 150 from Upstox
+        assert tcs["type"] == "BUYBACK_TENDER"
+        assert "zerodha_123" in tcs["vault_distribution"]
+        assert "upstox_456" in tcs["vault_distribution"]
+        assert tcs["vault_distribution"]["zerodha_123"]["qty"] == 100
+        assert tcs["vault_distribution"]["upstox_456"]["qty"] == 150
+        assert tcs["potential_yield_inr"] > 0
+
+    asyncio.run(_test_multi_broker_matching())
     print("✓ Phase 7: Auction tender yield matching verified")
 
 
