@@ -1226,6 +1226,13 @@ export const fetchPnlReport = (fromDate: string, toDate: string, segment?: strin
   return apiFetch<any>(`/reports/pnl?${params}`, {}, null);
 };
 
+export const fetchTaxLots = (fromDate: string, toDate: string, segment?: string, accountId?: string) => {
+  const params = new URLSearchParams({ from_date: fromDate, to_date: toDate });
+  if (segment && segment !== 'ALL') params.append('segment', segment);
+  if (accountId && accountId !== 'ALL') params.append('account_id', accountId);
+  return apiFetch<any>(`/reports/pnl/tax-lots?${params}`, {}, null);
+};
+
 export const fetchPnlSummary = (fromDate: string, toDate: string, accountId?: string) => {
   const params = new URLSearchParams({ from_date: fromDate, to_date: toDate });
   if (accountId && accountId !== 'ALL') params.append('account_id', accountId);

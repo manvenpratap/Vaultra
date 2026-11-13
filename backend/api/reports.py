@@ -22,23 +22,298 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/reports", tags=["Backoffice Reports"])
 
 
+def _get_active_brokers(request: Request, account_id: Optional[str] = None) -> List[Any]:
+    """Retrieve active broker instances across both orchestrator and portfolio_manager."""
+    orchestrator = getattr(request.app.state, 'orchestrator', None)
+    pm = getattr(request.app.state, 'portfolio_manager', None)
+
+    candidates = []
+    if orchestrator:
+        cls = getattr(orchestrator, 'clients', [])
+        candidates.extend(list(cls.values()) if isinstance(cls, dict) else list(cls))
+    if pm and hasattr(pm, 'get_all_brokers'):
+        candidates.extend(pm.get_all_brokers() or [])
+
+    if account_id and account_id != 'ALL':
+        matched = [c for c in candidates if getattr(c, 'account_id', '') == account_id]
+        if matched:
+            return matched
+        matched = [c for c in candidates if getattr(getattr(c, 'config', None), 'user_id', '') == account_id]
+        if matched:
+            return matched
+        return candidates[:1] if candidates else []
+
+    # ALL accounts: return distinct active brokers
+    seen_ids = set()
+    result = []
+    for c in candidates:
+        aid = getattr(c, 'account_id', id(c))
+        if aid not in seen_ids:
+            seen_ids.add(aid)
+            result.append(c)
+    return result
+
+
 def _get_zerodha_broker(request: Request, account_id: Optional[str] = None):
     """Get active broker client instance from orchestrator by account_id or default to Zerodha."""
-    orchestrator = getattr(request.app.state, 'orchestrator', None)
-    if not orchestrator:
-        raise HTTPException(status_code=404, detail="No active orchestrator found")
+    brokers = _get_active_brokers(request, account_id)
     if account_id and account_id != 'ALL':
-        broker = orchestrator.get_client(account_id) or orchestrator.get_broker(account_id=account_id)
-        if broker:
-            return broker
-    broker = orchestrator.get_broker("zerodha", account_id=account_id)
-    if not broker:
-        # Fallback to any authenticated client
-        auth_clients = orchestrator.get_clients(authenticated_only=True)
-        if auth_clients:
-            return auth_clients[0]
-        raise HTTPException(status_code=404, detail="No active broker accounts found")
-    return broker
+        if brokers:
+            return brokers[0]
+        raise HTTPException(status_code=404, detail=f"Broker account {account_id} not found")
+
+    # If ALL or unspecific, prioritize authenticated Zerodha broker
+    for b in brokers:
+        if getattr(b, 'broker_name', '') == 'zerodha' and getattr(b, 'is_authenticated', False):
+            return b
+
+    # Fallback to any authenticated broker
+    for b in brokers:
+        if getattr(b, 'is_authenticated', False):
+            return b
+
+    if brokers:
+        return brokers[0]
+
+    raise HTTPException(status_code=404, detail="No active broker accounts found")
+
+
+# ── Tradebook Helper & Endpoints ──────────────────────────────────────────────
+
+async def _fetch_all_tradebook_trades(
+    request: Request,
+    from_date: str,
+    to_date: str,
+    segment: Optional[str] = None,
+    account_id: Optional[str] = None
+) -> List[Dict[str, Any]]:
+    brokers = _get_active_brokers(request, account_id)
+    if not brokers:
+        try:
+            brokers = [_get_zerodha_broker(request, account_id)]
+        except Exception:
+            brokers = []
+
+    existing_trade_ids = set()
+    data = []
+
+    async def _fetch_broker_tradebook(b):
+        records = []
+        if hasattr(b, 'get_tradebook'):
+            try:
+                records = await asyncio.wait_for(
+                    b.get_tradebook(from_date=from_date, to_date=to_date, segment=segment),
+                    timeout=25.0
+                )
+            except Exception as e:
+                logger.debug(f"Tradebook info for {getattr(b, 'account_id', '')}: {e}")
+
+        live_trades = []
+        if hasattr(b, 'get_trades'):
+            try:
+                live_trades = await asyncio.wait_for(b.get_trades(), timeout=3.0)
+            except Exception as err:
+                logger.debug(f"Live trades merge error for {getattr(b, 'account_id', '')}: {err}")
+
+        return b, records, live_trades
+
+    broker_results = await asyncio.gather(*[_fetch_broker_tradebook(b) for b in brokers])
+
+    for broker, records, live_trades in broker_results:
+        # 1. Console / Backoffice / Historical records
+        for r in (records or []):
+            t_id = getattr(r, 'trade_id', '')
+            if t_id and t_id not in existing_trade_ids:
+                existing_trade_ids.add(t_id)
+                data.append({
+                    "trade_id":      str(t_id),
+                    "order_id":      getattr(r, 'order_id', ''),
+                    "tradingsymbol": getattr(r, 'tradingsymbol', ''),
+                    "exchange":      getattr(r, 'exchange', 'NSE'),
+                    "segment":       getattr(r, 'segment', 'EQ'),
+                    "tx_type":       getattr(r, 'tx_type', 'BUY'),
+                    "quantity":      getattr(r, 'quantity', 0),
+                    "price":         getattr(r, 'price', 0.0),
+                    "trade_date":    getattr(r, 'trade_date', ''),
+                    "product":       getattr(r, 'product', 'CNC'),
+                    "broker":        getattr(r, 'broker', getattr(broker, 'broker_name', 'zerodha')),
+                    "account_id":    getattr(r, 'account_id', getattr(broker, 'account_id', '')),
+                })
+
+        # 2. Live executed trades today
+        for idx, t in enumerate(live_trades or []):
+            t_id = str(getattr(t, 'trade_id', getattr(t, 'fill_id', f'TRD-LIVE-{idx}')))
+            if t_id not in existing_trade_ids:
+                existing_trade_ids.add(t_id)
+                data.append({
+                    "trade_id":      t_id,
+                    "order_id":      getattr(t, 'order_id', ''),
+                    "tradingsymbol": getattr(t, 'symbol', getattr(t, 'tradingsymbol', '')),
+                    "exchange":      getattr(t, 'exchange', 'NSE'),
+                    "segment":       "EQ",
+                    "tx_type":       getattr(t, 'transaction_type', 'BUY'),
+                    "quantity":      getattr(t, 'quantity', 0),
+                    "price":         getattr(t, 'price', 0.0),
+                    "trade_date":    str(getattr(t, 'timestamp', getattr(t, 'fill_timestamp', ''))),
+                    "product":       getattr(t, 'product', 'CNC'),
+                    "broker":        getattr(t, 'broker', getattr(broker, 'broker_name', 'zerodha')),
+                    "account_id":    getattr(t, 'account_id', getattr(broker, 'account_id', '')),
+                })
+
+    data.sort(key=lambda x: str(x.get("trade_date") or ""), reverse=True)
+    return data
+
+
+# ── FIFO Section 111A / Section 112A Capital Gains Engine ─────────────────────
+
+def _parse_trade_date(d_str: Any) -> datetime.date:
+    if isinstance(d_str, datetime.date):
+        return d_str
+    if isinstance(d_str, datetime.datetime):
+        return d_str.date()
+    s = str(d_str or "").strip()
+    if len(s) >= 10:
+        try:
+            return datetime.datetime.strptime(s[:10], "%Y-%m-%d").date()
+        except Exception:
+            pass
+    return datetime.date.today()
+
+
+def _compute_fifo_tax_lots(trades: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """
+    Computes Section 111A (STCG @ 20%) and Section 112A (LTCG @ 12.5% exceeding ₹1.25L exemption)
+    capital gains tax lots using strict FIFO (First-In, First-Out) matching rules
+    under Union Budget 2024 / FY 2024-25 & FY 2025-26 Indian Income Tax provisions.
+    """
+    groups: Dict[tuple, List[Dict[str, Any]]] = {}
+    for t in trades:
+        sym = str(t.get("tradingsymbol") or t.get("symbol") or "").upper().strip()
+        if not sym:
+            continue
+        acct = str(t.get("account_id") or "default").strip()
+        key = (sym, acct)
+        if key not in groups:
+            groups[key] = []
+        groups[key].append(t)
+
+    tax_lots: List[Dict[str, Any]] = []
+
+    for (sym, acct), tr_list in groups.items():
+        sorted_trades = sorted(tr_list, key=lambda x: str(x.get("trade_date") or ""))
+        buy_queue: List[Dict[str, Any]] = []
+
+        for tr in sorted_trades:
+            tx = str(tr.get("tx_type") or tr.get("transaction_type") or "BUY").upper()
+            qty = float(tr.get("quantity") or tr.get("qty") or 0.0)
+            price = float(tr.get("price") or 0.0)
+            t_date = _parse_trade_date(tr.get("trade_date"))
+            broker_name = str(tr.get("broker") or "broker")
+
+            if qty <= 0:
+                continue
+
+            if tx == "BUY":
+                buy_queue.append({
+                    "trade_id": str(tr.get("trade_id") or f"BUY-{len(buy_queue)}"),
+                    "date": t_date,
+                    "date_str": str(tr.get("trade_date") or t_date.isoformat()),
+                    "qty": qty,
+                    "price": price,
+                    "broker": broker_name,
+                    "account_id": acct
+                })
+            elif tx == "SELL":
+                sell_qty_remaining = qty
+                sell_price = price
+                sell_date = t_date
+
+                while sell_qty_remaining > 0.0001 and buy_queue:
+                    buy_lot = buy_queue[0]
+                    matched_qty = min(sell_qty_remaining, buy_lot["qty"])
+                    buy_price = buy_lot["price"]
+                    buy_date = buy_lot["date"]
+                    holding_days = max(0, (sell_date - buy_date).days)
+
+                    if holding_days == 0:
+                        section = "INTRADAY"
+                        term = "Intraday (Speculative)"
+                        tax_rate = 30.0
+                    elif holding_days <= 365:
+                        section = "111A"
+                        term = "STCG (Short-Term)"
+                        tax_rate = 20.0  # Union Budget 2024: 20%
+                    else:
+                        section = "112A"
+                        term = "LTCG (Long-Term)"
+                        tax_rate = 12.5  # Union Budget 2024: 12.5%
+
+                    buy_val = round(matched_qty * buy_price, 2)
+                    sell_val = round(matched_qty * sell_price, 2)
+                    pnl = round(sell_val - buy_val, 2)
+
+                    tax_lots.append({
+                        "symbol": sym,
+                        "tradingsymbol": sym,
+                        "account_id": acct,
+                        "broker": broker_name,
+                        "buy_date": buy_lot["date_str"],
+                        "sell_date": str(tr.get("trade_date") or sell_date.isoformat()),
+                        "holding_days": holding_days,
+                        "section": section,
+                        "holding_term": term,
+                        "tax_rate_pct": tax_rate,
+                        "quantity": round(matched_qty, 2),
+                        "buy_price": buy_price,
+                        "buy_value": buy_val,
+                        "sell_price": sell_price,
+                        "sell_value": sell_val,
+                        "realized_pnl": pnl
+                    })
+
+                    sell_qty_remaining -= matched_qty
+                    buy_lot["qty"] -= matched_qty
+                    if buy_lot["qty"] <= 0.0001:
+                        buy_queue.pop(0)
+
+    tax_lots.sort(key=lambda x: str(x.get("sell_date") or ""), reverse=True)
+
+    stcg_lots = [lot for lot in tax_lots if lot["section"] == "111A"]
+    ltcg_lots = [lot for lot in tax_lots if lot["section"] == "112A"]
+    intraday_lots = [lot for lot in tax_lots if lot["section"] == "INTRADAY"]
+
+    net_stcg = round(sum(lot["realized_pnl"] for lot in stcg_lots), 2)
+    net_ltcg = round(sum(lot["realized_pnl"] for lot in ltcg_lots), 2)
+    net_intraday = round(sum(lot["realized_pnl"] for lot in intraday_lots), 2)
+
+    ltcg_exemption_limit = 125000.0
+    ltcg_exemption_utilized = round(min(max(0.0, net_ltcg), ltcg_exemption_limit), 2)
+    taxable_ltcg = round(max(0.0, net_ltcg - ltcg_exemption_limit), 2)
+
+    estimated_stcg_tax = round(max(0.0, net_stcg) * 0.20, 2)
+    estimated_ltcg_tax = round(taxable_ltcg * 0.125, 2)
+    total_estimated_tax = round(estimated_stcg_tax + estimated_ltcg_tax, 2)
+
+    return {
+        "summary": {
+            "net_stcg": net_stcg,
+            "net_ltcg": net_ltcg,
+            "net_intraday": net_intraday,
+            "total_realized_pnl": round(net_stcg + net_ltcg + net_intraday, 2),
+            "ltcg_exemption_limit": ltcg_exemption_limit,
+            "ltcg_exemption_utilized": ltcg_exemption_utilized,
+            "taxable_ltcg": taxable_ltcg,
+            "estimated_stcg_tax": estimated_stcg_tax,
+            "estimated_ltcg_tax": estimated_ltcg_tax,
+            "total_estimated_tax": total_estimated_tax,
+            "total_lots_matched": len(tax_lots),
+            "stcg_lots_count": len(stcg_lots),
+            "ltcg_lots_count": len(ltcg_lots),
+            "intraday_lots_count": len(intraday_lots),
+            "tax_regime": "Union Budget 2024 Section 111A (20%) & Section 112A (12.5% exceeding ₹1.25L exemption)"
+        },
+        "tax_lots": tax_lots
+    }
 
 
 # ── P&L Reports ───────────────────────────────────────────────────────────────
@@ -52,36 +327,48 @@ async def get_pnl_report(
     account_id: Optional[str] = Query(None),
     include_unrealized: bool = Query(False, description="Include open positions with 0 realized P&L"),
 ):
-    """Retrieve realized P&L report from Zerodha Console."""
-    broker = _get_zerodha_broker(request, account_id)
-    records = []
-    try:
-        if hasattr(broker, 'get_pnl_report'):
-            records = await asyncio.wait_for(
-                broker.get_pnl_report(from_date=from_date, to_date=to_date, segment=segment),
-                timeout=12.0
-            )
-    except Exception as e:
-        logger.warning(f"Console P&L report timeout or error: {e}")
+    """Retrieve realized P&L report across active broker vaults (Zerodha Console & Upstox)."""
+    brokers = _get_active_brokers(request, account_id)
+    if not brokers:
+        try:
+            brokers = [_get_zerodha_broker(request, account_id)]
+        except Exception:
+            brokers = []
 
-    raw_data = [
-        {
-            "tradingsymbol": getattr(r, 'tradingsymbol', ''),
-            "exchange":      getattr(r, 'exchange', 'NSE'),
-            "segment":       getattr(r, 'segment', 'EQ'),
-            "buy_qty":       getattr(r, 'buy_qty', 0),
-            "buy_value":     getattr(r, 'buy_value', 0.0),
-            "sell_qty":      getattr(r, 'sell_qty', 0),
-            "sell_value":    getattr(r, 'sell_value', 0.0),
-            "realized_pnl":  getattr(r, 'realized_pnl', 0.0),
-            "unrealized_pnl": getattr(r, 'unrealized_pnl', 0.0),
-            "broker":        getattr(r, 'broker', 'zerodha'),
-            "account_id":    getattr(r, 'account_id', ''),
-        }
-        for r in (records or [])
-    ]
+    async def _fetch_broker_pnl(b):
+        records = []
+        if hasattr(b, 'get_pnl_report'):
+            try:
+                records = await asyncio.wait_for(
+                    b.get_pnl_report(from_date=from_date, to_date=to_date, segment=segment),
+                    timeout=15.0
+                )
+            except Exception as e:
+                logger.warning(f"P&L report timeout or error for {getattr(b, 'account_id', '')}: {e}")
+        return b, records
 
-    # Filter out rows with 0 buy/sell quantity and 0 realized P&L (unrealized open holdings) unless requested
+    results = await asyncio.gather(*[_fetch_broker_pnl(b) for b in brokers])
+
+    raw_data = []
+    for broker, records in results:
+        b_name = getattr(broker, 'broker_name', 'zerodha')
+        a_id = getattr(broker, 'account_id', '')
+        for r in (records or []):
+            raw_data.append({
+                "tradingsymbol": getattr(r, 'tradingsymbol', ''),
+                "exchange":      getattr(r, 'exchange', 'NSE'),
+                "segment":       getattr(r, 'segment', 'EQ'),
+                "buy_qty":       getattr(r, 'buy_qty', 0),
+                "buy_value":     getattr(r, 'buy_value', 0.0),
+                "sell_qty":      getattr(r, 'sell_qty', 0),
+                "sell_value":    getattr(r, 'sell_value', 0.0),
+                "realized_pnl":  getattr(r, 'realized_pnl', 0.0),
+                "unrealized_pnl": getattr(r, 'unrealized_pnl', 0.0),
+                "broker":        getattr(r, 'broker', b_name),
+                "account_id":    getattr(r, 'account_id', a_id),
+            })
+
+    # Filter out rows with 0 buy/sell quantity and 0 realized P&L unless requested
     if not include_unrealized:
         data = [
             r for r in raw_data 
@@ -90,7 +377,7 @@ async def get_pnl_report(
     else:
         data = raw_data
 
-    total_pnl = sum(r.get("realized_pnl", 0) for r in data)
+    total_pnl = sum(r.get("realized_pnl", 0.0) for r in data)
     return {
         "status":    "success",
         "from_date": from_date,
@@ -100,7 +387,6 @@ async def get_pnl_report(
         "count":     len(data),
         "data":      data,
     }
-
 
 
 @router.get("/pnl/summary")
@@ -134,10 +420,40 @@ async def get_tax_pnl(
     if getattr(broker, '_console', None):
         try:
             raw = await asyncio.to_thread(broker._console.tax_pnl, from_date=from_date, to_date=to_date, segment=segment)
-            return {"status": "success", "data": raw}
+            if raw:
+                return {"status": "success", "data": raw}
         except Exception as e:
             logger.error(f"Console tax_pnl error: {e}")
-    return {"status": "success", "data": {}}
+
+    # Fallback to multi-broker FIFO calculation
+    trades = await _fetch_all_tradebook_trades(request, from_date, to_date, segment or "EQ", account_id)
+    fifo_res = _compute_fifo_tax_lots(trades)
+    return {"status": "success", "data": fifo_res.get("summary", {}), "tax_lots": fifo_res.get("tax_lots", [])}
+
+
+@router.get("/pnl/tax-lots")
+async def get_tax_lots(
+    request: Request,
+    from_date:  str = Query(..., description="Start date (YYYY-MM-DD)"),
+    to_date:    str = Query(..., description="End date (YYYY-MM-DD)"),
+    segment:    Optional[str] = Query("EQ", description="EQ, FO, CD, COM, MF"),
+    account_id: Optional[str] = Query(None),
+):
+    """
+    Retrieve FIFO-matched Section 111A (STCG 20%) and Section 112A (LTCG 12.5% exceeding ₹1.25L exemption)
+    capital gains tax lots across all active broker vaults (Zerodha & Upstox).
+    """
+    trades = await _fetch_all_tradebook_trades(request, from_date, to_date, segment, account_id)
+    fifo_res = _compute_fifo_tax_lots(trades)
+    return {
+        "status": "success",
+        "from_date": from_date,
+        "to_date": to_date,
+        "segment": segment,
+        "account_id": account_id or "ALL",
+        "summary": fifo_res["summary"],
+        "tax_lots": fifo_res["tax_lots"]
+    }
 
 
 # ── Tax-Loss Harvesting Studio (FY 2024-25 / FY 2025-26 Budget Ready) ────────
@@ -715,87 +1031,8 @@ async def get_tradebook(
     segment:    Optional[str] = Query(None, description="EQ, FO, CD, COM, MF"),
     account_id: Optional[str] = Query(None),
 ):
-    """Retrieve the full tradebook from Console or Kite trades."""
-    orchestrator = getattr(request.app.state, 'orchestrator', None)
-    brokers = []
-    if account_id and account_id != 'ALL':
-        b = _get_zerodha_broker(request, account_id)
-        if b:
-            brokers = [b]
-    elif orchestrator:
-        brokers = orchestrator.get_clients(authenticated_only=True) or orchestrator.get_clients()
-    if not brokers:
-        brokers = [_get_zerodha_broker(request, account_id)]
-
-    data = []
-    existing_trade_ids = set()
-
-    async def _fetch_broker_tradebook(b):
-        records = []
-        if hasattr(b, 'get_tradebook'):
-            try:
-                records = await asyncio.wait_for(
-                    b.get_tradebook(from_date=from_date, to_date=to_date, segment=segment),
-                    timeout=25.0
-                )
-            except Exception as e:
-                logger.debug(f"Console tradebook info for {getattr(b, 'account_id', '')}: {e}")
-
-        live_trades = []
-        if hasattr(b, 'get_trades'):
-            try:
-                live_trades = await asyncio.wait_for(b.get_trades(), timeout=3.0)
-            except Exception as err:
-                logger.debug(f"Live trades merge error for {getattr(b, 'account_id', '')}: {err}")
-
-        return b, records, live_trades
-
-    broker_results = await asyncio.gather(*[_fetch_broker_tradebook(b) for b in brokers])
-
-    for broker, records, live_trades in broker_results:
-        # 1. Console records
-        for r in (records or []):
-            t_id = getattr(r, 'trade_id', '')
-            if t_id and t_id not in existing_trade_ids:
-                existing_trade_ids.add(t_id)
-                data.append({
-                    "trade_id":      str(t_id),
-                    "order_id":      getattr(r, 'order_id', ''),
-                    "tradingsymbol": getattr(r, 'tradingsymbol', ''),
-                    "exchange":      getattr(r, 'exchange', 'NSE'),
-                    "segment":       getattr(r, 'segment', 'EQ'),
-                    "tx_type":       getattr(r, 'tx_type', 'BUY'),
-                    "quantity":      getattr(r, 'quantity', 0),
-                    "price":         getattr(r, 'price', 0.0),
-                    "trade_date":    getattr(r, 'trade_date', ''),
-                    "product":       getattr(r, 'product', 'CNC'),
-                    "broker":        getattr(r, 'broker', getattr(broker, 'broker_name', 'zerodha')),
-                    "account_id":    getattr(r, 'account_id', getattr(broker, 'account_id', '')),
-                })
-
-        # 2. Live executed trades today
-        for idx, t in enumerate(live_trades or []):
-            t_id = str(getattr(t, 'trade_id', getattr(t, 'fill_id', f'TRD-LIVE-{idx}')))
-            if t_id not in existing_trade_ids:
-                existing_trade_ids.add(t_id)
-                data.append({
-                    "trade_id":      t_id,
-                    "order_id":      getattr(t, 'order_id', ''),
-                    "tradingsymbol": getattr(t, 'symbol', getattr(t, 'tradingsymbol', '')),
-                    "exchange":      getattr(t, 'exchange', 'NSE'),
-                    "segment":       "EQ",
-                    "tx_type":       getattr(t, 'transaction_type', 'BUY'),
-                    "quantity":      getattr(t, 'quantity', 0),
-                    "price":         getattr(t, 'price', 0.0),
-                    "trade_date":    str(getattr(t, 'timestamp', getattr(t, 'fill_timestamp', ''))),
-                    "product":       getattr(t, 'product', 'CNC'),
-                    "broker":        getattr(t, 'broker', getattr(broker, 'broker_name', 'zerodha')),
-                    "account_id":    getattr(t, 'account_id', getattr(broker, 'account_id', '')),
-                })
-
-    # Sort descending by trade_date (newest trades first)
-    data.sort(key=lambda x: str(x.get("trade_date") or ""), reverse=True)
-
+    """Retrieve the full tradebook from Console or Kite trades across all active broker vaults."""
+    data = await _fetch_all_tradebook_trades(request, from_date, to_date, segment, account_id)
     return {
         "status":    "success",
         "from_date": from_date,
@@ -816,19 +1053,11 @@ async def get_ledger(
     account_id: Optional[str] = Query(None),
 ):
     """Retrieve account ledger entries with multi-account support."""
-    orchestrator = getattr(request.app.state, 'orchestrator', None)
     seg = segment or "EQ"
     entries = []
 
     if account_id and account_id != 'ALL':
-        broker = None
-        try:
-            broker = orchestrator.get_broker(account_id=account_id) if orchestrator else None
-        except Exception:
-            pass
-        if not broker:
-            broker = _get_zerodha_broker(request, account_id)
-
+        broker = _get_zerodha_broker(request, account_id)
         try:
             if hasattr(broker, 'get_ledger'):
                 try:
@@ -845,7 +1074,7 @@ async def get_ledger(
             logger.warning(f"Error/Timeout fetching ledger for {account_id}: {e}")
     else:
         # Consolidated view across all authenticated family vaults
-        clients = orchestrator.get_clients(authenticated_only=True) or orchestrator.get_clients() if orchestrator else []
+        clients = _get_active_brokers(request, account_id)
 
         async def _fetch_broker_ledger(b):
             try:

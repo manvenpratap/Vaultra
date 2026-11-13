@@ -78,8 +78,9 @@ async def test_phase2_live_mtm():
     print("✓ Phase 2: Live MTM & sub-second WebSocket telemetry verified")
 
 
-# ── Phase 3: Tax-Loss Harvesting Engine ──────────────────────────────────────
-from api.reports import CORRELATED_PROXIES
+# ── Phase 3: Tax-Loss Harvesting & Section 112A Tax Lot Engine ────────────────
+from api.reports import CORRELATED_PROXIES, _compute_fifo_tax_lots, get_pnl_report
+from brokers.base import PnLRecord
 
 def test_phase3_tax_harvesting():
     assert "HDFCBANK" in CORRELATED_PROXIES
@@ -105,6 +106,70 @@ def test_phase3_tax_harvesting():
     assert _extract_val(sample_dict_holding, "pnl", "total_pnl") == -23733.15
     assert _extract_val(sample_dict_holding, "qty", "quantity") == 345
 
+    # Test Section 111A / 112A FIFO Tax Lot Engine
+    sample_trades = [
+        # Long-term buy lot (held > 365 days)
+        {"trade_id": "T1", "tradingsymbol": "INFY", "tx_type": "BUY", "quantity": 50, "price": 1400.0, "trade_date": "2023-01-10", "broker": "zerodha", "account_id": "acc_z"},
+        # Short-term buy lot (held <= 365 days)
+        {"trade_id": "T2", "tradingsymbol": "INFY", "tx_type": "BUY", "quantity": 50, "price": 1600.0, "trade_date": "2024-11-01", "broker": "zerodha", "account_id": "acc_z"},
+        # Sell trade matching both lots in FIFO order
+        {"trade_id": "T3", "tradingsymbol": "INFY", "tx_type": "SELL", "quantity": 70, "price": 1900.0, "trade_date": "2025-02-15", "broker": "zerodha", "account_id": "acc_z"},
+    ]
+    fifo_out = _compute_fifo_tax_lots(sample_trades)
+    lots = fifo_out["tax_lots"]
+    assert len(lots) == 2
+    # Lot 1: 50 shares from T1 (2023-01-10 -> 2025-02-15: ~767 days -> LTCG)
+    assert lots[0]["quantity"] == 50
+    assert lots[0]["section"] == "112A"
+    assert lots[0]["holding_days"] > 365
+    assert lots[0]["realized_pnl"] == 25000.0  # (1900 - 1400) * 50
+    # Lot 2: 20 shares from T2 (2024-11-01 -> 2025-02-15: ~106 days -> STCG)
+    assert lots[1]["quantity"] == 20
+    assert lots[1]["section"] == "111A"
+    assert lots[1]["holding_days"] <= 365
+    assert lots[1]["realized_pnl"] == 6000.0   # (1900 - 1600) * 20
+
+    summary = fifo_out["summary"]
+    assert summary["net_ltcg"] == 25000.0
+    assert summary["net_stcg"] == 6000.0
+    assert summary["estimated_stcg_tax"] == 1200.0  # 6000 * 20%
+    # LTCG is below ₹1.25L exemption, so taxable LTCG = 0
+    assert summary["taxable_ltcg"] == 0.0
+    assert summary["estimated_ltcg_tax"] == 0.0
+    assert summary["total_estimated_tax"] == 1200.0
+
+    # Test Multi-Broker Realized PnL Fusion
+    class MockZerodhaBroker:
+        broker_name = "zerodha"
+        account_id = "zerodha_primary"
+        is_authenticated = True
+        async def get_pnl_report(self, **kwargs):
+            return [PnLRecord(tradingsymbol="TCS", exchange="NSE", segment="EQ", buy_qty=10, buy_value=35000.0, sell_qty=10, sell_value=40000.0, realized_pnl=5000.0, unrealized_pnl=0.0, broker="zerodha", account_id="zerodha_primary")]
+
+    class MockUpstoxBroker:
+        broker_name = "upstox"
+        account_id = "upstox_vault"
+        is_authenticated = True
+        async def get_pnl_report(self, **kwargs):
+            return [PnLRecord(tradingsymbol="INFY", exchange="NSE", segment="EQ", buy_qty=20, buy_value=30000.0, sell_qty=20, sell_value=37500.0, realized_pnl=7500.0, unrealized_pnl=0.0, broker="upstox", account_id="upstox_vault")]
+
+    class MockPM:
+        def get_all_brokers(self):
+            return [MockZerodhaBroker(), MockUpstoxBroker()]
+
+    async def _test_pnl_fusion():
+        dummy_req = MagicMock()
+        dummy_req.app.state.orchestrator = None
+        dummy_req.app.state.portfolio_manager = MockPM()
+        res = await get_pnl_report(dummy_req, from_date="2024-04-01", to_date="2025-03-31", segment="EQ", account_id="ALL")
+        assert res["status"] == "success"
+        assert res["total_realized_pnl"] == 12500.0
+        assert res["count"] == 2
+        brokers_present = {d["broker"] for d in res["data"]}
+        assert "zerodha" in brokers_present
+        assert "upstox" in brokers_present
+
+    asyncio.run(_test_pnl_fusion())
     print("✓ Phase 3: Tax-loss harvesting STCG/LTCG budget logic verified")
 
 
