@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   FileSpreadsheet,
@@ -34,7 +34,10 @@ import {
   Send,
   ArrowLeftRight,
   Percent,
-  ShoppingBag
+  ShoppingBag,
+  Search,
+  X,
+  LucideIcon
 } from 'lucide-react';
 import {
   fetchSchedule112AReport,
@@ -82,6 +85,78 @@ import { Tds194J194CSieveView } from './Tds194J194CSieveView';
 import { Ecommerce194OEqualisationSieveView } from './Ecommerce194OEqualisationSieveView';
 import './Schedule112ATaxExporterView.css';
 
+const validSections = ['112A', '111A', 'ADVANCE_TAX', 'DEDUCTIONS_80C', 'FO_TAX_AUDIT', 'BUYBACK_ARBITRAGE', 'EXEMPTIONS_54', 'FOREIGN_ASSETS_FA', 'HUF_TAX_OPTIMIZER', 'VDA_TAX_115BBH', 'MULTI_BROKER_SIEVE', 'OFFICIAL_ITR_JSON', 'CPC_INTIMATION_DIFF', 'AIS_TIS_FEEDBACK', 'PEAK_MARGIN_AUDIT', 'BANKING_COMPLIANCE', 'IEPF_RECOVERY', 'GIFT_TAX_56_2_X', 'STRIPPING_94_7_8', 'CLUBBING_SEC_64', 'TDS_TCS_206AB', 'VDA_TDS_194S', 'LRS_TCS_206C1G', 'CASH_TDS_194N', 'SPECULATIVE_LOSS_73', 'CAPITAL_LOSS_74', 'FOREIGN_RETIREMENT_89A', 'UNEXPLAINED_CREDITS_115BBE', 'CASH_LOAN_269SS_269T', 'TRANSFER_PRICING_92E', 'BROKER_PERKS_194R', 'NON_RESIDENT_REMITTANCE_195', 'TCS_TDS_206C_194Q', 'THIN_CAP_94B', 'TDS_194J_194C', 'ECOMMERCE_194O_EL'] as const;
+type TaxSectionType = typeof validSections[number];
+
+type TaxCategory = 'ALL' | 'CAPITAL_GAINS' | 'TDS_TCS_SIEVES' | 'INTERNATIONAL_CORP' | 'CASH_BANKING_CREDITS' | 'ITR_AUDIT_COMPLIANCE';
+
+interface SectionMeta {
+  id: TaxSectionType;
+  category: Exclude<TaxCategory, 'ALL'>;
+  label: string;
+  shortLabel: string;
+  badge?: string;
+  icon: LucideIcon;
+  keywords: string[];
+}
+
+const TAX_CATEGORIES = [
+  { id: 'ALL' as const, label: 'All Sections', count: 36 },
+  { id: 'CAPITAL_GAINS' as const, label: 'Capital Gains & Losses', count: 8 },
+  { id: 'TDS_TCS_SIEVES' as const, label: 'TDS & TCS Sieves', count: 9 },
+  { id: 'INTERNATIONAL_CORP' as const, label: 'International & Corp', count: 4 },
+  { id: 'CASH_BANKING_CREDITS' as const, label: 'Cash & Banking', count: 4 },
+  { id: 'ITR_AUDIT_COMPLIANCE' as const, label: 'ITR & Compliance', count: 11 },
+];
+
+const TAX_SECTIONS_REGISTRY: SectionMeta[] = [
+  // Capital Gains & Losses (8)
+  { id: '112A', category: 'CAPITAL_GAINS', label: 'Schedule 112A (LTCG with Grandfathering)', shortLabel: '112A LTCG', icon: FileSpreadsheet, keywords: ['112a', 'ltcg', 'equity', 'grandfathering', 'long term', 'capital gains'] },
+  { id: '111A', category: 'CAPITAL_GAINS', label: 'Schedule 111A (STCG @ 20%)', shortLabel: '111A STCG', icon: FileText, keywords: ['111a', 'stcg', 'short term', '20%', 'capital gains'] },
+  { id: 'EXEMPTIONS_54', category: 'CAPITAL_GAINS', label: 'Section 54/54EC Capital Gains Shelter', shortLabel: 'Sec 54/54EC', icon: Home, keywords: ['54', '54ec', 'exemption', 'bonds', 'residential house'] },
+  { id: 'BUYBACK_ARBITRAGE', category: 'CAPITAL_GAINS', label: 'Share Buyback & Tender Arbitrage', shortLabel: 'Buyback 115QA', icon: Award, keywords: ['buyback', '115qa', 'tender offer', 'arbitrage'] },
+  { id: 'STRIPPING_94_7_8', category: 'CAPITAL_GAINS', label: 'Section 94(7)/(8) Bonus & Dividend Stripping', shortLabel: 'Sec 94(7)/(8)', icon: Scissors, keywords: ['stripping', '94(7)', '94(8)', 'bonus', 'dividend', 'record date'] },
+  { id: 'CAPITAL_LOSS_74', category: 'CAPITAL_GAINS', label: 'Section 70-74 Capital Loss Sieve', shortLabel: 'Sec 70-74 Losses', icon: Layers, keywords: ['70', '71', '72', '74', 'loss', 'carry forward', 'set off', 'inter-head'] },
+  { id: 'SPECULATIVE_LOSS_73', category: 'CAPITAL_GAINS', label: 'Section 43(5) & 73 Speculative Loss Sieve', shortLabel: 'Sec 73 Speculative', icon: Flame, keywords: ['43(5)', '73', 'speculative', 'intraday', 'equity delivery'] },
+  { id: 'VDA_TAX_115BBH', category: 'CAPITAL_GAINS', label: 'Schedule VDA & Crypto (115BBH)', shortLabel: 'VDA 115BBH', icon: Coins, keywords: ['vda', 'crypto', '115bbh', 'bitcoin', 'virtual digital asset', '30%'] },
+
+  // TDS & TCS Sieves (9)
+  { id: 'ECOMMERCE_194O_EL', category: 'TDS_TCS_SIEVES', label: 'Section 194-O & Equalisation Levy Sieve', shortLabel: 'Sec 194-O / EL', badge: 'Sec 194-O', icon: ShoppingBag, keywords: ['194-o', '194o', 'equalisation levy', 'ecommerce', 'marketplace', 'sunset', 'fa 2024'] },
+  { id: 'TDS_194J_194C', category: 'TDS_TCS_SIEVES', label: 'Section 194J vs 194C TDS Sieve', shortLabel: 'Sec 194J / 194C', badge: 'Tekriwal', icon: Scale, keywords: ['194j', '194c', 'tds', 'tekriwal', 'professional', 'contractual', '2%', '10%', 'form 26q'] },
+  { id: 'BROKER_PERKS_194R', category: 'TDS_TCS_SIEVES', label: 'Section 194R Broker Perks & Form 26Q', shortLabel: 'Sec 194R Perks', badge: '10% TDS', icon: Gift, keywords: ['194r', 'perks', 'referral', 'brokerage voucher', 'cashback', '20000', 'form 26q'] },
+  { id: 'TCS_TDS_206C_194Q', category: 'TDS_TCS_SIEVES', label: 'Section 206C(1H) vs 194Q TCS-TDS Sieve', shortLabel: 'Sec 206C / 194Q', badge: 'Priority Rule', icon: ArrowLeftRight, keywords: ['206c', '206c(1h)', '194q', 'goods', 'turnover', '50 lakh', 'tie breaker'] },
+  { id: 'NON_RESIDENT_REMITTANCE_195', category: 'TDS_TCS_SIEVES', label: 'Section 195 Remittances & Form 15CA/CB', shortLabel: 'Sec 195 / 15CA', badge: 'Form 15CA', icon: Send, keywords: ['195', '15ca', '15cb', 'non-resident', 'nre', 'nro', 'dtaa', 'trc', 'remittance'] },
+  { id: 'CASH_TDS_194N', category: 'TDS_TCS_SIEVES', label: 'Section 194N Cash TDS Sieve', shortLabel: 'Sec 194N Cash', icon: CreditCard, keywords: ['194n', 'cash withdrawal', 'bank', '1 crore', '20 lakh', 'non filer'] },
+  { id: 'LRS_TCS_206C1G', category: 'TDS_TCS_SIEVES', label: 'Section 206C(1G) LRS TCS Sieve', shortLabel: 'Sec 206C(1G) LRS', badge: '20% TCS', icon: Globe, keywords: ['206c(1g)', 'lrs', 'foreign remittance', '7 lakh', '20%', 'overseas investing'] },
+  { id: 'VDA_TDS_194S', category: 'TDS_TCS_SIEVES', label: 'Section 194S VDA TDS Sieve', shortLabel: 'Sec 194S 1% TDS', icon: Coins, keywords: ['194s', 'vda', 'crypto tds', '1%', '50000', '10000'] },
+  { id: 'TDS_TCS_206AB', category: 'TDS_TCS_SIEVES', label: 'Section 206AB/CCA TDS Non-Filer Sieve', shortLabel: 'Sec 206AB/CCA', icon: FileCheck, keywords: ['206ab', '206cca', 'higher rate', 'non-filer', 'specified person', '2x rate'] },
+
+  // International & Corporate Tax (4)
+  { id: 'THIN_CAP_94B', category: 'INTERNATIONAL_CORP', label: 'Section 94B Thin Cap & Clause 30B', shortLabel: 'Sec 94B Thin Cap', badge: '30% EBITDA', icon: Percent, keywords: ['94b', 'thin cap', 'thin capitalization', 'interest limitation', 'clause 30b', 'associated enterprise', 'ebitda'] },
+  { id: 'TRANSFER_PRICING_92E', category: 'INTERNATIONAL_CORP', label: 'Section 92E Transfer Pricing & Form 3CEB', shortLabel: 'Sec 92E / 3CEB', badge: 'Form 3CEB', icon: Globe, keywords: ['92e', '3ceb', 'transfer pricing', 'arm length', 'alp', 'international transaction', 'ae'] },
+  { id: 'FOREIGN_RETIREMENT_89A', category: 'INTERNATIONAL_CORP', label: 'Section 89A Foreign Retirement & Form 67 FTC', shortLabel: 'Sec 89A / Form 67', badge: 'Form 67 FTC', icon: Globe, keywords: ['89a', 'form 67', 'ftc', 'foreign tax credit', '401k', 'ira', 'superannuation', 'dtaa'] },
+  { id: 'FOREIGN_ASSETS_FA', category: 'INTERNATIONAL_CORP', label: 'Schedule FA & Foreign Assets Reporting', shortLabel: 'Schedule FA', badge: 'Black Money Act', icon: Globe, keywords: ['schedule fa', 'fa', 'foreign assets', 'foreign shares', 'esop', 'rsu', 'black money act', '10 lakh penalty'] },
+
+  // Cash, Banking & Unexplained Credits (4)
+  { id: 'CASH_LOAN_269SS_269T', category: 'CASH_BANKING_CREDITS', label: 'Section 269SS & 269T Cash Loans', shortLabel: 'Sec 269SS / 269T', badge: '100% Pen 271D', icon: Banknote, keywords: ['269ss', '269t', '271d', '271e', 'cash loan', 'deposit', '20000 limit', 'penalty'] },
+  { id: 'UNEXPLAINED_CREDITS_115BBE', category: 'CASH_BANKING_CREDITS', label: 'Section 68/69 & 115BBE Cash Credits', shortLabel: 'Sec 115BBE Credits', badge: '78% Tax', icon: ShieldAlert, keywords: ['68', '69', '69a', '69b', '69c', '69d', '115bbe', 'unexplained', 'undisclosed', '78% tax'] },
+  { id: 'BANKING_COMPLIANCE', category: 'CASH_BANKING_CREDITS', label: 'Section 269ST & Banking Compliance Sieve', shortLabel: 'Sec 269ST Banking', icon: Landmark, keywords: ['269st', '271da', 'banking', '2 lakh', 'cash receipt', 'bearer cheque'] },
+  { id: 'PEAK_MARGIN_AUDIT', category: 'CASH_BANKING_CREDITS', label: 'SEBI Peak Margin & Shortfall Penalty Sieve', shortLabel: 'SEBI Peak Margin', badge: 'SEBI', icon: Scale, keywords: ['peak margin', 'sebi', 'margin shortfall', 'penalty', 'clearing corporation'] },
+
+  // Intimations, ITR & Compliance (11)
+  { id: 'ADVANCE_TAX', category: 'ITR_AUDIT_COMPLIANCE', label: 'Section 234C Advance Tax (4 Quarters)', shortLabel: 'Sec 234C Advance', icon: Clock, keywords: ['advance tax', '234c', '234b', '234a', 'interest', 'instalments', '15%', '45%', '75%', '100%'] },
+  { id: 'DEDUCTIONS_80C', category: 'ITR_AUDIT_COMPLIANCE', label: 'Section 80C/80D Deductions & ELSS Rebalancer', shortLabel: '80C / 80D Deductions', icon: ShieldCheck, keywords: ['80c', '80d', 'elss', 'nps', '80ccd', 'deductions', '1.5 lakh'] },
+  { id: 'FO_TAX_AUDIT', category: 'ITR_AUDIT_COMPLIANCE', label: 'Section 44AB F&O Turnover & Tax Audit', shortLabel: 'Sec 44AB F&O Audit', icon: Scale, keywords: ['44ab', 'f&o turnover', 'audit', 'tax audit', 'futures', 'options turnover', '10 crore'] },
+  { id: 'HUF_TAX_OPTIMIZER', category: 'ITR_AUDIT_COMPLIANCE', label: 'HUF Tax Partition & Arbitrage Optimizer', shortLabel: 'HUF Optimizer', icon: Users, keywords: ['huf', 'hindu undivided family', 'karta', 'coparcener', 'partition', 'tax bracket'] },
+  { id: 'CLUBBING_SEC_64', category: 'ITR_AUDIT_COMPLIANCE', label: 'Section 64 Spousal & Minor Clubbing Sieve', shortLabel: 'Sec 64 Clubbing', icon: Users, keywords: ['64', 'clubbing', 'spouse', 'minor child', 'gift to wife', 'cross transfer'] },
+  { id: 'GIFT_TAX_56_2_X', category: 'ITR_AUDIT_COMPLIANCE', label: 'Section 56(2)(x) Relative & Trust Gift Sieve', shortLabel: 'Sec 56(2)(x) Gifts', icon: Gift, keywords: ['56(2)(x)', 'gift', 'relatives', '50000', 'deemed income', 'trust'] },
+  { id: 'IEPF_RECOVERY', category: 'ITR_AUDIT_COMPLIANCE', label: 'IEPF Inactive Folios & Sec 124(6) Recovery', shortLabel: 'IEPF Recovery', badge: 'Sec 124(6)', icon: Building, keywords: ['iepf', '124(6)', 'unclaimed dividend', 'inactive folios', 'demat recovery'] },
+  { id: 'AIS_TIS_FEEDBACK', category: 'ITR_AUDIT_COMPLIANCE', label: 'AIS / TIS Feedback & SFT Discrepancies', shortLabel: 'AIS / TIS Feedback', badge: 'AIS', icon: ShieldAlert, keywords: ['ais', 'tis', 'annual information statement', 'sft', 'feedback', 'discrepancy', 'mismatch'] },
+  { id: 'CPC_INTIMATION_DIFF', category: 'ITR_AUDIT_COMPLIANCE', label: 'CPC 143(1) Intimation Diff & Sec 154 Rectifier', shortLabel: 'CPC 143(1) Diff', icon: FileDiff, keywords: ['143(1)', 'cpc', 'intimation', '154', 'rectification', 'demand', 'refund'] },
+  { id: 'OFFICIAL_ITR_JSON', category: 'ITR_AUDIT_COMPLIANCE', label: 'Official ITR-2/3 JSON Schema (E-Filer)', shortLabel: 'Official ITR JSON', badge: 'e-Filing', icon: FileCode2, keywords: ['itr json', 'itr-2', 'itr-3', 'schema', 'e-filing', 'portal upload'] },
+  { id: 'MULTI_BROKER_SIEVE', category: 'ITR_AUDIT_COMPLIANCE', label: 'Multi-Broker Tax P&L Sieve & Ledger Merge', shortLabel: 'Multi-Broker Sieve', icon: Layers, keywords: ['multi-broker', 'zerodha', 'groww', 'upstox', 'angel', 'icici', 'consolidated tax'] },
+];
+
 interface Schedule112ATaxExporterViewProps {
   accountId?: string;
 }
@@ -93,9 +168,6 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
   const [fy, setFy] = useState<string>('2024-25');
   const [selectedTaxpayer, setSelectedTaxpayer] = useState<string>('ALL');
 
-  const validSections = ['112A', '111A', 'ADVANCE_TAX', 'DEDUCTIONS_80C', 'FO_TAX_AUDIT', 'BUYBACK_ARBITRAGE', 'EXEMPTIONS_54', 'FOREIGN_ASSETS_FA', 'HUF_TAX_OPTIMIZER', 'VDA_TAX_115BBH', 'MULTI_BROKER_SIEVE', 'OFFICIAL_ITR_JSON', 'CPC_INTIMATION_DIFF', 'AIS_TIS_FEEDBACK', 'PEAK_MARGIN_AUDIT', 'BANKING_COMPLIANCE', 'IEPF_RECOVERY', 'GIFT_TAX_56_2_X', 'STRIPPING_94_7_8', 'CLUBBING_SEC_64', 'TDS_TCS_206AB', 'VDA_TDS_194S', 'LRS_TCS_206C1G', 'CASH_TDS_194N', 'SPECULATIVE_LOSS_73', 'CAPITAL_LOSS_74', 'FOREIGN_RETIREMENT_89A', 'UNEXPLAINED_CREDITS_115BBE', 'CASH_LOAN_269SS_269T', 'TRANSFER_PRICING_92E', 'BROKER_PERKS_194R', 'NON_RESIDENT_REMITTANCE_195', 'TCS_TDS_206C_194Q', 'THIN_CAP_94B', 'TDS_194J_194C', 'ECOMMERCE_194O_EL'] as const;
-  type TaxSectionType = typeof validSections[number];
-
   const urlSection = searchParams.get('tax_section') as TaxSectionType | null;
   const [activeSection, setActiveSection] = useState<TaxSectionType>(() => {
     if (urlSection && (validSections as readonly string[]).includes(urlSection)) {
@@ -104,11 +176,37 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
     return '112A';
   });
 
+  const [activeCategory, setActiveCategory] = useState<TaxCategory>(() => {
+    if (urlSection) {
+      const match = TAX_SECTIONS_REGISTRY.find(s => s.id === urlSection);
+      if (match) return match.category;
+    }
+    return 'ALL';
+  });
+  const [sectionFilterQuery, setSectionFilterQuery] = useState<string>('');
+
   useEffect(() => {
     if (urlSection && (validSections as readonly string[]).includes(urlSection) && urlSection !== activeSection) {
       setActiveSection(urlSection);
+      const match = TAX_SECTIONS_REGISTRY.find(s => s.id === urlSection);
+      if (match && activeCategory !== 'ALL' && activeCategory !== match.category) {
+        setActiveCategory(match.category);
+      }
     }
   }, [urlSection]);
+
+  const filteredSections = useMemo(() => {
+    const q = sectionFilterQuery.trim().toLowerCase();
+    return TAX_SECTIONS_REGISTRY.filter(item => {
+      const matchesCategory = activeCategory === 'ALL' || item.category === activeCategory;
+      if (!q) return matchesCategory;
+      const matchesText = item.id.toLowerCase().includes(q) ||
+        item.label.toLowerCase().includes(q) ||
+        item.shortLabel.toLowerCase().includes(q) ||
+        item.keywords.some(k => k.includes(q));
+      return matchesText;
+    });
+  }, [activeCategory, sectionFilterQuery]);
 
   const handleSectionSelect = (section: TaxSectionType) => {
     setActiveSection(section);
@@ -389,333 +487,108 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
             </div>
           )}
 
-          {/* ── Sub-Section Tabs (Schedule 112A vs Schedule 111A vs Advance Tax) ── */}
-          <div className="itr-tabs-nav">
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === '112A' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('112A')}
-            >
-              <FileSpreadsheet size={13} />
-              <span>Schedule 112A (LTCG with Grandfathering)</span>
-              <span className="itr-tab-pill">{data.schedule_112a.length}</span>
-            </button>
+          {/* ── Categorized Statutory Tax Navigation System ── */}
+          <div className="itr-navigation-hub">
+            <div className="itr-categories-header">
+              <div className="itr-categories-pills" role="tablist" aria-label="Tax Section Categories">
+                {TAX_CATEGORIES.map(cat => {
+                  const isActive = activeCategory === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      className={`itr-category-pill spell-haptic ${isActive ? 'active' : ''}`}
+                      onClick={() => {
+                        setActiveCategory(cat.id);
+                        setSectionFilterQuery('');
+                      }}
+                    >
+                      <span>{cat.label}</span>
+                      <span className="itr-category-count mono">{cat.count}</span>
+                    </button>
+                  );
+                })}
+              </div>
 
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === '111A' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('111A')}
-            >
-              <FileText size={13} />
-              <span>Schedule 111A (STCG @ 20%)</span>
-              <span className="itr-tab-pill">{data.schedule_111a.length}</span>
-            </button>
+              <div className="itr-search-box-wrap">
+                <Search size={14} className="search-icon" />
+                <input
+                  type="text"
+                  placeholder="Search 36 tax sections (e.g. 194-O, 94B, 112A, Tekriwal)..."
+                  value={sectionFilterQuery}
+                  onChange={e => setSectionFilterQuery(e.target.value)}
+                  className="itr-section-search-input"
+                  aria-label="Search statutory tax sections"
+                />
+                {sectionFilterQuery && (
+                  <button
+                    type="button"
+                    className="itr-search-clear-btn"
+                    onClick={() => setSectionFilterQuery('')}
+                    title="Clear filter"
+                    aria-label="Clear filter"
+                  >
+                    <X size={13} />
+                  </button>
+                )}
+              </div>
+            </div>
 
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'ADVANCE_TAX' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('ADVANCE_TAX')}
-            >
-              <Clock size={13} />
-              <span>Section 234C Advance Tax (4 Quarters)</span>
-            </button>
+            {/* Mobile Dropdown Quick Selector */}
+            <div className="itr-mobile-select-wrap">
+              <select
+                className="itr-mobile-section-select"
+                value={activeSection}
+                onChange={e => handleSectionSelect(e.target.value as TaxSectionType)}
+                aria-label="Jump to statutory tax section"
+              >
+                {TAX_CATEGORIES.filter(c => c.id !== 'ALL').map(category => (
+                  <optgroup key={category.id} label={category.label}>
+                    {TAX_SECTIONS_REGISTRY.filter(s => s.category === category.id).map(sec => (
+                      <option key={sec.id} value={sec.id}>
+                        {sec.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </div>
 
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'DEDUCTIONS_80C' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('DEDUCTIONS_80C')}
-            >
-              <ShieldCheck size={13} />
-              <span>Section 80C/80D Deductions &amp; ELSS Rebalancer</span>
-            </button>
+            {/* Desktop / Tablet Section Pills */}
+            <div className="itr-tabs-nav" role="tablist" aria-label="Statutory Tax Sections">
+              {filteredSections.map(sec => {
+                const isActive = activeSection === sec.id;
+                const IconComponent = sec.icon;
+                const recordCount = sec.id === '112A' ? data?.schedule_112a?.length : (sec.id === '111A' ? data?.schedule_111a?.length : undefined);
 
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'FO_TAX_AUDIT' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('FO_TAX_AUDIT')}
-            >
-              <Scale size={13} />
-              <span>Section 44AB F&amp;O Turnover &amp; Tax Audit</span>
-            </button>
-
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'BUYBACK_ARBITRAGE' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('BUYBACK_ARBITRAGE')}
-            >
-              <Award size={13} />
-              <span>Share Buyback &amp; Tender Arbitrage</span>
-            </button>
-
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'EXEMPTIONS_54' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('EXEMPTIONS_54')}
-            >
-              <Home size={13} />
-              <span>Section 54/54EC Capital Gains Shelter</span>
-            </button>
-
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'FOREIGN_ASSETS_FA' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('FOREIGN_ASSETS_FA')}
-            >
-              <Globe size={13} />
-              <span>Schedule FA &amp; Foreign Assets</span>
-            </button>
-
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'HUF_TAX_OPTIMIZER' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('HUF_TAX_OPTIMIZER')}
-            >
-              <Users size={13} />
-              <span>HUF Tax Split &amp; Arbitrage</span>
-            </button>
-
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'VDA_TAX_115BBH' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('VDA_TAX_115BBH')}
-            >
-              <Coins size={13} />
-              <span>Schedule VDA &amp; Crypto (115BBH)</span>
-            </button>
-
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'MULTI_BROKER_SIEVE' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('MULTI_BROKER_SIEVE')}
-            >
-              <Layers size={13} />
-              <span>Multi-Broker Tax Sieve</span>
-            </button>
-
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'OFFICIAL_ITR_JSON' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('OFFICIAL_ITR_JSON')}
-            >
-              <FileCode2 size={13} />
-              <span>Official ITR JSON (E-Filer)</span>
-            </button>
-
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'CPC_INTIMATION_DIFF' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('CPC_INTIMATION_DIFF')}
-            >
-              <FileDiff size={13} />
-              <span>CPC 143(1) &amp; 154 Rectifier</span>
-            </button>
-
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'AIS_TIS_FEEDBACK' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('AIS_TIS_FEEDBACK')}
-            >
-              <ShieldAlert size={13} />
-              <span>AIS Feedback &amp; SFT Flagging</span>
-            </button>
-
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'PEAK_MARGIN_AUDIT' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('PEAK_MARGIN_AUDIT')}
-            >
-              <Scale size={13} />
-              <span>Peak Margin &amp; Shortfall Sieve</span>
-            </button>
-
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'BANKING_COMPLIANCE' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('BANKING_COMPLIANCE')}
-            >
-              <Landmark size={13} />
-              <span>Section 269ST &amp; Banking Sieve</span>
-            </button>
-
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'IEPF_RECOVERY' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('IEPF_RECOVERY')}
-            >
-              <Building size={13} />
-              <span>IEPF Recovery &amp; Inactive Folios</span>
-            </button>
-
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'GIFT_TAX_56_2_X' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('GIFT_TAX_56_2_X')}
-            >
-              <Gift size={13} />
-              <span>Section 56(2)(x) Gift Sieve</span>
-            </button>
-
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'STRIPPING_94_7_8' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('STRIPPING_94_7_8')}
-            >
-              <Scissors size={13} />
-              <span>Section 94(7)/(8) Stripping Sieve</span>
-            </button>
-
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'CLUBBING_SEC_64' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('CLUBBING_SEC_64')}
-            >
-              <Users size={13} />
-              <span>Section 64 Clubbing Sieve</span>
-            </button>
-
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'TDS_TCS_206AB' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('TDS_TCS_206AB')}
-            >
-              <FileCheck size={13} />
-              <span>Section 206AB/CCA TDS Sieve</span>
-            </button>
-
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'VDA_TDS_194S' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('VDA_TDS_194S')}
-            >
-              <Coins size={13} />
-              <span>Section 194S VDA TDS Sieve</span>
-            </button>
-
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'LRS_TCS_206C1G' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('LRS_TCS_206C1G')}
-            >
-              <Globe size={13} />
-              <span>Section 206C(1G) LRS TCS Sieve</span>
-            </button>
-
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'CASH_TDS_194N' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('CASH_TDS_194N')}
-            >
-              <CreditCard size={13} />
-              <span>Section 194N Cash TDS Sieve</span>
-            </button>
-
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'SPECULATIVE_LOSS_73' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('SPECULATIVE_LOSS_73')}
-            >
-              <Flame size={13} />
-              <span>Section 43(5) &amp; 73 Speculative Loss Sieve</span>
-            </button>
-
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'CAPITAL_LOSS_74' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('CAPITAL_LOSS_74')}
-            >
-              <Layers size={13} />
-              <span>Section 70-74 Capital Loss Sieve</span>
-            </button>
-
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'FOREIGN_RETIREMENT_89A' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('FOREIGN_RETIREMENT_89A')}
-            >
-              <Globe size={13} />
-              <span>Section 89A Foreign Retirement &amp; Form 67 FTC</span>
-            </button>
-
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'UNEXPLAINED_CREDITS_115BBE' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('UNEXPLAINED_CREDITS_115BBE')}
-            >
-              <ShieldAlert size={13} />
-              <span>Section 68/69 &amp; 115BBE Cash Credits</span>
-            </button>
-
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'CASH_LOAN_269SS_269T' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('CASH_LOAN_269SS_269T')}
-            >
-              <Banknote size={13} />
-              <span>Section 269SS &amp; 269T Cash Loans</span>
-            </button>
-
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'TRANSFER_PRICING_92E' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('TRANSFER_PRICING_92E')}
-            >
-              <Globe size={13} />
-              <span>Section 92E Transfer Pricing &amp; Form 3CEB</span>
-            </button>
-
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'BROKER_PERKS_194R' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('BROKER_PERKS_194R')}
-            >
-              <Gift size={13} />
-              <span>Section 194R Broker Perks &amp; Form 26Q</span>
-            </button>
-
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'NON_RESIDENT_REMITTANCE_195' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('NON_RESIDENT_REMITTANCE_195')}
-            >
-              <Send size={13} />
-              <span>Section 195 Remittances &amp; Form 15CA/CB</span>
-            </button>
-
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'TCS_TDS_206C_194Q' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('TCS_TDS_206C_194Q')}
-            >
-              <ArrowLeftRight size={13} />
-              <span>Section 206C(1H) vs 194Q TCS-TDS</span>
-            </button>
-
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'THIN_CAP_94B' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('THIN_CAP_94B')}
-            >
-              <Percent size={13} />
-              <span>Section 94B Thin Cap &amp; Clause 30B</span>
-            </button>
-
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'TDS_194J_194C' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('TDS_194J_194C')}
-            >
-              <Scale size={13} />
-              <span>Section 194J vs 194C TDS Sieve</span>
-            </button>
-
-            <button
-              type="button"
-              className={`itr-tab-btn ${activeSection === 'ECOMMERCE_194O_EL' ? 'active' : ''}`}
-              onClick={() => handleSectionSelect('ECOMMERCE_194O_EL')}
-            >
-              <ShoppingBag size={13} />
-              <span>Section 194-O &amp; Equalisation Levy Sieve</span>
-            </button>
+                return (
+                  <button
+                    key={sec.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    className={`itr-tab-btn spell-haptic ${isActive ? 'active' : ''}`}
+                    onClick={() => handleSectionSelect(sec.id)}
+                  >
+                    <IconComponent size={13} />
+                    <span>{sec.label}</span>
+                    {recordCount !== undefined && (
+                      <span className="itr-tab-pill mono">{recordCount}</span>
+                    )}
+                    {sec.badge && (
+                      <span className="itr-tab-badge mono">{sec.badge}</span>
+                    )}
+                  </button>
+                );
+              })}
+              {filteredSections.length === 0 && (
+                <div style={{ padding: '8px 12px', fontSize: '12px', color: 'var(--text-muted)' }}>
+                  No tax sections match "{sectionFilterQuery}". Try searching for section numbers (e.g. 194, 94, 112) or keywords.
+                </div>
+              )}
+            </div>
           </div>
 
           {/* ── Section 112A Table View ── */}

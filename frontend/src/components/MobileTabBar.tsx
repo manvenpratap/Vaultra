@@ -2,6 +2,7 @@ import { NavLink } from 'react-router-dom';
 import { 
   LayoutDashboard, 
   Briefcase,
+  Landmark,
   LineChart, 
   Activity, 
   Users 
@@ -20,7 +21,7 @@ export function MobileTabBar({ onQuickTrade: _onQuickTrade }: MobileTabBarProps)
         end 
         className={({ isActive }) => `mobile-tab-item ${isActive ? 'active' : ''}`}
       >
-        <LayoutDashboard size={20} className="tab-icon" />
+        <LayoutDashboard size={19} className="tab-icon" />
         <span className="tab-label">Cockpit</span>
       </NavLink>
 
@@ -28,15 +29,23 @@ export function MobileTabBar({ onQuickTrade: _onQuickTrade }: MobileTabBarProps)
         to="/portfolio" 
         className={({ isActive }) => `mobile-tab-item ${isActive ? 'active' : ''}`}
       >
-        <Briefcase size={20} className="tab-icon" />
+        <Briefcase size={19} className="tab-icon" />
         <span className="tab-label">Portfolio</span>
+      </NavLink>
+
+      <NavLink 
+        to="/reports?tab=tax" 
+        className={({ isActive }) => `mobile-tab-item ${isActive ? 'active' : ''}`}
+      >
+        <Landmark size={19} className="tab-icon" />
+        <span className="tab-label">Tax</span>
       </NavLink>
 
       <NavLink 
         to="/trading" 
         className={({ isActive }) => `mobile-tab-item ${isActive ? 'active' : ''}`}
       >
-        <LineChart size={20} className="tab-icon" />
+        <LineChart size={19} className="tab-icon" />
         <span className="tab-label">Terminal</span>
       </NavLink>
 
@@ -44,15 +53,15 @@ export function MobileTabBar({ onQuickTrade: _onQuickTrade }: MobileTabBarProps)
         to="/lab" 
         className={({ isActive }) => `mobile-tab-item ${isActive ? 'active' : ''}`}
       >
-        <Activity size={20} className="tab-icon" />
-        <span className="tab-label">Quant Lab</span>
+        <Activity size={19} className="tab-icon" />
+        <span className="tab-label">Lab</span>
       </NavLink>
 
       <NavLink 
         to="/vaults" 
         className={({ isActive }) => `mobile-tab-item ${isActive ? 'active' : ''}`}
       >
-        <Users size={20} className="tab-icon" />
+        <Users size={19} className="tab-icon" />
         <span className="tab-label">Vaults</span>
       </NavLink>
     </nav>

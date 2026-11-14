@@ -41,7 +41,8 @@ export function Header() {
 
   const { hubLabel, shortLabel, subLabel } = getRouteWayfinding(
     location.pathname,
-    searchParams.get('tab')
+    searchParams.get('tab'),
+    searchParams.get('tax_section')
   );
   const scopeLabel = scope === 'consolidated' ? 'Family' : (activeAccount?.label || selectedAccountId || 'Vault');
 

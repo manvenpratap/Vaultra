@@ -194,11 +194,17 @@ const EXTRA_PORTFOLIO_TABS: Record<string, string> = {
   arbitrage: 'Cross-Vault Arbitrage',
 };
 
-export function getRouteWayfinding(pathname: string, tabParam: string | null) {
+export function getRouteWayfinding(pathname: string, tabParam: string | null, taxSectionParam?: string | null) {
   const section = NAV_SECTIONS.find((s) => s.path === pathname);
   if (section) {
     const activeKey = tabParam || section.defaultTab || null;
-    const sub = activeKey ? section.subItems?.find((item) => item.tabKey === activeKey) : undefined;
+    let sub: SubNavItem | undefined;
+    if (taxSectionParam && section.subItems) {
+      sub = section.subItems.find((item) => item.tabKey.includes(`tax_section=${taxSectionParam}`));
+    }
+    if (!sub && activeKey && section.subItems) {
+      sub = section.subItems.find((item) => item.tabKey === activeKey);
+    }
     const subLabel = sub?.label ?? (pathname === '/portfolio' && activeKey ? EXTRA_PORTFOLIO_TABS[activeKey] ?? null : null);
     return {
       hubLabel: section.label,
