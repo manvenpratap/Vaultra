@@ -13,6 +13,7 @@ from __future__ import annotations
 import asyncio
 import datetime
 import hashlib
+import json
 import logging
 from typing import List, Optional, Any, Dict
 from fastapi import APIRouter, HTTPException, Query, Request, Response
@@ -1257,6 +1258,75 @@ async def export_multi_broker_tax_csv():
         media_type="text/csv",
         headers={"Content-Disposition": 'attachment; filename="Multi_Broker_Consolidated_Tax_PnL.csv"'}
     )
+
+
+# ── Official ITR-2 / ITR-3 JSON Electronic Filing Schema Generator ───────────
+
+@router.get("/tax/itr-json/generate")
+async def generate_official_itr_json(
+    pan: str = Query("ABCDE1234F", description="Taxpayer or HUF PAN"),
+    ay: str = Query("2026-27", description="Assessment Year"),
+    fy: str = Query("2025-26", description="Financial Year"),
+    is_huf: bool = Query(False, description="Set True for HUF entity filing"),
+    form: Optional[str] = Query(None, description="Optional override: ITR-2 or ITR-3")
+):
+    """
+    Compiles consolidated multi-broker capital gains, crypto Schedule VDA, foreign assets Schedule FA,
+    F&O turnover, and Chapter VI-A deductions into official Directorate of Income Tax (Systems) JSON format.
+    """
+    from orchestrator.itr_json_generator import itr_json_generator
+    doc = itr_json_generator.generate_itr_json(
+        pan=pan,
+        assessment_year=ay,
+        financial_year=fy,
+        is_huf=is_huf,
+        preferred_form=form
+    )
+    validation = itr_json_generator.validate_schema(doc)
+    return {
+        "status": "success",
+        "document": doc,
+        "validation": validation
+    }
+
+
+@router.get("/tax/itr-json/download")
+async def download_official_itr_json(
+    pan: str = Query("ABCDE1234F", description="Taxpayer PAN"),
+    ay: str = Query("2026-27", description="Assessment Year"),
+    fy: str = Query("2025-26", description="Financial Year"),
+    is_huf: bool = Query(False, description="Set True for HUF filing"),
+    form: Optional[str] = Query(None, description="ITR-2 or ITR-3")
+):
+    """Downloads the official e-Filing JSON document for direct 1-click upload to incometax.gov.in."""
+    from orchestrator.itr_json_generator import itr_json_generator
+    doc = itr_json_generator.generate_itr_json(
+        pan=pan,
+        assessment_year=ay,
+        financial_year=fy,
+        is_huf=is_huf,
+        preferred_form=form
+    )
+    json_str = json.dumps(doc, indent=2)
+    filename = f"{doc.get('form_type', 'ITR')}_{pan}_AY{ay.replace('-', '_')}_Vaultra_eFiling.json"
+    return Response(
+        content=json_str,
+        media_type="application/json",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'}
+    )
+
+
+@router.get("/tax/itr-json/validate")
+async def validate_itr_json_schema(
+    pan: str = Query("ABCDE1234F"),
+    ay: str = Query("2026-27"),
+    fy: str = Query("2025-26")
+):
+    """Validates the compiled ITR electronic filing schema against statutory rules."""
+    from orchestrator.itr_json_generator import itr_json_generator
+    doc = itr_json_generator.generate_itr_json(pan=pan, assessment_year=ay, financial_year=fy)
+    return itr_json_generator.validate_schema(doc)
+
 
 
 

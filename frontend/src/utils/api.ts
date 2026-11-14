@@ -4008,6 +4008,75 @@ export const getMultiBrokerCsvUrl = (): string => {
   return `/api/reports/tax/multi-broker/export-csv`;
 };
 
+// ── Official ITR-2 / ITR-3 JSON Electronic Filing Schema Generator ───────────
+
+export interface ItrValidationCheck {
+  check: string;
+  passed: boolean;
+  detail: string;
+}
+
+export interface ItrValidationReport {
+  validation_status: 'PASSED' | 'FAILED';
+  readiness_score_pct: number;
+  checks: ItrValidationCheck[];
+  total_checks: number;
+  passed_checks: number;
+}
+
+export interface ItrJsonResult {
+  status: string;
+  document: {
+    form_type: string;
+    assessment_year: string;
+    financial_year: string;
+    schema_version: string;
+    metadata: {
+      generated_at: string;
+      created_by: string;
+      taxpayer_pan: string;
+      is_huf: boolean;
+      status_code: string;
+      sha256_audit_digest: string;
+    };
+    PartA_GEN: any;
+    ScheduleCG: any;
+    ScheduleBP: any;
+    ScheduleVDA: any;
+    ScheduleFA: any;
+    ScheduleVIA: any;
+    ScheduleIT: any[];
+    ScheduleTDS: any[];
+    TaxComputation: any;
+  };
+  validation: ItrValidationReport;
+}
+
+export const fetchOfficialItrJson = async (
+  pan: string = 'ABCDE1234F',
+  ay: string = '2026-27',
+  fy: string = '2025-26',
+  isHuf: boolean = false,
+  form?: string
+): Promise<ItrJsonResult> => {
+  let query = `?pan=${encodeURIComponent(pan)}&ay=${encodeURIComponent(ay)}&fy=${encodeURIComponent(fy)}&is_huf=${isHuf}`;
+  if (form) query += `&form=${encodeURIComponent(form)}`;
+  return apiFetch<ItrJsonResult>(`/reports/tax/itr-json/generate${query}`);
+};
+
+export const getItrJsonDownloadUrl = (
+  pan: string = 'ABCDE1234F',
+  ay: string = '2026-27',
+  fy: string = '2025-26',
+  isHuf: boolean = false,
+  form?: string
+): string => {
+  let query = `?pan=${encodeURIComponent(pan)}&ay=${encodeURIComponent(ay)}&fy=${encodeURIComponent(fy)}&is_huf=${isHuf}`;
+  if (form) query += `&form=${encodeURIComponent(form)}`;
+  return `/api/reports/tax/itr-json/download${query}`;
+};
+
+
 
 
 

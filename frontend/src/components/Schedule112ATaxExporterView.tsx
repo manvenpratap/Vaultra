@@ -18,7 +18,8 @@ import {
   Home,
   Globe,
   Coins,
-  Layers
+  Layers,
+  FileCode2
 } from 'lucide-react';
 import {
   fetchSchedule112AReport,
@@ -39,6 +40,7 @@ import { ForeignAssetsScheduleFaView } from './ForeignAssetsScheduleFaView';
 import { HufTaxOptimizerView } from './HufTaxOptimizerView';
 import { VdaTaxEngineView } from './VdaTaxEngineView';
 import { MultiBrokerTaxSieveView } from './MultiBrokerTaxSieveView';
+import { ItrJsonExporterView } from './ItrJsonExporterView';
 import './Schedule112ATaxExporterView.css';
 
 interface Schedule112ATaxExporterViewProps {
@@ -50,7 +52,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
 }) => {
   const [fy, setFy] = useState<string>('2024-25');
   const [selectedTaxpayer, setSelectedTaxpayer] = useState<string>('ALL');
-  const [activeSection, setActiveSection] = useState<'112A' | '111A' | 'ADVANCE_TAX' | 'DEDUCTIONS_80C' | 'FO_TAX_AUDIT' | 'BUYBACK_ARBITRAGE' | 'EXEMPTIONS_54' | 'FOREIGN_ASSETS_FA' | 'HUF_TAX_OPTIMIZER' | 'VDA_TAX_115BBH' | 'MULTI_BROKER_SIEVE'>('112A');
+  const [activeSection, setActiveSection] = useState<'112A' | '111A' | 'ADVANCE_TAX' | 'DEDUCTIONS_80C' | 'FO_TAX_AUDIT' | 'BUYBACK_ARBITRAGE' | 'EXEMPTIONS_54' | 'FOREIGN_ASSETS_FA' | 'HUF_TAX_OPTIMIZER' | 'VDA_TAX_115BBH' | 'MULTI_BROKER_SIEVE' | 'OFFICIAL_ITR_JSON'>('112A');
 
   const [loading, setLoading] = useState<boolean>(true);
   const [data, setData] = useState<Schedule112AResult | null>(null);
@@ -424,6 +426,15 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
               <Layers size={13} />
               <span>Multi-Broker Tax Sieve</span>
             </button>
+
+            <button
+              type="button"
+              className={`itr-tab-btn ${activeSection === 'OFFICIAL_ITR_JSON' ? 'active' : ''}`}
+              onClick={() => setActiveSection('OFFICIAL_ITR_JSON')}
+            >
+              <FileCode2 size={13} />
+              <span>Official ITR JSON (E-Filer)</span>
+            </button>
           </div>
 
           {/* ── Section 112A Table View ── */}
@@ -627,6 +638,11 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
           {/* ── Multi-Broker Tax P&L Statement Sieve ── */}
           {activeSection === 'MULTI_BROKER_SIEVE' && (
             <MultiBrokerTaxSieveView />
+          )}
+
+          {/* ── Official ITR-2 / ITR-3 JSON Generator ── */}
+          {activeSection === 'OFFICIAL_ITR_JSON' && (
+            <ItrJsonExporterView defaultPan={selectedTaxpayer !== 'ALL' ? selectedTaxpayer : 'ABCDE1234F'} defaultFy={fy} />
           )}
         </>
       ) : null}

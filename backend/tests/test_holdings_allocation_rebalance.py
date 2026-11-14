@@ -1507,9 +1507,66 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         self.assertIn("UPSTOX", csv_out)
         self.assertIn("Consolidated LTCG Tax @ 13% (INR),9750.00", csv_out)
 
-if __name__ == "__main__":
-    unittest.main()
+    def test_itr_json_generator(self):
+        """Tests automated generation and validation of official Directorate of Income Tax ITR-2/ITR-3 JSON."""
+        from orchestrator.itr_json_generator import ItrJsonGenerator
+        generator = ItrJsonGenerator()
 
+        # 1. Generate Individual ITR-3
+        doc = generator.generate_itr_json(pan="ABCDE1234F", assessment_year="2026-27", financial_year="2025-26", is_huf=False)
+        self.assertEqual(doc["form_type"], "ITR-3")
+        self.assertEqual(doc["assessment_year"], "2026-27")
+        self.assertEqual(doc["financial_year"], "2025-26")
+
+        # Part A General
+        part_a = doc["PartA_GEN"]
+        self.assertEqual(part_a["PersonalInfo"]["Pan"], "ABCDE1234F")
+        self.assertEqual(part_a["PersonalInfo"]["Status"], "I")
+        self.assertTrue(len(part_a["BankAccountDtls"]) > 0)
+
+        # Schedule CG (Capital Gains)
+        cg = doc["ScheduleCG"]
+        self.assertGreater(cg["CapGain112A"]["GrossLTCG112A"], 0.0)
+        self.assertLessEqual(cg["CapGain112A"]["StatutoryExemption112A"], 125000.0)
+        self.assertEqual(cg["CapGain112A"]["TaxRatePct"], 12.5)
+        self.assertEqual(cg["CapGain111A"]["TaxRatePct"], 20.0)
+        self.assertTrue(len(cg["CapGain112A"]["ScripWiseDetails"]) > 0)
+
+        # Schedule BP (Business & Profession)
+        bp = doc["ScheduleBP"]
+        self.assertIn("IntradayEquitySpeculative", bp)
+        self.assertIn("FuturesAndOptionsDerivatives", bp)
+
+        # Schedule VDA (Crypto Section 115BBH)
+        vda = doc["ScheduleVDA"]
+        self.assertEqual(vda["Section"], "115BBH")
+        self.assertEqual(vda["TaxRatePct"], 31.2)
+        self.assertGreater(vda["GrossTaxableGain"], 0.0)
+
+        # Schedule FA (Foreign Assets)
+        fa = doc["ScheduleFA"]
+        self.assertTrue(fa["HasForeignAssets"])
+        self.assertTrue(fa["ComplianceImmunityBMA43"])
+
+        # Schedule VIA (Chapter VI-A Deductions)
+        via = doc["ScheduleVIA"]
+        self.assertLessEqual(via["Section80C"], 150000.0)
+        self.assertLessEqual(via["Section80CCD_1B"], 50000.0)
+        self.assertLessEqual(via["Section80D"], 75000.0)
+
+        # Audit Digest
+        self.assertEqual(len(doc["metadata"]["sha256_audit_digest"]), 64)
+
+        # 2. Generate HUF Form
+        huf_doc = generator.generate_itr_json(pan="AAAHM1234H", is_huf=True)
+        self.assertEqual(huf_doc["PartA_GEN"]["PersonalInfo"]["Status"], "H")
+        self.assertEqual(huf_doc["metadata"]["status_code"], "H")
+
+        # 3. Schema Validation
+        val = generator.validate_schema(doc)
+        self.assertEqual(val["validation_status"], "PASSED")
+        self.assertEqual(val["readiness_score_pct"], 100.0)
+        self.assertEqual(val["passed_checks"], val["total_checks"])
 
 if __name__ == "__main__":
     unittest.main()
