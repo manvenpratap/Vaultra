@@ -2224,6 +2224,137 @@ async def export_stripping_csv(
         raise HTTPException(status_code=500, detail=f"Failed to export CSV: {e}")
 
 
+# ── Section 64(1) Spousal & Minor Income Clubbing Sieve & Asset Trace Engine ──
+
+@router.get("/tax/clubbing-sieve/list")
+async def list_clubbing_transfers(
+    pan: Optional[str] = Query("ALL"),
+    relationship: Optional[str] = Query("ALL"),
+    status: Optional[str] = Query("ALL")
+):
+    """Retrieves filtered list of cross-PAN asset transfers and Section 64(1) income clubbing allocations."""
+    from orchestrator.income_clubbing_sieve import income_clubbing_sieve
+    try:
+        transfers = income_clubbing_sieve.get_transfers(
+            pan=pan if pan != "ALL" else None,
+            relationship=relationship if relationship != "ALL" else None,
+            status=status if status != "ALL" else None
+        )
+        audit = income_clubbing_sieve.audit_clubbing(pan=pan if pan != "ALL" else None)
+        return {
+            "status": "success",
+            "pan": pan,
+            "metrics": audit["metrics"],
+            "transfers": transfers
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch clubbing transfers: {e}")
+
+
+@router.post("/tax/clubbing-sieve/auto-audit")
+async def run_clubbing_auto_audit(pan: Optional[str] = Query("ALL")):
+    """Executes automated audit over cross-PAN transfers, separating accretions and computing Schedule SPI clubbing."""
+    from orchestrator.income_clubbing_sieve import income_clubbing_sieve
+    try:
+        return income_clubbing_sieve.audit_clubbing(pan=pan if pan != "ALL" else None)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to run clubbing audit: {e}")
+
+
+@router.get("/tax/clubbing-sieve/memorandum")
+async def get_clubbing_memorandum(pan: Optional[str] = Query("ALL")):
+    """Generates official CA-certified Schedule SPI (ITR-2/3) Income Clubbing Dossier & Form 3CD Asset Trace Memorandum."""
+    from orchestrator.income_clubbing_sieve import income_clubbing_sieve
+    try:
+        memo_text = income_clubbing_sieve.generate_schedule_spi_memorandum(pan=pan if pan != "ALL" else None)
+        return {
+            "status": "success",
+            "pan": pan,
+            "memorandum_text": memo_text
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to generate clubbing memorandum: {e}")
+
+
+@router.put("/tax/clubbing-sieve/update")
+async def update_clubbing_transfer(request: Request):
+    """Updates accretion income, notes, or compliance status on a cross-PAN transfer."""
+    from orchestrator.income_clubbing_sieve import income_clubbing_sieve
+    try:
+        payload = await request.json()
+        transfer_id = payload.get("transfer_id")
+        if not transfer_id:
+            raise HTTPException(status_code=400, detail="transfer_id is required.")
+        res = income_clubbing_sieve.update_transfer(
+            transfer_id=transfer_id,
+            notes=payload.get("notes"),
+            reinvested_accretion_income=payload.get("reinvested_accretion_income"),
+            compliance_status=payload.get("compliance_status")
+        )
+        if res.get("status") == "error":
+            raise HTTPException(status_code=404, detail=res.get("message"))
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to update clubbing transfer: {e}")
+
+
+@router.post("/tax/clubbing-sieve/ingest")
+async def ingest_clubbing_transfers(request: Request):
+    """Ingests new cross-PAN asset transfers or spousal trading ledger records."""
+    from orchestrator.income_clubbing_sieve import income_clubbing_sieve
+    try:
+        payload = await request.json()
+        transfers = payload.get("transfers", [])
+        if not isinstance(transfers, list):
+            if isinstance(payload, dict) and ("transfer_id" in payload or "transferor_pan" in payload):
+                transfers = [payload]
+            else:
+                raise HTTPException(status_code=400, detail="transfers must be a list.")
+        return income_clubbing_sieve.ingest_transfers(transfers)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to ingest clubbing transfers: {e}")
+
+
+@router.delete("/tax/clubbing-sieve/{transfer_id}")
+async def delete_clubbing_transfer(transfer_id: str):
+    """Deletes a cross-PAN transfer from the clubbing ledger."""
+    from orchestrator.income_clubbing_sieve import income_clubbing_sieve
+    try:
+        res = income_clubbing_sieve.delete_transfer(transfer_id)
+        if res.get("status") == "error":
+            raise HTTPException(status_code=404, detail=res.get("message"))
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to delete clubbing transfer: {e}")
+
+
+@router.get("/tax/clubbing-sieve/export-csv")
+async def export_clubbing_csv(
+    pan: Optional[str] = Query("ALL"),
+    status: Optional[str] = Query("ALL")
+):
+    """Exports Section 64(1) Schedule SPI audit report in RFC-4180 CSV format."""
+    from orchestrator.income_clubbing_sieve import income_clubbing_sieve
+    try:
+        csv_content = income_clubbing_sieve.export_audit_csv(
+            pan=pan if pan != "ALL" else None,
+            status=status if status != "ALL" else None
+        )
+        return Response(
+            content=csv_content,
+            media_type="text/csv",
+            headers={"Content-Disposition": f'attachment; filename="Section_64_Schedule_SPI_Clubbing_{pan}.csv"'}
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to export CSV: {e}")
+
+
 
 
 

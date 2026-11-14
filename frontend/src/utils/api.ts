@@ -4889,6 +4889,133 @@ export const getStrippingCsvUrl = (pan?: string, status?: string): string => {
   return `/api/reports/tax/stripping-sieve/export-csv${q}`;
 };
 
+// ── Section 64(1) Spousal & Minor Income Clubbing Sieve & Asset Trace Engine ──
+
+export interface ClubbingRecord {
+  transfer_id: string;
+  transferor_name: string;
+  transferor_pan: string;
+  transferee_name: string;
+  transferee_pan: string;
+  relationship: string;
+  transferee_account_id: string;
+  broker: string;
+  demat_account: string;
+  asset_description: string;
+  transfer_date: string;
+  original_capital_transferred: number;
+  current_portfolio_value: number;
+  realized_stcg: number;
+  realized_ltcg: number;
+  dividend_income: number;
+  gross_income_generated: number;
+  reinvested_accretion_income: number;
+  sec10_32_exemption: number;
+  net_clubbable_income: number;
+  clubbable_stcg: number;
+  clubbable_ltcg: number;
+  clubbable_dividend: number;
+  estimated_transferor_tax: number;
+  compliance_status: string;
+  audit_clause: string;
+  notes?: string;
+}
+
+export interface ClubbingMetrics {
+  total_monitored_transfers: number;
+  total_original_capital: number;
+  total_gross_income: number;
+  total_accretion_exempt: number;
+  total_sec10_32_deduction: number;
+  total_net_clubbable_income: number;
+  total_clubbable_stcg: number;
+  total_clubbable_ltcg: number;
+  total_clubbable_dividend: number;
+  total_transferor_tax: number;
+  averted_penalty_exposure: number;
+  spousal_clubbed_count: number;
+  minor_clubbed_count: number;
+  exempt_count: number;
+  compliance_score: number;
+}
+
+export interface ClubbingResponse {
+  status: string;
+  pan?: string;
+  metrics: ClubbingMetrics;
+  transfers: ClubbingRecord[];
+}
+
+export const fetchClubbingRecords = async (params?: {
+  pan?: string;
+  relationship?: string;
+  status?: string;
+}): Promise<ClubbingResponse> => {
+  const query = new URLSearchParams();
+  if (params?.pan && params.pan !== 'ALL') query.append('pan', params.pan);
+  if (params?.relationship && params.relationship !== 'ALL') query.append('relationship', params.relationship);
+  if (params?.status && params.status !== 'ALL') query.append('status', params.status);
+  const q = query.toString() ? `?${query.toString()}` : '';
+  return apiFetch<ClubbingResponse>(`/reports/tax/clubbing-sieve/list${q}`);
+};
+
+export const runClubbingAutoAudit = async (pan?: string): Promise<ClubbingResponse> => {
+  const query = new URLSearchParams();
+  if (pan && pan !== 'ALL') query.append('pan', pan);
+  const q = query.toString() ? `?${query.toString()}` : '';
+  return apiFetch<ClubbingResponse>(`/reports/tax/clubbing-sieve/auto-audit${q}`, {
+    method: 'POST',
+  });
+};
+
+export const fetchClubbingMemorandum = async (pan?: string): Promise<{
+  status: string;
+  pan?: string;
+  memorandum_text: string;
+}> => {
+  const query = new URLSearchParams();
+  if (pan && pan !== 'ALL') query.append('pan', pan);
+  const q = query.toString() ? `?${query.toString()}` : '';
+  return apiFetch<{ status: string; pan?: string; memorandum_text: string }>(
+    `/reports/tax/clubbing-sieve/memorandum${q}`
+  );
+};
+
+export const updateClubbingRecord = async (payload: {
+  transfer_id: string;
+  notes?: string;
+  reinvested_accretion_income?: number;
+  compliance_status?: string;
+}): Promise<any> => {
+  return apiFetch<any>('/reports/tax/clubbing-sieve/update', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+};
+
+export const ingestClubbingRecords = async (transfers: any[]): Promise<any> => {
+  return apiFetch<any>('/reports/tax/clubbing-sieve/ingest', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ transfers }),
+  });
+};
+
+export const deleteClubbingRecord = async (transferId: string): Promise<any> => {
+  return apiFetch<any>(`/reports/tax/clubbing-sieve/${encodeURIComponent(transferId)}`, {
+    method: 'DELETE',
+  });
+};
+
+export const getClubbingCsvUrl = (pan?: string, status?: string): string => {
+  const params = new URLSearchParams();
+  if (pan && pan !== 'ALL') params.append('pan', pan);
+  if (status && status !== 'ALL') params.append('status', status);
+  const q = params.toString() ? `?${params.toString()}` : '';
+  return `/api/reports/tax/clubbing-sieve/export-csv${q}`;
+};
+
 
 
 

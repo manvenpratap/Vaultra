@@ -87,6 +87,7 @@ export const NAV_SECTIONS: NavSectionItem[] = [
     shortLabel: 'Tax Suite',
     defaultTab: 'tax',
     subItems: [
+      { id: 'tax_clubbing', tabKey: 'tax&tax_section=CLUBBING_SEC_64', label: 'Section 64 Spousal/Minor Clubbing', icon: Users, badge: 'New' },
       { id: 'tax_stripping', tabKey: 'tax&tax_section=STRIPPING_94_7_8', label: 'Section 94(7)/(8) Stripping Sieve', icon: Scissors, badge: 'New' },
       { id: 'tax_gift', tabKey: 'tax&tax_section=GIFT_TAX_56_2_X', label: 'Section 56(2)(x) Gift Sieve', icon: Gift, badge: 'New' },
       { id: 'tax_iepf', tabKey: 'tax&tax_section=IEPF_RECOVERY', label: 'IEPF Inactive Folios & Sec 124(6)', icon: Building, badge: 'New' },

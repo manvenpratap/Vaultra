@@ -2246,5 +2246,91 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         finally:
             shutil.rmtree(temp_dir, ignore_errors=True)
 
+    def test_income_clubbing_sieve(self):
+        """Validates Section 64(1) Spousal & Minor Income Clubbing Sieve & Asset Trace Engine."""
+        import tempfile
+        import shutil
+        from orchestrator.income_clubbing_sieve import IncomeClubbingSieve
+
+        temp_dir = tempfile.mkdtemp()
+        temp_data_path = os.path.join(temp_dir, "test_clubbing.json")
+        try:
+            sieve = IncomeClubbingSieve(data_path=temp_data_path)
+
+            # 1. Verify default seed records (4 transfers)
+            transfers = sieve.get_transfers()
+            self.assertEqual(len(transfers), 4)
+
+            # 2. Ingest a sample cross-PAN transfer
+            sample_transfer = [
+                {
+                    "transfer_id": "TEST-CLUB-001",
+                    "transferor_name": "Manvendra Pratap Singh",
+                    "transferor_pan": "ABCDE1234F",
+                    "transferee_name": "Nitu Singh",
+                    "transferee_pan": "FGHIJ5678K",
+                    "relationship": "SPOUSE",
+                    "transferee_account_id": "upstox_8588859886",
+                    "broker": "UPSTOX",
+                    "demat_account": "1208160098765432",
+                    "asset_description": "Test Transfer of Capital for F&O Trading",
+                    "transfer_date": "2024-08-01",
+                    "original_capital_transferred": 300000.0,
+                    "current_portfolio_value": 380000.0,
+                    "realized_stcg": 50000.0,
+                    "realized_ltcg": 20000.0,
+                    "dividend_income": 10000.0,
+                    "reinvested_accretion_income": 10000.0,
+                    "notes": "Test spousal transfer with accretion."
+                }
+            ]
+            ingest_res = sieve.ingest_transfers(sample_transfer)
+            self.assertEqual(ingest_res["status"], "success")
+            self.assertEqual(ingest_res["ingested_count"], 1)
+            self.assertEqual(len(sieve.get_transfers()), 5)
+
+            # 3. Run automated audit
+            audit_res = sieve.audit_clubbing(pan="ABCDE1234F")
+            metrics = audit_res["metrics"]
+            self.assertEqual(metrics["total_monitored_transfers"], 4) # 3 default for ABCDE1234F + 1 new
+            self.assertGreaterEqual(metrics["total_original_capital"], 1450000.0)
+            self.assertGreaterEqual(metrics["total_net_clubbable_income"], 204500.0)
+            self.assertEqual(metrics["total_sec10_32_deduction"], 1500.0)
+            self.assertGreaterEqual(metrics["total_accretion_exempt"], 30000.0)
+            self.assertGreaterEqual(metrics["total_transferor_tax"], 35000.0)
+
+            # 4. Generate CA-certified Schedule SPI Memorandum
+            memo = sieve.generate_schedule_spi_memorandum(pan="ABCDE1234F")
+            self.assertIn("SCHEDULE SPI (ITR-2 / ITR-3)", memo)
+            self.assertIn("SECTION 64(1)(iv)", memo)
+            self.assertIn("SECTION 64(1A)", memo)
+            self.assertIn("CIT v. Keshavji Morarji", memo)
+            self.assertIn("TEST-CLUB-001", memo)
+            self.assertIn("Nitu Singh", memo)
+            self.assertIn("Section 10(32)", memo)
+
+            # 5. Update transfer notes and accretion
+            upd_res = sieve.update_transfer(
+                transfer_id="TEST-CLUB-001",
+                reinvested_accretion_income=15000.0,
+                notes="Audited by Senior Partner. Reinvested accretion verified at ₹15,000."
+            )
+            self.assertEqual(upd_res["status"], "success")
+            self.assertEqual(upd_res["transfer"]["reinvested_accretion_income"], 15000.0)
+            self.assertEqual(upd_res["transfer"]["net_clubbable_income"], 65000.0)
+
+            # 6. Export RFC-4180 CSV
+            csv_data = sieve.export_audit_csv(pan="ABCDE1234F")
+            self.assertIn("Transfer ID,Transfer Date,Transferor Name,Transferor PAN,Transferee Name", csv_data)
+            self.assertIn("TEST-CLUB-001", csv_data)
+
+            # 7. Delete transfer
+            del_res = sieve.delete_transfer("TEST-CLUB-001")
+            self.assertEqual(del_res["status"], "success")
+            self.assertEqual(len(sieve.get_transfers()), 4)
+
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+
 if __name__ == "__main__":
     unittest.main()
