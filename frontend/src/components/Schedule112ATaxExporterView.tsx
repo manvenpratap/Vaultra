@@ -11,7 +11,8 @@ import {
   FileText,
   Clock,
   Archive,
-  ExternalLink
+  ExternalLink,
+  Lock
 } from 'lucide-react';
 import {
   fetchSchedule112AReport,
@@ -22,6 +23,7 @@ import {
   Schedule112AResult
 } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
+import { TaxAuditVaultDrawer } from './TaxAuditVaultDrawer';
 import './Schedule112ATaxExporterView.css';
 
 interface Schedule112ATaxExporterViewProps {
@@ -40,6 +42,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
   const [error, setError] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [isVaultOpen, setIsVaultOpen] = useState<boolean>(false);
 
   const loadData = () => {
     setLoading(true);
@@ -159,6 +162,15 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
           >
             <Download size={13} /> Schedule 111A CSV
           </a>
+
+          <button
+            type="button"
+            onClick={() => setIsVaultOpen(true)}
+            className="itr-btn itr-btn-secondary"
+            title="Open Historical Tax Audit Vault to inspect versioned archives and SHA-256 integrity"
+          >
+            <Lock size={13} className="text-emerald-400" /> Historical Tax Vault
+          </button>
 
           <button
             type="button"
@@ -539,6 +551,13 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
           )}
         </>
       ) : null}
+
+      <TaxAuditVaultDrawer
+        isOpen={isVaultOpen}
+        onClose={() => setIsVaultOpen(false)}
+        currentFy={fy}
+        accountId={accountId}
+      />
     </div>
   );
 };

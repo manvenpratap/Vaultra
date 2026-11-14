@@ -595,5 +595,53 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
             self.assertEqual(parsed_family_json["financial_year"], "2024-25")
             self.assertGreaterEqual(len(parsed_family_json["taxpayer_breakdown"]), 2)
 
+    def test_tax_audit_vault_manager(self):
+        """Validates Tax Audit Vault persistent storage, SHA-256 integrity, and sign-offs."""
+        import tempfile
+        from orchestrator.tax_audit_vault import TaxAuditVaultManager
+
+        with tempfile.TemporaryDirectory() as temp_vault_dir:
+            vault = TaxAuditVaultManager(vault_dir=temp_vault_dir)
+
+            # Test archiving a pack
+            dummy_zip = b"PK\x03\x04MultiTraderDummyZipPayloadForAuditTesting12345"
+            entry = vault.archive_tax_pack(
+                financial_year="2024-25",
+                account_id="ALL",
+                zip_bytes=dummy_zip,
+                metadata={
+                    "total_gross_gains": 125000.0,
+                    "total_tax_payable": 0.0,
+                    "ais_readiness_score": 98.5,
+                }
+            )
+
+            self.assertTrue(entry["archive_id"].startswith("VAULT-2024-25"))
+            self.assertEqual(entry["financial_year"], "2024-25")
+            self.assertEqual(len(entry["sha256_checksum"]), 64)
+
+            # Test listing
+            packs = vault.list_archived_packs()
+            self.assertEqual(len(packs), 1)
+            self.assertEqual(packs[0]["archive_id"], entry["archive_id"])
+
+            # Test retrieval
+            pack = vault.get_archived_pack(entry["archive_id"])
+            self.assertIsNotNone(pack)
+            meta, data = pack
+            self.assertEqual(data, dummy_zip)
+
+            # Test cryptographic integrity check
+            verify_res = vault.verify_pack_integrity(entry["archive_id"])
+            self.assertTrue(verify_res["verified"])
+            self.assertEqual(verify_res["status"], "TAMPER_FREE_VERIFIED")
+
+            # Test sign-off
+            signed = vault.sign_off_pack(entry["archive_id"], note="Verified by Senior Partner CA", signed_by="M. P. Singh & Co.")
+            self.assertIsNotNone(signed)
+            self.assertEqual(signed["sign_off_note"], "Verified by Senior Partner CA")
+            self.assertEqual(signed["sign_off_by"], "M. P. Singh & Co.")
+            self.assertTrue(signed["is_signed_off"])
+
 if __name__ == "__main__":
     unittest.main()

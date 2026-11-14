@@ -2917,6 +2917,57 @@ export const getAisReconciliationCsvUrl = (fy: string = '2024-25', accountId: st
   return `/api/reports/tax/ais-reconciliation/export-csv?fy=${encodeURIComponent(fy)}&account_id=${encodeURIComponent(accountId)}`;
 };
 
+// ── Tax Audit Vault & Historical Filing Archive ──────────────────────────────
+
+export interface TaxVaultArchiveEntry {
+  archive_id: string;
+  financial_year: string;
+  assessment_year: string;
+  account_id: string;
+  archived_at: string;
+  zip_filename: string;
+  file_size_bytes: number;
+  sha256_checksum: string;
+  statutory_regime: string;
+  taxpayers_count: number;
+  total_gross_gains: number;
+  total_tax_payable: number;
+  ais_readiness_score: number;
+  is_signed_off: boolean;
+  sign_off_note?: string;
+  sign_off_by?: string;
+  signed_off_at?: string;
+}
+
+export const fetchTaxVaultArchives = async (accountId: string = 'ALL'): Promise<{ status: string; count: number; archives: TaxVaultArchiveEntry[] }> => {
+  return apiFetch<{ status: string; count: number; archives: TaxVaultArchiveEntry[] }>(`/reports/tax/vault?account_id=${encodeURIComponent(accountId)}`);
+};
+
+export const archiveTaxVaultPack = async (fy: string = '2024-25', accountId: string = 'ALL'): Promise<{ status: string; archived_entry: TaxVaultArchiveEntry }> => {
+  return apiFetch<{ status: string; archived_entry: TaxVaultArchiveEntry }>(`/reports/tax/vault/archive?fy=${encodeURIComponent(fy)}&account_id=${encodeURIComponent(accountId)}`, {
+    method: 'POST',
+  });
+};
+
+export const verifyTaxVaultPack = async (archiveId: string): Promise<{ status: string; archive_id: string; verified: boolean; expected_sha256: string; actual_sha256: string; error?: string }> => {
+  return apiFetch<{ status: string; archive_id: string; verified: boolean; expected_sha256: string; actual_sha256: string; error?: string }>(`/reports/tax/vault/${encodeURIComponent(archiveId)}/verify`, {
+    method: 'POST',
+  });
+};
+
+export const signOffTaxVaultPack = async (archiveId: string, note: string, signedBy?: string): Promise<{ status: string; archive: TaxVaultArchiveEntry }> => {
+  return apiFetch<{ status: string; archive: TaxVaultArchiveEntry }>(`/reports/tax/vault/${encodeURIComponent(archiveId)}/sign-off`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ note, signed_by: signedBy }),
+  });
+};
+
+export const getTaxVaultDownloadUrl = (archiveId: string): string => {
+  return `/api/reports/tax/vault/${encodeURIComponent(archiveId)}/download`;
+};
+
+
 
 
 

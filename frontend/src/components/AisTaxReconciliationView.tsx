@@ -13,7 +13,8 @@ import {
   Coins,
   TrendingUp,
   Building,
-  Archive
+  Archive,
+  Lock
 } from 'lucide-react';
 import {
   fetchAisTaxReconciliation,
@@ -24,6 +25,7 @@ import {
   AisDiscrepancyItem
 } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
+import { TaxAuditVaultDrawer } from './TaxAuditVaultDrawer';
 import './AisTaxReconciliationView.css';
 
 interface AisTaxReconciliationViewProps {
@@ -41,6 +43,7 @@ export const AisTaxReconciliationView: React.FC<AisTaxReconciliationViewProps> =
   const [filterCategory, setFilterCategory] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'DISCREPANCIES' | 'MATCHED'>('ALL');
+  const [isVaultOpen, setIsVaultOpen] = useState<boolean>(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -180,6 +183,15 @@ export const AisTaxReconciliationView: React.FC<AisTaxReconciliationViewProps> =
             <Download size={16} />
             <span>Export Audit CSV</span>
           </a>
+
+          <button
+            className="ais-btn ais-btn-secondary"
+            onClick={() => setIsVaultOpen(true)}
+            title="Open Historical Tax Audit Vault to inspect versioned archives and SHA-256 integrity"
+          >
+            <Lock size={15} className="text-emerald-400" />
+            <span>Tax Vault</span>
+          </button>
 
           <button
             className="ais-btn ais-btn-ghost"
@@ -500,6 +512,13 @@ export const AisTaxReconciliationView: React.FC<AisTaxReconciliationViewProps> =
           </div>
         </>
       ) : null}
+
+      <TaxAuditVaultDrawer
+        isOpen={isVaultOpen}
+        onClose={() => setIsVaultOpen(false)}
+        currentFy={fy}
+        accountId={accountId}
+      />
     </div>
   );
 };
