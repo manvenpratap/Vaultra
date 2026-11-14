@@ -20,7 +20,8 @@ import {
   Coins,
   Layers,
   FileCode2,
-  FileDiff
+  FileDiff,
+  ShieldAlert
 } from 'lucide-react';
 import {
   fetchSchedule112AReport,
@@ -43,6 +44,7 @@ import { VdaTaxEngineView } from './VdaTaxEngineView';
 import { MultiBrokerTaxSieveView } from './MultiBrokerTaxSieveView';
 import { ItrJsonExporterView } from './ItrJsonExporterView';
 import { CpcIntimationDiffView } from './CpcIntimationDiffView';
+import { AisTisFeedbackView } from './AisTisFeedbackView';
 import './Schedule112ATaxExporterView.css';
 
 interface Schedule112ATaxExporterViewProps {
@@ -54,7 +56,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
 }) => {
   const [fy, setFy] = useState<string>('2024-25');
   const [selectedTaxpayer, setSelectedTaxpayer] = useState<string>('ALL');
-  const [activeSection, setActiveSection] = useState<'112A' | '111A' | 'ADVANCE_TAX' | 'DEDUCTIONS_80C' | 'FO_TAX_AUDIT' | 'BUYBACK_ARBITRAGE' | 'EXEMPTIONS_54' | 'FOREIGN_ASSETS_FA' | 'HUF_TAX_OPTIMIZER' | 'VDA_TAX_115BBH' | 'MULTI_BROKER_SIEVE' | 'OFFICIAL_ITR_JSON' | 'CPC_INTIMATION_DIFF'>('112A');
+  const [activeSection, setActiveSection] = useState<'112A' | '111A' | 'ADVANCE_TAX' | 'DEDUCTIONS_80C' | 'FO_TAX_AUDIT' | 'BUYBACK_ARBITRAGE' | 'EXEMPTIONS_54' | 'FOREIGN_ASSETS_FA' | 'HUF_TAX_OPTIMIZER' | 'VDA_TAX_115BBH' | 'MULTI_BROKER_SIEVE' | 'OFFICIAL_ITR_JSON' | 'CPC_INTIMATION_DIFF' | 'AIS_TIS_FEEDBACK'>('112A');
 
   const [loading, setLoading] = useState<boolean>(true);
   const [data, setData] = useState<Schedule112AResult | null>(null);
@@ -446,6 +448,15 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
               <FileDiff size={13} />
               <span>CPC 143(1) &amp; 154 Rectifier</span>
             </button>
+
+            <button
+              type="button"
+              className={`itr-tab-btn ${activeSection === 'AIS_TIS_FEEDBACK' ? 'active' : ''}`}
+              onClick={() => setActiveSection('AIS_TIS_FEEDBACK')}
+            >
+              <ShieldAlert size={13} />
+              <span>AIS Feedback &amp; SFT Flagging</span>
+            </button>
           </div>
 
           {/* ── Section 112A Table View ── */}
@@ -659,6 +670,11 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
           {/* ── CPC Section 143(1) Intimation Diff & Section 154 Rectification ── */}
           {activeSection === 'CPC_INTIMATION_DIFF' && (
             <CpcIntimationDiffView pan={selectedTaxpayer !== 'ALL' ? selectedTaxpayer : 'ABCDE1234F'} ay="2026-27" />
+          )}
+
+          {/* ── AIS / TIS Feedback Ingestion & Automated SFT Error Flagging ── */}
+          {activeSection === 'AIS_TIS_FEEDBACK' && (
+            <AisTisFeedbackView pan={selectedTaxpayer !== 'ALL' ? selectedTaxpayer : 'ABCDE1234F'} ay="2026-27" />
           )}
         </>
       ) : null}

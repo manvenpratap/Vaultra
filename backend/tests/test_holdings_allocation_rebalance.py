@@ -1639,5 +1639,150 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         self.assertTrue(deleted)
         self.assertEqual(len(engine.list_intimations()), 0)
 
+    def test_ais_feedback_engine(self):
+        """Tests AIS / TIS feedback ingestion, automated SFT error flagging, portal JSON and CSV export."""
+        from orchestrator.ais_feedback_engine import AisFeedbackEngine
+        import tempfile
+        temp_dir = tempfile.mkdtemp()
+        temp_file = os.path.join(temp_dir, "test_ais_feedback_ledger.json")
+        engine = AisFeedbackEngine(data_path=temp_file)
+        engine._write_data({"version": "1.0", "records": []})
+
+        # 1. Ingest test AIS records
+        sample_records = [
+            {
+                "txn_id": "TEST-SFT-001",
+                "pan": "ABCDE1234F",
+                "taxpayer_name": "Manvendra Pratap Singh",
+                "ay": "2026-27",
+                "fy": "2025-26",
+                "sft_code": "SFT-018",
+                "reporting_entity_name": "ZERODHA BROKING LTD",
+                "source_type": "BROKER",
+                "isin": "INE002A01018",
+                "security_name": "RELIANCE INDUSTRIES LTD",
+                "transaction_date": "2025-08-14",
+                "quantity": 100.0,
+                "reported_amount": 295000.0,
+                "tradebook_amount": 295000.0,
+                "contract_note_ref": "CN-Z-101",
+                "is_off_market": False,
+                "is_gift_transfer": False
+            },
+            {
+                "txn_id": "TEST-SFT-002",
+                "pan": "ABCDE1234F",
+                "taxpayer_name": "Manvendra Pratap Singh",
+                "ay": "2026-27",
+                "fy": "2025-26",
+                "sft_code": "SFT-018",
+                "reporting_entity_name": "CDSL",
+                "source_type": "DEPOSITORY",
+                "isin": "INE002A01018",
+                "security_name": "RELIANCE INDUSTRIES LTD",
+                "transaction_date": "2025-08-14",
+                "quantity": 100.0,
+                "reported_amount": 295000.0,
+                "tradebook_amount": 0.0,
+                "contract_note_ref": "DP-CDSL-202",
+                "is_off_market": False,
+                "is_gift_transfer": False
+            },
+            {
+                "txn_id": "TEST-SFT-003",
+                "pan": "ABCDE1234F",
+                "taxpayer_name": "Manvendra Pratap Singh",
+                "ay": "2026-27",
+                "fy": "2025-26",
+                "sft_code": "SFT-018",
+                "reporting_entity_name": "CDSL",
+                "source_type": "DEPOSITORY",
+                "isin": "INE467B01029",
+                "security_name": "TCS",
+                "transaction_date": "2025-11-20",
+                "quantity": 50.0,
+                "reported_amount": 205000.0,
+                "tradebook_amount": 0.0,
+                "contract_note_ref": "DIS-GIFT-303",
+                "is_off_market": True,
+                "is_gift_transfer": True
+            },
+            {
+                "txn_id": "TEST-SFT-004",
+                "pan": "ABCDE1234F",
+                "taxpayer_name": "Manvendra Pratap Singh",
+                "ay": "2026-27",
+                "fy": "2025-26",
+                "sft_code": "SFT-018",
+                "reporting_entity_name": "UPSTOX",
+                "source_type": "BROKER",
+                "isin": "INE155A01022",
+                "security_name": "TATA MOTORS",
+                "transaction_date": "2026-01-15",
+                "quantity": 500.0,
+                "reported_amount": 485500.0,
+                "tradebook_amount": 478200.0,
+                "contract_note_ref": "CN-U-404",
+                "is_off_market": False,
+                "is_gift_transfer": False
+            }
+        ]
+        ingest_res = engine.ingest_records(sample_records)
+        self.assertEqual(ingest_res["ingested_count"], 4)
+        self.assertEqual(len(engine.get_records()), 4)
+
+        # 2. Run automated error audit
+        audit_res = engine.audit_and_auto_flag(pan="ABCDE1234F", ay="2026-27")
+        self.assertEqual(audit_res["records_audited"], 4)
+        self.assertEqual(audit_res["flagged_count"], 3)
+        self.assertEqual(audit_res["duplicates_found"], 1)
+        self.assertEqual(audit_res["exemptions_found"], 1)
+        self.assertEqual(audit_res["modifications_found"], 1)
+        self.assertEqual(audit_res["potential_taxable_reduction"], 507300.0)
+        self.assertEqual(audit_res["estimated_tax_saved"], 63412.5)
+
+        # 3. Verify specific records
+        r_broker = next(r for r in engine.get_records() if r["txn_id"] == "TEST-SFT-001")
+        self.assertEqual(r_broker["feedback_status"], "CORRECT")
+
+        r_duplicate = next(r for r in engine.get_records() if r["txn_id"] == "TEST-SFT-002")
+        self.assertEqual(r_duplicate["feedback_status"], "DUPLICATE")
+        self.assertEqual(r_duplicate["modified_value"], 0.0)
+
+        r_gift = next(r for r in engine.get_records() if r["txn_id"] == "TEST-SFT-003")
+        self.assertEqual(r_gift["feedback_status"], "INCOME_NOT_TAXABLE")
+        self.assertIn("56(2)(x)", r_gift["legal_citation"])
+
+        r_gross = next(r for r in engine.get_records() if r["txn_id"] == "TEST-SFT-004")
+        self.assertEqual(r_gross["feedback_status"], "NOT_FULLY_CORRECT")
+        self.assertEqual(r_gross["modified_value"], 478200.0)
+
+        # 4. Update feedback manually
+        upd = engine.update_feedback(
+            txn_id="TEST-SFT-004",
+            feedback_status="NOT_FULLY_CORRECT",
+            modified_value=478000.0,
+            remarks="Adjusted per final contract note settlement"
+        )
+        self.assertEqual(upd["status"], "success")
+        self.assertEqual(upd["record"]["modified_value"], 478000.0)
+
+        # 5. Check portal JSON export
+        portal_json = engine.generate_portal_feedback_json("ABCDE1234F", "2026-27")
+        self.assertEqual(portal_json["complianceHeader"]["pan"], "ABCDE1234F")
+        self.assertEqual(len(portal_json["feedbackEntries"]), 4)
+        self.assertIn("feedbackCode", portal_json["feedbackEntries"][0])
+
+        # 6. Check CSV export
+        csv_data = engine.export_feedback_csv("ABCDE1234F", "2026-27")
+        self.assertIn("Transaction ID,PAN,Assessment Year", csv_data)
+        self.assertIn("TEST-SFT-001", csv_data)
+        self.assertIn("DUPLICATE", csv_data)
+
+        # 7. Delete record
+        del_res = engine.delete_record("TEST-SFT-001")
+        self.assertEqual(del_res["status"], "success")
+        self.assertEqual(len(engine.get_records()), 3)
+
 if __name__ == "__main__":
     unittest.main()

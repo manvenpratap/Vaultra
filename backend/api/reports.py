@@ -1411,6 +1411,143 @@ async def export_cpc_intimation_csv(intimation_id: str):
         raise HTTPException(status_code=500, detail=f"Failed to export CSV: {e}")
 
 
+# ── AIS / TIS Feedback Ingestion & Automated SFT Error Flagging ─────────────
+
+@router.get("/tax/ais-feedback/records")
+async def get_ais_feedback_records(
+    pan: Optional[str] = Query("ABCDE1234F"),
+    ay: Optional[str] = Query("2026-27"),
+    sft_code: Optional[str] = Query("ALL"),
+    status: Optional[str] = Query("ALL")
+):
+    """Retrieves AIS / TIS transaction lines and their portal feedback status."""
+    from orchestrator.ais_feedback_engine import ais_feedback_engine
+    try:
+        records = ais_feedback_engine.get_records(pan=pan, ay=ay, sft_code=sft_code, status=status)
+        total_reported = sum(float(r.get("reported_amount", 0)) for r in records)
+        total_modified = sum(float(r.get("modified_value", r.get("reported_amount", 0))) for r in records)
+        flagged_count = len([r for r in records if r.get("feedback_status") not in ("CORRECT", "PENDING")])
+        potential_reduction = max(0.0, total_reported - total_modified)
+        return {
+            "status": "success",
+            "pan": pan,
+            "ay": ay,
+            "records": records,
+            "metrics": {
+                "total_records": len(records),
+                "flagged_count": flagged_count,
+                "total_reported_value": round(total_reported, 2),
+                "total_modified_value": round(total_modified, 2),
+                "potential_taxable_reduction": round(potential_reduction, 2),
+                "estimated_tax_saved": round(potential_reduction * 0.125, 2)
+            }
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch AIS records: {e}")
+
+
+@router.post("/tax/ais-feedback/auto-audit")
+async def auto_audit_ais_feedback(
+    pan: str = Query("ABCDE1234F"),
+    ay: str = Query("2026-27")
+):
+    """Executes automated SFT error detection algorithms on AIS transaction lines."""
+    from orchestrator.ais_feedback_engine import ais_feedback_engine
+    try:
+        return ais_feedback_engine.audit_and_auto_flag(pan=pan, ay=ay)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to auto-audit AIS records: {e}")
+
+
+@router.put("/tax/ais-feedback/update")
+async def update_ais_feedback(request: Request):
+    """Manually updates or overrides feedback remarks and modified value on an AIS transaction."""
+    from orchestrator.ais_feedback_engine import ais_feedback_engine
+    try:
+        payload = await request.json()
+        txn_id = payload.get("txn_id")
+        feedback_status = payload.get("feedback_status")
+        modified_value = payload.get("modified_value", 0.0)
+        remarks = payload.get("remarks", "")
+        legal_citation = payload.get("legal_citation")
+        if not txn_id or not feedback_status:
+            raise HTTPException(status_code=400, detail="txn_id and feedback_status are required.")
+        return ais_feedback_engine.update_feedback(
+            txn_id=txn_id,
+            feedback_status=feedback_status,
+            modified_value=float(modified_value),
+            remarks=remarks,
+            legal_citation=legal_citation
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to update feedback: {e}")
+
+
+@router.post("/tax/ais-feedback/ingest")
+async def ingest_ais_feedback_records(request: Request):
+    """Ingests raw transaction lines from external AIS / TIS JSON or statement imports."""
+    from orchestrator.ais_feedback_engine import ais_feedback_engine
+    try:
+        payload = await request.json()
+        records = payload.get("records", []) if isinstance(payload, dict) else payload
+        if not isinstance(records, list):
+            raise HTTPException(status_code=400, detail="records must be a list of transactions.")
+        return ais_feedback_engine.ingest_records(records)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to ingest AIS records: {e}")
+
+
+@router.delete("/tax/ais-feedback/{txn_id}")
+async def delete_ais_feedback_record(txn_id: str):
+    """Deletes an AIS transaction record."""
+    from orchestrator.ais_feedback_engine import ais_feedback_engine
+    try:
+        res = ais_feedback_engine.delete_record(txn_id)
+        if res.get("status") == "error":
+            raise HTTPException(status_code=404, detail=res.get("message"))
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to delete record: {e}")
+
+
+@router.get("/tax/ais-feedback/portal-json")
+async def get_ais_portal_feedback_json(
+    pan: str = Query("ABCDE1234F"),
+    ay: str = Query("2026-27")
+):
+    """Generates official schema JSON ready for upload to Income Tax Department AIS Portal."""
+    from orchestrator.ais_feedback_engine import ais_feedback_engine
+    try:
+        return ais_feedback_engine.generate_portal_feedback_json(pan=pan, ay=ay)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to generate portal JSON: {e}")
+
+
+@router.get("/tax/ais-feedback/export-csv")
+async def export_ais_feedback_csv(
+    pan: str = Query("ABCDE1234F"),
+    ay: str = Query("2026-27")
+):
+    """Exports CA-audited AIS feedback and SFT variance matrix in RFC-4180 CSV format."""
+    from orchestrator.ais_feedback_engine import ais_feedback_engine
+    try:
+        csv_content = ais_feedback_engine.export_feedback_csv(pan=pan, ay=ay)
+        return Response(
+            content=csv_content,
+            media_type="text/csv",
+            headers={"Content-Disposition": f'attachment; filename="AIS_TIS_Feedback_Matrix_{pan}_{ay}.csv"'}
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to export CSV: {e}")
+
+
+
 
 
 

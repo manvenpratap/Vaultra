@@ -4165,6 +4165,129 @@ export const getCpcIntimationCsvUrl = (intimationId: string): string => {
 };
 
 
+// ── AIS / TIS Feedback Ingestion & Automated SFT Error Flagging ─────────────
+
+export interface AisFeedbackRecord {
+  txn_id: string;
+  pan: string;
+  taxpayer_name: string;
+  ay: string;
+  fy: string;
+  sft_code: string;
+  sft_description: string;
+  reporting_entity_name: string;
+  reporting_entity_id: string;
+  source_type: string;
+  isin: string;
+  security_name: string;
+  transaction_date: string;
+  quantity: number;
+  reported_amount: number;
+  tradebook_amount: number;
+  contract_note_ref: string;
+  is_off_market: boolean;
+  is_gift_transfer: boolean;
+  joint_holder_pan: string | null;
+  feedback_status: 'CORRECT' | 'DUPLICATE' | 'INCOME_NOT_TAXABLE' | 'NOT_FULLY_CORRECT' | 'DENIED' | 'OTHER_YEAR' | 'PENDING';
+  modified_value: number;
+  flagged_reason: string;
+  legal_citation: string;
+  official_remarks: string;
+  submission_status: string;
+  acknowledgement_number: string | null;
+}
+
+export interface AisFeedbackMetrics {
+  total_records: number;
+  flagged_count: number;
+  total_reported_value: number;
+  total_modified_value: number;
+  potential_taxable_reduction: number;
+  estimated_tax_saved: number;
+}
+
+export interface AisFeedbackResponse {
+  status: string;
+  pan: string;
+  ay: string;
+  records: AisFeedbackRecord[];
+  metrics: AisFeedbackMetrics;
+}
+
+export interface AisAutoAuditResult {
+  status: string;
+  pan: string;
+  ay: string;
+  records_audited: number;
+  flagged_count: number;
+  duplicates_found: number;
+  exemptions_found: number;
+  modifications_found: number;
+  total_reported_value: number;
+  total_modified_value: number;
+  potential_taxable_reduction: number;
+  estimated_tax_saved: number;
+}
+
+export const fetchAisFeedbackRecords = async (
+  pan?: string,
+  ay?: string,
+  sftCode?: string,
+  status?: string
+): Promise<AisFeedbackResponse> => {
+  const params = new URLSearchParams();
+  if (pan) params.append('pan', pan);
+  if (ay) params.append('ay', ay);
+  if (sftCode && sftCode !== 'ALL') params.append('sft_code', sftCode);
+  if (status && status !== 'ALL') params.append('status', status);
+  const q = params.toString() ? `?${params.toString()}` : '';
+  return apiFetch<AisFeedbackResponse>(`/reports/tax/ais-feedback/records${q}`);
+};
+
+export const runAisAutoAudit = async (pan: string, ay: string): Promise<AisAutoAuditResult> => {
+  return apiFetch<AisAutoAuditResult>(`/reports/tax/ais-feedback/auto-audit?pan=${encodeURIComponent(pan)}&ay=${encodeURIComponent(ay)}`, {
+    method: 'POST',
+  });
+};
+
+export const updateAisFeedback = async (payload: {
+  txn_id: string;
+  feedback_status: string;
+  modified_value: number;
+  remarks: string;
+  legal_citation?: string;
+}): Promise<any> => {
+  return apiFetch<any>('/reports/tax/ais-feedback/update', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+};
+
+export const ingestAisFeedbackRecords = async (records: any[]): Promise<any> => {
+  return apiFetch<any>('/reports/tax/ais-feedback/ingest', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ records }),
+  });
+};
+
+export const deleteAisFeedbackRecord = async (txnId: string): Promise<any> => {
+  return apiFetch<any>(`/reports/tax/ais-feedback/${encodeURIComponent(txnId)}`, {
+    method: 'DELETE',
+  });
+};
+
+export const fetchAisPortalJson = async (pan: string, ay: string): Promise<any> => {
+  return apiFetch<any>(`/reports/tax/ais-feedback/portal-json?pan=${encodeURIComponent(pan)}&ay=${encodeURIComponent(ay)}`);
+};
+
+export const getAisFeedbackCsvUrl = (pan: string, ay: string): string => {
+  return `/api/reports/tax/ais-feedback/export-csv?pan=${encodeURIComponent(pan)}&ay=${encodeURIComponent(ay)}`;
+};
+
+
+
 
 
 
