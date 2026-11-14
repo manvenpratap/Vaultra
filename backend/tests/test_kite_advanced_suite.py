@@ -209,7 +209,16 @@ from api.mf import (
     SimulateDipYieldRequest,
     ExecuteDipBoostRequest,
     simulate_transition_tax, 
-    SimulateTransitionTaxRequest
+    SimulateTransitionTaxRequest,
+    get_swp_plans,
+    optimize_swp_schedule,
+    register_swp_plan,
+    execute_swp_step,
+    delete_swp_plan,
+    SWPPlanRequest,
+    SWPRegisterRequest,
+    SWPExecuteStepRequest,
+    _SWP_PLANS
 )
 from orchestrator.mf_overlap_engine import MFOverlapEngine
 
@@ -429,6 +438,62 @@ def test_phase5_smart_sip():
     mf_sim = asyncio.run(simulate_transition_tax(mf_req, dummy_req))
     assert mf_sim["exit_load_pct"] == 1.0
     assert mf_sim["exit_load_amount"] == 1000.0  # 1% of 100,000 = 1000
+
+    # Verify Mutual Fund Automated SWP Tax-Optimized Cashflow Engine ("Smart SWP Harvest")
+    # 1. Fetch default plans
+    plans_res = asyncio.run(get_swp_plans())
+    assert plans_res["status"] == "success"
+    assert plans_res["count"] >= 1
+
+    # 2. Optimize SWP Cashflow waterfall
+    swp_req = SWPPlanRequest(
+        monthly_target_cashflow=50000.0,
+        withdrawal_day=5,
+        priority_strategy="TAX_MINIMIZED_FIFO",
+        annual_exemption_utilized=0.0
+    )
+    opt_swp = asyncio.run(optimize_swp_schedule(swp_req, dummy_req))
+    assert opt_swp["status"] == "success"
+    assert opt_swp["monthly_target_cashflow"] == 50000.0
+    assert opt_swp["portfolio_total_value"] > 0
+    assert opt_swp["burn_rate_pct"] > 0
+    assert opt_swp["tax_shield_efficiency_pct"] >= 95.0  # High tax efficiency due to 0% exit load + Sec 112A sheltering
+    assert opt_swp["smart_exit_load"] == 0.0  # Strictly avoided schemes with exit load!
+    assert opt_swp["monthly_tax_savings"] > 0  # Demonstrable tax savings vs naive redemption
+    assert len(opt_swp["allocations"]) > 0
+
+    # Verify that short-term fund with exit load (Mirae Asset) was NOT allocated or has 0% exit load in allocations
+    for alloc in opt_swp["allocations"]:
+        assert alloc["exit_load_pct"] == 0.0, "Smart SWP must not trigger avoidable exit loads"
+
+    # 3. Register SWP schedule
+    reg_swp = asyncio.run(register_swp_plan(SWPRegisterRequest(
+        plan_id="SWP-TEST-999",
+        plan_name="FIRE Monthly Cashflow",
+        monthly_target_cashflow=50000.0,
+        withdrawal_day=5,
+        allocations=opt_swp["allocations"]
+    )))
+    assert reg_swp["status"] == "success"
+    assert "SWP-TEST-999" in _SWP_PLANS
+
+    # 4. Execute SWP step
+    exec_step = asyncio.run(execute_swp_step(
+        SWPExecuteStepRequest(
+            plan_id="SWP-TEST-999",
+            monthly_amount=50000.0,
+            allocations=opt_swp["allocations"]
+        ),
+        dummy_req
+    ))
+    assert exec_step["status"] == "success"
+    assert len(exec_step["orders"]) > 0
+    assert _SWP_PLANS["SWP-TEST-999"]["total_distributed"] == 50000.0
+
+    # 5. Delete plan
+    del_res = asyncio.run(delete_swp_plan("SWP-TEST-999"))
+    assert del_res["status"] == "success"
+    assert "SWP-TEST-999" not in _SWP_PLANS
 
     print("✓ Phase 5: Buy-the-dip Smart SIP & Overlap Active Inflow engine verified")
 

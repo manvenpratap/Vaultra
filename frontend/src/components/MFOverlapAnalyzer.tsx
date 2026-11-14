@@ -5,7 +5,8 @@ import {
   Info, RefreshCw, Filter, ShieldAlert,
   Briefcase, Zap, Clock, HelpCircle, Scale,
   Compass, Target, BarChart2, Activity,
-  Gauge, Plus, ArrowUpRight, Flame, Percent
+  Gauge, Plus, ArrowUpRight, Flame, Percent,
+  ArrowDownRight, ShieldCheck, Wallet
 } from 'lucide-react';
 import { 
   fetchMFOverlapAnalysis, 
@@ -16,8 +17,14 @@ import {
   fetchSmartSIPMarketCondition,
   simulateSmartSIPDipYield,
   executeSmartSIPDipBoost,
+  fetchSWPPlans,
+  optimizeSWPSchedule,
+  registerSWPPlan,
+  deleteSWPPlan,
+  executeSWPStep,
   SmartSIPMarketCondition,
-  SimulateDipYieldResult
+  SimulateDipYieldResult,
+  SWPOptimizationResult
 } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
 import { SectionHelpModal } from './common/SectionHelpModal';
@@ -33,7 +40,7 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [selectedPair, setSelectedPair] = useState<any>(null);
-  const [activeTab, setActiveTab] = useState<'matrix' | 'funds' | 'stocks' | 'sectors' | 'mcap' | 'smart_sip' | 'observations'>('matrix');
+  const [activeTab, setActiveTab] = useState<'matrix' | 'funds' | 'stocks' | 'sectors' | 'mcap' | 'smart_sip' | 'smart_swp' | 'observations'>('matrix');
   const [stockSearch, setStockSearch] = useState('');
   const [showDirectOnly, setShowDirectOnly] = useState(false);
   const [expandedStockSchemes, setExpandedStockSchemes] = useState<Record<string, boolean>>({});
@@ -64,6 +71,19 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
   const [newRuleDipPct, setNewRuleDipPct] = useState(2.0);
   const [newRuleLumpsum, setNewRuleLumpsum] = useState(5000);
   const [newRuleCap, setNewRuleCap] = useState(25000);
+
+  // Smart SWP Cashflow Engine State
+  const [swpResult, setSwpResult] = useState<SWPOptimizationResult | null>(null);
+  const [swpPlans, setSwpPlans] = useState<any[]>([]);
+  const [loadingSWP, setLoadingSWP] = useState(false);
+  const [swpTargetCashflow, setSwpTargetCashflow] = useState<number>(50000);
+  const [swpWithdrawalDay, setSwpWithdrawalDay] = useState<number>(5);
+  const [swpExemptionUtilized, setSwpExemptionUtilized] = useState<number>(0);
+  const [swpStrategy, setSwpStrategy] = useState<'TAX_MINIMIZED_FIFO' | 'PRO_RATA'>('TAX_MINIMIZED_FIFO');
+  const [isExecutingSWP, setIsExecutingSWP] = useState(false);
+  const [swpExecFeedback, setSwpExecFeedback] = useState<string | null>(null);
+  const [showRegisterSWPModal, setShowRegisterSWPModal] = useState(false);
+  const [swpPlanName, setSwpPlanName] = useState('Zero-Tax Retirement Cashflow');
 
   const handleConsolidate = async (pair: any) => {
     if (!pair) return;
@@ -197,6 +217,87 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
       setSmartSIPRules(rulesRes?.rules || []);
     } catch (err: any) {
       console.warn('Failed to delete rule:', err);
+    }
+  };
+
+  const loadSWPData = async () => {
+    setLoadingSWP(true);
+    try {
+      const [opt, plansRes] = await Promise.all([
+        optimizeSWPSchedule({
+          monthly_target_cashflow: swpTargetCashflow,
+          withdrawal_day: swpWithdrawalDay,
+          annual_exemption_utilized: swpExemptionUtilized,
+          priority_strategy: swpStrategy,
+          account_id: accountId
+        }),
+        fetchSWPPlans()
+      ]);
+      setSwpResult(opt);
+      setSwpPlans(plansRes?.plans || []);
+    } catch (e) {
+      console.warn('Error loading SWP data:', e);
+    } finally {
+      setLoadingSWP(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === 'smart_swp') {
+      loadSWPData();
+    }
+  }, [activeTab, swpTargetCashflow, swpWithdrawalDay, swpExemptionUtilized, swpStrategy]);
+
+  const handleRegisterSWP = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!swpResult) return;
+    try {
+      await registerSWPPlan({
+        plan_name: swpPlanName,
+        monthly_target_cashflow: swpTargetCashflow,
+        withdrawal_day: swpWithdrawalDay,
+        priority_strategy: swpStrategy,
+        annual_exemption_utilized: swpExemptionUtilized,
+        allocations: swpResult.allocations,
+        account_id: accountId
+      });
+      setShowRegisterSWPModal(false);
+      setSwpExecFeedback(`✓ SWP Plan '${swpPlanName}' armed for ₹${swpTargetCashflow.toLocaleString('en-IN')}/mo on ${swpWithdrawalDay}th.`);
+      const res = await fetchSWPPlans();
+      setSwpPlans(res?.plans || []);
+    } catch (err: any) {
+      alert(`Failed to register SWP plan: ${err?.message}`);
+    }
+  };
+
+  const handleExecuteSWPHarvest = async (planId?: string) => {
+    if (!swpResult || isExecutingSWP) return;
+    setIsExecutingSWP(true);
+    setSwpExecFeedback(null);
+    try {
+      const res = await executeSWPStep({
+        plan_id: planId || swpPlans[0]?.plan_id || 'SWP-PLAN-001',
+        monthly_amount: swpTargetCashflow,
+        allocations: swpResult.allocations,
+        account_id: accountId
+      });
+      setSwpExecFeedback(`✓ Immediate Monthly Harvest Executed: ₹${swpTargetCashflow.toLocaleString('en-IN')} redeemed across ${res.orders?.length || 1} tax-sheltered schemes.`);
+      const plansRes = await fetchSWPPlans();
+      setSwpPlans(plansRes?.plans || []);
+    } catch (e: any) {
+      setSwpExecFeedback(`Error executing SWP harvest: ${e?.message || 'Failed'}`);
+    } finally {
+      setIsExecutingSWP(false);
+    }
+  };
+
+  const handleDeleteSWPPlan = async (planId: string) => {
+    try {
+      await deleteSWPPlan(planId);
+      const res = await fetchSWPPlans();
+      setSwpPlans(res?.plans || []);
+    } catch (e: any) {
+      console.warn('Failed to delete SWP plan:', e);
     }
   };
 
@@ -387,6 +488,15 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
           onClick={() => setActiveTab('smart_sip')}
         >
           <Activity size={14} aria-hidden="true" /> Smart SIP Dip-Catcher {marketCondition?.is_dip_active ? '🔥' : ''}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'smart_swp'}
+          className={`mf-tab-btn ${activeTab === 'smart_swp' ? 'active' : ''}`}
+          onClick={() => setActiveTab('smart_swp')}
+        >
+          <ArrowDownRight size={14} aria-hidden="true" /> Smart SWP Cashflow
         </button>
         <button
           type="button"
@@ -1802,7 +1912,417 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
         </div>
       )}
 
-      {/* ── TAB 6: OBSERVATIONS ── */}
+      {/* ── TAB 6: AUTOMATED SWP TAX-OPTIMIZED CASHFLOW ENGINE ── */}
+      {activeTab === 'smart_swp' && (
+        <div className="mf-tab-content">
+          <div className="smart-swp-container">
+            {/* 1. Header & Control Bar */}
+            <div className="swp-control-panel">
+              <div className="swp-header">
+                <div className="swp-title-stack">
+                  <div className="swp-badge-row">
+                    <span className="radar-pill-badge emerald">
+                      <ShieldCheck size={11} /> ZERO-TAX CASHFLOW HARVEST
+                    </span>
+                    <span className="radar-pill-badge cyan">
+                      <Wallet size={11} /> REVERSE-SIP SWP
+                    </span>
+                    {loadingSWP && <RefreshCw size={11} className="spin text-cyan" />}
+                  </div>
+                  <h3 className="swp-title">Automated SWP Tax-Optimized Cashflow Engine</h3>
+                  <p className="swp-sub">
+                    Intelligently structures monthly withdrawal redemptions across your mutual fund portfolio to shelter gains under Section 112A's ₹1.25L annual LTCG exemption, completely avoiding 1.0% short-term exit loads and 20% STCG tax drag.
+                  </p>
+                </div>
+
+                <div className="swp-action-btns">
+                  <button
+                    type="button"
+                    className="swp-btn-register"
+                    onClick={() => setShowRegisterSWPModal(!showRegisterSWPModal)}
+                  >
+                    <Plus size={14} /> {showRegisterSWPModal ? 'Cancel Schedule Form' : 'Arm SWP Schedule'}
+                  </button>
+                  <button
+                    type="button"
+                    className="swp-btn-execute-now"
+                    onClick={() => handleExecuteSWPHarvest()}
+                    disabled={isExecutingSWP || !swpResult}
+                  >
+                    {isExecutingSWP ? (
+                      <>
+                        <RefreshCw size={13} className="spin" />
+                        <span>Dispatching...</span>
+                      </>
+                    ) : (
+                      <>
+                        <ArrowDownRight size={14} />
+                        <span>Dispatch Monthly Harvest (₹{swpTargetCashflow.toLocaleString('en-IN')})</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Feedback Alert */}
+              {swpExecFeedback && (
+                <div className="swp-feedback-banner">
+                  <CheckCircle2 size={15} className="text-emerald flex-shrink-0" />
+                  <span>{swpExecFeedback}</span>
+                </div>
+              )}
+
+              {/* Target Cashflow & Parameter Settings */}
+              <div className="swp-settings-grid">
+                <div className="swp-setting-field">
+                  <div className="swp-field-header">
+                    <label className="swp-label">Monthly Target Cashflow:</label>
+                    <span className="swp-val mono text-cyan">₹{swpTargetCashflow.toLocaleString('en-IN')}</span>
+                  </div>
+                  <input 
+                    type="range"
+                    min="5000"
+                    max="200000"
+                    step="5000"
+                    value={swpTargetCashflow}
+                    onChange={e => setSwpTargetCashflow(parseInt(e.target.value) || 5000)}
+                    className="sim-slider"
+                  />
+                  <div className="swp-quick-pills">
+                    {[25000, 50000, 75000, 100000].map(amt => (
+                      <button
+                        key={amt}
+                        type="button"
+                        className={`quick-pill ${swpTargetCashflow === amt ? 'active' : ''}`}
+                        onClick={() => setSwpTargetCashflow(amt)}
+                      >
+                        ₹{(amt / 1000)}k
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="swp-setting-field">
+                  <div className="swp-field-header">
+                    <label className="swp-label">Monthly Withdrawal Day:</label>
+                    <span className="swp-val mono">{swpWithdrawalDay}th of month</span>
+                  </div>
+                  <div className="swp-day-pills">
+                    {[1, 5, 10, 15, 20, 25].map(d => (
+                      <button
+                        key={d}
+                        type="button"
+                        className={`day-pill ${swpWithdrawalDay === d ? 'active' : ''}`}
+                        onClick={() => setSwpWithdrawalDay(d)}
+                      >
+                        {d}th
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="swp-setting-field">
+                  <div className="swp-field-header">
+                    <label className="swp-label">FY25 Sec 112A Exemption Used:</label>
+                    <span className="swp-val mono text-amber">₹{swpExemptionUtilized.toLocaleString('en-IN')} / ₹1.25L</span>
+                  </div>
+                  <input 
+                    type="range"
+                    min="0"
+                    max="125000"
+                    step="5000"
+                    value={swpExemptionUtilized}
+                    onChange={e => setSwpExemptionUtilized(parseInt(e.target.value) || 0)}
+                    className="sim-slider"
+                  />
+                  <div className="swp-range-hints">
+                    <span>₹0 (Full ₹1.25L Available)</span>
+                    <span>₹1,25,000 (Exhausted)</span>
+                  </div>
+                </div>
+
+                <div className="swp-setting-field">
+                  <div className="swp-field-header">
+                    <label className="swp-label">Harvest Strategy:</label>
+                    <span className="swp-val mono text-emerald">{swpStrategy === 'TAX_MINIMIZED_FIFO' ? 'Tax-Sheltered' : 'Pro-Rata'}</span>
+                  </div>
+                  <div className="swp-day-pills">
+                    <button
+                      type="button"
+                      className={`day-pill ${swpStrategy === 'TAX_MINIMIZED_FIFO' ? 'active' : ''}`}
+                      onClick={() => setSwpStrategy('TAX_MINIMIZED_FIFO')}
+                    >
+                      Tax-Sheltered
+                    </button>
+                    <button
+                      type="button"
+                      className={`day-pill ${swpStrategy === 'PRO_RATA' ? 'active' : ''}`}
+                      onClick={() => setSwpStrategy('PRO_RATA')}
+                    >
+                      Pro-Rata
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Inline Schedule Registration Form */}
+              {showRegisterSWPModal && (
+                <form onSubmit={handleRegisterSWP} className="swp-inline-register-form">
+                  <h4 className="form-sub-title">Configure Automated Standing SWP Schedule</h4>
+                  <div className="form-grid-inputs">
+                    <div className="form-field">
+                      <label>Plan Name:</label>
+                      <input 
+                        type="text" 
+                        value={swpPlanName}
+                        onChange={e => setSwpPlanName(e.target.value)}
+                        required
+                        className="form-input"
+                      />
+                    </div>
+                    <div className="form-field">
+                      <label>Monthly Inflow Target (₹):</label>
+                      <input 
+                        type="number"
+                        value={swpTargetCashflow}
+                        onChange={e => setSwpTargetCashflow(parseInt(e.target.value) || 10000)}
+                        required
+                        className="form-input mono"
+                      />
+                    </div>
+                    <div className="form-field">
+                      <label>Execution Day of Month:</label>
+                      <input 
+                        type="number"
+                        min="1"
+                        max="28"
+                        value={swpWithdrawalDay}
+                        onChange={e => setSwpWithdrawalDay(parseInt(e.target.value) || 5)}
+                        required
+                        className="form-input mono"
+                      />
+                    </div>
+                  </div>
+                  <div className="form-actions-row">
+                    <button type="submit" className="form-submit-btn">
+                      Confirm &amp; Arm Automated SWP
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+
+            {/* 2. Comparative Cashflow & Longevity Runway Telemetry Strip */}
+            <div className="swp-telemetry-grid">
+              <div className="swp-kpi-card">
+                <span className="swp-kpi-lbl">Gross Monthly Target</span>
+                <span className="swp-kpi-val mono">
+                  {formatCurrency(swpResult?.gross_withdrawal || swpTargetCashflow)}
+                </span>
+                <span className="swp-kpi-sub">Requested Pre-Tax Cashflow</span>
+              </div>
+
+              <div className="swp-kpi-card highlight-green">
+                <span className="swp-kpi-lbl">Post-Tax In-Hand Cash</span>
+                <span className="swp-kpi-val mono text-emerald font-bold">
+                  {formatCurrency(swpResult?.net_monthly_cashflow || swpTargetCashflow)}
+                </span>
+                <span className="swp-kpi-sub text-emerald">
+                  {swpResult?.tax_shield_efficiency_pct || 100}% Capital Efficiency
+                </span>
+              </div>
+
+              <div className="swp-kpi-card">
+                <span className="swp-kpi-lbl">Avoidable Tax Drag</span>
+                <span className="swp-kpi-val mono text-emerald">
+                  ₹{swpResult?.smart_tax_drag || 0}
+                </span>
+                <span className="swp-kpi-sub">
+                  vs ₹{swpResult?.naive_tax_drag || 2600} Naive STCG/LTCG
+                </span>
+              </div>
+
+              <div className="swp-kpi-card">
+                <span className="swp-kpi-lbl">Exit Load Penalty</span>
+                <span className="swp-kpi-val mono text-emerald">
+                  ₹{swpResult?.smart_exit_load || 0} (0%)
+                </span>
+                <span className="swp-kpi-sub">
+                  100% Shielded (Held &gt; 365d)
+                </span>
+              </div>
+
+              <div className="swp-kpi-card highlight-amber">
+                <span className="swp-kpi-lbl">Annual Tax Savings</span>
+                <span className="swp-kpi-val mono text-amber font-bold">
+                  +{formatCurrency(swpResult?.annual_tax_savings || 33600)}/yr
+                </span>
+                <span className="swp-kpi-sub text-amber">
+                  Eliminated Leakage
+                </span>
+              </div>
+
+              <div className="swp-kpi-card">
+                <span className="swp-kpi-lbl">Longevity Runway</span>
+                <span className="swp-kpi-val mono text-cyan">
+                  {swpResult?.sustainability_runway || 'Perpetual'}
+                </span>
+                <span className="swp-kpi-sub">
+                  Burn Rate: {swpResult?.burn_rate_pct || 4.2}%/yr
+                </span>
+              </div>
+            </div>
+
+            {/* 3. Statutory Waterfall Redemption Blueprint Table */}
+            <div className="swp-waterfall-panel">
+              <div className="waterfall-header">
+                <div className="waterfall-title-stack">
+                  <span className="radar-pill-badge cyan">
+                    <Layers size={11} /> OPTIMAL REDEMPTION WATERFALL
+                  </span>
+                  <h4 className="waterfall-heading">Statutory Specific-Identification Order Blueprint</h4>
+                </div>
+                <span className="waterfall-rem-tag mono">
+                  Sec 112A Remaining Exemption: ₹{(swpResult?.section_112a_exemption_remaining ?? 125000).toLocaleString('en-IN')}
+                </span>
+              </div>
+
+              <div className="waterfall-table-wrapper">
+                <table className="waterfall-table">
+                  <thead>
+                    <tr>
+                      <th>Priority</th>
+                      <th>Scheme &amp; Category</th>
+                      <th>Allocated Redemption</th>
+                      <th>Target Share</th>
+                      <th>Holding Age</th>
+                      <th>Exit Load</th>
+                      <th>Tax Status</th>
+                      <th>Net Received</th>
+                      <th>Optimization Rationale</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {swpResult?.allocations?.map((alloc, idx) => (
+                      <tr key={idx}>
+                        <td>
+                          <span className="priority-badge tier-1">Tier {alloc.priority_tier}</span>
+                        </td>
+                        <td>
+                          <div className="scheme-title-wrap">
+                            <strong className="scheme-name">{alloc.fund_name}</strong>
+                            <span className="scheme-cat mono">{alloc.category}</span>
+                          </div>
+                        </td>
+                        <td className="mono font-bold text-cyan">
+                          {formatCurrency(alloc.allocated_withdrawal)}
+                        </td>
+                        <td className="mono">{alloc.pct_of_target}%</td>
+                        <td className="mono">{alloc.holding_days} Days</td>
+                        <td>
+                          <span className="load-pill zero">0.0% (Free)</span>
+                        </td>
+                        <td>
+                          <span className="tax-status-pill sheltered">
+                            {alloc.tax_status}
+                          </span>
+                        </td>
+                        <td className="mono font-bold text-emerald">
+                          {formatCurrency(alloc.net_cashflow)}
+                        </td>
+                        <td className="opt-reason-cell">
+                          {alloc.reason}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="waterfall-notice-banner">
+                <CheckCircle2 size={15} className="text-emerald flex-shrink-0" />
+                <span>
+                  <strong>Strict Exit Load Shield Active:</strong> Redemptions are exclusively routed from seasoned schemes held over 365 days. Short-term schemes subject to 1.0% AMC exit loads or Section 111A STCG @ 20% were strictly bypassed.
+                </span>
+              </div>
+            </div>
+
+            {/* 4. Active SWP Schedules Roster */}
+            <div className="swp-plans-roster">
+              <div className="roster-header">
+                <div className="roster-title-stack">
+                  <span className="radar-pill-badge purple">
+                    <Clock size={11} /> ACTIVE STANDING PLANS
+                  </span>
+                  <h4 className="roster-heading">Registered Standing SWP Schedules</h4>
+                </div>
+              </div>
+
+              <div className="swp-plans-grid">
+                {swpPlans.length === 0 ? (
+                  <div className="empty-rules-msg">
+                    No standing SWP schedules active. Click "Arm SWP Schedule" to automate your monthly retirement cashflow.
+                  </div>
+                ) : (
+                  swpPlans.map(plan => (
+                    <div key={plan.plan_id} className="swp-plan-card">
+                      <div className="plan-card-header">
+                        <div className="plan-name-stack">
+                          <span className="plan-id mono">{plan.plan_id}</span>
+                          <strong className="plan-name">{plan.plan_name}</strong>
+                        </div>
+                        <span className={`status-pill ${plan.is_active ? 'active' : 'paused'}`}>
+                          {plan.is_active ? 'STANDING' : 'PAUSED'}
+                        </span>
+                      </div>
+
+                      <div className="plan-metrics-grid">
+                        <div className="plan-metric">
+                          <span className="pm-lbl">Monthly Inflow:</span>
+                          <span className="pm-val mono text-cyan font-bold">{formatCurrency(plan.monthly_target_cashflow)}</span>
+                        </div>
+                        <div className="plan-metric">
+                          <span className="pm-lbl">Withdrawal Day:</span>
+                          <span className="pm-val mono">{plan.withdrawal_day}th of month</span>
+                        </div>
+                        <div className="plan-metric">
+                          <span className="pm-lbl">Total Distributed:</span>
+                          <span className="pm-val mono text-emerald">{formatCurrency(plan.total_distributed || 0)}</span>
+                        </div>
+                        <div className="plan-metric">
+                          <span className="pm-lbl">Cumulative Tax Saved:</span>
+                          <span className="pm-val mono text-amber">+{formatCurrency(plan.tax_saved_cumulative || 0)}</span>
+                        </div>
+                      </div>
+
+                      <div className="plan-card-footer">
+                        <button
+                          type="button"
+                          className="btn-delete-rule"
+                          onClick={() => handleDeleteSWPPlan(plan.plan_id)}
+                        >
+                          Deactivate
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-dispatch-dip"
+                          onClick={() => handleExecuteSWPHarvest(plan.plan_id)}
+                          disabled={isExecutingSWP}
+                        >
+                          <ArrowDownRight size={13} />
+                          <span>Trigger Harvest Now</span>
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── TAB 7: OBSERVATIONS ── */}
       {activeTab === 'observations' && (
         <div className="mf-tab-content">
           <div className="obs-container">

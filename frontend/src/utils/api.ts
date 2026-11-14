@@ -1565,6 +1565,86 @@ export const simulateSmartSIPDipYield = (req: SimulateDipYieldPayload) =>
 export const executeSmartSIPDipBoost = (req: ExecuteDipBoostPayload) =>
   apiFetch<any>('/mf/smart-sip/execute-dip-boost', { method: 'POST', body: JSON.stringify(req) });
 
+// Automated SWP Tax-Optimized Cashflow Harvest APIs
+export interface SWPPlanPayload {
+  monthly_target_cashflow: number;
+  withdrawal_day?: number;
+  account_id?: string;
+  priority_strategy?: 'TAX_MINIMIZED_FIFO' | 'PRO_RATA' | 'PRESERVE_EQUITY';
+  annual_exemption_utilized?: number;
+}
+
+export interface SWPOptimizationResult {
+  status: string;
+  monthly_target_cashflow: number;
+  withdrawal_day: number;
+  portfolio_total_value: number;
+  burn_rate_pct: number;
+  sustainability_runway: string;
+  sustainability_runway_numeric: number;
+  gross_withdrawal: number;
+  smart_tax_drag: number;
+  smart_exit_load: number;
+  net_monthly_cashflow: number;
+  tax_shield_efficiency_pct: number;
+  naive_tax_drag: number;
+  naive_exit_load: number;
+  monthly_tax_savings: number;
+  annual_tax_savings: number;
+  section_112a_exemption_remaining: number;
+  allocations: Array<{
+    tradingsymbol: string;
+    fund_name: string;
+    category: string;
+    allocated_withdrawal: number;
+    pct_of_target: number;
+    holding_days: number;
+    exit_load_pct: number;
+    exit_load_fee: number;
+    gain_slice: number;
+    exemption_utilized: number;
+    taxable_gain: number;
+    tax_drag: number;
+    tax_status: string;
+    net_cashflow: number;
+    priority_tier: number;
+    reason: string;
+  }>;
+}
+
+export interface SWPRegisterPayload {
+  plan_id?: string;
+  plan_name: string;
+  monthly_target_cashflow: number;
+  withdrawal_day: number;
+  priority_strategy?: string;
+  annual_exemption_utilized?: number;
+  allocations: any[];
+  account_id?: string;
+}
+
+export interface SWPExecuteStepPayload {
+  plan_id: string;
+  monthly_amount: number;
+  allocations: any[];
+  account_id?: string;
+}
+
+export const fetchSWPPlans = () =>
+  apiFetch<any>('/mf/swp/plans', {}, { status: 'success', count: 0, plans: [] });
+
+export const optimizeSWPSchedule = (req: SWPPlanPayload) =>
+  apiFetch<SWPOptimizationResult>('/mf/swp/optimize-schedule', { method: 'POST', body: JSON.stringify(req) });
+
+export const registerSWPPlan = (req: SWPRegisterPayload) =>
+  apiFetch<any>('/mf/swp/register-plan', { method: 'POST', body: JSON.stringify(req) });
+
+export const deleteSWPPlan = (planId: string) =>
+  apiFetch<any>(`/mf/swp/plan/${planId}`, { method: 'DELETE' });
+
+export const executeSWPStep = (req: SWPExecuteStepPayload) =>
+  apiFetch<any>('/mf/swp/execute-step', { method: 'POST', body: JSON.stringify(req) });
+
 export const consolidateSchemes = (req: {
   source_fund_symbol: string;
   target_fund_symbol: string;
