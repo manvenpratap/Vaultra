@@ -4108,6 +4108,176 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         finally:
             shutil.rmtree(temp_dir, ignore_errors=True)
 
+    def test_tds_194j_194c_sieve(self):
+        """Test Section 194J (2% FTS / 10% Professional) vs Section 194C contractor TDS arbitrage and Form 26Q schedules."""
+        import tempfile
+        import shutil
+        import json
+        from orchestrator.tds_194j_194c_sieve import Tds194J194CSieve
+
+        temp_dir = tempfile.mkdtemp()
+        temp_ledger = os.path.join(temp_dir, "tds_194j_194c_test.json")
+        try:
+            sample_data = {
+                "assessee_profile": {
+                    "assessee_name": "Test Quant LLP",
+                    "pan": "AABCT8899P",
+                    "tan": "DELT22334A",
+                    "financial_year": "2024-25",
+                    "assessment_year": "2025-26",
+                    "entity_type": "INDIAN_COMPANY",
+                    "threshold_194j_inr": 30000.0,
+                    "threshold_194c_single_inr": 30000.0,
+                    "threshold_194c_aggregate_inr": 100000.0
+                },
+                "vendors": [
+                    {
+                        "vendor_id": "VEND-T1",
+                        "legal_name": "Test Algo Dev LLP",
+                        "pan": "AAHFT1122P",
+                        "entity_type": "LLP",
+                        "service_nature": "ALGORITHMIC_SOFTWARE_CODING",
+                        "statutory_classification": "SECTION_194J_FTS_2PCT",
+                        "applied_tds_rate_pct": 2.0,
+                        "recharacterization_risk": "MEDIUM",
+                        "risk_justification": "Contended as 10% professional services",
+                        "address": "Bengaluru"
+                    },
+                    {
+                        "vendor_id": "VEND-T2",
+                        "legal_name": "Test Colocation Corp",
+                        "pan": "AABCT3344L",
+                        "entity_type": "COMPANY",
+                        "service_nature": "SERVER_RACK_FACILITY",
+                        "statutory_classification": "SECTION_194C_CONTRACT_2PCT",
+                        "applied_tds_rate_pct": 2.0,
+                        "recharacterization_risk": "LOW",
+                        "risk_justification": "Kotak Securities standard facility",
+                        "address": "Mumbai"
+                    }
+                ],
+                "invoices": [
+                    {
+                        "invoice_id": "INV-TEST-001",
+                        "vendor_id": "VEND-T1",
+                        "vendor_name": "Test Algo Dev LLP",
+                        "invoice_number": "T/01",
+                        "invoice_date": "2024-05-10",
+                        "payment_date": "2024-05-18",
+                        "description": "Python algo engine sprint",
+                        "gross_amount_inr": 2000000.0,
+                        "statutory_section": "194J(1)(b)",
+                        "classification_label": "Fees for Technical Services (FTS)",
+                        "statutory_rate_pct": 2.0,
+                        "applied_rate_pct": 2.0,
+                        "tds_deducted_inr": 40000.0,
+                        "department_contended_section": "194J(1)(a)",
+                        "department_contended_rate_pct": 10.0,
+                        "potential_short_deduction_inr": 160000.0,
+                        "section_201_1a_interest_inr": 14400.0,
+                        "quarter": "Q1",
+                        "challan_bsr_code": "0210041",
+                        "challan_serial_no": "01122",
+                        "challan_deposit_date": "2024-06-05",
+                        "recharacterization_risk_level": "MEDIUM",
+                        "section_40_a_ia_status": "COMPLIANT_NO_DISALLOWANCE",
+                        "audit_notes": "FTS @ 2%"
+                    },
+                    {
+                        "invoice_id": "INV-TEST-002",
+                        "vendor_id": "VEND-T2",
+                        "vendor_name": "Test Colocation Corp",
+                        "invoice_number": "T/02",
+                        "invoice_date": "2024-08-12",
+                        "payment_date": "2024-08-20",
+                        "description": "Server rack cabling",
+                        "gross_amount_inr": 1000000.0,
+                        "statutory_section": "194C",
+                        "classification_label": "Contractor Work",
+                        "statutory_rate_pct": 2.0,
+                        "applied_rate_pct": 2.0,
+                        "tds_deducted_inr": 20000.0,
+                        "department_contended_section": "194J(1)(a)",
+                        "department_contended_rate_pct": 10.0,
+                        "potential_short_deduction_inr": 80000.0,
+                        "section_201_1a_interest_inr": 7200.0,
+                        "quarter": "Q2",
+                        "challan_bsr_code": "0210041",
+                        "challan_serial_no": "02233",
+                        "challan_deposit_date": "2024-09-05",
+                        "recharacterization_risk_level": "LOW",
+                        "section_40_a_ia_status": "COMPLIANT_NO_DISALLOWANCE",
+                        "audit_notes": "194C @ 2%"
+                    }
+                ]
+            }
+            with open(temp_ledger, "w", encoding="utf-8") as f:
+                json.dump(sample_data, f, indent=2)
+
+            sieve = Tds194J194CSieve(ledger_path=temp_ledger)
+
+            # 1. Run audit
+            audit = sieve.run_audit()
+            summary = audit["summary"]
+            self.assertEqual(summary["total_invoices_count"], 2)
+            self.assertEqual(summary["total_gross_invoiced_inr"], 3000000.0)
+            self.assertEqual(summary["total_tds_deducted_inr"], 60000.0)
+            self.assertEqual(summary["total_section_194j_fts_gross_inr"], 2000000.0)
+            self.assertEqual(summary["total_section_194c_gross_inr"], 1000000.0)
+            self.assertEqual(summary["total_potential_short_deduction_exposure_inr"], 240000.0)
+            self.assertEqual(summary["medium_recharacterization_risk_count"], 1)
+            self.assertEqual(summary["low_or_zero_risk_count"], 1)
+
+            # 2. Form 26Q schedule
+            q1_sched = sieve.generate_form_26q_schedules("Q1")
+            self.assertEqual(q1_sched["total_records"], 1)
+            self.assertEqual(q1_sched["total_tds_reported_inr"], 40000.0)
+
+            # 3. Defense memo
+            memo = sieve.generate_classification_defense_memo("INV-TEST-001")
+            self.assertEqual(memo["vendor_name"], "Test Algo Dev LLP")
+            self.assertIn("S.K. Tekriwal", memo["statutory_ground"])
+            self.assertIn("KOTAK SECURITIES", memo["memorandum_text"])
+
+            # 4. Ingest new invoice
+            new_inv = {
+                "invoice_id": "INV-TEST-003",
+                "vendor_id": "VEND-T1",
+                "vendor_name": "Test Algo Dev LLP",
+                "invoice_number": "T/03",
+                "invoice_date": "2024-11-05",
+                "payment_date": "2024-11-12",
+                "description": "API fix patch",
+                "gross_amount_inr": 500000.0,
+                "statutory_section": "194J(1)(b)",
+                "classification_label": "Fees for Technical Services (FTS)",
+                "applied_rate_pct": 2.0,
+                "department_contended_section": "194J(1)(a)",
+                "department_contended_rate_pct": 10.0,
+                "quarter": "Q3",
+                "recharacterization_risk_level": "MEDIUM"
+            }
+            sieve.add_invoice(new_inv)
+            self.assertEqual(len(sieve.run_audit()["invoices"]), 3)
+
+            # 5. Update invoice
+            sieve.update_invoice("INV-TEST-003", {"audit_notes": "Updated note"})
+            t3 = next(i for i in sieve.run_audit()["invoices"] if i["invoice_id"] == "INV-TEST-003")
+            self.assertEqual(t3["audit_notes"], "Updated note")
+
+            # 6. Export RFC-4180 CSV
+            csv_str = sieve.export_rfc4180_csv()
+            self.assertIn('"Invoice ID","Invoice No"', csv_str)
+            self.assertIn("INV-TEST-003", csv_str)
+
+            # 7. Delete invoice
+            sieve.delete_invoice("INV-TEST-003")
+            self.assertEqual(len(sieve.run_audit()["invoices"]), 2)
+
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+
+
 
 
 

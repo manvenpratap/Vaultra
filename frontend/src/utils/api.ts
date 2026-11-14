@@ -7043,6 +7043,166 @@ export const getThinCapitalization94BCsvUrl = (): string => {
   return '/api/reports/tax/thin-capitalization-94b/export-csv';
 };
 
+// ==========================================
+// SECTION 194J VS 194C TDS ARBITRAGE & FORM 26Q SIEVE
+// ==========================================
+
+export interface Vendor194J194C {
+  vendor_id: string;
+  vendor_name: string;
+  pan: string;
+  entity_type: string;
+  primary_service_nature: string;
+  default_tds_section: string;
+  default_rate_pct: number;
+  recharacterization_risk: string;
+  payee_declared_itr: boolean;
+  lower_deduction_cert_197: boolean;
+  cert_197_rate_pct?: number;
+}
+
+export interface Invoice194J194C {
+  invoice_id: string;
+  vendor_id: string;
+  vendor_name: string;
+  invoice_number: string;
+  invoice_date: string;
+  payment_date: string;
+  description: string;
+  gross_amount_inr: number;
+  statutory_section: string;
+  classification_label: string;
+  applied_rate_pct: number;
+  tds_deducted_inr: number;
+  department_contended_section: string;
+  department_contended_rate_pct: number;
+  potential_short_deduction_inr: number;
+  section_201_1a_interest_inr: number;
+  quarter: string;
+  challan_bsr_code: string;
+  challan_serial_no: string;
+  challan_date: string;
+  recharacterization_risk_level: string;
+  section_40_a_ia_status: string;
+  audit_notes?: string;
+}
+
+export interface Tds194J194CSummary {
+  assessee_profile: {
+    assessee_name: string;
+    pan: string;
+    tan: string;
+    financial_year: string;
+    assessment_year: string;
+    filing_status_form_26q: string;
+  };
+  total_invoices_audited: number;
+  total_gross_disbursed_inr: number;
+  total_tds_deducted_inr: number;
+  total_194j_tech_fts_inr: number;
+  total_194j_professional_inr: number;
+  total_194c_contractor_inr: number;
+  total_potential_short_deduction_inr: number;
+  total_section_201_1a_interest_inr: number;
+  high_risk_invoices_count: number;
+  medium_risk_invoices_count: number;
+  low_zero_risk_invoices_count: number;
+  section_40_a_ia_disallowance_inr: number;
+  tekriwal_safe_harbor_applied: boolean;
+  counsel_defense_status: string;
+  statutory_summary: string;
+}
+
+export interface Tds194J194CAuditResponse {
+  summary: Tds194J194CSummary;
+  invoices: Invoice194J194C[];
+  vendors: Record<string, Vendor194J194C>;
+}
+
+export interface Form26QScheduleResponse {
+  quarter: string;
+  quarter_name: string;
+  tan: string;
+  pan: string;
+  total_records: number;
+  total_gross_payment_inr: number;
+  total_tds_reported_inr: number;
+  records: Array<{
+    record_index: number;
+    invoice_id: string;
+    deductee_pan: string;
+    deductee_name: string;
+    section_code: string;
+    section_description: string;
+    payment_credit_date: string;
+    amount_paid_credited_inr: number;
+    tds_rate_pct: number;
+    tds_deducted_inr: number;
+    date_of_deduction: string;
+    challan_bsr_code: string;
+    challan_serial_no: string;
+    challan_deposit_date: string;
+    reason_for_lower_or_zero_deduction: string;
+  }>;
+}
+
+export interface TdsClassificationMemoResponse {
+  invoice_id: string;
+  vendor_name: string;
+  gross_amount_inr: number;
+  applied_section: string;
+  department_contended_section: string;
+  potential_exposure_inr: number;
+  interest_201_1a_inr: number;
+  statutory_ground: string;
+  memorandum_text: string;
+}
+
+export const getTds194J194CList = async (): Promise<Tds194J194CAuditResponse> => {
+  return apiFetch<Tds194J194CAuditResponse>('/reports/tax/tds-194j-194c/list');
+};
+
+export const runTds194J194CAutoAudit = async (): Promise<any> => {
+  return apiFetch<any>('/reports/tax/tds-194j-194c/auto-audit', {
+    method: 'POST',
+  });
+};
+
+export const getTds194J194CForm26Q = async (quarter: string = 'Q1'): Promise<Form26QScheduleResponse> => {
+  return apiFetch<Form26QScheduleResponse>(`/reports/tax/tds-194j-194c/form-26q?quarter=${encodeURIComponent(quarter)}`);
+};
+
+export const getTds194J194CDefenseMemo = async (invoiceId: string): Promise<TdsClassificationMemoResponse> => {
+  return apiFetch<TdsClassificationMemoResponse>(`/reports/tax/tds-194j-194c/defense-memo?invoice_id=${encodeURIComponent(invoiceId)}`);
+};
+
+export const updateTds194J194CInvoice = async (payload: { invoice_id: string; updates: Partial<Invoice194J194C> }): Promise<any> => {
+  return apiFetch<any>('/reports/tax/tds-194j-194c/update', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+};
+
+export const ingestTds194J194CInvoice = async (invoice: Partial<Invoice194J194C>): Promise<any> => {
+  return apiFetch<any>('/reports/tax/tds-194j-194c/ingest', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(invoice),
+  });
+};
+
+export const deleteTds194J194CInvoice = async (invoiceId: string): Promise<any> => {
+  return apiFetch<any>(`/reports/tax/tds-194j-194c/${encodeURIComponent(invoiceId)}`, {
+    method: 'DELETE',
+  });
+};
+
+export const getTds194J194CCsvUrl = (): string => {
+  return '/api/reports/tax/tds-194j-194c/export-csv';
+};
+
+
 
 
 

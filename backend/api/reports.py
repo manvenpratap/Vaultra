@@ -5339,6 +5339,146 @@ async def export_thin_capitalization_94b_csv():
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# ---------------------------------------------------------------------------
+# Section 194J vs Section 194C Technical & Professional Services TDS Sieve
+# ---------------------------------------------------------------------------
+
+@router.get("/tax/tds-194j-194c/list")
+async def get_tds_194j_194c_list():
+    """Fetches Section 194J (2% FTS / 10% Professional) vs 194C contractor audit summary, invoices, and recharacterization risk."""
+    from orchestrator.tds_194j_194c_sieve import tds_194j_194c_sieve
+    try:
+        data = tds_194j_194c_sieve.run_audit()
+        return {
+            "status": "success",
+            "summary": data["summary"],
+            "vendors": data["vendors"],
+            "invoices": data["invoices"]
+        }
+    except Exception as e:
+        logger.error(f"Error fetching Section 194J/194C list: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/tax/tds-194j-194c/auto-audit")
+async def run_tds_194j_194c_auto_audit():
+    """Executes automated statutory audit evaluating short-deduction risks and Section 201(1A) interest exposures."""
+    from orchestrator.tds_194j_194c_sieve import tds_194j_194c_sieve
+    try:
+        data = tds_194j_194c_sieve.run_audit()
+        return {
+            "status": "success",
+            "message": "Section 194J vs Section 194C statutory audit completed successfully",
+            "summary": data["summary"]
+        }
+    except Exception as e:
+        logger.error(f"Error running Section 194J/194C auto audit: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/tax/tds-194j-194c/form-26q")
+async def get_tds_194j_194c_form_26q(quarter: Optional[str] = Query("ALL")):
+    """Generates official Form 26Q quarterly TDS return schedules for Sections 194J and 194C."""
+    from orchestrator.tds_194j_194c_sieve import tds_194j_194c_sieve
+    try:
+        schedules = tds_194j_194c_sieve.generate_form_26q_schedules(quarter=quarter)
+        return {
+            "status": "success",
+            "data": schedules
+        }
+    except Exception as e:
+        logger.error(f"Error generating Form 26Q schedules: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/tax/tds-194j-194c/defense-memo")
+async def get_tds_194j_194c_defense_memo(invoice_id: Optional[str] = Query("INV-2024-001")):
+    """Generates legal defense memorandum citing Kotak Securities (SC), S.K. Tekriwal (Cal HC), and Hindustan Coca-Cola (SC)."""
+    from orchestrator.tds_194j_194c_sieve import tds_194j_194c_sieve
+    try:
+        inv_id = invoice_id if invoice_id else "INV-2024-001"
+        memo = tds_194j_194c_sieve.generate_classification_defense_memo(inv_id)
+        return {
+            "status": "success",
+            "data": memo
+        }
+    except Exception as e:
+        logger.error(f"Error generating Section 194J/194C defense memo: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.put("/tax/tds-194j-194c/update")
+async def update_tds_194j_194c_invoice(request: Request):
+    """Updates invoice classification, applied rate, or challan deposit reference."""
+    from orchestrator.tds_194j_194c_sieve import tds_194j_194c_sieve
+    try:
+        body = await request.json()
+        invoice_id = body.get("invoice_id")
+        if not invoice_id:
+            raise HTTPException(status_code=400, detail="Missing invoice_id in update payload")
+        updated = tds_194j_194c_sieve.update_invoice(invoice_id, body)
+        return {
+            "status": "success",
+            "message": f"Invoice {invoice_id} updated successfully",
+            "data": updated
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error updating Section 194J/194C invoice: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/tax/tds-194j-194c/ingest")
+async def ingest_tds_194j_194c_invoice(request: Request):
+    """Ingests a new contractor or technical service invoice into the Section 194J/194C ledger."""
+    from orchestrator.tds_194j_194c_sieve import tds_194j_194c_sieve
+    try:
+        body = await request.json()
+        ingested = tds_194j_194c_sieve.add_invoice(body)
+        return {
+            "status": "success",
+            "message": "Invoice ingested successfully",
+            "data": ingested
+        }
+    except Exception as e:
+        logger.error(f"Error ingesting Section 194J/194C invoice: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.delete("/tax/tds-194j-194c/{invoice_id}")
+async def delete_tds_194j_194c_invoice(invoice_id: str):
+    """Deletes an invoice from the Section 194J/194C ledger."""
+    from orchestrator.tds_194j_194c_sieve import tds_194j_194c_sieve
+    try:
+        res = tds_194j_194c_sieve.delete_invoice(invoice_id)
+        return {
+            "status": "success",
+            "message": f"Invoice {invoice_id} deleted successfully",
+            "data": res
+        }
+    except Exception as e:
+        logger.error(f"Error deleting Section 194J/194C invoice: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/tax/tds-194j-194c/export-csv")
+async def export_tds_194j_194c_csv():
+    """Exports complete Section 194J vs 194C invoice ledger and short-deduction audit as RFC-4180 CSV."""
+    from orchestrator.tds_194j_194c_sieve import tds_194j_194c_sieve
+    try:
+        csv_content = tds_194j_194c_sieve.export_rfc4180_csv()
+        return Response(
+            content=csv_content,
+            media_type="text/csv",
+            headers={"Content-Disposition": 'attachment; filename="Section_194J_194C_TDS_Arbitrage_Ledger.csv"'}
+        )
+    except Exception as e:
+        logger.error(f"Error exporting Section 194J/194C CSV: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+
 
 
 
