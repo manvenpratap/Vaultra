@@ -24,6 +24,17 @@ import {
   ShieldCheck,
   FileText,
   Sliders,
+  ArrowLeftRight,
+  Landmark,
+  Building,
+  Receipt,
+  FileSpreadsheet,
+  FileCode2,
+  FileDiff,
+  Award,
+  Home,
+  Globe,
+  Coins,
 } from 'lucide-react';
 
 export interface SubNavItem {
@@ -60,9 +71,35 @@ export const NAV_SECTIONS: NavSectionItem[] = [
       { id: 'holdings', tabKey: 'holdings', label: 'Equity Holdings', icon: PieChart },
       { id: 'funds', tabKey: 'funds', label: 'Mutual Funds & SIPs', icon: Layers },
       { id: 'rebalance', tabKey: 'rebalance', label: 'Target Drift & Rebalance', icon: Scale },
-      { id: 'tax', tabKey: 'tax', label: 'Tax-Loss Harvesting', icon: FileText },
+      { id: 'arbitrage', tabKey: 'arbitrage', label: 'Cross-Vault Arbitrage', icon: ArrowLeftRight, badge: 'Arbitrage' },
+      { id: 'risk', tabKey: 'risk', label: 'Factor Radar & Risk', icon: ShieldAlert },
+      { id: 'tax', tabKey: 'tax', label: 'Tax-Loss Harvesting Studio', icon: Receipt },
       { id: 'analyzer', tabKey: 'analyzer', label: 'Compounding Studio', icon: LineChart },
       { id: 'auctions', tabKey: 'auctions', label: 'Short-Delivery Auctions', icon: Gavel },
+    ],
+  },
+  {
+    path: '/reports',
+    icon: Landmark,
+    label: 'Statutory Tax & IEPF Suite',
+    shortLabel: 'Tax Suite',
+    defaultTab: 'tax',
+    subItems: [
+      { id: 'tax_iepf', tabKey: 'tax&tax_section=IEPF_RECOVERY', label: 'IEPF Inactive Folios & Sec 124(6)', icon: Building, badge: 'New' },
+      { id: 'tax_banking', tabKey: 'tax&tax_section=BANKING_COMPLIANCE', label: 'Section 269ST & Banking Sieve', icon: Landmark, badge: 'New' },
+      { id: 'tax_peak_margin', tabKey: 'tax&tax_section=PEAK_MARGIN_AUDIT', label: 'SEBI Peak Margin Penalty Sieve', icon: Scale, badge: 'SEBI' },
+      { id: 'tax_ais_tis', tabKey: 'tax&tax_section=AIS_TIS_FEEDBACK', label: 'AIS / TIS Feedback & SFT Errors', icon: ShieldCheck, badge: 'AIS' },
+      { id: 'tax_cpc', tabKey: 'tax&tax_section=CPC_INTIMATION_DIFF', label: 'CPC 143(1) Diff & Section 154', icon: FileDiff },
+      { id: 'tax_itr_json', tabKey: 'tax&tax_section=OFFICIAL_ITR_JSON', label: 'Official ITR-2/3 JSON Schema', icon: FileCode2, badge: 'e-Filing' },
+      { id: 'tax_multi_broker', tabKey: 'tax&tax_section=MULTI_BROKER_SIEVE', label: 'Multi-Broker Tax P&L Sieve', icon: Layers },
+      { id: 'tax_vda', tabKey: 'tax&tax_section=VDA_TAX_115BBH', label: 'Crypto & VDA Section 115BBH', icon: Coins },
+      { id: 'tax_huf', tabKey: 'tax&tax_section=HUF_TAX_OPTIMIZER', label: 'HUF Tax Partition Optimizer', icon: Users },
+      { id: 'tax_fa', tabKey: 'tax&tax_section=FOREIGN_ASSETS_FA', label: 'Foreign Assets Schedule FA', icon: Globe },
+      { id: 'tax_sec54', tabKey: 'tax&tax_section=EXEMPTIONS_54', label: 'Section 54/54EC Capital Gains', icon: Home },
+      { id: 'tax_buyback', tabKey: 'tax&tax_section=BUYBACK_ARBITRAGE', label: 'Buyback Arbitrage & 115QA', icon: Award },
+      { id: 'tax_fo', tabKey: 'tax&tax_section=FO_TAX_AUDIT', label: 'F&O Section 44AB Tax Audit', icon: Briefcase },
+      { id: 'tax_advance', tabKey: 'tax&tax_section=ADVANCE_TAX', label: 'Advance Tax & 80C Deductions', icon: Clock },
+      { id: 'tax_112a', tabKey: 'tax&tax_section=112A', label: 'Schedule 112A & 111A Capital Gains', icon: FileSpreadsheet },
     ],
   },
   {
@@ -73,11 +110,11 @@ export const NAV_SECTIONS: NavSectionItem[] = [
     defaultTab: 'order_form',
     subItems: [
       { id: 'order_form', tabKey: 'order_form', label: 'Order Router & Slicing', icon: Send },
-      { id: 'gtt', tabKey: 'gtt', label: 'Multi-Vault GTT Replicator', icon: Repeat },
       { id: 'trailing_stop', tabKey: 'trailing_stop', label: 'Smart Trailing Stop', icon: Target },
+      { id: 'gtt', tabKey: 'gtt', label: 'Multi-Vault GTT Replicator', icon: Repeat },
       { id: 'market_depth', tabKey: 'market_depth', label: 'L2 Market Depth', icon: BarChart3 },
-      { id: 'audit_log', tabKey: 'audit_log', label: 'Execution Blotter & Orders', icon: BookOpen },
       { id: 'hedge', tabKey: 'hedge', label: 'Institutional Beta Hedge', icon: Shield },
+      { id: 'audit_log', tabKey: 'audit_log', label: 'Execution Blotter & Orders', icon: BookOpen },
     ],
   },
   {
@@ -92,6 +129,7 @@ export const NAV_SECTIONS: NavSectionItem[] = [
       { id: 'smc', tabKey: 'smc', label: 'SMC & Order Blocks', icon: Crosshair },
       { id: 'options', tabKey: 'options', label: 'Radial Option Clock', icon: Clock },
       { id: 'backtest', tabKey: 'backtest', label: 'Strategy Backtester', icon: Activity },
+      { id: 'arbitrage', tabKey: 'arbitrage', label: 'Cash-Futures Basis & Spreads', icon: ArrowLeftRight },
       { id: 'blotter', tabKey: 'blotter', label: 'Active Paper Blotter & MTM', icon: Activity, badge: 'Paper' },
       { id: 'news', tabKey: 'news', label: 'Market News & Sentiment', icon: Newspaper },
     ],
@@ -106,6 +144,7 @@ export const NAV_SECTIONS: NavSectionItem[] = [
       { id: 'vaults', tabKey: 'vaults', label: 'Connected Vaults & Keys', icon: Users },
       { id: 'guardrails', tabKey: 'guardrails', label: 'Execution Guardrails', icon: ShieldCheck },
       { id: 'risk', tabKey: 'risk', label: 'Institutional Risk & Beta', icon: ShieldAlert },
+      { id: 'tax', tabKey: 'tax', label: 'Family Tax Entities & HUF', icon: FileText, badge: 'HUF' },
       { id: 'system', tabKey: 'system', label: 'System Configuration', icon: Sliders },
     ],
   },
@@ -116,7 +155,7 @@ const EXTRA_ROUTES: Record<string, { label: string; shortLabel: string }> = {
   '/risk': { label: 'Risk & Hedging', shortLabel: 'Risk' },
   '/ai': { label: 'Quant Signals Radar', shortLabel: 'Signals' },
   '/backtest': { label: 'Strategy Backtest', shortLabel: 'Backtest' },
-  '/reports': { label: 'Tax-Loss Harvesting', shortLabel: 'Tax' },
+  '/reports': { label: 'Statutory Tax & IEPF Suite', shortLabel: 'Tax Suite' },
   '/settings': { label: 'Execution Guardrails', shortLabel: 'Settings' },
 };
 
@@ -124,7 +163,8 @@ const EXTRA_PORTFOLIO_TABS: Record<string, string> = {
   mf: 'Mutual Funds & SIPs',
   sips: 'Active SIPs',
   funds: 'Mutual Funds & SIPs',
-  tax: 'Tax-Loss Harvesting',
+  tax: 'Statutory Tax Suite',
+  arbitrage: 'Cross-Vault Arbitrage',
 };
 
 export function getRouteWayfinding(pathname: string, tabParam: string | null) {

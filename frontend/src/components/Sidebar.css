@@ -636,6 +636,10 @@
   padding: 4px 0 8px 14px;
   margin-left: 14px;
   border-left: 1px solid rgba(255, 255, 255, 0.1);
+  max-height: 420px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
 }
 
 .sub-nav-item {
@@ -722,8 +726,11 @@
   position: absolute;
   left: 64px;
   top: 0;
-  min-width: 220px;
-  max-width: 260px;
+  min-width: 230px;
+  max-width: 280px;
+  max-height: 80vh;
+  overflow-y: auto;
+  overflow-x: hidden;
   background: #090d18;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 8px;
@@ -733,6 +740,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+  scrollbar-width: thin;
 }
 
 .flyout-header {

@@ -45,7 +45,13 @@ import {
 } from 'lucide-react';
 import './Portfolio.css';
 
-export function Portfolio() {
+type PortfolioTab = 'holdings' | 'mf' | 'sips' | 'funds' | 'analyzer' | 'risk' | 'rebalance' | 'auctions' | 'arbitrage' | 'tax';
+
+interface PortfolioProps {
+  defaultTab?: PortfolioTab;
+}
+
+export function Portfolio({ defaultTab }: PortfolioProps = {}) {
   const {
     scope,
     selectedAccountId,
@@ -75,6 +81,9 @@ export function Portfolio() {
     if (typeof window !== 'undefined') {
       const search = new URLSearchParams(window.location.search);
       const qTab = search.get('tab');
+      if (search.get('tax_section') || window.location.pathname === '/reports') {
+        return 'tax';
+      }
       if (qTab === 'positions' || qTab === 'open_orders') {
         window.location.href = '/trading';
         return 'holdings';
@@ -95,7 +104,7 @@ export function Portfolio() {
         }
       }
     }
-    return 'holdings';
+    return defaultTab || 'holdings';
   });
 
   const [isDetailedCollapsed, setIsDetailedCollapsed] = useState<boolean>(() => {
@@ -120,6 +129,11 @@ export function Portfolio() {
       window.location.href = '/trading';
       return;
     }
+    if (window.location.pathname === '/reports' || searchParams.get('tax_section')) {
+      setActiveTab('tax');
+      setIsDetailedCollapsed(false);
+      return;
+    }
     if (urlTab === 'funds') {
       setActiveTab('mf');
       setIsDetailedCollapsed(false);
@@ -129,7 +143,7 @@ export function Portfolio() {
       setActiveTab(urlTab as PortfolioTab);
       setIsDetailedCollapsed(false);
     }
-  }, [urlTab]);
+  }, [urlTab, searchParams]);
 
   useEffect(() => {
     fetchRiskTrajectory(selectedAccountId || 'ALL')

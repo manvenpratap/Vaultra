@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   FileSpreadsheet,
   Download,
@@ -59,9 +60,35 @@ interface Schedule112ATaxExporterViewProps {
 export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewProps> = ({
   accountId = 'ALL'
 }) => {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [fy, setFy] = useState<string>('2024-25');
   const [selectedTaxpayer, setSelectedTaxpayer] = useState<string>('ALL');
-  const [activeSection, setActiveSection] = useState<'112A' | '111A' | 'ADVANCE_TAX' | 'DEDUCTIONS_80C' | 'FO_TAX_AUDIT' | 'BUYBACK_ARBITRAGE' | 'EXEMPTIONS_54' | 'FOREIGN_ASSETS_FA' | 'HUF_TAX_OPTIMIZER' | 'VDA_TAX_115BBH' | 'MULTI_BROKER_SIEVE' | 'OFFICIAL_ITR_JSON' | 'CPC_INTIMATION_DIFF' | 'AIS_TIS_FEEDBACK' | 'PEAK_MARGIN_AUDIT' | 'BANKING_COMPLIANCE' | 'IEPF_RECOVERY'>('112A');
+
+  const validSections = ['112A', '111A', 'ADVANCE_TAX', 'DEDUCTIONS_80C', 'FO_TAX_AUDIT', 'BUYBACK_ARBITRAGE', 'EXEMPTIONS_54', 'FOREIGN_ASSETS_FA', 'HUF_TAX_OPTIMIZER', 'VDA_TAX_115BBH', 'MULTI_BROKER_SIEVE', 'OFFICIAL_ITR_JSON', 'CPC_INTIMATION_DIFF', 'AIS_TIS_FEEDBACK', 'PEAK_MARGIN_AUDIT', 'BANKING_COMPLIANCE', 'IEPF_RECOVERY'] as const;
+  type TaxSectionType = typeof validSections[number];
+
+  const urlSection = searchParams.get('tax_section') as TaxSectionType | null;
+  const [activeSection, setActiveSection] = useState<TaxSectionType>(() => {
+    if (urlSection && (validSections as readonly string[]).includes(urlSection)) {
+      return urlSection;
+    }
+    return '112A';
+  });
+
+  useEffect(() => {
+    if (urlSection && (validSections as readonly string[]).includes(urlSection) && urlSection !== activeSection) {
+      setActiveSection(urlSection);
+    }
+  }, [urlSection]);
+
+  const handleSectionSelect = (section: TaxSectionType) => {
+    setActiveSection(section);
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+      next.set('tax_section', section);
+      return next;
+    });
+  };
 
   const [loading, setLoading] = useState<boolean>(true);
   const [data, setData] = useState<Schedule112AResult | null>(null);
@@ -338,7 +365,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
             <button
               type="button"
               className={`itr-tab-btn ${activeSection === '112A' ? 'active' : ''}`}
-              onClick={() => setActiveSection('112A')}
+              onClick={() => handleSectionSelect('112A')}
             >
               <FileSpreadsheet size={13} />
               <span>Schedule 112A (LTCG with Grandfathering)</span>
@@ -348,7 +375,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
             <button
               type="button"
               className={`itr-tab-btn ${activeSection === '111A' ? 'active' : ''}`}
-              onClick={() => setActiveSection('111A')}
+              onClick={() => handleSectionSelect('111A')}
             >
               <FileText size={13} />
               <span>Schedule 111A (STCG @ 20%)</span>
@@ -358,7 +385,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
             <button
               type="button"
               className={`itr-tab-btn ${activeSection === 'ADVANCE_TAX' ? 'active' : ''}`}
-              onClick={() => setActiveSection('ADVANCE_TAX')}
+              onClick={() => handleSectionSelect('ADVANCE_TAX')}
             >
               <Clock size={13} />
               <span>Section 234C Advance Tax (4 Quarters)</span>
@@ -367,7 +394,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
             <button
               type="button"
               className={`itr-tab-btn ${activeSection === 'DEDUCTIONS_80C' ? 'active' : ''}`}
-              onClick={() => setActiveSection('DEDUCTIONS_80C')}
+              onClick={() => handleSectionSelect('DEDUCTIONS_80C')}
             >
               <ShieldCheck size={13} />
               <span>Section 80C/80D Deductions &amp; ELSS Rebalancer</span>
@@ -376,7 +403,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
             <button
               type="button"
               className={`itr-tab-btn ${activeSection === 'FO_TAX_AUDIT' ? 'active' : ''}`}
-              onClick={() => setActiveSection('FO_TAX_AUDIT')}
+              onClick={() => handleSectionSelect('FO_TAX_AUDIT')}
             >
               <Scale size={13} />
               <span>Section 44AB F&amp;O Turnover &amp; Tax Audit</span>
@@ -385,7 +412,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
             <button
               type="button"
               className={`itr-tab-btn ${activeSection === 'BUYBACK_ARBITRAGE' ? 'active' : ''}`}
-              onClick={() => setActiveSection('BUYBACK_ARBITRAGE')}
+              onClick={() => handleSectionSelect('BUYBACK_ARBITRAGE')}
             >
               <Award size={13} />
               <span>Share Buyback &amp; Tender Arbitrage</span>
@@ -394,7 +421,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
             <button
               type="button"
               className={`itr-tab-btn ${activeSection === 'EXEMPTIONS_54' ? 'active' : ''}`}
-              onClick={() => setActiveSection('EXEMPTIONS_54')}
+              onClick={() => handleSectionSelect('EXEMPTIONS_54')}
             >
               <Home size={13} />
               <span>Section 54/54EC Capital Gains Shelter</span>
@@ -403,7 +430,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
             <button
               type="button"
               className={`itr-tab-btn ${activeSection === 'FOREIGN_ASSETS_FA' ? 'active' : ''}`}
-              onClick={() => setActiveSection('FOREIGN_ASSETS_FA')}
+              onClick={() => handleSectionSelect('FOREIGN_ASSETS_FA')}
             >
               <Globe size={13} />
               <span>Schedule FA &amp; Foreign Assets</span>
@@ -412,7 +439,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
             <button
               type="button"
               className={`itr-tab-btn ${activeSection === 'HUF_TAX_OPTIMIZER' ? 'active' : ''}`}
-              onClick={() => setActiveSection('HUF_TAX_OPTIMIZER')}
+              onClick={() => handleSectionSelect('HUF_TAX_OPTIMIZER')}
             >
               <Users size={13} />
               <span>HUF Tax Split &amp; Arbitrage</span>
@@ -421,7 +448,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
             <button
               type="button"
               className={`itr-tab-btn ${activeSection === 'VDA_TAX_115BBH' ? 'active' : ''}`}
-              onClick={() => setActiveSection('VDA_TAX_115BBH')}
+              onClick={() => handleSectionSelect('VDA_TAX_115BBH')}
             >
               <Coins size={13} />
               <span>Schedule VDA &amp; Crypto (115BBH)</span>
@@ -430,7 +457,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
             <button
               type="button"
               className={`itr-tab-btn ${activeSection === 'MULTI_BROKER_SIEVE' ? 'active' : ''}`}
-              onClick={() => setActiveSection('MULTI_BROKER_SIEVE')}
+              onClick={() => handleSectionSelect('MULTI_BROKER_SIEVE')}
             >
               <Layers size={13} />
               <span>Multi-Broker Tax Sieve</span>
@@ -439,7 +466,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
             <button
               type="button"
               className={`itr-tab-btn ${activeSection === 'OFFICIAL_ITR_JSON' ? 'active' : ''}`}
-              onClick={() => setActiveSection('OFFICIAL_ITR_JSON')}
+              onClick={() => handleSectionSelect('OFFICIAL_ITR_JSON')}
             >
               <FileCode2 size={13} />
               <span>Official ITR JSON (E-Filer)</span>
@@ -448,7 +475,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
             <button
               type="button"
               className={`itr-tab-btn ${activeSection === 'CPC_INTIMATION_DIFF' ? 'active' : ''}`}
-              onClick={() => setActiveSection('CPC_INTIMATION_DIFF')}
+              onClick={() => handleSectionSelect('CPC_INTIMATION_DIFF')}
             >
               <FileDiff size={13} />
               <span>CPC 143(1) &amp; 154 Rectifier</span>
@@ -457,7 +484,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
             <button
               type="button"
               className={`itr-tab-btn ${activeSection === 'AIS_TIS_FEEDBACK' ? 'active' : ''}`}
-              onClick={() => setActiveSection('AIS_TIS_FEEDBACK')}
+              onClick={() => handleSectionSelect('AIS_TIS_FEEDBACK')}
             >
               <ShieldAlert size={13} />
               <span>AIS Feedback &amp; SFT Flagging</span>
@@ -466,7 +493,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
             <button
               type="button"
               className={`itr-tab-btn ${activeSection === 'PEAK_MARGIN_AUDIT' ? 'active' : ''}`}
-              onClick={() => setActiveSection('PEAK_MARGIN_AUDIT')}
+              onClick={() => handleSectionSelect('PEAK_MARGIN_AUDIT')}
             >
               <Scale size={13} />
               <span>Peak Margin &amp; Shortfall Sieve</span>
@@ -475,7 +502,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
             <button
               type="button"
               className={`itr-tab-btn ${activeSection === 'BANKING_COMPLIANCE' ? 'active' : ''}`}
-              onClick={() => setActiveSection('BANKING_COMPLIANCE')}
+              onClick={() => handleSectionSelect('BANKING_COMPLIANCE')}
             >
               <Landmark size={13} />
               <span>Section 269ST &amp; Banking Sieve</span>
@@ -484,7 +511,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
             <button
               type="button"
               className={`itr-tab-btn ${activeSection === 'IEPF_RECOVERY' ? 'active' : ''}`}
-              onClick={() => setActiveSection('IEPF_RECOVERY')}
+              onClick={() => handleSectionSelect('IEPF_RECOVERY')}
             >
               <Building size={13} />
               <span>IEPF Recovery &amp; Inactive Folios</span>

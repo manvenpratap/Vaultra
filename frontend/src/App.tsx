@@ -60,11 +60,11 @@ function AppInner() {
                 <Route path="/trading" element={<Trading />} />
                 <Route path="/lab" element={<QuantLab />} />
                 <Route path="/vaults" element={<VaultsManagement />} />
+                <Route path="/reports" element={<Portfolio defaultTab="tax" />} />
 
                 {/* ── Legacy Backward-Compatible Redirects ── */}
                 <Route path="/accounts" element={<Navigate to="/vaults?tab=vaults" replace />} />
                 <Route path="/settings" element={<Navigate to="/vaults?tab=guardrails" replace />} />
-                <Route path="/reports" element={<Navigate to="/portfolio?tab=tax" replace />} />
                 <Route path="/backtest" element={<Navigate to="/lab?tab=backtest" replace />} />
                 <Route path="/ai" element={<Navigate to="/lab?tab=signals" replace />} />
                 <Route path="/risk" element={<Navigate to="/vaults?tab=risk" replace />} />

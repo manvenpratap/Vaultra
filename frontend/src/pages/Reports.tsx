@@ -71,14 +71,26 @@ export function Reports() {
   const [activeTab, setActiveTab] = useState<'pnl' | 'tradebook' | 'ledger' | 'today' | 'funds' | 'harvesting' | 'dividends' | 'schedule112a' | 'ais_reconciliation'>(() => {
     if (typeof window !== 'undefined') {
       const search = new URLSearchParams(window.location.search);
+      if (search.get('tax_section')) {
+        return 'schedule112a';
+      }
       const qTab = search.get('tab');
-      const rTab = search.get('subtab') || search.get('reportTab') || (qTab === 'tax' ? 'harvesting' : null);
+      const rTab = search.get('subtab') || search.get('reportTab') || (qTab === 'tax' ? 'schedule112a' : null);
       if (rTab && ['pnl', 'tradebook', 'ledger', 'today', 'funds', 'harvesting', 'dividends', 'schedule112a', 'ais_reconciliation'].includes(rTab)) {
         return rTab as any;
       }
     }
     return 'pnl';
   });
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const search = new URLSearchParams(window.location.search);
+      if (search.get('tax_section')) {
+        setActiveTab('schedule112a');
+      }
+    }
+  }, [window.location.search]);
 
   // Filters
   const [fromDate, setFromDate] = useState<string>('');

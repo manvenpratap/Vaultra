@@ -78,7 +78,13 @@ export function Sidebar() {
   const handleSubItemClick = (path: string, tabKey: string) => {
     closeSidebar();
     setHoveredPath(null);
-    navigate(`${path}?tab=${encodeURIComponent(tabKey)}`);
+    if (tabKey.includes('?')) {
+      navigate(`${path}${tabKey}`);
+    } else if (tabKey.includes('&') || tabKey.includes('=')) {
+      navigate(`${path}?${tabKey}`);
+    } else {
+      navigate(`${path}?tab=${encodeURIComponent(tabKey)}`);
+    }
   };
 
   return (
@@ -202,7 +208,10 @@ export function Sidebar() {
                     <div className="sidebar-sub-nav-list anim-slide-down">
                       {subItems.map((sub) => {
                         const SubIcon = sub.icon;
-                        const isSubActive = isParentActive && currentTab === sub.tabKey;
+                        const isSubActive = isParentActive && (
+                          (sub.tabKey.includes('tax_section=') && searchParams.get('tax_section') === sub.tabKey.split('tax_section=')[1]) ||
+                          (!sub.tabKey.includes('tax_section=') && (currentTab === sub.tabKey || searchParams.get('tab') === sub.tabKey))
+                        );
 
                         return (
                           <button
@@ -234,7 +243,10 @@ export function Sidebar() {
                       <div className="flyout-list">
                         {subItems.map((sub) => {
                           const SubIcon = sub.icon;
-                          const isSubActive = isParentActive && currentTab === sub.tabKey;
+                          const isSubActive = isParentActive && (
+                            (sub.tabKey.includes('tax_section=') && searchParams.get('tax_section') === sub.tabKey.split('tax_section=')[1]) ||
+                            (!sub.tabKey.includes('tax_section=') && (currentTab === sub.tabKey || searchParams.get('tab') === sub.tabKey))
+                          );
                           return (
                             <button
                               key={sub.id}
