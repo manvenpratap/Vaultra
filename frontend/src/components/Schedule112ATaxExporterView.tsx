@@ -13,7 +13,8 @@ import {
   Archive,
   ExternalLink,
   Lock,
-  Scale
+  Scale,
+  Award
 } from 'lucide-react';
 import {
   fetchSchedule112AReport,
@@ -28,6 +29,7 @@ import { TaxAuditVaultDrawer } from './TaxAuditVaultDrawer';
 import { AdvanceTaxComplianceView } from './AdvanceTaxComplianceView';
 import { TaxDeductionOptimizerView } from './TaxDeductionOptimizerView';
 import { FoTaxAuditView } from './FoTaxAuditView';
+import { BuybackArbitrageView } from './BuybackArbitrageView';
 import './Schedule112ATaxExporterView.css';
 
 interface Schedule112ATaxExporterViewProps {
@@ -39,7 +41,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
 }) => {
   const [fy, setFy] = useState<string>('2024-25');
   const [selectedTaxpayer, setSelectedTaxpayer] = useState<string>('ALL');
-  const [activeSection, setActiveSection] = useState<'112A' | '111A' | 'ADVANCE_TAX' | 'DEDUCTIONS_80C' | 'FO_TAX_AUDIT'>('112A');
+  const [activeSection, setActiveSection] = useState<'112A' | '111A' | 'ADVANCE_TAX' | 'DEDUCTIONS_80C' | 'FO_TAX_AUDIT' | 'BUYBACK_ARBITRAGE'>('112A');
 
   const [loading, setLoading] = useState<boolean>(true);
   const [data, setData] = useState<Schedule112AResult | null>(null);
@@ -359,6 +361,15 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
               <Scale size={13} />
               <span>Section 44AB F&amp;O Turnover &amp; Tax Audit</span>
             </button>
+
+            <button
+              type="button"
+              className={`itr-tab-btn ${activeSection === 'BUYBACK_ARBITRAGE' ? 'active' : ''}`}
+              onClick={() => setActiveSection('BUYBACK_ARBITRAGE')}
+            >
+              <Award size={13} />
+              <span>Share Buyback &amp; Tender Arbitrage</span>
+            </button>
           </div>
 
           {/* ── Section 112A Table View ── */}
@@ -532,6 +543,11 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
           {/* ── Section 44AB F&O Turnover & Tax Audit ── */}
           {activeSection === 'FO_TAX_AUDIT' && (
             <FoTaxAuditView fy={fy} accountId={accountId} pan={selectedTaxpayer} />
+          )}
+
+          {/* ── Corporate Share Buyback & Tender Arbitrage ── */}
+          {activeSection === 'BUYBACK_ARBITRAGE' && (
+            <BuybackArbitrageView accountId={accountId} />
           )}
         </>
       ) : null}

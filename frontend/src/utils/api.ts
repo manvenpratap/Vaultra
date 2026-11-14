@@ -3348,6 +3348,89 @@ export const getFoTaxAuditCsvUrl = (
   return `/api/reports/tax/fo-audit/export-csv${query}`;
 };
 
+// ── Corporate Action & Share Buyback Tender Arbitrage ────────────────────────
+
+export interface BuybackOpportunity {
+  buyback_id: string;
+  symbol: string;
+  company_name: string;
+  isin: string;
+  status: string;
+  record_date: string;
+  tender_window: string;
+  cmp: number;
+  buyback_price: number;
+  spread_premium_pct: number;
+  holding_qty: number;
+  avg_price: number;
+  holding_value_at_cmp: number;
+  is_retail_category: boolean;
+  category: 'RETAIL' | 'GENERAL';
+  max_retail_shares_allowed: number;
+  acceptance_ratio_pct: number;
+  expected_accepted_shares: number;
+  expected_unaccepted_shares: number;
+  gross_tender_consideration: number;
+  pretax_arbitrage_gain: number;
+  post_oct2024_tax_regime: boolean;
+  tax_regime_label: string;
+  deemed_dividend_tax: number;
+  created_capital_loss: number;
+  loss_nature: string;
+  tax_shield_value: number;
+  net_arbitrage_profit: number;
+  effective_yield_pct: number;
+  pan_optimization_recommended: boolean;
+  pan_split_advice: string;
+  account_id: string;
+  taxpayer_pan: string;
+  taxpayer_name: string;
+}
+
+export interface BuybackArbitrageResult {
+  status: string;
+  matched_opportunities_count: number;
+  total_potential_arbitrage_profit: number;
+  total_created_capital_loss: number;
+  shareholder_slab_rate: number;
+  opportunities: BuybackOpportunity[];
+}
+
+export const fetchBuybackArbitrage = async (
+  accountId: string = 'ALL',
+  slabRate: number = 0.30
+): Promise<BuybackArbitrageResult> => {
+  let query = `?account_id=${encodeURIComponent(accountId)}&slab_rate=${encodeURIComponent(slabRate)}`;
+  return apiFetch<BuybackArbitrageResult>(`/reports/corporate-actions/buybacks/arbitrage${query}`);
+};
+
+export const recordBuybackTender = async (
+  tender: {
+    buyback_id: string;
+    symbol: string;
+    tendered_qty: number;
+    buyback_price: number;
+    depository?: string;
+    notes?: string;
+    account_id?: string;
+    taxpayer_pan?: string;
+  }
+): Promise<{ status: string; tender: any }> => {
+  return apiFetch<{ status: string; tender: any }>('/reports/corporate-actions/buybacks/tender', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(tender),
+  });
+};
+
+export const getBuybackArbitrageCsvUrl = (
+  accountId: string = 'ALL',
+  slabRate: number = 0.30
+): string => {
+  return `/api/reports/corporate-actions/buybacks/export-csv?account_id=${encodeURIComponent(accountId)}&slab_rate=${encodeURIComponent(slabRate)}`;
+};
+
+
 
 
 

@@ -863,6 +863,85 @@ async def export_fo_tax_audit_csv(
     )
 
 
+# ── Corporate Action & Share Buyback Tender Arbitrage Engine ─────────────────
+
+@router.get("/corporate-actions/buybacks/arbitrage")
+async def get_buyback_arbitrage(
+    request: Request,
+    account_id: Optional[str] = Query("ALL", description="Account ID or ALL"),
+    slab_rate: float = Query(0.30, description="Shareholder personal tax slab rate (e.g. 0.30 for 30%)")
+):
+    """
+    Scans portfolio holdings against active and upcoming corporate share buyback offers,
+    computes SEBI Retail vs General category eligibility, and models Union Budget 2024
+    deemed dividend tax vs created capital loss offsets.
+    """
+    from orchestrator.buyback_arbitrage_engine import BuybackArbitrageEngine
+    engine = BuybackArbitrageEngine()
+
+    holdings = []
+    try:
+        from orchestrator.portfolio_manager import PortfolioManager
+        pm = PortfolioManager()
+        holdings = await pm.get_consolidated_holdings(account_id if account_id != "ALL" else None)
+    except Exception as e:
+        logger.debug(f"Holdings fetch fallback for buybacks: {e}")
+
+    result = engine.scan_portfolio_for_buybacks(
+        holdings=holdings if holdings else None,
+        shareholder_slab_rate=slab_rate,
+        account_id=account_id
+    )
+    return result
+
+
+@router.post("/corporate-actions/buybacks/tender")
+async def record_buyback_tender(request: Request):
+    """Records an executed or submitted share buyback tender instruction."""
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON payload")
+
+    from orchestrator.buyback_arbitrage_engine import BuybackArbitrageEngine
+    engine = BuybackArbitrageEngine()
+    tender = engine.record_tender_submission(body)
+    return {"status": "success", "tender": tender}
+
+
+@router.get("/corporate-actions/buybacks/export-csv")
+async def export_buyback_arbitrage_csv(
+    request: Request,
+    account_id: Optional[str] = Query("ALL"),
+    slab_rate: float = Query(0.30)
+):
+    """Downloads corporate action buyback arbitrage opportunities in CSV."""
+    from orchestrator.buyback_arbitrage_engine import BuybackArbitrageEngine
+    engine = BuybackArbitrageEngine()
+
+    holdings = []
+    try:
+        from orchestrator.portfolio_manager import PortfolioManager
+        pm = PortfolioManager()
+        holdings = await pm.get_consolidated_holdings(account_id if account_id != "ALL" else None)
+    except Exception:
+        pass
+
+    result = engine.scan_portfolio_for_buybacks(
+        holdings=holdings if holdings else None,
+        shareholder_slab_rate=slab_rate,
+        account_id=account_id
+    )
+    csv_content = engine.generate_buyback_csv(result.get("opportunities", []))
+
+    return Response(
+        content=csv_content,
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="Corporate_Action_Buyback_Arbitrage_Report.csv"'}
+    )
+
+
+
 
 
 @router.get("/tax/executive-summary/html")

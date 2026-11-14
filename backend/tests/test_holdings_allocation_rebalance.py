@@ -903,5 +903,92 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
             self.assertTrue(deleted)
             self.assertEqual(len(engine.get_loss_carry_forward_ledger(pan="ABCDE1234F")), 0)
 
+    def test_buyback_arbitrage_engine(self):
+        """Validates corporate share buyback arbitrage, retail vs general classification, and Section 115QA modeling."""
+        import tempfile
+        from orchestrator.buyback_arbitrage_engine import BuybackArbitrageEngine
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp_file = os.path.join(temp_dir, "test_buybacks.json")
+            engine = BuybackArbitrageEngine(data_file=temp_file, seed_defaults=False)
+
+            # 1. Seed custom buyback offer
+            data = engine._load_data()
+            data["buyback_offers"] = [
+                {
+                    "buyback_id": "BB-TEST-TCS",
+                    "symbol": "TCS",
+                    "company_name": "Tata Consultancy Services Ltd",
+                    "isin": "INE467B01029",
+                    "buyback_price": 4200.0,
+                    "current_market_price": 3500.0,
+                    "spread_pct": 20.0,
+                    "record_date": "2024-11-25",
+                    "status": "ACTIVE_OPEN",
+                    "estimated_retail_acceptance_ratio_pct": 65.0,
+                    "estimated_general_acceptance_ratio_pct": 15.0,
+                    "post_oct2024_tax_regime": True
+                }
+            ]
+            engine._save_data(data)
+
+            # 2. Test Retail Category (40 shares * 3500 = ₹1,40,000 <= ₹2 Lakh)
+            retail_holdings = [
+                {
+                    "symbol": "TCS",
+                    "qty": 40,
+                    "avg_price": 3200.0,
+                    "current_price": 3500.0,
+                    "holding_days": 400,
+                    "account_id": "zerodha_LV5439",
+                    "taxpayer_pan": "ABCDE1234F"
+                }
+            ]
+            scan_retail = engine.scan_portfolio_for_buybacks(holdings=retail_holdings, shareholder_slab_rate=0.30)
+            self.assertEqual(scan_retail["matched_opportunities_count"], 1)
+            opp_r = scan_retail["opportunities"][0]
+            self.assertTrue(opp_r["is_retail_category"])
+            self.assertEqual(opp_r["category"], "RETAIL")
+            self.assertEqual(opp_r["acceptance_ratio_pct"], 65.0)
+            self.assertEqual(opp_r["expected_accepted_shares"], 26.0) # 40 * 65% = 26
+            self.assertFalse(opp_r["pan_optimization_recommended"])
+            self.assertGreater(opp_r["net_arbitrage_profit"], 0.0)
+            self.assertEqual(opp_r["created_capital_loss"], 26.0 * 3200.0)
+
+            # 3. Test General Category (80 shares * 3500 = ₹2,80,000 > ₹2 Lakh)
+            general_holdings = [
+                {
+                    "symbol": "TCS",
+                    "qty": 80,
+                    "avg_price": 3200.0,
+                    "current_price": 3500.0,
+                    "holding_days": 400,
+                    "account_id": "zerodha_LV5439",
+                    "taxpayer_pan": "ABCDE1234F"
+                }
+            ]
+            scan_general = engine.scan_portfolio_for_buybacks(holdings=general_holdings, shareholder_slab_rate=0.30)
+            opp_g = scan_general["opportunities"][0]
+            self.assertFalse(opp_g["is_retail_category"])
+            self.assertEqual(opp_g["category"], "GENERAL")
+            self.assertEqual(opp_g["acceptance_ratio_pct"], 15.0)
+            self.assertEqual(opp_g["expected_accepted_shares"], 12.0) # 80 * 15% = 12
+            self.assertTrue(opp_g["pan_optimization_recommended"])
+
+            # 4. Test Tender Submission
+            tnd = engine.record_tender_submission({
+                "buyback_id": "BB-TEST-TCS",
+                "symbol": "TCS",
+                "tendered_qty": 40,
+                "buyback_price": 4200.0
+            })
+            self.assertEqual(tnd["tendered_qty"], 40)
+            self.assertEqual(tnd["symbol"], "TCS")
+
+            # 5. Generate CSV
+            csv_str = engine.generate_buyback_csv(scan_retail["opportunities"])
+            self.assertIn("CORPORATE ACTION & SHARE BUYBACK TENDER ARBITRAGE REPORT", csv_str)
+            self.assertIn("TCS", csv_str)
+
 if __name__ == "__main__":
     unittest.main()

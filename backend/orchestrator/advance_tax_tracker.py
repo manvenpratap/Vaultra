@@ -170,7 +170,7 @@ class AdvanceTaxTracker:
         d = date.today()
         if tender_date_str:
             try:
-                d = datetime.strptime(str(tender_date_str)[:10], "%Y-%m-%d").date()
+                d = datetime.strptime(tender_date_str[:10], "%Y-%m-%d").date()
             except Exception:
                 pass
 

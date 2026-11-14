@@ -321,9 +321,9 @@ class TaxDeductionOptimizer:
                 "purchase_date": p_date.isoformat(),
                 "unlock_date": unlock_date.isoformat(),
                 "unlock_date_label": unlock_date.strftime("%d-%b-%Y"),
-                "days_held": int(days_held),
-                "days_remaining_in_lockin": int(days_remaining),
-                "is_locked": bool(is_locked),
+                "days_held": days_held,
+                "days_remaining_in_lockin": days_remaining,
+                "is_locked": is_locked,
                 "status": action_status,
                 "recommendation": recommendation,
                 "units": round(units, 3),
@@ -596,7 +596,7 @@ class TaxDeductionOptimizer:
         data = self._load_data()
         deductions = data.get("deductions", [])
         initial_len = len(deductions)
-        deductions = [d for d in deductions if str(d.get("entry_id")) != str(entry_id)]
+        deductions = [d for d in deductions if str(d.get("entry_id")) != entry_id]
         if len(deductions) < initial_len:
             data["deductions"] = deductions
             self._save_data(data)
