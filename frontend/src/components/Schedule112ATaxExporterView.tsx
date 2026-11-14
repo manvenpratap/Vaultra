@@ -17,7 +17,8 @@ import {
   Award,
   Home,
   Globe,
-  Coins
+  Coins,
+  Layers
 } from 'lucide-react';
 import {
   fetchSchedule112AReport,
@@ -37,6 +38,7 @@ import { CapitalGainsExemptionView } from './CapitalGainsExemptionView';
 import { ForeignAssetsScheduleFaView } from './ForeignAssetsScheduleFaView';
 import { HufTaxOptimizerView } from './HufTaxOptimizerView';
 import { VdaTaxEngineView } from './VdaTaxEngineView';
+import { MultiBrokerTaxSieveView } from './MultiBrokerTaxSieveView';
 import './Schedule112ATaxExporterView.css';
 
 interface Schedule112ATaxExporterViewProps {
@@ -48,7 +50,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
 }) => {
   const [fy, setFy] = useState<string>('2024-25');
   const [selectedTaxpayer, setSelectedTaxpayer] = useState<string>('ALL');
-  const [activeSection, setActiveSection] = useState<'112A' | '111A' | 'ADVANCE_TAX' | 'DEDUCTIONS_80C' | 'FO_TAX_AUDIT' | 'BUYBACK_ARBITRAGE' | 'EXEMPTIONS_54' | 'FOREIGN_ASSETS_FA' | 'HUF_TAX_OPTIMIZER' | 'VDA_TAX_115BBH'>('112A');
+  const [activeSection, setActiveSection] = useState<'112A' | '111A' | 'ADVANCE_TAX' | 'DEDUCTIONS_80C' | 'FO_TAX_AUDIT' | 'BUYBACK_ARBITRAGE' | 'EXEMPTIONS_54' | 'FOREIGN_ASSETS_FA' | 'HUF_TAX_OPTIMIZER' | 'VDA_TAX_115BBH' | 'MULTI_BROKER_SIEVE'>('112A');
 
   const [loading, setLoading] = useState<boolean>(true);
   const [data, setData] = useState<Schedule112AResult | null>(null);
@@ -413,6 +415,15 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
               <Coins size={13} />
               <span>Schedule VDA &amp; Crypto (115BBH)</span>
             </button>
+
+            <button
+              type="button"
+              className={`itr-tab-btn ${activeSection === 'MULTI_BROKER_SIEVE' ? 'active' : ''}`}
+              onClick={() => setActiveSection('MULTI_BROKER_SIEVE')}
+            >
+              <Layers size={13} />
+              <span>Multi-Broker Tax Sieve</span>
+            </button>
           </div>
 
           {/* ── Section 112A Table View ── */}
@@ -611,6 +622,11 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
           {/* ── Section 115BBH & Schedule VDA Crypto Tax Engine ── */}
           {activeSection === 'VDA_TAX_115BBH' && (
             <VdaTaxEngineView />
+          )}
+
+          {/* ── Multi-Broker Tax P&L Statement Sieve ── */}
+          {activeSection === 'MULTI_BROKER_SIEVE' && (
+            <MultiBrokerTaxSieveView />
           )}
         </>
       ) : null}

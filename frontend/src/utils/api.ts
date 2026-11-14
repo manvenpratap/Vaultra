@@ -3908,6 +3908,107 @@ export const getVdaCsvUrl = (): string => {
   return `/api/reports/tax/vda/export-csv`;
 };
 
+// ── Multi-Broker Tax P&L Statement Sieve & Consolidated Capital Gains ─────────
+
+export interface MultiBrokerTrade {
+  trade_id: string;
+  symbol: string;
+  isin: string;
+  quantity: number;
+  buy_date: string;
+  sell_date: string;
+  buy_value: number;
+  sell_value: number;
+  realized_pnl: number;
+  gain_type: 'LTCG' | 'STCG' | 'INTRADAY' | 'FNO';
+  charges: number;
+  broker: string;
+  account_id: string;
+  discrepancy_note?: string;
+}
+
+export interface BrokerSummary {
+  broker: string;
+  account_ids: string[];
+  statement_count: number;
+  trades_count: number;
+  turnover: number;
+  gross_ltcg: number;
+  gross_stcg: number;
+  intraday_pnl: number;
+  fno_pnl: number;
+  charges: number;
+}
+
+export interface MultiBrokerDiscrepancy {
+  type: string;
+  severity: 'CRITICAL_INVARIANT' | 'WARNING' | 'INFO';
+  title: string;
+  description: string;
+}
+
+export interface MultiBrokerConsolidationResult {
+  summary: {
+    total_statements_imported: number;
+    total_brokers_count: number;
+    total_trades_count: number;
+    total_consolidated_turnover: number;
+    total_brokerage_and_charges: number;
+    combined_gross_ltcg: number;
+    unified_section_112a_exemption: number;
+    consolidated_taxable_ltcg: number;
+    consolidated_ltcg_tax: number;
+    combined_gross_stcg: number;
+    consolidated_stcg_tax: number;
+    combined_intraday_pnl: number;
+    combined_fno_pnl: number;
+    total_capital_gains_tax_payable: number;
+    excess_illegal_exemption_caught: number;
+    tax_underpayment_scrutiny_shield_inr: number;
+  };
+  statutory_framework: {
+    section_112a: string;
+    section_111a: string;
+    speculative_intraday: string;
+    fno_business_income: string;
+  };
+  broker_breakdown: BrokerSummary[];
+  discrepancies: MultiBrokerDiscrepancy[];
+  consolidated_trades: MultiBrokerTrade[];
+}
+
+export const fetchMultiBrokerConsolidation = async (): Promise<MultiBrokerConsolidationResult> => {
+  return apiFetch<MultiBrokerConsolidationResult>('/reports/tax/multi-broker/consolidation');
+};
+
+export const fetchMultiBrokerStatements = async (): Promise<{ status: string; statements: any[] }> => {
+  return apiFetch<{ status: string; statements: any[] }>('/reports/tax/multi-broker/statements');
+};
+
+export const importMultiBrokerStatement = async (payload: {
+  broker: string;
+  account_id: string;
+  trades: Partial<MultiBrokerTrade>[];
+  filename?: string;
+}): Promise<{ status: string; statement: any }> => {
+  return apiFetch<{ status: string; statement: any }>('/reports/tax/multi-broker/import', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+};
+
+export const deleteMultiBrokerStatement = async (statementId: string): Promise<{ status: string; deleted: string }> => {
+  return apiFetch<{ status: string; deleted: string }>(`/reports/tax/multi-broker/statement/${encodeURIComponent(statementId)}`, {
+    method: 'DELETE',
+  });
+};
+
+export const getMultiBrokerCsvUrl = (): string => {
+  return `/api/reports/tax/multi-broker/export-csv`;
+};
+
+
 
 
 

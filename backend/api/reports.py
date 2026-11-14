@@ -1189,6 +1189,77 @@ async def export_vda_tax_csv():
     )
 
 
+# ── Multi-Broker Tax P&L Statement Sieve & Consolidated Capital Gains ─────────
+
+@router.get("/tax/multi-broker/consolidation")
+async def get_multi_broker_tax_consolidation():
+    """
+    Consolidates Tax P&L statements across Zerodha, Upstox, Groww, Angel One, and ICICI Direct.
+    Enforces single unified Section 112A ₹1.25L LTCG exemption cap and Budget 2024 tax rates.
+    """
+    from orchestrator.multi_broker_tax_sieve import multi_broker_tax_sieve
+    return multi_broker_tax_sieve.consolidate_taxes()
+
+
+@router.get("/tax/multi-broker/statements")
+async def get_multi_broker_statements():
+    """Retrieves all imported broker Tax P&L statements with metadata."""
+    from orchestrator.multi_broker_tax_sieve import multi_broker_tax_sieve
+    return {"status": "success", "statements": multi_broker_tax_sieve.get_statements()}
+
+
+@router.post("/tax/multi-broker/import")
+async def import_multi_broker_statement(request: Request):
+    """Imports a broker Tax P&L statement (Zerodha, Upstox, Groww, Angel One, ICICI Direct)."""
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON payload")
+
+    broker = body.get("broker", "GENERIC")
+    account_id = body.get("account_id", "DEFAULT")
+    trades = body.get("trades", [])
+    filename = body.get("filename")
+
+    if not trades or not isinstance(trades, list):
+        raise HTTPException(status_code=400, detail="Trades list is required")
+
+    from orchestrator.multi_broker_tax_sieve import multi_broker_tax_sieve
+    try:
+        stmt = multi_broker_tax_sieve.import_statement(
+            broker=broker,
+            account_id=account_id,
+            trades=trades,
+            filename=filename
+        )
+        return {"status": "success", "statement": stmt}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to import statement: {e}")
+
+
+@router.delete("/tax/multi-broker/statement/{statement_id}")
+async def delete_multi_broker_statement(statement_id: str):
+    """Deletes an imported broker Tax P&L statement from the consolidation engine."""
+    from orchestrator.multi_broker_tax_sieve import multi_broker_tax_sieve
+    success = multi_broker_tax_sieve.delete_statement(statement_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Statement not found")
+    return {"status": "success", "deleted": statement_id}
+
+
+@router.get("/tax/multi-broker/export-csv")
+async def export_multi_broker_tax_csv():
+    """Exports CA-audited consolidated multi-broker capital gains and Tax P&L CSV."""
+    from orchestrator.multi_broker_tax_sieve import multi_broker_tax_sieve
+    csv_content = multi_broker_tax_sieve.generate_consolidated_csv()
+    return Response(
+        content=csv_content,
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="Multi_Broker_Consolidated_Tax_PnL.csv"'}
+    )
+
+
+
 
 
 

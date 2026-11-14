@@ -1356,5 +1356,160 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         after_delete = vda_engine.evaluate_vda_tax()
         self.assertEqual(after_delete["summary"]["total_transactions"], 2)
 
+    def test_multi_broker_tax_sieve(self):
+        """Tests Multi-Broker Tax P&L consolidation, single Section 112A ₹1.25L exemption, and penalty shielding."""
+        from orchestrator.multi_broker_tax_sieve import MultiBrokerTaxSieve
+        import tempfile
+        temp_dir = tempfile.mkdtemp()
+        temp_stmt_file = os.path.join(temp_dir, "test_multi_broker_statements.json")
+        sieve = MultiBrokerTaxSieve(data_path=temp_stmt_file)
+
+        sieve._write_data({
+            "version": "1.0",
+            "statements": [
+                {
+                    "statement_id": "TEST-STMT-ZD",
+                    "broker": "ZERODHA",
+                    "account_id": "LV5439",
+                    "upload_date": "2025-10-01T10:00:00",
+                    "filename": "zerodha.xlsx",
+                    "trades": [
+                        {
+                            "trade_id": "ZD-001",
+                            "symbol": "RELIANCE",
+                            "isin": "INE002A01018",
+                            "quantity": 40,
+                            "buy_date": "2024-02-10",
+                            "sell_date": "2025-05-15",
+                            "buy_value": 100000.0,
+                            "sell_value": 200000.0,
+                            "realized_pnl": 100000.0,
+                            "gain_type": "LTCG",
+                            "charges": 250.0
+                        },
+                        {
+                            "trade_id": "ZD-002",
+                            "symbol": "TCS",
+                            "isin": "INE467B01029",
+                            "quantity": 25,
+                            "buy_date": "2025-01-10",
+                            "sell_date": "2025-06-12",
+                            "buy_value": 90000.0,
+                            "sell_value": 140000.0,
+                            "realized_pnl": 50000.0,
+                            "gain_type": "STCG",
+                            "charges": 200.0
+                        }
+                    ]
+                },
+                {
+                    "statement_id": "TEST-STMT-UP",
+                    "broker": "UPSTOX",
+                    "account_id": "upstox_8588859886",
+                    "upload_date": "2025-10-05T12:00:00",
+                    "filename": "upstox.csv",
+                    "trades": [
+                        {
+                            "trade_id": "UP-001",
+                            "symbol": "INFY",
+                            "isin": "INE009A01021",
+                            "quantity": 50,
+                            "buy_date": "2024-03-01",
+                            "sell_date": "2025-07-20",
+                            "buy_value": 80000.0,
+                            "sell_value": 180000.0,
+                            "realized_pnl": 100000.0,
+                            "gain_type": "LTCG",
+                            "charges": 220.0
+                        },
+                        {
+                            "trade_id": "UP-002",
+                            "symbol": "NIFTYFUT",
+                            "isin": "FUTIDX-NIFTY",
+                            "quantity": 50,
+                            "buy_date": "2025-08-01",
+                            "sell_date": "2025-08-10",
+                            "buy_value": 1200000.0,
+                            "sell_value": 1225000.0,
+                            "realized_pnl": 25000.0,
+                            "gain_type": "FNO",
+                            "charges": 350.0
+                        }
+                    ]
+                }
+            ]
+        })
+
+        # 1. Consolidate Taxes
+        result = sieve.consolidate_taxes()
+        summary = result["summary"]
+
+        self.assertEqual(summary["total_brokers_count"], 2)
+        self.assertEqual(summary["total_trades_count"], 4)
+
+        # Combined LTCG = 1,00,000 (ZD) + 1,00,000 (UP) = 2,00,000
+        self.assertEqual(summary["combined_gross_ltcg"], 200000.0)
+
+        # Single statutory Section 112A exemption = ₹1,25,000
+        self.assertEqual(summary["unified_section_112a_exemption"], 125000.0)
+
+        # Consolidated taxable LTCG = 2,00,000 - 1,25,000 = 75,000
+        self.assertEqual(summary["consolidated_taxable_ltcg"], 75000.0)
+
+        # LTCG Tax @ 12.5% + 4% cess = 75,000 * 0.13 = 9,750
+        self.assertEqual(summary["consolidated_ltcg_tax"], 9750.0)
+
+        # STCG = 50,000; Tax @ 20% + 4% cess = 50,000 * 0.208 = 10,400
+        self.assertEqual(summary["combined_gross_stcg"], 50000.0)
+        self.assertEqual(summary["consolidated_stcg_tax"], 10400.0)
+
+        # F&O = 25,000
+        self.assertEqual(summary["combined_fno_pnl"], 25000.0)
+
+        # Total Capital Gains Tax = 9,750 + 10,400 = 20,150
+        self.assertEqual(summary["total_capital_gains_tax_payable"], 20150.0)
+
+        # Penalty Shield: isolated per-broker filing would have claimed 100k + 100k = 200k exemptions, paying 0 LTCG tax.
+        # Unified sieve prevented 75,000 in excess illegal exemption and shielded 9,750 in underpayment demand.
+        self.assertEqual(summary["excess_illegal_exemption_caught"], 75000.0)
+        self.assertEqual(summary["tax_underpayment_scrutiny_shield_inr"], 9750.0)
+
+        # 2. Import New Statement
+        stmt3 = sieve.import_statement(
+            broker="GROWW",
+            account_id="GRW-01",
+            trades=[{
+                "symbol": "ITC",
+                "isin": "INE154A01025",
+                "quantity": 100,
+                "buy_date": "2024-01-10",
+                "sell_date": "2025-09-01",
+                "buy_value": 40000.0,
+                "sell_value": 80000.0,
+                "realized_pnl": 40000.0,
+                "gain_type": "LTCG",
+                "charges": 150.0
+            }],
+            filename="groww.csv"
+        )
+        self.assertIn("STMT-GROWW", stmt3["statement_id"])
+        self.assertEqual(len(sieve.get_statements()), 3)
+
+        # 3. Delete Statement
+        deleted = sieve.delete_statement(stmt3["statement_id"])
+        self.assertTrue(deleted)
+        self.assertEqual(len(sieve.get_statements()), 2)
+
+        # 4. CSV Generation
+        csv_out = sieve.generate_consolidated_csv()
+        self.assertIn("MULTI-BROKER CONSOLIDATED CAPITAL GAINS", csv_out)
+        self.assertIn("ZERODHA", csv_out)
+        self.assertIn("UPSTOX", csv_out)
+        self.assertIn("Consolidated LTCG Tax @ 13% (INR),9750.00", csv_out)
+
+if __name__ == "__main__":
+    unittest.main()
+
+
 if __name__ == "__main__":
     unittest.main()
