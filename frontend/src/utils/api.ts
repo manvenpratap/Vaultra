@@ -2811,6 +2811,18 @@ export const getSchedule111ACsvUrl = (fy: string = '2024-25', accountId: string 
   return `/api/reports/tax/schedule-111a/export-csv?fy=${encodeURIComponent(fy)}&account_id=${encodeURIComponent(accountId)}`;
 };
 
+export const getUnifiedTaxPackZipUrl = (fy: string = '2024-25', accountId: string = 'ALL'): string => {
+  return `/api/reports/tax/unified-pack/export-zip?fy=${encodeURIComponent(fy)}&account_id=${encodeURIComponent(accountId)}`;
+};
+
+export const getAdvanceTaxCsvUrl = (fy: string = '2024-25', accountId: string = 'ALL'): string => {
+  return `/api/reports/tax/advance-tax/export-csv?fy=${encodeURIComponent(fy)}&account_id=${encodeURIComponent(accountId)}`;
+};
+
+export const getTaxExecutiveSummaryHtmlUrl = (fy: string = '2024-25', accountId: string = 'ALL'): string => {
+  return `/api/reports/tax/executive-summary/html?fy=${encodeURIComponent(fy)}&account_id=${encodeURIComponent(accountId)}`;
+};
+
 // ── AIS & Form 26AS Tax Invariant Reconciliation ─────────────────────────────
 
 export interface AisDiscrepancyItem {

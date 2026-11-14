@@ -16,6 +16,7 @@ import csv
 import io
 import json
 import logging
+import zipfile
 from datetime import date, datetime
 from typing import Dict, Any, List, Optional, Tuple
 
@@ -538,3 +539,283 @@ class Schedule112ATaxExporter:
             ])
 
         return output.getvalue()
+
+    def generate_advance_tax_csv(self, advance_tax_schedule: List[Dict[str, Any]]) -> str:
+        """Exports Section 234C 4-Quarter Advance Tax Schedule in official CSV format."""
+        output = io.StringIO()
+        writer = csv.writer(output)
+        headers = [
+            "Installment Quarter",
+            "Statutory Due Date",
+            "Cumulative Statutory Requirement (%)",
+            "Realized STCG (Sec 111A)",
+            "Realized LTCG (Sec 112A)",
+            "Period Capital Gains Tax",
+            "Cumulative Tax Payable",
+            "Minimum Cumulative Advance Tax Due",
+            "Statutory Section",
+        ]
+        writer.writerow(headers)
+        for q in advance_tax_schedule:
+            writer.writerow([
+                q.get("installment", ""),
+                q.get("due_date", ""),
+                f"{q.get('statutory_pct', 0)}%",
+                f"{float(q.get('realized_stcg') or 0):.2f}",
+                f"{float(q.get('realized_ltcg') or 0):.2f}",
+                f"{float(q.get('period_tax') or 0):.2f}",
+                f"{float(q.get('cumulative_tax') or 0):.2f}",
+                f"{float(q.get('advance_tax_due') or 0):.2f}",
+                "Section 234C / Section 208",
+            ])
+        return output.getvalue()
+
+    def generate_executive_summary_html(
+        self,
+        schedules: Dict[str, Any],
+        ais_reconciliation: Optional[Dict[str, Any]] = None,
+    ) -> str:
+        """
+        Generates a standalone, print-ready Executive Tax Audit & Capital Gains Statement HTML report.
+        """
+        fy = schedules.get("financial_year", "2024-25")
+        ay = schedules.get("assessment_year", "2025-26")
+        regime = schedules.get("statutory_regime", "Union Budget 2024 / FY 2024-25")
+        summary = schedules.get("summary", {})
+        taxpayers = schedules.get("taxpayer_breakdown", [])
+        adv_tax = schedules.get("advance_tax_schedule", [])
+
+        # Format helpers
+        def inr(val: float) -> str:
+            return f"₹{val:,.2f}"
+
+        taxpayer_rows_html = "".join([
+            f"""<tr>
+                <td style="font-weight:600;">{t.get('taxpayer_name', '')}</td>
+                <td style="font-family:monospace;">{t.get('pan', '')}</td>
+                <td style="text-align:right;">{t.get('total_matched_trades_count', 0)}</td>
+                <td style="text-align:right;">{inr(t.get('gross_ltcg_112a', 0.0))}</td>
+                <td style="text-align:right;color:#10b981;">{inr(t.get('section_112a_exemption_applied', 0.0))}</td>
+                <td style="text-align:right;">{inr(t.get('taxable_ltcg_112a', 0.0))}</td>
+                <td style="text-align:right;">{inr(t.get('gross_stcg_111a', 0.0))}</td>
+                <td style="text-align:right;font-weight:700;color:#ef4444;">{inr(t.get('total_tax_payable', 0.0))}</td>
+            </tr>"""
+            for t in taxpayers
+        ])
+
+        adv_tax_rows_html = "".join([
+            f"""<tr>
+                <td style="font-weight:600;">{q.get('installment', '')}</td>
+                <td>{q.get('due_date', '')}</td>
+                <td style="text-align:center;">{q.get('statutory_pct', 0)}%</td>
+                <td style="text-align:right;">{inr(q.get('period_tax', 0.0))}</td>
+                <td style="text-align:right;">{inr(q.get('cumulative_tax', 0.0))}</td>
+                <td style="text-align:right;font-weight:700;color:#f59e0b;">{inr(q.get('advance_tax_due', 0.0))}</td>
+            </tr>"""
+            for q in adv_tax
+        ])
+
+        ais_section_html = ""
+        if ais_reconciliation:
+            audit = ais_reconciliation.get("audit_readiness", {})
+            ais_sum = ais_reconciliation.get("summary", {})
+            ais_section_html = f"""
+            <div style="margin-top:28px;padding:20px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;">
+                <h3 style="margin:0 0 12px 0;color:#0f172a;font-size:16px;">AIS & Form 26AS Tax Invariant Verification</h3>
+                <div style="display:flex;gap:20px;flex-wrap:wrap;">
+                    <div><strong>Audit Readiness Score:</strong> <span style="color:#10b981;font-weight:700;">{audit.get('score_pct', 0)}% ({audit.get('rating', '')})</span></div>
+                    <div><strong>Verified 26AS TDS Credit:</strong> <span>{inr(ais_sum.get('tds_credited_26as', 0.0))}</span></div>
+                    <div><strong>SFT-018 Sales Turnover:</strong> <span>{inr(ais_sum.get('turnover_sales_ais', 0.0))}</span></div>
+                    <div><strong>Discrepancies / Warnings:</strong> <span>{audit.get('discrepancy_count', 0)}</span></div>
+                </div>
+            </div>
+            """
+
+        html = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>MultiTrader Tax Audit & Capital Gains Executive Statement - FY {fy}</title>
+    <style>
+        body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #1e293b; background: #ffffff; margin: 0; padding: 40px; line-height: 1.5; }}
+        .header {{ border-bottom: 2px solid #0f172a; padding-bottom: 16px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-start; }}
+        .title {{ font-size: 24px; font-weight: 800; color: #0f172a; margin: 0 0 4px 0; }}
+        .subtitle {{ font-size: 14px; color: #64748b; margin: 0; }}
+        .meta-pill {{ display: inline-block; background: #0f172a; color: #ffffff; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; margin-top: 8px; }}
+        .kpi-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 28px; }}
+        .kpi-card {{ background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px; }}
+        .kpi-label {{ font-size: 11px; font-weight: 700; text-transform: uppercase; color: #64748b; letter-spacing: 0.04em; }}
+        .kpi-value {{ font-size: 22px; font-weight: 800; color: #0f172a; margin-top: 4px; }}
+        .kpi-sub {{ font-size: 11px; color: #64748b; margin-top: 2px; }}
+        table {{ width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 10px; }}
+        th {{ background: #f1f5f9; color: #334155; font-weight: 700; text-align: left; padding: 8px 12px; border: 1px solid #cbd5e1; font-size: 11px; text-transform: uppercase; }}
+        td {{ padding: 8px 12px; border: 1px solid #e2e8f0; }}
+        .section-title {{ font-size: 16px; font-weight: 700; color: #0f172a; margin: 28px 0 8px 0; }}
+        .footer {{ margin-top: 40px; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 11px; color: #94a3b8; text-align: center; }}
+        @media print {{ body {{ padding: 15px; }} .kpi-grid {{ grid-template-columns: repeat(3, 1fr); }} }}
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div>
+            <h1 class="title">Comprehensive Tax Audit & ITR Statement</h1>
+            <p class="subtitle">Multi-Broker Consolidated Capital Gains, Advance Tax & Section 55(2)(ac) Grandfathering</p>
+            <span class="meta-pill">{regime}</span>
+        </div>
+        <div style="text-align:right;">
+            <div style="font-size:13px;font-weight:700;">Financial Year: {fy}</div>
+            <div style="font-size:13px;color:#64748b;">Assessment Year: {ay}</div>
+            <div style="font-size:11px;color:#94a3b8;margin-top:4px;">Generated: {datetime.now().strftime('%d-%b-%Y %H:%M')}</div>
+        </div>
+    </div>
+
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-label">Gross Capital Gains</div>
+            <div class="kpi-value">{inr((summary.get('gross_ltcg_112a', 0.0) or 0.0) + (summary.get('gross_stcg_111a', 0.0) or 0.0))}</div>
+            <div class="kpi-sub">LTCG + STCG Combined</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Section 112A LTCG (12.5%)</div>
+            <div class="kpi-value">{inr(summary.get('gross_ltcg_112a', 0.0))}</div>
+            <div class="kpi-sub">Exemption Utilized: {inr(summary.get('total_exemption_utilized_across_family', 0.0))}</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Taxable LTCG (112A)</div>
+            <div class="kpi-value">{inr(summary.get('taxable_ltcg_112a', 0.0))}</div>
+            <div class="kpi-sub">Tax: {inr(summary.get('estimated_ltcg_tax_payable', 0.0))}</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Section 111A STCG (20%)</div>
+            <div class="kpi-value">{inr(summary.get('gross_stcg_111a', 0.0))}</div>
+            <div class="kpi-sub">Tax: {inr(summary.get('estimated_stcg_tax_payable', 0.0))}</div>
+        </div>
+        <div class="kpi-card" style="background:#eff6ff;border-color:#bfdbfe;">
+            <div class="kpi-label" style="color:#1d4ed8;">Total Capital Gains Tax</div>
+            <div class="kpi-value" style="color:#1e40af;">{inr(summary.get('total_capital_gains_tax_payable', 0.0))}</div>
+            <div class="kpi-sub">Excl. Health & Edu Cess (4%)</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Grandfathered Lots (Sec 55)</div>
+            <div class="kpi-value">{summary.get('grandfathering_applied_count', 0)}</div>
+            <div class="kpi-sub">FMV as on 31-Jan-2018 applied</div>
+        </div>
+    </div>
+
+    <h2 class="section-title">1. Multi-Taxpayer Family Breakdown (Section 112A ₹1.25L Exemption per PAN)</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Taxpayer Name</th>
+                <th>PAN</th>
+                <th style="text-align:right;">Lots</th>
+                <th style="text-align:right;">Gross LTCG</th>
+                <th style="text-align:right;">Exemption Claimed</th>
+                <th style="text-align:right;">Taxable LTCG</th>
+                <th style="text-align:right;">Gross STCG</th>
+                <th style="text-align:right;">Total Tax Payable</th>
+            </tr>
+        </thead>
+        <tbody>
+            {taxpayer_rows_html}
+        </tbody>
+    </table>
+
+    <h2 class="section-title">2. Section 234C 4-Quarter Advance Tax Liability Calendar</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Installment Quarter</th>
+                <th>Statutory Due Date</th>
+                <th style="text-align:center;">Cumulative Due (%)</th>
+                <th style="text-align:right;">Quarter Tax</th>
+                <th style="text-align:right;">Cumulative Tax</th>
+                <th style="text-align:right;">Min. Advance Tax Due</th>
+            </tr>
+        </thead>
+        <tbody>
+            {adv_tax_rows_html}
+        </tbody>
+    </table>
+
+    {ais_section_html}
+
+    <div class="footer">
+        Generated by MultiTrader Zero-Cost Workstation &middot; Compliant with Union Budget 2024 / CBDT Statutory Invariants &middot; Confidential Assessee Document
+    </div>
+</body>
+</html>"""
+        return html
+
+    def generate_unified_tax_pack_zip(
+        self,
+        schedules: Dict[str, Any],
+        ais_reconciliation: Optional[Dict[str, Any]] = None,
+    ) -> bytes:
+        """
+        Bundles all statutory tax reporting schedules, AIS reconciliations,
+        family PAN breakdowns, and printable executive HTML audit summaries
+        into a single production-ready ZIP archive for Chartered Accountants and tax filers.
+        """
+        zip_buffer = io.BytesIO()
+        fy = schedules.get("financial_year", "2024-25")
+
+        with zipfile.ZipFile(zip_buffer, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
+            # 1. Schedule 112A LTCG CSV
+            csv_112a = self.generate_schedule_112a_csv(schedules.get("schedule_112a", []))
+            zf.writestr(f"01_ITR_Schedule_112A_LTCG_FY_{fy}.csv", csv_112a)
+
+            # 2. Schedule 111A STCG CSV
+            csv_111a = self.generate_schedule_111a_csv(schedules.get("schedule_111a", []))
+            zf.writestr(f"02_ITR_Schedule_111A_STCG_FY_{fy}.csv", csv_111a)
+
+            # 3. Section 234C Advance Tax Schedule CSV
+            csv_adv = self.generate_advance_tax_csv(schedules.get("advance_tax_schedule", []))
+            zf.writestr(f"03_Section_234C_Advance_Tax_Schedule_FY_{fy}.csv", csv_adv)
+
+            # 4. AIS & Form 26AS Tax Discrepancy Matrix CSV
+            if ais_reconciliation:
+                from orchestrator.ais_tax_reconciler import AisTaxReconciler
+                reconciler = AisTaxReconciler()
+                csv_ais = reconciler.generate_audit_csv(ais_reconciliation.get("discrepancy_matrix", []))
+                zf.writestr(f"04_AIS_26AS_Reconciliation_Matrix_FY_{fy}.csv", csv_ais)
+
+            # 5. Multi-Taxpayer Family Grouping JSON
+            family_payload = {
+                "financial_year": fy,
+                "assessment_year": schedules.get("assessment_year", "2025-26"),
+                "statutory_regime": schedules.get("statutory_regime", "Union Budget 2024 / FY 2024-25"),
+                "summary": schedules.get("summary", {}),
+                "taxpayer_breakdown": schedules.get("taxpayer_breakdown", []),
+            }
+            zf.writestr(f"05_Multi_Taxpayer_Family_Summary_FY_{fy}.json", json.dumps(family_payload, indent=2))
+
+            # 6. Executive Summary HTML (Printable Report)
+            html_report = self.generate_executive_summary_html(schedules, ais_reconciliation)
+            zf.writestr(f"06_Tax_Audit_Executive_Summary_FY_{fy}.html", html_report)
+
+            # 7. CA Filing Instructions
+            ca_readme = (
+                f"MULTITRADER COMPREHENSIVE TAX AUDIT & ITR FILING PACK\n"
+                f"Financial Year: {fy} | Assessment Year: {schedules.get('assessment_year', '2025-26')}\n"
+                f"Statutory Basis: Union Budget 2024 Capital Gains Provisions\n"
+                f"--------------------------------------------------------------------------------\n\n"
+                f"FILES INCLUDED IN THIS AUDIT PACK:\n"
+                f"1. 01_ITR_Schedule_112A_LTCG_FY_{fy}.csv\n"
+                f"   - Official Schedule 112A listed equity & equity mutual funds capital gains.\n"
+                f"   - LTCG calculated @ 12.5% exceeding statutory ₹1,25,000 threshold per taxpayer.\n"
+                f"   - Section 55(2)(ac) grandfathering verified against FMV as on January 31, 2018.\n\n"
+                f"2. 02_ITR_Schedule_111A_STCG_FY_{fy}.csv\n"
+                f"   - Official Schedule 111A short-term capital gains @ 20.0%.\n\n"
+                f"3. 03_Section_234C_Advance_Tax_Schedule_FY_{fy}.csv\n"
+                f"   - 4-quarter installment breakdown (15%, 45%, 75%, 100%) for Section 234C compliance.\n\n"
+                f"4. 04_AIS_26AS_Reconciliation_Matrix_FY_{fy}.csv\n"
+                f"   - Line-by-line cross-check between AIS reported dividend TDS, SFT turnover, and tradebooks.\n\n"
+                f"5. 05_Multi_Taxpayer_Family_Summary_FY_{fy}.json\n"
+                f"   - Multi-taxpayer family breakdown allocating statutory ₹1.25L exemptions per PAN.\n\n"
+                f"6. 06_Tax_Audit_Executive_Summary_FY_{fy}.html\n"
+                f"   - Executive summary report ready for presentation to the assessee or printing to PDF.\n"
+            )
+            zf.writestr("README_CA_FILING_INSTRUCTIONS.txt", ca_readme)
+
+        return zip_buffer.getvalue()

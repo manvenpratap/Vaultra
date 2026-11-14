@@ -558,6 +558,102 @@ async def export_schedule_111a_csv(
     )
 
 
+@router.get("/tax/advance-tax/export-csv")
+async def export_advance_tax_csv(
+    request: Request,
+    fy: str = Query("2024-25"),
+    account_id: Optional[str] = Query("ALL")
+):
+    """Generates official Section 234C 4-Quarter Advance Tax Schedule in CSV format."""
+    try:
+        parts = fy.split("-")
+        start_yr = int(parts[0])
+        from_date = f"{start_yr}-04-01"
+        to_date = f"{start_yr + 1}-03-31"
+    except Exception:
+        from_date = "2024-04-01"
+        to_date = "2025-03-31"
+
+    trades = await _fetch_all_tradebook_trades(request, from_date, to_date, "EQ", account_id if account_id != "ALL" else None)
+    from orchestrator.schedule_112a_tax_exporter import Schedule112ATaxExporter
+    exporter = Schedule112ATaxExporter(trades)
+    res = exporter.compute_itr_schedules(trades=trades, financial_year=fy, account_filter=account_id)
+    csv_content = exporter.generate_advance_tax_csv(res.get("advance_tax_schedule", []))
+
+    return Response(
+        content=csv_content,
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="Section_234C_Advance_Tax_FY_{fy}.csv"'}
+    )
+
+
+@router.get("/tax/executive-summary/html")
+async def get_tax_executive_summary_html(
+    request: Request,
+    fy: str = Query("2024-25"),
+    account_id: Optional[str] = Query("ALL")
+):
+    """Generates standalone, print-ready Executive Tax Audit & Capital Gains Statement HTML report."""
+    try:
+        parts = fy.split("-")
+        start_yr = int(parts[0])
+        from_date = f"{start_yr}-04-01"
+        to_date = f"{start_yr + 1}-03-31"
+    except Exception:
+        from_date = "2024-04-01"
+        to_date = "2025-03-31"
+
+    trades = await _fetch_all_tradebook_trades(request, from_date, to_date, "EQ", account_id if account_id != "ALL" else None)
+    from orchestrator.schedule_112a_tax_exporter import Schedule112ATaxExporter
+    from orchestrator.ais_tax_reconciler import AisTaxReconciler
+
+    exporter = Schedule112ATaxExporter(trades)
+    sched_res = exporter.compute_itr_schedules(trades=trades, financial_year=fy, account_filter=account_id)
+    ais_reconciler = AisTaxReconciler(trades=trades)
+    ais_res = ais_reconciler.reconcile(financial_year=fy, account_id=account_id or "ALL")
+
+    html_content = exporter.generate_executive_summary_html(sched_res, ais_res)
+    return Response(content=html_content, media_type="text/html")
+
+
+@router.get("/tax/unified-pack/export-zip")
+async def export_unified_tax_pack_zip(
+    request: Request,
+    fy: str = Query("2024-25"),
+    account_id: Optional[str] = Query("ALL")
+):
+    """
+    Bundles all statutory tax reporting schedules, AIS reconciliations,
+    family PAN breakdowns, and printable executive HTML audit summaries
+    into a single 1-click Comprehensive CA Tax Audit & Filing Pack (ZIP).
+    """
+    try:
+        parts = fy.split("-")
+        start_yr = int(parts[0])
+        from_date = f"{start_yr}-04-01"
+        to_date = f"{start_yr + 1}-03-31"
+    except Exception:
+        from_date = "2024-04-01"
+        to_date = "2025-03-31"
+
+    trades = await _fetch_all_tradebook_trades(request, from_date, to_date, "EQ", account_id if account_id != "ALL" else None)
+    from orchestrator.schedule_112a_tax_exporter import Schedule112ATaxExporter
+    from orchestrator.ais_tax_reconciler import AisTaxReconciler
+
+    exporter = Schedule112ATaxExporter(trades)
+    sched_res = exporter.compute_itr_schedules(trades=trades, financial_year=fy, account_filter=account_id)
+    ais_reconciler = AisTaxReconciler(trades=trades)
+    ais_res = ais_reconciler.reconcile(financial_year=fy, account_id=account_id or "ALL")
+
+    zip_bytes = exporter.generate_unified_tax_pack_zip(sched_res, ais_res)
+
+    return Response(
+        content=zip_bytes,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="MultiTrader_Tax_Filing_Pack_FY_{fy}.zip"'}
+    )
+
+
 # ── AIS & Form 26AS Tax Invariant Reconciliation Engine ──────────────────────
 
 @router.get("/tax/ais-reconciliation")

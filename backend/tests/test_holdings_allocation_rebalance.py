@@ -534,5 +534,66 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         self.assertIn("TCS", csv_report)
         self.assertIn("MATCHED", csv_report)
 
+    def test_unified_tax_pack_zip_and_html(self):
+        """Validates Comprehensive CA Tax Audit & Filing Pack (ZIP) and Executive HTML Report."""
+        import zipfile
+        import io
+        import json
+        from orchestrator.schedule_112a_tax_exporter import Schedule112ATaxExporter
+        from orchestrator.ais_tax_reconciler import AisTaxReconciler
+
+        sample_trades = [
+            {"account_id": "zerodha_LV5439", "symbol": "RELIANCE", "tx_type": "BUY", "qty": 100, "price": 300.0, "order_timestamp": "2017-05-10"},
+            {"account_id": "zerodha_LV5439", "symbol": "RELIANCE", "tx_type": "SELL", "qty": 100, "price": 1400.0, "order_timestamp": "2024-08-15"},
+            {"account_id": "zerodha_EOF450", "symbol": "INFY", "tx_type": "BUY", "qty": 80, "price": 1500.0, "order_timestamp": "2024-05-10"},
+            {"account_id": "zerodha_EOF450", "symbol": "INFY", "tx_type": "SELL", "qty": 80, "price": 1800.0, "order_timestamp": "2024-09-12"},
+        ]
+
+        exporter = Schedule112ATaxExporter(sample_trades)
+        sched_res = exporter.compute_itr_schedules(financial_year="2024-25")
+
+        # 1. Advance Tax CSV
+        adv_csv = exporter.generate_advance_tax_csv(sched_res["advance_tax_schedule"])
+        self.assertIn("Installment Quarter,Statutory Due Date", adv_csv)
+        self.assertIn("Q1 (Up to 15-Jun)", adv_csv)
+        self.assertIn("Section 234C", adv_csv)
+
+        # 2. Executive HTML Summary
+        ais_reconciler = AisTaxReconciler(trades=sample_trades)
+        ais_res = ais_reconciler.reconcile(financial_year="2024-25")
+
+        html_summary = exporter.generate_executive_summary_html(sched_res, ais_res)
+        self.assertIn("<!DOCTYPE html>", html_summary)
+        self.assertIn("Comprehensive Tax Audit & ITR Statement", html_summary)
+        self.assertIn("Manvendra Pratap Singh", html_summary)
+        self.assertIn("ABCDE1234F", html_summary)
+        self.assertIn("Section 234C 4-Quarter Advance Tax Liability Calendar", html_summary)
+        self.assertIn("AIS & Form 26AS Tax Invariant Verification", html_summary)
+
+        # 3. Comprehensive ZIP Archive
+        zip_bytes = exporter.generate_unified_tax_pack_zip(sched_res, ais_res)
+        self.assertIsInstance(zip_bytes, bytes)
+        self.assertGreater(len(zip_bytes), 1000)
+
+        # Open and inspect the ZIP archive in memory
+        with zipfile.ZipFile(io.BytesIO(zip_bytes), "r") as zf:
+            file_names = zf.namelist()
+            self.assertIn("01_ITR_Schedule_112A_LTCG_FY_2024-25.csv", file_names)
+            self.assertIn("02_ITR_Schedule_111A_STCG_FY_2024-25.csv", file_names)
+            self.assertIn("03_Section_234C_Advance_Tax_Schedule_FY_2024-25.csv", file_names)
+            self.assertIn("04_AIS_26AS_Reconciliation_Matrix_FY_2024-25.csv", file_names)
+            self.assertIn("05_Multi_Taxpayer_Family_Summary_FY_2024-25.json", file_names)
+            self.assertIn("06_Tax_Audit_Executive_Summary_FY_2024-25.html", file_names)
+            self.assertIn("README_CA_FILING_INSTRUCTIONS.txt", file_names)
+
+            # Check uncompressed content
+            readme = zf.read("README_CA_FILING_INSTRUCTIONS.txt").decode("utf-8")
+            self.assertIn("MULTITRADER COMPREHENSIVE TAX AUDIT", readme)
+            self.assertIn("Section 55(2)(ac) grandfathering", readme)
+
+            parsed_family_json = json.loads(zf.read("05_Multi_Taxpayer_Family_Summary_FY_2024-25.json").decode("utf-8"))
+            self.assertEqual(parsed_family_json["financial_year"], "2024-25")
+            self.assertGreaterEqual(len(parsed_family_json["taxpayer_breakdown"]), 2)
+
 if __name__ == "__main__":
     unittest.main()

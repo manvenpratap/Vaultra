@@ -9,12 +9,16 @@ import {
   AlertCircle,
   Loader2,
   FileText,
-  Clock
+  Clock,
+  Archive,
+  ExternalLink
 } from 'lucide-react';
 import {
   fetchSchedule112AReport,
   getSchedule112ACsvUrl,
   getSchedule111ACsvUrl,
+  getUnifiedTaxPackZipUrl,
+  getTaxExecutiveSummaryHtmlUrl,
   Schedule112AResult
 } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
@@ -119,12 +123,32 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
 
         <div className="itr-controls-right">
           <a
-            href={getSchedule112ACsvUrl(fy, accountId)}
+            href={getUnifiedTaxPackZipUrl(fy, accountId)}
             download
             className="itr-btn itr-btn-primary"
+            style={{ background: 'linear-gradient(135deg, #10b981, #059669)', color: '#ffffff' }}
+            title="Download complete CA Tax Audit Pack (ZIP) containing 112A, 111A, 234C, AIS matrix, Family JSON, and Executive HTML report"
+          >
+            <Archive size={14} /> CA Filing Pack (ZIP)
+          </a>
+
+          <a
+            href={getTaxExecutiveSummaryHtmlUrl(fy, accountId)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="itr-btn itr-btn-secondary"
+            title="Open printable standalone Executive Tax Audit HTML Report in new tab"
+          >
+            <ExternalLink size={13} /> Executive Audit HTML
+          </a>
+
+          <a
+            href={getSchedule112ACsvUrl(fy, accountId)}
+            download
+            className="itr-btn itr-btn-secondary"
             title="Download Schedule 112A formatted for direct upload into ITR offline utility or ClearTax"
           >
-            <Download size={13} /> Download Schedule 112A CSV
+            <Download size={13} /> Schedule 112A CSV
           </a>
 
           <a
@@ -133,7 +157,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
             className="itr-btn itr-btn-secondary"
             title="Download Schedule 111A CSV"
           >
-            <Download size={13} /> Download Schedule 111A CSV
+            <Download size={13} /> Schedule 111A CSV
           </a>
 
           <button

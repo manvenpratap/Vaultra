@@ -12,12 +12,14 @@ import {
   RefreshCw,
   Coins,
   TrendingUp,
-  Building
+  Building,
+  Archive
 } from 'lucide-react';
 import {
   fetchAisTaxReconciliation,
   uploadAisTaxDocument,
   getAisReconciliationCsvUrl,
+  getUnifiedTaxPackZipUrl,
   AisTaxReconciliationResult,
   AisDiscrepancyItem
 } from '../utils/api';
@@ -159,8 +161,19 @@ export const AisTaxReconciliationView: React.FC<AisTaxReconciliationViewProps> =
           </button>
 
           <a
-            href={getAisReconciliationCsvUrl(fy, accountId)}
+            href={getUnifiedTaxPackZipUrl(fy, accountId)}
             className="ais-btn ais-btn-primary"
+            style={{ background: 'linear-gradient(135deg, #10b981, #059669)', color: '#ffffff' }}
+            download
+            title="Download complete CA Tax Audit Pack (ZIP) containing 112A, 111A, 234C, AIS matrix, Family JSON, and Executive HTML report"
+          >
+            <Archive size={16} />
+            <span>CA Filing Pack (ZIP)</span>
+          </a>
+
+          <a
+            href={getAisReconciliationCsvUrl(fy, accountId)}
+            className="ais-btn ais-btn-secondary"
             download
             title="Download CA Audit Readiness & Discrepancy Matrix CSV"
           >
