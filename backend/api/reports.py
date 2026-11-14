@@ -3205,6 +3205,128 @@ async def export_capital_loss_74_csv(pan: Optional[str] = Query("ALL")):
         raise HTTPException(status_code=500, detail=f"Failed to export Capital Loss 74 CSV: {e}")
 
 
+# ---------------------------------------------------------------------------
+# Section 89A Foreign Retirement Accounts & Form 67 DTAA FTC Sieve Endpoints
+# ---------------------------------------------------------------------------
+
+@router.get("/tax/foreign-retirement-89a-sieve/list")
+async def get_foreign_retirement_89a_list():
+    """Fetches all foreign retirement accounts, computed INR equivalents, FTC caps, and audit findings."""
+    from orchestrator.foreign_retirement_89a_sieve import foreign_retirement_89a_sieve
+    try:
+        ledger = foreign_retirement_89a_sieve.get_ledger()
+        summary = foreign_retirement_89a_sieve.get_summary()
+        return {
+            "status": "success",
+            "accounts": ledger.get("accounts", []),
+            "summary": summary,
+            "taxpayer_meta": ledger.get("taxpayer_meta", {}),
+            "audit_findings": ledger.get("audit_findings", [])
+        }
+    except Exception as e:
+        logger.error(f"Error fetching Foreign Retirement 89A list: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/tax/foreign-retirement-89a-sieve/auto-audit")
+async def run_foreign_retirement_89a_auto_audit():
+    """Executes automated rule audits against foreign retirement accounts under Section 89A & Rule 128."""
+    from orchestrator.foreign_retirement_89a_sieve import foreign_retirement_89a_sieve
+    try:
+        res = foreign_retirement_89a_sieve.run_auto_audit()
+        return res
+    except Exception as e:
+        logger.error(f"Error running Foreign Retirement 89A audit: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/tax/foreign-retirement-89a-sieve/memorandum")
+async def get_foreign_retirement_89a_memorandum(doc_type: str = Query("10EE")):
+    """Generates CA-certified Form 10-EE Section 89A Memorandum or Form 67 FTC Statutory Docket."""
+    from orchestrator.foreign_retirement_89a_sieve import foreign_retirement_89a_sieve
+    try:
+        if doc_type.upper() == "67":
+            memo = foreign_retirement_89a_sieve.generate_form_67_docket()
+            title = "Form 67 Foreign Tax Credit (FTC) Statutory Docket"
+        else:
+            memo = foreign_retirement_89a_sieve.generate_form_10ee_memorandum()
+            title = "Form 10-EE Section 89A Tax Deferral Memorandum"
+        return {
+            "status": "success",
+            "doc_type": doc_type.upper(),
+            "title": title,
+            "memorandum": memo
+        }
+    except Exception as e:
+        logger.error(f"Error generating Foreign Retirement 89A memorandum: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.put("/tax/foreign-retirement-89a-sieve/update")
+async def update_foreign_retirement_89a_account(request: Request):
+    """Updates foreign retirement account parameters, Form 10-EE status, or distribution/withholding amounts."""
+    from orchestrator.foreign_retirement_89a_sieve import foreign_retirement_89a_sieve
+    try:
+        body = await request.json()
+        account_id = body.get("account_id")
+        if not account_id:
+            raise HTTPException(status_code=400, detail="account_id is required")
+        res = foreign_retirement_89a_sieve.update_account(account_id, body)
+        if res.get("status") == "ERROR":
+            raise HTTPException(status_code=404, detail=res.get("message"))
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error updating Foreign Retirement 89A account: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/tax/foreign-retirement-89a-sieve/ingest")
+async def ingest_foreign_retirement_89a_account(request: Request):
+    """Ingests a new foreign retirement account record into the statutory ledger."""
+    from orchestrator.foreign_retirement_89a_sieve import foreign_retirement_89a_sieve
+    try:
+        body = await request.json()
+        res = foreign_retirement_89a_sieve.ingest_account(body)
+        return res
+    except Exception as e:
+        logger.error(f"Error ingesting Foreign Retirement 89A account: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.delete("/tax/foreign-retirement-89a-sieve/{account_id}")
+async def delete_foreign_retirement_89a_account(account_id: str):
+    """Deletes a foreign retirement account from the statutory ledger."""
+    from orchestrator.foreign_retirement_89a_sieve import foreign_retirement_89a_sieve
+    try:
+        res = foreign_retirement_89a_sieve.delete_account(account_id)
+        if res.get("status") == "ERROR":
+            raise HTTPException(status_code=404, detail=res.get("message"))
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error deleting Foreign Retirement 89A account: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/tax/foreign-retirement-89a-sieve/export-csv")
+async def export_foreign_retirement_89a_csv():
+    """Exports the complete Section 89A & Form 67 statutory ledger as RFC-4180 CSV."""
+    from orchestrator.foreign_retirement_89a_sieve import foreign_retirement_89a_sieve
+    try:
+        csv_content = foreign_retirement_89a_sieve.export_csv()
+        return Response(
+            content=csv_content,
+            media_type="text/csv",
+            headers={"Content-Disposition": 'attachment; filename="Section_89A_Form67_Foreign_Retirement_Ledger.csv"'}
+        )
+    except Exception as e:
+        logger.error(f"Error exporting Foreign Retirement 89A CSV: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 
 
 

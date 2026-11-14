@@ -5823,6 +5823,138 @@ export const getCapitalLoss74CsvUrl = (pan?: string): string => {
   return `/api/reports/tax/capital-loss-74-sieve/export-csv${q}`;
 };
 
+// ============================================================================
+// Section 89A Foreign Retirement Accounts & Form 67 DTAA FTC Sieve
+// ============================================================================
+
+export interface ForeignRetirementAccount {
+  account_id: string;
+  account_name: string;
+  country_code: string;
+  country_name: string;
+  plan_type: string;
+  custodian: string;
+  account_number: string;
+  year_opened: string;
+  form_10ee_status: 'EXERCISED' | 'PENDING' | 'NOT_APPLICABLE' | string;
+  form_10ee_ack_number?: string;
+  form_10ee_filing_date?: string;
+  currency: string;
+  exchange_rate_sbi_ttbr: number;
+  closing_balance_foreign: number;
+  closing_balance_inr?: number;
+  annual_accrual_income_foreign: number;
+  annual_accrual_income_inr?: number;
+  current_year_distribution_foreign: number;
+  current_year_distribution_inr?: number;
+  foreign_tax_withheld_foreign: number;
+  foreign_tax_withheld_inr?: number;
+  indian_tax_payable_inr?: number;
+  eligible_ftc_inr?: number;
+  excess_foreign_tax_inr?: number;
+  potential_accrual_tax_inr?: number;
+  schedule_fa_table: string;
+  schedule_fa_reported: boolean;
+  form_67_required: boolean;
+  form_67_status: 'VERIFIED_FILED' | 'PENDING_FILING' | 'NOT_APPLICABLE' | string;
+  form_67_ack_number?: string;
+  notes?: string;
+}
+
+export interface ForeignRetirementAuditFinding {
+  finding_id: string;
+  account_id: string;
+  account_name: string;
+  severity: 'CRITICAL' | 'WARNING' | 'INFO';
+  code: string;
+  title: string;
+  description: string;
+  action_required: string;
+  statutory_ref: string;
+}
+
+export interface ForeignRetirementSummary {
+  taxpayer_meta: {
+    taxpayer_name: string;
+    pan: string;
+    residential_status: string;
+    assessment_year: string;
+    financial_year: string;
+    itr_form: string;
+    applicable_marginal_tax_rate_pct: number;
+  };
+  total_accounts: number;
+  form_10ee_active_count: number;
+  form_10ee_pending_count: number;
+  total_portfolio_balance_inr: number;
+  total_deferred_accrual_inr: number;
+  total_at_risk_accrual_inr: number;
+  total_at_risk_tax_inr: number;
+  total_distributions_inr: number;
+  total_foreign_tax_withheld_inr: number;
+  total_eligible_ftc_inr: number;
+  total_excess_foreign_tax_inr: number;
+  form_67_pending_count: number;
+  critical_alerts_count: number;
+  warning_alerts_count: number;
+  statutory_notified_countries: string[];
+}
+
+export interface ForeignRetirementResponse {
+  status: string;
+  accounts: ForeignRetirementAccount[];
+  summary: ForeignRetirementSummary;
+  taxpayer_meta: any;
+  audit_findings: ForeignRetirementAuditFinding[];
+}
+
+export const fetchForeignRetirement89AList = async (): Promise<ForeignRetirementResponse> => {
+  return apiFetch<ForeignRetirementResponse>('/reports/tax/foreign-retirement-89a-sieve/list');
+};
+
+export const runForeignRetirement89AAutoAudit = async (): Promise<any> => {
+  return apiFetch<any>('/reports/tax/foreign-retirement-89a-sieve/auto-audit', {
+    method: 'POST',
+  });
+};
+
+export const fetchForeignRetirement89AMemorandum = async (docType: '10EE' | '67' = '10EE'): Promise<{
+  status: string;
+  doc_type: string;
+  title: string;
+  memorandum: string;
+}> => {
+  return apiFetch<{ status: string; doc_type: string; title: string; memorandum: string }>(
+    `/reports/tax/foreign-retirement-89a-sieve/memorandum?doc_type=${docType}`
+  );
+};
+
+export const updateForeignRetirement89AAccount = async (payload: Partial<ForeignRetirementAccount> & { account_id: string }): Promise<any> => {
+  return apiFetch<any>('/reports/tax/foreign-retirement-89a-sieve/update', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+};
+
+export const ingestForeignRetirement89AAccount = async (account: Partial<ForeignRetirementAccount>): Promise<any> => {
+  return apiFetch<any>('/reports/tax/foreign-retirement-89a-sieve/ingest', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(account),
+  });
+};
+
+export const deleteForeignRetirement89AAccount = async (accountId: string): Promise<any> => {
+  return apiFetch<any>(`/reports/tax/foreign-retirement-89a-sieve/${encodeURIComponent(accountId)}`, {
+    method: 'DELETE',
+  });
+};
+
+export const getForeignRetirement89ACsvUrl = (): string => {
+  return '/api/reports/tax/foreign-retirement-89a-sieve/export-csv';
+};
+
 
 
 

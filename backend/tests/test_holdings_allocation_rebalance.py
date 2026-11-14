@@ -2959,6 +2959,94 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         finally:
             shutil.rmtree(temp_dir, ignore_errors=True)
 
+    def test_foreign_retirement_89a_sieve(self):
+        """Tests Section 89A Foreign Retirement Accounts relief, Form 10-EE deferrals, and Form 67 FTC capping."""
+        from orchestrator.foreign_retirement_89a_sieve import ForeignRetirement89ASieve
+        import tempfile
+        import shutil
+
+        temp_dir = tempfile.mkdtemp()
+        try:
+            temp_file = os.path.join(temp_dir, "test_foreign_retirement_ledger.json")
+            sieve = ForeignRetirement89ASieve(data_path=temp_file)
+
+            # 1. Verify seed ingestion and calculations
+            ledger = sieve.get_ledger()
+            accounts = ledger["accounts"]
+            self.assertEqual(len(accounts), 5)
+            summary = sieve.get_summary()
+            self.assertGreater(summary["total_portfolio_balance_inr"], 0.0)
+            self.assertGreater(summary["total_deferred_accrual_inr"], 0.0)
+            self.assertGreater(summary["total_at_risk_accrual_inr"], 0.0)
+            self.assertGreater(summary["total_eligible_ftc_inr"], 0.0)
+
+            # 2. Test audit rules
+            findings = ledger["audit_findings"]
+            finding_codes = [f["code"] for f in findings]
+            self.assertIn("MISSING_FORM_10EE", finding_codes)
+            self.assertIn("FORM_67_PENDING", finding_codes)
+
+            # 3. Test Form 10-EE and Form 67 memorandum generation
+            memo_10ee = sieve.generate_form_10ee_memorandum()
+            self.assertIn("FORM 10-EE STATUTORY EXERCISE MEMORANDUM", memo_10ee)
+            self.assertIn("Section 89A", memo_10ee)
+            self.assertIn("FRA-US-401K-001", memo_10ee)
+
+            docket_67 = sieve.generate_form_67_docket()
+            self.assertIn("FORM 67 STATUTORY FOREIGN TAX CREDIT", docket_67)
+            self.assertIn("Rule 128", docket_67)
+            self.assertIn("Section 90", docket_67)
+
+            # 4. Ingest new account
+            new_acc = {
+                "account_id": "TEST-FRA-US-001",
+                "account_name": "Vanguard 403(b) Retirement Plan",
+                "country_code": "USA",
+                "country_name": "United States of America",
+                "plan_type": "403(b)",
+                "custodian": "Vanguard Group Inc.",
+                "account_number": "VANG-403B-119922",
+                "year_opened": "2020",
+                "form_10ee_status": "EXERCISED",
+                "form_10ee_ack_number": "10EE202425990011",
+                "form_10ee_filing_date": "2024-07-28",
+                "currency": "USD",
+                "exchange_rate_sbi_ttbr": 84.50,
+                "closing_balance_foreign": 50000.0,
+                "annual_accrual_income_foreign": 3500.0,
+                "current_year_distribution_foreign": 0.0,
+                "foreign_tax_withheld_foreign": 0.0,
+                "schedule_fa_table": "Table B (Depository/Custodian)",
+                "schedule_fa_reported": True,
+                "form_67_required": False,
+                "form_67_status": "NOT_APPLICABLE",
+                "form_67_ack_number": "",
+                "notes": "Vanguard 403(b) test account"
+            }
+            ingest_res = sieve.ingest_account(new_acc)
+            self.assertEqual(ingest_res["status"], "SUCCESS")
+
+            refreshed = sieve.get_ledger()
+            self.assertEqual(len(refreshed["accounts"]), 6)
+
+            # 5. Update account
+            upd_res = sieve.update_account("TEST-FRA-US-001", {"closing_balance_foreign": 55000.0})
+            self.assertEqual(upd_res["status"], "SUCCESS")
+            self.assertEqual(upd_res["account"]["closing_balance_foreign"], 55000.0)
+
+            # 6. Export RFC-4180 CSV
+            csv_data = sieve.export_csv()
+            self.assertIn("account_id,account_name,country_code", csv_data)
+            self.assertIn("TEST-FRA-US-001", csv_data)
+
+            # 7. Delete account
+            del_res = sieve.delete_account("TEST-FRA-US-001")
+            self.assertEqual(del_res["status"], "SUCCESS")
+            self.assertEqual(len(sieve.get_ledger()["accounts"]), 5)
+
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+
 
 
 
