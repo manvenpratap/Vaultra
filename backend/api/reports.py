@@ -1547,6 +1547,147 @@ async def export_ais_feedback_csv(
         raise HTTPException(status_code=500, detail=f"Failed to export CSV: {e}")
 
 
+# ── SEBI Peak Margin Penalty Audit & Broker Margin Shortfall Dispute Sieve ──
+
+@router.get("/tax/peak-margin/list")
+async def get_peak_margin_penalties(
+    account_id: Optional[str] = Query("ALL"),
+    pan: Optional[str] = Query("ALL"),
+    dispute_status: Optional[str] = Query("ALL"),
+    broker: Optional[str] = Query("ALL")
+):
+    """Retrieves SEBI peak margin penalty records and forensic audit metrics."""
+    from orchestrator.peak_margin_audit_engine import peak_margin_audit_engine
+    try:
+        res = peak_margin_audit_engine.audit_ledger_penalties(
+            pan=pan if pan != "ALL" else None,
+            account_id=account_id if account_id != "ALL" else None
+        )
+        # Apply additional filters if needed
+        records = res["records"]
+        if dispute_status and dispute_status != "ALL":
+            records = [r for r in records if r.get("dispute_status") == dispute_status]
+        if broker and broker != "ALL":
+            records = [r for r in records if r.get("broker", "").upper() == broker.upper()]
+        res["records"] = records
+        return res
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch peak margin penalties: {e}")
+
+
+@router.post("/tax/peak-margin/auto-audit")
+async def auto_audit_peak_margin_penalties(
+    pan: Optional[str] = Query("ALL"),
+    account_id: Optional[str] = Query("ALL")
+):
+    """Runs automated forensic audit over broker margin shortfall debits."""
+    from orchestrator.peak_margin_audit_engine import peak_margin_audit_engine
+    try:
+        return peak_margin_audit_engine.audit_ledger_penalties(
+            pan=pan if pan != "ALL" else None,
+            account_id=account_id if account_id != "ALL" else None
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to auto-audit peak margin: {e}")
+
+
+@router.get("/tax/peak-margin/{penalty_id}/dispute-letter")
+async def get_peak_margin_dispute_letter(penalty_id: str):
+    """Generates formal statutory dispute letter citing SEBI circulars and exchange norms."""
+    from orchestrator.peak_margin_audit_engine import peak_margin_audit_engine
+    try:
+        letter = peak_margin_audit_engine.generate_dispute_letter(penalty_id)
+        return {"status": "success", "penalty_id": penalty_id, "dispute_letter": letter}
+    except ValueError as ve:
+        raise HTTPException(status_code=404, detail=str(ve))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to generate dispute letter: {e}")
+
+
+@router.put("/tax/peak-margin/update")
+async def update_peak_margin_penalty(request: Request):
+    """Updates dispute status, recorded refund, or ticket ref on a penalty debit."""
+    from orchestrator.peak_margin_audit_engine import peak_margin_audit_engine
+    try:
+        payload = await request.json()
+        penalty_id = payload.get("penalty_id")
+        dispute_status = payload.get("dispute_status")
+        refund_amount = payload.get("refund_amount")
+        dispute_ticket_ref = payload.get("dispute_ticket_ref")
+        notes = payload.get("notes")
+
+        if not penalty_id or not dispute_status:
+            raise HTTPException(status_code=400, detail="penalty_id and dispute_status are required.")
+
+        res = peak_margin_audit_engine.update_penalty(
+            penalty_id=penalty_id,
+            dispute_status=dispute_status,
+            refund_amount=refund_amount,
+            dispute_ticket_ref=dispute_ticket_ref,
+            notes=notes
+        )
+        if res.get("status") == "error":
+            raise HTTPException(status_code=404, detail=res.get("message"))
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to update penalty: {e}")
+
+
+@router.post("/tax/peak-margin/ingest")
+async def ingest_peak_margin_penalties(request: Request):
+    """Ingests penalty records from external broker ledger statement or CSV."""
+    from orchestrator.peak_margin_audit_engine import peak_margin_audit_engine
+    try:
+        payload = await request.json()
+        records = payload.get("penalties", []) if isinstance(payload, dict) else payload
+        if not isinstance(records, list):
+            raise HTTPException(status_code=400, detail="penalties must be a list.")
+        return peak_margin_audit_engine.ingest_penalties(records)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to ingest penalties: {e}")
+
+
+@router.delete("/tax/peak-margin/{penalty_id}")
+async def delete_peak_margin_penalty(penalty_id: str):
+    """Deletes a penalty record."""
+    from orchestrator.peak_margin_audit_engine import peak_margin_audit_engine
+    try:
+        res = peak_margin_audit_engine.delete_penalty(penalty_id)
+        if res.get("status") == "error":
+            raise HTTPException(status_code=404, detail=res.get("message"))
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to delete penalty: {e}")
+
+
+@router.get("/tax/peak-margin/export-csv")
+async def export_peak_margin_csv(
+    account_id: Optional[str] = Query("ALL"),
+    pan: Optional[str] = Query("ALL")
+):
+    """Exports CA-audited peak margin shortfall audit matrix in RFC-4180 CSV format."""
+    from orchestrator.peak_margin_audit_engine import peak_margin_audit_engine
+    try:
+        csv_content = peak_margin_audit_engine.export_audit_csv(
+            pan=pan if pan != "ALL" else None,
+            account_id=account_id if account_id != "ALL" else None
+        )
+        return Response(
+            content=csv_content,
+            media_type="text/csv",
+            headers={"Content-Disposition": f'attachment; filename="Peak_Margin_Shortfall_Audit_{pan}_{account_id}.csv"'}
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to export CSV: {e}")
+
+
+
 
 
 

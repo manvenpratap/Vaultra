@@ -4287,6 +4287,124 @@ export const getAisFeedbackCsvUrl = (pan: string, ay: string): string => {
 };
 
 
+// ── SEBI Peak Margin Penalty Audit & Broker Margin Shortfall Dispute Sieve ──
+
+export interface PeakMarginPenalty {
+  penalty_id: string;
+  account_id: string;
+  taxpayer_name: string;
+  pan: string;
+  trade_date: string;
+  debit_date: string;
+  exchange: string;
+  segment: string;
+  broker: string;
+  shortfall_amount: number;
+  penalty_rate_pct: number;
+  penalty_amount: number;
+  gst_amount: number;
+  total_debit: number;
+  ledger_narration: string;
+  snapshot_window: string;
+  available_margin: number;
+  required_margin: number;
+  dispute_status: 'POTENTIAL_DISPUTE' | 'VALID_PENALTY' | 'DISPUTED_WITH_BROKER' | 'REFUNDED_WAIVED' | 'REJECTED';
+  root_cause_type: string;
+  dispute_strength_score: number;
+  flagged_reason: string;
+  statutory_basis: string;
+  refund_amount: number;
+  dispute_ticket_ref?: string | null;
+  tax_disallowance_flag: boolean;
+  notes?: string;
+}
+
+export interface PeakMarginMetrics {
+  total_penalties_count: number;
+  disputable_count: number;
+  refunded_count: number;
+  valid_count: number;
+  total_debited_amount: number;
+  total_disputable_amount: number;
+  total_refunded_amount: number;
+  total_tax_disallowed_sec37: number;
+}
+
+export interface PeakMarginResponse {
+  status: string;
+  pan?: string;
+  account_id?: string;
+  metrics: PeakMarginMetrics;
+  records: PeakMarginPenalty[];
+}
+
+export const fetchPeakMarginPenalties = async (
+  accountId?: string,
+  pan?: string,
+  disputeStatus?: string,
+  broker?: string
+): Promise<PeakMarginResponse> => {
+  const params = new URLSearchParams();
+  if (accountId && accountId !== 'ALL') params.append('account_id', accountId);
+  if (pan && pan !== 'ALL') params.append('pan', pan);
+  if (disputeStatus && disputeStatus !== 'ALL') params.append('dispute_status', disputeStatus);
+  if (broker && broker !== 'ALL') params.append('broker', broker);
+  const q = params.toString() ? `?${params.toString()}` : '';
+  return apiFetch<PeakMarginResponse>(`/reports/tax/peak-margin/list${q}`);
+};
+
+export const runPeakMarginAutoAudit = async (pan?: string, accountId?: string): Promise<PeakMarginResponse> => {
+  const params = new URLSearchParams();
+  if (pan && pan !== 'ALL') params.append('pan', pan);
+  if (accountId && accountId !== 'ALL') params.append('account_id', accountId);
+  const q = params.toString() ? `?${params.toString()}` : '';
+  return apiFetch<PeakMarginResponse>(`/reports/tax/peak-margin/auto-audit${q}`, {
+    method: 'POST',
+  });
+};
+
+export const fetchPeakMarginDisputeLetter = async (penaltyId: string): Promise<{ status: string; penalty_id: string; dispute_letter: string }> => {
+  return apiFetch<{ status: string; penalty_id: string; dispute_letter: string }>(`/reports/tax/peak-margin/${encodeURIComponent(penaltyId)}/dispute-letter`);
+};
+
+export const updatePeakMarginPenalty = async (payload: {
+  penalty_id: string;
+  dispute_status: string;
+  refund_amount?: number;
+  dispute_ticket_ref?: string;
+  notes?: string;
+}): Promise<any> => {
+  return apiFetch<any>('/reports/tax/peak-margin/update', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+};
+
+export const ingestPeakMarginPenalties = async (penalties: any[]): Promise<any> => {
+  return apiFetch<any>('/reports/tax/peak-margin/ingest', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ penalties }),
+  });
+};
+
+export const deletePeakMarginPenalty = async (penaltyId: string): Promise<any> => {
+  return apiFetch<any>(`/reports/tax/peak-margin/${encodeURIComponent(penaltyId)}`, {
+    method: 'DELETE',
+  });
+};
+
+export const getPeakMarginCsvUrl = (pan?: string, accountId?: string): string => {
+  const params = new URLSearchParams();
+  if (pan && pan !== 'ALL') params.append('pan', pan);
+  if (accountId && accountId !== 'ALL') params.append('account_id', accountId);
+  const q = params.toString() ? `?${params.toString()}` : '';
+  return `/api/reports/tax/peak-margin/export-csv${q}`;
+};
+
+
+
 
 
 

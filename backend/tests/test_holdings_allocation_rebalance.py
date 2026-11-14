@@ -1784,5 +1784,115 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         self.assertEqual(del_res["status"], "success")
         self.assertEqual(len(engine.get_records()), 3)
 
+    def test_peak_margin_audit_engine(self):
+        """Tests SEBI peak margin penalty reconciliation, automated root-cause detection, and dispute letter drafting."""
+        from orchestrator.peak_margin_audit_engine import PeakMarginAuditEngine
+        import tempfile
+        temp_dir = tempfile.mkdtemp()
+        temp_file = os.path.join(temp_dir, "test_peak_margin_ledger.json")
+        engine = PeakMarginAuditEngine(data_path=temp_file)
+        engine._write_data({"version": "1.0", "penalties": []})
+
+        # 1. Ingest test penalty debits
+        sample_penalties = [
+            {
+                "penalty_id": "TEST-PEN-001",
+                "account_id": "zerodha_LV5439",
+                "taxpayer_name": "Manvendra Pratap Singh",
+                "pan": "ABCDE1234F",
+                "trade_date": "2025-09-18",
+                "debit_date": "2025-09-22",
+                "exchange": "NSE",
+                "segment": "F&O",
+                "broker": "ZERODHA",
+                "shortfall_amount": 145000.0,
+                "penalty_rate_pct": 1.0,
+                "penalty_amount": 1450.0,
+                "gst_amount": 261.0,
+                "total_debit": 1711.0,
+                "ledger_narration": "NSE F&O Margin Shortfall Penalty for Trade Date 18-Sep-2025",
+                "snapshot_window": "WINDOW_2 (11:00 - 12:30)",
+                "available_margin": 420000.0,
+                "required_margin": 565000.0,
+                "dispute_status": "POTENTIAL_DISPUTE",
+                "root_cause_type": "HEDGE_EXECUTION_LAG",
+                "dispute_strength_score": 95.0,
+                "flagged_reason": "Bull call spread short leg filled milliseconds before long hedge leg in same window",
+                "statutory_basis": "SEBI Cir CIR/HO/MIRSD/DOP1/CIR/P/2020/146 para 4",
+                "notes": "Order logs show hedge legs executed 1.2s apart."
+            },
+            {
+                "penalty_id": "TEST-PEN-002",
+                "account_id": "zerodha_EOF450",
+                "taxpayer_name": "Nitu Singh",
+                "pan": "FGHIJ5678K",
+                "trade_date": "2025-11-12",
+                "debit_date": "2025-11-15",
+                "exchange": "NSE",
+                "segment": "F&O",
+                "broker": "ZERODHA",
+                "shortfall_amount": 210000.0,
+                "penalty_rate_pct": 1.0,
+                "penalty_amount": 2100.0,
+                "gst_amount": 378.0,
+                "total_debit": 2478.0,
+                "ledger_narration": "NSE F&O Peak Margin Shortfall for 12-Nov-2025",
+                "snapshot_window": "WINDOW_4 (14:00 - 15:30)",
+                "available_margin": 650000.0,
+                "required_margin": 860000.0,
+                "dispute_status": "REFUNDED_WAIVED",
+                "root_cause_type": "INTRADAY_SQUARE_OFF",
+                "dispute_strength_score": 100.0,
+                "flagged_reason": "Intraday position squared off before close",
+                "statutory_basis": "NSE Circular NCL/CMPL/49340",
+                "refund_amount": 2478.0,
+                "notes": "Position closed at 15:18."
+            }
+        ]
+
+        ingest_res = engine.ingest_penalties(sample_penalties)
+        self.assertEqual(ingest_res["ingested_count"], 2)
+        self.assertEqual(len(engine.get_penalties()), 2)
+
+        # 2. Run automated audit
+        audit_res = engine.audit_ledger_penalties(pan="ABCDE1234F")
+        metrics = audit_res["metrics"]
+        self.assertEqual(metrics["total_penalties_count"], 1)
+        self.assertEqual(metrics["disputable_count"], 1)
+        self.assertEqual(metrics["total_disputable_amount"], 1711.0)
+        self.assertEqual(metrics["total_tax_disallowed_sec37"], 1711.0)
+
+        # 3. Generate formal dispute letter
+        letter = engine.generate_dispute_letter("TEST-PEN-001")
+        self.assertIn("FORMAL NOTICE OF DISPUTE", letter)
+        self.assertIn("CIR/HO/MIRSD/DOP1/CIR/P/2020/146", letter)
+        self.assertIn("NSE/INSP/49929", letter)
+        self.assertIn("Section 37(1)", letter)
+        self.assertIn("Zerodha Broking Limited", letter)
+        self.assertIn("Manvendra Pratap Singh", letter)
+
+        # 4. Update dispute status and record refund
+        upd_res = engine.update_penalty(
+            penalty_id="TEST-PEN-001",
+            dispute_status="REFUNDED_WAIVED",
+            refund_amount=1711.0,
+            dispute_ticket_ref="TKT-ZH-99120"
+        )
+        self.assertEqual(upd_res["status"], "success")
+        self.assertEqual(upd_res["penalty"]["dispute_status"], "REFUNDED_WAIVED")
+        self.assertEqual(upd_res["penalty"]["refund_amount"], 1711.0)
+        self.assertFalse(upd_res["penalty"]["tax_disallowance_flag"])
+
+        # 5. Export CSV
+        csv_data = engine.export_audit_csv()
+        self.assertIn("Penalty ID,Account ID,Taxpayer Name", csv_data)
+        self.assertIn("TEST-PEN-001", csv_data)
+        self.assertIn("HEDGE_EXECUTION_LAG", csv_data)
+
+        # 6. Delete record
+        del_res = engine.delete_penalty("TEST-PEN-001")
+        self.assertEqual(del_res["status"], "success")
+        self.assertEqual(len(engine.get_penalties()), 1)
+
 if __name__ == "__main__":
     unittest.main()

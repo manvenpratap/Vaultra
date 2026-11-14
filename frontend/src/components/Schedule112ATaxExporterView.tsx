@@ -45,6 +45,7 @@ import { MultiBrokerTaxSieveView } from './MultiBrokerTaxSieveView';
 import { ItrJsonExporterView } from './ItrJsonExporterView';
 import { CpcIntimationDiffView } from './CpcIntimationDiffView';
 import { AisTisFeedbackView } from './AisTisFeedbackView';
+import { PeakMarginAuditView } from './PeakMarginAuditView';
 import './Schedule112ATaxExporterView.css';
 
 interface Schedule112ATaxExporterViewProps {
@@ -56,7 +57,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
 }) => {
   const [fy, setFy] = useState<string>('2024-25');
   const [selectedTaxpayer, setSelectedTaxpayer] = useState<string>('ALL');
-  const [activeSection, setActiveSection] = useState<'112A' | '111A' | 'ADVANCE_TAX' | 'DEDUCTIONS_80C' | 'FO_TAX_AUDIT' | 'BUYBACK_ARBITRAGE' | 'EXEMPTIONS_54' | 'FOREIGN_ASSETS_FA' | 'HUF_TAX_OPTIMIZER' | 'VDA_TAX_115BBH' | 'MULTI_BROKER_SIEVE' | 'OFFICIAL_ITR_JSON' | 'CPC_INTIMATION_DIFF' | 'AIS_TIS_FEEDBACK'>('112A');
+  const [activeSection, setActiveSection] = useState<'112A' | '111A' | 'ADVANCE_TAX' | 'DEDUCTIONS_80C' | 'FO_TAX_AUDIT' | 'BUYBACK_ARBITRAGE' | 'EXEMPTIONS_54' | 'FOREIGN_ASSETS_FA' | 'HUF_TAX_OPTIMIZER' | 'VDA_TAX_115BBH' | 'MULTI_BROKER_SIEVE' | 'OFFICIAL_ITR_JSON' | 'CPC_INTIMATION_DIFF' | 'AIS_TIS_FEEDBACK' | 'PEAK_MARGIN_AUDIT'>('112A');
 
   const [loading, setLoading] = useState<boolean>(true);
   const [data, setData] = useState<Schedule112AResult | null>(null);
@@ -457,6 +458,15 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
               <ShieldAlert size={13} />
               <span>AIS Feedback &amp; SFT Flagging</span>
             </button>
+
+            <button
+              type="button"
+              className={`itr-tab-btn ${activeSection === 'PEAK_MARGIN_AUDIT' ? 'active' : ''}`}
+              onClick={() => setActiveSection('PEAK_MARGIN_AUDIT')}
+            >
+              <Scale size={13} />
+              <span>Peak Margin &amp; Shortfall Sieve</span>
+            </button>
           </div>
 
           {/* ── Section 112A Table View ── */}
@@ -675,6 +685,11 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
           {/* ── AIS / TIS Feedback Ingestion & Automated SFT Error Flagging ── */}
           {activeSection === 'AIS_TIS_FEEDBACK' && (
             <AisTisFeedbackView pan={selectedTaxpayer !== 'ALL' ? selectedTaxpayer : 'ABCDE1234F'} ay="2026-27" />
+          )}
+
+          {/* ── SEBI Peak Margin Penalty Audit & Broker Margin Shortfall Dispute Sieve ── */}
+          {activeSection === 'PEAK_MARGIN_AUDIT' && (
+            <PeakMarginAuditView pan={selectedTaxpayer !== 'ALL' ? selectedTaxpayer : 'ALL'} accountId={accountId} />
           )}
         </>
       ) : null}
