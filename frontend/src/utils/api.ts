@@ -4756,6 +4756,139 @@ export const getGiftTaxCsvUrl = (pan?: string, status?: string): string => {
   return `/api/reports/tax/gift-tax/export-csv${q}`;
 };
 
+// ── Section 94(7) Dividend Stripping & Section 94(8) Bonus Stripping Sieve ──
+
+export interface StrippingRecord {
+  txn_id: string;
+  taxpayer_name: string;
+  taxpayer_pan: string;
+  account_id: string;
+  broker: string;
+  demat_account: string;
+  security_type: string;
+  symbol: string;
+  isin: string;
+  company_name: string;
+  action_type: 'DIVIDEND' | 'BONUS';
+  buy_date: string;
+  record_date: string;
+  sell_date: string;
+  quantity: number;
+  buy_price: number;
+  sell_price: number;
+  invested_amount: number;
+  gross_realized_pnl: number;
+  dividend_per_share: number;
+  total_dividend_received: number;
+  bonus_ratio: string;
+  bonus_units_allotted: number;
+  bonus_units_retained: number;
+  pre_record_days: number;
+  post_record_days: number;
+  is_pre_record_breach: boolean;
+  is_post_record_breach: boolean;
+  compliance_status: string;
+  disallowed_loss: number;
+  allowable_loss: number;
+  bonus_cost_basis_added: number;
+  audit_clause: string;
+  notes?: string;
+}
+
+export interface StrippingMetrics {
+  total_monitored_transactions: number;
+  total_gross_losses: number;
+  total_disallowed_loss: number;
+  total_allowable_loss: number;
+  sec94_7_disallowed_loss: number;
+  sec94_8_disallowed_loss: number;
+  bonus_cost_basis_capitalized: number;
+  averted_cpc_demand: number;
+  sec94_7_count: number;
+  sec94_8_count: number;
+  safe_count: number;
+  compliance_score: number;
+}
+
+export interface StrippingResponse {
+  status: string;
+  pan?: string;
+  metrics: StrippingMetrics;
+  transactions: StrippingRecord[];
+}
+
+export const fetchStrippingRecords = async (params?: {
+  pan?: string;
+  status?: string;
+  action_type?: string;
+  security_type?: string;
+}): Promise<StrippingResponse> => {
+  const query = new URLSearchParams();
+  if (params?.pan && params.pan !== 'ALL') query.append('pan', params.pan);
+  if (params?.status && params.status !== 'ALL') query.append('status', params.status);
+  if (params?.action_type && params.action_type !== 'ALL') query.append('action_type', params.action_type);
+  if (params?.security_type && params.security_type !== 'ALL') query.append('security_type', params.security_type);
+  const q = query.toString() ? `?${query.toString()}` : '';
+  return apiFetch<StrippingResponse>(`/reports/tax/stripping-sieve/list${q}`);
+};
+
+export const runStrippingAutoAudit = async (pan?: string): Promise<StrippingResponse> => {
+  const query = new URLSearchParams();
+  if (pan && pan !== 'ALL') query.append('pan', pan);
+  const q = query.toString() ? `?${query.toString()}` : '';
+  return apiFetch<StrippingResponse>(`/reports/tax/stripping-sieve/auto-audit${q}`, {
+    method: 'POST',
+  });
+};
+
+export const fetchStrippingMemorandum = async (pan?: string): Promise<{
+  status: string;
+  pan?: string;
+  memorandum_text: string;
+}> => {
+  const query = new URLSearchParams();
+  if (pan && pan !== 'ALL') query.append('pan', pan);
+  const q = query.toString() ? `?${query.toString()}` : '';
+  return apiFetch<{ status: string; pan?: string; memorandum_text: string }>(
+    `/reports/tax/stripping-sieve/memorandum${q}`
+  );
+};
+
+export const updateStrippingRecord = async (payload: {
+  txn_id: string;
+  notes?: string;
+  dividend_per_share?: number;
+  bonus_units_retained?: number;
+}): Promise<any> => {
+  return apiFetch<any>('/reports/tax/stripping-sieve/update', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+};
+
+export const ingestStrippingRecords = async (transactions: any[]): Promise<any> => {
+  return apiFetch<any>('/reports/tax/stripping-sieve/ingest', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ transactions }),
+  });
+};
+
+export const deleteStrippingRecord = async (txnId: string): Promise<any> => {
+  return apiFetch<any>(`/reports/tax/stripping-sieve/${encodeURIComponent(txnId)}`, {
+    method: 'DELETE',
+  });
+};
+
+export const getStrippingCsvUrl = (pan?: string, status?: string): string => {
+  const params = new URLSearchParams();
+  if (pan && pan !== 'ALL') params.append('pan', pan);
+  if (status && status !== 'ALL') params.append('status', status);
+  const q = params.toString() ? `?${params.toString()}` : '';
+  return `/api/reports/tax/stripping-sieve/export-csv${q}`;
+};
+
 
 
 

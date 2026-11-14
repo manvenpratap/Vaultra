@@ -2091,6 +2091,139 @@ async def export_gift_tax_csv(
         raise HTTPException(status_code=500, detail=f"Failed to export CSV: {e}")
 
 
+# ── Section 94(7) Dividend Stripping & Section 94(8) Bonus Stripping Sieve ──
+
+@router.get("/tax/stripping-sieve/list")
+async def list_stripping_transactions(
+    pan: Optional[str] = Query("ALL"),
+    status: Optional[str] = Query("ALL"),
+    action_type: Optional[str] = Query("ALL"),
+    security_type: Optional[str] = Query("ALL")
+):
+    """Retrieves filtered list of corporate action trade lots and Section 94(7)/94(8) stripping disallowance records."""
+    from orchestrator.dividend_bonus_stripping_sieve import stripping_sieve
+    try:
+        txns = stripping_sieve.get_transactions(
+            pan=pan if pan != "ALL" else None,
+            status=status if status != "ALL" else None,
+            action_type=action_type if action_type != "ALL" else None,
+            security_type=security_type if security_type != "ALL" else None
+        )
+        audit = stripping_sieve.audit_transactions(pan=pan if pan != "ALL" else None)
+        return {
+            "status": "success",
+            "pan": pan,
+            "metrics": audit["metrics"],
+            "transactions": txns
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch stripping transactions: {e}")
+
+
+@router.post("/tax/stripping-sieve/auto-audit")
+async def run_stripping_auto_audit(pan: Optional[str] = Query("ALL")):
+    """Executes automated audit over corporate action trade lots and recalculates Section 94(7)/94(8) disallowances."""
+    from orchestrator.dividend_bonus_stripping_sieve import stripping_sieve
+    try:
+        return stripping_sieve.audit_transactions(pan=pan if pan != "ALL" else None)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to run stripping audit: {e}")
+
+
+@router.get("/tax/stripping-sieve/memorandum")
+async def get_stripping_memorandum(pan: Optional[str] = Query("ALL")):
+    """Generates official CA-certified Statutory Loss Disallowance Schedule & Form 3CD Clause 33 Memorandum."""
+    from orchestrator.dividend_bonus_stripping_sieve import stripping_sieve
+    try:
+        memo_text = stripping_sieve.generate_ca_memorandum(pan=pan if pan != "ALL" else None)
+        return {
+            "status": "success",
+            "pan": pan,
+            "memorandum_text": memo_text
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to generate stripping memorandum: {e}")
+
+
+@router.put("/tax/stripping-sieve/update")
+async def update_stripping_transaction(request: Request):
+    """Updates corporate action parameters or audit notes for a specific trade lot."""
+    from orchestrator.dividend_bonus_stripping_sieve import stripping_sieve
+    try:
+        payload = await request.json()
+        txn_id = payload.get("txn_id")
+        if not txn_id:
+            raise HTTPException(status_code=400, detail="txn_id is required.")
+        res = stripping_sieve.update_transaction(
+            txn_id=txn_id,
+            notes=payload.get("notes"),
+            dividend_per_share=payload.get("dividend_per_share"),
+            bonus_units_retained=payload.get("bonus_units_retained")
+        )
+        if res.get("status") == "error":
+            raise HTTPException(status_code=404, detail=res.get("message"))
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to update transaction: {e}")
+
+
+@router.post("/tax/stripping-sieve/ingest")
+async def ingest_stripping_transactions(request: Request):
+    """Ingests new trade lots with corporate actions into the stripping disallowance ledger."""
+    from orchestrator.dividend_bonus_stripping_sieve import stripping_sieve
+    try:
+        payload = await request.json()
+        txns = payload.get("transactions", [])
+        if not isinstance(txns, list):
+            if isinstance(payload, dict) and ("txn_id" in payload or "symbol" in payload):
+                txns = [payload]
+            else:
+                raise HTTPException(status_code=400, detail="transactions must be a list.")
+        return stripping_sieve.ingest_transactions(txns)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to ingest transactions: {e}")
+
+
+@router.delete("/tax/stripping-sieve/{txn_id}")
+async def delete_stripping_transaction(txn_id: str):
+    """Deletes a trade lot from the stripping disallowance ledger."""
+    from orchestrator.dividend_bonus_stripping_sieve import stripping_sieve
+    try:
+        res = stripping_sieve.delete_transaction(txn_id)
+        if res.get("status") == "error":
+            raise HTTPException(status_code=404, detail=res.get("message"))
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to delete transaction: {e}")
+
+
+@router.get("/tax/stripping-sieve/export-csv")
+async def export_stripping_csv(
+    pan: Optional[str] = Query("ALL"),
+    status: Optional[str] = Query("ALL")
+):
+    """Exports corporate action trades and Section 94(7)/94(8) audit schedule in RFC-4180 CSV format."""
+    from orchestrator.dividend_bonus_stripping_sieve import stripping_sieve
+    try:
+        csv_content = stripping_sieve.export_audit_csv(
+            pan=pan if pan != "ALL" else None,
+            status=status if status != "ALL" else None
+        )
+        return Response(
+            content=csv_content,
+            media_type="text/csv",
+            headers={"Content-Disposition": f'attachment; filename="Section_94_7_94_8_Loss_Disallowance_{pan}.csv"'}
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to export CSV: {e}")
+
+
 
 
 

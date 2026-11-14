@@ -36,6 +36,7 @@ import {
   Globe,
   Coins,
   Gift,
+  Scissors,
 } from 'lucide-react';
 
 export interface SubNavItem {
@@ -86,6 +87,7 @@ export const NAV_SECTIONS: NavSectionItem[] = [
     shortLabel: 'Tax Suite',
     defaultTab: 'tax',
     subItems: [
+      { id: 'tax_stripping', tabKey: 'tax&tax_section=STRIPPING_94_7_8', label: 'Section 94(7)/(8) Stripping Sieve', icon: Scissors, badge: 'New' },
       { id: 'tax_gift', tabKey: 'tax&tax_section=GIFT_TAX_56_2_X', label: 'Section 56(2)(x) Gift Sieve', icon: Gift, badge: 'New' },
       { id: 'tax_iepf', tabKey: 'tax&tax_section=IEPF_RECOVERY', label: 'IEPF Inactive Folios & Sec 124(6)', icon: Building, badge: 'New' },
       { id: 'tax_banking', tabKey: 'tax&tax_section=BANKING_COMPLIANCE', label: 'Section 269ST & Banking Sieve', icon: Landmark, badge: 'New' },

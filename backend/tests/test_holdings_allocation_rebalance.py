@@ -2159,5 +2159,92 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         finally:
             shutil.rmtree(temp_dir, ignore_errors=True)
 
+    def test_dividend_bonus_stripping_sieve(self):
+        """Validates Section 94(7) Dividend Stripping & Section 94(8) Bonus Stripping Loss Disallowance Sieve."""
+        import tempfile
+        import shutil
+        from orchestrator.dividend_bonus_stripping_sieve import DividendBonusStrippingSieve
+
+        temp_dir = tempfile.mkdtemp()
+        temp_data_path = os.path.join(temp_dir, "test_stripping.json")
+        try:
+            sieve = DividendBonusStrippingSieve(data_path=temp_data_path)
+
+            # 1. Verify default seed records (4 transactions)
+            txns = sieve.get_transactions()
+            self.assertEqual(len(txns), 4)
+
+            # 2. Ingest a sample dividend stripping trade lot
+            sample_trade = [
+                {
+                    "txn_id": "TEST-STRIP-TATA-001",
+                    "taxpayer_name": "Manvendra Pratap Singh",
+                    "taxpayer_pan": "ABCDE1234F",
+                    "account_id": "zerodha_LV5439",
+                    "broker": "ZERODHA",
+                    "demat_account": "1208160012345678",
+                    "security_type": "EQUITY_SHARE",
+                    "symbol": "TATAMOTORS",
+                    "isin": "INE155A01022",
+                    "company_name": "TATA MOTORS LIMITED",
+                    "action_type": "DIVIDEND",
+                    "buy_date": "2024-06-01",
+                    "record_date": "2024-06-25",
+                    "sell_date": "2024-07-20",
+                    "quantity": 100,
+                    "buy_price": 1000.0,
+                    "sell_price": 850.0,
+                    "dividend_per_share": 50.0,
+                    "total_dividend_received": 5000.0,
+                    "notes": "Test dividend stripping transaction."
+                }
+            ]
+            ingest_res = sieve.ingest_transactions(sample_trade)
+            self.assertEqual(ingest_res["status"], "success")
+            self.assertEqual(ingest_res["ingested_count"], 1)
+            self.assertEqual(len(sieve.get_transactions()), 5)
+
+            # 3. Run automated audit
+            audit_res = sieve.audit_transactions(pan="ABCDE1234F")
+            metrics = audit_res["metrics"]
+            # Gross loss on TATA: 100 * (1000 - 850) = 15,000. Disallowed: 5,000 (dividend). Allowable: 10,000.
+            # Total disallowed: 20,000 (VEDL) + 110,000 (IOC) + 5,000 (TATA) = 135,000 (under PAN ABCDE1234F)
+            self.assertEqual(metrics["total_monitored_transactions"], 4) # 3 default for ABCDE1234F + 1 new
+            self.assertEqual(metrics["sec94_7_disallowed_loss"], 25000.0) # 20k VEDL + 5k TATA
+            self.assertEqual(metrics["sec94_8_disallowed_loss"], 110000.0)
+            self.assertEqual(metrics["total_disallowed_loss"], 135000.0)
+            self.assertEqual(metrics["bonus_cost_basis_capitalized"], 110000.0)
+
+            # 4. Generate CA-certified Loss Disallowance Memorandum
+            memo = sieve.generate_ca_memorandum(pan="ABCDE1234F")
+            self.assertIn("STATUTORY LOSS DISALLOWANCE MEMORANDUM", memo)
+            self.assertIn("SECTION 94(7) & SECTION 94(8)", memo)
+            self.assertIn("TATAMOTORS", memo)
+            self.assertIn("Section 94(7) Disallowance", memo)
+            self.assertIn("VEDANTA LIMITED", memo)
+            self.assertIn("Form 3CD Clause 33/34", memo)
+
+            # 5. Update transaction notes and verify
+            upd_res = sieve.update_transaction(
+                txn_id="TEST-STRIP-TATA-001",
+                notes="Audited by Tax Partner. Loss disallowance verified."
+            )
+            self.assertEqual(upd_res["status"], "success")
+            self.assertEqual(upd_res["transaction"]["notes"], "Audited by Tax Partner. Loss disallowance verified.")
+
+            # 6. Export RFC-4180 CSV
+            csv_data = sieve.export_audit_csv(pan="ABCDE1234F")
+            self.assertIn("Transaction ID,Taxpayer Name,Taxpayer PAN,Broker,Demat Account", csv_data)
+            self.assertIn("TEST-STRIP-TATA-001", csv_data)
+            self.assertIn("TATAMOTORS", csv_data)
+
+            # 7. Delete transaction
+            del_res = sieve.delete_transaction("TEST-STRIP-TATA-001")
+            self.assertEqual(del_res["status"], "success")
+            self.assertEqual(len(sieve.get_transactions()), 4)
+
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+
 if __name__ == "__main__":
     unittest.main()
