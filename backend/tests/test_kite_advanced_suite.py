@@ -262,6 +262,21 @@ def test_phase5_smart_sip():
     assert "effective_lookthrough_weight_pct" in rel_conflict
     assert rel_conflict["combined_total_val"] > 0
 
+    # Verify Multi-Asset Unified Sector Attribution Radar
+    assert "unified_sectors" in overlap_res
+    unified_sectors = overlap_res["unified_sectors"]
+    assert len(unified_sectors) > 0
+    fin_sec = next((s for s in unified_sectors if s["sector"] == "Financials"), None)
+    assert fin_sec is not None
+    assert fin_sec["combined_value"] > 0
+    assert fin_sec["direct_value"] > 0
+    assert fin_sec["mf_value"] > 0
+    assert "benchmark_weight_pct" in fin_sec
+    assert "active_weight_pct" in fin_sec
+    assert fin_sec["risk_status"] in ("CROWDED", "OVERWEIGHT", "BALANCED", "UNDERWEIGHT", "DEFICIT")
+    assert "sector_rebalancing_blueprint" in overlap_res
+    assert "suggested_reallocations" in overlap_res["sector_rebalancing_blueprint"]
+
     print("✓ Phase 5: Buy-the-dip Smart SIP & Overlap Active Inflow engine verified")
 
 

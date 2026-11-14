@@ -3,7 +3,8 @@ import {
   Layers, AlertTriangle, PieChart, Sparkles,
   CheckCircle2, TrendingUp,
   Info, RefreshCw, Filter, ShieldAlert,
-  Briefcase, Zap, Clock, HelpCircle, Scale
+  Briefcase, Zap, Clock, HelpCircle, Scale,
+  Compass, Target
 } from 'lucide-react';
 import { fetchMFOverlapAnalysis, consolidateSchemes } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
@@ -29,6 +30,8 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
   const [showHelpModal, setShowHelpModal] = useState(false);
   const [conflictStock, setConflictStock] = useState<any | null>(null);
   const [isConflictModalOpen, setIsConflictModalOpen] = useState(false);
+  const [sectorViewMode, setSectorViewMode] = useState<'unified' | 'delta' | 'direct' | 'mf'>('unified');
+  const [expandedSectors, setExpandedSectors] = useState<Record<string, boolean>>({});
 
   const handleConsolidate = async (pair: any) => {
     if (!pair) return;
@@ -98,7 +101,8 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
 
   const {
     funds, pairwise_matrix, overlap_index, overlap_rating,
-    underlying_stocks, underlying_sectors, observations,
+    underlying_stocks, underlying_sectors, unified_sectors,
+    sector_rebalancing_blueprint, observations,
     optimization_suggestions, total_mf_value, unique_stocks_count
   } = data;
 
@@ -691,44 +695,248 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
         </div>
       )}
 
-      {/* ── TAB 3: UNDERLYING SECTOR MIX ── */}
+      {/* ── TAB 3: UNIFIED RISK & SECTOR ATTRIBUTION RADAR ── */}
       {activeTab === 'sectors' && (
         <div className="mf-tab-content">
-          <div className="sector-grid">
-            {underlying_sectors.map((sec: any, idx: number) => {
-              const isOverweight = sec.weight_pct > 25.0;
+          {/* Sub-header & View Mode Switcher */}
+          <div className="sector-sieve-header">
+            <div className="sector-sieve-intro">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Compass size={16} color="var(--color-accent)" />
+                <h3 className="sector-sieve-title">Unified Sector Sieve &amp; Attribution Radar</h3>
+              </div>
+              <p className="sector-sieve-desc">
+                True look-through sector exposure combining direct Demat equities and underlying mutual fund constituents against NIFTY 50 benchmark weights.
+              </p>
+            </div>
+
+            <div className="sector-view-controls">
+              <div className="sector-pill-selector">
+                <button
+                  type="button"
+                  className={`sector-mode-btn ${sectorViewMode === 'unified' ? 'active' : ''}`}
+                  onClick={() => setSectorViewMode('unified')}
+                >
+                  <Layers size={12} />
+                  <span>Consolidated</span>
+                </button>
+                <button
+                  type="button"
+                  className={`sector-mode-btn ${sectorViewMode === 'delta' ? 'active' : ''}`}
+                  onClick={() => setSectorViewMode('delta')}
+                >
+                  <Target size={12} />
+                  <span>Active Risk (&plusmn;&Delta;)</span>
+                </button>
+                <button
+                  type="button"
+                  className={`sector-mode-btn ${sectorViewMode === 'direct' ? 'active' : ''}`}
+                  onClick={() => setSectorViewMode('direct')}
+                >
+                  <span>Direct Demat</span>
+                </button>
+                <button
+                  type="button"
+                  className={`sector-mode-btn ${sectorViewMode === 'mf' ? 'active' : ''}`}
+                  onClick={() => setSectorViewMode('mf')}
+                >
+                  <span>Mutual Funds</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Sector Diversification Blueprint Banner */}
+          {sector_rebalancing_blueprint?.suggested_reallocations?.length > 0 && (
+            <div className="sector-blueprint-card">
+              <div className="blueprint-header-row">
+                <div className="blueprint-title-stack">
+                  <span className="blueprint-pill">
+                    <Sparkles size={11} /> SECTOR REBALANCING BLUEPRINT
+                  </span>
+                  <strong className="blueprint-heading">
+                    Overweight {sector_rebalancing_blueprint.top_overweight_sector} Detected
+                  </strong>
+                </div>
+                <button
+                  type="button"
+                  className="blueprint-action-btn"
+                  onClick={() => {
+                    setActiveTab('stocks');
+                    setStockSearch(sector_rebalancing_blueprint.top_overweight_sector);
+                  }}
+                >
+                  <Filter size={12} />
+                  <span>Filter {sector_rebalancing_blueprint.top_overweight_sector} in Stock Holdings</span>
+                </button>
+              </div>
+              <p className="blueprint-rationale">
+                {sector_rebalancing_blueprint.suggested_reallocations[0].rationale}
+              </p>
+            </div>
+          )}
+
+          {/* Sector Attribution Grid */}
+          <div className="sector-attribution-grid">
+            {(unified_sectors || underlying_sectors || []).map((sec: any, idx: number) => {
+              const status = sec.risk_status || (sec.weight_pct > 25.0 ? 'OVERWEIGHT' : 'BALANCED');
+              const isExpanded = !!expandedSectors[sec.sector];
+
+              const combinedVal = sec.combined_value ?? sec.value ?? 0;
+              const directVal = sec.direct_value ?? 0;
+              const mfVal = sec.mf_value ?? sec.value ?? 0;
+              const combinedWt = sec.combined_weight_pct ?? sec.weight_pct ?? 0;
+              const benchWt = sec.benchmark_weight_pct ?? 4.0;
+              const activeDelta = sec.active_weight_pct ?? (combinedWt - benchWt);
+
               return (
-                <div key={idx} className="sector-box">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
-                    <span style={{ fontWeight: 700, fontSize: '13px', color: 'var(--text-primary)' }}>
-                      {sec.sector}
-                    </span>
-                    {isOverweight && (
-                      <span className="badge" style={{ fontSize: '11px', background: 'oklch(83% 0.095 62 / 0.14)', color: 'var(--color-accent-2)' }}>
-                        Overweight
+                <div key={idx} className={`sector-attr-card ${status.toLowerCase()}`}>
+                  {/* Card Header */}
+                  <div className="sector-attr-header">
+                    <div className="sector-name-row">
+                      <span className="sector-title">{sec.sector}</span>
+                      <span className={`sector-risk-badge ${status.toLowerCase()}`}>
+                        {status}
                       </span>
+                    </div>
+
+                    <div className="sector-main-metric mono">
+                      {sectorViewMode === 'unified' && (
+                        <>
+                          <span className="metric-primary">{combinedWt}%</span>
+                          <span className="metric-delta" style={{ color: activeDelta >= 0 ? (activeDelta > 5 ? 'var(--loss-red)' : 'var(--color-accent-2)') : 'var(--accent-cyan)' }}>
+                            {activeDelta >= 0 ? `+${activeDelta.toFixed(1)}%` : `${activeDelta.toFixed(1)}%`} vs Nifty
+                          </span>
+                        </>
+                      )}
+                      {sectorViewMode === 'delta' && (
+                        <>
+                          <span className="metric-primary" style={{ color: activeDelta >= 0 ? 'var(--color-accent-2)' : 'var(--accent-cyan)' }}>
+                            {activeDelta >= 0 ? `+${activeDelta.toFixed(1)}%` : `${activeDelta.toFixed(1)}%`}
+                          </span>
+                          <span className="metric-sub">Bmk: {benchWt}%</span>
+                        </>
+                      )}
+                      {sectorViewMode === 'direct' && (
+                        <>
+                          <span className="metric-primary cyan">{sec.direct_weight_pct ?? 0}%</span>
+                          <span className="metric-sub">{formatCurrency(directVal)}</span>
+                        </>
+                      )}
+                      {sectorViewMode === 'mf' && (
+                        <>
+                          <span className="metric-primary purple">{sec.mf_weight_pct ?? 0}%</span>
+                          <span className="metric-sub">{formatCurrency(mfVal)}</span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Visual Multi-Layer Stack Bar */}
+                  <div className="sector-bar-wrapper">
+                    {sectorViewMode === 'delta' ? (
+                      <div className="diverging-bar-container">
+                        <div className="diverging-center-line" />
+                        {activeDelta >= 0 ? (
+                          <div 
+                            className="diverging-fill right"
+                            style={{ 
+                              width: `${Math.min(50, activeDelta * 3.5)}%`,
+                              background: activeDelta > 5 ? 'var(--loss-red)' : 'var(--color-accent-2)'
+                            }}
+                          />
+                        ) : (
+                          <div 
+                            className="diverging-fill left"
+                            style={{ 
+                              width: `${Math.min(50, Math.abs(activeDelta) * 3.5)}%`,
+                              background: 'var(--accent-cyan)'
+                            }}
+                          />
+                        )}
+                      </div>
+                    ) : (
+                      <div className="stacked-sector-progress">
+                        {/* Direct Equity Slice (Cyan) */}
+                        <div 
+                          className="slice-direct" 
+                          style={{ width: `${Math.min(100, (directVal / (combinedVal || 1)) * combinedWt * 2.5)}%` }}
+                          title={`Direct Equity: ${sec.direct_weight_pct || 0}%`}
+                        />
+                        {/* MF Look-Through Slice (Purple) */}
+                        <div 
+                          className="slice-mf" 
+                          style={{ width: `${Math.min(100, (mfVal / (combinedVal || 1)) * combinedWt * 2.5)}%` }}
+                          title={`Mutual Funds: ${sec.mf_weight_pct || 0}%`}
+                        />
+                        {/* Benchmark Marker */}
+                        <div 
+                          className="benchmark-marker" 
+                          style={{ left: `${Math.min(98, benchWt * 2.5)}%` }}
+                          title={`NIFTY 50 Benchmark: ${benchWt}%`}
+                        />
+                      </div>
                     )}
                   </div>
 
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '8px' }}>
-                    <div className="mono" style={{ fontSize: '16px', fontWeight: 800, color: isOverweight ? 'var(--color-accent-2)' : 'var(--color-accent)' }}>
-                      {sec.weight_pct}%
-                    </div>
-                    <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                      {formatCurrency(sec.value)}
+                  {/* Capital Breakdown Footer */}
+                  <div className="sector-breakdown-row mono">
+                    <span className="total-cap">{formatCurrency(combinedVal)}</span>
+                    <div className="split-pills">
+                      {directVal > 0 && (
+                        <span className="split-tag direct">Demat: {formatCurrency(directVal)}</span>
+                      )}
+                      {mfVal > 0 && (
+                        <span className="split-tag mf">MF: {formatCurrency(mfVal)}</span>
+                      )}
                     </div>
                   </div>
 
-                  <div className="progress-bg" style={{ width: '100%', height: '6px', background: 'var(--color-shade)', borderRadius: '3px', overflow: 'hidden' }}>
-                    <div
-                      className="progress-fill"
-                      style={{
-                        width: `${Math.min(100, sec.weight_pct * 2.5)}%`,
-                        height: '100%',
-                        background: isOverweight ? 'var(--color-accent-2)' : 'var(--color-accent)'
-                      }}
-                    />
-                  </div>
+                  {/* Expandable Contributors Drawer */}
+                  {((sec.top_direct_contributors?.length > 0) || (sec.top_mf_contributors?.length > 0)) && (
+                    <div className="sector-contributors-wrap">
+                      <button
+                        type="button"
+                        className="contributors-toggle-btn"
+                        onClick={() => {
+                          setExpandedSectors(prev => ({
+                            ...prev,
+                            [sec.sector]: !prev[sec.sector]
+                          }));
+                        }}
+                      >
+                        <span>{isExpanded ? 'Hide Top Contributors ▴' : 'View Top Holdings & Schemes ▾'}</span>
+                      </button>
+
+                      {isExpanded && (
+                        <div className="contributors-panel">
+                          {sec.top_direct_contributors?.length > 0 && (
+                            <div className="contributors-col">
+                              <span className="col-header cyan">Direct Stocks:</span>
+                              {sec.top_direct_contributors.map((stk: any, sIdx: number) => (
+                                <div key={sIdx} className="contrib-item">
+                                  <span className="contrib-name mono">{stk.symbol}</span>
+                                  <span className="contrib-val mono">{formatCurrency(stk.value)}</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+
+                          {sec.top_mf_contributors?.length > 0 && (
+                            <div className="contributors-col">
+                              <span className="col-header purple">Allocated Mutual Funds:</span>
+                              {sec.top_mf_contributors.map((fnd: any, fIdx: number) => (
+                                <div key={fIdx} className="contrib-item">
+                                  <span className="contrib-name" title={fnd.fund_name}>{fnd.fund_name}</span>
+                                  <span className="contrib-val mono">{formatCurrency(fnd.allocated_value)}</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })}

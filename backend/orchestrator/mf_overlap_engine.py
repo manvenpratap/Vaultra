@@ -232,6 +232,48 @@ def _match_sip_to_fund(sip: Dict[str, Any], fund_profile: Dict[str, Any]) -> boo
     return False
 
 
+# ─── NIFTY 50 Standard Benchmark Sector Weights & Symbol-Sector Map ───────────
+DEFAULT_BENCHMARK_SECTORS: Dict[str, float] = {
+    "Financials": 32.5,
+    "Technology": 13.5,
+    "Energy": 11.0,
+    "FMCG": 8.8,
+    "Automobile": 7.2,
+    "Industrials": 6.8,
+    "Healthcare": 5.5,
+    "Telecom": 3.8,
+    "Utilities": 3.5,
+    "Metals & Mining": 3.2,
+    "Real Estate": 1.5,
+    "Chemicals": 1.5,
+    "Infrastructure": 1.2
+}
+
+DEFAULT_SYMBOL_SECTOR_MAP: Dict[str, str] = {
+    "RELIANCE": "Energy", "TCS": "Technology", "INFY": "Technology", "HDFCBANK": "Financials",
+    "ICICIBANK": "Financials", "SBIN": "Financials", "BHARTIARTL": "Telecom", "ITC": "FMCG",
+    "KOTAKBANK": "Financials", "LT": "Industrials", "HINDUNILVR": "FMCG", "AXISBANK": "Financials",
+    "BAJFINANCE": "Financials", "MARUTI": "Automobile", "HCLTECH": "Technology", "TATAMOTORS": "Automobile",
+    "SUNPHARMA": "Healthcare", "ONGC": "Energy", "NTPC": "Utilities", "POWERGRID": "Utilities",
+    "TITAN": "Consumer Discretionary", "TATASTEEL": "Metals & Mining", "COALINDIA": "Energy",
+    "ADANIENT": "Metals & Mining", "ADANIPORTS": "Industrials", "ASIANPAINT": "Consumer Discretionary",
+    "BAJAJFINSV": "Financials", "M&M": "Automobile", "MM": "Automobile", "WIPRO": "Technology",
+    "ULTRACEMCO": "Industrials", "TECHM": "Technology", "NESTLEIND": "FMCG", "JSWSTEEL": "Metals & Mining",
+    "GRASIM": "Industrials", "HINDALCO": "Metals & Mining", "CIPLA": "Healthcare", "DRREDDY": "Healthcare",
+    "BPCL": "Energy", "EICHERMOT": "Automobile", "DIVISLAB": "Healthcare", "HEROMOTOCO": "Automobile",
+    "APOLLOHOSP": "Healthcare", "BRITANNIA": "FMCG", "TATACONSUM": "FMCG", "LTIM": "Technology",
+    "SBILIFE": "Financials", "HDFCLIFE": "Financials", "BAJAJ-AUTO": "Automobile",
+    "BAJAJHLDNG": "Financials", "FEDERALBNK": "Financials", "RBLBANK": "Financials", "JIOFIN": "Financials",
+    "MAXHEALTH": "Healthcare", "INDHOTEL": "Consumer Discretionary", "TATACOMM": "Telecom",
+    "APOLLOTYRE": "Automobile", "BEL": "Industrials", "BALKRISIND": "Automobile", "COFORGE": "Technology",
+    "PERSISTENT": "Technology", "AUROPHARMA": "Healthcare", "BIKAJI": "FMCG", "IRB": "Infrastructure",
+    "ARVIND": "Consumer Discretionary", "AEGISLOG": "Energy", "HINDCOPPER": "Metals & Mining",
+    "HFCL": "Telecom", "BRIGADE": "Real Estate", "NH": "Healthcare", "CHOLAFIN": "Financials",
+    "CCL": "FMCG", "KIMS": "Healthcare", "BSOFT": "Technology", "GALAXYSURF": "Chemicals",
+    "PNCINFRA": "Infrastructure"
+}
+
+
 class MFOverlapEngine:
     """Core analytical engine for mutual fund overlap and underlying composition."""
 
@@ -257,9 +299,19 @@ class MFOverlapEngine:
                 "legacy_funds_count": 0,
                 "underlying_stocks": [],
                 "underlying_sectors": [],
+                "unified_sectors": [],
+                "sector_rebalancing_blueprint": {
+                    "crowded_sectors_count": 0,
+                    "deficit_sectors_count": 0,
+                    "top_overweight_sector": None,
+                    "top_deficit_sector": None,
+                    "suggested_reallocations": []
+                },
                 "observations": [],
                 "optimization_suggestions": [],
                 "total_mf_value": 0,
+                "direct_portfolio_total": 0,
+                "combined_portfolio_total": 0,
                 "unique_stocks_count": 0
             }
 
@@ -440,9 +492,11 @@ class MFOverlapEngine:
         # Sort pairwise matrix: prioritize actionable concurrent active SIP duplicates first, then by overlap %
         pairwise_matrix.sort(key=lambda x: (1 if x["is_concurrent_sip"] else 0, x["overlap_pct"]), reverse=True)
 
-        # 3. Aggregate Underlying Stock Exposure
+        # 3. Aggregate Underlying Stock Exposure & Sector Look-Through
         stock_aggregate: Dict[str, Dict[str, Any]] = {}
         sector_aggregate: Dict[str, float] = {}
+        mf_sector_funds: Dict[str, Dict[str, float]] = {}
+        mf_sector_stocks: Dict[str, Dict[str, float]] = {}
         all_unique_symbols: Set[str] = set()
 
         for f in fund_profiles:
@@ -471,18 +525,40 @@ class MFOverlapEngine:
 
                 sector_aggregate[sec] = sector_aggregate.get(sec, 0.0) + stock_rupee_val
 
-        # Map Direct Equities for Combined Exposure Check
+                if sec not in mf_sector_funds:
+                    mf_sector_funds[sec] = {}
+                mf_sector_funds[sec][f["name"]] = mf_sector_funds[sec].get(f["name"], 0.0) + stock_rupee_val
+
+                if sec not in mf_sector_stocks:
+                    mf_sector_stocks[sec] = {}
+                mf_sector_stocks[sec][sym] = mf_sector_stocks[sec].get(sym, 0.0) + stock_rupee_val
+
+        # Map Direct Equities for Combined Exposure & Sector Attribution
         direct_stock_map: Dict[str, float] = {}
         direct_price_map: Dict[str, float] = {}
+        direct_sector_aggregate: Dict[str, float] = {}
+        direct_sector_stocks: Dict[str, List[Dict[str, Any]]] = {}
+
         if stock_holdings:
             for s in stock_holdings:
                 sym = (s.get("symbol") or s.get("tradingsymbol") or "").upper().strip()
                 if sym:
                     qty = s.get("qty") or s.get("total_qty") or 0
                     price = s.get("currentPrice") or s.get("current_price") or s.get("avgPrice") or 0
-                    direct_stock_map[sym] = direct_stock_map.get(sym, 0.0) + (qty * price)
+                    val = float(qty * price)
+                    direct_stock_map[sym] = direct_stock_map.get(sym, 0.0) + val
                     if price > 0:
                         direct_price_map[sym] = float(price)
+
+                    sec = s.get("sector") or DEFAULT_SYMBOL_SECTOR_MAP.get(sym) or "Other / Diversified"
+                    direct_sector_aggregate[sec] = direct_sector_aggregate.get(sec, 0.0) + val
+                    if sec not in direct_sector_stocks:
+                        direct_sector_stocks[sec] = []
+                    direct_sector_stocks[sec].append({
+                        "symbol": sym,
+                        "name": s.get("name") or sym,
+                        "value": round(val, 2)
+                    })
 
         direct_portfolio_total = sum(direct_stock_map.values())
         combined_portfolio_total = total_mf_value + direct_portfolio_total
@@ -528,16 +604,110 @@ class MFOverlapEngine:
         # Sort by total MF exposure descending
         underlying_stock_list.sort(key=lambda x: x["mf_exposure_val"], reverse=True)
 
-        # 4. Underlying Sector Distribution
-        underlying_sectors: List[Dict[str, Any]] = []
-        for sec, val in sector_aggregate.items():
-            pct = (val / total_mf_value) * 100.0
-            underlying_sectors.append({
+        # 4. Multi-Asset Unified Risk & Sector Attribution Radar ("Look-Through Sector Sieve")
+        all_sectors: Set[str] = set(sector_aggregate.keys()).union(set(direct_sector_aggregate.keys())).union(set(DEFAULT_BENCHMARK_SECTORS.keys()))
+        unified_sectors: List[Dict[str, Any]] = []
+
+        for sec in all_sectors:
+            mf_val = sector_aggregate.get(sec, 0.0)
+            direct_val = direct_sector_aggregate.get(sec, 0.0)
+            combined_val = mf_val + direct_val
+            bench_wt = DEFAULT_BENCHMARK_SECTORS.get(sec, 2.5)
+
+            # Skip sectors with 0 exposure if benchmark weight is negligible (< 2.0%)
+            if combined_val <= 0 and bench_wt < 2.0:
+                continue
+
+            combined_wt = round((combined_val / combined_portfolio_total * 100.0), 2) if combined_portfolio_total > 0 else 0.0
+            direct_wt = round((direct_val / direct_portfolio_total * 100.0), 2) if direct_portfolio_total > 0 else 0.0
+            mf_wt = round((mf_val / total_mf_value * 100.0), 2) if total_mf_value > 0 else 0.0
+            active_delta = round(combined_wt - bench_wt, 2)
+
+            # Risk classification
+            if combined_wt >= 25.0 or active_delta >= 8.0:
+                status = "CROWDED"
+                status_color = "CRITICAL"
+            elif active_delta >= 3.0:
+                status = "OVERWEIGHT"
+                status_color = "WARNING"
+            elif active_delta <= -6.0 or combined_wt == 0.0:
+                status = "DEFICIT"
+                status_color = "ACCENT"
+            elif active_delta <= -2.5:
+                status = "UNDERWEIGHT"
+                status_color = "MUTED"
+            else:
+                status = "BALANCED"
+                status_color = "POSITIVE"
+
+            # Top contributors
+            top_direct = sorted(direct_sector_stocks.get(sec, []), key=lambda x: x["value"], reverse=True)[:3]
+            
+            top_funds = []
+            if sec in mf_sector_funds:
+                sorted_f = sorted(mf_sector_funds[sec].items(), key=lambda x: x[1], reverse=True)[:3]
+                top_funds = [{"fund_name": fn, "allocated_value": round(fv, 2)} for fn, fv in sorted_f]
+
+            top_stocks = []
+            if sec in mf_sector_stocks:
+                sorted_s = sorted(mf_sector_stocks[sec].items(), key=lambda x: x[1], reverse=True)[:3]
+                top_stocks = [{"symbol": sn, "value": round(sv, 2)} for sn, sv in sorted_s]
+
+            unified_sectors.append({
                 "sector": sec,
-                "value": round(val, 2),
-                "weight_pct": round(pct, 2)
+                "value": round(combined_val, 2),
+                "combined_value": round(combined_val, 2),
+                "weight_pct": combined_wt,
+                "combined_weight_pct": combined_wt,
+                "direct_value": round(direct_val, 2),
+                "direct_weight_pct": direct_wt,
+                "mf_value": round(mf_val, 2),
+                "mf_weight_pct": mf_wt,
+                "benchmark_weight_pct": bench_wt,
+                "active_weight_pct": active_delta,
+                "risk_status": status,
+                "risk_color": status_color,
+                "top_direct_contributors": top_direct,
+                "top_mf_contributors": top_funds,
+                "top_stock_constituents": top_stocks
             })
-        underlying_sectors.sort(key=lambda x: x["weight_pct"], reverse=True)
+
+        unified_sectors.sort(key=lambda x: x["combined_value"], reverse=True)
+        underlying_sectors = unified_sectors
+
+        # Sector Rebalancing Blueprint
+        crowded_sectors = [s for s in unified_sectors if s["risk_status"] in ("CROWDED", "OVERWEIGHT") and s["combined_value"] > 50000]
+        deficit_sectors = [s for s in unified_sectors if s["risk_status"] in ("DEFICIT", "UNDERWEIGHT")]
+
+        blueprint_suggestions = []
+        if crowded_sectors and deficit_sectors:
+            top_crowded = crowded_sectors[0]
+            top_deficit = deficit_sectors[0]
+            excess_pct = max(0.0, top_crowded["combined_weight_pct"] - 20.0)
+            suggested_shift_amt = round((excess_pct / 100.0) * combined_portfolio_total, 2) if excess_pct > 0 else 25000.0
+            
+            blueprint_suggestions.append({
+                "source_sector": top_crowded["sector"],
+                "target_sector": top_deficit["sector"],
+                "source_current_weight": top_crowded["combined_weight_pct"],
+                "target_current_weight": top_deficit["combined_weight_pct"],
+                "target_benchmark_weight": top_deficit["benchmark_weight_pct"],
+                "suggested_transfer_val": suggested_shift_amt,
+                "rationale": (
+                    f"Redistribute ₹{suggested_shift_amt:,.0f} from overcrowded {top_crowded['sector']} "
+                    f"({top_crowded['combined_weight_pct']}% of portfolio) into defensive {top_deficit['sector']} "
+                    f"(currently {top_deficit['combined_weight_pct']}%, benchmark: {top_deficit['benchmark_weight_pct']}%) "
+                    f"to lower single-sector beta drawdown risk."
+                )
+            })
+
+        sector_blueprint = {
+            "crowded_sectors_count": len(crowded_sectors),
+            "deficit_sectors_count": len(deficit_sectors),
+            "top_overweight_sector": crowded_sectors[0]["sector"] if crowded_sectors else None,
+            "top_deficit_sector": deficit_sectors[0]["sector"] if deficit_sectors else None,
+            "suggested_reallocations": blueprint_suggestions
+        }
 
         # 5. Portfolio Overlap Index (0 - 100) & SIP Inflow Conflict Analysis
         avg_overlap = (sum(pairwise_overlap_scores) / len(pairwise_overlap_scores)) if pairwise_overlap_scores else 0.0
@@ -654,8 +824,27 @@ class MFOverlapEngine:
                 "holding_funds": do["holding_funds"]
             })
 
-        # Sector Crowding Alert
-        if underlying_sectors and underlying_sectors[0]["weight_pct"] > 30.0:
+        # Multi-Asset Sector Crowding AI Alert
+        crowded_sectors_found = [s for s in unified_sectors if s["risk_status"] in ("CROWDED", "OVERWEIGHT")]
+        if crowded_sectors_found:
+            for top_sec in crowded_sectors_found[:2]:
+                observations.append({
+                    "id": f"obs_sector_crowding_{top_sec['sector']}",
+                    "severity": "CRITICAL" if top_sec["risk_status"] == "CROWDED" else "WARNING",
+                    "category": "SECTOR_CROWDING",
+                    "title": f"Consolidated Sector Overweight: {top_sec['sector']} ({top_sec['combined_weight_pct']}%)",
+                    "message": (
+                        f"Direct equity Demat holdings (₹{top_sec['direct_value']:,.0f}) and mutual funds (₹{top_sec['mf_value']:,.0f}) "
+                        f"combine to allocate {top_sec['combined_weight_pct']}% of your total wealth into {top_sec['sector']} "
+                        f"(Active delta: +{top_sec['active_weight_pct']}% vs NIFTY benchmark {top_sec['benchmark_weight_pct']}%). "
+                        f"Consider directing new investments into defensive or underweight sectors."
+                    ),
+                    "sector": top_sec["sector"],
+                    "combined_weight_pct": top_sec["combined_weight_pct"],
+                    "benchmark_weight_pct": top_sec["benchmark_weight_pct"],
+                    "active_weight_pct": top_sec["active_weight_pct"]
+                })
+        elif underlying_sectors and underlying_sectors[0]["weight_pct"] > 30.0:
             top_sec = underlying_sectors[0]
             observations.append({
                 "id": "obs_sector_crowding",
@@ -700,8 +889,13 @@ class MFOverlapEngine:
             "legacy_funds_count": legacy_funds_count,
             "underlying_stocks": underlying_stock_list,
             "underlying_sectors": underlying_sectors,
+            "unified_sectors": unified_sectors,
+            "sector_rebalancing_blueprint": sector_blueprint,
+            "benchmark_sectors": DEFAULT_BENCHMARK_SECTORS,
             "observations": observations,
             "optimization_suggestions": suggestions,
             "total_mf_value": round(total_mf_value, 2),
+            "direct_portfolio_total": round(direct_portfolio_total, 2),
+            "combined_portfolio_total": round(combined_portfolio_total, 2),
             "unique_stocks_count": len(all_unique_symbols)
         }
