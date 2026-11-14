@@ -2516,5 +2516,51 @@ export const executeRegularDirectSwitch = async (folios: any[]): Promise<any> =>
   });
 };
 
+export interface RegularDirectSIPItem {
+  source_sip_id: string;
+  current_scheme_name: string;
+  direct_scheme_name: string;
+  current_isin: string;
+  direct_isin: string;
+  installment_amount: number;
+  monthly_commitment: number;
+  frequency: string;
+  next_trigger_date: string;
+  installment_day: number;
+  annual_commission_savings: number;
+  ten_year_compounded_savings: number;
+  account_id: string;
+  broker: string;
+  status: string;
+}
+
+export interface RegularDirectSIPScanResult {
+  status: string;
+  summary: {
+    total_regular_sips: number;
+    total_monthly_regular_commitment: number;
+    total_annual_commission_leak: number;
+    total_10yr_compounded_leak: number;
+    has_regular_sips: boolean;
+  };
+  sips: RegularDirectSIPItem[];
+}
+
+export const scanRegularDirectSIPs = async (
+  accountId: string = 'ALL',
+  expectedCagrPct: number = 12.0
+): Promise<RegularDirectSIPScanResult> => {
+  const query = `?account_id=${encodeURIComponent(accountId)}&expected_cagr_pct=${expectedCagrPct}`;
+  return apiFetch<RegularDirectSIPScanResult>(`/mf/regular-direct/sips/scan${query}`);
+};
+
+export const executeRegularDirectSIPSweep = async (sips: any[]): Promise<any> => {
+  return apiFetch<any>('/mf/regular-direct/sips/execute-sweep', {
+    method: 'POST',
+    body: JSON.stringify({ sips }),
+  });
+};
+
+
 
 

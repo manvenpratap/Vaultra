@@ -1614,6 +1614,10 @@ class ExecuteRegularDirectSwitchRequest(BaseModel):
     folios: List[Dict[str, Any]]
 
 
+class ExecuteRegularDirectSIPSweepRequest(BaseModel):
+    sips: List[Dict[str, Any]]
+
+
 @router.get("/regular-direct/scan")
 async def scan_regular_direct_plans(
     account_id: Optional[str] = Query("ALL"),
@@ -1648,6 +1652,44 @@ async def execute_regular_direct_switch(
     engine = RegularToDirectSwitchEngine(pm)
     result = engine.execute_switch(req.folios)
     return result
+
+
+@router.get("/regular-direct/sips/scan")
+async def scan_regular_direct_sips(
+    account_id: Optional[str] = Query("ALL"),
+    expected_cagr_pct: float = Query(12.0),
+    request: Request = None
+):
+    """
+    Scans active mutual fund SIP mandates, identifies regular plans,
+    maps them to Direct Growth equivalents, projects recurring commission drag,
+    and generates an automated mandate sweep plan.
+    """
+    pm = getattr(request.app.state, "portfolio_manager", None) if request else None
+    sips = []
+    if pm:
+        sips = await pm.get_consolidated_sips(None if account_id == "ALL" else account_id)
+
+    from orchestrator.regular_direct_switch_engine import RegularToDirectSwitchEngine
+    engine = RegularToDirectSwitchEngine(pm)
+    result = engine.scan_active_sips(sips, expected_cagr_pct=expected_cagr_pct)
+    return {"status": "success", **result}
+
+
+@router.post("/regular-direct/sips/execute-sweep")
+async def execute_regular_direct_sip_sweep(
+    req: ExecuteRegularDirectSIPSweepRequest,
+    request: Request
+):
+    """
+    Executes automated 1-click migration of selected Regular plan SIP mandates into Direct plans.
+    """
+    pm = getattr(request.app.state, "portfolio_manager", None) if request else None
+    from orchestrator.regular_direct_switch_engine import RegularToDirectSwitchEngine
+    engine = RegularToDirectSwitchEngine(pm)
+    result = engine.execute_sip_sweep(req.sips)
+    return result
+
 
 
 

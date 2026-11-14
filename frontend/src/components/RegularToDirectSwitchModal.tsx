@@ -9,14 +9,20 @@ import {
   Loader2,
   Check,
   Calendar,
-  Clock
+  Clock,
+  Repeat,
+  Layers
 } from 'lucide-react';
 import { formatCurrency } from '../utils/formatters';
 import {
   scanRegularDirectPlans,
   executeRegularDirectSwitch,
+  scanRegularDirectSIPs,
+  executeRegularDirectSIPSweep,
   RegularDirectScanResult,
-  RegularDirectPlanItem
+  RegularDirectPlanItem,
+  RegularDirectSIPScanResult,
+  RegularDirectSIPItem
 } from '../utils/api';
 import './RegularToDirectSwitchModal.css';
 
@@ -33,46 +39,78 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
   onSwitchSuccess,
   accountId = 'ALL'
 }) => {
+  const [activeMode, setActiveMode] = useState<'HOLDINGS' | 'SIPS'>('HOLDINGS');
+  
+  // Holdings state
   const [loadingScan, setLoadingScan] = useState(false);
   const [scanResult, setScanResult] = useState<RegularDirectScanResult | null>(null);
   const [selectedTranche, setSelectedTranche] = useState<1 | 2 | 3>(1);
   const [selectedFolios, setSelectedFolios] = useState<Set<string>>(new Set());
   const [isExecuting, setIsExecuting] = useState(false);
   const [executionResult, setExecutionResult] = useState<any | null>(null);
+
+  // SIP Mandate state
+  const [loadingSips, setLoadingSips] = useState(false);
+  const [sipScanResult, setSipScanResult] = useState<RegularDirectSIPScanResult | null>(null);
+  const [selectedSips, setSelectedSips] = useState<Set<string>>(new Set());
+  const [isExecutingSips, setIsExecutingSips] = useState(false);
+  const [sipExecutionResult, setSipExecutionResult] = useState<any | null>(null);
+
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!isOpen) return;
+  const loadData = () => {
     setExecutionResult(null);
+    setSipExecutionResult(null);
     setErrorMsg(null);
     setSelectedFolios(new Set());
+    setSelectedSips(new Set());
     setLoadingScan(true);
+    setLoadingSips(true);
 
-    scanRegularDirectPlans(accountId)
-      .then(res => {
-        setScanResult(res);
+    // Parallel fetch: holdings scan and active SIPs scan
+    Promise.all([
+      scanRegularDirectPlans(accountId),
+      scanRegularDirectSIPs(accountId)
+    ])
+      .then(([holdingsRes, sipsRes]) => {
+        setScanResult(holdingsRes);
+        setSipScanResult(sipsRes);
+
         // By default, select all items in Tranche 1 (Immediate Zero-Tax)
-        const t1 = res.tranches.tranche_1_immediate_zero_tax.items || [];
+        const t1 = holdingsRes.tranches.tranche_1_immediate_zero_tax.items || [];
         const t1Keys = new Set(t1.map(p => p.folio_number));
         setSelectedFolios(t1Keys);
         if (t1.length > 0) {
           setSelectedTranche(1);
-        } else if (res.tranches.tranche_2_exit_load_maturing.count > 0) {
+        } else if (holdingsRes.tranches.tranche_2_exit_load_maturing.count > 0) {
           setSelectedTranche(2);
-        } else if (res.tranches.tranche_3_exemption_capped.count > 0) {
+        } else if (holdingsRes.tranches.tranche_3_exemption_capped.count > 0) {
           setSelectedTranche(3);
+        }
+
+        // By default, select all detected regular SIPs
+        if (sipsRes && sipsRes.sips) {
+          const sipKeys = new Set(sipsRes.sips.map(s => s.source_sip_id));
+          setSelectedSips(sipKeys);
         }
       })
       .catch(err => {
-        setErrorMsg(err?.message || 'Failed to scan portfolio for Regular plans.');
+        setErrorMsg(err?.message || 'Failed to scan portfolio for Regular plans and SIP mandates.');
       })
       .finally(() => {
         setLoadingScan(false);
+        setLoadingSips(false);
       });
+  };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    loadData();
   }, [isOpen, accountId]);
 
   if (!isOpen) return null;
 
+  // Holdings Handlers
   const currentTrancheItems = (() => {
     if (!scanResult) return [];
     if (selectedTranche === 1) return scanResult.tranches.tranche_1_immediate_zero_tax.items;
@@ -107,7 +145,7 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
     });
   };
 
-  const handleExecute = async () => {
+  const handleExecuteHoldings = async () => {
     if (!scanResult) return;
     const toSwitch = scanResult.plans.filter(p => selectedFolios.has(p.folio_number));
     if (toSwitch.length === 0) {
@@ -122,6 +160,7 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
       setExecutionResult(res);
       setTimeout(() => {
         if (onSwitchSuccess) onSwitchSuccess();
+        loadData();
       }, 1500);
     } catch (err: any) {
       setErrorMsg(err?.message || 'Failed to execute switch transition.');
@@ -130,9 +169,66 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
     }
   };
 
+  // SIP Mandate Handlers
+  const handleToggleSip = (sipId: string) => {
+    setSelectedSips(prev => {
+      const next = new Set(prev);
+      if (next.has(sipId)) {
+        next.delete(sipId);
+      } else {
+        next.add(sipId);
+      }
+      return next;
+    });
+  };
+
+  const handleToggleAllSips = () => {
+    if (!sipScanResult) return;
+    const allKeys = sipScanResult.sips.map(s => s.source_sip_id);
+    const allSelected = allKeys.every(k => selectedSips.has(k));
+
+    setSelectedSips(prev => {
+      const next = new Set(prev);
+      if (allSelected) {
+        allKeys.forEach(k => next.delete(k));
+      } else {
+        allKeys.forEach(k => next.add(k));
+      }
+      return next;
+    });
+  };
+
+  const handleExecuteSips = async () => {
+    if (!sipScanResult) return;
+    const toSweep = sipScanResult.sips.filter(s => selectedSips.has(s.source_sip_id));
+    if (toSweep.length === 0) {
+      setErrorMsg('Please select at least one active regular SIP mandate to migrate.');
+      return;
+    }
+
+    setIsExecutingSips(true);
+    setErrorMsg(null);
+    try {
+      const res = await executeRegularDirectSIPSweep(toSweep);
+      setSipExecutionResult(res);
+      setTimeout(() => {
+        if (onSwitchSuccess) onSwitchSuccess();
+        loadData();
+      }, 1500);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to execute automated SIP mandate sweep.');
+    } finally {
+      setIsExecutingSips(false);
+    }
+  };
+
   const selectedPlans = scanResult ? scanResult.plans.filter(p => selectedFolios.has(p.folio_number)) : [];
   const selectedValuation = selectedPlans.reduce((sum, p) => sum + p.current_value, 0);
   const selectedAnnualSavings = selectedPlans.reduce((sum, p) => sum + p.annual_commission_savings, 0);
+
+  const selectedSipItems = sipScanResult ? sipScanResult.sips.filter(s => selectedSips.has(s.source_sip_id)) : [];
+  const selectedSipsMonthly = selectedSipItems.reduce((sum, s) => sum + s.monthly_commitment, 0);
+  const selectedSipsAnnualSavings = selectedSipItems.reduce((sum, s) => sum + s.annual_commission_savings, 0);
 
   return (
     <div className="switch-direct-overlay" onClick={onClose}>
@@ -143,7 +239,7 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
             <div className="switch-badge-row">
               <span className="switch-category-badge">Statutory Commission Sieve</span>
               <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                Section 112A &middot; Zero-Tax Optimization &middot; FY 2025/26
+                Section 112A &middot; Zero-Tax &middot; Direct SIP Mandate Handshake
               </span>
             </div>
             <h3 className="switch-title">
@@ -151,7 +247,7 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
               1-Click Regular-to-Direct Switch Engine
             </h3>
             <p className="switch-subtitle">
-              Eliminate recurring distributor commission drag by migrating Regular folios into Direct Growth equivalents with ₹0 tax & zero exit load.
+              Eliminate hidden distributor commission drag across accumulated folios and recurring SIP mandates without tax or missed installments.
             </p>
           </div>
           <button className="switch-close-btn" onClick={onClose} aria-label="Close modal">
@@ -161,13 +257,52 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
 
         {/* Body */}
         <div className="switch-direct-body">
-          {executionResult && (
+          {/* Sub-Tab Mode Switcher */}
+          <div className="switch-mode-tabs">
+            <button
+              type="button"
+              className={`switch-mode-tab ${activeMode === 'HOLDINGS' ? 'active' : ''}`}
+              onClick={() => setActiveMode('HOLDINGS')}
+            >
+              <Layers size={14} />
+              <span>Lump-Sum Folios</span>
+              {scanResult && scanResult.summary.total_regular_schemes > 0 && (
+                <span className="switch-mode-pill">{scanResult.summary.total_regular_schemes}</span>
+              )}
+            </button>
+            <button
+              type="button"
+              className={`switch-mode-tab ${activeMode === 'SIPS' ? 'active' : ''}`}
+              onClick={() => setActiveMode('SIPS')}
+            >
+              <Repeat size={14} />
+              <span>Recurring SIP Mandates</span>
+              {sipScanResult && sipScanResult.summary.total_regular_sips > 0 && (
+                <span className="switch-mode-pill">{sipScanResult.summary.total_regular_sips}</span>
+              )}
+            </button>
+          </div>
+
+          {/* Execution Feedback Alerts */}
+          {executionResult && activeMode === 'HOLDINGS' && (
             <div className="cas-alert-success" style={{ padding: '12px 16px', fontSize: '13px' }}>
               <CheckCircle2 size={18} />
               <div>
                 <strong>{executionResult.message}</strong>
                 <div className="mono" style={{ fontSize: '11.5px', marginTop: '2px', opacity: 0.9 }}>
                   10-Year Compounded Savings: {formatCurrency(executionResult.ten_year_projected_savings)}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {sipExecutionResult && activeMode === 'SIPS' && (
+            <div className="cas-alert-success" style={{ padding: '12px 16px', fontSize: '13px' }}>
+              <CheckCircle2 size={18} />
+              <div>
+                <strong>{sipExecutionResult.message}</strong>
+                <div className="mono" style={{ fontSize: '11.5px', marginTop: '2px', opacity: 0.9 }}>
+                  10-Year Compounded Wealth Preservation: {formatCurrency(sipExecutionResult.ten_year_projected_savings)} &middot; Zero double-deductions guaranteed.
                 </div>
               </div>
             </div>
@@ -180,197 +315,344 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
             </div>
           )}
 
-          {loadingScan ? (
-            <div style={{ textAlign: 'center', padding: '48px 16px' }}>
-              <Loader2 size={32} className="spin" style={{ margin: '0 auto 12px auto', color: 'var(--accent-cyan)' }} />
-              <div className="mono bold" style={{ fontSize: '13px' }}>Scanning Portfolio for Regular Plans...</div>
-              <div className="mono text-muted" style={{ fontSize: '11px', marginTop: '4px' }}>
-                Computing Section 112A LTCG exemptions, exit load maturity cliffs, and TER savings
-              </div>
-            </div>
-          ) : !scanResult || !scanResult.summary.has_regular_plans ? (
-            <div style={{ textAlign: 'center', padding: '40px 16px', background: 'rgba(16, 185, 129, 0.05)', borderRadius: '10px', border: '1px solid rgba(16, 185, 129, 0.2)' }}>
-              <ShieldCheck size={36} color="var(--profit-green)" style={{ margin: '0 auto 10px auto' }} />
-              <h4 className="bold" style={{ fontSize: '15px', color: 'var(--profit-green)', margin: '0 0 4px 0' }}>
-                100% Direct Plan Efficiency!
-              </h4>
-              <p style={{ fontSize: '12px', color: 'var(--text-secondary)', maxWidth: '460px', margin: '0 auto' }}>
-                All mutual fund schemes across your connected vaults and imported CAS folios are already Direct Growth plans. Zero distributor commission leak detected.
-              </p>
-            </div>
-          ) : (
+          {/* MODE 1: LUMP-SUM HOLDINGS */}
+          {activeMode === 'HOLDINGS' && (
             <>
-              {/* KPI Stat Cards */}
-              <div className="switch-stats-grid">
-                <div className="switch-stat-card warning">
-                  <span className="switch-stat-label" style={{ color: 'var(--accent-amber)' }}>Annual Distributor Commission Leak</span>
-                  <span className="switch-stat-val mono" style={{ color: 'var(--accent-amber)' }}>
-                    {formatCurrency(scanResult.summary.total_annual_commission_leak)} / yr
-                  </span>
-                  <span className="switch-stat-sub">
-                    ~{formatCurrency(scanResult.summary.total_10yr_compounded_leak)} lost over 10 years
-                  </span>
+              {loadingScan ? (
+                <div style={{ textAlign: 'center', padding: '48px 16px' }}>
+                  <Loader2 size={32} className="spin" style={{ margin: '0 auto 12px auto', color: 'var(--accent-cyan)' }} />
+                  <div className="mono bold" style={{ fontSize: '13px' }}>Scanning Portfolio for Regular Plans...</div>
+                  <div className="mono text-muted" style={{ fontSize: '11px', marginTop: '4px' }}>
+                    Computing Section 112A LTCG exemptions, exit load maturity cliffs, and TER savings
+                  </div>
                 </div>
-
-                <div className="switch-stat-card highlight">
-                  <span className="switch-stat-label" style={{ color: 'var(--profit-green)' }}>Immediate Zero-Tax Switchable</span>
-                  <span className="switch-stat-val mono" style={{ color: 'var(--profit-green)' }}>
-                    {formatCurrency(scanResult.summary.immediate_zero_tax_switchable_value)}
-                  </span>
-                  <span className="switch-stat-sub">
-                    Saves {formatCurrency(scanResult.summary.immediate_annual_savings)}/yr with ₹0 tax & ₹0 load
-                  </span>
+              ) : !scanResult || !scanResult.summary.has_regular_plans ? (
+                <div style={{ textAlign: 'center', padding: '40px 16px', background: 'rgba(16, 185, 129, 0.05)', borderRadius: '10px', border: '1px solid rgba(16, 185, 129, 0.2)' }}>
+                  <ShieldCheck size={36} color="var(--profit-green)" style={{ margin: '0 auto 10px auto' }} />
+                  <h4 className="bold" style={{ fontSize: '15px', color: 'var(--profit-green)', margin: '0 0 4px 0' }}>
+                    100% Direct Plan Efficiency!
+                  </h4>
+                  <p style={{ fontSize: '12px', color: 'var(--text-secondary)', maxWidth: '460px', margin: '0 auto' }}>
+                    All mutual fund schemes across your connected vaults and imported CAS folios are already Direct Growth plans. Zero distributor commission leak detected.
+                  </p>
                 </div>
+              ) : (
+                <>
+                  {/* KPI Stat Cards */}
+                  <div className="switch-stats-grid">
+                    <div className="switch-stat-card warning">
+                      <span className="switch-stat-label" style={{ color: 'var(--accent-amber)' }}>Annual Distributor Commission Leak</span>
+                      <span className="switch-stat-val mono" style={{ color: 'var(--accent-amber)' }}>
+                        {formatCurrency(scanResult.summary.total_annual_commission_leak)} / yr
+                      </span>
+                      <span className="switch-stat-sub">
+                        ~{formatCurrency(scanResult.summary.total_10yr_compounded_leak)} lost over 10 years
+                      </span>
+                    </div>
 
-                <div className="switch-stat-card">
-                  <span className="switch-stat-label">Sec 112A LTCG Annual Exemption</span>
-                  <span className="switch-stat-val mono">
-                    {formatCurrency(scanResult.summary.statutory_ltcg_exemption_remaining)}
-                  </span>
-                  <span className="switch-stat-sub">100% tax-free long-term gain bucket this FY</span>
-                </div>
-              </div>
+                    <div className="switch-stat-card highlight">
+                      <span className="switch-stat-label" style={{ color: 'var(--profit-green)' }}>Immediate Zero-Tax Switchable</span>
+                      <span className="switch-stat-val mono" style={{ color: 'var(--profit-green)' }}>
+                        {formatCurrency(scanResult.summary.immediate_zero_tax_switchable_value)}
+                      </span>
+                      <span className="switch-stat-sub">
+                        +{formatCurrency(scanResult.summary.immediate_annual_savings)} / yr immediate commission savings
+                      </span>
+                    </div>
 
-              {/* Tranche Selector */}
-              <div className="switch-tranche-nav">
-                <button
-                  type="button"
-                  className={`switch-tranche-btn ${selectedTranche === 1 ? 'active' : ''}`}
-                  onClick={() => setSelectedTranche(1)}
-                >
-                  <ShieldCheck size={14} />
-                  <span>Tranche 1: Immediate Zero-Tax Switch</span>
-                  <span className="switch-tranche-count">{scanResult.tranches.tranche_1_immediate_zero_tax.count}</span>
-                </button>
+                    <div className="switch-stat-card">
+                      <span className="switch-stat-label">Sec 112A LTCG Exemption Left</span>
+                      <span className="switch-stat-val mono text-cyan">
+                        {formatCurrency(scanResult.summary.statutory_ltcg_exemption_remaining)}
+                      </span>
+                      <span className="switch-stat-sub">
+                        out of ₹1,25,000 annual limit for FY 2025/26
+                      </span>
+                    </div>
+                  </div>
 
-                <button
-                  type="button"
-                  className={`switch-tranche-btn ${selectedTranche === 2 ? 'active' : ''}`}
-                  onClick={() => setSelectedTranche(2)}
-                >
-                  <Clock size={14} />
-                  <span>Tranche 2: Exit Load Maturing</span>
-                  <span className="switch-tranche-count">{scanResult.tranches.tranche_2_exit_load_maturing.count}</span>
-                </button>
-
-                {scanResult.tranches.tranche_3_exemption_capped.count > 0 && (
-                  <button
-                    type="button"
-                    className={`switch-tranche-btn ${selectedTranche === 3 ? 'active' : ''}`}
-                    onClick={() => setSelectedTranche(3)}
-                  >
-                    <Calendar size={14} />
-                    <span>Tranche 3: Exemption Capped</span>
-                    <span className="switch-tranche-count">{scanResult.tranches.tranche_3_exemption_capped.count}</span>
-                  </button>
-                )}
-              </div>
-
-              {/* Plans List */}
-              <div className="switch-plans-list">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11.5px', color: 'var(--text-secondary)' }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-                    <input
-                      type="checkbox"
-                      checked={currentTrancheItems.length > 0 && currentTrancheItems.every(p => selectedFolios.has(p.folio_number))}
-                      onChange={handleToggleAllInTranche}
-                    />
-                    <span>Select all in this tranche ({currentTrancheItems.length})</span>
-                  </label>
-                  <span>
-                    {selectedTranche === 1
-                      ? '✓ 0% Exit Load & 100% Tax-Free under Sec 112A'
-                      : selectedTranche === 2
-                      ? '⚠ Has 1% exit load — recommend waiting until 365-day cliff'
-                      : 'ℹ Exceeds annual ₹1.25L exemption — recommend phased execution'}
-                  </span>
-                </div>
-
-                {currentTrancheItems.map((plan: RegularDirectPlanItem) => {
-                  const isSelected = selectedFolios.has(plan.folio_number);
-                  return (
+                  {/* 3-Tranche Selector Tabs */}
+                  <div className="tranches-selector-grid">
+                    {/* Tranche 1 */}
                     <div
-                      key={plan.folio_number}
-                      className={`switch-plan-card ${isSelected ? 'selected' : ''}`}
-                      onClick={() => handleToggleFolio(plan.folio_number)}
+                      className={`tranche-card ${selectedTranche === 1 ? 'active t1' : ''}`}
+                      onClick={() => setSelectedTranche(1)}
                     >
-                      <div className="switch-card-top">
-                        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
-                          <input
-                            type="checkbox"
-                            checked={isSelected}
-                            onChange={() => handleToggleFolio(plan.folio_number)}
-                            onClick={e => e.stopPropagation()}
-                            style={{ marginTop: '3px' }}
-                          />
-                          <div className="switch-schemes-transition">
-                            <div className="switch-from-line">
-                              <span className="switch-badge-old">REGULAR</span>
-                              <span className="bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
-                                {plan.current_scheme_name}
-                              </span>
-                            </div>
-                            <div className="switch-to-line">
-                              <ArrowRight size={13} color="var(--profit-green)" />
-                              <span className="switch-badge-new">DIRECT</span>
-                              <span className="bold" style={{ fontSize: '13px', color: 'var(--profit-green)' }}>
-                                {plan.direct_scheme_name}
-                              </span>
-                            </div>
-                            <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)', paddingLeft: '18px' }}>
-                              Folio: {plan.folio_number} &middot; Vault: {plan.account_id} ({plan.broker})
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="switch-card-metrics">
-                          <div>
-                            <div className="mono bold" style={{ fontSize: '14px', color: 'var(--text-primary)' }}>
-                              {formatCurrency(plan.current_value)}
-                            </div>
-                            <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                              Cost: {formatCurrency(plan.invested_amount)}
-                            </div>
-                          </div>
-                          <div>
-                            <div className="mono bold" style={{ fontSize: '13px', color: 'var(--profit-green)' }}>
-                              +{formatCurrency(plan.annual_commission_savings)}/yr
-                            </div>
-                            <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                              TER Savings
-                            </div>
-                          </div>
-                        </div>
+                      <div className="tranche-header">
+                        <span className="tranche-name">Tranche 1: Immediate Zero-Tax</span>
+                        <span className="tranche-badge t1">0% Tax &middot; 0% Load</span>
                       </div>
-
-                      {/* Friction & Recommendation Row */}
-                      <div className="switch-friction-row">
-                        <div className="switch-friction-tags">
-                          {plan.exit_load_amount === 0 ? (
-                            <span className="switch-tag zero-load">0% Exit Load</span>
-                          ) : (
-                            <span className="switch-tag has-load">1.0% Exit Load ({formatCurrency(plan.exit_load_amount)})</span>
-                          )}
-
-                          {plan.estimated_tax === 0 ? (
-                            <span className="switch-tag zero-tax">₹0 Tax (Sec 112A Exempt)</span>
-                          ) : (
-                            <span className="switch-tag has-load">{plan.gain_type} Tax: {formatCurrency(plan.estimated_tax)}</span>
-                          )}
-
-                          <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                            Held {plan.holding_days} days
-                          </span>
-                        </div>
-
-                        <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
-                          {plan.recommendation}
-                        </div>
+                      <div className="tranche-val mono bold">
+                        {formatCurrency(scanResult.tranches.tranche_1_immediate_zero_tax.total_value)}
+                      </div>
+                      <div className="tranche-desc">
+                        {scanResult.tranches.tranche_1_immediate_zero_tax.count} schemes mature &gt; 365 days with LTCG within ₹1.25L exemption.
                       </div>
                     </div>
-                  );
-                })}
-              </div>
+
+                    {/* Tranche 2 */}
+                    <div
+                      className={`tranche-card ${selectedTranche === 2 ? 'active t2' : ''}`}
+                      onClick={() => setSelectedTranche(2)}
+                    >
+                      <div className="tranche-header">
+                        <span className="tranche-name">Tranche 2: Exit Load Maturing</span>
+                        <span className="tranche-badge t2">1.0% Exit Cliff</span>
+                      </div>
+                      <div className="tranche-val mono bold">
+                        {formatCurrency(scanResult.tranches.tranche_2_exit_load_maturing.total_value)}
+                      </div>
+                      <div className="tranche-desc">
+                        {scanResult.tranches.tranche_2_exit_load_maturing.count} schemes held &le; 365 days. Switching now incurs {formatCurrency(scanResult.tranches.tranche_2_exit_load_maturing.total_exit_load_if_switched_now)} exit load.
+                      </div>
+                    </div>
+
+                    {/* Tranche 3 */}
+                    <div
+                      className={`tranche-card ${selectedTranche === 3 ? 'active t3' : ''}`}
+                      onClick={() => setSelectedTranche(3)}
+                    >
+                      <div className="tranche-header">
+                        <span className="tranche-name">Tranche 3: Exemption Capped</span>
+                        <span className="tranche-badge t3">Phase Next FY</span>
+                      </div>
+                      <div className="tranche-val mono bold">
+                        {formatCurrency(scanResult.tranches.tranche_3_exemption_capped.total_value)}
+                      </div>
+                      <div className="tranche-desc">
+                        {scanResult.tranches.tranche_3_exemption_capped.count} schemes exceed ₹1.25L LTCG threshold. Phase across financial years.
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* List of Schemes in Current Tranche */}
+                  <div className="switch-items-container">
+                    <div className="switch-items-header">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <button
+                          type="button"
+                          className="switch-checkbox-btn"
+                          onClick={handleToggleAllInTranche}
+                          aria-label="Select all in tranche"
+                        >
+                          {currentTrancheItems.length > 0 && currentTrancheItems.every(p => selectedFolios.has(p.folio_number)) ? (
+                            <Check size={12} color="#000" />
+                          ) : null}
+                        </button>
+                        <span className="mono bold" style={{ fontSize: '12px' }}>
+                          Select Schemes to Switch ({currentTrancheItems.length})
+                        </span>
+                      </div>
+                      <span className="mono text-muted" style={{ fontSize: '11px' }}>
+                        {selectedPlans.length} selected &middot; {formatCurrency(selectedValuation)}
+                      </span>
+                    </div>
+
+                    {currentTrancheItems.map((plan: RegularDirectPlanItem) => {
+                      const isSelected = selectedFolios.has(plan.folio_number);
+                      return (
+                        <div
+                          key={plan.folio_number}
+                          className={`switch-item-row ${isSelected ? 'selected' : ''}`}
+                          onClick={() => handleToggleFolio(plan.folio_number)}
+                        >
+                          <button
+                            type="button"
+                            className="switch-checkbox-btn"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleToggleFolio(plan.folio_number);
+                            }}
+                          >
+                            {isSelected ? <Check size={12} color="#000" /> : null}
+                          </button>
+
+                          <div className="switch-item-info">
+                            <div className="switch-scheme-line">
+                              <span className="switch-from-scheme">{plan.current_scheme_name}</span>
+                              <ArrowRight size={13} className="text-muted" />
+                              <span className="switch-to-scheme bold text-cyan">{plan.direct_scheme_name}</span>
+                            </div>
+                            <div className="switch-item-meta mono">
+                              <span>Folio: {plan.folio_number}</span>
+                              <span>&middot;</span>
+                              <span>Held: {plan.holding_days} days</span>
+                              <span>&middot;</span>
+                              <span>Valuation: {formatCurrency(plan.current_value)}</span>
+                              <span>&middot;</span>
+                              <span className={plan.pnl >= 0 ? 'text-green' : 'text-red'}>
+                                P&amp;L: {plan.pnl >= 0 ? '+' : ''}{formatCurrency(plan.pnl)} ({plan.pnl_pct}%)
+                              </span>
+                            </div>
+                            <div className="switch-recommendation">
+                              {plan.recommendation}
+                            </div>
+                          </div>
+
+                          <div className="switch-item-financials">
+                            <div className="switch-savings-badge mono bold">
+                              +{formatCurrency(plan.annual_commission_savings)} / yr
+                            </div>
+                            <div className="switch-friction-tags">
+                              {plan.exit_load_amount === 0 ? (
+                                <span className="switch-tag zero-load">0% Exit Load</span>
+                              ) : (
+                                <span className="switch-tag has-load">{formatCurrency(plan.exit_load_amount)} Load</span>
+                              )}
+                              {plan.estimated_tax === 0 ? (
+                                <span className="switch-tag zero-tax">₹0 Tax</span>
+                              ) : (
+                                <span className="switch-tag has-load mono">+{formatCurrency(plan.estimated_tax)} Tax</span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </>
+          )}
+
+          {/* MODE 2: RECURRING SIP MANDATES */}
+          {activeMode === 'SIPS' && (
+            <>
+              {loadingSips ? (
+                <div style={{ textAlign: 'center', padding: '48px 16px' }}>
+                  <Loader2 size={32} className="spin" style={{ margin: '0 auto 12px auto', color: 'var(--accent-cyan)' }} />
+                  <div className="mono bold" style={{ fontSize: '13px' }}>Scanning Active SIP Mandates across Accounts...</div>
+                  <div className="mono text-muted" style={{ fontSize: '11px', marginTop: '4px' }}>
+                    Detecting regular plan commitments and preparing zero-overlap direct migration blueprint
+                  </div>
+                </div>
+              ) : !sipScanResult || !sipScanResult.summary.has_regular_sips ? (
+                <div style={{ textAlign: 'center', padding: '40px 16px', background: 'rgba(16, 185, 129, 0.05)', borderRadius: '10px', border: '1px solid rgba(16, 185, 129, 0.2)' }}>
+                  <ShieldCheck size={36} color="var(--profit-green)" style={{ margin: '0 auto 10px auto' }} />
+                  <h4 className="bold" style={{ fontSize: '15px', color: 'var(--profit-green)', margin: '0 0 4px 0' }}>
+                    100% Direct SIP Mandates!
+                  </h4>
+                  <p style={{ fontSize: '12px', color: 'var(--text-secondary)', maxWidth: '460px', margin: '0 auto' }}>
+                    All active recurring SIP commitments across your connected broker vaults are already running on Direct Growth plans. Zero recurring distributor commissions detected.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {/* SIP Stat Cards */}
+                  <div className="switch-stats-grid">
+                    <div className="switch-stat-card warning">
+                      <span className="switch-stat-label" style={{ color: 'var(--accent-amber)' }}>Annual SIP Distributor Drag</span>
+                      <span className="switch-stat-val mono" style={{ color: 'var(--accent-amber)' }}>
+                        {formatCurrency(sipScanResult.summary.total_annual_commission_leak)} / yr
+                      </span>
+                      <span className="switch-stat-sub">
+                        ~{formatCurrency(sipScanResult.summary.total_10yr_compounded_leak)} compounding drag over 10 yrs
+                      </span>
+                    </div>
+
+                    <div className="switch-stat-card highlight">
+                      <span className="switch-stat-label" style={{ color: 'var(--profit-green)' }}>Active Monthly Regular Commitment</span>
+                      <span className="switch-stat-val mono" style={{ color: 'var(--profit-green)' }}>
+                        {formatCurrency(sipScanResult.summary.total_monthly_regular_commitment)} / mo
+                      </span>
+                      <span className="switch-stat-sub">
+                        across {sipScanResult.summary.total_regular_sips} active recurring mandates
+                      </span>
+                    </div>
+
+                    <div className="switch-stat-card">
+                      <span className="switch-stat-label">Execution Safeguard</span>
+                      <span className="switch-stat-val mono text-cyan" style={{ fontSize: '15px' }}>
+                        Zero-Overlap Handshake
+                      </span>
+                      <span className="switch-stat-sub">
+                        Old mandate paused on exchange; Direct SIP inherits exact installment day
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* List of Regular SIP Mandates */}
+                  <div className="switch-items-container">
+                    <div className="switch-items-header">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <button
+                          type="button"
+                          className="switch-checkbox-btn"
+                          onClick={handleToggleAllSips}
+                          aria-label="Select all regular SIPs"
+                        >
+                          {sipScanResult.sips.length > 0 && sipScanResult.sips.every(s => selectedSips.has(s.source_sip_id)) ? (
+                            <Check size={12} color="#000" />
+                          ) : null}
+                        </button>
+                        <span className="mono bold" style={{ fontSize: '12px' }}>
+                          Select Regular SIPs to Migrate ({sipScanResult.sips.length})
+                        </span>
+                      </div>
+                      <span className="mono text-muted" style={{ fontSize: '11px' }}>
+                        {selectedSipItems.length} selected &middot; {formatCurrency(selectedSipsMonthly)}/mo
+                      </span>
+                    </div>
+
+                    {sipScanResult.sips.map((sip: RegularDirectSIPItem) => {
+                      const isSelected = selectedSips.has(sip.source_sip_id);
+                      return (
+                        <div
+                          key={sip.source_sip_id}
+                          className={`sip-sweep-card ${isSelected ? 'selected' : ''}`}
+                          onClick={() => handleToggleSip(sip.source_sip_id)}
+                        >
+                          <div className="sip-sweep-left">
+                            <button
+                              type="button"
+                              className="switch-checkbox-btn"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleToggleSip(sip.source_sip_id);
+                              }}
+                            >
+                              {isSelected ? <Check size={12} color="#000" /> : null}
+                            </button>
+
+                            <div className="sip-sweep-schemes">
+                              <div className="sip-scheme-row">
+                                <span className="sip-plan-badge regular">Regular</span>
+                                <span style={{ color: 'var(--text-secondary)' }}>{sip.current_scheme_name}</span>
+                              </div>
+                              <div className="sip-scheme-row">
+                                <span className="sip-plan-badge direct">Direct Growth</span>
+                                <span className="bold text-cyan">{sip.direct_scheme_name}</span>
+                              </div>
+                              <div className="mono text-muted" style={{ fontSize: '11px', display: 'flex', gap: '8px', alignItems: 'center', marginTop: '2px' }}>
+                                <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                  <Calendar size={11} /> Next: {sip.next_trigger_date || `Day ${sip.installment_day} of month`}
+                                </span>
+                                <span>&middot;</span>
+                                <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                  <Clock size={11} /> {sip.frequency}
+                                </span>
+                                <span>&middot;</span>
+                                <span>Vault: {sip.account_id}</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="sip-sweep-right">
+                            <div className="sip-meta-col">
+                              <span className="sip-amount-main mono">{formatCurrency(sip.installment_amount)}</span>
+                              <span className="sip-amount-sub">per installment</span>
+                            </div>
+                            <div className="sip-meta-col">
+                              <span className="sip-savings-main mono">+{formatCurrency(sip.annual_commission_savings)} / yr</span>
+                              <span className="sip-savings-sub">~{formatCurrency(sip.ten_year_compounded_savings)} 10-yr wealth</span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
             </>
           )}
         </div>
@@ -378,15 +660,28 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
         {/* Footer */}
         <div className="switch-direct-footer">
           <div className="switch-footer-summary">
-            {scanResult && selectedPlans.length > 0 && (
-              <>
-                <span className="mono bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
-                  {selectedPlans.length} Schemes ({formatCurrency(selectedValuation)})
-                </span>
-                <span className="mono bold" style={{ fontSize: '12px', color: 'var(--profit-green)' }}>
-                  &middot; Saves +{formatCurrency(selectedAnnualSavings)} / yr in recurring commissions
-                </span>
-              </>
+            {activeMode === 'HOLDINGS' ? (
+              scanResult && selectedPlans.length > 0 && (
+                <>
+                  <span className="mono bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
+                    {selectedPlans.length} Schemes ({formatCurrency(selectedValuation)})
+                  </span>
+                  <span className="mono bold" style={{ fontSize: '12px', color: 'var(--profit-green)' }}>
+                    &middot; Saves +{formatCurrency(selectedAnnualSavings)} / yr in recurring commissions
+                  </span>
+                </>
+              )
+            ) : (
+              sipScanResult && selectedSipItems.length > 0 && (
+                <>
+                  <span className="mono bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
+                    {selectedSipItems.length} SIP Mandates ({formatCurrency(selectedSipsMonthly)}/mo)
+                  </span>
+                  <span className="mono bold" style={{ fontSize: '12px', color: 'var(--profit-green)' }}>
+                    &middot; Saves +{formatCurrency(selectedSipsAnnualSavings)} / yr in recurring commissions
+                  </span>
+                </>
+              )
             )}
           </div>
 
@@ -394,24 +689,46 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
             <button type="button" className="btn-secondary" onClick={onClose} style={{ padding: '6px 14px' }}>
               Close
             </button>
-            {scanResult && scanResult.summary.has_regular_plans && (
-              <button
-                type="button"
-                className="btn-primary"
-                disabled={isExecuting || selectedPlans.length === 0}
-                onClick={handleExecute}
-                style={{ padding: '6px 18px', display: 'flex', alignItems: 'center', gap: '6px' }}
-              >
-                {isExecuting ? (
-                  <>
-                    <Loader2 size={13} className="spin" /> Executing Switch...
-                  </>
-                ) : (
-                  <>
-                    <Check size={14} /> Execute Zero-Tax Switch ({selectedPlans.length})
-                  </>
-                )}
-              </button>
+            {activeMode === 'HOLDINGS' ? (
+              scanResult && scanResult.summary.has_regular_plans && (
+                <button
+                  type="button"
+                  className="btn-primary"
+                  disabled={isExecuting || selectedPlans.length === 0}
+                  onClick={handleExecuteHoldings}
+                  style={{ padding: '6px 18px', display: 'flex', alignItems: 'center', gap: '6px' }}
+                >
+                  {isExecuting ? (
+                    <>
+                      <Loader2 size={13} className="spin" /> Executing Switch...
+                    </>
+                  ) : (
+                    <>
+                      <Check size={14} /> Execute Zero-Tax Switch ({selectedPlans.length})
+                    </>
+                  )}
+                </button>
+              )
+            ) : (
+              sipScanResult && sipScanResult.summary.has_regular_sips && (
+                <button
+                  type="button"
+                  className="btn-primary"
+                  disabled={isExecutingSips || selectedSipItems.length === 0}
+                  onClick={handleExecuteSips}
+                  style={{ padding: '6px 18px', display: 'flex', alignItems: 'center', gap: '6px' }}
+                >
+                  {isExecutingSips ? (
+                    <>
+                      <Loader2 size={13} className="spin" /> Migrating SIPs...
+                    </>
+                  ) : (
+                    <>
+                      <Check size={14} /> Migrate Selected SIPs to Direct ({selectedSipItems.length})
+                    </>
+                  )}
+                </button>
+              )
             )}
           </div>
         </div>

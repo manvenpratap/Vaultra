@@ -338,3 +338,156 @@
   align-items: baseline;
   gap: 8px;
 }
+
+/* ── Mode Switcher Tabs ── */
+.switch-mode-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  padding-bottom: 12px;
+}
+
+.switch-mode-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-muted, #8b949e);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.switch-mode-tab:hover {
+  color: var(--text-primary, #f0f6fc);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.switch-mode-tab.active {
+  color: var(--text-primary, #f0f6fc);
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--border-color, #30363d);
+}
+
+.switch-mode-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-secondary, #8b949e);
+}
+
+.switch-mode-tab.active .switch-mode-pill {
+  background: var(--accent-cyan, #06b6d4);
+  color: #000000;
+}
+
+/* ── SIP Sweep Item Cards ── */
+.sip-sweep-card {
+  background: var(--bg-card-secondary, #161b22);
+  border: 1px solid var(--border-color, #30363d);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  transition: all 0.15s ease;
+  cursor: pointer;
+}
+
+.sip-sweep-card:hover {
+  border-color: rgba(6, 182, 212, 0.35);
+  background: color-mix(in srgb, var(--bg-card-secondary, #161b22) 90%, var(--accent-cyan, #06b6d4));
+}
+
+.sip-sweep-card.selected {
+  border-color: var(--accent-cyan, #06b6d4);
+  background: color-mix(in srgb, var(--bg-card-secondary, #161b22) 94%, var(--accent-cyan, #06b6d4));
+}
+
+.sip-sweep-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.sip-sweep-schemes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sip-scheme-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.sip-plan-badge {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 3px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.sip-plan-badge.regular {
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.sip-plan-badge.direct {
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.sip-sweep-right {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.sip-meta-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sip-amount-main {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.sip-amount-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.sip-savings-main {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--profit-green);
+}
+
+.sip-savings-sub {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+

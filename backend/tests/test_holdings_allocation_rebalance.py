@@ -168,5 +168,58 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         self.assertEqual(res["total_schemes_switched"], 1)
         self.assertGreater(res["recurring_annual_commission_saved"], 0.0)
 
+    def test_regular_direct_sip_sweep_engine(self):
+        from orchestrator.regular_direct_switch_engine import RegularToDirectSwitchEngine
+
+        engine = RegularToDirectSwitchEngine()
+
+        mock_sips = [
+            {
+                "sip_id": "sip_reg_001",
+                "fund_name": "Axis Small Cap Fund - Regular Plan - Growth",
+                "tradingsymbol": "INF846K01111",
+                "installment_amount": 10000.0,
+                "frequency": "MONTHLY",
+                "next_trigger_date": "2026-11-15",
+                "status": "ACTIVE",
+                "completed_installments": 12,
+                "account_id": "zerodha_LV5439",
+                "broker": "ZERODHA"
+            },
+            {
+                "sip_id": "sip_dir_002",
+                "fund_name": "Parag Parikh Flexi Cap Fund - Direct Plan - Growth",
+                "tradingsymbol": "INF846K01EW2",
+                "installment_amount": 15000.0,
+                "frequency": "MONTHLY",
+                "next_trigger_date": "2026-11-20",
+                "status": "ACTIVE",
+                "completed_installments": 8,
+                "account_id": "zerodha_LV5439",
+                "broker": "ZERODHA"
+            }
+        ]
+
+        scan = engine.scan_active_sips(mock_sips, expected_cagr_pct=12.0)
+        self.assertTrue(scan["summary"]["has_regular_sips"])
+        self.assertEqual(scan["summary"]["total_regular_sips"], 1)
+        self.assertEqual(scan["summary"]["total_monthly_regular_commitment"], 10000.0)
+        self.assertGreater(scan["summary"]["total_annual_commission_leak"], 1000.0)
+        self.assertGreater(scan["summary"]["total_10yr_compounded_leak"], 10000.0)
+
+        sip_item = scan["sips"][0]
+        self.assertEqual(sip_item["source_sip_id"], "sip_reg_001")
+        self.assertIn("Direct", sip_item["direct_scheme_name"])
+        self.assertEqual(sip_item["installment_day"], 15)
+
+        # Test execute sweep
+        sweep_res = engine.execute_sip_sweep(scan["sips"])
+        self.assertTrue(sweep_res["success"])
+        self.assertEqual(sweep_res["total_sips_migrated"], 1)
+        self.assertEqual(sweep_res["monthly_commitment_swept"], 10000.0)
+        self.assertGreater(sweep_res["recurring_annual_commission_saved"], 0.0)
+        self.assertGreater(sweep_res["ten_year_projected_savings"], 0.0)
+        self.assertTrue(sweep_res["migrated_sips"][0]["zero_duplicate_guarantee"])
+
 if __name__ == "__main__":
     unittest.main()
