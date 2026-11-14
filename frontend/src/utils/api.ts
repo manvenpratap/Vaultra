@@ -6713,6 +6713,180 @@ export const getNonResidentRemittance195CsvUrl = (): string => {
   return '/api/reports/tax/non-resident-remittance-195/export-csv';
 };
 
+// ---------------------------------------------------------------------------
+// Section 206C(1H) & Section 194Q TCS-TDS Arbitrage Sieve Types & APIs
+// ---------------------------------------------------------------------------
+
+export interface TcsTds206C194QSummary {
+  financial_year: string;
+  assessment_year: string;
+  assessee_name: string;
+  assessee_pan: string;
+  assessee_tan: string;
+  buyer_turnover_exceeds_10cr: boolean;
+  total_transactions_count: number;
+  total_gross_volume_inr: number;
+  total_purchases_inr: number;
+  total_sales_inr: number;
+  total_taxable_base_over_50l_inr: number;
+  total_194q_tds_deductible_inr: number;
+  total_194q_tds_deducted_inr: number;
+  total_206c1h_tcs_collected_inr: number;
+  total_section_40_a_ia_disallowance_exposure_inr: number;
+  double_taxation_conflicts_count: number;
+  higher_rate_non_filer_count: number;
+  statutorily_exempt_rse_count: number;
+  compliance_score_pct: number;
+}
+
+export interface Counterparty206C194Q {
+  counterparty_id: string;
+  legal_name: string;
+  pan: string;
+  tan: string;
+  category: string;
+  nature_of_relationship: string;
+  preceding_fy_turnover_inr: number;
+  turnover_exceeds_10cr: boolean;
+  pan_status: string;
+  section_206ab_206cca_status: string;
+  aggregate_fy_transaction_value_inr: number;
+  address: string;
+}
+
+export interface Transaction206C194Q {
+  transaction_id: string;
+  counterparty_id: string;
+  counterparty_name: string;
+  transaction_date: string;
+  transaction_type: 'PURCHASE_OF_GOODS' | 'SALE_OF_GOODS';
+  description: string;
+  gross_amount_inr: number;
+  is_rse_exchange_traded: boolean;
+  cumulative_prior_fy_turnover_inr: number;
+  cumulative_post_transaction_inr: number;
+  taxable_amount_over_50l_inr: number;
+  statutory_regime_hierarchy: string;
+  buyer_turnover_exceeds_10cr: boolean;
+  seller_turnover_exceeds_10cr: boolean;
+  section_194q_applicable: boolean;
+  section_206c1h_applicable: boolean;
+  applicable_rate_pct: number;
+  tax_deductible_194q_inr: number;
+  tax_actually_deducted_194q_inr: number;
+  tax_collected_by_seller_206c1h_inr: number;
+  status: string;
+  conflict_details: string;
+  section_40_a_ia_disallowance_risk_inr: number;
+  section_206c_7_penal_interest_inr: number;
+  form_26q_quarter: string;
+  form_27eq_quarter: string;
+  action_required: string;
+}
+
+export interface TcsTds206C194QResponse {
+  status: string;
+  summary: TcsTds206C194QSummary;
+  counterparties: Counterparty206C194Q[];
+  transactions: Transaction206C194Q[];
+}
+
+export interface Form27EQScheduleItem {
+  transaction_id: string;
+  quarter: string;
+  collection_code: string;
+  party_name: string;
+  party_id: string;
+  transaction_date: string;
+  gross_amount: number;
+  taxable_amount: number;
+  tcs_rate_pct: number;
+  tcs_collected_inr: number;
+  challan_status: string;
+  due_date: string;
+}
+
+export interface Form27EQScheduleResponse {
+  status: string;
+  data: {
+    assessee_tan: string;
+    assessee_name: string;
+    financial_year: string;
+    quarter_filter: string;
+    total_items: number;
+    total_tcs_collected_inr: number;
+    schedules: Form27EQScheduleItem[];
+  };
+}
+
+export interface ConflictNoticeResponse {
+  status: string;
+  data: {
+    transaction_id: string;
+    counterparty_name: string;
+    tcs_to_be_reversed_inr: number;
+    statutory_ground: string;
+    notice_text: string;
+  };
+}
+
+export const getTcsTds206C194QList = async (): Promise<TcsTds206C194QResponse> => {
+  return apiFetch<TcsTds206C194QResponse>('/reports/tax/tcs-tds-206c-194q/list');
+};
+
+export const runTcsTds206C194QAutoAudit = async (): Promise<any> => {
+  return apiFetch<any>('/reports/tax/tcs-tds-206c-194q/auto-audit', {
+    method: 'POST',
+  });
+};
+
+export const getTcsTds206C194QForm27EQ = async (
+  quarter: string = 'ALL'
+): Promise<Form27EQScheduleResponse> => {
+  return apiFetch<Form27EQScheduleResponse>(
+    `/reports/tax/tcs-tds-206c-194q/form-27eq?quarter=${encodeURIComponent(quarter)}`
+  );
+};
+
+export const getTcsTds206C194QConflictNotice = async (
+  transactionId: string = 'TXN-TDS-001'
+): Promise<ConflictNoticeResponse> => {
+  return apiFetch<ConflictNoticeResponse>(
+    `/reports/tax/tcs-tds-206c-194q/conflict-notice?transaction_id=${encodeURIComponent(transactionId)}`
+  );
+};
+
+export const updateTcsTds206C194QTransaction = async (
+  payload: Partial<Transaction206C194Q> & { transaction_id: string }
+): Promise<any> => {
+  return apiFetch<any>('/reports/tax/tcs-tds-206c-194q/update', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+};
+
+export const ingestTcsTds206C194QTransaction = async (
+  txn: Partial<Transaction206C194Q>
+): Promise<any> => {
+  return apiFetch<any>('/reports/tax/tcs-tds-206c-194q/ingest', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(txn),
+  });
+};
+
+export const deleteTcsTds206C194QTransaction = async (transactionId: string): Promise<any> => {
+  return apiFetch<any>(`/reports/tax/tcs-tds-206c-194q/${encodeURIComponent(transactionId)}`, {
+    method: 'DELETE',
+  });
+};
+
+export const getTcsTds206C194QCsvUrl = (): string => {
+  return '/api/reports/tax/tcs-tds-206c-194q/export-csv';
+};
+
+
 
 
 

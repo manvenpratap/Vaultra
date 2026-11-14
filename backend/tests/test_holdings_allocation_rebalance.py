@@ -3729,6 +3729,225 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         finally:
             shutil.rmtree(temp_dir, ignore_errors=True)
 
+    def test_tcs_tds_206c_194q_sieve(self):
+        """Test Section 206C(1H) vs Section 194Q TCS-TDS arbitrage, primacy rules, and Form 27EQ schedules."""
+        import tempfile
+        import shutil
+        import json
+        from orchestrator.tcs_tds_206c_194q_sieve import TcsTds206C194QSieve
+
+        temp_dir = tempfile.mkdtemp()
+        temp_ledger = os.path.join(temp_dir, "tcs_tds_206c_194q_test.json")
+        try:
+            sample_data = {
+                "assessee_profile": {
+                    "assessee_name": "Test Trader LLP",
+                    "pan": "ABCDE1234F",
+                    "tan": "DELM12345A",
+                    "financial_year": "2024-25",
+                    "assessment_year": "2025-26",
+                    "preceding_fy_turnover_inr": 150000000.0,
+                    "turnover_exceeds_10cr": True,
+                    "statutory_threshold_inr": 5000000.0,
+                    "regular_rate_pct": 0.1,
+                    "higher_non_filer_rate_pct": 5.0
+                },
+                "counterparties": [
+                    {
+                        "counterparty_id": "CP-T1",
+                        "legal_name": "Test Bullion Seller Pvt Ltd",
+                        "pan": "AAACT1111P",
+                        "tan": "MUMT11111B",
+                        "category": "CORPORATE",
+                        "nature_of_relationship": "VENDOR_SELLER",
+                        "preceding_fy_turnover_inr": 200000000.0,
+                        "turnover_exceeds_10cr": True,
+                        "pan_status": "VALID_OPERATIVE",
+                        "section_206ab_206cca_status": "COMPLIANT_FILER",
+                        "aggregate_fy_transaction_value_inr": 10000000.0,
+                        "address": "Mumbai"
+                    },
+                    {
+                        "counterparty_id": "CP-T2",
+                        "legal_name": "Test Small Buyer LLP",
+                        "pan": "AAHFT2222M",
+                        "tan": "HYDT22222E",
+                        "category": "LLP",
+                        "nature_of_relationship": "CUSTOMER_BUYER",
+                        "preceding_fy_turnover_inr": 30000000.0,
+                        "turnover_exceeds_10cr": False,
+                        "pan_status": "VALID_OPERATIVE",
+                        "section_206ab_206cca_status": "COMPLIANT_FILER",
+                        "aggregate_fy_transaction_value_inr": 8000000.0,
+                        "address": "Hyderabad"
+                    },
+                    {
+                        "counterparty_id": "CP-T3",
+                        "legal_name": "Test NSE Clearing Corp",
+                        "pan": "AAACT3333R",
+                        "tan": "MUMT33333G",
+                        "category": "RECOGNIZED_EXCHANGE_CLEARING_CORP",
+                        "nature_of_relationship": "EXCHANGE_CLEARING_HOUSE",
+                        "preceding_fy_turnover_inr": 5000000000.0,
+                        "turnover_exceeds_10cr": True,
+                        "pan_status": "VALID_OPERATIVE",
+                        "section_206ab_206cca_status": "COMPLIANT_FILER",
+                        "aggregate_fy_transaction_value_inr": 20000000.0,
+                        "address": "Mumbai"
+                    }
+                ],
+                "transactions": [
+                    {
+                        "transaction_id": "TXN-TEST-001",
+                        "counterparty_id": "CP-T1",
+                        "counterparty_name": "Test Bullion Seller Pvt Ltd",
+                        "transaction_date": "2024-07-15",
+                        "transaction_type": "PURCHASE_OF_GOODS",
+                        "description": "Physical Gold Bullion",
+                        "gross_amount_inr": 10000000.0,
+                        "is_rse_exchange_traded": False,
+                        "cumulative_prior_fy_turnover_inr": 0.0,
+                        "cumulative_post_transaction_inr": 10000000.0,
+                        "taxable_amount_over_50l_inr": 5000000.0,
+                        "statutory_regime_hierarchy": "SECTION_194Q_PRIMACY",
+                        "buyer_turnover_exceeds_10cr": True,
+                        "seller_turnover_exceeds_10cr": True,
+                        "section_194q_applicable": True,
+                        "section_206c1h_applicable": False,
+                        "applicable_rate_pct": 0.1,
+                        "tax_deductible_194q_inr": 5000.0,
+                        "tax_actually_deducted_194q_inr": 5000.0,
+                        "tax_collected_by_seller_206c1h_inr": 5000.0,
+                        "status": "DOUBLE_TAXATION_CONFLICT",
+                        "conflict_details": "Double tax conflict",
+                        "section_40_a_ia_disallowance_risk_inr": 0.0,
+                        "section_206c_7_penal_interest_inr": 0.0,
+                        "form_26q_quarter": "Q2",
+                        "form_27eq_quarter": "NONE",
+                        "action_required": "ISSUE_TCS_REVERSAL_AND_INDEMNITY_NOTICE"
+                    },
+                    {
+                        "transaction_id": "TXN-TEST-002",
+                        "counterparty_id": "CP-T2",
+                        "counterparty_name": "Test Small Buyer LLP",
+                        "transaction_date": "2024-10-20",
+                        "transaction_type": "SALE_OF_GOODS",
+                        "description": "Sale of algorithm weights",
+                        "gross_amount_inr": 8000000.0,
+                        "is_rse_exchange_traded": False,
+                        "cumulative_prior_fy_turnover_inr": 0.0,
+                        "cumulative_post_transaction_inr": 8000000.0,
+                        "taxable_amount_over_50l_inr": 3000000.0,
+                        "statutory_regime_hierarchy": "SECTION_206C1H_MANDATORY",
+                        "buyer_turnover_exceeds_10cr": False,
+                        "seller_turnover_exceeds_10cr": True,
+                        "section_194q_applicable": False,
+                        "section_206c1h_applicable": True,
+                        "applicable_rate_pct": 0.1,
+                        "tax_deductible_194q_inr": 0.0,
+                        "tax_actually_deducted_194q_inr": 0.0,
+                        "tax_collected_by_seller_206c1h_inr": 3000.0,
+                        "status": "COMPLIANT_ZERO_CONFLICT",
+                        "conflict_details": "TCS collected",
+                        "section_40_a_ia_disallowance_risk_inr": 0.0,
+                        "section_206c_7_penal_interest_inr": 0.0,
+                        "form_26q_quarter": "NONE",
+                        "form_27eq_quarter": "Q3",
+                        "action_required": "FILE_FORM_27EQ_BY_DUE_DATE"
+                    },
+                    {
+                        "transaction_id": "TXN-TEST-003",
+                        "counterparty_id": "CP-T3",
+                        "counterparty_name": "Test NSE Clearing Corp",
+                        "transaction_date": "2024-12-01",
+                        "transaction_type": "PURCHASE_OF_GOODS",
+                        "description": "NSE Delivery purchases",
+                        "gross_amount_inr": 20000000.0,
+                        "is_rse_exchange_traded": True,
+                        "cumulative_prior_fy_turnover_inr": 0.0,
+                        "cumulative_post_transaction_inr": 20000000.0,
+                        "taxable_amount_over_50l_inr": 0.0,
+                        "statutory_regime_hierarchy": "STATUTORILY_EXEMPT_RSE",
+                        "buyer_turnover_exceeds_10cr": True,
+                        "seller_turnover_exceeds_10cr": True,
+                        "section_194q_applicable": False,
+                        "section_206c1h_applicable": False,
+                        "applicable_rate_pct": 0.0,
+                        "tax_deductible_194q_inr": 0.0,
+                        "tax_actually_deducted_194q_inr": 0.0,
+                        "tax_collected_by_seller_206c1h_inr": 0.0,
+                        "status": "STATUTORILY_EXEMPT",
+                        "conflict_details": "RSE exempt",
+                        "section_40_a_ia_disallowance_risk_inr": 0.0,
+                        "section_206c_7_penal_interest_inr": 0.0,
+                        "form_26q_quarter": "NONE",
+                        "form_27eq_quarter": "NONE",
+                        "action_required": "EXEMPTION_DOCUMENTED_IN_AUDIT_TRAIL"
+                    }
+                ]
+            }
+            with open(temp_ledger, "w", encoding="utf-8") as f:
+                json.dump(sample_data, f, indent=2)
+
+            sieve = TcsTds206C194QSieve(ledger_path=temp_ledger)
+
+            # 1. Run audit
+            audit = sieve.run_audit()
+            summary = audit["summary"]
+            self.assertEqual(summary["total_transactions_count"], 3)
+            self.assertEqual(summary["total_gross_volume_inr"], 38000000.0)
+            self.assertEqual(summary["total_purchases_inr"], 30000000.0)
+            self.assertEqual(summary["total_sales_inr"], 8000000.0)
+            self.assertEqual(summary["double_taxation_conflicts_count"], 1)
+            self.assertEqual(summary["statutorily_exempt_rse_count"], 1)
+
+            # 2. Form 27EQ Schedule
+            sched_q3 = sieve.generate_form_27eq_schedule("Q3")
+            self.assertEqual(sched_q3["total_items"], 1)
+            self.assertEqual(sched_q3["total_tcs_collected_inr"], 3000.0)
+
+            # 3. Conflict resolution notice
+            notice = sieve.generate_conflict_resolution_notice("TXN-TEST-001")
+            self.assertIn("Second Proviso to Section 206C(1H)", notice["statutory_ground"])
+            self.assertEqual(notice["tcs_to_be_reversed_inr"], 5000.0)
+            self.assertIn("DEMAND FOR IMMEDIATE REVERSAL", notice["notice_text"])
+
+            # 4. Ingest new transaction with 194Q omission
+            new_txn = {
+                "transaction_id": "TXN-TEST-004",
+                "counterparty_id": "CP-T1",
+                "counterparty_name": "Test Bullion Seller Pvt Ltd",
+                "transaction_date": "2025-01-10",
+                "transaction_type": "PURCHASE_OF_GOODS",
+                "description": "Hardware purchase",
+                "gross_amount_inr": 6000000.0,
+                "is_rse_exchange_traded": False,
+                "tax_actually_deducted_194q_inr": 0.0,
+                "tax_collected_by_seller_206c1h_inr": 0.0
+            }
+            ingest_res = sieve.add_transaction(new_txn)
+            t4 = next(t for t in ingest_res["transactions"] if t["transaction_id"] == "TXN-TEST-004")
+            self.assertEqual(t4["status"], "TDS_OMISSION_DISALLOWANCE_EXPOSURE")
+            self.assertEqual(t4["section_40_a_ia_disallowance_risk_inr"], 1800000.0)  # 30% of 60L
+
+            # 5. Update transaction
+            up_res = sieve.update_transaction("TXN-TEST-004", {"description": "Updated hardware purchase"})
+            t4_up = next(t for t in up_res["transactions"] if t["transaction_id"] == "TXN-TEST-004")
+            self.assertEqual(t4_up["description"], "Updated hardware purchase")
+
+            # 6. Export RFC-4180 CSV
+            csv_str = sieve.export_rfc4180_csv()
+            self.assertIn("Transaction ID", csv_str)
+            self.assertIn("TXN-TEST-004", csv_str)
+
+            # 7. Delete transaction
+            del_res = sieve.delete_transaction("TXN-TEST-004")
+            self.assertEqual(len(del_res["transactions"]), 3)
+
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+
+
 
 
 

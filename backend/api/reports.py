@@ -5053,4 +5053,145 @@ async def export_non_resident_remittance_195_csv():
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# ---------------------------------------------------------------------------
+# Section 206C(1H) & Section 194Q TCS-TDS Arbitrage Sieve Endpoints
+# ---------------------------------------------------------------------------
+
+@router.get("/tax/tcs-tds-206c-194q/list")
+async def get_tcs_tds_206c_194q_list():
+    """Fetches all high-value goods/securities purchase & sale transactions, Section 194Q/206C(1H) hierarchy, and double taxation conflicts."""
+    from orchestrator.tcs_tds_206c_194q_sieve import tcs_tds_206c_194q_sieve
+    try:
+        data = tcs_tds_206c_194q_sieve.run_audit()
+        return {
+            "status": "success",
+            "summary": data["summary"],
+            "counterparties": data["counterparties"],
+            "transactions": data["transactions"]
+        }
+    except Exception as e:
+        logger.error(f"Error fetching Section 206C(1H)/194Q list: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/tax/tcs-tds-206c-194q/auto-audit")
+async def run_tcs_tds_206c_194q_auto_audit():
+    """Executes automated statutory compliance audit resolving Section 194Q vs 206C(1H) conflicts."""
+    from orchestrator.tcs_tds_206c_194q_sieve import tcs_tds_206c_194q_sieve
+    try:
+        data = tcs_tds_206c_194q_sieve.run_audit()
+        return {
+            "status": "success",
+            "message": "Section 206C(1H) vs Section 194Q statutory audit completed successfully",
+            "summary": data["summary"],
+            "transactions_audited": len(data["transactions"])
+        }
+    except Exception as e:
+        logger.error(f"Error running Section 206C(1H)/194Q auto audit: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/tax/tcs-tds-206c-194q/form-27eq")
+async def get_tcs_tds_206c_194q_form_27eq(quarter: Optional[str] = Query("ALL")):
+    """Generates official Form 27EQ quarterly TCS return schedules for sales transactions."""
+    from orchestrator.tcs_tds_206c_194q_sieve import tcs_tds_206c_194q_sieve
+    try:
+        schedule = tcs_tds_206c_194q_sieve.generate_form_27eq_schedule(quarter=quarter)
+        return {
+            "status": "success",
+            "data": schedule
+        }
+    except Exception as e:
+        logger.error(f"Error generating Form 27EQ schedule: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/tax/tcs-tds-206c-194q/conflict-notice")
+async def get_tcs_tds_206c_194q_conflict_notice(transaction_id: Optional[str] = Query("TXN-TDS-001")):
+    """Generates statutory Legal Requisition Notice to Seller under Second Proviso to Section 206C(1H)."""
+    from orchestrator.tcs_tds_206c_194q_sieve import tcs_tds_206c_194q_sieve
+    try:
+        txn_id = transaction_id if transaction_id else "TXN-TDS-001"
+        notice = tcs_tds_206c_194q_sieve.generate_conflict_resolution_notice(txn_id)
+        return {
+            "status": "success",
+            "data": notice
+        }
+    except Exception as e:
+        logger.error(f"Error generating Section 206C(1H) conflict notice: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.put("/tax/tcs-tds-206c-194q/update")
+async def update_tcs_tds_206c_194q_transaction(request: Request):
+    """Updates transaction parameters, actual TDS/TCS deducted/collected, or resolution status."""
+    from orchestrator.tcs_tds_206c_194q_sieve import tcs_tds_206c_194q_sieve
+    try:
+        body = await request.json()
+        txn_id = body.get("transaction_id")
+        if not txn_id:
+            raise HTTPException(status_code=400, detail="Missing transaction_id in update payload")
+        updated = tcs_tds_206c_194q_sieve.update_transaction(txn_id, body)
+        return {
+            "status": "success",
+            "message": f"Transaction {txn_id} updated successfully",
+            "data": updated
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error updating Section 206C(1H)/194Q transaction: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/tax/tcs-tds-206c-194q/ingest")
+async def ingest_tcs_tds_206c_194q_transaction(request: Request):
+    """Ingests a new high-value purchase or sale transaction into the Section 206C(1H)/194Q ledger."""
+    from orchestrator.tcs_tds_206c_194q_sieve import tcs_tds_206c_194q_sieve
+    try:
+        body = await request.json()
+        ingested = tcs_tds_206c_194q_sieve.add_transaction(body)
+        return {
+            "status": "success",
+            "message": "Transaction ingested successfully",
+            "data": ingested
+        }
+    except Exception as e:
+        logger.error(f"Error ingesting Section 206C(1H)/194Q transaction: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.delete("/tax/tcs-tds-206c-194q/{transaction_id}")
+async def delete_tcs_tds_206c_194q_transaction(transaction_id: str):
+    """Deletes a transaction record from the Section 206C(1H)/194Q ledger."""
+    from orchestrator.tcs_tds_206c_194q_sieve import tcs_tds_206c_194q_sieve
+    try:
+        res = tcs_tds_206c_194q_sieve.delete_transaction(transaction_id)
+        return {
+            "status": "success",
+            "message": f"Transaction {transaction_id} deleted successfully",
+            "data": res
+        }
+    except Exception as e:
+        logger.error(f"Error deleting Section 206C(1H)/194Q transaction: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/tax/tcs-tds-206c-194q/export-csv")
+async def export_tcs_tds_206c_194q_csv():
+    """Exports the complete Section 206C(1H) vs Section 194Q audit ledger as RFC-4180 CSV."""
+    from orchestrator.tcs_tds_206c_194q_sieve import tcs_tds_206c_194q_sieve
+    try:
+        csv_content = tcs_tds_206c_194q_sieve.export_rfc4180_csv()
+        return Response(
+            content=csv_content,
+            media_type="text/csv",
+            headers={"Content-Disposition": 'attachment; filename="Section_206C1H_194Q_TCS_TDS_Arbitrage_Ledger.csv"'}
+        )
+    except Exception as e:
+        logger.error(f"Error exporting Section 206C(1H)/194Q CSV: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+
 
