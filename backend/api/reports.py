@@ -1830,6 +1830,135 @@ async def export_banking_compliance_csv(
         raise HTTPException(status_code=500, detail=f"Failed to export CSV: {e}")
 
 
+# ── SEBI Unclaimed Dividends, Inactive Folios & IEPF Recovery Concierge (Section 124(6)) ──
+
+@router.get("/tax/iepf-recovery/list")
+async def list_iepf_claims(
+    pan: Optional[str] = Query("ALL"),
+    status: Optional[str] = Query("ALL"),
+    holding_type: Optional[str] = Query("ALL")
+):
+    """Retrieves filtered list of inactive folios and unclaimed dividend claims."""
+    from orchestrator.iepf_recovery_concierge import iepf_recovery_concierge
+    try:
+        claims = iepf_recovery_concierge.get_claims(
+            pan=pan if pan != "ALL" else None,
+            status=status if status != "ALL" else None,
+            holding_type=holding_type if holding_type != "ALL" else None
+        )
+        audit = iepf_recovery_concierge.audit_iepf_recovery(pan=pan if pan != "ALL" else None)
+        return {
+            "status": "success",
+            "pan": pan,
+            "metrics": audit["metrics"],
+            "claims": claims
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch IEPF claims: {e}")
+
+
+@router.post("/tax/iepf-recovery/auto-audit")
+async def run_iepf_auto_audit(pan: Optional[str] = Query("ALL")):
+    """Executes automated audit over inactive folios and computes recovery metrics."""
+    from orchestrator.iepf_recovery_concierge import iepf_recovery_concierge
+    try:
+        return iepf_recovery_concierge.audit_iepf_recovery(pan=pan if pan != "ALL" else None)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to run IEPF audit: {e}")
+
+
+@router.get("/tax/iepf-recovery/docket")
+async def get_iepf5_docket(claim_id: str = Query(...)):
+    """Generates official statutory Form IEPF-5 recovery package and indemnity bond."""
+    from orchestrator.iepf_recovery_concierge import iepf_recovery_concierge
+    try:
+        docket = iepf_recovery_concierge.generate_iepf5_docket(claim_id=claim_id)
+        return {
+            "status": "success",
+            "claim_id": claim_id,
+            "docket_text": docket
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to generate IEPF-5 docket: {e}")
+
+
+@router.put("/tax/iepf-recovery/update")
+async def update_iepf_claim(request: Request):
+    """Updates recovery claim status, MCA SRN, or target Demat details."""
+    from orchestrator.iepf_recovery_concierge import iepf_recovery_concierge
+    try:
+        payload = await request.json()
+        claim_id = payload.get("claim_id")
+        if not claim_id:
+            raise HTTPException(status_code=400, detail="claim_id is required.")
+        res = iepf_recovery_concierge.update_claim(
+            claim_id=claim_id,
+            status=payload.get("status"),
+            iepf5_srn=payload.get("iepf5_srn"),
+            target_demat_account=payload.get("target_demat_account"),
+            notes=payload.get("notes")
+        )
+        if res.get("status") == "error":
+            raise HTTPException(status_code=404, detail=res.get("message"))
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to update IEPF claim: {e}")
+
+
+@router.post("/tax/iepf-recovery/ingest")
+async def ingest_iepf_claims(request: Request):
+    """Ingests new inactive folios or unclaimed dividend claim records."""
+    from orchestrator.iepf_recovery_concierge import iepf_recovery_concierge
+    try:
+        payload = await request.json()
+        claims = payload.get("claims", [])
+        if not isinstance(claims, list):
+            raise HTTPException(status_code=400, detail="claims must be a list.")
+        return iepf_recovery_concierge.ingest_claims(claims)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to ingest IEPF claims: {e}")
+
+
+@router.delete("/tax/iepf-recovery/{claim_id}")
+async def delete_iepf_claim(claim_id: str):
+    """Deletes an IEPF claim record."""
+    from orchestrator.iepf_recovery_concierge import iepf_recovery_concierge
+    try:
+        res = iepf_recovery_concierge.delete_claim(claim_id)
+        if res.get("status") == "error":
+            raise HTTPException(status_code=404, detail=res.get("message"))
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to delete claim: {e}")
+
+
+@router.get("/tax/iepf-recovery/export-csv")
+async def export_iepf_recovery_csv(
+    pan: Optional[str] = Query("ALL"),
+    status: Optional[str] = Query("ALL")
+):
+    """Exports IEPF recovery claims pipeline in RFC-4180 CSV format."""
+    from orchestrator.iepf_recovery_concierge import iepf_recovery_concierge
+    try:
+        csv_content = iepf_recovery_concierge.export_audit_csv(
+            pan=pan if pan != "ALL" else None,
+            status=status if status != "ALL" else None
+        )
+        return Response(
+            content=csv_content,
+            media_type="text/csv",
+            headers={"Content-Disposition": f'attachment; filename="IEPF_Recovery_Claims_{pan}.csv"'}
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to export CSV: {e}")
+
+
 
 
 

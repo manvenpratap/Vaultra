@@ -4523,6 +4523,122 @@ export const getBankingComplianceCsvUrl = (pan?: string, financialYear?: string)
   return `/api/reports/tax/banking-compliance/export-csv${q}`;
 };
 
+// ── SEBI Unclaimed Dividends, Inactive Folios & IEPF Recovery Concierge (Section 124(6)) ──
+
+export interface IepfClaimRecord {
+  claim_id: string;
+  pan: string;
+  claimant_name: string;
+  company_name: string;
+  symbol: string;
+  isin: string;
+  folio_or_client_id: string;
+  holding_type: 'PHYSICAL_FOLIO' | 'INACTIVE_DEMAT' | 'ACTIVE_DEMAT';
+  rta_name: string;
+  rta_contact: string;
+  shares_count: number;
+  current_market_price: number;
+  shares_market_value: number;
+  unclaimed_dividends_total: number;
+  unclaimed_years_count: number;
+  oldest_dividend_fy: string;
+  newest_dividend_fy: string;
+  status: 'SAFE_ACTIVE' | 'ACTION_REQUIRED_RTA_STAGE' | 'TRANSFERRED_TO_IEPF' | 'IEPF5_FILED_PENDING_VERIFICATION' | 'RECOVERED';
+  days_to_forfeiture: number;
+  iepf5_srn?: string | null;
+  target_demat_account?: string;
+  discrepancy_reason?: string;
+  notes?: string;
+}
+
+export interface IepfRecoveryMetrics {
+  total_claims: number;
+  total_recoverable_value: number;
+  total_shares_market_value: number;
+  total_unclaimed_dividends: number;
+  critical_forfeiture_count: number;
+  rta_stage_count: number;
+  iepf_stage_count: number;
+  recovered_count: number;
+  safe_active_count: number;
+  recovery_health_score: number;
+}
+
+export interface IepfRecoveryResponse {
+  status: string;
+  pan?: string;
+  metrics: IepfRecoveryMetrics;
+  claims: IepfClaimRecord[];
+}
+
+export const fetchIepfClaims = async (params?: {
+  pan?: string;
+  status?: string;
+  holding_type?: string;
+}): Promise<IepfRecoveryResponse> => {
+  const query = new URLSearchParams();
+  if (params?.pan && params.pan !== 'ALL') query.append('pan', params.pan);
+  if (params?.status && params.status !== 'ALL') query.append('status', params.status);
+  if (params?.holding_type && params.holding_type !== 'ALL') query.append('holding_type', params.holding_type);
+  const q = query.toString() ? `?${query.toString()}` : '';
+  return apiFetch<IepfRecoveryResponse>(`/reports/tax/iepf-recovery/list${q}`);
+};
+
+export const runIepfAutoAudit = async (pan?: string): Promise<IepfRecoveryResponse> => {
+  const query = new URLSearchParams();
+  if (pan && pan !== 'ALL') query.append('pan', pan);
+  const q = query.toString() ? `?${query.toString()}` : '';
+  return apiFetch<IepfRecoveryResponse>(`/reports/tax/iepf-recovery/auto-audit${q}`, {
+    method: 'POST',
+  });
+};
+
+export const fetchIepfDocket = async (claimId: string): Promise<{
+  status: string;
+  claim_id: string;
+  docket_text: string;
+}> => {
+  return apiFetch<{ status: string; claim_id: string; docket_text: string }>(
+    `/reports/tax/iepf-recovery/docket?claim_id=${encodeURIComponent(claimId)}`
+  );
+};
+
+export const updateIepfClaim = async (payload: {
+  claim_id: string;
+  status?: string;
+  iepf5_srn?: string;
+  target_demat_account?: string;
+  notes?: string;
+}): Promise<any> => {
+  return apiFetch<any>('/reports/tax/iepf-recovery/update', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+};
+
+export const ingestIepfClaims = async (claims: any[]): Promise<any> => {
+  return apiFetch<any>('/reports/tax/iepf-recovery/ingest', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ claims }),
+  });
+};
+
+export const deleteIepfClaim = async (claimId: string): Promise<any> => {
+  return apiFetch<any>(`/reports/tax/iepf-recovery/${encodeURIComponent(claimId)}`, {
+    method: 'DELETE',
+  });
+};
+
+export const getIepfCsvUrl = (pan?: string, status?: string): string => {
+  const params = new URLSearchParams();
+  if (pan && pan !== 'ALL') params.append('pan', pan);
+  if (status && status !== 'ALL') params.append('status', status);
+  const q = params.toString() ? `?${params.toString()}` : '';
+  return `/api/reports/tax/iepf-recovery/export-csv${q}`;
+};
+
 
 
 

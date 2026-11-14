@@ -5,6 +5,7 @@ import unittest
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 from orchestrator.wealth_engine import WealthEngine
 from orchestrator.banking_compliance_sieve import BankingComplianceSieve
+from orchestrator.iepf_recovery_concierge import IepfRecoveryConcierge
 
 class TestHoldingsAllocationRebalance(unittest.TestCase):
     def setUp(self):
@@ -1974,6 +1975,95 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
             # 6. Delete transaction
             del_res = sieve.delete_record("TEST-BNK-001")
             self.assertEqual(del_res["status"], "success")
+
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+
+    def test_iepf_recovery_concierge(self):
+        """Test SEBI Unclaimed Dividends, Inactive Folios & Section 124(6) IEPF Recovery Concierge."""
+        import tempfile
+        import shutil
+
+        temp_dir = tempfile.mkdtemp()
+        test_db = os.path.join(temp_dir, "test_iepf_ledger.json")
+
+        try:
+            concierge = IepfRecoveryConcierge(data_path=test_db)
+            
+            # Initial state: 4 default claims initialized
+            claims = concierge.get_claims()
+            self.assertEqual(len(claims), 4)
+
+            # 1. Ingest new inactive folio claim
+            sample_claims = [
+                {
+                    "claim_id": "TEST-IEPF-001",
+                    "pan": "ABCDE1234F",
+                    "claimant_name": "Manvendra Pratap Singh",
+                    "company_name": "INFOSYS LIMITED",
+                    "symbol": "INFY",
+                    "isin": "INE009A01021",
+                    "folio_or_client_id": "INFY109283",
+                    "holding_type": "PHYSICAL_FOLIO",
+                    "rta_name": "KFin Technologies Limited",
+                    "rta_contact": "einward.ris@kfintech.com",
+                    "shares_count": 50,
+                    "current_market_price": 1850.0,
+                    "shares_market_value": 92500.0,
+                    "unclaimed_dividends_total": 4500.0,
+                    "unclaimed_years_count": 4.5,
+                    "oldest_dividend_fy": "2020-21",
+                    "newest_dividend_fy": "2024-25",
+                    "status": "ACTION_REQUIRED_RTA_STAGE",
+                    "days_to_forfeiture": 450,
+                    "target_demat_account": "1208160012345678"
+                }
+            ]
+
+            ingest_res = concierge.ingest_claims(sample_claims)
+            self.assertEqual(ingest_res["ingested_count"], 1)
+            self.assertEqual(len(concierge.get_claims()), 5)
+
+            # 2. Run automated audit
+            audit_res = concierge.audit_iepf_recovery(pan="ABCDE1234F")
+            metrics = audit_res["metrics"]
+            self.assertGreaterEqual(metrics["total_claims"], 3)
+            self.assertGreaterEqual(metrics["total_recoverable_value"], 100000.0)
+            self.assertGreaterEqual(metrics["total_shares_market_value"], 100000.0)
+            self.assertGreaterEqual(metrics["total_unclaimed_dividends"], 10000.0)
+            self.assertGreaterEqual(metrics["critical_forfeiture_count"], 1)
+
+            # 3. Generate IEPF-5 statutory recovery docket
+            docket = concierge.generate_iepf5_docket("TEST-IEPF-001")
+            self.assertIn("FORM IEPF-5 STATUTORY RECOVERY DOCKET", docket)
+            self.assertIn("Section 124(6)", docket)
+            self.assertIn("INFOSYS LIMITED", docket)
+            self.assertIn("Manvendra Pratap Singh", docket)
+            self.assertIn("STATUTORY INDEMNITY BOND", docket)
+            self.assertIn("ADVANCE STAMPED RECEIPT", docket)
+            self.assertIn("KFin Technologies Limited", docket)
+
+            # 4. Update claim with SRN and status
+            upd_res = concierge.update_claim(
+                claim_id="TEST-IEPF-001",
+                status="IEPF5_FILED_PENDING_VERIFICATION",
+                iepf5_srn="SRN-T8812903",
+                notes="Form IEPF-5 uploaded on MCA portal. Acknowledgment generated."
+            )
+            self.assertEqual(upd_res["status"], "success")
+            self.assertEqual(upd_res["claim"]["status"], "IEPF5_FILED_PENDING_VERIFICATION")
+            self.assertEqual(upd_res["claim"]["iepf5_srn"], "SRN-T8812903")
+
+            # 5. Export CSV
+            csv_data = concierge.export_audit_csv(pan="ABCDE1234F")
+            self.assertIn("Claim ID,PAN,Claimant Name", csv_data)
+            self.assertIn("TEST-IEPF-001", csv_data)
+            self.assertIn("SRN-T8812903", csv_data)
+
+            # 6. Delete claim
+            del_res = concierge.delete_claim("TEST-IEPF-001")
+            self.assertEqual(del_res["status"], "success")
+            self.assertEqual(len(concierge.get_claims()), 4)
 
         finally:
             shutil.rmtree(temp_dir, ignore_errors=True)
