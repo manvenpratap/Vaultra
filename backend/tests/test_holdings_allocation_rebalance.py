@@ -2332,5 +2332,91 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         finally:
             shutil.rmtree(temp_dir, ignore_errors=True)
 
+    def test_tds_tcs_206ab_sieve(self):
+        """Validates Section 206AB & Section 206CCA Higher Rate TDS/TCS Sieve, Non-Filer Verification, & Refund Generator."""
+        import tempfile
+        import shutil
+        from orchestrator.tds_tcs_206ab_sieve import TdsTcs206AbSieve
+
+        temp_dir = tempfile.mkdtemp()
+        temp_file = os.path.join(temp_dir, "test_206ab_ledger.json")
+
+        try:
+            sieve = TdsTcs206AbSieve(data_path=temp_file)
+
+            # 1. Initial seed data verification
+            records = sieve.get_records()
+            self.assertEqual(len(records), 4)
+            rel_div = next(r for r in records if r["record_id"] == "206AB-2025-DIV-001")
+            self.assertEqual(rel_div["compliance_status"], "EXCESS_TDS_REFUND_CLAIMABLE")
+            self.assertEqual(rel_div["excess_tds_deducted"], 10000.0)
+
+            # 2. Ingest new test record
+            test_rec = {
+                "record_id": "TEST-206AB-001",
+                "taxpayer_name": "Manvendra Pratap Singh",
+                "taxpayer_pan": "ABCDE1234F",
+                "relevant_ay": "2024-25",
+                "itr_filed": True,
+                "itr_filing_date": "2024-07-28",
+                "itr_ack_number": "281920391823901",
+                "itr_form": "ITR-3",
+                "itr_section": "139(1)",
+                "prior_year_tds_tcs_aggregate": 145000.0,
+                "deductor_name": "INFOSYS LIMITED (Computershare RTA)",
+                "deductor_tan": "BLRI00987Z",
+                "section_code": "194",
+                "income_nature": "Dividend on Equity Shares",
+                "gross_amount": 200000.0,
+                "normal_rate_pct": 10.0,
+                "actual_rate_deducted_pct": 20.0,
+                "declaration_reference": "DECL-206AB-2025-INFY-01",
+                "notes": "Test dividend with wrongful 20% higher TDS."
+            }
+            ingest_res = sieve.ingest_records([test_rec])
+            self.assertEqual(ingest_res["status"], "success")
+            self.assertEqual(ingest_res["ingested_count"], 1)
+            self.assertEqual(len(sieve.get_records()), 5)
+
+            # 3. Run automated audit
+            audit_res = sieve.audit_records(pan="ABCDE1234F")
+            metrics = audit_res["metrics"]
+            self.assertEqual(metrics["total_monitored_records"], 3) # 2 default for ABCDE1234F + 1 test
+            self.assertEqual(metrics["specified_persons_count"], 0)
+            self.assertEqual(metrics["excess_refund_count"], 2)
+            self.assertEqual(metrics["refund_claimable_amount"], 30000.0) # 10000 + 20000
+
+            # 4. Generate CA-Certified Statutory Declaration
+            decl = sieve.generate_declaration("TEST-206AB-001")
+            self.assertIn("SECTION 206AB & SECTION 206CCA", decl)
+            self.assertIn("NON-SPECIFIED PERSON", decl)
+            self.assertIn("281920391823901", decl)
+            self.assertIn("INFOSYS LIMITED", decl)
+            self.assertIn("EXCESS TAX DEDUCTED AT SOURCE", decl)
+            self.assertIn("20,000.00", decl)
+
+            # 5. Update record to compliant rate
+            upd_res = sieve.update_record(
+                record_id="TEST-206AB-001",
+                actual_rate_deducted_pct=10.0,
+                notes="Deductor accepted declaration and issued refund credit note."
+            )
+            self.assertEqual(upd_res["status"], "success")
+            self.assertEqual(upd_res["record"]["excess_tds_deducted"], 0.0)
+            self.assertEqual(upd_res["record"]["compliance_status"], "COMPLIANT_NORMAL_RATE")
+
+            # 6. Export RFC-4180 CSV
+            csv_data = sieve.export_audit_csv(pan="ABCDE1234F")
+            self.assertIn("Record ID,Taxpayer Name,Taxpayer PAN,Relevant AY", csv_data)
+            self.assertIn("TEST-206AB-001", csv_data)
+
+            # 7. Delete record
+            del_res = sieve.delete_record("TEST-206AB-001")
+            self.assertEqual(del_res["status"], "success")
+            self.assertEqual(len(sieve.get_records()), 4)
+
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+
 if __name__ == "__main__":
     unittest.main()

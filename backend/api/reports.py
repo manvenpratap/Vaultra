@@ -2355,6 +2355,143 @@ async def export_clubbing_csv(
         raise HTTPException(status_code=500, detail=f"Failed to export CSV: {e}")
 
 
+# ============================================================================
+# Section 206AB & Section 206CCA Higher Rate TDS/TCS Sieve Endpoints
+# ============================================================================
+
+@router.get("/tax/206ab-sieve/list")
+async def get_206ab_records(
+    pan: Optional[str] = Query("ALL"),
+    status: Optional[str] = Query("ALL"),
+    section_code: Optional[str] = Query("ALL")
+):
+    """Retrieves Section 206AB & Section 206CCA verification records and compliance metrics."""
+    from orchestrator.tds_tcs_206ab_sieve import tds_tcs_sieve
+    try:
+        records = tds_tcs_sieve.get_records(
+            pan=pan if pan != "ALL" else None,
+            status=status if status != "ALL" else None,
+            section_code=section_code if section_code != "ALL" else None
+        )
+        audit = tds_tcs_sieve.audit_records(pan=pan if pan != "ALL" else None)
+        return {
+            "status": "success",
+            "pan": pan,
+            "metrics": audit["metrics"],
+            "records": records
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch Section 206AB records: {e}")
+
+
+@router.post("/tax/206ab-sieve/auto-audit")
+async def run_206ab_auto_audit(pan: Optional[str] = Query("ALL")):
+    """Executes automated audit across all Section 206AB/206CCA transactions and re-evaluates compliance status."""
+    from orchestrator.tds_tcs_206ab_sieve import tds_tcs_sieve
+    try:
+        return tds_tcs_sieve.audit_records(pan=pan if pan != "ALL" else None)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to run Section 206AB audit: {e}")
+
+
+@router.get("/tax/206ab-sieve/declaration")
+async def get_206ab_declaration(record_id: str = Query(...)):
+    """Generates official CA-certified Section 206AB Non-Specified Person Declaration & Excess TDS Refund Requisition Notice."""
+    from orchestrator.tds_tcs_206ab_sieve import tds_tcs_sieve
+    try:
+        decl_text = tds_tcs_sieve.generate_declaration(record_id=record_id)
+        if decl_text.startswith("Error:"):
+            raise HTTPException(status_code=404, detail=decl_text)
+        return {
+            "status": "success",
+            "record_id": record_id,
+            "declaration_text": decl_text
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to generate Section 206AB declaration: {e}")
+
+
+@router.put("/tax/206ab-sieve/update")
+async def update_206ab_record(request: Request):
+    """Updates notes, actual deducted rate, or ITR acknowledgment details on a 206AB record."""
+    from orchestrator.tds_tcs_206ab_sieve import tds_tcs_sieve
+    try:
+        payload = await request.json()
+        record_id = payload.get("record_id")
+        if not record_id:
+            raise HTTPException(status_code=400, detail="record_id is required.")
+        res = tds_tcs_sieve.update_record(
+            record_id=record_id,
+            notes=payload.get("notes"),
+            actual_rate_deducted_pct=payload.get("actual_rate_deducted_pct"),
+            itr_ack_number=payload.get("itr_ack_number")
+        )
+        if res.get("status") == "error":
+            raise HTTPException(status_code=404, detail=res.get("message"))
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to update Section 206AB record: {e}")
+
+
+@router.post("/tax/206ab-sieve/ingest")
+async def ingest_206ab_records(request: Request):
+    """Ingests new Section 206AB/206CCA verification or deduction records."""
+    from orchestrator.tds_tcs_206ab_sieve import tds_tcs_sieve
+    try:
+        payload = await request.json()
+        records = payload.get("records", [])
+        if not isinstance(records, list):
+            if isinstance(payload, dict) and ("record_id" in payload or "taxpayer_pan" in payload):
+                records = [payload]
+            else:
+                raise HTTPException(status_code=400, detail="records must be a list.")
+        return tds_tcs_sieve.ingest_records(records)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to ingest Section 206AB records: {e}")
+
+
+@router.delete("/tax/206ab-sieve/{record_id}")
+async def delete_206ab_record(record_id: str):
+    """Deletes a record from the Section 206AB ledger."""
+    from orchestrator.tds_tcs_206ab_sieve import tds_tcs_sieve
+    try:
+        res = tds_tcs_sieve.delete_record(record_id)
+        if res.get("status") == "error":
+            raise HTTPException(status_code=404, detail=res.get("message"))
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to delete Section 206AB record: {e}")
+
+
+@router.get("/tax/206ab-sieve/export-csv")
+async def export_206ab_csv(
+    pan: Optional[str] = Query("ALL"),
+    status: Optional[str] = Query("ALL")
+):
+    """Exports Section 206AB & 206CCA compliance ledger in RFC-4180 CSV format."""
+    from orchestrator.tds_tcs_206ab_sieve import tds_tcs_sieve
+    try:
+        csv_content = tds_tcs_sieve.export_audit_csv(
+            pan=pan if pan != "ALL" else None,
+            status=status if status != "ALL" else None
+        )
+        return Response(
+            content=csv_content,
+            media_type="text/csv",
+            headers={"Content-Disposition": f'attachment; filename="Section_206AB_CCA_Compliance_Ledger_{pan}.csv"'}
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to export Section 206AB CSV: {e}")
+
+
 
 
 

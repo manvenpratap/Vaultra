@@ -37,6 +37,7 @@ import {
   Coins,
   Gift,
   Scissors,
+  FileCheck,
 } from 'lucide-react';
 
 export interface SubNavItem {
@@ -87,6 +88,7 @@ export const NAV_SECTIONS: NavSectionItem[] = [
     shortLabel: 'Tax Suite',
     defaultTab: 'tax',
     subItems: [
+      { id: 'tax_206ab', tabKey: 'tax&tax_section=TDS_TCS_206AB', label: 'Section 206AB/CCA TDS Non-Filer Sieve', icon: FileCheck, badge: 'New' },
       { id: 'tax_clubbing', tabKey: 'tax&tax_section=CLUBBING_SEC_64', label: 'Section 64 Spousal/Minor Clubbing', icon: Users, badge: 'New' },
       { id: 'tax_stripping', tabKey: 'tax&tax_section=STRIPPING_94_7_8', label: 'Section 94(7)/(8) Stripping Sieve', icon: Scissors, badge: 'New' },
       { id: 'tax_gift', tabKey: 'tax&tax_section=GIFT_TAX_56_2_X', label: 'Section 56(2)(x) Gift Sieve', icon: Gift, badge: 'New' },

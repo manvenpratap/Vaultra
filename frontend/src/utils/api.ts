@@ -5016,6 +5016,125 @@ export const getClubbingCsvUrl = (pan?: string, status?: string): string => {
   return `/api/reports/tax/clubbing-sieve/export-csv${q}`;
 };
 
+// ============================================================================
+// Section 206AB & Section 206CCA Higher Rate TDS/TCS Sieve
+// ============================================================================
+
+export interface TdsTcs206AbRecord {
+  record_id: string;
+  taxpayer_name: string;
+  taxpayer_pan: string;
+  relevant_ay: string;
+  itr_filed: boolean;
+  itr_filing_date?: string;
+  itr_ack_number?: string;
+  itr_form?: string;
+  itr_section?: string;
+  prior_year_tds_tcs_aggregate: number;
+  is_specified_person: boolean;
+  deductor_name: string;
+  deductor_tan: string;
+  section_code: string;
+  income_nature: string;
+  gross_amount: number;
+  normal_rate_pct: number;
+  actual_rate_deducted_pct: number;
+  normal_tds_amount: number;
+  actual_tds_deducted: number;
+  excess_tds_deducted: number;
+  compliance_status: string;
+  declaration_reference?: string;
+  audit_clause: string;
+  notes?: string;
+}
+
+export interface TdsTcs206AbMetrics {
+  total_monitored_records: number;
+  total_gross_income: number;
+  total_normal_tds: number;
+  total_actual_tds: number;
+  total_excess_tds: number;
+  refund_claimable_amount: number;
+  specified_persons_count: number;
+  excess_refund_count: number;
+  compliant_count: number;
+  compliance_score: number;
+}
+
+export interface TdsTcs206AbResponse {
+  status: string;
+  pan?: string;
+  metrics: TdsTcs206AbMetrics;
+  records: TdsTcs206AbRecord[];
+}
+
+export const fetch206AbRecords = async (params?: {
+  pan?: string;
+  status?: string;
+  section_code?: string;
+}): Promise<TdsTcs206AbResponse> => {
+  const query = new URLSearchParams();
+  if (params?.pan && params.pan !== 'ALL') query.append('pan', params.pan);
+  if (params?.status && params.status !== 'ALL') query.append('status', params.status);
+  if (params?.section_code && params.section_code !== 'ALL') query.append('section_code', params.section_code);
+  const q = query.toString() ? `?${query.toString()}` : '';
+  return apiFetch<TdsTcs206AbResponse>(`/reports/tax/206ab-sieve/list${q}`);
+};
+
+export const run206AbAutoAudit = async (pan?: string): Promise<TdsTcs206AbResponse> => {
+  const query = new URLSearchParams();
+  if (pan && pan !== 'ALL') query.append('pan', pan);
+  const q = query.toString() ? `?${query.toString()}` : '';
+  return apiFetch<TdsTcs206AbResponse>(`/reports/tax/206ab-sieve/auto-audit${q}`, {
+    method: 'POST',
+  });
+};
+
+export const fetch206AbDeclaration = async (recordId: string): Promise<{
+  status: string;
+  record_id: string;
+  declaration_text: string;
+}> => {
+  return apiFetch<{ status: string; record_id: string; declaration_text: string }>(
+    `/reports/tax/206ab-sieve/declaration?record_id=${encodeURIComponent(recordId)}`
+  );
+};
+
+export const update206AbRecord = async (payload: {
+  record_id: string;
+  notes?: string;
+  actual_rate_deducted_pct?: number;
+  itr_ack_number?: string;
+}): Promise<any> => {
+  return apiFetch<any>('/reports/tax/206ab-sieve/update', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+};
+
+export const ingest206AbRecords = async (records: any[]): Promise<any> => {
+  return apiFetch<any>('/reports/tax/206ab-sieve/ingest', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ records }),
+  });
+};
+
+export const delete206AbRecord = async (recordId: string): Promise<any> => {
+  return apiFetch<any>(`/reports/tax/206ab-sieve/${encodeURIComponent(recordId)}`, {
+    method: 'DELETE',
+  });
+};
+
+export const get206AbCsvUrl = (pan?: string, status?: string): string => {
+  const params = new URLSearchParams();
+  if (pan && pan !== 'ALL') params.append('pan', pan);
+  if (status && status !== 'ALL') params.append('status', status);
+  const q = params.toString() ? `?${params.toString()}` : '';
+  return `/api/reports/tax/206ab-sieve/export-csv${q}`;
+};
+
 
 
 
