@@ -1,0 +1,497 @@
+/* Hallmark · component: schedule-112a-tax-exporter · genre: modern-minimal · theme: dusk */
+
+.itr-tax-exporter-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ── Top Bar Controls ── */
+.itr-controls-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  background: var(--bg-card, #0d1117);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radius-card, 12px);
+  padding: 12px 16px;
+}
+
+.itr-controls-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.itr-selector-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.itr-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary, #8b949e);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.itr-select {
+  background: var(--bg-surface, #161b22);
+  border: 1px solid var(--border-color, #30363d);
+  color: var(--text-primary, #f0f6fc);
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-family: inherit;
+  outline: none;
+  cursor: pointer;
+}
+
+.itr-select:focus {
+  border-color: var(--accent-cyan, #06b6d4);
+}
+
+.itr-controls-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.itr-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.15s ease;
+}
+
+.itr-btn-primary {
+  background: color-mix(in srgb, var(--accent-cyan, #06b6d4) 15%, transparent);
+  color: var(--accent-cyan, #06b6d4);
+  border-color: color-mix(in srgb, var(--accent-cyan, #06b6d4) 30%, transparent);
+}
+
+.itr-btn-primary:hover {
+  background: color-mix(in srgb, var(--accent-cyan, #06b6d4) 25%, transparent);
+  border-color: var(--accent-cyan, #06b6d4);
+}
+
+.itr-btn-secondary {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-primary, #f0f6fc);
+  border-color: var(--border-color, #30363d);
+}
+
+.itr-btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: var(--text-secondary, #8b949e);
+}
+
+.itr-btn-icon {
+  background: transparent;
+  color: var(--text-muted, #8b949e);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  padding: 6px 8px;
+}
+
+.itr-btn-icon:hover {
+  color: var(--text-primary, #f0f6fc);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+/* ── KPI Grid ── */
+.itr-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.itr-kpi-card {
+  background: var(--bg-card, #0d1117);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radius-card, 10px);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.itr-kpi-card.highlight-green {
+  border-left: 3px solid var(--profit-green, #10b981);
+}
+
+.itr-kpi-card.highlight-amber {
+  border-left: 3px solid var(--accent-amber, #f59e0b);
+}
+
+.itr-kpi-lbl {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--text-secondary, #8b949e);
+  letter-spacing: 0.03em;
+}
+
+.itr-kpi-val {
+  font-size: 19px;
+  line-height: 1.2;
+}
+
+.itr-kpi-sub {
+  font-size: 10.5px;
+  color: var(--text-muted, #8b949e);
+  margin-top: 2px;
+}
+
+.itr-badge-grand {
+  background: rgba(16, 185, 129, 0.15);
+  color: var(--profit-green, #10b981);
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 9.5px;
+  font-weight: 700;
+  margin-left: 5px;
+}
+
+/* ── Multi-Taxpayer Grid ── */
+.itr-taxpayer-section {
+  background: var(--bg-card, #0d1117);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radius-card, 10px);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.itr-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.itr-taxpayer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+.itr-taxpayer-card {
+  background: var(--bg-surface, #161b22);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-radius: 8px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.itr-tp-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.itr-tp-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.itr-tp-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent-cyan, #06b6d4) 18%, transparent);
+  color: var(--accent-cyan, #06b6d4);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.itr-tp-name {
+  display: block;
+  font-size: 12.5px;
+  color: var(--text-primary, #f0f6fc);
+}
+
+.itr-tp-pan {
+  display: block;
+  font-size: 10.5px;
+}
+
+.itr-tp-lots {
+  font-size: 10.5px;
+  background: rgba(255, 255, 255, 0.06);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.itr-tp-metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.itr-tp-metric-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* ── Sub-Section Tabs ── */
+.itr-tabs-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  padding-bottom: 2px;
+}
+
+.itr-tab-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary, #8b949e);
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 2px solid transparent;
+  transition: all 0.15s ease;
+}
+
+.itr-tab-btn:hover {
+  color: var(--text-primary, #f0f6fc);
+}
+
+.itr-tab-btn.active {
+  color: var(--accent-cyan, #06b6d4);
+  border-bottom-color: var(--accent-cyan, #06b6d4);
+}
+
+.itr-tab-pill {
+  font-size: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 1px 5px;
+  border-radius: 8px;
+}
+
+/* ── Table Container ── */
+.itr-table-container {
+  background: var(--bg-card, #0d1117);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radius-card, 10px);
+  overflow: hidden;
+}
+
+.itr-table-search-row {
+  padding: 8px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.02);
+  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
+}
+
+.itr-search-input {
+  background: var(--bg-surface, #161b22);
+  border: 1px solid var(--border-color, #30363d);
+  color: var(--text-primary, #f0f6fc);
+  padding: 5px 10px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  width: 280px;
+  outline: none;
+}
+
+.itr-scroll-table-wrapper {
+  overflow-x: auto;
+  max-height: 520px;
+}
+
+.itr-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+}
+
+.itr-table th {
+  background: var(--bg-surface, #161b22);
+  color: var(--text-muted, #8b949e);
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-color, #30363d);
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.itr-table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.itr-table tbody tr:hover td {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.itr-empty-cell {
+  text-align: center;
+  padding: 32px 16px;
+  color: var(--text-muted, #8b949e);
+}
+
+.itr-grand-pill {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.itr-grand-pill.yes {
+  background: rgba(16, 185, 129, 0.15);
+  color: var(--profit-green, #10b981);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.itr-grand-pill.no {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-muted, #8b949e);
+}
+
+.itr-cell-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+/* ── Section 234C Advance Tax Schedule ── */
+.itr-advance-tax-container {
+  background: var(--bg-card, #0d1117);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radius-card, 10px);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.itr-advance-tax-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.itr-advance-card {
+  background: var(--bg-surface, #161b22);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-radius: 8px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.itr-adv-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.itr-adv-title {
+  font-size: 12px;
+  color: var(--text-primary, #f0f6fc);
+}
+
+.itr-adv-pct-badge {
+  font-size: 9.5px;
+  font-weight: 700;
+  background: rgba(6, 182, 212, 0.15);
+  color: var(--accent-cyan, #06b6d4);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.itr-adv-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.itr-adv-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.itr-adv-row.highlighted {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 5px;
+  margin-top: 4px;
+}
+
+/* ── States ── */
+.itr-loading-state {
+  text-align: center;
+  padding: 48px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.itr-error-box {
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: var(--loss-red, #ef4444);
+  padding: 12px 16px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+/* Print Styles */
+@media print {
+  .itr-controls-bar,
+  .itr-tabs-nav,
+  .itr-table-search-row {
+    display: none !important;
+  }
+  .itr-tax-exporter-container {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+}

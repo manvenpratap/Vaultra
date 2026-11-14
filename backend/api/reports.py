@@ -15,7 +15,7 @@ import datetime
 import hashlib
 import logging
 from typing import List, Optional, Any, Dict
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 from market_data.symbols import extract_val as _extract_val
 
 logger = logging.getLogger(__name__)
@@ -454,6 +454,105 @@ async def get_tax_lots(
         "summary": fifo_res["summary"],
         "tax_lots": fifo_res["tax_lots"]
     }
+
+
+# ── Schedule 112A & 111A ITR Tax Filing Exporter ────────────────────────────
+
+@router.get("/tax/schedule-112a")
+async def get_schedule_112a_report(
+    request: Request,
+    fy: str = Query("2024-25", description="Financial Year (e.g. 2024-25, 2025-26)"),
+    account_id: Optional[str] = Query("ALL", description="Specific account ID or ALL"),
+    taxpayer: Optional[str] = Query(None, description="Filter by taxpayer name")
+):
+    """
+    Returns official Schedule 112A & Schedule 111A capital gains reports for ITR filing:
+    - Section 55(2)(ac) Grandfathering (FMV as on 31-Jan-2018)
+    - Section 234C 4-Quarter Advance Tax Liability Schedule
+    - Multi-Taxpayer Family Grouping with individual ₹1.25L Section 112A exemption tracking
+    """
+    try:
+        parts = fy.split("-")
+        start_yr = int(parts[0])
+        from_date = f"{start_yr}-04-01"
+        to_date = f"{start_yr + 1}-03-31"
+    except Exception:
+        from_date = "2024-04-01"
+        to_date = "2025-03-31"
+
+    trades = await _fetch_all_tradebook_trades(request, from_date, to_date, "EQ", account_id if account_id != "ALL" else None)
+    
+    from orchestrator.schedule_112a_tax_exporter import Schedule112ATaxExporter
+    exporter = Schedule112ATaxExporter(trades)
+    res = exporter.compute_itr_schedules(trades=trades, financial_year=fy, account_filter=account_id)
+
+    if taxpayer and taxpayer != "ALL":
+        res["schedule_112a"] = [r for r in res["schedule_112a"] if r.get("taxpayer_name") == taxpayer]
+        res["schedule_111a"] = [r for r in res["schedule_111a"] if r.get("taxpayer_name") == taxpayer]
+        res["taxpayer_breakdown"] = [t for t in res["taxpayer_breakdown"] if t.get("taxpayer_name") == taxpayer]
+
+    return {"status": "success", **res}
+
+
+@router.get("/tax/schedule-112a/export-csv")
+async def export_schedule_112a_csv(
+    request: Request,
+    fy: str = Query("2024-25"),
+    account_id: Optional[str] = Query("ALL")
+):
+    """Generates official Schedule 112A CSV file ready for direct upload to ITR utilities."""
+    try:
+        parts = fy.split("-")
+        start_yr = int(parts[0])
+        from_date = f"{start_yr}-04-01"
+        to_date = f"{start_yr + 1}-03-31"
+    except Exception:
+        from_date = "2024-04-01"
+        to_date = "2025-03-31"
+
+    trades = await _fetch_all_tradebook_trades(request, from_date, to_date, "EQ", account_id if account_id != "ALL" else None)
+    
+    from orchestrator.schedule_112a_tax_exporter import Schedule112ATaxExporter
+    exporter = Schedule112ATaxExporter(trades)
+    res = exporter.compute_itr_schedules(trades=trades, financial_year=fy, account_filter=account_id)
+    csv_content = exporter.generate_schedule_112a_csv(res["schedule_112a"])
+
+    return Response(
+        content=csv_content,
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="ITR_Schedule_112A_FY_{fy}.csv"'}
+    )
+
+
+@router.get("/tax/schedule-111a/export-csv")
+async def export_schedule_111a_csv(
+    request: Request,
+    fy: str = Query("2024-25"),
+    account_id: Optional[str] = Query("ALL")
+):
+    """Generates official Schedule 111A CSV file ready for direct upload to ITR utilities."""
+    try:
+        parts = fy.split("-")
+        start_yr = int(parts[0])
+        from_date = f"{start_yr}-04-01"
+        to_date = f"{start_yr + 1}-03-31"
+    except Exception:
+        from_date = "2024-04-01"
+        to_date = "2025-03-31"
+
+    trades = await _fetch_all_tradebook_trades(request, from_date, to_date, "EQ", account_id if account_id != "ALL" else None)
+    
+    from orchestrator.schedule_112a_tax_exporter import Schedule112ATaxExporter
+    exporter = Schedule112ATaxExporter(trades)
+    res = exporter.compute_itr_schedules(trades=trades, financial_year=fy, account_filter=account_id)
+    csv_content = exporter.generate_schedule_111a_csv(res["schedule_111a"])
+
+    return Response(
+        content=csv_content,
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="ITR_Schedule_111A_FY_{fy}.csv"'}
+    )
+
 
 
 # ── Tax-Loss Harvesting Studio (FY 2024-25 / FY 2025-26 Budget Ready) ────────

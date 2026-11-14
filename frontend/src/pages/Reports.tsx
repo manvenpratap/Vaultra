@@ -47,11 +47,13 @@ import {
   CheckSquare,
   Square,
   FileDown,
+  FileSpreadsheet,
   X
 } from 'lucide-react';
 import { formatCurrency } from '../utils/formatters';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
+import { Schedule112ATaxExporterView } from '../components/Schedule112ATaxExporterView';
 import './Reports.css';
 
 export function Reports() {
@@ -65,12 +67,12 @@ export function Reports() {
     setTradeExecutionFilter,
   } = usePortfolioScope();
 
-  const [activeTab, setActiveTab] = useState<'pnl' | 'tradebook' | 'ledger' | 'today' | 'funds' | 'harvesting' | 'dividends'>(() => {
+  const [activeTab, setActiveTab] = useState<'pnl' | 'tradebook' | 'ledger' | 'today' | 'funds' | 'harvesting' | 'dividends' | 'schedule112a'>(() => {
     if (typeof window !== 'undefined') {
       const search = new URLSearchParams(window.location.search);
       const qTab = search.get('tab');
       const rTab = search.get('subtab') || search.get('reportTab') || (qTab === 'tax' ? 'harvesting' : null);
-      if (rTab && ['pnl', 'tradebook', 'ledger', 'today', 'funds', 'harvesting', 'dividends'].includes(rTab)) {
+      if (rTab && ['pnl', 'tradebook', 'ledger', 'today', 'funds', 'harvesting', 'dividends', 'schedule112a'].includes(rTab)) {
         return rTab as any;
       }
     }
@@ -1181,7 +1183,8 @@ export function Reports() {
               { id: 'today', label: "Today's Trades", icon: Clock },
               { id: 'funds', label: 'Fund & Margin Balance', icon: CreditCard },
               { id: 'dividends', label: 'Dividend Income Studio', icon: Coins },
-              { id: 'harvesting', label: 'Tax-Loss Harvesting Studio', icon: ShieldAlert }
+              { id: 'harvesting', label: 'Tax-Loss Harvesting Studio', icon: ShieldAlert },
+              { id: 'schedule112a', label: 'Schedule 112A Tax Exporter', icon: FileSpreadsheet }
             ].map(tab => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -2898,6 +2901,16 @@ export function Reports() {
                       <span className="context-banner-count mono">
                         {summary?.accounts_with_losses_count ?? 0} of {summary?.accounts_count ?? 0} Accounts with Loss Lots
                       </span>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('schedule112a')}
+                        className="btn-secondary"
+                        style={{ padding: '4px 10px', fontSize: '11.5px', display: 'flex', alignItems: 'center', gap: '5px', cursor: 'pointer' }}
+                        title="View and download official Schedule 112A & 111A capital gains reports"
+                      >
+                        <FileSpreadsheet size={13} color="var(--accent-cyan)" />
+                        <span>Schedule 112A ITR Exporter</span>
+                      </button>
                     </div>
                   </div>
 
@@ -4668,6 +4681,10 @@ export function Reports() {
                   </div>
                 )}
               </div>
+            )}
+
+            {!loading && activeTab === 'schedule112a' && (
+              <Schedule112ATaxExporterView accountId={selectedAccountId || 'ALL'} />
             )}
 
           </div>

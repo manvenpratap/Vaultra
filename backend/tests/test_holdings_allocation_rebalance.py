@@ -339,5 +339,136 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         self.assertGreaterEqual(updated_scorecard["total_capital_settled"], 150000.0)
         self.assertGreaterEqual(updated_scorecard["total_annual_savings_realized"], 1275.0)
 
+    def test_schedule_112a_tax_exporter(self):
+        from orchestrator.schedule_112a_tax_exporter import Schedule112ATaxExporter
+
+        mock_trades = [
+            # 1. Grandfathered LTCG (Acquired before Feb 1, 2018)
+            {
+                "trade_id": "TRD-GRAND-01",
+                "tradingsymbol": "RELIANCE",
+                "tx_type": "BUY",
+                "quantity": 100,
+                "price": 350.0,
+                "trade_date": "2017-06-15",
+                "broker": "zerodha",
+                "account_id": "zerodha_LV5439"
+            },
+            {
+                "trade_id": "TRD-GRAND-SELL",
+                "tradingsymbol": "RELIANCE",
+                "tx_type": "SELL",
+                "quantity": 100,
+                "price": 1400.0,
+                "trade_date": "2024-08-20",  # Falls in Q2 (16-Jun to 15-Sep)
+                "broker": "zerodha",
+                "account_id": "zerodha_LV5439"
+            },
+
+            # 2. Modern LTCG (Acquired after Feb 1, 2018, held > 365 days)
+            {
+                "trade_id": "TRD-MOD-01",
+                "tradingsymbol": "TCS",
+                "tx_type": "BUY",
+                "quantity": 50,
+                "price": 3200.0,
+                "trade_date": "2022-03-10",
+                "broker": "zerodha",
+                "account_id": "zerodha_EOF450"
+            },
+            {
+                "trade_id": "TRD-MOD-SELL",
+                "tradingsymbol": "TCS",
+                "tx_type": "SELL",
+                "quantity": 50,
+                "price": 4000.0,
+                "trade_date": "2024-11-10",  # Falls in Q3 (16-Sep to 15-Dec)
+                "broker": "zerodha",
+                "account_id": "zerodha_EOF450"
+            },
+
+            # 3. Short-term STCG Section 111A (Held <= 365 days)
+            {
+                "trade_id": "TRD-STCG-01",
+                "tradingsymbol": "INFY",
+                "tx_type": "BUY",
+                "quantity": 80,
+                "price": 1500.0,
+                "trade_date": "2024-05-10",
+                "broker": "zerodha",
+                "account_id": "zerodha_RNC766"
+            },
+            {
+                "trade_id": "TRD-STCG-SELL",
+                "tradingsymbol": "INFY",
+                "tx_type": "SELL",
+                "quantity": 80,
+                "price": 1800.0,
+                "trade_date": "2024-09-05",  # Falls in Q2
+                "broker": "zerodha",
+                "account_id": "zerodha_RNC766"
+            }
+        ]
+
+        exporter = Schedule112ATaxExporter(mock_trades)
+        res = exporter.compute_itr_schedules(mock_trades, financial_year="2024-25")
+
+        # Basic summaries
+        self.assertEqual(res["financial_year"], "2024-25")
+        self.assertEqual(res["assessment_year"], "2025-26")
+        self.assertEqual(res["summary"]["total_ltcg_lots_112a"], 2)
+        self.assertEqual(res["summary"]["total_stcg_lots_111a"], 1)
+        self.assertEqual(res["summary"]["grandfathering_applied_count"], 1)
+
+        # Verify Grandfathering under Section 55(2)(ac)
+        grand_row = next(r for r in res["schedule_112a"] if r["share_unit_name"] == "RELIANCE")
+        self.assertTrue(grand_row["acquired_before_feb2018"])
+        self.assertEqual(grand_row["fair_market_value_31jan2018_per_unit"], 480.0)
+        self.assertEqual(grand_row["total_fair_market_value"], 48000.0)
+        # Cost adjusted to FMV (480.0 * 100 = 48000.0) instead of original 35000.0!
+        self.assertEqual(grand_row["cost_of_acquisition_grandfathered"], 48000.0)
+        self.assertEqual(grand_row["grandfathering_status"], "GRANDFATHERED_SEC_55_2_AC")
+        # Gain is based on grandfathered cost: ~140,000 - expenses - 48,000 = ~91,832
+        self.assertAlmostEqual(grand_row["capital_gain_112a"], 91832.0, delta=200.0)
+
+        # Verify Post-2018 LTCG Row
+        post_row = next(r for r in res["schedule_112a"] if r["share_unit_name"] == "TCS")
+        self.assertFalse(post_row["acquired_before_feb2018"])
+        self.assertEqual(post_row["cost_of_acquisition_grandfathered"], 160000.0)
+        self.assertEqual(post_row["grandfathering_status"], "POST_2018_ACQUISITION")
+
+        # Verify Schedule 111A STCG Row
+        stcg_row = res["schedule_111a"][0]
+        self.assertEqual(stcg_row["share_unit_name"], "INFY")
+        self.assertEqual(stcg_row["tax_rate_pct"], 20.0)
+        # Gain is ~ (1800 - 1500) * 80 = 24,000 - expenses
+        self.assertAlmostEqual(stcg_row["capital_gain_111a"], 23827.0, delta=200.0)
+        self.assertAlmostEqual(stcg_row["estimated_stcg_tax"], 4765.0, delta=100.0)
+
+        # Verify Multi-Taxpayer Exemption Split (3 distinct family taxpayers)
+        self.assertEqual(len(res["taxpayer_breakdown"]), 3)
+        tp_manv = next(t for t in res["taxpayer_breakdown"] if "Manvendra" in t["taxpayer_name"])
+        self.assertEqual(tp_manv["pan"], "ABCDE1234F")
+        # Since Manvendra's gain was ~91,832, it's 100% sheltered by his ₹1,25,000 personal limit!
+        self.assertEqual(tp_manv["taxable_ltcg_112a"], 0.0)
+        self.assertEqual(tp_manv["tax_on_ltcg_112a"], 0.0)
+
+        # Verify Section 234C Advance Tax Schedule (4 quarters)
+        self.assertEqual(len(res["advance_tax_schedule"]), 5)
+        q2 = next(q for q in res["advance_tax_schedule"] if "Q2" in q["installment"])
+        self.assertGreater(q2["realized_ltcg"], 0.0)
+
+        # Verify CSV export generation
+        csv_112a = exporter.generate_schedule_112a_csv(res["schedule_112a"])
+        self.assertIn("ISIN Code,Name of the Share/Unit", csv_112a)
+        self.assertIn("RELIANCE", csv_112a)
+        self.assertIn("INE002A01018", csv_112a)
+        self.assertIn("Grandfathered", csv_112a)
+        self.assertIn("YES", csv_112a)
+
+        csv_111a = exporter.generate_schedule_111a_csv(res["schedule_111a"])
+        self.assertIn("ISIN Code,Name of Share/Unit", csv_111a)
+        self.assertIn("INFY", csv_111a)
+
 if __name__ == "__main__":
     unittest.main()

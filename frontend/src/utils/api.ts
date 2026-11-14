@@ -39,7 +39,7 @@ if (typeof window !== 'undefined' && Capacitor.isNativePlatform() && !localStora
       localStorage.setItem('multitrader_api_base', workingUrl);
       console.info(`[Vaultra Mobile] Connected to backend vault at ${workingUrl}`);
     }
-  }).catch(() => {});
+  }).catch(() => { });
 }
 
 let _directQuotesMemCache: { raw: string; parsed: Record<string, Quote> } | null = null;
@@ -56,7 +56,7 @@ export function getFallbackQuote(symbol: string): Quote {
       if (cached[upper] && cached[upper].ltp > 0) {
         return { ...cached[upper] };
       }
-    } catch {}
+    } catch { }
   }
   return {
     symbol: upper,
@@ -70,7 +70,7 @@ export function getFallbackQuote(symbol: string): Quote {
   };
 }
 
-export function generateFallbackOHLC(_symbol: string, _days = 120, _basePrice?: number): Array<{date: string, open: number, high: number, low: number, close: number, volume: number}> {
+export function generateFallbackOHLC(_symbol: string, _days = 120, _basePrice?: number): Array<{ date: string, open: number, high: number, low: number, close: number, volume: number }> {
   return [];
 }
 
@@ -119,8 +119,8 @@ export function invalidateCache(pattern?: string) {
 }
 
 export async function apiFetch<T>(
-  endpoint: string, 
-  options: RequestInit = {}, 
+  endpoint: string,
+  options: RequestInit = {},
   fallback?: T,
   cacheTtlMs: number = 3500
 ): Promise<T> {
@@ -171,7 +171,7 @@ export async function apiFetch<T>(
         headers: requestHeaders,
         signal,
       });
-      
+
       // If we received an HTTP response from the server, the backend is reachable
       isServerReachable = true;
       markLocalBackendHealthy();
@@ -187,7 +187,7 @@ export async function apiFetch<T>(
         }
         throw new Error(errorMsg);
       }
-      
+
       const data = await res.json();
       if (isGet && cacheTtlMs > 0) {
         API_CACHE.set(cacheKey, {
@@ -266,7 +266,7 @@ export const fetchAccounts = async (): Promise<Account[]> => {
       try {
         localStorage.setItem('multitrader_cached_accounts', JSON.stringify(mapped));
         localStorage.setItem('multitrader_last_synced', new Date().toISOString());
-      } catch {}
+      } catch { }
     }
 
     return mapped;
@@ -282,13 +282,13 @@ export const fetchAccounts = async (): Promise<Account[]> => {
           return parsed;
         }
       }
-    } catch {}
+    } catch { }
   }
 
   return [];
 };
 
-export const fetchSessionHealth = () => 
+export const fetchSessionHealth = () =>
   apiFetch<{
     total_accounts: number;
     active_sessions: number;
@@ -323,7 +323,7 @@ export const fetchHoldings = async (accountId?: string): Promise<Holding[]> => {
     if (typeof window !== 'undefined') {
       try {
         localStorage.setItem(`multitrader_cached_holdings_${accountId || 'all'}`, JSON.stringify(list));
-      } catch {}
+      } catch { }
     }
     return list;
   }
@@ -357,11 +357,11 @@ export const fetchHoldings = async (accountId?: string): Promise<Holding[]> => {
               });
               localStorage.setItem(`multitrader_cached_holdings_${accountId || 'all'}`, JSON.stringify(updated));
             }
-          }).catch(() => {});
+          }).catch(() => { });
         }
         return parsed;
       }
-    } catch {}
+    } catch { }
   }
   return [];
 };
@@ -452,7 +452,7 @@ export const fetchPortfolioSummary = async (accountId?: string): Promise<Portfol
       try {
         const cached = localStorage.getItem(`multitrader_cached_summary_${accountId || 'all'}`);
         if (cached) return JSON.parse(cached);
-      } catch {}
+      } catch { }
     }
     return {
       totalValue: 0,
@@ -486,7 +486,7 @@ export const fetchPortfolioSummary = async (accountId?: string): Promise<Portfol
   if (typeof window !== 'undefined') {
     try {
       localStorage.setItem(`multitrader_cached_summary_${accountId || 'all'}`, JSON.stringify(result));
-    } catch {}
+    } catch { }
   }
 
   return result;
@@ -513,12 +513,12 @@ export const fetchPortfolioRiskScore = (accountId?: string) => {
 };
 
 export const fetchMargins = async () => {
-  const res = await apiFetch<{margins: MarginInfo[]}>('/portfolio/margins', {}, { margins: [] });
+  const res = await apiFetch<{ margins: MarginInfo[] }>('/portfolio/margins', {}, { margins: [] });
   if (res && res.margins && res.margins.length > 0) {
     if (typeof window !== 'undefined') {
       try {
         localStorage.setItem('multitrader_cached_margins', JSON.stringify(res));
-      } catch {}
+      } catch { }
     }
     return res;
   }
@@ -526,7 +526,7 @@ export const fetchMargins = async () => {
     try {
       const cached = localStorage.getItem('multitrader_cached_margins');
       if (cached) return JSON.parse(cached);
-    } catch {}
+    } catch { }
   }
   return { margins: [] };
 };
@@ -576,7 +576,7 @@ export const executeCrossVaultArbitrage = (payload: {
   body: JSON.stringify(payload)
 });
 
-export const placeOrder = (order: OrderRequest) => apiFetch<{status: string, message?: string, responses?: any[]}>('/orders/place', {
+export const placeOrder = (order: OrderRequest) => apiFetch<{ status: string, message?: string, responses?: any[] }>('/orders/place', {
   method: 'POST',
   body: JSON.stringify(order)
 });
@@ -619,11 +619,11 @@ export const fetchSmartRouteSummary = () =>
 export const clearSmartRouteAuditLogs = () =>
   apiFetch<any>('/orders/smart-route/audit-logs', { method: 'DELETE' });
 
-export const cancelOrder = (orderId: string, accountId: string) => apiFetch<{status: string}>(`/orders/${encodeURIComponent(orderId)}?account_id=${encodeURIComponent(accountId)}`, {
+export const cancelOrder = (orderId: string, accountId: string) => apiFetch<{ status: string }>(`/orders/${encodeURIComponent(orderId)}?account_id=${encodeURIComponent(accountId)}`, {
   method: 'DELETE'
 });
 
-export const cancelAllOrders = () => apiFetch<{status: string, count: number}>('/orders/cancel_all', {
+export const cancelAllOrders = () => apiFetch<{ status: string, count: number }>('/orders/cancel_all', {
   method: 'POST'
 });
 
@@ -660,11 +660,11 @@ export const setUpstoxKillSwitch = (updates: Array<{ segment: string; action: 'E
 
 export const fetchAISignals = () => apiFetch<{ active_signals: any[]; history: any[] }>('/ai/signals', {}, { active_signals: [], history: [] });
 
-export const approveSignal = (ticketId: string) => apiFetch<{status: string}>(`/ai/signals/${encodeURIComponent(ticketId)}/approve`, {
+export const approveSignal = (ticketId: string) => apiFetch<{ status: string }>(`/ai/signals/${encodeURIComponent(ticketId)}/approve`, {
   method: 'POST'
 });
 
-export const rejectSignal = (ticketId: string) => apiFetch<{status: string}>(`/ai/signals/${encodeURIComponent(ticketId)}/reject`, {
+export const rejectSignal = (ticketId: string) => apiFetch<{ status: string }>(`/ai/signals/${encodeURIComponent(ticketId)}/reject`, {
   method: 'POST'
 });
 
@@ -828,7 +828,7 @@ export async function fetchDirectInternetQuotes(symbols: string[]): Promise<Reco
       try {
         const existing = JSON.parse(localStorage.getItem('multitrader_direct_quotes_cache') || '{}');
         localStorage.setItem('multitrader_direct_quotes_cache', JSON.stringify({ ...existing, ...result, _ts: Date.now() }));
-      } catch {}
+      } catch { }
     }
 
     return result;
@@ -843,7 +843,7 @@ export async function fetchDirectInternetQuotes(symbols: string[]): Promise<Reco
           if (cached[upper]) fallbackMap[upper] = cached[upper];
         });
         if (Object.keys(fallbackMap).length > 0) return fallbackMap;
-      } catch {}
+      } catch { }
     }
     return {};
   }
@@ -928,8 +928,8 @@ export async function fetchDirectInternetAnalytics(symbol: string): Promise<any>
 
       const progress = (days - i) / days;
       const midMonthPrice = perf1m !== 0 ? ltp / (1 + perf1m / 100) : (baselinePrice + prevClose) / 2;
-      const targetTrend = progress < 0.75 
-        ? baselinePrice + (midMonthPrice - baselinePrice) * (progress / 0.75) 
+      const targetTrend = progress < 0.75
+        ? baselinePrice + (midMonthPrice - baselinePrice) * (progress / 0.75)
         : midMonthPrice + (prevClose - midMonthPrice) * ((progress - 0.75) / 0.25);
       const stepDrift = (targetTrend - runningPrice) * 0.08 + (rand() - 0.49) * (runningPrice * 0.02);
       runningPrice = Math.max(low52 * 0.95, Math.min(high52 * 1.05, runningPrice + stepDrift));
@@ -1062,17 +1062,17 @@ export const fetchQuotes = async (symbols: string[]): Promise<Quote[]> => {
   return symbols.map(s => getFallbackQuote(s));
 };
 
-export const saveAccount = (req: AccountSaveRequest) => apiFetch<{status: string, message: string}>('/accounts/save', {
+export const saveAccount = (req: AccountSaveRequest) => apiFetch<{ status: string, message: string }>('/accounts/save', {
   method: 'POST',
   body: JSON.stringify(req)
 });
 
-export const testAccountCredentials = (req: AccountSaveRequest) => apiFetch<{status: string, message: string, is_authenticated: boolean}>('/accounts/test-credentials', {
+export const testAccountCredentials = (req: AccountSaveRequest) => apiFetch<{ status: string, message: string, is_authenticated: boolean }>('/accounts/test-credentials', {
   method: 'POST',
   body: JSON.stringify(req)
 });
 
-export const deleteAccount = (accountId: string) => apiFetch<{status: string, message: string}>(`/accounts/${encodeURIComponent(accountId)}`, {
+export const deleteAccount = (accountId: string) => apiFetch<{ status: string, message: string }>(`/accounts/${encodeURIComponent(accountId)}`, {
   method: 'DELETE'
 });
 
@@ -1085,7 +1085,7 @@ export const reauthenticateAllAccounts = () => apiFetch<any>('/accounts/reauthen
 });
 
 
-export const updateWeights = (weightsMap: Record<string, number>) => apiFetch<{status: string}>('/accounts/weights', {
+export const updateWeights = (weightsMap: Record<string, number>) => apiFetch<{ status: string }>('/accounts/weights', {
   method: 'POST',
   body: JSON.stringify({ weights: weightsMap })
 });
@@ -1154,9 +1154,9 @@ export const exchangeUpstoxAuthCode = (payload: {
   }
 );
 
-export const fetchPollingStatus = () => apiFetch<{mode: string, is_active: boolean}>('/market/polling-status', {}, { mode: 'AUTO', is_active: false });
+export const fetchPollingStatus = () => apiFetch<{ mode: string, is_active: boolean }>('/market/polling-status', {}, { mode: 'AUTO', is_active: false });
 
-export const togglePolling = (mode: 'AUTO' | 'FORCE_ON' | 'PAUSED') => apiFetch<{status: string, mode: string, is_active: boolean}>('/market/polling-toggle', {
+export const togglePolling = (mode: 'AUTO' | 'FORCE_ON' | 'PAUSED') => apiFetch<{ status: string, mode: string, is_active: boolean }>('/market/polling-toggle', {
   method: 'POST',
   body: JSON.stringify({ mode })
 });
@@ -1215,19 +1215,19 @@ export const searchMasterInstruments = async (query: string, limit = 20): Promis
   return [];
 };
 
-export const fetchWatchlists = async (): Promise<{watchlists: any[]}> => {
+export const fetchWatchlists = async (): Promise<{ watchlists: any[] }> => {
   // 1. Try local backend
   try {
-    const res = await apiFetch<{watchlists: any[]}>('/watchlists/', {}, { watchlists: [] });
+    const res = await apiFetch<{ watchlists: any[] }>('/watchlists/', {}, { watchlists: [] });
     if (res && res.watchlists && res.watchlists.length > 0) {
       if (typeof window !== 'undefined') {
         try {
           localStorage.setItem('multitrader_cached_watchlists', JSON.stringify(res));
-        } catch {}
+        } catch { }
       }
       return res;
     }
-  } catch {}
+  } catch { }
 
   // 2. Try cached watchlists from localStorage
   if (typeof window !== 'undefined') {
@@ -1236,7 +1236,7 @@ export const fetchWatchlists = async (): Promise<{watchlists: any[]}> => {
       if (cached) {
         return JSON.parse(cached);
       }
-    } catch {}
+    } catch { }
   }
 
   // 3. Construct default offline watchlists
@@ -1267,45 +1267,45 @@ export const fetchWatchlists = async (): Promise<{watchlists: any[]}> => {
   };
 };
 
-export const createWatchlist = (name: string, symbols: string[] = []) => apiFetch<{status: string, watchlist: any}>('/watchlists/', {
+export const createWatchlist = (name: string, symbols: string[] = []) => apiFetch<{ status: string, watchlist: any }>('/watchlists/', {
   method: 'POST',
   body: JSON.stringify({ name, symbols })
 });
 
-export const addSymbolToWatchlist = (watchlistId: string, symbol: string) => apiFetch<{status: string, watchlist: any}>(`/watchlists/${encodeURIComponent(watchlistId)}/symbols`, {
+export const addSymbolToWatchlist = (watchlistId: string, symbol: string) => apiFetch<{ status: string, watchlist: any }>(`/watchlists/${encodeURIComponent(watchlistId)}/symbols`, {
   method: 'POST',
   body: JSON.stringify({ symbol })
 });
 
-export const removeSymbolFromWatchlist = (watchlistId: string, symbol: string) => apiFetch<{status: string, watchlist: any}>(`/watchlists/${encodeURIComponent(watchlistId)}/symbols/${encodeURIComponent(symbol)}`, {
+export const removeSymbolFromWatchlist = (watchlistId: string, symbol: string) => apiFetch<{ status: string, watchlist: any }>(`/watchlists/${encodeURIComponent(watchlistId)}/symbols/${encodeURIComponent(symbol)}`, {
   method: 'DELETE'
 });
 
-export const deleteWatchlist = (watchlistId: string) => apiFetch<{status: string, message: string}>(`/watchlists/${encodeURIComponent(watchlistId)}`, {
+export const deleteWatchlist = (watchlistId: string) => apiFetch<{ status: string, message: string }>(`/watchlists/${encodeURIComponent(watchlistId)}`, {
   method: 'DELETE'
 });
 
-export const addSymbolsBatchToWatchlist = (watchlistId: string, symbols: string[]) => apiFetch<{status: string, watchlist: any}>(`/watchlists/${encodeURIComponent(watchlistId)}/symbols/batch`, {
+export const addSymbolsBatchToWatchlist = (watchlistId: string, symbols: string[]) => apiFetch<{ status: string, watchlist: any }>(`/watchlists/${encodeURIComponent(watchlistId)}/symbols/batch`, {
   method: 'POST',
   body: JSON.stringify({ symbols })
 });
 
-export const pinWatchlistSymbol = (watchlistId: string, symbol: string, pinned: boolean) => apiFetch<{status: string, message: string, pinned_symbols: string[]}>(`/watchlists/${encodeURIComponent(watchlistId)}/pin`, {
+export const pinWatchlistSymbol = (watchlistId: string, symbol: string, pinned: boolean) => apiFetch<{ status: string, message: string, pinned_symbols: string[] }>(`/watchlists/${encodeURIComponent(watchlistId)}/pin`, {
   method: 'POST',
   body: JSON.stringify({ symbol, pinned })
 });
 
-export const renameWatchlist = (watchlistId: string, name: string) => apiFetch<{status: string, message: string, watchlist: any}>(`/watchlists/${encodeURIComponent(watchlistId)}/rename`, {
+export const renameWatchlist = (watchlistId: string, name: string) => apiFetch<{ status: string, message: string, watchlist: any }>(`/watchlists/${encodeURIComponent(watchlistId)}/rename`, {
   method: 'PUT',
   body: JSON.stringify({ name })
 });
 
-export const cloneWatchlist = (watchlistId: string, newName?: string) => apiFetch<{status: string, message: string, watchlist: any}>(`/watchlists/${encodeURIComponent(watchlistId)}/clone`, {
+export const cloneWatchlist = (watchlistId: string, newName?: string) => apiFetch<{ status: string, message: string, watchlist: any }>(`/watchlists/${encodeURIComponent(watchlistId)}/clone`, {
   method: 'POST',
   body: JSON.stringify({ new_name: newName })
 });
 
-export const exportWatchlist = (watchlistId: string) => apiFetch<{status: string, watchlist: any, symbols_csv: string}>(`/watchlists/${encodeURIComponent(watchlistId)}/export`);
+export const exportWatchlist = (watchlistId: string) => apiFetch<{ status: string, watchlist: any, symbols_csv: string }>(`/watchlists/${encodeURIComponent(watchlistId)}/export`);
 
 // Reports API
 export const fetchPnlReport = (fromDate: string, toDate: string, segment?: string, accountId?: string) => {
@@ -2195,9 +2195,9 @@ export const saveInvestmentProfile = (profile: Partial<InvestmentProfile>, accou
       version: 1,
     }
   };
-  return apiFetch<any>(`/profile${params}`, { 
-    method: 'POST', 
-    body: JSON.stringify({ ...profile, account_id: accountId || profile.account_id }) 
+  return apiFetch<any>(`/profile${params}`, {
+    method: 'POST',
+    body: JSON.stringify({ ...profile, account_id: accountId || profile.account_id })
   }, fallback);
 };
 
@@ -2231,17 +2231,17 @@ export const fetchDriftAnalysis = (accountId?: string) => {
 };
 
 export const generateRebalancePlan = (
-  accountId?: string, 
+  accountId?: string,
   mode: 'TACTICAL' | 'SIP_REBALANCE' = 'TACTICAL',
   accountTargets?: Record<string, number>
 ) => {
   const params = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
   return apiFetch<any>(`/wealth/rebalance-plan${params}`, {
     method: 'POST',
-    body: JSON.stringify({ 
-      account_id: accountId && accountId !== 'ALL' ? accountId : undefined, 
+    body: JSON.stringify({
+      account_id: accountId && accountId !== 'ALL' ? accountId : undefined,
       mode,
-      account_targets: accountTargets 
+      account_targets: accountTargets
     }),
   });
 };
@@ -2691,6 +2691,126 @@ export const verifySwitchBatchSettlement = async (batchId: string): Promise<any>
     body: JSON.stringify({ batch_id: batchId }),
   });
 };
+
+export interface Schedule112ARow {
+  isin: string;
+  share_unit_name: string;
+  num_shares_units: number;
+  sale_price_per_unit: number;
+  full_value_consideration: number;
+  deductions_transfer_expenses: number;
+  balance: number;
+  cost_of_acquisition_original: number;
+  buy_date: string;
+  sell_date: string;
+  holding_days: number;
+  acquired_before_feb2018: boolean;
+  fair_market_value_31jan2018_per_unit: number;
+  total_fair_market_value: number;
+  cost_of_acquisition_grandfathered: number;
+  cost_of_improvement: number;
+  total_deductions_cost: number;
+  capital_gain_112a: number;
+  grandfathering_status: string;
+  taxpayer_name: string;
+  pan: string;
+  account_id: string;
+  broker: string;
+  quarter: string;
+}
+
+export interface Schedule111ARow {
+  isin: string;
+  share_unit_name: string;
+  num_shares_units: number;
+  buy_date: string;
+  sell_date: string;
+  holding_days: number;
+  sale_price: number;
+  sale_value: number;
+  cost_value: number;
+  transfer_expenses: number;
+  capital_gain_111a: number;
+  tax_rate_pct: number;
+  estimated_stcg_tax: number;
+  taxpayer_name: string;
+  pan: string;
+  account_id: string;
+  broker: string;
+  quarter: string;
+}
+
+export interface AdvanceTaxInstallment {
+  installment: string;
+  realized_stcg: number;
+  realized_ltcg: number;
+  quarterly_tax_accrued: number;
+  cumulative_tax_accrued: number;
+  target_cumulative_rate_pct: number;
+  statutory_due_amount: number;
+}
+
+export interface TaxpayerBreakdown {
+  taxpayer_name: string;
+  pan: string;
+  accounts: string[];
+  gross_ltcg_112a: number;
+  exemption_utilized: number;
+  taxable_ltcg_112a: number;
+  tax_on_ltcg_112a: number;
+  gross_stcg_111a: number;
+  tax_on_stcg_111a: number;
+  total_capital_gains_tax: number;
+  lots_count: number;
+}
+
+export interface Schedule112AResult {
+  financial_year: string;
+  assessment_year: string;
+  statutory_regime: string;
+  summary: {
+    total_trades_analyzed: number;
+    total_lots_matched: number;
+    total_ltcg_lots_112a: number;
+    total_stcg_lots_111a: number;
+    gross_ltcg_112a: number;
+    section_112a_exemption_limit_per_taxpayer: number;
+    total_exemption_utilized_across_family: number;
+    taxable_ltcg_112a: number;
+    tax_rate_112a_pct: number;
+    estimated_ltcg_tax_payable: number;
+    gross_stcg_111a: number;
+    tax_rate_111a_pct: number;
+    estimated_stcg_tax_payable: number;
+    total_capital_gains_tax_payable: number;
+    grandfathering_applied_count: number;
+  };
+  taxpayer_breakdown: TaxpayerBreakdown[];
+  advance_tax_schedule: AdvanceTaxInstallment[];
+  schedule_112a: Schedule112ARow[];
+  schedule_111a: Schedule111ARow[];
+}
+
+export const fetchSchedule112AReport = async (
+  fy: string = '2024-25',
+  accountId: string = 'ALL',
+  taxpayer?: string
+): Promise<Schedule112AResult> => {
+  let query = `?fy=${encodeURIComponent(fy)}&account_id=${encodeURIComponent(accountId)}`;
+  if (taxpayer && taxpayer !== 'ALL') {
+    query += `&taxpayer=${encodeURIComponent(taxpayer)}`;
+  }
+  return apiFetch<Schedule112AResult>(`/reports/tax/schedule-112a${query}`);
+};
+
+export const getSchedule112ACsvUrl = (fy: string = '2024-25', accountId: string = 'ALL'): string => {
+  return `/api/reports/tax/schedule-112a/export-csv?fy=${encodeURIComponent(fy)}&account_id=${encodeURIComponent(accountId)}`;
+};
+
+export const getSchedule111ACsvUrl = (fy: string = '2024-25', accountId: string = 'ALL'): string => {
+  return `/api/reports/tax/schedule-111a/export-csv?fy=${encodeURIComponent(fy)}&account_id=${encodeURIComponent(accountId)}`;
+};
+
 
 
 

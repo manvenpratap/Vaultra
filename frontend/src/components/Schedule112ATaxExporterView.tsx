@@ -1,0 +1,520 @@
+import React, { useState, useEffect } from 'react';
+import {
+  FileSpreadsheet,
+  Download,
+  Printer,
+  ShieldCheck,
+  Calendar,
+  Users,
+  AlertCircle,
+  Loader2,
+  FileText,
+  Clock
+} from 'lucide-react';
+import {
+  fetchSchedule112AReport,
+  getSchedule112ACsvUrl,
+  getSchedule111ACsvUrl,
+  Schedule112AResult
+} from '../utils/api';
+import { formatCurrency } from '../utils/formatters';
+import './Schedule112ATaxExporterView.css';
+
+interface Schedule112ATaxExporterViewProps {
+  accountId?: string;
+}
+
+export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewProps> = ({
+  accountId = 'ALL'
+}) => {
+  const [fy, setFy] = useState<string>('2024-25');
+  const [selectedTaxpayer, setSelectedTaxpayer] = useState<string>('ALL');
+  const [activeSection, setActiveSection] = useState<'112A' | '111A' | 'ADVANCE_TAX'>('112A');
+
+  const [loading, setLoading] = useState<boolean>(true);
+  const [data, setData] = useState<Schedule112AResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const [searchQuery, setSearchQuery] = useState<string>('');
+
+  const loadData = () => {
+    setLoading(true);
+    setError(null);
+    fetchSchedule112AReport(fy, accountId, selectedTaxpayer)
+      .then(res => {
+        setData(res);
+      })
+      .catch(err => {
+        setError(err?.message || 'Failed to generate Schedule 112A / 111A capital gains statements.');
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  };
+
+  useEffect(() => {
+    loadData();
+  }, [fy, accountId, selectedTaxpayer]);
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const filtered112ARows = (data?.schedule_112a || []).filter(r => {
+    if (!searchQuery) return true;
+    const q = searchQuery.toLowerCase();
+    return (
+      r.share_unit_name.toLowerCase().includes(q) ||
+      r.isin.toLowerCase().includes(q) ||
+      r.taxpayer_name.toLowerCase().includes(q)
+    );
+  });
+
+  const filtered111ARows = (data?.schedule_111a || []).filter(r => {
+    if (!searchQuery) return true;
+    const q = searchQuery.toLowerCase();
+    return (
+      r.share_unit_name.toLowerCase().includes(q) ||
+      r.isin.toLowerCase().includes(q) ||
+      r.taxpayer_name.toLowerCase().includes(q)
+    );
+  });
+
+  return (
+    <div className="itr-tax-exporter-container">
+      {/* ── Top Bar Controls ── */}
+      <div className="itr-controls-bar">
+        <div className="itr-controls-left">
+          <div className="itr-selector-group">
+            <label className="itr-label">
+              <Calendar size={13} /> Financial Year:
+            </label>
+            <select
+              value={fy}
+              onChange={e => setFy(e.target.value)}
+              className="itr-select"
+            >
+              <option value="2024-25">FY 2024-25 (AY 2025-26) · Budget 2024</option>
+              <option value="2025-26">FY 2025-26 (AY 2026-27) · Budget 2024</option>
+              <option value="2023-24">FY 2023-24 (AY 2024-25) · Pre-Budget</option>
+            </select>
+          </div>
+
+          <div className="itr-selector-group">
+            <label className="itr-label">
+              <Users size={13} /> Taxpayer Scope:
+            </label>
+            <select
+              value={selectedTaxpayer}
+              onChange={e => setSelectedTaxpayer(e.target.value)}
+              className="itr-select"
+            >
+              <option value="ALL">Consolidated Family (All Taxpayers)</option>
+              <option value="Manvendra Pratap Singh">Manvendra Pratap Singh (ABCDE1234F)</option>
+              <option value="Nitu Singh">Nitu Singh (FGHIJ5678K)</option>
+              <option value="Minu Singh">Minu Singh (KLMNO9012P)</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="itr-controls-right">
+          <a
+            href={getSchedule112ACsvUrl(fy, accountId)}
+            download
+            className="itr-btn itr-btn-primary"
+            title="Download Schedule 112A formatted for direct upload into ITR offline utility or ClearTax"
+          >
+            <Download size={13} /> Download Schedule 112A CSV
+          </a>
+
+          <a
+            href={getSchedule111ACsvUrl(fy, accountId)}
+            download
+            className="itr-btn itr-btn-secondary"
+            title="Download Schedule 111A CSV"
+          >
+            <Download size={13} /> Download Schedule 111A CSV
+          </a>
+
+          <button
+            type="button"
+            onClick={handlePrint}
+            className="itr-btn itr-btn-icon"
+            title="Print or Save Official PDF Statement"
+          >
+            <Printer size={14} />
+          </button>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="itr-loading-state">
+          <Loader2 size={28} className="spin" style={{ color: 'var(--accent-cyan)' }} />
+          <h4 className="bold">Computing Section 112A &amp; 111A Capital Gains Schedules…</h4>
+          <p className="mono text-muted">
+            Executing FIFO lot matching, applying Section 55(2)(ac) grandfathering, and computing quarterly advance tax buckets
+          </p>
+        </div>
+      ) : error ? (
+        <div className="itr-error-box">
+          <AlertCircle size={18} />
+          <span>{error}</span>
+        </div>
+      ) : data ? (
+        <>
+          {/* ── Statutory Summary Scorecards (4 Cards) ── */}
+          <div className="itr-kpi-grid">
+            <div className="itr-kpi-card">
+              <span className="itr-kpi-lbl">Gross Schedule 112A LTCG</span>
+              <span className="itr-kpi-val mono bold text-primary">
+                {formatCurrency(data.summary.gross_ltcg_112a)}
+              </span>
+              <span className="itr-kpi-sub">
+                {data.summary.total_ltcg_lots_112a} lots held &gt; 365 days
+                {data.summary.grandfathering_applied_count > 0 && (
+                  <span className="itr-badge-grand">
+                    {data.summary.grandfathering_applied_count} Grandfathered
+                  </span>
+                )}
+              </span>
+            </div>
+
+            <div className="itr-kpi-card highlight-green">
+              <span className="itr-kpi-lbl" style={{ color: 'var(--profit-green)' }}>
+                Section 112A Statutory Exemption
+              </span>
+              <span className="itr-kpi-val mono bold" style={{ color: 'var(--profit-green)' }}>
+                {formatCurrency(data.summary.total_exemption_utilized_across_family)}
+              </span>
+              <span className="itr-kpi-sub">
+                ₹1,25,000 exemption per PAN under Union Budget 2024
+              </span>
+            </div>
+
+            <div className="itr-kpi-card">
+              <span className="itr-kpi-lbl">Taxable 112A LTCG @ 12.5%</span>
+              <span className="itr-kpi-val mono bold text-cyan">
+                {formatCurrency(data.summary.taxable_ltcg_112a)}
+              </span>
+              <span className="itr-kpi-sub mono">
+                Tax Liability: {formatCurrency(data.summary.estimated_ltcg_tax_payable)}
+              </span>
+            </div>
+
+            <div className="itr-kpi-card highlight-amber">
+              <span className="itr-kpi-lbl" style={{ color: 'var(--accent-amber)' }}>
+                Schedule 111A STCG &amp; Total Tax
+              </span>
+              <span className="itr-kpi-val mono bold" style={{ color: 'var(--accent-amber)' }}>
+                {formatCurrency(data.summary.gross_stcg_111a)}
+              </span>
+              <span className="itr-kpi-sub mono bold">
+                STCG Tax @ 20%: {formatCurrency(data.summary.estimated_stcg_tax_payable)} &middot; Total Tax: {formatCurrency(data.summary.total_capital_gains_tax_payable)}
+              </span>
+            </div>
+          </div>
+
+          {/* ── Multi-Taxpayer Family Exemption Breakdown ── */}
+          {data.taxpayer_breakdown && data.taxpayer_breakdown.length > 0 && (
+            <div className="itr-taxpayer-section">
+              <div className="itr-section-header">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <ShieldCheck size={16} color="var(--accent-cyan)" />
+                  <span className="bold" style={{ fontSize: '13.5px', color: 'var(--text-primary)' }}>
+                    Family Taxpayer Statutory Exemption Allocation (Section 112A ₹1,25,000 / PAN)
+                  </span>
+                </div>
+                <span className="mono text-muted" style={{ fontSize: '11px' }}>
+                  Every family member's PAN receives an independent ₹1.25L statutory LTCG exemption
+                </span>
+              </div>
+
+              <div className="itr-taxpayer-grid">
+                {data.taxpayer_breakdown.map((tp, idx) => (
+                  <div key={idx} className="itr-taxpayer-card">
+                    <div className="itr-tp-header">
+                      <div className="itr-tp-left">
+                        <span className="itr-tp-avatar">{tp.taxpayer_name.charAt(0)}</span>
+                        <div>
+                          <span className="itr-tp-name bold">{tp.taxpayer_name}</span>
+                          <span className="itr-tp-pan mono text-muted">PAN: {tp.pan}</span>
+                        </div>
+                      </div>
+                      <span className="itr-tp-lots mono">{tp.lots_count} Lots</span>
+                    </div>
+
+                    <div className="itr-tp-metrics">
+                      <div className="itr-tp-metric-row">
+                        <span>Gross 112A LTCG:</span>
+                        <span className="mono bold">{formatCurrency(tp.gross_ltcg_112a)}</span>
+                      </div>
+                      <div className="itr-tp-metric-row">
+                        <span style={{ color: 'var(--profit-green)' }}>Sec 112A Exemption Sheltered:</span>
+                        <span className="mono bold" style={{ color: 'var(--profit-green)' }}>
+                          -{formatCurrency(tp.exemption_utilized)}
+                        </span>
+                      </div>
+                      <div className="itr-tp-metric-row">
+                        <span>Net Taxable LTCG:</span>
+                        <span className="mono bold">{formatCurrency(tp.taxable_ltcg_112a)}</span>
+                      </div>
+                      <div className="itr-tp-metric-row" style={{ borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '4px', marginTop: '4px' }}>
+                        <span className="bold">Total Tax Liability:</span>
+                        <span className="mono bold" style={{ color: 'var(--accent-amber)' }}>
+                          {formatCurrency(tp.total_capital_gains_tax)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* ── Sub-Section Tabs (Schedule 112A vs Schedule 111A vs Advance Tax) ── */}
+          <div className="itr-tabs-nav">
+            <button
+              type="button"
+              className={`itr-tab-btn ${activeSection === '112A' ? 'active' : ''}`}
+              onClick={() => setActiveSection('112A')}
+            >
+              <FileSpreadsheet size={13} />
+              <span>Schedule 112A (LTCG with Grandfathering)</span>
+              <span className="itr-tab-pill">{data.schedule_112a.length}</span>
+            </button>
+
+            <button
+              type="button"
+              className={`itr-tab-btn ${activeSection === '111A' ? 'active' : ''}`}
+              onClick={() => setActiveSection('111A')}
+            >
+              <FileText size={13} />
+              <span>Schedule 111A (STCG @ 20%)</span>
+              <span className="itr-tab-pill">{data.schedule_111a.length}</span>
+            </button>
+
+            <button
+              type="button"
+              className={`itr-tab-btn ${activeSection === 'ADVANCE_TAX' ? 'active' : ''}`}
+              onClick={() => setActiveSection('ADVANCE_TAX')}
+            >
+              <Clock size={13} />
+              <span>Section 234C Advance Tax Schedule (4 Quarters)</span>
+            </button>
+          </div>
+
+          {/* ── Section 112A Table View ── */}
+          {activeSection === '112A' && (
+            <div className="itr-table-container">
+              <div className="itr-table-search-row">
+                <input
+                  type="text"
+                  placeholder="Filter by instrument, ISIN, or taxpayer..."
+                  value={searchQuery}
+                  onChange={e => setSearchQuery(e.target.value)}
+                  className="itr-search-input"
+                />
+                <span className="mono text-muted" style={{ fontSize: '11px' }}>
+                  Showing {filtered112ARows.length} of {data.schedule_112a.length} records
+                </span>
+              </div>
+
+              <div className="itr-scroll-table-wrapper">
+                <table className="itr-table">
+                  <thead>
+                    <tr>
+                      <th>ISIN Code</th>
+                      <th>Share / Unit Name</th>
+                      <th className="right-align">Qty</th>
+                      <th className="right-align">Sale Price</th>
+                      <th className="right-align">Sale Value</th>
+                      <th className="right-align">Actual Cost</th>
+                      <th className="center-align">Grandfathered? (Sec 55(2)(ac))</th>
+                      <th className="right-align">FMV (31-Jan-2018)</th>
+                      <th className="right-align">Grandfathered Cost</th>
+                      <th className="right-align bold" style={{ color: 'var(--accent-cyan)' }}>
+                        Item 7: Capital Gain (LTCG)
+                      </th>
+                      <th>Taxpayer (PAN)</th>
+                      <th>Advance Quarter</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filtered112ARows.length === 0 ? (
+                      <tr>
+                        <td colSpan={12} className="itr-empty-cell">
+                          No Schedule 112A long-term capital gains records found for this criteria.
+                        </td>
+                      </tr>
+                    ) : (
+                      filtered112ARows.map((r, i) => (
+                        <tr key={i}>
+                          <td className="mono text-cyan bold" style={{ fontSize: '11.5px' }}>{r.isin}</td>
+                          <td className="bold">{r.share_unit_name}</td>
+                          <td className="mono right-align">{r.num_shares_units}</td>
+                          <td className="mono right-align">{formatCurrency(r.sale_price_per_unit)}</td>
+                          <td className="mono right-align">{formatCurrency(r.full_value_consideration)}</td>
+                          <td className="mono right-align">{formatCurrency(r.cost_of_acquisition_original)}</td>
+                          <td className="center-align">
+                            <span className={`itr-grand-pill ${r.acquired_before_feb2018 ? 'yes' : 'no'}`}>
+                              {r.acquired_before_feb2018 ? 'YES (Pre-2018)' : 'NO (Post-2018)'}
+                            </span>
+                          </td>
+                          <td className="mono right-align">
+                            {r.acquired_before_feb2018 ? formatCurrency(r.fair_market_value_31jan2018_per_unit) : '—'}
+                          </td>
+                          <td className="mono right-align bold">
+                            {formatCurrency(r.cost_of_acquisition_grandfathered)}
+                          </td>
+                          <td className={`mono right-align bold ${r.capital_gain_112a >= 0 ? 'text-profit' : 'text-loss'}`}>
+                            {r.capital_gain_112a >= 0 ? '+' : ''}{formatCurrency(r.capital_gain_112a)}
+                          </td>
+                          <td>
+                            <div className="itr-cell-stack">
+                              <span className="bold">{r.taxpayer_name}</span>
+                              <span className="mono text-muted" style={{ fontSize: '10px' }}>{r.pan}</span>
+                            </div>
+                          </td>
+                          <td className="mono text-muted" style={{ fontSize: '11px' }}>{r.quarter}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* ── Section 111A Table View ── */}
+          {activeSection === '111A' && (
+            <div className="itr-table-container">
+              <div className="itr-table-search-row">
+                <input
+                  type="text"
+                  placeholder="Filter by instrument, ISIN, or taxpayer..."
+                  value={searchQuery}
+                  onChange={e => setSearchQuery(e.target.value)}
+                  className="itr-search-input"
+                />
+                <span className="mono text-muted" style={{ fontSize: '11px' }}>
+                  Showing {filtered111ARows.length} of {data.schedule_111a.length} records
+                </span>
+              </div>
+
+              <div className="itr-scroll-table-wrapper">
+                <table className="itr-table">
+                  <thead>
+                    <tr>
+                      <th>ISIN Code</th>
+                      <th>Share / Unit Name</th>
+                      <th className="right-align">Qty</th>
+                      <th>Buy Date</th>
+                      <th>Sell Date</th>
+                      <th className="right-align">Holding Days</th>
+                      <th className="right-align">Sale Consideration</th>
+                      <th className="right-align">Cost of Acquisition</th>
+                      <th className="right-align bold" style={{ color: 'var(--accent-amber)' }}>
+                        STCG Gain (Sec 111A)
+                      </th>
+                      <th className="right-align">Tax @ 20%</th>
+                      <th>Taxpayer (PAN)</th>
+                      <th>Quarter</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filtered111ARows.length === 0 ? (
+                      <tr>
+                        <td colSpan={12} className="itr-empty-cell">
+                          No Schedule 111A short-term capital gains records found for this criteria.
+                        </td>
+                      </tr>
+                    ) : (
+                      filtered111ARows.map((r, i) => (
+                        <tr key={i}>
+                          <td className="mono text-cyan bold" style={{ fontSize: '11.5px' }}>{r.isin}</td>
+                          <td className="bold">{r.share_unit_name}</td>
+                          <td className="mono right-align">{r.num_shares_units}</td>
+                          <td className="mono text-muted">{r.buy_date}</td>
+                          <td className="mono">{r.sell_date}</td>
+                          <td className="mono right-align">{r.holding_days} d</td>
+                          <td className="mono right-align">{formatCurrency(r.sale_value)}</td>
+                          <td className="mono right-align">{formatCurrency(r.cost_value)}</td>
+                          <td className={`mono right-align bold ${r.capital_gain_111a >= 0 ? 'text-profit' : 'text-loss'}`}>
+                            {r.capital_gain_111a >= 0 ? '+' : ''}{formatCurrency(r.capital_gain_111a)}
+                          </td>
+                          <td className="mono right-align bold" style={{ color: 'var(--accent-amber)' }}>
+                            {formatCurrency(r.estimated_stcg_tax)}
+                          </td>
+                          <td>
+                            <div className="itr-cell-stack">
+                              <span className="bold">{r.taxpayer_name}</span>
+                              <span className="mono text-muted" style={{ fontSize: '10px' }}>{r.pan}</span>
+                            </div>
+                          </td>
+                          <td className="mono text-muted" style={{ fontSize: '11px' }}>{r.quarter}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* ── Section 234C Advance Tax Schedule View ── */}
+          {activeSection === 'ADVANCE_TAX' && (
+            <div className="itr-advance-tax-container">
+              <div className="itr-section-header">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <Clock size={16} color="var(--accent-cyan)" />
+                  <span className="bold" style={{ fontSize: '13.5px', color: 'var(--text-primary)' }}>
+                    Statutory Section 234C Quarterly Advance Tax Liability Ledger
+                  </span>
+                </div>
+                <span className="mono text-muted" style={{ fontSize: '11px' }}>
+                  Avoid 1% per month penal interest under Section 234C by meeting cumulative installment targets
+                </span>
+              </div>
+
+              <div className="itr-advance-tax-grid">
+                {data.advance_tax_schedule.map((q, idx) => (
+                  <div key={idx} className="itr-advance-card">
+                    <div className="itr-adv-header">
+                      <span className="bold itr-adv-title">{q.installment}</span>
+                      <span className="itr-adv-pct-badge">{q.target_cumulative_rate_pct}% Cumulative Target</span>
+                    </div>
+
+                    <div className="itr-adv-body">
+                      <div className="itr-adv-row">
+                        <span>Realized STCG (Sec 111A):</span>
+                        <span className="mono bold">{formatCurrency(q.realized_stcg)}</span>
+                      </div>
+                      <div className="itr-adv-row">
+                        <span>Realized LTCG (Sec 112A):</span>
+                        <span className="mono bold">{formatCurrency(q.realized_ltcg)}</span>
+                      </div>
+                      <div className="itr-adv-row">
+                        <span>Quarterly Tax Accrued:</span>
+                        <span className="mono bold">{formatCurrency(q.quarterly_tax_accrued)}</span>
+                      </div>
+                      <div className="itr-adv-row">
+                        <span>Cumulative Tax Accrued:</span>
+                        <span className="mono bold text-cyan">{formatCurrency(q.cumulative_tax_accrued)}</span>
+                      </div>
+                      <div className="itr-adv-row highlighted">
+                        <span className="bold">Statutory Advance Tax Due:</span>
+                        <span className="mono bold" style={{ color: 'var(--accent-amber)', fontSize: '13px' }}>
+                          {formatCurrency(q.statutory_due_amount)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </>
+      ) : null}
+    </div>
+  );
+};
