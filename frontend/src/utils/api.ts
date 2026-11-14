@@ -157,12 +157,18 @@ export async function apiFetch<T>(
     try {
       const base = getApiBase();
       const signal = options.signal || (typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(15000) : undefined);
+      const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
+      const requestHeaders: Record<string, string> = isFormData ? {} : { 'Content-Type': 'application/json' };
+      if (options.headers) {
+        Object.assign(requestHeaders, options.headers);
+        if (isFormData) {
+          delete (requestHeaders as any)['Content-Type'];
+        }
+      }
+
       const res = await fetch(`${base}${endpoint}`, {
         ...options,
-        headers: {
-          'Content-Type': 'application/json',
-          ...options.headers,
-        },
+        headers: requestHeaders,
         signal,
       });
       
@@ -2343,6 +2349,84 @@ export const cancelAlgoStrategy = async (strategyId: string) => {
   return apiFetch<any>('/algos/cancel', {
     method: 'POST',
     body: JSON.stringify({ strategy_id: strategyId })
+  });
+};
+
+// ── CAS (CONSOLIDATED ACCOUNT STATEMENT) API ───────────────────────────────
+
+export interface CASParseResult {
+  success: boolean;
+  metadata: {
+    investor_name: string;
+    investor_pan: string;
+    rta: string;
+    total_schemes_found: number;
+    regular_schemes_count: number;
+    direct_schemes_count: number;
+  };
+  summary: {
+    total_valuation: number;
+    total_invested: number;
+    total_pnl: number;
+    total_pnl_pct: number;
+    annual_regular_ter_drag_rupee: number;
+    ten_year_compounded_drag_rupee: number;
+    has_regular_plan_drag: boolean;
+  };
+  folios: Array<{
+    folio_number: string;
+    scheme_name: string;
+    raw_scheme_name: string;
+    amc: string;
+    isin: string;
+    symbol: string;
+    tradingsymbol: string;
+    units: number;
+    quantity: number;
+    nav: number;
+    last_nav: number;
+    invested_amount: number;
+    current_value: number;
+    pnl: number;
+    pnl_pct: number;
+    plan_type: 'DIRECT' | 'REGULAR';
+    is_regular_plan: boolean;
+    option: string;
+    asset_class: string;
+    annual_ter_drag_rupee: number;
+    ten_year_compounded_drag_rupee: number;
+    rta: string;
+    source: string;
+  }>;
+}
+
+export const parseCASFile = async (file: File, password?: string): Promise<CASParseResult> => {
+  const formData = new FormData();
+  formData.append('file', file);
+  if (password && password.trim()) {
+    formData.append('password', password.trim());
+  }
+  return apiFetch<CASParseResult>('/mf/cas/parse', {
+    method: 'POST',
+    body: formData,
+  });
+};
+
+export const importCASFolios = async (folios: any[], accountId = 'external_cas'): Promise<any> => {
+  return apiFetch<any>('/mf/cas/import', {
+    method: 'POST',
+    body: JSON.stringify({ folios, account_id: accountId }),
+  });
+};
+
+export const fetchCASHoldings = async (): Promise<any> => {
+  return apiFetch<any>('/mf/cas/holdings', {}, { success: true, holdings: [], count: 0 });
+};
+
+export const deleteCASFolio = async (folioNumber: string, symbol?: string): Promise<any> => {
+  const query = symbol ? `?symbol=${encodeURIComponent(symbol)}` : '';
+  return apiFetch<any>(`/mf/cas/folio/${encodeURIComponent(folioNumber)}${query}`, {
+    method: 'DELETE',
   });
 };
 

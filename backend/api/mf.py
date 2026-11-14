@@ -13,7 +13,7 @@ import asyncio
 import datetime
 import logging
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, HTTPException, Query, Request, File, UploadFile, Form
 from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
@@ -1517,5 +1517,95 @@ async def execute_swp_step(req: SWPExecuteStepRequest, request: Request):
         "monthly_amount": req.monthly_amount,
         "orders": orders
     }
+
+
+# ── CAS (CONSOLIDATED ACCOUNT STATEMENT) IMPORT & PARSING ───────────────────
+
+class CASImportRequest(BaseModel):
+    folios: List[Dict[str, Any]]
+    account_id: str = "external_cas"
+
+
+@router.post("/cas/parse")
+async def parse_cas_file(
+    file: UploadFile = File(...),
+    password: Optional[str] = Form(None)
+):
+    """
+    Parse an uploaded CAMS / KFintech Consolidated Account Statement (PDF, CSV, JSON, TXT).
+    Supports encrypted PDF statements with PAN password decryption.
+    """
+    try:
+        from orchestrator.cas_parser import CASParser
+        contents = await file.read()
+        if not contents:
+            raise HTTPException(status_code=400, detail="Uploaded statement file is empty.")
+
+        parser = CASParser()
+        result = parser.parse_file(contents, file.filename or "statement.pdf", password=password)
+        return {"success": True, **result}
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except Exception as e:
+        logger.error(f"Error parsing CAS file {file.filename}: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Failed to parse statement: {str(e)}")
+
+
+@router.post("/cas/import")
+async def import_cas_folios(req: CASImportRequest, request: Request):
+    """
+    Persist validated external CAS folios into the MultiTrader portfolio store.
+    """
+    try:
+        from orchestrator.cas_parser import CASParser
+        parser = CASParser()
+        res = parser.ingest_folios(req.folios, account_id=req.account_id)
+
+        pm = getattr(request.app.state, "portfolio_manager", None)
+        if pm:
+            pm.invalidate_cache()
+
+        return res
+    except Exception as e:
+        logger.error(f"Error importing CAS folios: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Failed to import folios: {str(e)}")
+
+
+@router.get("/cas/holdings")
+async def get_cas_holdings():
+    """
+    Retrieve all persisted external CAS holdings and annual commission drag.
+    """
+    from orchestrator.cas_parser import CASParser
+    parser = CASParser()
+    holdings = parser.get_imported_holdings()
+    regular_count = sum(1 for h in holdings if h.get("is_regular_plan"))
+    total_val = sum(h.get("current_value", 0.0) for h in holdings)
+    total_drag = sum(h.get("annual_ter_drag_rupee", 0.0) for h in holdings)
+    return {
+        "success": True,
+        "holdings": holdings,
+        "count": len(holdings),
+        "total_valuation": round(total_val, 2),
+        "regular_count": regular_count,
+        "annual_regular_ter_drag": round(total_drag, 2)
+    }
+
+
+@router.delete("/cas/folio/{folio_number}")
+async def delete_cas_folio(folio_number: str, symbol: Optional[str] = Query(None), request: Request = None):
+    """
+    Remove an imported external folio from storage.
+    """
+    from orchestrator.cas_parser import CASParser
+    parser = CASParser()
+    success = parser.delete_folio(folio_number, symbol)
+    if success:
+        pm = getattr(request.app.state, "portfolio_manager", None) if request else None
+        if pm:
+            pm.invalidate_cache()
+        return {"success": True, "message": f"Folio {folio_number} removed from portfolio."}
+    raise HTTPException(status_code=404, detail=f"Folio {folio_number} not found.")
+
 
 

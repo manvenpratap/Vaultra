@@ -79,5 +79,37 @@ class TestHoldingsAllocationRebalance(unittest.TestCase):
         hist = self.engine.get_plan_history("ALL")
         self.assertGreaterEqual(len(hist), 1)
 
+    def test_cas_parser_and_ingestion(self):
+        from orchestrator.cas_parser import CASParser
+
+        csv_content = """Scheme Name,Folio Number,ISIN,Units,NAV,Current Value,Invested Amount
+Parag Parikh Flexi Cap Fund - Direct Plan - Growth,12498701/92,INF846K01EW2,1000.0,84.12,84120.0,60000.0
+Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8,500.0,125.40,62700.0,50000.0
+"""
+        parser = CASParser()
+        result = parser.parse_file(csv_content.encode("utf-8"), "cams_statement.csv")
+
+        self.assertTrue(result["success"] if "success" in result else len(result["folios"]) > 0)
+        self.assertEqual(len(result["folios"]), 2)
+        
+        direct_f = next(f for f in result["folios"] if not f["is_regular_plan"])
+        regular_f = next(f for f in result["folios"] if f["is_regular_plan"])
+
+        self.assertEqual(direct_f["plan_type"], "DIRECT")
+        self.assertEqual(regular_f["plan_type"], "REGULAR")
+        self.assertEqual(direct_f["annual_ter_drag_rupee"], 0.0)
+        self.assertGreater(regular_f["annual_ter_drag_rupee"], 0.0)
+        self.assertGreater(result["summary"]["annual_regular_ter_drag_rupee"], 0.0)
+
+        # Ingestion test
+        ingest_res = parser.ingest_folios(result["folios"], account_id="external_cas")
+        self.assertTrue(ingest_res["success"])
+        self.assertGreaterEqual(ingest_res["total_imported_active"], 2)
+
+        # Deletion test
+        del_res = parser.delete_folio("12498701/92")
+        self.assertTrue(del_res)
+        parser.delete_folio("98432104/11")
+
 if __name__ == "__main__":
     unittest.main()

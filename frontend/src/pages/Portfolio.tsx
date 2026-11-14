@@ -12,6 +12,7 @@ import { MFOverlapAnalyzer } from '../components/MFOverlapAnalyzer';
 import { GrowthTrajectoryChart } from '../components/GrowthTrajectoryChart';
 import { FamilyRebalancingSection } from '../components/FamilyRebalancingSection';
 import { SmartSIPSweepModal } from '../components/SmartSIPSweepModal';
+import { CASImporterModal } from '../components/CASImporterModal';
 import { RiskCenter } from './RiskCenter';
 import { Reports } from './Reports';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
@@ -39,7 +40,7 @@ import {
   Layers, Activity, PieChart, BarChart3, Calendar, Plus, 
   RefreshCw, X, Play, Pause, AlignJustify, LayoutList, GanttChart,
   Search, ChevronRight, ChevronDown, ChevronsDownUp, ChevronsUpDown, ArrowUpDown, Gavel,
-  Wallet, Percent, ArrowDown, ShieldAlert, Scale, Zap, ArrowRight, FileText, ArrowLeftRight, Sparkles
+  Wallet, Percent, ArrowDown, ShieldAlert, Scale, Zap, ArrowRight, FileText, ArrowLeftRight, Sparkles, UploadCloud
 } from 'lucide-react';
 import './Portfolio.css';
 
@@ -242,6 +243,7 @@ export function Portfolio() {
   const [analyzerData, setAnalyzerData] = useState<any>(null);
   const [selectedSweepSip, setSelectedSweepSip] = useState<SIPItem | null>(null);
   const [isSweepModalOpen, setIsSweepModalOpen] = useState(false);
+  const [isCasModalOpen, setIsCasModalOpen] = useState(false);
 
   const handleOpenSweepModal = (sipItem?: SIPItem) => {
     if (sipItem) {
@@ -1194,6 +1196,14 @@ export function Portfolio() {
                 onClick={() => { setMfModalState({ isOpen: true, mode: 'sip' }); setMfForm(prev => ({...prev, accountId: selectedAccountId !== 'ALL' ? selectedAccountId : accounts[0]?.id || ''})); }}
               >
                 <RefreshCw size={13} /> New SIP
+              </button>
+              <button 
+                className="btn-secondary" 
+                style={{ padding: '5px 12px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '5px' }} 
+                onClick={() => setIsCasModalOpen(true)}
+                title="Import CAMS / KFintech CAS Mutual Fund Statement"
+              >
+                <UploadCloud size={13} color="var(--accent-cyan)" /> Import CAS
               </button>
 
               {/* Density Toggle */}
@@ -2269,6 +2279,14 @@ export function Portfolio() {
         isOpen={isHelpOpen}
         onClose={() => setIsHelpOpen(false)}
         content={SECTION_HELP_DATA.portfolio}
+      />
+
+      {/* Mutual Fund CAS Statement Importer Modal */}
+      <CASImporterModal
+        isOpen={isCasModalOpen}
+        onClose={() => setIsCasModalOpen(false)}
+        onImportSuccess={() => loadData(true)}
+        accounts={accounts}
       />
     </main>
   );

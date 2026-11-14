@@ -721,6 +721,45 @@ class PortfolioManager:
                         "accountId": mf.account_id,
                         "account_id": mf.account_id
                     })
+
+            # Merge imported external CAS folios if account_id is None, 'ALL', or 'external_cas'
+            if not account_id or account_id in ('ALL', 'external_cas'):
+                try:
+                    from orchestrator.cas_parser import CASParser
+                    cas_holdings = CASParser().get_imported_holdings()
+                    for ch in cas_holdings:
+                        # Avoid duplicates if broker already reported this exact folio & symbol
+                        if any(existing.get("folio") == ch.get("folio_number") and existing.get("symbol") == ch.get("symbol") for existing in mf_list):
+                            continue
+                        mf_list.append({
+                            "fund_name": ch.get("scheme_name", ""),
+                            "fundName": ch.get("scheme_name", ""),
+                            "tradingsymbol": ch.get("symbol", ""),
+                            "symbol": ch.get("symbol", ""),
+                            "isin": ch.get("isin", ""),
+                            "folio": ch.get("folio_number", ""),
+                            "quantity": ch.get("units", 0.0),
+                            "qty": ch.get("units", 0.0),
+                            "average_nav": ch.get("nav", 0.0),
+                            "averageNav": ch.get("nav", 0.0),
+                            "last_nav": ch.get("last_nav", ch.get("nav", 0.0)),
+                            "lastNav": ch.get("last_nav", ch.get("nav", 0.0)),
+                            "invested_amount": ch.get("invested_amount", 0.0),
+                            "investedAmount": ch.get("invested_amount", 0.0),
+                            "current_value": ch.get("current_value", 0.0),
+                            "currentValue": ch.get("current_value", 0.0),
+                            "pnl": ch.get("pnl", 0.0),
+                            "pnl_pct": ch.get("pnl_pct", 0.0),
+                            "pnlPct": ch.get("pnl_pct", 0.0),
+                            "broker": "CAS (CAMS/KFintech)",
+                            "accountId": ch.get("account_id", "external_cas"),
+                            "account_id": ch.get("account_id", "external_cas"),
+                            "is_regular_plan": ch.get("is_regular_plan", False),
+                            "annual_ter_drag_rupee": ch.get("annual_ter_drag_rupee", 0.0)
+                        })
+                except Exception as e:
+                    logger.debug(f"Error loading imported CAS holdings: {e}")
+
             return mf_list
 
         return await self._cached_call(key, _fetch, force_refresh=force_refresh)
