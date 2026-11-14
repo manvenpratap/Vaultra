@@ -590,4 +590,193 @@
   font-size: 10px;
 }
 
+/* ── Post-Switch Settlement & Reconciliation Ledger ── */
+.recon-batches-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 380px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.recon-batch-card {
+  background: var(--bg-surface, #161b22);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-radius: 8px;
+  overflow: hidden;
+  transition: all 0.15s ease;
+}
+
+.recon-batch-card.settled {
+  border-left: 3px solid var(--profit-green, #10b981);
+}
+
+.recon-batch-card.in-flight {
+  border-left: 3px solid var(--accent-cyan, #06b6d4);
+}
+
+.recon-batch-header {
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.recon-batch-header:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.recon-batch-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.recon-type-tag {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 4px;
+  letter-spacing: 0.04em;
+}
+
+.recon-type-tag.folio {
+  background: rgba(6, 182, 212, 0.15);
+  color: var(--accent-cyan, #06b6d4);
+  border: 1px solid rgba(6, 182, 212, 0.3);
+}
+
+.recon-type-tag.sip {
+  background: rgba(168, 85, 247, 0.15);
+  color: #c084fc;
+  border: 1px solid rgba(168, 85, 247, 0.3);
+}
+
+.recon-batch-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.recon-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 12px;
+}
+
+.recon-status-pill.settled {
+  background: rgba(16, 185, 129, 0.15);
+  color: var(--profit-green, #10b981);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.recon-status-pill.locked {
+  background: rgba(245, 158, 11, 0.15);
+  color: var(--accent-amber, #f59e0b);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.recon-status-pill.dispatched {
+  background: rgba(6, 182, 212, 0.15);
+  color: var(--accent-cyan, #06b6d4);
+  border: 1px solid rgba(6, 182, 212, 0.3);
+}
+
+.recon-batch-kpis {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  min-width: 90px;
+}
+
+.recon-verify-btn {
+  background: rgba(6, 182, 212, 0.1);
+  border: 1px solid rgba(6, 182, 212, 0.3);
+  color: var(--accent-cyan, #06b6d4);
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.15s ease;
+}
+
+.recon-verify-btn:hover:not(:disabled) {
+  background: rgba(6, 182, 212, 0.2);
+  border-color: var(--accent-cyan, #06b6d4);
+}
+
+.recon-verify-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.recon-items-drawer {
+  padding: 10px 14px;
+  border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
+  background: rgba(0, 0, 0, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.recon-items-header {
+  display: grid;
+  grid-template-columns: 2fr 1.5fr 1fr 1fr;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-muted, #8b949e);
+  letter-spacing: 0.04em;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.recon-item-row {
+  display: grid;
+  grid-template-columns: 2fr 1.5fr 1fr 1fr;
+  align-items: center;
+  font-size: 11.5px;
+  padding: 4px 0;
+}
+
+.recon-item-scheme {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  color: var(--text-primary, #f0f6fc);
+}
+
+.recon-subitem-badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.recon-subitem-badge.confirmed {
+  background: rgba(16, 185, 129, 0.12);
+  color: var(--profit-green, #10b981);
+}
+
+.recon-subitem-badge.pending {
+  background: rgba(245, 158, 11, 0.12);
+  color: var(--accent-amber, #f59e0b);
+}
+
+
 

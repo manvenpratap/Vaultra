@@ -1749,6 +1749,57 @@ async def execute_regular_direct_paired_switch(
     return result
 
 
+class VerifySwitchBatchRequest(BaseModel):
+    batch_id: str
+
+
+@router.get("/regular-direct/reconciliation")
+async def get_regular_direct_reconciliation_scorecard(
+    account_id: Optional[str] = Query("ALL"),
+    request: Request = None
+):
+    """
+    Returns audit ledger of all regular-to-direct switches and SIP sweeps,
+    tracking settlement status (T+0 Dispatched -> T+1 NAV Lock -> T+2 Unit Credit & RTA Verified)
+    and realized recurring commission savings scorecard.
+    """
+    pm = getattr(request.app.state, "portfolio_manager", None) if request else None
+    mf_holdings = []
+    if pm:
+        try:
+            mf_holdings = await pm.get_consolidated_mf_holdings(None if account_id == "ALL" else account_id)
+        except Exception:
+            mf_holdings = []
+
+    from orchestrator.regular_direct_switch_engine import RegularToDirectSwitchEngine
+    engine = RegularToDirectSwitchEngine(pm)
+    scorecard = engine.get_reconciliation_scorecard(live_mf_holdings=mf_holdings)
+    return {"status": "success", **scorecard}
+
+
+@router.post("/regular-direct/reconciliation/verify")
+async def verify_regular_direct_batch_settlement(
+    req: VerifySwitchBatchRequest,
+    request: Request = None
+):
+    """
+    Forces live on-demand settlement verification of a switch batch against registrar / AMC records.
+    """
+    pm = getattr(request.app.state, "portfolio_manager", None) if request else None
+    mf_holdings = []
+    if pm:
+        try:
+            mf_holdings = await pm.get_consolidated_mf_holdings()
+        except Exception:
+            mf_holdings = []
+
+    from orchestrator.regular_direct_switch_engine import RegularToDirectSwitchEngine
+    engine = RegularToDirectSwitchEngine(pm)
+    result = engine.verify_batch_settlement(batch_id=req.batch_id, live_mf_holdings=mf_holdings)
+    return result
+
+
+
 
 
 

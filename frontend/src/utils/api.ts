@@ -2647,6 +2647,52 @@ export const executePairedDirectSwitch = async (payload: {
   });
 };
 
+export interface SwitchReconciliationBatch {
+  batch_id: string;
+  batch_type: 'FOLIO_SWITCH' | 'SIP_SWEEP';
+  created_at: string;
+  target_settlement_date: string;
+  status: 'T+0_DISPATCHED' | 'T+1_NAV_LOCKED' | 'SETTLED_VERIFIED';
+  items_count: number;
+  total_value: number;
+  annual_commission_saved: number;
+  ten_year_compounded_savings: number;
+  items: any[];
+  verification_details?: {
+    verified_units: number;
+    verified_schemes_count: number;
+    pending_schemes_count: number;
+    last_checked_at: string;
+    all_matched: boolean;
+  };
+}
+
+export interface SwitchReconciliationScorecard {
+  total_batches: number;
+  settled_batches: number;
+  in_flight_batches: number;
+  total_capital_switched: number;
+  total_capital_settled: number;
+  total_annual_savings_realized: number;
+  total_10yr_wealth_created: number;
+  batches: SwitchReconciliationBatch[];
+}
+
+export const fetchSwitchReconciliationScorecard = async (
+  accountId: string = 'ALL'
+): Promise<SwitchReconciliationScorecard> => {
+  const query = `?account_id=${encodeURIComponent(accountId)}`;
+  return apiFetch<SwitchReconciliationScorecard>(`/mf/regular-direct/reconciliation${query}`);
+};
+
+export const verifySwitchBatchSettlement = async (batchId: string): Promise<any> => {
+  return apiFetch<any>('/mf/regular-direct/reconciliation/verify', {
+    method: 'POST',
+    body: JSON.stringify({ batch_id: batchId }),
+  });
+};
+
+
 
 
 

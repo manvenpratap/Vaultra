@@ -22,11 +22,14 @@ import {
   executeRegularDirectSIPSweep,
   fetchRegularDirectTaxPairing,
   executePairedDirectSwitch,
+  fetchSwitchReconciliationScorecard,
+  verifySwitchBatchSettlement,
   RegularDirectScanResult,
   RegularDirectPlanItem,
   RegularDirectSIPScanResult,
   RegularDirectSIPItem,
-  RegularDirectTaxPairingResult
+  RegularDirectTaxPairingResult,
+  SwitchReconciliationScorecard
 } from '../utils/api';
 import './RegularToDirectSwitchModal.css';
 
@@ -43,7 +46,7 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
   onSwitchSuccess,
   accountId = 'ALL'
 }) => {
-  const [activeMode, setActiveMode] = useState<'HOLDINGS' | 'SIPS'>('HOLDINGS');
+  const [activeMode, setActiveMode] = useState<'HOLDINGS' | 'SIPS' | 'RECONCILIATION'>('HOLDINGS');
   
   // Holdings state
   const [loadingScan, setLoadingScan] = useState(false);
@@ -64,6 +67,12 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
   const [isExecutingSips, setIsExecutingSips] = useState(false);
   const [sipExecutionResult, setSipExecutionResult] = useState<any | null>(null);
 
+  // Post-Switch Settlement & Reconciliation state
+  const [reconciliationScorecard, setReconciliationScorecard] = useState<SwitchReconciliationScorecard | null>(null);
+  const [loadingReconciliation, setLoadingReconciliation] = useState(false);
+  const [verifyingBatchId, setVerifyingBatchId] = useState<string | null>(null);
+  const [expandedBatches, setExpandedBatches] = useState<Set<string>>(new Set());
+
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const loadData = () => {
@@ -74,17 +83,20 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
     setSelectedSips(new Set());
     setLoadingScan(true);
     setLoadingSips(true);
+    setLoadingReconciliation(true);
 
-    // Parallel fetch: holdings scan, active SIPs scan, and tax-loss harvesting pairing
+    // Parallel fetch: holdings scan, active SIPs scan, tax-loss harvesting pairing, and reconciliation ledger
     Promise.all([
       scanRegularDirectPlans(accountId),
       scanRegularDirectSIPs(accountId),
-      fetchRegularDirectTaxPairing(accountId)
+      fetchRegularDirectTaxPairing(accountId),
+      fetchSwitchReconciliationScorecard(accountId)
     ])
-      .then(([holdingsRes, sipsRes, pairingRes]) => {
+      .then(([holdingsRes, sipsRes, pairingRes, reconRes]) => {
         setScanResult(holdingsRes);
         setSipScanResult(sipsRes);
         setTaxPairingResult(pairingRes);
+        setReconciliationScorecard(reconRes);
 
         // By default, select all items in Tranche 1 (Immediate Zero-Tax)
         const t1 = holdingsRes.tranches.tranche_1_immediate_zero_tax.items || [];
@@ -110,7 +122,34 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
       .finally(() => {
         setLoadingScan(false);
         setLoadingSips(false);
+        setLoadingReconciliation(false);
       });
+  };
+
+  const handleVerifyBatch = async (batchId: string) => {
+    setVerifyingBatchId(batchId);
+    setErrorMsg(null);
+    try {
+      await verifySwitchBatchSettlement(batchId);
+      const updated = await fetchSwitchReconciliationScorecard(accountId);
+      setReconciliationScorecard(updated);
+    } catch (err: any) {
+      setErrorMsg(err?.message || `Failed to verify settlement for batch ${batchId}`);
+    } finally {
+      setVerifyingBatchId(null);
+    }
+  };
+
+  const toggleBatchExpand = (batchId: string) => {
+    setExpandedBatches(prev => {
+      const next = new Set(prev);
+      if (next.has(batchId)) {
+        next.delete(batchId);
+      } else {
+        next.add(batchId);
+      }
+      return next;
+    });
   };
 
   useEffect(() => {
@@ -305,6 +344,17 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
               <span>Recurring SIP Mandates</span>
               {sipScanResult && sipScanResult.summary.total_regular_sips > 0 && (
                 <span className="switch-mode-pill">{sipScanResult.summary.total_regular_sips}</span>
+              )}
+            </button>
+            <button
+              type="button"
+              className={`switch-mode-tab ${activeMode === 'RECONCILIATION' ? 'active' : ''}`}
+              onClick={() => setActiveMode('RECONCILIATION')}
+            >
+              <Clock size={14} />
+              <span>Settlement &amp; Verification</span>
+              {reconciliationScorecard && reconciliationScorecard.batches.length > 0 && (
+                <span className="switch-mode-pill">{reconciliationScorecard.batches.length}</span>
               )}
             </button>
           </div>
@@ -758,6 +808,224 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
               )}
             </>
           )}
+
+          {/* ── 3. Post-Switch Settlement & Reconciliation View ── */}
+          {activeMode === 'RECONCILIATION' && (
+            <>
+              {loadingReconciliation ? (
+                <div style={{ textAlign: 'center', padding: '40px 16px' }}>
+                  <Loader2 size={24} className="spin" style={{ margin: '0 auto 12px auto', color: 'var(--accent-cyan)' }} />
+                  <div className="mono bold" style={{ fontSize: '13px' }}>Loading Reconciliation Ledger...</div>
+                  <div className="mono text-muted" style={{ fontSize: '11px', marginTop: '4px' }}>
+                    Verifying unit credit, RTA settlement confirmations, and realized commission savings
+                  </div>
+                </div>
+              ) : !reconciliationScorecard || reconciliationScorecard.batches.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '48px 16px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
+                  <Clock size={36} color="var(--text-muted)" style={{ margin: '0 auto 12px auto' }} />
+                  <h4 className="bold" style={{ fontSize: '15px', color: 'var(--text-primary)', margin: '0 0 6px 0' }}>
+                    No Switch Settlement Batches In-Flight
+                  </h4>
+                  <p style={{ fontSize: '12px', color: 'var(--text-secondary)', maxWidth: '480px', margin: '0 auto 16px auto', lineHeight: 1.5 }}>
+                    When you switch Regular mutual funds or migrate SIP mandates, transactions are logged here in a persistent audit ledger. Settlement progress is tracked across AMC registrars (CAMS/KFintech) from dispatch ($T+0$) to NAV lock ($T+1$) and final unit credit verification ($T+2$).
+                  </p>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => setActiveMode('HOLDINGS')}
+                    style={{ padding: '6px 14px', fontSize: '12px' }}
+                  >
+                    View Switchable Folios
+                  </button>
+                </div>
+              ) : (
+                <>
+                  {/* Scorecard KPI Cards */}
+                  <div className="switch-stats-grid" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
+                    <div className="switch-stat-card highlight">
+                      <span className="switch-stat-label" style={{ color: 'var(--profit-green)' }}>Settlement Scorecard</span>
+                      <span className="switch-stat-val mono" style={{ color: 'var(--profit-green)' }}>
+                        {reconciliationScorecard.settled_batches} / {reconciliationScorecard.total_batches}
+                      </span>
+                      <span className="switch-stat-sub">
+                        {reconciliationScorecard.in_flight_batches > 0 
+                          ? `${reconciliationScorecard.in_flight_batches} batch(es) pending T+2 settlement`
+                          : '100% batches settled & verified'}
+                      </span>
+                    </div>
+
+                    <div className="switch-stat-card">
+                      <span className="switch-stat-label">Total Capital Settled</span>
+                      <span className="switch-stat-val mono text-cyan">
+                        {formatCurrency(reconciliationScorecard.total_capital_settled)}
+                      </span>
+                      <span className="switch-stat-sub">
+                        of {formatCurrency(reconciliationScorecard.total_capital_switched)} switched
+                      </span>
+                    </div>
+
+                    <div className="switch-stat-card highlight">
+                      <span className="switch-stat-label" style={{ color: 'var(--profit-green)' }}>Realized Annual Savings</span>
+                      <span className="switch-stat-val mono" style={{ color: 'var(--profit-green)' }}>
+                        +{formatCurrency(reconciliationScorecard.total_annual_savings_realized)} / yr
+                      </span>
+                      <span className="switch-stat-sub">
+                        permanently unlocked distributor fees
+                      </span>
+                    </div>
+
+                    <div className="switch-stat-card">
+                      <span className="switch-stat-label">10-Yr Compounded Wealth</span>
+                      <span className="switch-stat-val mono" style={{ color: 'var(--accent-amber)' }}>
+                        +{formatCurrency(reconciliationScorecard.total_10yr_wealth_created)}
+                      </span>
+                      <span className="switch-stat-sub">
+                        projected portfolio alpha preserved
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Batches Header with Refresh Button */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px', marginBottom: '8px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span className="bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
+                        Switch Settlement Audit Trail ({reconciliationScorecard.batches.length})
+                      </span>
+                      <span className="mono text-muted" style={{ fontSize: '11px' }}>
+                        T+0 Dispatched &rarr; T+1 NAV Lock &rarr; T+2 Unit Credit
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={() => loadData()}
+                      style={{ padding: '3px 10px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '4px' }}
+                    >
+                      <Repeat size={11} /> Refresh Status
+                    </button>
+                  </div>
+
+                  {/* Batches List */}
+                  <div className="recon-batches-list">
+                    {reconciliationScorecard.batches.map(batch => {
+                      const isExpanded = expandedBatches.has(batch.batch_id);
+                      const isVerifying = verifyingBatchId === batch.batch_id;
+                      const isSettled = batch.status === 'SETTLED_VERIFIED';
+                      const isNavLocked = batch.status === 'T+1_NAV_LOCKED';
+
+                      return (
+                        <div key={batch.batch_id} className={`recon-batch-card ${isSettled ? 'settled' : 'in-flight'}`}>
+                          <div className="recon-batch-header" onClick={() => toggleBatchExpand(batch.batch_id)}>
+                            <div className="recon-batch-left">
+                              <span className={`recon-type-tag ${batch.batch_type === 'SIP_SWEEP' ? 'sip' : 'folio'}`}>
+                                {batch.batch_type === 'SIP_SWEEP' ? 'SIP Sweep' : 'Folio Switch'}
+                              </span>
+                              <span className="mono bold" style={{ fontSize: '12.5px', color: 'var(--text-primary)' }}>
+                                {batch.batch_id}
+                              </span>
+                              <span className="mono text-muted" style={{ fontSize: '11px' }}>
+                                Dispatched {new Date(batch.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                              </span>
+                            </div>
+
+                            <div className="recon-batch-right">
+                              {/* Status Pill */}
+                              <div className={`recon-status-pill ${isSettled ? 'settled' : isNavLocked ? 'locked' : 'dispatched'}`}>
+                                {isSettled ? (
+                                  <>
+                                    <CheckCircle2 size={12} />
+                                    <span>T+2 Settled &amp; Verified</span>
+                                  </>
+                                ) : isNavLocked ? (
+                                  <>
+                                    <Clock size={12} />
+                                    <span>T+1 NAV Locked (Due {batch.target_settlement_date})</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Loader2 size={12} className="spin" />
+                                    <span>T+0 Dispatched (Target {batch.target_settlement_date})</span>
+                                  </>
+                                )}
+                              </div>
+
+                              <div className="recon-batch-kpis">
+                                <span className="mono bold" style={{ fontSize: '12.5px', color: 'var(--text-primary)' }}>
+                                  {formatCurrency(batch.total_value)}
+                                </span>
+                                <span className="mono" style={{ fontSize: '11px', color: 'var(--profit-green)' }}>
+                                  +{formatCurrency(batch.annual_commission_saved)}/yr
+                                </span>
+                              </div>
+
+                              {/* On-demand Verify Button for In-Flight Batches */}
+                              {!isSettled && (
+                                <button
+                                  type="button"
+                                  className="recon-verify-btn"
+                                  disabled={isVerifying}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleVerifyBatch(batch.batch_id);
+                                  }}
+                                  title="Force live verification against AMC registry records"
+                                >
+                                  {isVerifying ? (
+                                    <Loader2 size={11} className="spin" />
+                                  ) : (
+                                    <ShieldCheck size={11} />
+                                  )}
+                                  <span>{isVerifying ? 'Verifying...' : 'Verify Settlement'}</span>
+                                </button>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Expanded Items Drawer */}
+                          {isExpanded && batch.items && batch.items.length > 0 && (
+                            <div className="recon-items-drawer">
+                              <div className="recon-items-header">
+                                <span>Scheme / Mandate</span>
+                                <span>Direct ISIN / RTA Target</span>
+                                <span style={{ textAlign: 'right' }}>Units / Amount</span>
+                                <span style={{ textAlign: 'right' }}>Status</span>
+                              </div>
+                              {batch.items.map((it: any, idx: number) => {
+                                const sName = it.direct_scheme_name || it.scheme_name || it.current_scheme_name || `Item #${idx + 1}`;
+                                const isin = it.direct_isin || it.isin || 'RTA_ALLOCATED';
+                                const unitsVal = it.units || it.quantity || it.installment_amount || 0;
+                                const isUnits = Boolean(it.units || it.quantity);
+
+                                return (
+                                  <div key={idx} className="recon-item-row">
+                                    <div className="recon-item-scheme">
+                                      <span className="bold">{sName}</span>
+                                      {it.folio_number && <span className="mono text-muted" style={{ fontSize: '10.5px' }}>Folio: {it.folio_number}</span>}
+                                    </div>
+                                    <div className="mono text-muted" style={{ fontSize: '11px' }}>
+                                      {isin}
+                                    </div>
+                                    <div className="mono" style={{ textAlign: 'right', fontSize: '11.5px', color: 'var(--text-primary)' }}>
+                                      {isUnits ? Number(unitsVal).toFixed(3) : formatCurrency(unitsVal)}
+                                    </div>
+                                    <div style={{ textAlign: 'right' }}>
+                                      <span className={`recon-subitem-badge ${isSettled ? 'confirmed' : 'pending'}`}>
+                                        {isSettled ? 'Units Credited' : 'Pending RTA Credit'}
+                                      </span>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </>
+          )}
         </div>
 
         {/* Footer */}
@@ -779,7 +1047,7 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
                   </span>
                 </>
               )
-            ) : (
+            ) : activeMode === 'SIPS' ? (
               sipScanResult && selectedSipItems.length > 0 && (
                 <>
                   <span className="mono bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
@@ -787,6 +1055,17 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
                   </span>
                   <span className="mono bold" style={{ fontSize: '12px', color: 'var(--profit-green)' }}>
                     &middot; Saves +{formatCurrency(selectedSipsAnnualSavings)} / yr in recurring commissions
+                  </span>
+                </>
+              )
+            ) : (
+              reconciliationScorecard && (
+                <>
+                  <span className="mono bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
+                    {reconciliationScorecard.settled_batches} of {reconciliationScorecard.total_batches} Batches Settled
+                  </span>
+                  <span className="mono bold" style={{ fontSize: '12px', color: 'var(--profit-green)' }}>
+                    &middot; {formatCurrency(reconciliationScorecard.total_capital_settled)} Capital Verified &middot; +{formatCurrency(reconciliationScorecard.total_annual_savings_realized)}/yr Saved
                   </span>
                 </>
               )

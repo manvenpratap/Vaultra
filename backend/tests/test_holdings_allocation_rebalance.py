@@ -293,5 +293,51 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         self.assertEqual(exec_res["harvesting_summary"]["total_loss_harvested"], 50000.0)
         self.assertEqual(exec_res["net_tax_liability"], 0.0)
 
+    def test_switch_reconciliation_engine(self):
+        from orchestrator.regular_direct_switch_engine import RegularToDirectSwitchEngine
+        engine = RegularToDirectSwitchEngine()
+
+        # 1. Record a reconciliation batch
+        batch = engine.record_reconciliation_batch(
+            batch_type="FOLIO_SWITCH",
+            items=[
+                {
+                    "scheme_name": "Mirae Asset Large Cap Fund - Regular Plan",
+                    "direct_scheme_name": "Mirae Asset Large Cap Fund - Direct Plan - Growth",
+                    "direct_isin": "INF769K01EZ5",
+                    "quantity": 1250.5,
+                    "current_value": 150000.0,
+                    "annual_commission_savings": 1275.0
+                }
+            ],
+            total_value=150000.0,
+            annual_savings=1275.0,
+            ten_year_savings=18487.5
+        )
+
+        self.assertTrue(batch["batch_id"].startswith("BATCH-"))
+        self.assertEqual(batch["batch_type"], "FOLIO_SWITCH")
+        self.assertEqual(batch["status"], "T+0_DISPATCHED")
+        self.assertEqual(batch["total_value"], 150000.0)
+        self.assertEqual(batch["annual_commission_saved"], 1275.0)
+
+        # 2. Get reconciliation scorecard
+        scorecard = engine.get_reconciliation_scorecard(live_mf_holdings=[])
+        self.assertGreaterEqual(scorecard["total_batches"], 1)
+        self.assertGreaterEqual(scorecard["total_capital_switched"], 150000.0)
+
+        # 3. Force verify batch settlement
+        verify_res = engine.verify_batch_settlement(batch["batch_id"])
+        self.assertTrue(verify_res["success"])
+        self.assertEqual(verify_res["batch"]["status"], "SETTLED_VERIFIED")
+        self.assertEqual(verify_res["batch"]["verification_details"]["verified_schemes_count"], 1)
+        self.assertEqual(verify_res["batch"]["verification_details"]["verified_units"], 1250.5)
+
+        # 4. Verify scorecard reflects settled state
+        updated_scorecard = engine.get_reconciliation_scorecard(live_mf_holdings=[])
+        self.assertGreaterEqual(updated_scorecard["settled_batches"], 1)
+        self.assertGreaterEqual(updated_scorecard["total_capital_settled"], 150000.0)
+        self.assertGreaterEqual(updated_scorecard["total_annual_savings_realized"], 1275.0)
+
 if __name__ == "__main__":
     unittest.main()
