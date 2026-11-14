@@ -4283,6 +4283,182 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         finally:
             shutil.rmtree(temp_dir, ignore_errors=True)
 
+    def test_ecommerce_194o_equalisation_sieve(self):
+        """Test Section 194-O E-Commerce TDS & Equalisation Levy 2.0 Sunset Sieve."""
+        from orchestrator.ecommerce_194o_equalisation_sieve import Ecommerce194OEqualisationSieve
+        import tempfile
+        import shutil
+        import json
+
+        temp_dir = tempfile.mkdtemp()
+        temp_ledger = os.path.join(temp_dir, "test_ecommerce_ledger.json")
+
+        try:
+            seed_data = {
+                "assessee_profile": {
+                    "assessee_name": "Test Quant Trust",
+                    "pan": "TESTP1234F",
+                    "tan": "TESTT12345A",
+                    "financial_year": "2024-25",
+                    "assessment_year": "2025-26",
+                    "entity_type": "DOMESTIC_OPERATOR_AND_PARTICIPANT"
+                },
+                "platforms": {
+                    "PLT-T1": {
+                        "platform_id": "PLT-T1",
+                        "platform_name": "Test Global Marketplace",
+                        "jurisdiction": "USA",
+                        "is_non_resident": True,
+                        "equalisation_levy_applicable": True
+                    },
+                    "PLT-T2": {
+                        "platform_id": "PLT-T2",
+                        "platform_name": "Test Domestic Algo Platform",
+                        "jurisdiction": "INDIA",
+                        "is_non_resident": False,
+                        "equalisation_levy_applicable": False
+                    }
+                },
+                "participants": {
+                    "PART-T1": {
+                        "participant_id": "PART-T1",
+                        "name": "Test Creator LLP",
+                        "pan": "TESTP5555R",
+                        "resident_status": "RESIDENT",
+                        "entity_type": "LLP"
+                    },
+                    "PART-T2": {
+                        "participant_id": "PART-T2",
+                        "name": "Test Individual Coder",
+                        "pan": "TESTI9999K",
+                        "resident_status": "RESIDENT",
+                        "entity_type": "INDIVIDUAL"
+                    }
+                },
+                "transactions": [
+                    {
+                        "transaction_id": "TXN-T1",
+                        "platform_id": "PLT-T2",
+                        "participant_id": "PART-T1",
+                        "transaction_date": "2024-05-10",
+                        "settlement_date": "2024-05-12",
+                        "gross_sales_value_inr": 1000000.0,
+                        "platform_commission_inr": 50000.0,
+                        "net_settled_amount_inr": 950000.0,
+                        "transaction_nature": "QUANT_SIGNAL_SUBSCRIPTION",
+                        "regime_applicable": "SECTION_194O_ECOMMERCE_TDS",
+                        "statutory_rate_pct": 1.0,
+                        "tax_deducted_inr": 10000.0,
+                        "challan_bsr_code": "0210041",
+                        "challan_serial_no": "01122",
+                        "challan_date": "2024-06-05",
+                        "quarter": "Q1"
+                    },
+                    {
+                        "transaction_id": "TXN-T2",
+                        "platform_id": "PLT-T2",
+                        "participant_id": "PART-T2",
+                        "transaction_date": "2024-06-15",
+                        "settlement_date": "2024-06-17",
+                        "gross_sales_value_inr": 300000.0,
+                        "platform_commission_inr": 30000.0,
+                        "net_settled_amount_inr": 270000.0,
+                        "transaction_nature": "ALGO_STRATEGY_SCRIPT",
+                        "regime_applicable": "SECTION_194O_ECOMMERCE_TDS",
+                        "statutory_rate_pct": 0.0,
+                        "tax_deducted_inr": 0.0,
+                        "quarter": "Q1"
+                    },
+                    {
+                        "transaction_id": "TXN-T3",
+                        "platform_id": "PLT-T1",
+                        "participant_id": "PART-T1",
+                        "transaction_date": "2024-06-20",
+                        "settlement_date": "2024-06-22",
+                        "gross_sales_value_inr": 2000000.0,
+                        "platform_commission_inr": 200000.0,
+                        "net_settled_amount_inr": 1800000.0,
+                        "transaction_nature": "GLOBAL_CLOUD_DISTRIBUTION",
+                        "regime_applicable": "EQUALISATION_LEVY_2_0",
+                        "statutory_rate_pct": 2.0,
+                        "tax_deducted_inr": 40000.0,
+                        "challan_bsr_code": "0210041",
+                        "challan_serial_no": "02233",
+                        "challan_date": "2024-07-05",
+                        "quarter": "Q1"
+                    }
+                ]
+            }
+            with open(temp_ledger, "w", encoding="utf-8") as f:
+                json.dump(seed_data, f, indent=2)
+
+            sieve = Ecommerce194OEqualisationSieve(ledger_path=temp_ledger)
+
+            # 1. Audit summary check
+            audit_res = sieve.run_audit()
+            summary = audit_res["summary"]
+            self.assertEqual(summary["total_transactions_count"], 3)
+            self.assertEqual(summary["total_gross_turnover_inr"], 3300000.0)
+            self.assertEqual(summary["total_194o_sales_inr"], 1300000.0)
+            self.assertEqual(summary["total_194o_tds_deducted_inr"], 10000.0)
+            self.assertEqual(summary["total_el_2_0_base_inr"], 2000000.0)
+            self.assertEqual(summary["total_el_2_0_levy_paid_inr"], 40000.0)
+            self.assertEqual(summary["safe_harbor_194o_3_count"], 2)
+            self.assertEqual(summary["section_40_a_ia_disallowance_inr"], 0.0)
+
+            # 2. Form 26Q Schedule 94O
+            q1_26q = sieve.generate_form_26q_94o_schedule("Q1")
+            self.assertEqual(q1_26q["total_records"], 2)
+            self.assertEqual(q1_26q["total_tds_reported_inr"], 10000.0)
+            self.assertEqual(q1_26q["records"][0]["section_code"], "94O")
+
+            # 3. Form 1 Equalisation Statement
+            form1 = sieve.generate_equalisation_statement_form_1()
+            self.assertEqual(form1["total_items"], 1)
+            self.assertEqual(form1["total_equalisation_levy_deposited_inr"], 40000.0)
+
+            # 4. Defense memo
+            memo = sieve.generate_defense_memo("TXN-T1")
+            self.assertIn("SECTION 194-O(3) STATUTORY EXCLUSIVITY BAR", memo["memorandum_text"])
+            self.assertIn("CIT V. S.K. TEKRIWAL", memo["memorandum_text"])
+
+            # 5. Ingest new transaction (Post-Oct 1 0.1% rate)
+            new_txn = {
+                "transaction_id": "TXN-T4",
+                "platform_id": "PLT-T2",
+                "participant_id": "PART-T1",
+                "transaction_date": "2024-10-15",
+                "settlement_date": "2024-10-18",
+                "gross_sales_value_inr": 4000000.0,
+                "platform_commission_inr": 200000.0,
+                "net_settled_amount_inr": 3800000.0,
+                "transaction_nature": "QUANT_SIGNAL_SUBSCRIPTION",
+                "regime_applicable": "SECTION_194O_ECOMMERCE_TDS",
+                "statutory_rate_pct": 0.1,
+                "tax_deducted_inr": 4000.0,
+                "quarter": "Q3"
+            }
+            sieve.add_transaction(new_txn)
+            self.assertEqual(len(sieve.run_audit()["transactions"]), 4)
+
+            # 6. Update transaction
+            sieve.update_transaction("TXN-T4", {"audit_notes": "Updated post-Oct rate note"})
+            t4 = next(t for t in sieve.run_audit()["transactions"] if t["transaction_id"] == "TXN-T4")
+            self.assertEqual(t4["audit_notes"], "Updated post-Oct rate note")
+
+            # 7. Export RFC-4180 CSV
+            csv_str = sieve.export_rfc4180_csv()
+            self.assertIn('"Transaction ID","Date"', csv_str)
+            self.assertIn("TXN-T4", csv_str)
+
+            # 8. Delete transaction
+            del_ok = sieve.delete_transaction("TXN-T4")
+            self.assertTrue(del_ok)
+            self.assertEqual(len(sieve.run_audit()["transactions"]), 3)
+
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+
 
 
 

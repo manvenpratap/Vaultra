@@ -5478,6 +5478,148 @@ async def export_tds_194j_194c_csv():
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# ==========================================
+# SECTION 194-O E-COMMERCE TDS & EQUALISATION LEVY 2.0 SIEVE
+# ==========================================
+
+@router.get("/tax/ecommerce-194o-el/list")
+async def get_ecommerce_194o_el_list():
+    """Returns complete Section 194-O marketplace sales, Equalisation Levy 2.0 sunset audit, and ledger."""
+    from orchestrator.ecommerce_194o_equalisation_sieve import ecommerce_194o_sieve
+    try:
+        return ecommerce_194o_sieve.run_audit()
+    except Exception as e:
+        logger.error(f"Error fetching Section 194-O / Equalisation Levy audit: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/tax/ecommerce-194o-el/auto-audit")
+async def run_ecommerce_194o_el_auto_audit():
+    """Recalculates date-based statutory rates, threshold exemptions, sunset applicability, and interest."""
+    from orchestrator.ecommerce_194o_equalisation_sieve import ecommerce_194o_sieve
+    try:
+        res = ecommerce_194o_sieve.run_audit()
+        return {
+            "status": "success",
+            "message": "Section 194-O & Equalisation Levy compliance re-audited successfully",
+            "data": res["summary"]
+        }
+    except Exception as e:
+        logger.error(f"Error running Section 194-O / Equalisation Levy auto-audit: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/tax/ecommerce-194o-el/form-26q")
+async def get_ecommerce_194o_form_26q(quarter: str = Query("ALL", description="Quarter Q1, Q2, Q3, Q4, or ALL")):
+    """Generates official quarterly Form 26Q Schedule of Deductions under Section 194-O (Code 94O)."""
+    from orchestrator.ecommerce_194o_equalisation_sieve import ecommerce_194o_sieve
+    try:
+        return ecommerce_194o_sieve.generate_form_26q_94o_schedule(quarter=quarter)
+    except Exception as e:
+        logger.error(f"Error generating Form 26Q Schedule 94O: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/tax/ecommerce-194o-el/equalisation-form-1")
+async def get_equalisation_statement_form_1():
+    """Generates official Annual Statement of Equalisation Levy (Form 1) under Rule 5 of Equalisation Levy Rules, 2016."""
+    from orchestrator.ecommerce_194o_equalisation_sieve import ecommerce_194o_sieve
+    try:
+        return ecommerce_194o_sieve.generate_equalisation_statement_form_1()
+    except Exception as e:
+        logger.error(f"Error generating Equalisation Levy Form 1 Statement: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/tax/ecommerce-194o-el/defense-memo")
+async def get_ecommerce_defense_memo(transaction_id: str = Query(..., description="Target Transaction ID")):
+    """Generates CA-certified legal defense memorandum covering 194-O(3) exclusivity and Finance Act 2024 sunset."""
+    from orchestrator.ecommerce_194o_equalisation_sieve import ecommerce_194o_sieve
+    try:
+        return ecommerce_194o_sieve.generate_defense_memo(transaction_id=transaction_id)
+    except Exception as e:
+        logger.error(f"Error generating e-commerce defense memorandum: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.put("/tax/ecommerce-194o-el/update")
+async def update_ecommerce_transaction(request: Request):
+    """Updates transaction metadata or audit parameters in the e-commerce ledger."""
+    from orchestrator.ecommerce_194o_equalisation_sieve import ecommerce_194o_sieve
+    try:
+        body = await request.json()
+        txn_id = body.get("transaction_id")
+        updates = body.get("updates", {})
+        if not txn_id:
+            raise HTTPException(status_code=400, detail="transaction_id is required")
+        res = ecommerce_194o_sieve.update_transaction(txn_id, updates)
+        if not res:
+            raise HTTPException(status_code=404, detail="Transaction not found")
+        return {
+            "status": "success",
+            "message": f"Transaction {txn_id} updated successfully",
+            "data": res
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error updating e-commerce transaction: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/tax/ecommerce-194o-el/ingest")
+async def ingest_ecommerce_transaction(request: Request):
+    """Ingests a new e-commerce transaction into the audit ledger."""
+    from orchestrator.ecommerce_194o_equalisation_sieve import ecommerce_194o_sieve
+    try:
+        body = await request.json()
+        ingested = ecommerce_194o_sieve.add_transaction(body)
+        return {
+            "status": "success",
+            "message": "Transaction ingested successfully",
+            "data": ingested
+        }
+    except Exception as e:
+        logger.error(f"Error ingesting e-commerce transaction: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.delete("/tax/ecommerce-194o-el/{transaction_id}")
+async def delete_ecommerce_transaction(transaction_id: str):
+    """Deletes an e-commerce transaction from the ledger."""
+    from orchestrator.ecommerce_194o_equalisation_sieve import ecommerce_194o_sieve
+    try:
+        res = ecommerce_194o_sieve.delete_transaction(transaction_id)
+        if not res:
+            raise HTTPException(status_code=404, detail="Transaction not found")
+        return {
+            "status": "success",
+            "message": f"Transaction {transaction_id} deleted successfully"
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error deleting e-commerce transaction: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/tax/ecommerce-194o-el/export-csv")
+async def export_ecommerce_csv():
+    """Exports complete Section 194-O & Equalisation Levy ledger as RFC-4180 CSV."""
+    from orchestrator.ecommerce_194o_equalisation_sieve import ecommerce_194o_sieve
+    try:
+        csv_content = ecommerce_194o_sieve.export_rfc4180_csv()
+        return Response(
+            content=csv_content,
+            media_type="text/csv",
+            headers={"Content-Disposition": 'attachment; filename="Section_194O_Equalisation_Levy_Ledger.csv"'}
+        )
+    except Exception as e:
+        logger.error(f"Error exporting e-commerce CSV: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+
 
 
 

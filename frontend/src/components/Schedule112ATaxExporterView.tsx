@@ -33,7 +33,8 @@ import {
   Banknote,
   Send,
   ArrowLeftRight,
-  Percent
+  Percent,
+  ShoppingBag
 } from 'lucide-react';
 import {
   fetchSchedule112AReport,
@@ -78,6 +79,7 @@ import { NonResidentRemittance195SieveView } from './NonResidentRemittance195Sie
 import { TcsTds206C194QSieveView } from './TcsTds206C194QSieveView';
 import { ThinCapitalization94BSieveView } from './ThinCapitalization94BSieveView';
 import { Tds194J194CSieveView } from './Tds194J194CSieveView';
+import { Ecommerce194OEqualisationSieveView } from './Ecommerce194OEqualisationSieveView';
 import './Schedule112ATaxExporterView.css';
 
 interface Schedule112ATaxExporterViewProps {
@@ -91,7 +93,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
   const [fy, setFy] = useState<string>('2024-25');
   const [selectedTaxpayer, setSelectedTaxpayer] = useState<string>('ALL');
 
-  const validSections = ['112A', '111A', 'ADVANCE_TAX', 'DEDUCTIONS_80C', 'FO_TAX_AUDIT', 'BUYBACK_ARBITRAGE', 'EXEMPTIONS_54', 'FOREIGN_ASSETS_FA', 'HUF_TAX_OPTIMIZER', 'VDA_TAX_115BBH', 'MULTI_BROKER_SIEVE', 'OFFICIAL_ITR_JSON', 'CPC_INTIMATION_DIFF', 'AIS_TIS_FEEDBACK', 'PEAK_MARGIN_AUDIT', 'BANKING_COMPLIANCE', 'IEPF_RECOVERY', 'GIFT_TAX_56_2_X', 'STRIPPING_94_7_8', 'CLUBBING_SEC_64', 'TDS_TCS_206AB', 'VDA_TDS_194S', 'LRS_TCS_206C1G', 'CASH_TDS_194N', 'SPECULATIVE_LOSS_73', 'CAPITAL_LOSS_74', 'FOREIGN_RETIREMENT_89A', 'UNEXPLAINED_CREDITS_115BBE', 'CASH_LOAN_269SS_269T', 'TRANSFER_PRICING_92E', 'BROKER_PERKS_194R', 'NON_RESIDENT_REMITTANCE_195', 'TCS_TDS_206C_194Q', 'THIN_CAP_94B', 'TDS_194J_194C'] as const;
+  const validSections = ['112A', '111A', 'ADVANCE_TAX', 'DEDUCTIONS_80C', 'FO_TAX_AUDIT', 'BUYBACK_ARBITRAGE', 'EXEMPTIONS_54', 'FOREIGN_ASSETS_FA', 'HUF_TAX_OPTIMIZER', 'VDA_TAX_115BBH', 'MULTI_BROKER_SIEVE', 'OFFICIAL_ITR_JSON', 'CPC_INTIMATION_DIFF', 'AIS_TIS_FEEDBACK', 'PEAK_MARGIN_AUDIT', 'BANKING_COMPLIANCE', 'IEPF_RECOVERY', 'GIFT_TAX_56_2_X', 'STRIPPING_94_7_8', 'CLUBBING_SEC_64', 'TDS_TCS_206AB', 'VDA_TDS_194S', 'LRS_TCS_206C1G', 'CASH_TDS_194N', 'SPECULATIVE_LOSS_73', 'CAPITAL_LOSS_74', 'FOREIGN_RETIREMENT_89A', 'UNEXPLAINED_CREDITS_115BBE', 'CASH_LOAN_269SS_269T', 'TRANSFER_PRICING_92E', 'BROKER_PERKS_194R', 'NON_RESIDENT_REMITTANCE_195', 'TCS_TDS_206C_194Q', 'THIN_CAP_94B', 'TDS_194J_194C', 'ECOMMERCE_194O_EL'] as const;
   type TaxSectionType = typeof validSections[number];
 
   const urlSection = searchParams.get('tax_section') as TaxSectionType | null;
@@ -705,6 +707,15 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
               <Scale size={13} />
               <span>Section 194J vs 194C TDS Sieve</span>
             </button>
+
+            <button
+              type="button"
+              className={`itr-tab-btn ${activeSection === 'ECOMMERCE_194O_EL' ? 'active' : ''}`}
+              onClick={() => handleSectionSelect('ECOMMERCE_194O_EL')}
+            >
+              <ShoppingBag size={13} />
+              <span>Section 194-O &amp; Equalisation Levy Sieve</span>
+            </button>
           </div>
 
           {/* ── Section 112A Table View ── */}
@@ -1028,6 +1039,11 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
           {/* ── Section 194J vs 194C TDS Arbitrage Sieve & Form 26Q ── */}
           {activeSection === 'TDS_194J_194C' && (
             <Tds194J194CSieveView />
+          )}
+
+          {/* ── Section 194-O E-Commerce TDS & Equalisation Levy 2.0 Sieve ── */}
+          {activeSection === 'ECOMMERCE_194O_EL' && (
+            <Ecommerce194OEqualisationSieveView />
           )}
         </>
       ) : null}

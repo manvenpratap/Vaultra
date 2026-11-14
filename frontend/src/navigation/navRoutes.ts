@@ -41,7 +41,8 @@ import {
   CreditCard,
   Flame,
   Banknote,
-  Percent
+  Percent,
+  ShoppingBag
 } from 'lucide-react';
 
 export interface SubNavItem {
@@ -92,6 +93,7 @@ export const NAV_SECTIONS: NavSectionItem[] = [
     shortLabel: 'Tax Suite',
     defaultTab: 'tax',
     subItems: [
+      { id: 'tax_ecommerce_194o_el', tabKey: 'tax&tax_section=ECOMMERCE_194O_EL', label: 'Section 194-O & Equalisation Levy', icon: ShoppingBag, badge: 'Sec 194-O' },
       { id: 'tax_tds_194j_194c', tabKey: 'tax&tax_section=TDS_194J_194C', label: 'Section 194J vs 194C TDS Sieve', icon: Scale, badge: 'Sec 194J/C' },
       { id: 'tax_thin_capitalization_94b', tabKey: 'tax&tax_section=THIN_CAP_94B', label: 'Section 94B Thin Cap & Clause 30B', icon: Percent, badge: 'Sec 94B' },
       { id: 'tax_tcs_tds_206c_194q', tabKey: 'tax&tax_section=TCS_TDS_206C_194Q', label: 'Section 206C(1H) vs 194Q TCS-TDS', icon: ArrowLeftRight, badge: 'Sec 206C/194Q' },

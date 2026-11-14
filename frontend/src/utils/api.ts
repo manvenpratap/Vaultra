@@ -7202,6 +7202,207 @@ export const getTds194J194CCsvUrl = (): string => {
   return '/api/reports/tax/tds-194j-194c/export-csv';
 };
 
+// ==========================================
+// SECTION 194-O E-COMMERCE TDS & EQUALISATION LEVY 2.0 SIEVE
+// ==========================================
+
+export interface PlatformProfile194O {
+  platform_id: string;
+  platform_name: string;
+  jurisdiction: string;
+  is_non_resident: boolean;
+  has_indian_pe: boolean;
+  service_type: string;
+  pan_or_tin: string;
+  equalisation_levy_applicable: boolean;
+  equalisation_levy_rate_pct: number;
+  post_sunset_tax_treatment: string;
+}
+
+export interface ParticipantProfile194O {
+  participant_id: string;
+  name: string;
+  pan: string;
+  resident_status: string;
+  entity_type: string;
+  is_specified_person_206ab: boolean;
+  threshold_applicable: boolean;
+}
+
+export interface Transaction194O {
+  transaction_id: string;
+  platform_id: string;
+  participant_id: string;
+  transaction_date: string;
+  settlement_date: string;
+  gross_sales_value_inr: number;
+  platform_commission_inr: number;
+  net_settled_amount_inr: number;
+  transaction_nature: string;
+  regime_applicable: string;
+  statutory_rate_pct: number;
+  tax_deducted_inr: number;
+  challan_bsr_code: string;
+  challan_serial_no: string;
+  challan_date: string;
+  quarter: string;
+  statutory_safe_harbor_194o_3: boolean;
+  audit_notes: string;
+  section_40_a_ia_status?: string;
+  audit_statutory_verdict?: string;
+  potential_short_deduction_inr?: number;
+  section_201_1a_interest_inr?: number;
+}
+
+export interface Ecommerce194OSummary {
+  assessee_profile: {
+    assessee_name: string;
+    pan: string;
+    tan: string;
+    financial_year: string;
+    assessment_year: string;
+    entity_type: string;
+    turnover_prev_fy_inr: number;
+  };
+  total_transactions_count: number;
+  total_gross_turnover_inr: number;
+  total_194o_sales_inr: number;
+  total_194o_tds_deducted_inr: number;
+  total_el_2_0_base_inr: number;
+  total_el_2_0_levy_paid_inr: number;
+  total_el_1_0_ads_base_inr: number;
+  total_el_1_0_levy_paid_inr: number;
+  total_post_sunset_exempt_sales_inr: number;
+  total_potential_short_deduction_inr: number;
+  total_penal_interest_201_1a_inr: number;
+  section_40_a_ia_disallowance_inr: number;
+  safe_harbor_194o_3_count: number;
+  tekriwal_protection_active: boolean;
+  el_2_0_sunset_effective_date: string;
+  tds_194o_rate_cut_effective_date: string;
+  statutory_compliance_status: string;
+}
+
+export interface Ecommerce194OAuditResponse {
+  summary: Ecommerce194OSummary;
+  transactions: Transaction194O[];
+  platforms: Record<string, PlatformProfile194O>;
+  participants: Record<string, ParticipantProfile194O>;
+}
+
+export interface Form26QSchedule94OResponse {
+  quarter: string;
+  deductor_tan: string;
+  deductor_pan: string;
+  total_records: number;
+  total_gross_invoiced_inr: number;
+  total_tds_reported_inr: number;
+  records: Array<{
+    record_index: number;
+    transaction_id: string;
+    quarter: string;
+    section_code: string;
+    section_name: string;
+    deductee_pan: string;
+    deductee_name: string;
+    date_of_payment_credit: string;
+    gross_amount_paid_credited_inr: number;
+    tds_rate_pct: number;
+    tds_deducted_inr: number;
+    challan_bsr_code: string;
+    challan_serial_no: string;
+    challan_deposit_date: string;
+    reason_for_lower_or_zero: string;
+  }>;
+}
+
+export interface EqualisationForm1Response {
+  form_name: string;
+  statutory_rule: string;
+  financial_year: string;
+  assessee_name: string;
+  pan: string;
+  total_items: number;
+  total_consideration_subject_to_levy_inr: number;
+  total_equalisation_levy_deposited_inr: number;
+  total_penal_interest_inr: number;
+  schedule_items: Array<{
+    item_index: number;
+    transaction_id: string;
+    non_resident_service_provider: string;
+    country_of_incorporation: string;
+    tin_or_foreign_tax_id: string;
+    nature_of_service: string;
+    equalisation_levy_type: string;
+    amount_of_consideration_inr: number;
+    levy_rate_pct: number;
+    equalisation_levy_paid_inr: number;
+    challan_bsr_code: string;
+    challan_serial_no: string;
+    deposit_date: string;
+  }>;
+  statutory_due_date: string;
+}
+
+export interface EcommerceDefenseMemoResponse {
+  transaction_id: string;
+  platform_name: string;
+  participant_name: string;
+  gross_amount_inr: number;
+  regime_applicable: string;
+  statutory_ground: string;
+  memorandum_text: string;
+}
+
+export const getEcommerce194OList = async (): Promise<Ecommerce194OAuditResponse> => {
+  return apiFetch<Ecommerce194OAuditResponse>('/reports/tax/ecommerce-194o-el/list');
+};
+
+export const runEcommerce194OAutoAudit = async (): Promise<any> => {
+  return apiFetch<any>('/reports/tax/ecommerce-194o-el/auto-audit', {
+    method: 'POST',
+  });
+};
+
+export const getEcommerce194OForm26Q = async (quarter: string = 'ALL'): Promise<Form26QSchedule94OResponse> => {
+  return apiFetch<Form26QSchedule94OResponse>(`/reports/tax/ecommerce-194o-el/form-26q?quarter=${encodeURIComponent(quarter)}`);
+};
+
+export const getEqualisationStatementForm1 = async (): Promise<EqualisationForm1Response> => {
+  return apiFetch<EqualisationForm1Response>('/reports/tax/ecommerce-194o-el/equalisation-form-1');
+};
+
+export const getEcommerceDefenseMemo = async (transactionId: string): Promise<EcommerceDefenseMemoResponse> => {
+  return apiFetch<EcommerceDefenseMemoResponse>(`/reports/tax/ecommerce-194o-el/defense-memo?transaction_id=${encodeURIComponent(transactionId)}`);
+};
+
+export const updateEcommerceTransaction = async (payload: { transaction_id: string; updates: Partial<Transaction194O> }): Promise<any> => {
+  return apiFetch<any>('/reports/tax/ecommerce-194o-el/update', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+};
+
+export const ingestEcommerceTransaction = async (transaction: Partial<Transaction194O>): Promise<any> => {
+  return apiFetch<any>('/reports/tax/ecommerce-194o-el/ingest', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(transaction),
+  });
+};
+
+export const deleteEcommerceTransaction = async (transactionId: string): Promise<any> => {
+  return apiFetch<any>(`/reports/tax/ecommerce-194o-el/${encodeURIComponent(transactionId)}`, {
+    method: 'DELETE',
+  });
+};
+
+export const getEcommerceCsvUrl = (): string => {
+  return '/api/reports/tax/ecommerce-194o-el/export-csv';
+};
+
+
 
 
 
