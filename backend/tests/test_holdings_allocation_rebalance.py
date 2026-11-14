@@ -4,6 +4,7 @@ import unittest
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 from orchestrator.wealth_engine import WealthEngine
+from orchestrator.banking_compliance_sieve import BankingComplianceSieve
 
 class TestHoldingsAllocationRebalance(unittest.TestCase):
     def setUp(self):
@@ -1893,6 +1894,89 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         del_res = engine.delete_penalty("TEST-PEN-001")
         self.assertEqual(del_res["status"], "success")
         self.assertEqual(len(engine.get_penalties()), 1)
+
+    def test_banking_compliance_sieve(self):
+        """Test Section 269ST cash limit monitoring and SFT Rule 114E banking compliance sieve."""
+        import tempfile
+        import shutil
+
+        temp_dir = tempfile.mkdtemp()
+        test_db = os.path.join(temp_dir, "test_banking_ledger.json")
+
+        try:
+            sieve = BankingComplianceSieve(data_path=test_db)
+            
+            # Initial state should be 5 default transactions initialized
+            records = sieve.get_records()
+            self.assertEqual(len(records), 5)
+
+            # 1. Ingest test transactions
+            sample_txns = [
+                {
+                    "txn_id": "TEST-BNK-001",
+                    "txn_date": "2025-06-15",
+                    "account_number": "XXXX-9876",
+                    "bank_name": "HDFC Bank",
+                    "txn_type": "CASH_DEPOSIT",
+                    "payment_mode": "CASH",
+                    "amount": 220000.0,
+                    "pan": "ABCDE1234F",
+                    "taxpayer_name": "Manvendra Pratap Singh",
+                    "financial_year": "2025-26",
+                    "source_of_funds": "F&O Trading Profits Withdrawal"
+                },
+                {
+                    "txn_id": "TEST-BNK-002",
+                    "txn_date": "2025-10-20",
+                    "account_number": "XXXX-4321",
+                    "bank_name": "ICICI Bank",
+                    "txn_type": "CREDIT_CARD_PAYMENT",
+                    "payment_mode": "ELECTRONIC_NEFT_RTGS_UPI",
+                    "amount": 830000.0,
+                    "pan": "ABCDE1234F",
+                    "taxpayer_name": "Manvendra Pratap Singh",
+                    "financial_year": "2025-26",
+                    "source_of_funds": "Zerodha Trading P&L Payout"
+                }
+            ]
+
+            ingest_res = sieve.ingest_records(sample_txns)
+            self.assertEqual(ingest_res["ingested_count"], 2)
+
+            # 2. Run automated audit
+            audit_res = sieve.audit_banking_compliance(pan="ABCDE1234F", financial_year="2025-26")
+            metrics = audit_res["metrics"]
+            self.assertGreaterEqual(metrics["total_transactions"], 2)
+            self.assertGreaterEqual(metrics["sec269st_breaches"], 1)
+            self.assertGreaterEqual(metrics["potential_penalty_271da"], 220000.0)
+            self.assertGreaterEqual(metrics["cumulative_credit_card_spend"], 830000.0)
+
+            # 3. Generate CA-ready dossier
+            dossier = sieve.generate_compliance_dossier(pan="ABCDE1234F", financial_year="2025-26")
+            self.assertIn("SECTION 269ST & SFT HIGH-VALUE BANKING SOURCE OF FUNDS DOSSIER", dossier)
+            self.assertIn("PAN: ABCDE1234F", dossier)
+            self.assertIn("Section 269ST Cash Violations", dossier)
+
+            # 4. Update transaction
+            upd_res = sieve.update_record(
+                txn_id="TEST-BNK-002",
+                source_of_funds="Updated: F&O Profit Direct Bank Transfer",
+                discrepancy_remarks="Verified via Zerodha FY25-26 Ledger"
+            )
+            self.assertEqual(upd_res["status"], "success")
+            self.assertEqual(upd_res["transaction"]["source_of_funds"], "Updated: F&O Profit Direct Bank Transfer")
+
+            # 5. Export CSV
+            csv_data = sieve.export_audit_csv(pan="ABCDE1234F", financial_year="2025-26")
+            self.assertIn("Transaction ID,PAN,Taxpayer Name", csv_data)
+            self.assertIn("TEST-BNK-001", csv_data)
+
+            # 6. Delete transaction
+            del_res = sieve.delete_record("TEST-BNK-001")
+            self.assertEqual(del_res["status"], "success")
+
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
 
 if __name__ == "__main__":
     unittest.main()

@@ -21,7 +21,8 @@ import {
   Layers,
   FileCode2,
   FileDiff,
-  ShieldAlert
+  ShieldAlert,
+  Landmark
 } from 'lucide-react';
 import {
   fetchSchedule112AReport,
@@ -46,6 +47,7 @@ import { ItrJsonExporterView } from './ItrJsonExporterView';
 import { CpcIntimationDiffView } from './CpcIntimationDiffView';
 import { AisTisFeedbackView } from './AisTisFeedbackView';
 import { PeakMarginAuditView } from './PeakMarginAuditView';
+import { BankingComplianceSieveView } from './BankingComplianceSieveView';
 import './Schedule112ATaxExporterView.css';
 
 interface Schedule112ATaxExporterViewProps {
@@ -57,7 +59,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
 }) => {
   const [fy, setFy] = useState<string>('2024-25');
   const [selectedTaxpayer, setSelectedTaxpayer] = useState<string>('ALL');
-  const [activeSection, setActiveSection] = useState<'112A' | '111A' | 'ADVANCE_TAX' | 'DEDUCTIONS_80C' | 'FO_TAX_AUDIT' | 'BUYBACK_ARBITRAGE' | 'EXEMPTIONS_54' | 'FOREIGN_ASSETS_FA' | 'HUF_TAX_OPTIMIZER' | 'VDA_TAX_115BBH' | 'MULTI_BROKER_SIEVE' | 'OFFICIAL_ITR_JSON' | 'CPC_INTIMATION_DIFF' | 'AIS_TIS_FEEDBACK' | 'PEAK_MARGIN_AUDIT'>('112A');
+  const [activeSection, setActiveSection] = useState<'112A' | '111A' | 'ADVANCE_TAX' | 'DEDUCTIONS_80C' | 'FO_TAX_AUDIT' | 'BUYBACK_ARBITRAGE' | 'EXEMPTIONS_54' | 'FOREIGN_ASSETS_FA' | 'HUF_TAX_OPTIMIZER' | 'VDA_TAX_115BBH' | 'MULTI_BROKER_SIEVE' | 'OFFICIAL_ITR_JSON' | 'CPC_INTIMATION_DIFF' | 'AIS_TIS_FEEDBACK' | 'PEAK_MARGIN_AUDIT' | 'BANKING_COMPLIANCE'>('112A');
 
   const [loading, setLoading] = useState<boolean>(true);
   const [data, setData] = useState<Schedule112AResult | null>(null);
@@ -467,6 +469,15 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
               <Scale size={13} />
               <span>Peak Margin &amp; Shortfall Sieve</span>
             </button>
+
+            <button
+              type="button"
+              className={`itr-tab-btn ${activeSection === 'BANKING_COMPLIANCE' ? 'active' : ''}`}
+              onClick={() => setActiveSection('BANKING_COMPLIANCE')}
+            >
+              <Landmark size={13} />
+              <span>Section 269ST &amp; Banking Sieve</span>
+            </button>
           </div>
 
           {/* ── Section 112A Table View ── */}
@@ -690,6 +701,11 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
           {/* ── SEBI Peak Margin Penalty Audit & Broker Margin Shortfall Dispute Sieve ── */}
           {activeSection === 'PEAK_MARGIN_AUDIT' && (
             <PeakMarginAuditView pan={selectedTaxpayer !== 'ALL' ? selectedTaxpayer : 'ALL'} accountId={accountId} />
+          )}
+
+          {/* ── Section 269ST Cash Limit Monitoring & SFT Banking Compliance Sieve ── */}
+          {activeSection === 'BANKING_COMPLIANCE' && (
+            <BankingComplianceSieveView pan={selectedTaxpayer !== 'ALL' ? selectedTaxpayer : 'ALL'} fy={fy} />
           )}
         </>
       ) : null}

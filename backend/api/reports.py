@@ -1687,6 +1687,150 @@ async def export_peak_margin_csv(
         raise HTTPException(status_code=500, detail=f"Failed to export CSV: {e}")
 
 
+# ── Section 269ST & High-Value Banking Cash/Credit Card Compliance Sieve ──
+
+@router.get("/tax/banking-compliance/list")
+async def get_banking_compliance_records(
+    pan: Optional[str] = Query("ABCDE1234F"),
+    fy: Optional[str] = Query("2025-26"),
+    txn_type: Optional[str] = Query("ALL"),
+    status: Optional[str] = Query("ALL")
+):
+    """Retrieves banking compliance records and statutory SFT/269ST metrics."""
+    from orchestrator.banking_compliance_sieve import banking_compliance_sieve
+    try:
+        res = banking_compliance_sieve.audit_banking_compliance(
+            pan=pan if pan != "ALL" else None,
+            financial_year=fy if fy != "ALL" else None
+        )
+        records = res["records"]
+        if txn_type and txn_type != "ALL":
+            records = [r for r in records if r.get("txn_type") == txn_type]
+        if status and status != "ALL":
+            records = [r for r in records if r.get("compliance_status") == status]
+        res["records"] = records
+        return res
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch banking compliance: {e}")
+
+
+@router.post("/tax/banking-compliance/auto-audit")
+async def auto_audit_banking_compliance(
+    pan: Optional[str] = Query("ABCDE1234F"),
+    fy: Optional[str] = Query("2025-26")
+):
+    """Executes automated Section 269ST and SFT threshold verification audit."""
+    from orchestrator.banking_compliance_sieve import banking_compliance_sieve
+    try:
+        return banking_compliance_sieve.audit_banking_compliance(
+            pan=pan if pan != "ALL" else None,
+            financial_year=fy if fy != "ALL" else None
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to audit banking compliance: {e}")
+
+
+@router.get("/tax/banking-compliance/dossier")
+async def get_banking_compliance_dossier(
+    pan: str = Query("ABCDE1234F"),
+    fy: str = Query("2025-26")
+):
+    """Generates official CA-ready Section 269ST & SFT Source of Funds Reconciliation Dossier."""
+    from orchestrator.banking_compliance_sieve import banking_compliance_sieve
+    try:
+        dossier = banking_compliance_sieve.generate_compliance_dossier(pan=pan, financial_year=fy)
+        return {
+            "status": "success",
+            "pan": pan,
+            "financial_year": fy,
+            "compliance_dossier": dossier
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to generate compliance dossier: {e}")
+
+
+@router.put("/tax/banking-compliance/update")
+async def update_banking_compliance_record(request: Request):
+    """Updates declared source of funds, compliance status, or auditor remarks on a transaction."""
+    from orchestrator.banking_compliance_sieve import banking_compliance_sieve
+    try:
+        payload = await request.json()
+        txn_id = payload.get("txn_id")
+        source_of_funds = payload.get("source_of_funds")
+        compliance_status = payload.get("compliance_status")
+        discrepancy_remarks = payload.get("discrepancy_remarks")
+
+        if not txn_id:
+            raise HTTPException(status_code=400, detail="txn_id is required.")
+
+        res = banking_compliance_sieve.update_record(
+            txn_id=txn_id,
+            source_of_funds=source_of_funds,
+            compliance_status=compliance_status,
+            discrepancy_remarks=discrepancy_remarks
+        )
+        if res.get("status") == "error":
+            raise HTTPException(status_code=404, detail=res.get("message"))
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to update transaction: {e}")
+
+
+@router.post("/tax/banking-compliance/ingest")
+async def ingest_banking_compliance_records(request: Request):
+    """Ingests banking or credit card statements for forensic compliance tracking."""
+    from orchestrator.banking_compliance_sieve import banking_compliance_sieve
+    try:
+        payload = await request.json()
+        records = payload.get("transactions", []) if isinstance(payload, dict) else payload
+        if not isinstance(records, list):
+            raise HTTPException(status_code=400, detail="transactions must be a list.")
+        return banking_compliance_sieve.ingest_records(records)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to ingest transactions: {e}")
+
+
+@router.delete("/tax/banking-compliance/{txn_id}")
+async def delete_banking_compliance_record(txn_id: str):
+    """Deletes a banking compliance record."""
+    from orchestrator.banking_compliance_sieve import banking_compliance_sieve
+    try:
+        res = banking_compliance_sieve.delete_record(txn_id)
+        if res.get("status") == "error":
+            raise HTTPException(status_code=404, detail=res.get("message"))
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to delete transaction: {e}")
+
+
+@router.get("/tax/banking-compliance/export-csv")
+async def export_banking_compliance_csv(
+    pan: Optional[str] = Query("ABCDE1234F"),
+    fy: Optional[str] = Query("2025-26")
+):
+    """Exports CA-audited Section 269ST & SFT banking compliance matrix in RFC-4180 CSV format."""
+    from orchestrator.banking_compliance_sieve import banking_compliance_sieve
+    try:
+        csv_content = banking_compliance_sieve.export_audit_csv(
+            pan=pan if pan != "ALL" else None,
+            financial_year=fy if fy != "ALL" else None
+        )
+        return Response(
+            content=csv_content,
+            media_type="text/csv",
+            headers={"Content-Disposition": f'attachment; filename="Section_269ST_Banking_Compliance_{pan}_{fy}.csv"'}
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to export CSV: {e}")
+
+
+
 
 
 

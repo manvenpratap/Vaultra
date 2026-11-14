@@ -4403,6 +4403,126 @@ export const getPeakMarginCsvUrl = (pan?: string, accountId?: string): string =>
   return `/api/reports/tax/peak-margin/export-csv${q}`;
 };
 
+// ── Section 269ST & High-Value Banking Cash/Credit Card Compliance Sieve ──
+
+export interface BankingComplianceRecord {
+  txn_id: string;
+  pan: string;
+  taxpayer_name: string;
+  financial_year: string;
+  bank_name: string;
+  account_number: string;
+  txn_date: string;
+  txn_type: string;
+  amount: number;
+  payment_mode: string;
+  sft_category: string;
+  source_of_funds: string;
+  sec269st_violation: boolean;
+  sec269ss_violation: boolean;
+  compliance_status: 'COMPLIANT' | 'NEARING_SFT_THRESHOLD' | 'POTENTIAL_VIOLATION';
+  discrepancy_remarks?: string;
+  audit_dossier_ref?: string;
+}
+
+export interface BankingComplianceMetrics {
+  total_transactions: number;
+  audit_readiness_score: number;
+  sec269st_breaches: number;
+  potential_penalty_271da: number;
+  cumulative_credit_card_spend: number;
+  credit_card_sft_headroom: number;
+  cumulative_cash_deposits: number;
+  cash_deposit_sft_headroom: number;
+  cumulative_time_deposits: number;
+  time_deposit_sft_headroom: number;
+  compliant_count: number;
+  warning_count: number;
+  violation_count: number;
+}
+
+export interface BankingComplianceResponse {
+  status: string;
+  pan?: string;
+  financial_year?: string;
+  metrics: BankingComplianceMetrics;
+  records: BankingComplianceRecord[];
+}
+
+export const fetchBankingComplianceRecords = async (params?: {
+  pan?: string;
+  financial_year?: string;
+  txn_type?: string;
+  status?: string;
+}): Promise<BankingComplianceResponse> => {
+  const query = new URLSearchParams();
+  if (params?.pan && params.pan !== 'ALL') query.append('pan', params.pan);
+  if (params?.financial_year && params.financial_year !== 'ALL') query.append('financial_year', params.financial_year);
+  if (params?.txn_type && params.txn_type !== 'ALL') query.append('txn_type', params.txn_type);
+  if (params?.status && params.status !== 'ALL') query.append('status', params.status);
+  const q = query.toString() ? `?${query.toString()}` : '';
+  return apiFetch<BankingComplianceResponse>(`/reports/tax/banking-compliance/list${q}`);
+};
+
+export const runBankingComplianceAutoAudit = async (params?: {
+  pan?: string;
+  financial_year?: string;
+}): Promise<BankingComplianceResponse> => {
+  const query = new URLSearchParams();
+  if (params?.pan && params.pan !== 'ALL') query.append('pan', params.pan);
+  if (params?.financial_year && params.financial_year !== 'ALL') query.append('financial_year', params.financial_year);
+  const q = query.toString() ? `?${query.toString()}` : '';
+  return apiFetch<BankingComplianceResponse>(`/reports/tax/banking-compliance/auto-audit${q}`, {
+    method: 'POST',
+  });
+};
+
+export const fetchBankingComplianceDossier = async (params?: {
+  pan?: string;
+  financial_year?: string;
+}): Promise<{ status: string; pan: string; financial_year: string; dossier_text: string }> => {
+  const query = new URLSearchParams();
+  if (params?.pan && params.pan !== 'ALL') query.append('pan', params.pan);
+  if (params?.financial_year && params.financial_year !== 'ALL') query.append('financial_year', params.financial_year);
+  const q = query.toString() ? `?${query.toString()}` : '';
+  return apiFetch<{ status: string; pan: string; financial_year: string; dossier_text: string }>(`/reports/tax/banking-compliance/dossier${q}`);
+};
+
+export const updateBankingComplianceRecord = async (payload: {
+  txn_id: string;
+  source_of_funds?: string;
+  compliance_status?: string;
+  discrepancy_remarks?: string;
+}): Promise<any> => {
+  return apiFetch<any>('/reports/tax/banking-compliance/update', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+};
+
+export const ingestBankingComplianceRecords = async (transactions: any[]): Promise<any> => {
+  return apiFetch<any>('/reports/tax/banking-compliance/ingest', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ transactions }),
+  });
+};
+
+export const deleteBankingComplianceRecord = async (txnId: string): Promise<any> => {
+  return apiFetch<any>(`/reports/tax/banking-compliance/${encodeURIComponent(txnId)}`, {
+    method: 'DELETE',
+  });
+};
+
+export const getBankingComplianceCsvUrl = (pan?: string, financialYear?: string): string => {
+  const params = new URLSearchParams();
+  if (pan && pan !== 'ALL') params.append('pan', pan);
+  if (financialYear && financialYear !== 'ALL') params.append('financial_year', financialYear);
+  const q = params.toString() ? `?${params.toString()}` : '';
+  return `/api/reports/tax/banking-compliance/export-csv${q}`;
+};
+
 
 
 
