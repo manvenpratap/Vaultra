@@ -3391,9 +3391,158 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         finally:
             shutil.rmtree(temp_dir, ignore_errors=True)
 
+    def test_broker_perks_194r_sieve(self):
+        """Unit test for Section 194R & Section 28(iv) Broker Perk / Incentive Valuation Sieve."""
+        from orchestrator.broker_perks_194r_sieve import BrokerPerks194RSieve
+        import tempfile
+        import shutil
+        import json
+        temp_dir = tempfile.mkdtemp()
+        temp_ledger = os.path.join(temp_dir, "test_perks_ledger.json")
+
+        try:
+            # Seed test data
+            seed_data = {
+                "assessment_year": "2025-26",
+                "financial_year": "2024-25",
+                "assessee_name": "Test Algo Technologies Pvt Ltd",
+                "assessee_pan": "AABCT1234K",
+                "audit_status": "AUDIT_UNDER_SECTION_44AB_APPLICABLE",
+                "deductor_brokers": [
+                    {
+                        "broker_id": "BRK-TEST-001",
+                        "broker_name": "Test Alpha Broker Ltd",
+                        "broker_pan": "AABCT9999E",
+                        "broker_tan": "BLRT09999F",
+                        "registered_address": "Bengaluru, Karnataka",
+                        "relationship_type": "PRIMARY_EXECUTION_BROKER"
+                    }
+                ],
+                "perks": [
+                    {
+                        "perk_id": "PRK-TEST-001",
+                        "broker_id": "BRK-TEST-001",
+                        "broker_name": "Test Alpha Broker Ltd",
+                        "broker_pan": "AABCT9999E",
+                        "receipt_date": "2024-07-15",
+                        "category": "CONFERENCE_SPONSORSHIP",
+                        "perk_nature": "OVERSEAS_TRADER_SUMMIT",
+                        "description": "Sponsored overseas summit flight & hotel",
+                        "valuation_method": "INVOICED_ACTUAL_COST",
+                        "gross_fair_market_value": 200000.0,
+                        "cash_component": 0.0,
+                        "kind_component": 200000.0,
+                        "cbdt_circular_12_classification": "TAXABLE_PERQUISITE",
+                        "threshold_breached": True,
+                        "tds_rate_pct": 10.0,
+                        "tds_deductible_inr": 20000.0,
+                        "tds_actually_deducted_inr": 20000.0,
+                        "tds_deposited_challan_no": "CHL-TEST-01",
+                        "form_26as_reconciled": True,
+                        "section_28_iv_taxable_amount": 200000.0,
+                        "penal_tds_exposure_271c": 0.0,
+                        "penal_interest_201_1a": 0.0,
+                        "risk_level": "LOW",
+                        "audit_notes": "Compliant 194R perk"
+                    },
+                    {
+                        "perk_id": "PRK-TEST-002",
+                        "broker_id": "BRK-TEST-001",
+                        "broker_name": "Test Alpha Broker Ltd",
+                        "broker_pan": "AABCT9999E",
+                        "receipt_date": "2024-10-10",
+                        "category": "HARDWARE_INFRASTRUCTURE",
+                        "perk_nature": "WORKSTATION_GIFT",
+                        "description": "Trading workstation gifted without TDS deduction",
+                        "valuation_method": "INVOICED_ACTUAL_COST",
+                        "gross_fair_market_value": 150000.0,
+                        "cash_component": 0.0,
+                        "kind_component": 150000.0,
+                        "cbdt_circular_12_classification": "TAXABLE_PERQUISITE",
+                        "threshold_breached": True,
+                        "tds_rate_pct": 10.0,
+                        "tds_deductible_inr": 15000.0,
+                        "tds_actually_deducted_inr": 0.0,
+                        "tds_deposited_challan_no": "MISSING",
+                        "form_26as_reconciled": False,
+                        "section_28_iv_taxable_amount": 150000.0,
+                        "penal_tds_exposure_271c": 15000.0,
+                        "penal_interest_201_1a": 1350.0,
+                        "risk_level": "CRITICAL",
+                        "audit_notes": "Omitted 194R TDS deduction"
+                    }
+                ]
+            }
+
+            with open(temp_ledger, "w", encoding="utf-8") as f:
+                json.dump(seed_data, f, indent=2)
+
+            sieve = BrokerPerks194RSieve(ledger_path=temp_ledger)
+
+            # 1. Fetch perks & verify summary computation
+            res = sieve.get_all_perks()
+            summary = res["summary"]
+            self.assertEqual(summary["total_perks_count"], 2)
+            self.assertEqual(summary["total_gross_perk_value_inr"], 350000.0)
+            self.assertEqual(summary["total_section_28_iv_taxable_inr"], 350000.0)
+            self.assertEqual(summary["total_194r_tds_shortfall_inr"], 15000.0)
+            self.assertEqual(summary["total_section_271c_penalty_exposure_inr"], 15000.0)
+            self.assertEqual(summary["overall_compliance_grade"], "CONTRAVENTION_SECTION_271C_EXPOSURE")
+
+            # 2. Form 26Q quarterly schedule generation
+            f26q = sieve.generate_form_26q_schedule()
+            self.assertIn("quarters", f26q)
+            self.assertIn("Q2 (Jul - Sep)", f26q["quarters"])
+            self.assertEqual(len(f26q["quarters"]["Q2 (Jul - Sep)"]["perks"]), 1)
+
+            # 3. Legal Defense Memorandum
+            memo = sieve.generate_perk_defense_memorandum("PRK-TEST-002")
+            self.assertEqual(len(memo["memorandums"]), 1)
+            self.assertIn("URGENT DEFENSE PETITION UNDER SECTION 273B", memo["memorandums"][0]["penalty_271c_defense"])
+
+            # 4. Ingest new commercial rebate (exempt under Circular 12/2022)
+            new_perk = {
+                "perk_id": "PRK-TEST-003",
+                "broker_id": "BRK-TEST-001",
+                "broker_name": "Test Alpha Broker Ltd",
+                "broker_pan": "AABCT9999E",
+                "receipt_date": "2024-11-20",
+                "category": "COMMERCIAL_DISCOUNT",
+                "perk_nature": "VOLUME_BROKERAGE_REBATE",
+                "description": "Volume rebate on 50,000 index options lots",
+                "valuation_method": "COMMERCIAL_INVOICE_CREDIT",
+                "gross_fair_market_value": 80000.0,
+                "cash_component": 80000.0,
+                "kind_component": 0.0,
+                "cbdt_circular_12_classification": "SALES_REBATE_EXCLUDED",
+                "audit_notes": "Exempt commercial discount"
+            }
+            ingested = sieve.ingest_perk(new_perk)
+            self.assertEqual(ingested["tds_deductible_inr"], 0.0)
+            self.assertEqual(ingested["section_28_iv_taxable_amount"], 0.0)
+            self.assertEqual(len(sieve.get_all_perks()["perks"]), 3)
+
+            # 5. Update perk
+            updated = sieve.update_perk("PRK-TEST-003", {"audit_notes": "Updated verification note"})
+            self.assertEqual(updated["audit_notes"], "Updated verification note")
+
+            # 6. Export RFC-4180 CSV
+            csv_content = sieve.export_rfc4180_csv()
+            self.assertIn("Perk ID,Broker ID,Broker Name", csv_content)
+            self.assertIn("PRK-TEST-003", csv_content)
+
+            # 7. Delete perk
+            del_ok = sieve.delete_perk("PRK-TEST-003")
+            self.assertTrue(del_ok)
+            self.assertEqual(len(sieve.get_all_perks()["perks"]), 2)
+
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+
 
 
 
 if __name__ == "__main__":
     unittest.main()
+
 

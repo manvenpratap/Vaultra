@@ -6379,6 +6379,161 @@ export const getTransferPricing92ECsvUrl = (): string => {
   return '/api/reports/tax/transfer-pricing-92e/export-csv';
 };
 
+// ---------------------------------------------------------------------------
+// Section 194R & Section 28(iv) Broker Perk / Incentive Valuation Interfaces & APIs
+// ---------------------------------------------------------------------------
+
+export interface DeductorBroker {
+  broker_id: string;
+  broker_name: string;
+  broker_pan: string;
+  broker_tan: string;
+  registered_address: string;
+  relationship_type: string;
+}
+
+export interface BrokerPerk {
+  perk_id: string;
+  broker_id: string;
+  broker_name: string;
+  broker_pan: string;
+  receipt_date: string;
+  category: string;
+  perk_nature: string;
+  description: string;
+  valuation_method: string;
+  gross_fair_market_value: number;
+  cash_component: number;
+  kind_component: number;
+  cbdt_circular_12_classification: 'TAXABLE_PERQUISITE' | 'SALES_REBATE_EXCLUDED' | 'BELOW_STATUTORY_THRESHOLD';
+  threshold_breached: boolean;
+  tds_rate_pct: number;
+  tds_deductible_inr: number;
+  tds_actually_deducted_inr: number;
+  tds_deposited_challan_no: string;
+  form_26as_reconciled: boolean;
+  section_28_iv_taxable_amount: number;
+  penal_tds_exposure_271c: number;
+  penal_interest_201_1a: number;
+  risk_level: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  audit_notes: string;
+}
+
+export interface PerkAuditSummary {
+  financial_year: string;
+  assessment_year: string;
+  assessee_name: string;
+  assessee_pan: string;
+  total_brokers_count: number;
+  total_perks_count: number;
+  total_gross_perk_value_inr: number;
+  total_section_28_iv_taxable_inr: number;
+  total_excluded_rebates_inr: number;
+  total_194r_tds_deductible_inr: number;
+  total_194r_tds_deducted_inr: number;
+  total_194r_tds_shortfall_inr: number;
+  total_section_271c_penalty_exposure_inr: number;
+  total_section_201_1a_interest_inr: number;
+  form_26as_mismatch_count: number;
+  overall_compliance_grade: string;
+}
+
+export interface Form26QQuarterItem {
+  perk_id: string;
+  broker_name: string;
+  broker_tan: string;
+  category: string;
+  gross_val: number;
+  tds_deductible: number;
+  tds_deducted: number;
+  challan_no: string;
+  section_code: string;
+  status: string;
+}
+
+export interface Form26QScheduleData {
+  summary: PerkAuditSummary;
+  quarters: Record<string, { perks: Form26QQuarterItem[]; gross_val: number; tds_deductible: number; tds_deducted: number }>;
+}
+
+export interface PerkDefenseMemoItem {
+  perk_id: string;
+  broker_name: string;
+  receipt_date: string;
+  statutory_chargeability: string;
+  valuation_grounding: string;
+  cbdt_circular_guidance: string;
+  legal_precedents: string[];
+  penalty_271c_defense: string;
+}
+
+export interface PerkDefenseMemoResponse {
+  summary: PerkAuditSummary;
+  generated_at: string;
+  memorandums: PerkDefenseMemoItem[];
+}
+
+export const getBrokerPerks194RList = async (): Promise<{
+  status: string;
+  summary: PerkAuditSummary;
+  deductor_brokers: DeductorBroker[];
+  perks: BrokerPerk[];
+}> => {
+  return apiFetch<{
+    status: string;
+    summary: PerkAuditSummary;
+    deductor_brokers: DeductorBroker[];
+    perks: BrokerPerk[];
+  }>('/reports/tax/broker-perks-194r/list');
+};
+
+export const runBrokerPerks194RAutoAudit = async (): Promise<any> => {
+  return apiFetch<any>('/reports/tax/broker-perks-194r/auto-audit', { method: 'POST' });
+};
+
+export const getBrokerPerks194RForm26Q = async (): Promise<{ status: string; data: Form26QScheduleData }> => {
+  return apiFetch<{ status: string; data: Form26QScheduleData }>('/reports/tax/broker-perks-194r/form-26q');
+};
+
+export const getBrokerPerks194RMemorandum = async (
+  perkId: string = 'ALL'
+): Promise<{ status: string; data: PerkDefenseMemoResponse }> => {
+  return apiFetch<{ status: string; data: PerkDefenseMemoResponse }>(
+    `/reports/tax/broker-perks-194r/memorandum?perk_id=${encodeURIComponent(perkId)}`
+  );
+};
+
+export const updateBrokerPerks194RTransaction = async (
+  payload: Partial<BrokerPerk> & { perk_id: string }
+): Promise<any> => {
+  return apiFetch<any>('/reports/tax/broker-perks-194r/update', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+};
+
+export const ingestBrokerPerks194RTransaction = async (
+  perk: Partial<BrokerPerk>
+): Promise<any> => {
+  return apiFetch<any>('/reports/tax/broker-perks-194r/ingest', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(perk),
+  });
+};
+
+export const deleteBrokerPerks194RTransaction = async (perkId: string): Promise<any> => {
+  return apiFetch<any>(`/reports/tax/broker-perks-194r/${encodeURIComponent(perkId)}`, {
+    method: 'DELETE',
+  });
+};
+
+export const getBrokerPerks194RCsvUrl = (): string => {
+  return '/api/reports/tax/broker-perks-194r/export-csv';
+};
+
+
 
 
 

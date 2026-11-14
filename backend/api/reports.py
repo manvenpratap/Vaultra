@@ -4747,3 +4747,148 @@ async def export_transfer_pricing_92e_csv():
         logger.error(f"Error exporting Section 92E TP CSV: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
+
+# ---------------------------------------------------------------------------
+# Section 194R & Section 28(iv) Broker Perk / Incentive Valuation Endpoints
+# ---------------------------------------------------------------------------
+
+@router.get("/tax/broker-perks-194r/list")
+async def get_broker_perks_194r_list():
+    """Fetches all broker perks, incentives, Section 194R TDS reconciliation, and Section 28(iv) PGBP taxable additions."""
+    from orchestrator.broker_perks_194r_sieve import broker_perks_sieve
+    try:
+        data = broker_perks_sieve.get_all_perks()
+        return {
+            "status": "success",
+            "summary": data["summary"],
+            "deductor_brokers": data["deductor_brokers"],
+            "perks": data["perks"]
+        }
+    except Exception as e:
+        logger.error(f"Error fetching Section 194R perks list: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/tax/broker-perks-194r/auto-audit")
+async def run_broker_perks_194r_auto_audit():
+    """Executes automated forensic audit on broker perks, checking ₹20,000 threshold breaches, 10% TDS deductions, and Circular 12/2022 exclusions."""
+    from orchestrator.broker_perks_194r_sieve import broker_perks_sieve
+    try:
+        data = broker_perks_sieve.get_all_perks()
+        return {
+            "status": "success",
+            "message": "Broker perks audit completed successfully",
+            "summary": data["summary"],
+            "perks_audited": len(data["perks"])
+        }
+    except Exception as e:
+        logger.error(f"Error running Broker Perks auto audit: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/tax/broker-perks-194r/form-26q")
+async def get_broker_perks_194r_form_26q():
+    """Generates official Form 26Q quarterly TDS statement schedule under Section 194R."""
+    from orchestrator.broker_perks_194r_sieve import broker_perks_sieve
+    try:
+        schedule = broker_perks_sieve.generate_form_26q_schedule()
+        return {
+            "status": "success",
+            "data": schedule
+        }
+    except Exception as e:
+        logger.error(f"Error generating Form 26Q schedule: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/tax/broker-perks-194r/memorandum")
+async def get_broker_perks_194r_memorandum(perk_id: Optional[str] = Query("ALL")):
+    """Generates Section 28(iv) PGBP Defense Memorandum and Section 273B Reasonable Cause Petition."""
+    from orchestrator.broker_perks_194r_sieve import broker_perks_sieve
+    try:
+        memo = broker_perks_sieve.generate_perk_defense_memorandum(perk_id=perk_id)
+        return {
+            "status": "success",
+            "data": memo
+        }
+    except Exception as e:
+        logger.error(f"Error generating Section 194R memorandum: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.put("/tax/broker-perks-194r/update")
+async def update_broker_perks_194r_transaction(request: Request):
+    """Updates perk parameters, valuation method, TDS deducted, or challan reference."""
+    from orchestrator.broker_perks_194r_sieve import broker_perks_sieve
+    try:
+        body = await request.json()
+        perk_id = body.get("perk_id")
+        if not perk_id:
+            raise HTTPException(status_code=400, detail="Missing perk_id in update payload")
+        updated = broker_perks_sieve.update_perk(perk_id, body)
+        if not updated:
+            raise HTTPException(status_code=404, detail=f"Perk {perk_id} not found")
+        return {
+            "status": "success",
+            "message": f"Perk {perk_id} updated successfully",
+            "data": updated
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error updating Section 194R perk: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/tax/broker-perks-194r/ingest")
+async def ingest_broker_perks_194r_transaction(request: Request):
+    """Ingests a new broker perk, conference sponsorship, or trading incentive into the statutory ledger."""
+    from orchestrator.broker_perks_194r_sieve import broker_perks_sieve
+    try:
+        body = await request.json()
+        ingested = broker_perks_sieve.ingest_perk(body)
+        return {
+            "status": "success",
+            "message": "Broker perk ingested successfully",
+            "data": ingested
+        }
+    except Exception as e:
+        logger.error(f"Error ingesting Section 194R perk: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.delete("/tax/broker-perks-194r/{perk_id}")
+async def delete_broker_perks_194r_transaction(perk_id: str):
+    """Deletes a perk record from the Section 194R ledger."""
+    from orchestrator.broker_perks_194r_sieve import broker_perks_sieve
+    try:
+        res = broker_perks_sieve.delete_perk(perk_id)
+        if not res:
+            raise HTTPException(status_code=404, detail=f"Perk {perk_id} not found")
+        return {
+            "status": "success",
+            "message": f"Perk {perk_id} deleted successfully"
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error deleting Section 194R perk: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/tax/broker-perks-194r/export-csv")
+async def export_broker_perks_194r_csv():
+    """Exports the complete Section 194R & Section 28(iv) audit ledger as RFC-4180 CSV."""
+    from orchestrator.broker_perks_194r_sieve import broker_perks_sieve
+    try:
+        csv_content = broker_perks_sieve.export_rfc4180_csv()
+        return Response(
+            content=csv_content,
+            media_type="text/csv",
+            headers={"Content-Disposition": 'attachment; filename="Section_194R_Broker_Perks_Ledger.csv"'}
+        )
+    except Exception as e:
+        logger.error(f"Error exporting Section 194R CSV: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+

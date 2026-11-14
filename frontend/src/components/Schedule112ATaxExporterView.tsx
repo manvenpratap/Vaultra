@@ -70,6 +70,7 @@ import { ForeignRetirement89ASieveView } from './ForeignRetirement89ASieveView';
 import { UnexplainedCredits115BbeSieveView } from './UnexplainedCredits115BbeSieveView';
 import { CashLoan269ss269tSieveView } from './CashLoan269ss269tSieveView';
 import { TransferPricing92ESieveView } from './TransferPricing92ESieveView';
+import { BrokerPerks194RSieveView } from './BrokerPerks194RSieveView';
 import './Schedule112ATaxExporterView.css';
 
 interface Schedule112ATaxExporterViewProps {
@@ -83,7 +84,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
   const [fy, setFy] = useState<string>('2024-25');
   const [selectedTaxpayer, setSelectedTaxpayer] = useState<string>('ALL');
 
-  const validSections = ['112A', '111A', 'ADVANCE_TAX', 'DEDUCTIONS_80C', 'FO_TAX_AUDIT', 'BUYBACK_ARBITRAGE', 'EXEMPTIONS_54', 'FOREIGN_ASSETS_FA', 'HUF_TAX_OPTIMIZER', 'VDA_TAX_115BBH', 'MULTI_BROKER_SIEVE', 'OFFICIAL_ITR_JSON', 'CPC_INTIMATION_DIFF', 'AIS_TIS_FEEDBACK', 'PEAK_MARGIN_AUDIT', 'BANKING_COMPLIANCE', 'IEPF_RECOVERY', 'GIFT_TAX_56_2_X', 'STRIPPING_94_7_8', 'CLUBBING_SEC_64', 'TDS_TCS_206AB', 'VDA_TDS_194S', 'LRS_TCS_206C1G', 'CASH_TDS_194N', 'SPECULATIVE_LOSS_73', 'CAPITAL_LOSS_74', 'FOREIGN_RETIREMENT_89A', 'UNEXPLAINED_CREDITS_115BBE', 'CASH_LOAN_269SS_269T', 'TRANSFER_PRICING_92E'] as const;
+  const validSections = ['112A', '111A', 'ADVANCE_TAX', 'DEDUCTIONS_80C', 'FO_TAX_AUDIT', 'BUYBACK_ARBITRAGE', 'EXEMPTIONS_54', 'FOREIGN_ASSETS_FA', 'HUF_TAX_OPTIMIZER', 'VDA_TAX_115BBH', 'MULTI_BROKER_SIEVE', 'OFFICIAL_ITR_JSON', 'CPC_INTIMATION_DIFF', 'AIS_TIS_FEEDBACK', 'PEAK_MARGIN_AUDIT', 'BANKING_COMPLIANCE', 'IEPF_RECOVERY', 'GIFT_TAX_56_2_X', 'STRIPPING_94_7_8', 'CLUBBING_SEC_64', 'TDS_TCS_206AB', 'VDA_TDS_194S', 'LRS_TCS_206C1G', 'CASH_TDS_194N', 'SPECULATIVE_LOSS_73', 'CAPITAL_LOSS_74', 'FOREIGN_RETIREMENT_89A', 'UNEXPLAINED_CREDITS_115BBE', 'CASH_LOAN_269SS_269T', 'TRANSFER_PRICING_92E', 'BROKER_PERKS_194R'] as const;
   type TaxSectionType = typeof validSections[number];
 
   const urlSection = searchParams.get('tax_section') as TaxSectionType | null;
@@ -652,6 +653,15 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
               <Globe size={13} />
               <span>Section 92E Transfer Pricing &amp; Form 3CEB</span>
             </button>
+
+            <button
+              type="button"
+              className={`itr-tab-btn ${activeSection === 'BROKER_PERKS_194R' ? 'active' : ''}`}
+              onClick={() => handleSectionSelect('BROKER_PERKS_194R')}
+            >
+              <Gift size={13} />
+              <span>Section 194R Broker Perks &amp; Form 26Q</span>
+            </button>
           </div>
 
           {/* ── Section 112A Table View ── */}
@@ -950,6 +960,11 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
           {/* ── Section 92E Transfer Pricing Audit & Form 3CEB Sieve ── */}
           {activeSection === 'TRANSFER_PRICING_92E' && (
             <TransferPricing92ESieveView />
+          )}
+
+          {/* ── Section 194R Broker Perks & Form 26Q Sieve ── */}
+          {activeSection === 'BROKER_PERKS_194R' && (
+            <BrokerPerks194RSieveView />
           )}
         </>
       ) : null}
