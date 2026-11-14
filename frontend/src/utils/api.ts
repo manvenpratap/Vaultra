@@ -6080,6 +6080,130 @@ export const getUnexplainedCredits115BbeCsvUrl = (): string => {
   return '/api/reports/tax/unexplained-credits-115bbe-sieve/export-csv';
 };
 
+// ============================================================================
+// Section 269SS & Section 269T Cash Loan / Deposit Prohibition Sieve
+// ============================================================================
+
+export interface CashLoan269ss269tTransaction {
+  txn_id: string;
+  transaction_date: string;
+  transaction_type: 'ACCEPTANCE_LOAN' | 'REPAYMENT_LOAN' | string;
+  statutory_section: 'Section 269SS' | 'Section 269T' | string;
+  party_name: string;
+  party_pan: string;
+  party_relationship: string;
+  transaction_amount_inr: number;
+  payment_mode: 'ACCOUNT_PAYEE_CHEQUE' | 'CASH' | 'BEARER_CHEQUE' | 'JOURNAL_ENTRY_SETTLEMENT' | 'ELECTRONIC_CLEARING' | string;
+  bank_name: string;
+  cheque_or_utr_no: string;
+  is_account_payee: boolean;
+  outstanding_prior_balance_inr?: number;
+  form_3cd_clause: string;
+  reasonable_cause_invoked: boolean;
+  reasonable_cause_grounds?: string;
+  contravention_flag?: boolean;
+  penalty_271d_inr?: number;
+  penalty_271e_inr?: number;
+  total_penalty_exposure_inr?: number;
+  status: 'COMPLIANT_PRESCRIBED_MODE' | 'CONTRAVENTION_SECTION_269SS' | 'CONTRAVENTION_SECTION_269T' | 'REASONABLE_CAUSE_DEFENDED' | 'JOURNAL_ENTRY_DEFENDED' | string;
+  notes?: string;
+}
+
+export interface CashLoanAuditFinding {
+  finding_id: string;
+  txn_id: string;
+  severity: 'CRITICAL' | 'WARNING' | 'INFO';
+  code: string;
+  title: string;
+  description: string;
+  action_required: string;
+  statutory_ref: string;
+}
+
+export interface CashLoanSummary {
+  taxpayer_meta: {
+    taxpayer_name: string;
+    pan: string;
+    residential_status: string;
+    assessment_year: string;
+    financial_year: string;
+    tax_audit_applicable_44ab: boolean;
+    applicable_sec271d_penalty_rate_pct: number;
+    applicable_sec271e_penalty_rate_pct: number;
+  };
+  total_txns_count: number;
+  total_txns_amount_inr: number;
+  compliant_count: number;
+  compliant_amount_inr: number;
+  contravention_count: number;
+  contravention_amount_inr: number;
+  defended_count: number;
+  defended_amount_inr: number;
+  total_penalty_271d_inr: number;
+  total_penalty_271e_inr: number;
+  total_unmitigated_penalty_inr: number;
+  audit_compliance_score: number;
+  critical_findings_count: number;
+  warning_findings_count: number;
+  statutory_threshold_limit_inr: number;
+  penalty_percentage: number;
+}
+
+export interface CashLoanResponse {
+  status: string;
+  transactions: CashLoan269ss269tTransaction[];
+  summary: CashLoanSummary;
+  taxpayer_meta: any;
+  audit_findings: CashLoanAuditFinding[];
+}
+
+export const fetchCashLoan269ss269tList = async (): Promise<CashLoanResponse> => {
+  return apiFetch<CashLoanResponse>('/reports/tax/cash-loan-269ss-269t-sieve/list');
+};
+
+export const runCashLoan269ss269tAutoAudit = async (): Promise<any> => {
+  return apiFetch<any>('/reports/tax/cash-loan-269ss-269t-sieve/auto-audit', {
+    method: 'POST',
+  });
+};
+
+export const fetchCashLoan269ss269tMemorandum = async (txnId: string = 'ALL'): Promise<{
+  status: string;
+  txn_id: string;
+  title: string;
+  memorandum: string;
+}> => {
+  return apiFetch<{ status: string; txn_id: string; title: string; memorandum: string }>(
+    `/reports/tax/cash-loan-269ss-269t-sieve/memorandum?txn_id=${encodeURIComponent(txnId)}`
+  );
+};
+
+export const updateCashLoan269ss269tTransaction = async (payload: Partial<CashLoan269ss269tTransaction> & { txn_id: string }): Promise<any> => {
+  return apiFetch<any>('/reports/tax/cash-loan-269ss-269t-sieve/update', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+};
+
+export const ingestCashLoan269ss269tTransaction = async (transaction: Partial<CashLoan269ss269tTransaction>): Promise<any> => {
+  return apiFetch<any>('/reports/tax/cash-loan-269ss-269t-sieve/ingest', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(transaction),
+  });
+};
+
+export const deleteCashLoan269ss269tTransaction = async (txnId: string): Promise<any> => {
+  return apiFetch<any>(`/reports/tax/cash-loan-269ss-269t-sieve/${encodeURIComponent(txnId)}`, {
+    method: 'DELETE',
+  });
+};
+
+export const getCashLoan269ss269tCsvUrl = (): string => {
+  return '/api/reports/tax/cash-loan-269ss-269t-sieve/export-csv';
+};
+
 
 
 

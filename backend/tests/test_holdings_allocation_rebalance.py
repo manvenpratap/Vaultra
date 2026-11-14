@@ -3129,6 +3129,86 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         finally:
             shutil.rmtree(temp_dir, ignore_errors=True)
 
+    def test_cash_loan_269ss_269t_sieve(self):
+        """Tests Section 269SS & 269T cash loan prohibition, 100% penalties u/s 271D/271E, and Form 3CD reporting."""
+        from orchestrator.cash_loan_269ss_269t_sieve import CashLoan269ss269tSieve
+        import tempfile
+        import shutil
+
+        temp_dir = tempfile.mkdtemp()
+        try:
+            temp_file = os.path.join(temp_dir, "test_269ss_269t_ledger.json")
+            sieve = CashLoan269ss269tSieve(data_path=temp_file)
+
+            # 1. Verify seed ingestion and calculations
+            ledger = sieve.get_ledger()
+            txns = ledger["transactions"]
+            self.assertEqual(len(txns), 5)
+
+            summary = sieve.get_summary()
+            self.assertEqual(summary["total_txns_count"], 5)
+            self.assertEqual(summary["total_txns_amount_inr"], 945000.0)
+            self.assertGreater(summary["total_penalty_271d_inr"], 0.0)
+            self.assertGreater(summary["total_penalty_271e_inr"], 0.0)
+            self.assertEqual(summary["statutory_threshold_limit_inr"], 20000.0)
+
+            # 2. Test audit findings
+            findings = ledger["audit_findings"]
+            codes = [f["code"] for f in findings]
+            self.assertIn("SEC_269SS_CONTRAVENTION", codes)
+            self.assertIn("SEC_269T_CONTRAVENTION", codes)
+
+            # 3. Test Form 3CD memorandum generation
+            memo = sieve.generate_form_3cd_memorandum()
+            self.assertIn("FORM 3CD CLAUSE 31 AUDIT DOCKET", memo)
+            self.assertIn("Section 269SS", memo)
+            self.assertIn("Section 269T", memo)
+            self.assertIn("CIT v. Worldwide Fund for Nature", memo)
+
+            # 4. Ingest new transaction
+            new_txn = {
+                "txn_id": "TEST-TXN-999",
+                "transaction_date": "2025-02-10",
+                "transaction_type": "ACCEPTANCE_LOAN",
+                "statutory_section": "Section 269SS",
+                "party_name": "Test Associate",
+                "party_pan": "ABCDE1234F",
+                "party_relationship": "Trader",
+                "transaction_amount_inr": 100000.0,
+                "payment_mode": "ACCOUNT_PAYEE_CHEQUE",
+                "bank_name": "ICICI Bank",
+                "cheque_or_utr_no": "CHQ-991029",
+                "is_account_payee": True,
+                "outstanding_prior_balance_inr": 0.0,
+                "form_3cd_clause": "Clause 31(a)",
+                "reasonable_cause_invoked": False,
+                "reasonable_cause_grounds": "",
+                "notes": "Test compliant loan"
+            }
+            ingest_res = sieve.ingest_transaction(new_txn)
+            self.assertEqual(ingest_res["status"], "SUCCESS")
+
+            refreshed = sieve.get_ledger()
+            self.assertEqual(len(refreshed["transactions"]), 6)
+
+            # 5. Update transaction
+            upd_res = sieve.update_transaction("TEST-TXN-999", {"notes": "Updated audit memo note"})
+            self.assertEqual(upd_res["status"], "SUCCESS")
+            self.assertEqual(upd_res["transaction"]["notes"], "Updated audit memo note")
+
+            # 6. Export RFC-4180 CSV
+            csv_data = sieve.export_csv()
+            self.assertIn("txn_id,transaction_date,transaction_type", csv_data)
+            self.assertIn("TEST-TXN-999", csv_data)
+
+            # 7. Delete transaction
+            del_res = sieve.delete_transaction("TEST-TXN-999")
+            self.assertEqual(del_res["status"], "SUCCESS")
+            self.assertEqual(len(sieve.get_ledger()["transactions"]), 5)
+
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+
 
 
 

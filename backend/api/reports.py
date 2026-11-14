@@ -3444,6 +3444,123 @@ async def export_unexplained_credits_115bbe_csv():
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# ---------------------------------------------------------------------------
+# Section 269SS & Section 269T Cash Loan / Deposit Prohibition Sieve Endpoints
+# ---------------------------------------------------------------------------
+
+@router.get("/tax/cash-loan-269ss-269t-sieve/list")
+async def get_cash_loan_269ss_269t_list():
+    """Fetches all loan/deposit transactions, contravention states, 100% penalty exposures, and audit findings."""
+    from orchestrator.cash_loan_269ss_269t_sieve import cash_loan_269ss_269t_sieve
+    try:
+        ledger = cash_loan_269ss_269t_sieve.get_ledger()
+        summary = cash_loan_269ss_269t_sieve.get_summary()
+        return {
+            "status": "success",
+            "transactions": ledger.get("transactions", []),
+            "summary": summary,
+            "taxpayer_meta": ledger.get("taxpayer_meta", {}),
+            "audit_findings": ledger.get("audit_findings", [])
+        }
+    except Exception as e:
+        logger.error(f"Error fetching Section 269SS/269T list: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/tax/cash-loan-269ss-269t-sieve/auto-audit")
+async def run_cash_loan_269ss_269t_auto_audit():
+    """Executes automated forensic audit detecting cash loan acceptances/repayments breaching ₹20,000 threshold."""
+    from orchestrator.cash_loan_269ss_269t_sieve import cash_loan_269ss_269t_sieve
+    try:
+        res = cash_loan_269ss_269t_sieve.run_auto_audit()
+        return res
+    except Exception as e:
+        logger.error(f"Error running Section 269SS/269T audit: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/tax/cash-loan-269ss-269t-sieve/memorandum")
+async def get_cash_loan_269ss_269t_memorandum(txn_id: Optional[str] = Query("ALL")):
+    """Generates CA-certified Form 3CD Clause 31 Audit Docket & JCIT Penalty Defence Memorandum under Section 273B."""
+    from orchestrator.cash_loan_269ss_269t_sieve import cash_loan_269ss_269t_sieve
+    try:
+        memo = cash_loan_269ss_269t_sieve.generate_form_3cd_memorandum(txn_id=txn_id)
+        return {
+            "status": "success",
+            "txn_id": txn_id,
+            "title": "Form 3CD Clause 31 Audit Docket & Section 271D/271E Defence Memorandum",
+            "memorandum": memo
+        }
+    except Exception as e:
+        logger.error(f"Error generating Section 269SS/269T memorandum: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.put("/tax/cash-loan-269ss-269t-sieve/update")
+async def update_cash_loan_269ss_269t_transaction(request: Request):
+    """Updates loan/deposit transaction parameters, payment modes, or Section 273B reasonable cause grounds."""
+    from orchestrator.cash_loan_269ss_269t_sieve import cash_loan_269ss_269t_sieve
+    try:
+        body = await request.json()
+        txn_id = body.get("txn_id")
+        if not txn_id:
+            raise HTTPException(status_code=400, detail="txn_id is required")
+        res = cash_loan_269ss_269t_sieve.update_transaction(txn_id, body)
+        if res.get("status") == "ERROR":
+            raise HTTPException(status_code=404, detail=res.get("message"))
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error updating Section 269SS/269T transaction: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/tax/cash-loan-269ss-269t-sieve/ingest")
+async def ingest_cash_loan_269ss_269t_transaction(request: Request):
+    """Ingests a new loan/deposit acceptance or repayment transaction into the statutory ledger."""
+    from orchestrator.cash_loan_269ss_269t_sieve import cash_loan_269ss_269t_sieve
+    try:
+        body = await request.json()
+        res = cash_loan_269ss_269t_sieve.ingest_transaction(body)
+        return res
+    except Exception as e:
+        logger.error(f"Error ingesting Section 269SS/269T transaction: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.delete("/tax/cash-loan-269ss-269t-sieve/{txn_id}")
+async def delete_cash_loan_269ss_269t_transaction(txn_id: str):
+    """Deletes a transaction record from the Section 269SS/269T ledger."""
+    from orchestrator.cash_loan_269ss_269t_sieve import cash_loan_269ss_269t_sieve
+    try:
+        res = cash_loan_269ss_269t_sieve.delete_transaction(txn_id)
+        if res.get("status") == "ERROR":
+            raise HTTPException(status_code=404, detail=res.get("message"))
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error deleting Section 269SS/269T transaction: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/tax/cash-loan-269ss-269t-sieve/export-csv")
+async def export_cash_loan_269ss_269t_csv():
+    """Exports the complete Form 3CD Clause 31 audit ledger as RFC-4180 CSV."""
+    from orchestrator.cash_loan_269ss_269t_sieve import cash_loan_269ss_269t_sieve
+    try:
+        csv_content = cash_loan_269ss_269t_sieve.export_csv()
+        return Response(
+            content=csv_content,
+            media_type="text/csv",
+            headers={"Content-Disposition": 'attachment; filename="Form_3CD_Clause_31_Cash_Loans_Ledger.csv"'}
+        )
+    except Exception as e:
+        logger.error(f"Error exporting Section 269SS/269T CSV: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 
 
 
