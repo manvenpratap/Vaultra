@@ -27,7 +27,7 @@ STANDARD_DEDUCTION_OLD = 50000.0   # Old Regime Standard Deduction
 STANDARD_DEDUCTION_NEW = 75000.0   # New Regime Standard Deduction (Budget 2024)
 
 # Curated High-Performing Direct ELSS Schemes for Automated Allocation
-CURATED_ELSS_SCHEMES = [
+CURATED_ELSS_SCHEMES: List[Dict[str, Any]] = [
     {
         "isin": "INF767K01037",
         "scheme_name": "Mirae Asset ELSS Tax Saver Fund - Direct Plan - Growth",
@@ -461,22 +461,22 @@ class TaxDeductionOptimizer:
         recommended_elss_allocations = []
         if sec_80c_headroom > 0:
             for s in CURATED_ELSS_SCHEMES:
-                weight = s["weight_pct"] / 100.0
+                weight = float(s.get("weight_pct", 0.0)) / 100.0
                 rec_amount = round(sec_80c_headroom * weight, 2)
                 recommended_elss_allocations.append({
-                    "isin": s["isin"],
-                    "scheme_name": s["scheme_name"],
-                    "amc": s["amc"],
-                    "category": s["category"],
-                    "weight_pct": s["weight_pct"],
+                    "isin": str(s.get("isin", "")),
+                    "scheme_name": str(s.get("scheme_name", "")),
+                    "amc": str(s.get("amc", "")),
+                    "category": str(s.get("category", "")),
+                    "weight_pct": float(s.get("weight_pct", 0.0)),
                     "recommended_lump_sum": rec_amount,
                     "recommended_monthly_sip": round(rec_amount / max(1, (12 - datetime.today().month if datetime.today().month <= 3 else 3)), 2),
-                    "cagr_3y": s["cagr_3y"],
-                    "cagr_5y": s["cagr_5y"],
-                    "expense_ratio_pct": s["expense_ratio_pct"],
-                    "aum_cr": s["aum_cr"],
-                    "crisil_rank": s["crisil_rank"],
-                    "rationale": s["rationale"]
+                    "cagr_3y": float(s.get("cagr_3y", 0.0)),
+                    "cagr_5y": float(s.get("cagr_5y", 0.0)),
+                    "expense_ratio_pct": float(s.get("expense_ratio_pct", 0.0)),
+                    "aum_cr": float(s.get("aum_cr", 0.0)),
+                    "crisil_rank": str(s.get("crisil_rank", "")),
+                    "rationale": str(s.get("rationale", ""))
                 })
 
         # ── Old vs New Tax Regime Comparator (Sec 115BAC) ──
