@@ -1134,6 +1134,62 @@ async def export_huf_tax_csv():
     )
 
 
+# ── Section 115BBH & Schedule VDA Crypto Tax Invariant Engine ─────────────────
+
+@router.get("/tax/vda/evaluation")
+async def evaluate_vda_tax_liability():
+    """
+    Evaluates Section 115BBH Virtual Digital Assets (VDA / Crypto) statutory tax liability:
+    - Flat 30% tax (+ 4% cess = 31.2%) on gross gains.
+    - Strict Section 115BBH(2)(b) loss ring-fencing invariant (no set-off across tokens or heads).
+    - Section 194S 1% TDS reconciliation.
+    - ITR Schedule VDA table preparation.
+    """
+    from orchestrator.vda_tax_engine import vda_tax_engine
+    return vda_tax_engine.evaluate_vda_tax()
+
+
+@router.post("/tax/vda/entry")
+async def add_vda_transaction_entry(request: Request):
+    """Records a new VDA trade/transfer with Section 115BBH cost verification and Section 194S TDS tracking."""
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON payload")
+
+    from orchestrator.vda_tax_engine import vda_tax_engine
+    try:
+        entry = vda_tax_engine.add_transaction(body)
+        return {"status": "success", "transaction": entry}
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to record VDA transaction: {e}")
+
+
+@router.delete("/tax/vda/entry/{entry_id}")
+async def delete_vda_transaction_entry(entry_id: str):
+    """Deletes a VDA transaction record from the tax ledger."""
+    from orchestrator.vda_tax_engine import vda_tax_engine
+    success = vda_tax_engine.delete_transaction(entry_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="VDA transaction entry not found")
+    return {"status": "success", "deleted": entry_id}
+
+
+@router.get("/tax/vda/export-csv")
+async def export_vda_tax_csv():
+    """Exports CA-audited Schedule VDA ITR electronic filing and Section 194S TDS reconciliation CSV."""
+    from orchestrator.vda_tax_engine import vda_tax_engine
+    csv_content = vda_tax_engine.generate_vda_csv()
+    return Response(
+        content=csv_content,
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="Schedule_VDA_Section_115BBH_Tax_Report.csv"'}
+    )
+
+
+
 
 
 

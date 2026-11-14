@@ -3800,6 +3800,115 @@ export const getHufCsvUrl = (): string => {
   return `/api/reports/tax/huf/export-csv`;
 };
 
+// ── Section 115BBH & Schedule VDA Virtual Digital Assets (Crypto) Tax Engine ──
+
+export interface VdaTransactionEntry {
+  entry_id: string;
+  symbol: string;
+  token_name: string;
+  acquisition_date: string;
+  transfer_date: string;
+  exchange: string;
+  wallet_or_tx_ref?: string;
+  quantity: number;
+  cost_of_acquisition: number;
+  gross_consideration: number;
+  gain_or_loss: number;
+  is_profit: boolean;
+  tds_194s_deducted: number;
+  tds_form26as_ref?: string;
+  head_of_income: string;
+  notes?: string;
+}
+
+export interface VdaTokenBreakdown {
+  symbol: string;
+  trade_count: number;
+  total_cost: number;
+  total_consideration: number;
+  taxable_gains: number;
+  disallowed_losses: number;
+  tds_deducted: number;
+}
+
+export interface VdaExchangeBreakdown {
+  exchange: string;
+  trade_count: number;
+  total_volume: number;
+  tds_collected: number;
+}
+
+export interface ScheduleVdaRow {
+  sl_no: number;
+  date_of_acquisition: string;
+  date_of_transfer: string;
+  head_of_income: string;
+  cost_of_acquisition: number;
+  consideration_received: number;
+  income_from_transfer_of_vda: number;
+  disallowed_loss: number;
+  token_symbol: string;
+  exchange: string;
+  section_194s_tds: number;
+  form_26as_ref: string;
+}
+
+export interface VdaEvaluationResult {
+  summary: {
+    total_transactions: number;
+    profitable_trades_count: number;
+    loss_trades_count: number;
+    total_cost_of_acquisition: number;
+    total_gross_consideration: number;
+    gross_taxable_gains: number;
+    quarantined_disallowed_losses: number;
+    net_economic_profit: number;
+    section_115bbh_base_tax_30pct: number;
+    health_and_education_cess_4pct: number;
+    total_vda_tax_liability: number;
+    effective_statutory_tax_rate_pct: number;
+    total_section_194s_tds_deducted: number;
+    net_tax_payable_after_tds: number;
+    refund_due: number;
+    loss_ringfence_penalty_inr: number;
+    effective_tax_rate_on_net_profit_pct: number;
+  };
+  statutory_rules: {
+    section_115bbh: string;
+    loss_setoff_disallowance: string;
+    loss_carry_forward: string;
+    expenditure_disallowance: string;
+    section_194s_tds: string;
+  };
+  token_breakdown: VdaTokenBreakdown[];
+  exchange_breakdown: VdaExchangeBreakdown[];
+  schedule_vda_rows: ScheduleVdaRow[];
+  raw_transactions: VdaTransactionEntry[];
+}
+
+export const fetchVdaEvaluation = async (): Promise<VdaEvaluationResult> => {
+  return apiFetch<VdaEvaluationResult>('/reports/tax/vda/evaluation');
+};
+
+export const addVdaEntry = async (payload: Partial<VdaTransactionEntry>): Promise<{ status: string; transaction: VdaTransactionEntry }> => {
+  return apiFetch<{ status: string; transaction: VdaTransactionEntry }>('/reports/tax/vda/entry', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+};
+
+export const deleteVdaEntry = async (entryId: string): Promise<{ status: string; deleted: string }> => {
+  return apiFetch<{ status: string; deleted: string }>(`/reports/tax/vda/entry/${encodeURIComponent(entryId)}`, {
+    method: 'DELETE',
+  });
+};
+
+export const getVdaCsvUrl = (): string => {
+  return `/api/reports/tax/vda/export-csv`;
+};
+
+
 
 
 

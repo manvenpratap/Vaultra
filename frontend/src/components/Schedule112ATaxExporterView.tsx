@@ -16,7 +16,8 @@ import {
   Scale,
   Award,
   Home,
-  Globe
+  Globe,
+  Coins
 } from 'lucide-react';
 import {
   fetchSchedule112AReport,
@@ -35,6 +36,7 @@ import { BuybackArbitrageView } from './BuybackArbitrageView';
 import { CapitalGainsExemptionView } from './CapitalGainsExemptionView';
 import { ForeignAssetsScheduleFaView } from './ForeignAssetsScheduleFaView';
 import { HufTaxOptimizerView } from './HufTaxOptimizerView';
+import { VdaTaxEngineView } from './VdaTaxEngineView';
 import './Schedule112ATaxExporterView.css';
 
 interface Schedule112ATaxExporterViewProps {
@@ -46,7 +48,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
 }) => {
   const [fy, setFy] = useState<string>('2024-25');
   const [selectedTaxpayer, setSelectedTaxpayer] = useState<string>('ALL');
-  const [activeSection, setActiveSection] = useState<'112A' | '111A' | 'ADVANCE_TAX' | 'DEDUCTIONS_80C' | 'FO_TAX_AUDIT' | 'BUYBACK_ARBITRAGE' | 'EXEMPTIONS_54' | 'FOREIGN_ASSETS_FA' | 'HUF_TAX_OPTIMIZER'>('112A');
+  const [activeSection, setActiveSection] = useState<'112A' | '111A' | 'ADVANCE_TAX' | 'DEDUCTIONS_80C' | 'FO_TAX_AUDIT' | 'BUYBACK_ARBITRAGE' | 'EXEMPTIONS_54' | 'FOREIGN_ASSETS_FA' | 'HUF_TAX_OPTIMIZER' | 'VDA_TAX_115BBH'>('112A');
 
   const [loading, setLoading] = useState<boolean>(true);
   const [data, setData] = useState<Schedule112AResult | null>(null);
@@ -402,6 +404,15 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
               <Users size={13} />
               <span>HUF Tax Split &amp; Arbitrage</span>
             </button>
+
+            <button
+              type="button"
+              className={`itr-tab-btn ${activeSection === 'VDA_TAX_115BBH' ? 'active' : ''}`}
+              onClick={() => setActiveSection('VDA_TAX_115BBH')}
+            >
+              <Coins size={13} />
+              <span>Schedule VDA &amp; Crypto (115BBH)</span>
+            </button>
           </div>
 
           {/* ── Section 112A Table View ── */}
@@ -595,6 +606,11 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
           {/* ── Family HUF Tax Split & Arbitrage ── */}
           {activeSection === 'HUF_TAX_OPTIMIZER' && (
             <HufTaxOptimizerView />
+          )}
+
+          {/* ── Section 115BBH & Schedule VDA Crypto Tax Engine ── */}
+          {activeSection === 'VDA_TAX_115BBH' && (
+            <VdaTaxEngineView />
           )}
         </>
       ) : null}

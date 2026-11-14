@@ -1252,5 +1252,109 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         self.assertIn("AAAHM1234H", csv_out)
         self.assertIn("ANCESTRAL_PARTITION", csv_out)
 
+    def test_vda_tax_engine(self):
+        """Tests Section 115BBH 31.2% crypto tax, strict loss ring-fencing invariant, Section 194S TDS, and Schedule VDA."""
+        from orchestrator.vda_tax_engine import VdaTaxEngine
+        import tempfile
+        temp_dir = tempfile.mkdtemp()
+        temp_vda_file = os.path.join(temp_dir, "test_vda_ledger.json")
+        vda_engine = VdaTaxEngine(data_path=temp_vda_file)
+
+        vda_engine._write_data({
+            "version": "1.0",
+            "transactions": []
+        })
+
+        # 1. Add Profitable BTC Trade (Gain ₹5,00,000)
+        t1 = vda_engine.add_transaction({
+            "entry_id": "TEST-VDA-001",
+            "symbol": "BTC",
+            "token_name": "Bitcoin",
+            "acquisition_date": "2024-05-10",
+            "transfer_date": "2025-06-15",
+            "exchange": "CoinDCX",
+            "cost_of_acquisition": 1000000.0,
+            "gross_consideration": 1500000.0,
+            "tds_194s_deducted": 15000.0
+        })
+        self.assertEqual(t1["gain_or_loss"], 500000.0)
+        self.assertTrue(t1["is_profit"])
+        self.assertEqual(t1["tds_194s_deducted"], 15000.0)
+
+        # 2. Add Loss ETH Trade (Loss ₹2,00,000)
+        t2 = vda_engine.add_transaction({
+            "entry_id": "TEST-VDA-002",
+            "symbol": "ETH",
+            "token_name": "Ethereum",
+            "acquisition_date": "2024-08-20",
+            "transfer_date": "2025-09-10",
+            "exchange": "WazirX",
+            "cost_of_acquisition": 600000.0,
+            "gross_consideration": 400000.0,
+            "tds_194s_deducted": 4000.0
+        })
+        self.assertEqual(t2["gain_or_loss"], -200000.0)
+        self.assertFalse(t2["is_profit"])
+
+        # 3. Add Profitable SOL Trade (Gain ₹1,00,000)
+        t3 = vda_engine.add_transaction({
+            "entry_id": "TEST-VDA-003",
+            "symbol": "SOL",
+            "token_name": "Solana",
+            "acquisition_date": "2024-11-05",
+            "transfer_date": "2025-11-28",
+            "exchange": "CoinSwitch",
+            "cost_of_acquisition": 200000.0,
+            "gross_consideration": 300000.0,
+            "tds_194s_deducted": 3000.0
+        })
+        self.assertEqual(t3["gain_or_loss"], 100000.0)
+        self.assertTrue(t3["is_profit"])
+
+        # 4. Evaluate Section 115BBH & Ring-Fencing Invariants
+        evaluation = vda_engine.evaluate_vda_tax()
+        summary = evaluation["summary"]
+
+        self.assertEqual(summary["total_transactions"], 3)
+        self.assertEqual(summary["profitable_trades_count"], 2)
+        self.assertEqual(summary["loss_trades_count"], 1)
+
+        # Gross taxable gains: 5L + 1L = 6,00,000
+        self.assertEqual(summary["gross_taxable_gains"], 600000.0)
+        # Quarantined loss: 2,00,000 (ETH) - CANNOT be set off against BTC/SOL
+        self.assertEqual(summary["quarantined_disallowed_losses"], 200000.0)
+        # Net economic profit: 6L - 2L = 4,00,000
+        self.assertEqual(summary["net_economic_profit"], 400000.0)
+
+        # Statutory Tax Invariant: 30% flat on 6L = 180,000; 4% cess = 7,200; total = 187,200 (31.2%)
+        self.assertEqual(summary["section_115bbh_base_tax_30pct"], 180000.0)
+        self.assertEqual(summary["health_and_education_cess_4pct"], 7200.0)
+        self.assertEqual(summary["total_vda_tax_liability"], 187200.0)
+
+        # Section 194S TDS credits: 15,000 + 4,000 + 3,000 = 22,000
+        self.assertEqual(summary["total_section_194s_tds_deducted"], 22000.0)
+        # Net tax payable after TDS: 187,200 - 22,000 = 165,200
+        self.assertEqual(summary["net_tax_payable_after_tds"], 165200.0)
+
+        # Effective tax rate on actual economic profit: (187,200 / 400,000) * 100 = 46.8%
+        self.assertEqual(summary["effective_tax_rate_on_net_profit_pct"], 46.8)
+        # Ring-fence penalty: 200,000 * 31.2% = 62,400
+        self.assertEqual(summary["loss_ringfence_penalty_inr"], 62400.0)
+
+        # 5. Schedule VDA rows count
+        self.assertEqual(len(evaluation["schedule_vda_rows"]), 3)
+
+        # 6. CSV Export validation
+        csv_report = vda_engine.generate_vda_csv()
+        self.assertIn("SCHEDULE VDA & SECTION 115BBH CRYPTO TAX AUDIT REPORT", csv_report)
+        self.assertIn("Total Section 115BBH Tax Liability @ 31.2% (INR),187200.00", csv_report)
+        self.assertIn("BTC,CoinDCX", csv_report)
+
+        # 7. Delete transaction
+        deleted = vda_engine.delete_transaction("TEST-VDA-003")
+        self.assertTrue(deleted)
+        after_delete = vda_engine.evaluate_vda_tax()
+        self.assertEqual(after_delete["summary"]["total_transactions"], 2)
+
 if __name__ == "__main__":
     unittest.main()
