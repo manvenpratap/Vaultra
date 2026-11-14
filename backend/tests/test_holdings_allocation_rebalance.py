@@ -807,5 +807,101 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
             self.assertEqual(summary_after["section_80c"]["statutory_allowed"], 85000.0)
             self.assertEqual(summary_after["section_80c"]["remaining_headroom"], 65000.0)
 
+    def test_fo_tax_audit_engine(self):
+        """Validates ICAI statutory turnover, Section 44AB tax audit cases, and 8-year loss matrix."""
+        import tempfile
+        from orchestrator.fo_tax_audit_engine import FoTaxAuditEngine
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp_file = os.path.join(temp_dir, "test_fo_audit.json")
+            engine = FoTaxAuditEngine(data_file=temp_file, seed_defaults=False)
+
+            # 1. Test Statutory F&O Turnover Calculation
+            sample_trades = [
+                # Futures: Profit ₹5,000 -> Turnover ₹5,000
+                {
+                    "trade_id": "FUT-01",
+                    "tradingsymbol": "NIFTY24DECFUT",
+                    "instrument_type": "FUTIDX",
+                    "segment": "NFO",
+                    "tx_type": "BUY",
+                    "quantity": 100,
+                    "price": 1000.0,
+                    "sell_price": 1050.0,
+                    "taxpayer_pan": "ABCDE1234F"
+                },
+                # Options: Sell 100 @ 150, Buy @ 100 -> P&L ₹5,000 + Sale Premium (150*100 = 15,000) -> Turnover ₹20,000
+                {
+                    "trade_id": "OPT-01",
+                    "tradingsymbol": "NIFTY24DEC24500CE",
+                    "instrument_type": "OPTIDX",
+                    "segment": "NFO",
+                    "tx_type": "SELL",
+                    "quantity": 100,
+                    "price": 100.0,
+                    "sell_price": 150.0,
+                    "taxpayer_pan": "ABCDE1234F"
+                }
+            ]
+
+            t_summary = engine.compute_fo_statutory_turnover(trades=sample_trades, pan="ABCDE1234F")
+            self.assertEqual(t_summary["futures_turnover"], 5000.0)
+            self.assertEqual(t_summary["options_turnover"], 20000.0)
+            self.assertEqual(t_summary["total_statutory_turnover"], 25000.0)
+            self.assertEqual(t_summary["total_net_pnl"], 10000.0)
+
+            # 2. Test Section 44AB Audit Applicability Cases
+            # Case A: Turnover > 10 Cr -> Audit Mandatory
+            eval_a = engine.evaluate_tax_audit_applicability(turnover=120000000.0, net_pnl=500000.0)
+            self.assertTrue(eval_a["is_audit_mandatory"])
+            self.assertEqual(eval_a["audit_code"], "AUDIT_MANDATORY_TURNOVER_LIMIT")
+
+            # Case B: Turnover <= 3 Cr, Loss/Profit < 6%, Total Income > Exemption -> Audit Mandatory under 44AB(e)
+            eval_b = engine.evaluate_tax_audit_applicability(turnover=10000000.0, net_pnl=-50000.0, total_taxable_income=800000.0)
+            self.assertTrue(eval_b["is_audit_mandatory"])
+            self.assertEqual(eval_b["audit_code"], "AUDIT_MANDATORY_LOSS_PRESUMPTIVE")
+
+            # Case C: Turnover <= 3 Cr, Loss, but Total Income <= Exemption -> Audit NOT Mandatory
+            eval_c = engine.evaluate_tax_audit_applicability(turnover=10000000.0, net_pnl=-50000.0, total_taxable_income=200000.0)
+            self.assertFalse(eval_c["is_audit_mandatory"])
+            self.assertEqual(eval_c["audit_code"], "NO_AUDIT_TOTAL_INCOME_BELOW_EXEMPTION")
+
+            # Case D: Turnover <= 3 Cr, Profit >= 6% -> Presumptive 44AD Eligible (No Audit)
+            eval_d = engine.evaluate_tax_audit_applicability(turnover=10000000.0, net_pnl=800000.0, total_taxable_income=800000.0)
+            self.assertFalse(eval_d["is_audit_mandatory"])
+            self.assertEqual(eval_d["audit_code"], "PRESUMPTIVE_44AD_ELIGIBLE")
+
+            # Case E: Turnover between 3 Cr and 10 Cr (100% digital) -> Audit Exempt
+            eval_e = engine.evaluate_tax_audit_applicability(turnover=50000000.0, net_pnl=200000.0, total_taxable_income=1200000.0)
+            self.assertFalse(eval_e["is_audit_mandatory"])
+            self.assertEqual(eval_e["audit_code"], "AUDIT_EXEMPT_DIGITAL_BETWEEN_3CR_10CR")
+
+            # 3. Test 8-Year Loss Carry-Forward Ledger
+            l1 = engine.add_loss_ledger_entry({
+                "loss_id": "LOSS-TEST-001",
+                "assessment_year": "AY 2024-25",
+                "financial_year": "FY 2023-24",
+                "loss_type": "FO_NON_SPECULATIVE_BUSINESS",
+                "original_loss_amount": 100000.0,
+                "set_off_in_prior_years": 20000.0,
+                "expiry_assessment_year": "AY 2032-33",
+                "taxpayer_pan": "ABCDE1234F"
+            })
+            self.assertEqual(l1["unabsorbed_loss_balance"], 80000.0)
+
+            ledger = engine.get_loss_carry_forward_ledger(pan="ABCDE1234F")
+            self.assertEqual(len(ledger), 1)
+
+            # 4. Generate CSV
+            csv_out = engine.generate_fo_audit_csv(t_summary, eval_b, ledger)
+            self.assertIn("SECTION 44AB F&O STATUTORY TURNOVER", csv_out)
+            self.assertIn("FUTURES", csv_out)
+            self.assertIn("OPTIONS", csv_out)
+
+            # 5. Delete Loss Entry
+            deleted = engine.delete_loss_ledger_entry(l1["loss_id"])
+            self.assertTrue(deleted)
+            self.assertEqual(len(engine.get_loss_carry_forward_ledger(pan="ABCDE1234F")), 0)
+
 if __name__ == "__main__":
     unittest.main()

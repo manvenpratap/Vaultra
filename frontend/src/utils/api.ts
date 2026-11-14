@@ -3225,6 +3225,130 @@ export const deleteTaxDeductionEntry = async (
   });
 };
 
+// ── Section 44AB F&O Turnover & Tax Audit Applicability ──────────────────────
+
+export interface FoTradeDetail {
+  trade_id: string;
+  tradingsymbol: string;
+  category: 'FUTURES' | 'OPTIONS' | 'INTRADAY_EQUITY';
+  trade_date: string;
+  quantity: number;
+  buy_price: number;
+  sell_price: number;
+  pnl: number;
+  statutory_turnover_contribution: number;
+  account_id?: string;
+  taxpayer_pan?: string;
+}
+
+export interface FoTurnoverSummary {
+  total_statutory_turnover: number;
+  futures_turnover: number;
+  options_turnover: number;
+  intraday_turnover: number;
+  total_net_pnl: number;
+  futures_net_pnl: number;
+  options_net_pnl: number;
+  intraday_net_pnl: number;
+  net_profit_margin_pct: number;
+  total_trades_count: number;
+  trade_breakdown: FoTradeDetail[];
+}
+
+export interface TaxAuditEvaluation {
+  is_audit_mandatory: boolean;
+  audit_code: string;
+  headline: string;
+  applicable_section: string;
+  reason: string;
+  filing_deadline: string;
+  tax_audit_report_due_date: string;
+  required_forms: string[];
+  statutory_turnover: number;
+  net_pnl: number;
+  presumptive_profit_required: number;
+  effective_turnover_limit: number;
+  is_digital_channel: boolean;
+  total_taxable_income: number;
+  basic_exemption_limit: number;
+}
+
+export interface LossLedgerItem {
+  loss_id: string;
+  assessment_year: string;
+  financial_year: string;
+  loss_type: string;
+  description: string;
+  original_loss_amount: number;
+  set_off_in_prior_years: number;
+  unabsorbed_loss_balance: number;
+  expiry_assessment_year: string;
+  years_remaining_to_expire: number;
+  can_set_off_against: string;
+  itr_filed_on_time: boolean;
+  acknowledgement_no?: string;
+  taxpayer_pan: string;
+  taxpayer_name: string;
+}
+
+export interface FoTaxAuditResult {
+  status: string;
+  financial_year: string;
+  taxpayer_pan: string;
+  turnover_summary: FoTurnoverSummary;
+  audit_evaluation: TaxAuditEvaluation;
+  loss_ledger: LossLedgerItem[];
+}
+
+export const fetchFoTaxAuditEvaluation = async (
+  fy: string = '2024-25',
+  accountId: string = 'ALL',
+  pan?: string,
+  income: number = 1200000.0
+): Promise<FoTaxAuditResult> => {
+  let query = `?fy=${encodeURIComponent(fy)}&account_id=${encodeURIComponent(accountId)}&income=${encodeURIComponent(income)}`;
+  if (pan && pan !== 'ALL') query += `&pan=${encodeURIComponent(pan)}`;
+  return apiFetch<FoTaxAuditResult>(`/reports/tax/fo-audit/evaluation${query}`);
+};
+
+export const fetchFoLossLedger = async (
+  pan?: string
+): Promise<{ status: string; count: number; loss_ledger: LossLedgerItem[] }> => {
+  let query = '';
+  if (pan && pan !== 'ALL') query += `?pan=${encodeURIComponent(pan)}`;
+  return apiFetch<{ status: string; count: number; loss_ledger: LossLedgerItem[] }>(`/reports/tax/fo-audit/loss-ledger${query}`);
+};
+
+export const logFoLossLedgerEntry = async (
+  entry: Partial<LossLedgerItem>
+): Promise<{ status: string; entry: LossLedgerItem }> => {
+  return apiFetch<{ status: string; entry: LossLedgerItem }>('/reports/tax/fo-audit/loss-ledger/entry', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(entry),
+  });
+};
+
+export const deleteFoLossLedgerEntry = async (
+  lossId: string
+): Promise<{ status: string; deleted: string }> => {
+  return apiFetch<{ status: string; deleted: string }>(`/reports/tax/fo-audit/loss-ledger/${encodeURIComponent(lossId)}`, {
+    method: 'DELETE',
+  });
+};
+
+export const getFoTaxAuditCsvUrl = (
+  fy: string = '2024-25',
+  accountId: string = 'ALL',
+  pan?: string,
+  income: number = 1200000.0
+): string => {
+  let query = `?fy=${encodeURIComponent(fy)}&account_id=${encodeURIComponent(accountId)}&income=${encodeURIComponent(income)}`;
+  if (pan && pan !== 'ALL') query += `&pan=${encodeURIComponent(pan)}`;
+  return `/api/reports/tax/fo-audit/export-csv${query}`;
+};
+
+
 
 
 

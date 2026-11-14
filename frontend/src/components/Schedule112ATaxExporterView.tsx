@@ -12,7 +12,8 @@ import {
   Clock,
   Archive,
   ExternalLink,
-  Lock
+  Lock,
+  Scale
 } from 'lucide-react';
 import {
   fetchSchedule112AReport,
@@ -26,6 +27,7 @@ import { formatCurrency } from '../utils/formatters';
 import { TaxAuditVaultDrawer } from './TaxAuditVaultDrawer';
 import { AdvanceTaxComplianceView } from './AdvanceTaxComplianceView';
 import { TaxDeductionOptimizerView } from './TaxDeductionOptimizerView';
+import { FoTaxAuditView } from './FoTaxAuditView';
 import './Schedule112ATaxExporterView.css';
 
 interface Schedule112ATaxExporterViewProps {
@@ -37,7 +39,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
 }) => {
   const [fy, setFy] = useState<string>('2024-25');
   const [selectedTaxpayer, setSelectedTaxpayer] = useState<string>('ALL');
-  const [activeSection, setActiveSection] = useState<'112A' | '111A' | 'ADVANCE_TAX' | 'DEDUCTIONS_80C'>('112A');
+  const [activeSection, setActiveSection] = useState<'112A' | '111A' | 'ADVANCE_TAX' | 'DEDUCTIONS_80C' | 'FO_TAX_AUDIT'>('112A');
 
   const [loading, setLoading] = useState<boolean>(true);
   const [data, setData] = useState<Schedule112AResult | null>(null);
@@ -348,6 +350,15 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
               <ShieldCheck size={13} />
               <span>Section 80C/80D Deductions &amp; ELSS Rebalancer</span>
             </button>
+
+            <button
+              type="button"
+              className={`itr-tab-btn ${activeSection === 'FO_TAX_AUDIT' ? 'active' : ''}`}
+              onClick={() => setActiveSection('FO_TAX_AUDIT')}
+            >
+              <Scale size={13} />
+              <span>Section 44AB F&amp;O Turnover &amp; Tax Audit</span>
+            </button>
           </div>
 
           {/* ── Section 112A Table View ── */}
@@ -516,6 +527,11 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
           {/* ── Section 80C/80D Tax Deductions & ELSS Rebalancer ── */}
           {activeSection === 'DEDUCTIONS_80C' && (
             <TaxDeductionOptimizerView fy={fy} pan={selectedTaxpayer} />
+          )}
+
+          {/* ── Section 44AB F&O Turnover & Tax Audit ── */}
+          {activeSection === 'FO_TAX_AUDIT' && (
+            <FoTaxAuditView fy={fy} accountId={accountId} pan={selectedTaxpayer} />
           )}
         </>
       ) : null}

@@ -734,6 +734,136 @@ async def delete_tax_deduction_entry(entry_id: str):
     return {"status": "success", "deleted": entry_id}
 
 
+# ── Section 44AB F&O Turnover & Tax Audit Applicability Engine ───────────────
+
+@router.get("/tax/fo-audit/evaluation")
+async def get_fo_tax_audit_evaluation(
+    request: Request,
+    fy: str = Query("2024-25", description="Financial Year (e.g. 2024-25)"),
+    account_id: Optional[str] = Query("ALL", description="Account ID or ALL"),
+    pan: Optional[str] = Query(None, description="Taxpayer PAN"),
+    income: float = Query(1200000.0, description="Total taxable income across all heads")
+):
+    """
+    Computes statutory F&O and intraday turnover under Revised ICAI 2022 guidelines,
+    evaluates Section 44AB tax audit mandate (₹10 Cr digital vs 6% Sec 44AD limit),
+    and provides audit filing deadlines and Form 3CB/3CD requirements.
+    """
+    from orchestrator.fo_tax_audit_engine import FoTaxAuditEngine
+    engine = FoTaxAuditEngine()
+
+    try:
+        start_yr = int(fy.split("-")[0])
+        from_date = f"{start_yr}-04-01"
+        to_date = f"{start_yr + 1}-03-31"
+    except Exception:
+        from_date = "2024-04-01"
+        to_date = "2025-03-31"
+
+    trades = await _fetch_all_tradebook_trades(request, from_date, to_date, "NFO", account_id if account_id != "ALL" else None)
+    if not trades:
+        turnover_summary = engine.compute_fo_statutory_turnover(trades=None, pan=pan)
+    else:
+        turnover_summary = engine.compute_fo_statutory_turnover(trades=trades, pan=pan)
+
+    audit_eval = engine.evaluate_tax_audit_applicability(
+        turnover=float(turnover_summary.get("total_statutory_turnover", 0.0)),
+        net_pnl=float(turnover_summary.get("total_net_pnl", 0.0)),
+        total_taxable_income=float(income),
+        is_digital_above_95_pct=True
+    )
+
+    loss_ledger = engine.get_loss_carry_forward_ledger(pan=pan)
+
+    return {
+        "status": "success",
+        "financial_year": fy,
+        "taxpayer_pan": pan or "ABCDE1234F",
+        "turnover_summary": turnover_summary,
+        "audit_evaluation": audit_eval,
+        "loss_ledger": loss_ledger
+    }
+
+
+@router.get("/tax/fo-audit/loss-ledger")
+async def list_fo_loss_ledger(
+    pan: Optional[str] = Query(None, description="Taxpayer PAN")
+):
+    """Returns the 8-year statutory loss carry-forward matrix."""
+    from orchestrator.fo_tax_audit_engine import FoTaxAuditEngine
+    engine = FoTaxAuditEngine()
+    ledger = engine.get_loss_carry_forward_ledger(pan=pan)
+    return {"status": "success", "count": len(ledger), "loss_ledger": ledger}
+
+
+@router.post("/tax/fo-audit/loss-ledger/entry")
+async def add_fo_loss_ledger_entry(request: Request):
+    """Records a carried-forward loss entry from prior assessment years."""
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON payload")
+
+    from orchestrator.fo_tax_audit_engine import FoTaxAuditEngine
+    engine = FoTaxAuditEngine()
+    entry = engine.add_loss_ledger_entry(body)
+    return {"status": "success", "entry": entry}
+
+
+@router.delete("/tax/fo-audit/loss-ledger/{loss_id}")
+async def delete_fo_loss_ledger_entry(loss_id: str):
+    """Deletes a loss carry-forward ledger record."""
+    from orchestrator.fo_tax_audit_engine import FoTaxAuditEngine
+    engine = FoTaxAuditEngine()
+    success = engine.delete_loss_ledger_entry(loss_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Loss entry not found")
+    return {"status": "success", "deleted": loss_id}
+
+
+@router.get("/tax/fo-audit/export-csv")
+async def export_fo_tax_audit_csv(
+    request: Request,
+    fy: str = Query("2024-25"),
+    account_id: Optional[str] = Query("ALL"),
+    pan: Optional[str] = Query(None),
+    income: float = Query(1200000.0)
+):
+    """Downloads CA-ready Section 44AB Tax Audit & Statutory Turnover report in CSV."""
+    from orchestrator.fo_tax_audit_engine import FoTaxAuditEngine
+    engine = FoTaxAuditEngine()
+
+    try:
+        start_yr = int(fy.split("-")[0])
+        from_date = f"{start_yr}-04-01"
+        to_date = f"{start_yr + 1}-03-31"
+    except Exception:
+        from_date = "2024-04-01"
+        to_date = "2025-03-31"
+
+    trades = await _fetch_all_tradebook_trades(request, from_date, to_date, "NFO", account_id if account_id != "ALL" else None)
+    if not trades:
+        turnover_summary = engine.compute_fo_statutory_turnover(trades=None, pan=pan)
+    else:
+        turnover_summary = engine.compute_fo_statutory_turnover(trades=trades, pan=pan)
+
+    audit_eval = engine.evaluate_tax_audit_applicability(
+        turnover=float(turnover_summary.get("total_statutory_turnover", 0.0)),
+        net_pnl=float(turnover_summary.get("total_net_pnl", 0.0)),
+        total_taxable_income=float(income),
+        is_digital_above_95_pct=True
+    )
+    losses = engine.get_loss_carry_forward_ledger(pan=pan)
+    csv_content = engine.generate_fo_audit_csv(turnover_summary, audit_eval, losses)
+
+    return Response(
+        content=csv_content,
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="Section_44AB_FO_Tax_Audit_Report_FY_{fy}.csv"'}
+    )
+
+
+
 
 @router.get("/tax/executive-summary/html")
 async def get_tax_executive_summary_html(
