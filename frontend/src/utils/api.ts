@@ -4639,6 +4639,123 @@ export const getIepfCsvUrl = (pan?: string, status?: string): string => {
   return `/api/reports/tax/iepf-recovery/export-csv${q}`;
 };
 
+// ── Section 56(2)(x) Deemed Gift Tax & Below-FMV Off-Market Transfer Sieve ──
+
+export interface GiftTaxRecord {
+  transfer_id: string;
+  transfer_date: string;
+  depository: string;
+  slip_reference: string;
+  donor_name: string;
+  donor_pan: string;
+  donor_demat: string;
+  donee_name: string;
+  donee_pan: string;
+  donee_demat: string;
+  relationship: string;
+  is_relative: boolean;
+  company_name: string;
+  symbol: string;
+  isin: string;
+  quantity: number;
+  consideration_paid: number;
+  rule11ua_fmv_per_share: number;
+  total_fmv: number;
+  fmv_difference: number;
+  compliance_status: string;
+  taxable_deemed_gift: number;
+  estimated_tax_exposure: number;
+  deed_reference?: string;
+  notes?: string;
+}
+
+export interface GiftTaxMetrics {
+  total_transfers_count: number;
+  total_transfer_fmv: number;
+  exempt_relative_fmv: number;
+  taxable_deemed_gift_total: number;
+  total_tax_exposure: number;
+  exempt_relative_count: number;
+  de_minimis_count: number;
+  taxable_count: number;
+  compliance_score: number;
+}
+
+export interface GiftTaxResponse {
+  status: string;
+  pan?: string;
+  metrics: GiftTaxMetrics;
+  transfers: GiftTaxRecord[];
+}
+
+export const fetchGiftTaxRecords = async (params?: {
+  pan?: string;
+  status?: string;
+  relationship?: string;
+}): Promise<GiftTaxResponse> => {
+  const query = new URLSearchParams();
+  if (params?.pan && params.pan !== 'ALL') query.append('pan', params.pan);
+  if (params?.status && params.status !== 'ALL') query.append('status', params.status);
+  if (params?.relationship && params.relationship !== 'ALL') query.append('relationship', params.relationship);
+  const q = query.toString() ? `?${query.toString()}` : '';
+  return apiFetch<GiftTaxResponse>(`/reports/tax/gift-tax/list${q}`);
+};
+
+export const runGiftTaxAutoAudit = async (pan?: string): Promise<GiftTaxResponse> => {
+  const query = new URLSearchParams();
+  if (pan && pan !== 'ALL') query.append('pan', pan);
+  const q = query.toString() ? `?${query.toString()}` : '';
+  return apiFetch<GiftTaxResponse>(`/reports/tax/gift-tax/auto-audit${q}`, {
+    method: 'POST',
+  });
+};
+
+export const fetchGiftTaxDeed = async (transferId: string): Promise<{
+  status: string;
+  transfer_id: string;
+  deed_text: string;
+}> => {
+  return apiFetch<{ status: string; transfer_id: string; deed_text: string }>(
+    `/reports/tax/gift-tax/deed?transfer_id=${encodeURIComponent(transferId)}`
+  );
+};
+
+export const updateGiftTaxRecord = async (payload: {
+  transfer_id: string;
+  relationship?: string;
+  is_relative?: boolean;
+  deed_reference?: string;
+  notes?: string;
+}): Promise<any> => {
+  return apiFetch<any>('/reports/tax/gift-tax/update', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+};
+
+export const ingestGiftTaxRecords = async (transfers: any[]): Promise<any> => {
+  return apiFetch<any>('/reports/tax/gift-tax/ingest', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ transfers }),
+  });
+};
+
+export const deleteGiftTaxRecord = async (transferId: string): Promise<any> => {
+  return apiFetch<any>(`/reports/tax/gift-tax/${encodeURIComponent(transferId)}`, {
+    method: 'DELETE',
+  });
+};
+
+export const getGiftTaxCsvUrl = (pan?: string, status?: string): string => {
+  const params = new URLSearchParams();
+  if (pan && pan !== 'ALL') params.append('pan', pan);
+  if (status && status !== 'ALL') params.append('status', status);
+  const q = params.toString() ? `?${params.toString()}` : '';
+  return `/api/reports/tax/gift-tax/export-csv${q}`;
+};
+
 
 
 

@@ -35,6 +35,7 @@ import {
   Home,
   Globe,
   Coins,
+  Gift,
 } from 'lucide-react';
 
 export interface SubNavItem {
@@ -85,6 +86,7 @@ export const NAV_SECTIONS: NavSectionItem[] = [
     shortLabel: 'Tax Suite',
     defaultTab: 'tax',
     subItems: [
+      { id: 'tax_gift', tabKey: 'tax&tax_section=GIFT_TAX_56_2_X', label: 'Section 56(2)(x) Gift Sieve', icon: Gift, badge: 'New' },
       { id: 'tax_iepf', tabKey: 'tax&tax_section=IEPF_RECOVERY', label: 'IEPF Inactive Folios & Sec 124(6)', icon: Building, badge: 'New' },
       { id: 'tax_banking', tabKey: 'tax&tax_section=BANKING_COMPLIANCE', label: 'Section 269ST & Banking Sieve', icon: Landmark, badge: 'New' },
       { id: 'tax_peak_margin', tabKey: 'tax&tax_section=PEAK_MARGIN_AUDIT', label: 'SEBI Peak Margin Penalty Sieve', icon: Scale, badge: 'SEBI' },

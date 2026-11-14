@@ -24,7 +24,8 @@ import {
   FileDiff,
   ShieldAlert,
   Landmark,
-  Building
+  Building,
+  Gift
 } from 'lucide-react';
 import {
   fetchSchedule112AReport,
@@ -51,6 +52,7 @@ import { AisTisFeedbackView } from './AisTisFeedbackView';
 import { PeakMarginAuditView } from './PeakMarginAuditView';
 import { BankingComplianceSieveView } from './BankingComplianceSieveView';
 import { IepfRecoveryConciergeView } from './IepfRecoveryConciergeView';
+import { GiftTaxSieveView } from './GiftTaxSieveView';
 import './Schedule112ATaxExporterView.css';
 
 interface Schedule112ATaxExporterViewProps {
@@ -64,7 +66,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
   const [fy, setFy] = useState<string>('2024-25');
   const [selectedTaxpayer, setSelectedTaxpayer] = useState<string>('ALL');
 
-  const validSections = ['112A', '111A', 'ADVANCE_TAX', 'DEDUCTIONS_80C', 'FO_TAX_AUDIT', 'BUYBACK_ARBITRAGE', 'EXEMPTIONS_54', 'FOREIGN_ASSETS_FA', 'HUF_TAX_OPTIMIZER', 'VDA_TAX_115BBH', 'MULTI_BROKER_SIEVE', 'OFFICIAL_ITR_JSON', 'CPC_INTIMATION_DIFF', 'AIS_TIS_FEEDBACK', 'PEAK_MARGIN_AUDIT', 'BANKING_COMPLIANCE', 'IEPF_RECOVERY'] as const;
+  const validSections = ['112A', '111A', 'ADVANCE_TAX', 'DEDUCTIONS_80C', 'FO_TAX_AUDIT', 'BUYBACK_ARBITRAGE', 'EXEMPTIONS_54', 'FOREIGN_ASSETS_FA', 'HUF_TAX_OPTIMIZER', 'VDA_TAX_115BBH', 'MULTI_BROKER_SIEVE', 'OFFICIAL_ITR_JSON', 'CPC_INTIMATION_DIFF', 'AIS_TIS_FEEDBACK', 'PEAK_MARGIN_AUDIT', 'BANKING_COMPLIANCE', 'IEPF_RECOVERY', 'GIFT_TAX_56_2_X'] as const;
   type TaxSectionType = typeof validSections[number];
 
   const urlSection = searchParams.get('tax_section') as TaxSectionType | null;
@@ -516,6 +518,15 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
               <Building size={13} />
               <span>IEPF Recovery &amp; Inactive Folios</span>
             </button>
+
+            <button
+              type="button"
+              className={`itr-tab-btn ${activeSection === 'GIFT_TAX_56_2_X' ? 'active' : ''}`}
+              onClick={() => handleSectionSelect('GIFT_TAX_56_2_X')}
+            >
+              <Gift size={13} />
+              <span>Section 56(2)(x) Gift Sieve</span>
+            </button>
           </div>
 
           {/* ── Section 112A Table View ── */}
@@ -749,6 +760,11 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
           {/* ── SEBI Unclaimed Dividends, Inactive Folios & Section 124(6) IEPF Recovery ── */}
           {activeSection === 'IEPF_RECOVERY' && (
             <IepfRecoveryConciergeView pan={selectedTaxpayer !== 'ALL' ? selectedTaxpayer : 'ALL'} />
+          )}
+
+          {/* ── Section 56(2)(x) Deemed Gift Tax & Below-FMV Off-Market Transfer Sieve ── */}
+          {activeSection === 'GIFT_TAX_56_2_X' && (
+            <GiftTaxSieveView pan={selectedTaxpayer !== 'ALL' ? selectedTaxpayer : 'ALL'} />
           )}
         </>
       ) : null}

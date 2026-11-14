@@ -1959,6 +1959,138 @@ async def export_iepf_recovery_csv(
         raise HTTPException(status_code=500, detail=f"Failed to export CSV: {e}")
 
 
+# ── Section 56(2)(x) Deemed Gift Tax & Below-FMV Off-Market Transfer Sieve ──
+
+@router.get("/tax/gift-tax/list")
+async def list_gift_tax_transfers(
+    pan: Optional[str] = Query("ALL"),
+    status: Optional[str] = Query("ALL"),
+    relationship: Optional[str] = Query("ALL")
+):
+    """Retrieves filtered list of off-market equity transfers, gifts, and deemed gifts under Section 56(2)(x)."""
+    from orchestrator.gift_tax_sieve import gift_tax_sieve
+    try:
+        transfers = gift_tax_sieve.get_transfers(
+            pan=pan if pan != "ALL" else None,
+            status=status if status != "ALL" else None,
+            relationship=relationship if relationship != "ALL" else None
+        )
+        audit = gift_tax_sieve.audit_transfers(pan=pan if pan != "ALL" else None)
+        return {
+            "status": "success",
+            "pan": pan,
+            "metrics": audit["metrics"],
+            "transfers": transfers
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch gift tax transfers: {e}")
+
+
+@router.post("/tax/gift-tax/auto-audit")
+async def run_gift_tax_auto_audit(pan: Optional[str] = Query("ALL")):
+    """Executes automated audit over off-market transfers and recalculates Section 56(2)(x) metrics."""
+    from orchestrator.gift_tax_sieve import gift_tax_sieve
+    try:
+        return gift_tax_sieve.audit_transfers(pan=pan if pan != "ALL" else None)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to run gift tax audit: {e}")
+
+
+@router.get("/tax/gift-tax/deed")
+async def get_gift_deed(transfer_id: str = Query(...)):
+    """Generates official CA-certified Gift Deed & Section 56(2)(x) Relative Exemption Declaration."""
+    from orchestrator.gift_tax_sieve import gift_tax_sieve
+    try:
+        deed_text = gift_tax_sieve.generate_gift_deed(transfer_id=transfer_id)
+        return {
+            "status": "success",
+            "transfer_id": transfer_id,
+            "deed_text": deed_text
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to generate gift deed: {e}")
+
+
+@router.put("/tax/gift-tax/update")
+async def update_gift_tax_transfer(request: Request):
+    """Updates off-market transfer relationship, relative status, deed reference, or notes."""
+    from orchestrator.gift_tax_sieve import gift_tax_sieve
+    try:
+        payload = await request.json()
+        transfer_id = payload.get("transfer_id")
+        if not transfer_id:
+            raise HTTPException(status_code=400, detail="transfer_id is required.")
+        res = gift_tax_sieve.update_transfer(
+            transfer_id=transfer_id,
+            relationship=payload.get("relationship"),
+            is_relative=payload.get("is_relative"),
+            deed_reference=payload.get("deed_reference"),
+            notes=payload.get("notes")
+        )
+        if res.get("status") == "error":
+            raise HTTPException(status_code=404, detail=res.get("message"))
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to update transfer: {e}")
+
+
+@router.post("/tax/gift-tax/ingest")
+async def ingest_gift_tax_transfers(request: Request):
+    """Ingests new off-market share transfer or gift records."""
+    from orchestrator.gift_tax_sieve import gift_tax_sieve
+    try:
+        payload = await request.json()
+        transfers = payload.get("transfers", [])
+        if not isinstance(transfers, list):
+            if isinstance(payload, dict) and ("transfer_id" in payload or "symbol" in payload):
+                transfers = [payload]
+            else:
+                raise HTTPException(status_code=400, detail="transfers must be a list.")
+        return gift_tax_sieve.ingest_transfers(transfers)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to ingest transfers: {e}")
+
+
+@router.delete("/tax/gift-tax/{transfer_id}")
+async def delete_gift_tax_transfer(transfer_id: str):
+    """Deletes an off-market transfer record."""
+    from orchestrator.gift_tax_sieve import gift_tax_sieve
+    try:
+        res = gift_tax_sieve.delete_transfer(transfer_id)
+        if res.get("status") == "error":
+            raise HTTPException(status_code=404, detail=res.get("message"))
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to delete transfer: {e}")
+
+
+@router.get("/tax/gift-tax/export-csv")
+async def export_gift_tax_csv(
+    pan: Optional[str] = Query("ALL"),
+    status: Optional[str] = Query("ALL")
+):
+    """Exports off-market transfers and gift tax evaluation in RFC-4180 CSV format."""
+    from orchestrator.gift_tax_sieve import gift_tax_sieve
+    try:
+        csv_content = gift_tax_sieve.export_audit_csv(
+            pan=pan if pan != "ALL" else None,
+            status=status if status != "ALL" else None
+        )
+        return Response(
+            content=csv_content,
+            media_type="text/csv",
+            headers={"Content-Disposition": f'attachment; filename="Gift_Tax_Section56_2_x_{pan}.csv"'}
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to export CSV: {e}")
+
+
 
 
 

@@ -2068,5 +2068,96 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         finally:
             shutil.rmtree(temp_dir, ignore_errors=True)
 
+    def test_gift_tax_sieve(self):
+        """Validates Section 56(2)(x) Deemed Gift Tax & Below-FMV Off-Market Transfer Sieve."""
+        import tempfile
+        import shutil
+        from orchestrator.gift_tax_sieve import GiftTaxSieve
+
+        temp_dir = tempfile.mkdtemp()
+        temp_data_path = os.path.join(temp_dir, "test_gift_tax.json")
+        try:
+            sieve = GiftTaxSieve(data_path=temp_data_path)
+
+            # 1. Verify default seed records (4 transfers)
+            transfers = sieve.get_transfers()
+            self.assertEqual(len(transfers), 4)
+
+            # 2. Ingest a sample off-market transfer
+            sample_transfer = [
+                {
+                    "transfer_id": "TEST-GIFT-001",
+                    "transfer_date": "2025-08-15",
+                    "depository": "CDSL",
+                    "slip_reference": "DIS-TEST-9988",
+                    "donor_name": "Test Father",
+                    "donor_pan": "FATHR1234K",
+                    "donor_demat": "1208160011223344",
+                    "donee_name": "Manvendra Pratap Singh",
+                    "donee_pan": "ABCDE1234F",
+                    "donee_demat": "1208160012345678",
+                    "relationship": "LINEAL_ASCENDANT",
+                    "company_name": "HDFC BANK LIMITED",
+                    "symbol": "HDFCBANK",
+                    "isin": "INE040A01034",
+                    "quantity": 50,
+                    "consideration_paid": 0.0,
+                    "rule11ua_fmv_per_share": 1600.0,
+                    "deed_reference": "GIFT-DEED-TEST-HDFC"
+                }
+            ]
+            ingest_res = sieve.ingest_transfers(sample_transfer)
+            self.assertEqual(ingest_res["status"], "success")
+            self.assertEqual(ingest_res["ingested_count"], 1)
+            self.assertEqual(len(sieve.get_transfers()), 5)
+
+            # 3. Run automated audit
+            audit_res = sieve.audit_transfers(pan="ABCDE1234F")
+            metrics = audit_res["metrics"]
+            self.assertEqual(metrics["total_transfers_count"], 5)
+            self.assertGreaterEqual(metrics["total_transfer_fmv"], 798400.0)
+            self.assertGreaterEqual(metrics["exempt_relative_fmv"], 584000.0)
+            self.assertEqual(metrics["taxable_deemed_gift_total"], 135000.0)
+            self.assertEqual(metrics["total_tax_exposure"], 42120.0)
+            self.assertEqual(metrics["exempt_relative_count"], 3)
+            self.assertEqual(metrics["de_minimis_count"], 1)
+            self.assertEqual(metrics["taxable_count"], 1)
+
+            # 4. Generate CA-certified Gift Deed
+            deed = sieve.generate_gift_deed("TEST-GIFT-001")
+            self.assertIn("DEED OF GIFT OF SHARES & SECURITIES", deed)
+            self.assertIn("Section 56(2)(x)", deed)
+            self.assertIn("Section 122 of Transfer of Property Act", deed)
+            self.assertIn("Rule 11UA", deed)
+            self.assertIn("HDFC BANK LIMITED", deed)
+            self.assertIn("FATHR1234K", deed)
+            self.assertIn("LINEAL_ASCENDANT", deed)
+
+            # 5. Update transfer relationship and deed reference
+            upd_res = sieve.update_transfer(
+                transfer_id="TEST-GIFT-001",
+                relationship="SPOUSE",
+                deed_reference="UPDATED-DEED-REF-001",
+                notes="Updated to spouse relation for testing."
+            )
+            self.assertEqual(upd_res["status"], "success")
+            self.assertEqual(upd_res["transfer"]["relationship"], "SPOUSE")
+            self.assertTrue(upd_res["transfer"]["is_relative"])
+            self.assertEqual(upd_res["transfer"]["deed_reference"], "UPDATED-DEED-REF-001")
+
+            # 6. Export RFC-4180 CSV
+            csv_data = sieve.export_audit_csv(pan="ABCDE1234F")
+            self.assertIn("Transfer ID,Transfer Date,Depository,Slip Reference,Donor Name,Donor PAN", csv_data)
+            self.assertIn("TEST-GIFT-001", csv_data)
+            self.assertIn("HDFCBANK", csv_data)
+
+            # 7. Delete transfer
+            del_res = sieve.delete_transfer("TEST-GIFT-001")
+            self.assertEqual(del_res["status"], "success")
+            self.assertEqual(len(sieve.get_transfers()), 4)
+
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+
 if __name__ == "__main__":
     unittest.main()
