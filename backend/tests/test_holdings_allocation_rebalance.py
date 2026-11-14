@@ -2723,6 +2723,121 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         finally:
             shutil.rmtree(temp_dir, ignore_errors=True)
 
+    def test_speculative_loss_73_sieve(self):
+        """Validates Section 43(5) & Section 73 intraday speculative loss quarantine, Section 80 timeliness, and Schedule CFL tracking."""
+        import tempfile
+        import shutil
+        from orchestrator.speculative_loss_73_sieve import (
+            SpeculativeLoss73Sieve,
+            SPECULATIVE_CARRY_FORWARD_MAX_YEARS
+        )
+
+        # 1. Statutory calculation rules u/s 73(2) and Section 80
+        # On-time filing in AY 2024-25 evaluated in AY 2025-26 (1 year elapsed, 3 remaining)
+        res1 = SpeculativeLoss73Sieve.calculate_expiry_and_eligibility(
+            assessment_year="2024-25",
+            current_assessment_year="2025-26",
+            speculative_pnl=-250000.0,
+            filing_date="2024-07-25",
+            due_date="2024-07-31"
+        )
+        self.assertTrue(res1["is_loss"])
+        self.assertEqual(res1["loss_amount"], 250000.0)
+        self.assertEqual(res1["years_elapsed"], 1)
+        self.assertEqual(res1["years_remaining"], 3)
+        self.assertEqual(res1["expiry_assessment_year"], "2028-29")
+        self.assertTrue(res1["is_sec80_compliant"])
+        self.assertEqual(res1["initial_status"], "ACTIVE_CARRIED_FORWARD")
+
+        # Belated filing after due date: forfeited u/s 80
+        res2 = SpeculativeLoss73Sieve.calculate_expiry_and_eligibility(
+            assessment_year="2023-24",
+            current_assessment_year="2025-26",
+            speculative_pnl=-100000.0,
+            filing_date="2023-11-20",
+            due_date="2023-07-31"
+        )
+        self.assertFalse(res2["is_sec80_compliant"])
+        self.assertEqual(res2["initial_status"], "FORFEITED_BELATED_RETURN")
+
+        # 4-year limit elapsed (e.g. AY 2020-21 in AY 2025-26 is 5 years elapsed): expired
+        res3 = SpeculativeLoss73Sieve.calculate_expiry_and_eligibility(
+            assessment_year="2020-21",
+            current_assessment_year="2025-26",
+            speculative_pnl=-50000.0,
+            filing_date="2020-07-15",
+            due_date="2020-07-31"
+        )
+        self.assertEqual(res3["years_remaining"], 0)
+        self.assertEqual(res3["initial_status"], "EXPIRED_UNABSORBED")
+
+        # 2. Ledger persistence and audit in isolated temp directory
+        temp_dir = tempfile.mkdtemp()
+        temp_ledger_path = os.path.join(temp_dir, "test_spec_73_ledger.json")
+
+        try:
+            sieve = SpeculativeLoss73Sieve(data_path=temp_ledger_path)
+            self.assertEqual(len(sieve.get_records()), 4)
+
+            # Ingest a new test record with illegal cross-set-off against F&O profits
+            test_rec = {
+                "record_id": "TEST-SPEC-001",
+                "taxpayer_name": "Manvendra Pratap Singh",
+                "taxpayer_pan": "ABCDE1234F",
+                "assessment_year": "2024-25",
+                "financial_year": "2023-24",
+                "broker": "GROWW",
+                "intraday_equity_turnover": 5000000.0,
+                "speculative_pnl": -150000.0,
+                "fo_derivative_pnl": 750000.0,
+                "capital_gains_stcg_ltcg": 200000.0,
+                "itr_filing_date": "2024-07-20",
+                "itr_due_date": "2024-07-31",
+                "filed_under_section": "139(1)",
+                "attempted_illegal_cross_setoff": 150000.0,
+                "notes": "Attempted to offset intraday loss against F&O derivative profit."
+            }
+            ingest_res = sieve.ingest_records([test_rec])
+            self.assertEqual(ingest_res["status"], "success")
+            self.assertEqual(len(sieve.get_records()), 5)
+
+            # Run automated audit
+            audit_res = sieve.audit_records(pan="ABCDE1234F")
+            metrics = audit_res["metrics"]
+            self.assertEqual(metrics["total_monitored_records"], 5)
+            self.assertGreater(metrics["illegal_cross_setoff_amount"], 0.0)
+
+            # Generate CA Clause 32 memorandum
+            memo = sieve.generate_clause_32_memorandum("TEST-SPEC-001")
+            self.assertIn("SECTION 43(5) & SECTION 73", memo)
+            self.assertIn("GROWW", memo)
+            self.assertIn("150,000.00", memo)
+            self.assertIn("ILLEGAL_CROSS_SETOFF_DETECTED", memo)
+
+            # Update record to clear illegal offset and set proper quarantine
+            upd_res = sieve.update_record(
+                record_id="TEST-SPEC-001",
+                attempted_illegal_cross_setoff=0.0,
+                schedule_cfl_ref="ITR3-CFL-AY2425-SPEC-TEST",
+                notes="Illegal offset quarantined. Quarantined u/s 73(1)."
+            )
+            self.assertEqual(upd_res["status"], "success")
+            self.assertEqual(upd_res["record"]["attempted_illegal_cross_setoff"], 0.0)
+
+            # Export RFC-4180 CSV
+            csv_data = sieve.export_audit_csv(pan="ABCDE1234F")
+            self.assertIn("Record ID,Taxpayer Name,Taxpayer PAN,Assessment Year", csv_data)
+            self.assertIn("TEST-SPEC-001", csv_data)
+
+            # Delete record
+            del_res = sieve.delete_record("TEST-SPEC-001")
+            self.assertEqual(del_res["status"], "success")
+            self.assertEqual(len(sieve.get_records()), 4)
+
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+
+
 
 if __name__ == "__main__":
     unittest.main()

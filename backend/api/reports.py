@@ -2917,6 +2917,149 @@ async def export_cash_194n_csv(
         raise HTTPException(status_code=500, detail=f"Failed to export Cash 194N CSV: {e}")
 
 
+# ============================================================================
+# Section 43(5) & Section 73 Speculative Loss Quarantine Endpoints
+# ============================================================================
+
+@router.get("/tax/speculative-73-sieve/list")
+async def get_speculative_73_records(
+    pan: Optional[str] = Query("ALL"),
+    ay: Optional[str] = Query("ALL")
+):
+    """Retrieves Section 43(5) & Section 73 speculative loss ledger, carry-forward status, and 4-year aging matrix."""
+    from orchestrator.speculative_loss_73_sieve import speculative_73_sieve
+    try:
+        pan_val = pan if pan != "ALL" else None
+        ay_val = ay if ay != "ALL" else None
+        records = speculative_73_sieve.get_records(pan=pan_val, ay=ay_val)
+        audit = speculative_73_sieve.audit_records(pan=pan_val)
+        return {
+            "status": "success",
+            "pan": pan,
+            "metrics": audit["metrics"],
+            "aging_matrix": audit["aging_matrix"],
+            "records": records
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch Speculative Loss 73 records: {e}")
+
+
+@router.post("/tax/speculative-73-sieve/auto-audit")
+async def run_speculative_73_auto_audit(
+    pan: Optional[str] = Query("ALL"),
+    current_ay: Optional[str] = Query("2025-26")
+):
+    """Executes automated audit across all speculative trading records tracking 4-year limits and cross-head quarantine."""
+    from orchestrator.speculative_loss_73_sieve import speculative_73_sieve
+    try:
+        return speculative_73_sieve.audit_records(
+            pan=pan if pan != "ALL" else None,
+            current_ay=current_ay or "2025-26"
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to run Speculative Loss 73 audit: {e}")
+
+
+@router.get("/tax/speculative-73-sieve/memorandum")
+async def get_speculative_73_memorandum(record_id: str = Query(...)):
+    """Generates official CA-certified Form 3CD Clause 32 & ITR-3 Schedule CFL Reconciliation Memorandum."""
+    from orchestrator.speculative_loss_73_sieve import speculative_73_sieve
+    try:
+        memo_text = speculative_73_sieve.generate_clause_32_memorandum(record_id=record_id)
+        if memo_text.startswith("Error:"):
+            raise HTTPException(status_code=404, detail=memo_text)
+        return {
+            "status": "success",
+            "record_id": record_id,
+            "memorandum_text": memo_text
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to generate Speculative Loss 73 memorandum: {e}")
+
+
+@router.put("/tax/speculative-73-sieve/update")
+async def update_speculative_73_record(request: Request):
+    """Updates notes, P&L amounts, filing credentials, or cross-setoff values on a speculative record."""
+    from orchestrator.speculative_loss_73_sieve import speculative_73_sieve
+    try:
+        payload = await request.json()
+        record_id = payload.get("record_id")
+        if not record_id:
+            raise HTTPException(status_code=400, detail="record_id is required.")
+        res = speculative_73_sieve.update_record(
+            record_id=record_id,
+            speculative_pnl=payload.get("speculative_pnl"),
+            intraday_equity_turnover=payload.get("intraday_equity_turnover"),
+            fo_derivative_pnl=payload.get("fo_derivative_pnl"),
+            capital_gains_stcg_ltcg=payload.get("capital_gains_stcg_ltcg"),
+            itr_filing_date=payload.get("itr_filing_date"),
+            itr_due_date=payload.get("itr_due_date"),
+            filed_under_section=payload.get("filed_under_section"),
+            attempted_illegal_cross_setoff=payload.get("attempted_illegal_cross_setoff"),
+            schedule_cfl_ref=payload.get("schedule_cfl_ref"),
+            notes=payload.get("notes")
+        )
+        if res.get("status") == "error":
+            raise HTTPException(status_code=404, detail=res.get("message"))
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to update Speculative Loss 73 record: {e}")
+
+
+@router.post("/tax/speculative-73-sieve/ingest")
+async def ingest_speculative_73_records(request: Request):
+    """Ingests new intraday speculative trading records."""
+    from orchestrator.speculative_loss_73_sieve import speculative_73_sieve
+    try:
+        payload = await request.json()
+        records = payload.get("records", [])
+        if not isinstance(records, list):
+            if isinstance(payload, dict) and ("record_id" in payload or "taxpayer_pan" in payload):
+                records = [payload]
+            else:
+                raise HTTPException(status_code=400, detail="records must be a list.")
+        return speculative_73_sieve.ingest_records(records)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to ingest Speculative Loss 73 records: {e}")
+
+
+@router.delete("/tax/speculative-73-sieve/{record_id}")
+async def delete_speculative_73_record(record_id: str):
+    """Deletes a record from the Speculative Loss 73 ledger."""
+    from orchestrator.speculative_loss_73_sieve import speculative_73_sieve
+    try:
+        res = speculative_73_sieve.delete_record(record_id)
+        if res.get("status") == "error":
+            raise HTTPException(status_code=404, detail=res.get("message"))
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to delete Speculative Loss 73 record: {e}")
+
+
+@router.get("/tax/speculative-73-sieve/export-csv")
+async def export_speculative_73_csv(pan: Optional[str] = Query("ALL")):
+    """Exports Section 43(5) & Section 73 compliance ledger in RFC-4180 CSV format."""
+    from orchestrator.speculative_loss_73_sieve import speculative_73_sieve
+    try:
+        csv_content = speculative_73_sieve.export_audit_csv(pan=pan if pan != "ALL" else None)
+        return Response(
+            content=csv_content,
+            media_type="text/csv",
+            headers={"Content-Disposition": f'attachment; filename="Section_73_Speculative_Loss_Ledger_{pan}.csv"'}
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to export Speculative Loss 73 CSV: {e}")
+
+
+
 
 
 

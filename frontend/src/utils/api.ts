@@ -5536,6 +5536,144 @@ export const getCash194nCsvUrl = (pan?: string, fy?: string): string => {
   return `/api/reports/tax/cash-194n-sieve/export-csv${q}`;
 };
 
+// ============================================================================
+// Section 43(5) & Section 73 Speculative Loss Quarantine
+// ============================================================================
+
+export interface SpeculativeAgingMatrixItem {
+  record_id: string;
+  assessment_year: string;
+  initial_loss: number;
+  closing_loss: number;
+  years_elapsed: number;
+  years_remaining: number;
+  expiry_ay: string;
+  status: string;
+  sec80_compliant: boolean;
+}
+
+export interface SpeculativeLoss73Record {
+  record_id: string;
+  taxpayer_name: string;
+  taxpayer_pan: string;
+  assessment_year: string;
+  financial_year: string;
+  broker: string;
+  intraday_equity_turnover: number;
+  speculative_pnl: number;
+  fo_derivative_pnl: number;
+  capital_gains_stcg_ltcg: number;
+  itr_filing_date: string;
+  itr_due_date: string;
+  filed_under_section: string;
+  section_80_compliant: boolean;
+  ay_of_origin: string;
+  carry_forward_year_index: number;
+  expiry_assessment_year: string;
+  years_remaining_until_expiry: number;
+  initial_unabsorbed_loss: number;
+  set_off_current_year: number;
+  attempted_illegal_cross_setoff: number;
+  closing_unabsorbed_loss: number;
+  loss_status: string;
+  schedule_cfl_ref?: string;
+  form_3cd_clause_32_note?: string;
+  notes?: string;
+}
+
+export interface SpeculativeLoss73Metrics {
+  total_monitored_records: number;
+  total_intraday_turnover: number;
+  total_speculative_loss_incurred: number;
+  total_active_carried_forward: number;
+  total_absorbed_by_profit: number;
+  total_forfeited_belated_sec80: number;
+  total_expired_unabsorbed_sec73: number;
+  illegal_cross_setoff_amount: number;
+  anomalies_detected: number;
+}
+
+export interface SpeculativeLoss73Response {
+  status: string;
+  pan?: string;
+  metrics: SpeculativeLoss73Metrics;
+  aging_matrix?: SpeculativeAgingMatrixItem[];
+  records: SpeculativeLoss73Record[];
+}
+
+export const fetchSpeculative73Records = async (params?: {
+  pan?: string;
+  ay?: string;
+}): Promise<SpeculativeLoss73Response> => {
+  const query = new URLSearchParams();
+  if (params?.pan && params.pan !== 'ALL') query.append('pan', params.pan);
+  if (params?.ay && params.ay !== 'ALL') query.append('ay', params.ay);
+  const q = query.toString() ? `?${query.toString()}` : '';
+  return apiFetch<SpeculativeLoss73Response>(`/reports/tax/speculative-73-sieve/list${q}`);
+};
+
+export const runSpeculative73AutoAudit = async (pan?: string, currentAy?: string): Promise<any> => {
+  const query = new URLSearchParams();
+  if (pan && pan !== 'ALL') query.append('pan', pan);
+  if (currentAy && currentAy !== 'ALL') query.append('current_ay', currentAy);
+  const q = query.toString() ? `?${query.toString()}` : '';
+  return apiFetch<any>(`/reports/tax/speculative-73-sieve/auto-audit${q}`, {
+    method: 'POST',
+  });
+};
+
+export const fetchSpeculative73Memorandum = async (recordId: string): Promise<{
+  status: string;
+  record_id: string;
+  memorandum_text: string;
+}> => {
+  return apiFetch<{ status: string; record_id: string; memorandum_text: string }>(
+    `/reports/tax/speculative-73-sieve/memorandum?record_id=${encodeURIComponent(recordId)}`
+  );
+};
+
+export const updateSpeculative73Record = async (payload: {
+  record_id: string;
+  speculative_pnl?: number;
+  intraday_equity_turnover?: number;
+  fo_derivative_pnl?: number;
+  capital_gains_stcg_ltcg?: number;
+  itr_filing_date?: string;
+  itr_due_date?: string;
+  filed_under_section?: string;
+  attempted_illegal_cross_setoff?: number;
+  schedule_cfl_ref?: string;
+  notes?: string;
+}): Promise<any> => {
+  return apiFetch<any>('/reports/tax/speculative-73-sieve/update', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+};
+
+export const ingestSpeculative73Records = async (records: any[]): Promise<any> => {
+  return apiFetch<any>('/reports/tax/speculative-73-sieve/ingest', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ records }),
+  });
+};
+
+export const deleteSpeculative73Record = async (recordId: string): Promise<any> => {
+  return apiFetch<any>(`/reports/tax/speculative-73-sieve/${encodeURIComponent(recordId)}`, {
+    method: 'DELETE',
+  });
+};
+
+export const getSpeculative73CsvUrl = (pan?: string): string => {
+  const params = new URLSearchParams();
+  if (pan && pan !== 'ALL') params.append('pan', pan);
+  const q = params.toString() ? `?${params.toString()}` : '';
+  return `/api/reports/tax/speculative-73-sieve/export-csv${q}`;
+};
+
+
 
 
 

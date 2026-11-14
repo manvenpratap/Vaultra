@@ -28,7 +28,8 @@ import {
   Gift,
   Scissors,
   FileCheck,
-  CreditCard
+  CreditCard,
+  Flame
 } from 'lucide-react';
 import {
   fetchSchedule112AReport,
@@ -62,6 +63,7 @@ import { TdsTcs206AbSieveView } from './TdsTcs206AbSieveView';
 import { VdaTds194sSieveView } from './VdaTds194sSieveView';
 import { LrsTcs206c1gSieveView } from './LrsTcs206c1gSieveView';
 import { CashWithdrawal194nSieveView } from './CashWithdrawal194nSieveView';
+import { SpeculativeLoss73SieveView } from './SpeculativeLoss73SieveView';
 import './Schedule112ATaxExporterView.css';
 
 interface Schedule112ATaxExporterViewProps {
@@ -75,7 +77,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
   const [fy, setFy] = useState<string>('2024-25');
   const [selectedTaxpayer, setSelectedTaxpayer] = useState<string>('ALL');
 
-  const validSections = ['112A', '111A', 'ADVANCE_TAX', 'DEDUCTIONS_80C', 'FO_TAX_AUDIT', 'BUYBACK_ARBITRAGE', 'EXEMPTIONS_54', 'FOREIGN_ASSETS_FA', 'HUF_TAX_OPTIMIZER', 'VDA_TAX_115BBH', 'MULTI_BROKER_SIEVE', 'OFFICIAL_ITR_JSON', 'CPC_INTIMATION_DIFF', 'AIS_TIS_FEEDBACK', 'PEAK_MARGIN_AUDIT', 'BANKING_COMPLIANCE', 'IEPF_RECOVERY', 'GIFT_TAX_56_2_X', 'STRIPPING_94_7_8', 'CLUBBING_SEC_64', 'TDS_TCS_206AB', 'VDA_TDS_194S', 'LRS_TCS_206C1G', 'CASH_TDS_194N'] as const;
+  const validSections = ['112A', '111A', 'ADVANCE_TAX', 'DEDUCTIONS_80C', 'FO_TAX_AUDIT', 'BUYBACK_ARBITRAGE', 'EXEMPTIONS_54', 'FOREIGN_ASSETS_FA', 'HUF_TAX_OPTIMIZER', 'VDA_TAX_115BBH', 'MULTI_BROKER_SIEVE', 'OFFICIAL_ITR_JSON', 'CPC_INTIMATION_DIFF', 'AIS_TIS_FEEDBACK', 'PEAK_MARGIN_AUDIT', 'BANKING_COMPLIANCE', 'IEPF_RECOVERY', 'GIFT_TAX_56_2_X', 'STRIPPING_94_7_8', 'CLUBBING_SEC_64', 'TDS_TCS_206AB', 'VDA_TDS_194S', 'LRS_TCS_206C1G', 'CASH_TDS_194N', 'SPECULATIVE_LOSS_73'] as const;
   type TaxSectionType = typeof validSections[number];
 
   const urlSection = searchParams.get('tax_section') as TaxSectionType | null;
@@ -590,6 +592,15 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
               <CreditCard size={13} />
               <span>Section 194N Cash TDS Sieve</span>
             </button>
+
+            <button
+              type="button"
+              className={`itr-tab-btn ${activeSection === 'SPECULATIVE_LOSS_73' ? 'active' : ''}`}
+              onClick={() => handleSectionSelect('SPECULATIVE_LOSS_73')}
+            >
+              <Flame size={13} />
+              <span>Section 43(5) &amp; 73 Speculative Loss Sieve</span>
+            </button>
           </div>
 
           {/* ── Section 112A Table View ── */}
@@ -858,6 +869,11 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
           {/* ── Section 194N & Section 269SU Cash Withdrawal Banking TDS Sieve ── */}
           {activeSection === 'CASH_TDS_194N' && (
             <CashWithdrawal194nSieveView pan={selectedTaxpayer !== 'ALL' ? selectedTaxpayer : 'ALL'} />
+          )}
+
+          {/* ── Section 43(5) & Section 73 Speculative Loss Quarantine Sieve ── */}
+          {activeSection === 'SPECULATIVE_LOSS_73' && (
+            <SpeculativeLoss73SieveView pan={selectedTaxpayer !== 'ALL' ? selectedTaxpayer : 'ALL'} />
           )}
         </>
       ) : null}
