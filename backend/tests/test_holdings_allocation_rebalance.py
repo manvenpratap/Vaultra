@@ -3376,6 +3376,8 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
 
             # 5. Update transaction
             updated = sieve.update_transaction("TP-TEST-003", {"tested_party_margin": 19.5})
+            self.assertIsNotNone(updated)
+            assert updated is not None
             self.assertEqual(updated["tested_party_margin"], 19.5)
 
             # 6. Export RFC-4180 CSV
@@ -3524,6 +3526,8 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
 
             # 5. Update perk
             updated = sieve.update_perk("PRK-TEST-003", {"audit_notes": "Updated verification note"})
+            self.assertIsNotNone(updated)
+            assert updated is not None
             self.assertEqual(updated["audit_notes"], "Updated verification note")
 
             # 6. Export RFC-4180 CSV
@@ -3714,6 +3718,8 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
 
             # 5. Update remittance
             updated = sieve.update_remittance("REM-TEST-003", {"audit_notes": "Updated cloud verification note"})
+            self.assertIsNotNone(updated)
+            assert updated is not None
             self.assertEqual(updated["audit_notes"], "Updated cloud verification note")
 
             # 6. Export RFC-4180 CSV
