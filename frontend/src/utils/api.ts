@@ -1480,6 +1480,91 @@ export const registerSmartSIPRule = (rule: {
 export const deleteSmartSIPRule = (ruleId: string) =>
   apiFetch<any>(`/mf/smart-sip/${ruleId}`, { method: 'DELETE' });
 
+export interface SmartSIPMarketCondition {
+  status: string;
+  nifty_ltp: number;
+  nifty_change_pct: number;
+  rsi_14: number;
+  india_vix: number;
+  dip_level: 'NORMAL' | 'MILD' | 'MODERATE' | 'SEVERE';
+  active_multiplier: number;
+  boost_pct: number;
+  urgency: 'LOW' | 'MODERATE' | 'ELEVATED' | 'HIGH';
+  is_dip_active: boolean;
+  headline: string;
+}
+
+export interface SimulateDipYieldPayload {
+  baseline_monthly_amount: number;
+  tenure_years: number;
+  expected_annual_return_pct: number;
+  volatility_pct?: number;
+  max_dip_multiplier?: number;
+  dip_frequency_per_year?: number;
+}
+
+export interface SimulateDipYieldResult {
+  status: string;
+  simulation: {
+    tenure_years: number;
+    baseline_cagr_pct: number;
+    dynamic_cagr_pct: number;
+    irr_alpha_pct: number;
+    irr_alpha_bps: number;
+    static_invested: number;
+    static_corpus: number;
+    dynamic_invested: number;
+    dynamic_corpus: number;
+    wealth_delta: number;
+    extra_units_pct: number;
+    trajectory: Array<{
+      year: number;
+      invested_static: number;
+      corpus_static: number;
+      invested_dynamic: number;
+      corpus_dynamic: number;
+      wealth_alpha: number;
+      irr_alpha_bps: number;
+    }>;
+  };
+}
+
+export interface ExecuteDipBoostPayload {
+  rule_id?: string;
+  tradingsymbol: string;
+  fund_name: string;
+  baseline_amount: number;
+  boost_multiplier: number;
+  boosted_amount: number;
+  account_id?: string;
+}
+
+export const fetchSmartSIPMarketCondition = (testNiftyChange?: number, testRsi?: number) => {
+  const params = new URLSearchParams();
+  if (testNiftyChange !== undefined) params.append('test_nifty_change', testNiftyChange.toString());
+  if (testRsi !== undefined) params.append('test_rsi', testRsi.toString());
+  const query = params.toString() ? `?${params.toString()}` : '';
+  return apiFetch<SmartSIPMarketCondition>(`/mf/smart-sip/market-condition${query}`, {}, {
+    status: 'success',
+    nifty_ltp: 24180.0,
+    nifty_change_pct: -1.65,
+    rsi_14: 33.4,
+    india_vix: 15.2,
+    dip_level: 'MILD',
+    active_multiplier: 1.20,
+    boost_pct: 20.0,
+    urgency: 'MODERATE',
+    is_dip_active: true,
+    headline: 'Dip-Catcher Active: Nifty 50 at -1.65% triggers 1.20x dynamic installment boost.'
+  });
+};
+
+export const simulateSmartSIPDipYield = (req: SimulateDipYieldPayload) =>
+  apiFetch<SimulateDipYieldResult>('/mf/smart-sip/simulate-dip-yield', { method: 'POST', body: JSON.stringify(req) });
+
+export const executeSmartSIPDipBoost = (req: ExecuteDipBoostPayload) =>
+  apiFetch<any>('/mf/smart-sip/execute-dip-boost', { method: 'POST', body: JSON.stringify(req) });
+
 export const consolidateSchemes = (req: {
   source_fund_symbol: string;
   target_fund_symbol: string;

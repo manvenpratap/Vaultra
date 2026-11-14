@@ -199,7 +199,18 @@ def test_phase4_trailing_gtt():
 
 
 # ── Phase 5: Smart SIP & Scheme Consolidation ────────────────────────────────
-from api.mf import _SMART_SIP_RULES, compute_sip_compounding, simulate_transition_tax, SimulateTransitionTaxRequest
+from api.mf import (
+    _SMART_SIP_RULES, 
+    compute_sip_compounding, 
+    compute_dip_catcher_compounding,
+    get_smart_sip_market_condition,
+    simulate_dip_yield,
+    execute_dip_boost,
+    SimulateDipYieldRequest,
+    ExecuteDipBoostRequest,
+    simulate_transition_tax, 
+    SimulateTransitionTaxRequest
+)
 from orchestrator.mf_overlap_engine import MFOverlapEngine
 
 def test_phase5_smart_sip():
@@ -221,6 +232,70 @@ def test_phase5_smart_sip():
     assert proj_3y_sweep["corpus"] > proj_3y["corpus"]
     wealth_delta_3y = proj_3y_sweep["corpus"] - proj_3y["corpus"]
     assert wealth_delta_3y > 5000.0  # Significant TER fee drag eliminated
+
+    # Verify Automated Smart SIP Momentum Dip-Catcher Engine
+    # 1. Market Condition technical indicator evaluation
+    cond_moderate = asyncio.run(get_smart_sip_market_condition(test_nifty_change=-2.4, test_rsi=31.5))
+    assert cond_moderate["status"] == "success"
+    assert cond_moderate["dip_level"] == "MODERATE"
+    assert cond_moderate["active_multiplier"] == 1.35
+    assert cond_moderate["boost_pct"] == 35.0
+    assert cond_moderate["is_dip_active"] is True
+
+    cond_severe = asyncio.run(get_smart_sip_market_condition(test_nifty_change=-3.6, test_rsi=28.0))
+    assert cond_severe["dip_level"] == "SEVERE"
+    assert cond_severe["active_multiplier"] == 1.50
+    assert cond_severe["boost_pct"] == 50.0
+
+    cond_normal = asyncio.run(get_smart_sip_market_condition(test_nifty_change=0.8, test_rsi=54.0))
+    assert cond_normal["dip_level"] == "NORMAL"
+    assert cond_normal["active_multiplier"] == 1.0
+    assert cond_normal["is_dip_active"] is False
+
+    # 2. Dynamic Compounding & IRR Alpha simulation
+    dip_sim_res = compute_dip_catcher_compounding(
+        baseline_monthly=10000.0,
+        annual_cagr=12.0,
+        years=5,
+        volatility_pct=16.0,
+        max_multiplier=1.50
+    )
+    assert dip_sim_res["dynamic_cagr_pct"] > dip_sim_res["baseline_cagr_pct"]
+    assert dip_sim_res["irr_alpha_bps"] > 200
+    assert dip_sim_res["dynamic_corpus"] > dip_sim_res["static_corpus"]
+    assert dip_sim_res["wealth_delta"] > 0
+    assert dip_sim_res["extra_units_pct"] > 0
+    assert len(dip_sim_res["trajectory"]) == 5
+
+    # 3. Simulate Dip Yield endpoint check
+    sim_yield_out = asyncio.run(simulate_dip_yield(SimulateDipYieldRequest(
+        baseline_monthly_amount=15000.0,
+        tenure_years=3,
+        expected_annual_return_pct=13.0
+    )))
+    assert sim_yield_out["status"] == "success"
+    assert sim_yield_out["simulation"]["tenure_years"] == 3
+
+    # 4. Execute Dip Boost dispatch check
+    from unittest.mock import MagicMock
+    dummy_req = MagicMock()
+    dummy_req.app.state.portfolio_manager = None
+    dummy_req.app.state.orchestrator = None
+    boost_res = asyncio.run(execute_dip_boost(
+        ExecuteDipBoostRequest(
+            rule_id=rule_id,
+            tradingsymbol="INF209K01157",
+            fund_name="Parag Parikh Flexi Cap Fund",
+            baseline_amount=5000.0,
+            boost_multiplier=1.35,
+            boosted_amount=6750.0
+        ),
+        dummy_req
+    ))
+    assert boost_res["status"] == "success"
+    assert boost_res["boosted_amount"] == 6750.0
+    assert boost_res["capital_boost"] == 1750.0
+    assert _SMART_SIP_RULES[rule_id]["current_month_invested"] >= 6750.0
 
     # Enhanced Overlapping Fund Pairs Active SIP Validation
     engine = MFOverlapEngine()
