@@ -375,6 +375,23 @@ def test_phase5_smart_sip():
     assert "drift_index" in mcap_dist
     assert "drift_rating" in mcap_dist
 
+    # Verify Multi-Asset Smart Beta Factor Attribution Radar ("Factor Tilt Engine")
+    assert "factor_attribution" in overlap_res
+    factor_attr = overlap_res["factor_attribution"]
+    assert "factors" in factor_attr
+    assert len(factor_attr["factors"]) == 5
+    assert "factor_concentration_index" in factor_attr
+    assert factor_attr["factor_concentration_index"] >= 0
+    assert "style_bias_rating" in factor_attr
+    assert factor_attr["style_bias_rating"] in ("BALANCED_MULTI_FACTOR", "MODERATE_TILT", "HIGH_STYLE_BIAS")
+    quality_factor = next((f for f in factor_attr["factors"] if f["factor"] == "QUALITY"), None)
+    assert quality_factor is not None
+    assert quality_factor["combined_value"] > 0
+    assert "active_tilt_pct" in quality_factor
+    assert "hedging_etf" in quality_factor
+    assert "benchmark_weight_pct" in quality_factor
+    assert "hedging_recommendations" in factor_attr
+
     # Verify Direct Stock vs Mutual Fund Capital Gains & Tax-Drag Transition Sieve
     from unittest.mock import MagicMock, AsyncMock
     dummy_req = MagicMock()

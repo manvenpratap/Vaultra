@@ -351,6 +351,99 @@ def resolve_market_cap_tier(symbol: str, fund_category: Optional[str] = None) ->
     return "LARGE_CAP"
 
 
+# ─── Smart Beta Factor Attribution Knowledge Base ──────────────────────────────
+# Baseline factor exposures for standard broad-market benchmark (NIFTY 50 / equal-risk)
+DEFAULT_BENCHMARK_FACTORS: Dict[str, Dict[str, Any]] = {
+    "QUALITY": {
+        "label": "Quality",
+        "benchmark_weight": 28.0,
+        "description": "High ROE/ROCE, clean balance sheet, strong free cash flow & pricing power.",
+        "hedging_etf": "NIFTYQLTY30",
+        "etf_name": "Nippon India Nifty Quality 30 ETF"
+    },
+    "VALUE": {
+        "label": "Value",
+        "benchmark_weight": 22.0,
+        "description": "Low P/E, attractive P/B multiples, high dividend yield and tangible asset backing.",
+        "hedging_etf": "NV20",
+        "etf_name": "Nippon India Nifty 50 Value 20 ETF"
+    },
+    "MOMENTUM": {
+        "label": "Momentum",
+        "benchmark_weight": 18.0,
+        "description": "6M/12M relative price strength, alpha trend persistence and earnings acceleration.",
+        "hedging_etf": "NIFTYMOM30",
+        "etf_name": "UTI Nifty200 Momentum 30 ETF"
+    },
+    "LOW_VOLATILITY": {
+        "label": "Low Volatility",
+        "benchmark_weight": 16.0,
+        "description": "Subdued historical variance, lower market beta (<0.85) and drawdown resilience.",
+        "hedging_etf": "LOWVOL",
+        "etf_name": "ICICI Prudential Nifty Low Vol 30 ETF"
+    },
+    "GROWTH": {
+        "label": "Growth",
+        "benchmark_weight": 16.0,
+        "description": "High revenue & EPS expansion rate (>15% CAGR), reinvestment runway and capex cycle.",
+        "hedging_etf": "MID150BEES",
+        "etf_name": "Mirae Asset Nifty Midcap 150 ETF"
+    }
+}
+
+DEFAULT_SYMBOL_FACTOR_MAP: Dict[str, str] = {
+    # Quality
+    "TCS": "QUALITY", "INFY": "QUALITY", "HCLTECH": "QUALITY", "ITC": "QUALITY",
+    "NESTLEIND": "QUALITY", "BRITANNIA": "QUALITY", "TITAN": "QUALITY", "HINDUNILVR": "QUALITY",
+    "ASIANPAINT": "QUALITY", "SUNPHARMA": "QUALITY", "DIVISLAB": "QUALITY", "COALINDIA": "QUALITY",
+    "BIKAJI": "QUALITY", "TASTYBITES": "QUALITY", "GOOGL": "QUALITY", "MSFT": "QUALITY",
+    "BAJAJHLDNG": "QUALITY", "CAMS": "QUALITY",
+
+    # Value
+    "SBIN": "VALUE", "ONGC": "VALUE", "NTPC": "VALUE", "POWERGRID": "VALUE",
+    "BPCL": "VALUE", "TATASTEEL": "VALUE", "JSWSTEEL": "VALUE", "HINDALCO": "VALUE",
+    "BANKBARODA": "VALUE", "GAIL": "VALUE", "IOC": "VALUE", "BHEL": "VALUE",
+    "ARVIND": "VALUE", "AEGISLOG": "VALUE", "HINDCOPPER": "VALUE", "IRB": "VALUE",
+    "PNCINFRA": "VALUE", "CONCOR": "VALUE", "TATACHEM": "VALUE",
+
+    # Momentum
+    "BHARTIARTL": "MOMENTUM", "BEL": "MOMENTUM", "HAL": "MOMENTUM", "TRENT": "MOMENTUM",
+    "ZOMATO": "MOMENTUM", "MAXHEALTH": "MOMENTUM", "INDHOTEL": "MOMENTUM", "PERSISTENT": "MOMENTUM",
+    "COFORGE": "MOMENTUM", "KPITTECH": "MOMENTUM", "POLYCAB": "MOMENTUM", "KAYNES": "MOMENTUM",
+    "GRAVITA": "MOMENTUM", "BSOFT": "MOMENTUM", "APOLLOTYRE": "MOMENTUM", "BALKRISIND": "MOMENTUM",
+    "TATACOMM": "MOMENTUM", "HFCL": "MOMENTUM", "TEJASNET": "MOMENTUM",
+
+    # Low Volatility
+    "HDFCBANK": "LOW_VOLATILITY", "ICICIBANK": "LOW_VOLATILITY", "KOTAKBANK": "LOW_VOLATILITY",
+    "CIPLA": "LOW_VOLATILITY", "DRREDDY": "LOW_VOLATILITY", "HDFCLIFE": "LOW_VOLATILITY",
+    "SBILIFE": "LOW_VOLATILITY", "DABUR": "LOW_VOLATILITY", "MARICO": "LOW_VOLATILITY",
+    "COLPAL": "LOW_VOLATILITY", "PGHL": "LOW_VOLATILITY", "NH": "LOW_VOLATILITY",
+    "MEDANTA": "LOW_VOLATILITY", "KIMS": "LOW_VOLATILITY",
+
+    # Growth
+    "RELIANCE": "GROWTH", "LT": "GROWTH", "AXISBANK": "GROWTH", "BAJFINANCE": "GROWTH",
+    "BAJAJFINSV": "GROWTH", "TATAMOTORS": "GROWTH", "MARUTI": "GROWTH", "MM": "GROWTH",
+    "M&M": "GROWTH", "EICHERMOT": "GROWTH", "JIOFIN": "GROWTH", "APOLLOHOSP": "GROWTH",
+    "FEDERALBNK": "GROWTH", "AUROPHARMA": "GROWTH", "RBLBANK": "GROWTH", "ASTRAL": "GROWTH",
+    "VOLTAS": "GROWTH", "JUBLFOOD": "GROWTH", "GODREJPROP": "GROWTH", "PRESTIGE": "GROWTH"
+}
+
+def resolve_stock_factor(symbol: str, sector: Optional[str] = None) -> str:
+    sym = (symbol or "").strip().upper()
+    if sym in DEFAULT_SYMBOL_FACTOR_MAP:
+        return DEFAULT_SYMBOL_FACTOR_MAP[sym]
+    sec = (sector or "").strip().lower()
+    if "tech" in sec or "fmcg" in sec:
+        return "QUALITY"
+    if "energy" in sec or "metal" in sec or "utilit" in sec:
+        return "VALUE"
+    if "health" in sec:
+        return "LOW_VOLATILITY"
+    if "telecom" in sec or "infra" in sec:
+        return "MOMENTUM"
+    return "GROWTH"
+
+
 class MFOverlapEngine:
     """Core analytical engine for mutual fund overlap and underlying composition."""
 
@@ -391,6 +484,12 @@ class MFOverlapEngine:
                     "target_profile": "MODERATE",
                     "target_profiles": MARKET_CAP_RISK_PROFILES,
                     "rebalancing_blueprint": None
+                },
+                "factor_attribution": {
+                    "factors": [],
+                    "factor_concentration_index": 0.0,
+                    "style_bias_rating": "BALANCED_MULTI_FACTOR",
+                    "hedging_recommendations": []
                 },
                 "observations": [],
                 "optimization_suggestions": [],
@@ -585,6 +684,9 @@ class MFOverlapEngine:
         mf_mcap_val: Dict[str, float] = {"LARGE_CAP": 0.0, "MID_CAP": 0.0, "SMALL_CAP": 0.0}
         mf_mcap_funds: Dict[str, Dict[str, float]] = {"LARGE_CAP": {}, "MID_CAP": {}, "SMALL_CAP": {}}
         mf_mcap_stocks: Dict[str, Dict[str, float]] = {"LARGE_CAP": {}, "MID_CAP": {}, "SMALL_CAP": {}}
+        mf_factor_val: Dict[str, float] = {k: 0.0 for k in DEFAULT_BENCHMARK_FACTORS}
+        mf_factor_funds: Dict[str, Dict[str, float]] = {k: {} for k in DEFAULT_BENCHMARK_FACTORS}
+        mf_factor_stocks: Dict[str, Dict[str, float]] = {k: {} for k in DEFAULT_BENCHMARK_FACTORS}
         all_unique_symbols: Set[str] = set()
 
         for f in fund_profiles:
@@ -627,6 +729,12 @@ class MFOverlapEngine:
                 mf_mcap_funds[mcap_tier][f["name"]] = mf_mcap_funds[mcap_tier].get(f["name"], 0.0) + stock_rupee_val
                 mf_mcap_stocks[mcap_tier][sym] = mf_mcap_stocks[mcap_tier].get(sym, 0.0) + stock_rupee_val
 
+                # Track Smart Beta Factor Exposure from Mutual Funds
+                f_factor = resolve_stock_factor(sym, sec)
+                mf_factor_val[f_factor] = mf_factor_val.get(f_factor, 0.0) + stock_rupee_val
+                mf_factor_funds[f_factor][f["name"]] = mf_factor_funds[f_factor].get(f["name"], 0.0) + stock_rupee_val
+                mf_factor_stocks[f_factor][sym] = mf_factor_stocks[f_factor].get(sym, 0.0) + stock_rupee_val
+
         # Map Direct Equities for Combined Exposure & Sector Attribution
         direct_stock_map: Dict[str, float] = {}
         direct_price_map: Dict[str, float] = {}
@@ -634,6 +742,8 @@ class MFOverlapEngine:
         direct_sector_stocks: Dict[str, List[Dict[str, Any]]] = {}
         direct_mcap_val: Dict[str, float] = {"LARGE_CAP": 0.0, "MID_CAP": 0.0, "SMALL_CAP": 0.0}
         direct_mcap_stocks: Dict[str, List[Dict[str, Any]]] = {"LARGE_CAP": [], "MID_CAP": [], "SMALL_CAP": []}
+        direct_factor_val: Dict[str, float] = {k: 0.0 for k in DEFAULT_BENCHMARK_FACTORS}
+        direct_factor_stocks: Dict[str, List[Dict[str, Any]]] = {k: [] for k in DEFAULT_BENCHMARK_FACTORS}
 
         if stock_holdings:
             for s in stock_holdings:
@@ -660,6 +770,15 @@ class MFOverlapEngine:
                     mcap_tier = resolve_market_cap_tier(sym)
                     direct_mcap_val[mcap_tier] = direct_mcap_val.get(mcap_tier, 0.0) + val
                     direct_mcap_stocks[mcap_tier].append({
+                        "symbol": sym,
+                        "name": s.get("name") or sym,
+                        "value": round(val, 2)
+                    })
+
+                    # Track Smart Beta Factor Exposure from Direct Demat Equities
+                    f_factor = resolve_stock_factor(sym, sec)
+                    direct_factor_val[f_factor] = direct_factor_val.get(f_factor, 0.0) + val
+                    direct_factor_stocks[f_factor].append({
                         "symbol": sym,
                         "name": s.get("name") or sym,
                         "value": round(val, 2)
@@ -916,7 +1035,114 @@ class MFOverlapEngine:
             "rebalancing_blueprint": mcap_blueprint
         }
 
-        # 6. Portfolio Overlap Index (0 - 100) & SIP Inflow Conflict Analysis
+        # 6. Multi-Asset Smart Beta Factor Attribution Radar ("Factor Tilt Engine")
+        factor_list: List[Dict[str, Any]] = []
+        total_fci_sum = 0.0
+        overweight_factors: List[Tuple[str, float, Dict[str, Any]]] = []
+        deficit_factors: List[Tuple[str, float, Dict[str, Any]]] = []
+
+        for f_key, f_meta in DEFAULT_BENCHMARK_FACTORS.items():
+            d_val = direct_factor_val.get(f_key, 0.0)
+            m_val = mf_factor_val.get(f_key, 0.0)
+            comb_val = d_val + m_val
+
+            comb_pct = round((comb_val / combined_portfolio_total * 100.0), 2) if combined_portfolio_total > 0 else 0.0
+            d_pct = round((d_val / direct_portfolio_total * 100.0), 2) if direct_portfolio_total > 0 else 0.0
+            m_pct = round((m_val / total_mf_value * 100.0), 2) if total_mf_value > 0 else 0.0
+
+            bench_pct = f_meta["benchmark_weight"]
+            active_tilt = round(comb_pct - bench_pct, 2)
+            total_fci_sum += abs(active_tilt)
+
+            if active_tilt >= 8.0 or comb_pct >= 38.0:
+                status = "HIGH_CONCENTRATION"
+                color = "CRITICAL"
+                overweight_factors.append((f_key, active_tilt, f_meta))
+            elif active_tilt >= 3.5:
+                status = "OVERWEIGHT"
+                color = "WARNING"
+                overweight_factors.append((f_key, active_tilt, f_meta))
+            elif active_tilt <= -8.0 or (combined_portfolio_total > 50000 and comb_pct <= 4.0):
+                status = "DEFICIT"
+                color = "ACCENT"
+                deficit_factors.append((f_key, active_tilt, f_meta))
+            elif active_tilt <= -3.0:
+                status = "UNDERWEIGHT"
+                color = "MUTED"
+                deficit_factors.append((f_key, active_tilt, f_meta))
+            else:
+                status = "BALANCED"
+                color = "POSITIVE"
+
+            top_direct = sorted(direct_factor_stocks.get(f_key, []), key=lambda x: x["value"], reverse=True)[:3]
+            top_funds = []
+            if f_key in mf_factor_funds:
+                sorted_f = sorted(mf_factor_funds[f_key].items(), key=lambda x: x[1], reverse=True)[:3]
+                top_funds = [{"fund_name": fn, "allocated_value": round(fv, 2)} for fn, fv in sorted_f]
+            top_stocks = []
+            if f_key in mf_factor_stocks:
+                sorted_s = sorted(mf_factor_stocks[f_key].items(), key=lambda x: x[1], reverse=True)[:3]
+                top_stocks = [{"symbol": sn, "value": round(sv, 2)} for sn, sv in sorted_s]
+
+            factor_list.append({
+                "factor": f_key,
+                "label": f_meta["label"],
+                "description": f_meta["description"],
+                "hedging_etf": f_meta["hedging_etf"],
+                "etf_name": f_meta["etf_name"],
+                "combined_value": round(comb_val, 2),
+                "combined_weight_pct": comb_pct,
+                "direct_value": round(d_val, 2),
+                "direct_weight_pct": d_pct,
+                "mf_value": round(m_val, 2),
+                "mf_weight_pct": m_pct,
+                "benchmark_weight_pct": bench_pct,
+                "active_tilt_pct": active_tilt,
+                "status": status,
+                "color": color,
+                "top_direct_contributors": top_direct,
+                "top_mf_contributors": top_funds,
+                "top_stock_constituents": top_stocks
+            })
+
+        fci = round(total_fci_sum / 2.0, 1)
+        if fci >= 14.0:
+            style_bias_rating = "HIGH_STYLE_BIAS"
+        elif fci >= 8.0:
+            style_bias_rating = "MODERATE_TILT"
+        else:
+            style_bias_rating = "BALANCED_MULTI_FACTOR"
+
+        # Generate smart beta factor hedging recommendations
+        hedging_recommendations = []
+        if deficit_factors and combined_portfolio_total > 50000:
+            for d_key, d_tilt, d_meta in deficit_factors:
+                gap_pct = abs(d_tilt)
+                gap_rupee = round((gap_pct / 100.0) * combined_portfolio_total, 2)
+                suggested_sip = round(max(2000.0, gap_rupee / 6.0), -2)
+                hedging_recommendations.append({
+                    "factor": d_key,
+                    "label": d_meta["label"],
+                    "hedging_etf": d_meta["hedging_etf"],
+                    "etf_name": d_meta["etf_name"],
+                    "active_tilt_pct": d_tilt,
+                    "capital_deficit": gap_rupee,
+                    "suggested_sip_boost": suggested_sip,
+                    "rationale": (
+                        f"Your portfolio is underweighted in {d_meta['label']} by {abs(d_tilt)}% "
+                        f"relative to standard smart beta baselines. Allocate ₹{suggested_sip:,.0f}/month to {d_meta['hedging_etf']} "
+                        f"({d_meta['etf_name']}) or reallocate from overweight factors to neutralize single-factor cyclicality."
+                    )
+                })
+
+        factor_attribution = {
+            "factors": factor_list,
+            "factor_concentration_index": fci,
+            "style_bias_rating": style_bias_rating,
+            "hedging_recommendations": hedging_recommendations
+        }
+
+        # 7. Portfolio Overlap Index (0 - 100) & SIP Inflow Conflict Analysis
         avg_overlap = (sum(pairwise_overlap_scores) / len(pairwise_overlap_scores)) if pairwise_overlap_scores else 0.0
         overlap_index = round(avg_overlap, 1)
 
@@ -1083,6 +1309,27 @@ class MFOverlapEngine:
                 "active_delta_pct": small_cap_item["active_delta_pct"]
             })
 
+        # Smart Beta Style Bias AI Observation
+        if fci >= 12.0 or (overweight_factors and overweight_factors[0][1] >= 10.0):
+            top_ow = overweight_factors[0] if overweight_factors else None
+            factor_name = top_ow[2]["label"] if top_ow else "Active Factor"
+            active_tilt_val = top_ow[1] if top_ow else fci
+            hedge_etf = hedging_recommendations[0]["hedging_etf"] if hedging_recommendations else "NIFTYQLTY30"
+            observations.append({
+                "id": "obs_factor_style_bias",
+                "severity": "CRITICAL" if fci >= 16.0 else "WARNING",
+                "category": "STYLE_FACTOR_BIAS",
+                "title": f"Smart Beta Style Bias: {factor_name} Overweight (FCI: {fci})",
+                "message": (
+                    f"Your consolidated portfolio exhibits a Factor Concentration Index (FCI) of {fci} "
+                    f"with a heavy +{active_tilt_val}% active tilt in {factor_name}. "
+                    f"Prolonged style drift can lead to multi-quarter relative underperformance when market regimes rotate. "
+                    f"Consider hedging via complementary factor ETFs (e.g. {hedge_etf}) or steering new SIP inflows to balance exposure."
+                ),
+                "factor_concentration_index": fci,
+                "style_bias_rating": style_bias_rating
+            })
+
         # Fund Count / Over-Diversification
         if n_funds > 6:
             observations.append({
@@ -1119,6 +1366,8 @@ class MFOverlapEngine:
             "sector_rebalancing_blueprint": sector_blueprint,
             "benchmark_sectors": DEFAULT_BENCHMARK_SECTORS,
             "market_cap_distribution": market_cap_distribution,
+            "factor_attribution": factor_attribution,
+            "benchmark_factors": DEFAULT_BENCHMARK_FACTORS,
             "observations": observations,
             "optimization_suggestions": suggestions,
             "total_mf_value": round(total_mf_value, 2),

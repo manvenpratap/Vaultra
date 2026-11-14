@@ -6,7 +6,7 @@ import {
   Briefcase, Zap, Clock, HelpCircle, Scale,
   Compass, Target, BarChart2, Activity,
   Gauge, Plus, ArrowUpRight, Flame, Percent,
-  ArrowDownRight, ShieldCheck, Wallet
+  ArrowDownRight, ShieldCheck, Wallet, Sliders, Crosshair
 } from 'lucide-react';
 import { 
   fetchMFOverlapAnalysis, 
@@ -40,7 +40,7 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [selectedPair, setSelectedPair] = useState<any>(null);
-  const [activeTab, setActiveTab] = useState<'matrix' | 'funds' | 'stocks' | 'sectors' | 'mcap' | 'smart_sip' | 'smart_swp' | 'observations'>('matrix');
+  const [activeTab, setActiveTab] = useState<'matrix' | 'funds' | 'stocks' | 'sectors' | 'mcap' | 'factors' | 'smart_sip' | 'smart_swp' | 'observations'>('matrix');
   const [stockSearch, setStockSearch] = useState('');
   const [showDirectOnly, setShowDirectOnly] = useState(false);
   const [expandedStockSchemes, setExpandedStockSchemes] = useState<Record<string, boolean>>({});
@@ -53,6 +53,7 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
   const [expandedSectors, setExpandedSectors] = useState<Record<string, boolean>>({});
   const [selectedRiskProfile, setSelectedRiskProfile] = useState<'CONSERVATIVE' | 'MODERATE' | 'AGGRESSIVE'>('MODERATE');
   const [expandedMcapTiers, setExpandedMcapTiers] = useState<Record<string, boolean>>({});
+  const [expandedFactors, setExpandedFactors] = useState<Record<string, boolean>>({});
 
   // Smart SIP Dip-Catcher Engine State
   const [marketCondition, setMarketCondition] = useState<SmartSIPMarketCondition | null>(null);
@@ -332,6 +333,7 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
     funds, pairwise_matrix, overlap_index, overlap_rating,
     underlying_stocks, underlying_sectors, unified_sectors,
     sector_rebalancing_blueprint, market_cap_distribution,
+    factor_attribution,
     observations, optimization_suggestions, total_mf_value,
     unique_stocks_count
   } = data;
@@ -479,6 +481,15 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
           onClick={() => setActiveTab('mcap')}
         >
           <BarChart2 size={14} aria-hidden="true" /> Market-Cap Drift ({market_cap_distribution?.tiers?.length || 3})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'factors'}
+          className={`mf-tab-btn ${activeTab === 'factors' ? 'active' : ''}`}
+          onClick={() => setActiveTab('factors')}
+        >
+          <Sliders size={14} aria-hidden="true" /> Factor Radar ({factor_attribution?.factors?.length || 5})
         </button>
         <button
           type="button"
@@ -1439,6 +1450,249 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
               );
             })}
           </div>
+        </div>
+      )}
+
+      {/* ── TAB: SMART BETA FACTOR ATTRIBUTION & STYLE TILT RADAR ── */}
+      {activeTab === 'factors' && (
+        <div className="mf-tab-content">
+          {/* FCI & Style Bias Top Hero */}
+          <div className="factor-radar-hero-panel">
+            <div className="factor-hero-left">
+              <div className="factor-hero-badge-row">
+                <span className="factor-pill cyan">
+                  <Sliders size={12} /> FACTOR CONCENTRATION INDEX
+                </span>
+                <span className={`factor-pill ${
+                  factor_attribution?.style_bias_rating === 'HIGH_STYLE_BIAS' ? 'red' :
+                  factor_attribution?.style_bias_rating === 'MODERATE_TILT' ? 'amber' : 'green'
+                }`}>
+                  <Crosshair size={12} /> {(factor_attribution?.style_bias_rating || 'BALANCED').replace(/_/g, ' ')}
+                </span>
+              </div>
+              <div className="factor-score-display">
+                <div className="factor-score-num mono">
+                  {factor_attribution?.factor_concentration_index ?? 0.0}
+                  <span className="factor-score-max">/ 50.0 FCI</span>
+                </div>
+                <div className="factor-score-caption">
+                  Aggregate Style Deviation from Indian Smart Beta Benchmark
+                </div>
+              </div>
+              <div className="factor-hero-desc">
+                Institutional look-through factor exposure across direct Demat equity and MF schemes: <strong>Quality</strong> (28%), <strong>Value</strong> (22%), <strong>Momentum</strong> (18%), <strong>Low Volatility</strong> (16%), and <strong>Growth</strong> (16%). High FCI signals cyclical style drift that may suffer during regime transitions.
+              </div>
+            </div>
+
+            <div className="factor-hero-stats">
+              <div className="factor-stat-card">
+                <div className="stat-label">Overweight Factors</div>
+                <div className="stat-val red mono">
+                  {(factor_attribution?.factors || []).filter((f: any) => f.active_tilt_pct >= 3.5).length}
+                </div>
+                <div className="stat-sub">Active tilt &ge; +3.5%</div>
+              </div>
+              <div className="factor-stat-card">
+                <div className="stat-label">Balanced Factors</div>
+                <div className="stat-val green mono">
+                  {(factor_attribution?.factors || []).filter((f: any) => Math.abs(f.active_tilt_pct) < 3.5).length}
+                </div>
+                <div className="stat-sub">Within &plusmn;3.5% baseline</div>
+              </div>
+              <div className="factor-stat-card">
+                <div className="stat-label">Deficit Factors</div>
+                <div className="stat-val amber mono">
+                  {(factor_attribution?.factors || []).filter((f: any) => f.active_tilt_pct <= -3.0).length}
+                </div>
+                <div className="stat-sub">Deficit &le; -3.0%</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Smart Beta Factor Cards Grid */}
+          <div className="factor-cards-grid">
+            {(factor_attribution?.factors || []).map((f: any) => {
+              const isExpanded = !!expandedFactors[f.factor];
+              const isOverweight = f.active_tilt_pct >= 3.5;
+              const isDeficit = f.active_tilt_pct <= -3.0;
+              const statusPillClass = isOverweight ? 'pill-overweight' : isDeficit ? 'pill-deficit' : 'pill-optimal';
+
+              return (
+                <div key={f.factor} className={`factor-card ${statusPillClass}`}>
+                  <div className="factor-card-header">
+                    <div className="factor-title-col">
+                      <div className="factor-title-row">
+                        <h4 className="factor-title">{f.label}</h4>
+                        <span className={`factor-status-pill ${statusPillClass}`}>
+                          {f.active_tilt_pct > 0 ? `+${f.active_tilt_pct}% TILT` : `${f.active_tilt_pct}% TILT`}
+                        </span>
+                      </div>
+                      <div className="factor-desc-text">{f.description}</div>
+                    </div>
+                    <div className="factor-etf-badge">
+                      <span className="etf-label">Hedging ETF</span>
+                      <span className="etf-ticker mono">{f.hedging_etf}</span>
+                    </div>
+                  </div>
+
+                  {/* Allocation Visual Bar */}
+                  <div className="factor-bar-wrapper">
+                    <div className="factor-bar-labels">
+                      <span className="factor-bar-label-left">
+                        Combined Portfolio: <strong className="mono">{f.combined_weight_pct}%</strong> ({formatCurrency(f.combined_value)})
+                      </span>
+                      <span className="factor-bar-label-right">
+                        Benchmark Target: <strong className="mono">{f.benchmark_weight_pct}%</strong>
+                      </span>
+                    </div>
+                    <div className="factor-progress-track">
+                      <div
+                        className="factor-progress-fill"
+                        style={{
+                          width: `${Math.min(100, (f.combined_weight_pct / 50) * 100)}%`,
+                          background: isOverweight
+                            ? 'linear-gradient(90deg, #f59e0b, #ef4444)'
+                            : isDeficit
+                            ? 'linear-gradient(90deg, #06b6d4, #3b82f6)'
+                            : 'linear-gradient(90deg, #10b981, #059669)'
+                        }}
+                      />
+                      <div
+                        className="factor-benchmark-marker"
+                        style={{ left: `${Math.min(100, (f.benchmark_weight_pct / 50) * 100)}%` }}
+                        title={`Benchmark target: ${f.benchmark_weight_pct}%`}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Metrics Row */}
+                  <div className="factor-metrics-row">
+                    <div className="factor-metric-item">
+                      <span className="metric-lbl">Direct Demat</span>
+                      <span className="metric-val mono">{formatCurrency(f.direct_value)} ({f.direct_weight_pct}%)</span>
+                    </div>
+                    <div className="factor-metric-item">
+                      <span className="metric-lbl">Mutual Funds</span>
+                      <span className="metric-val mono">{formatCurrency(f.mf_value)} ({f.mf_weight_pct}%)</span>
+                    </div>
+                    <div className="factor-metric-item">
+                      <span className="metric-lbl">Active Exposure</span>
+                      <span className={`metric-val mono ${isOverweight ? 'text-red' : isDeficit ? 'text-cyan' : 'text-green'}`}>
+                        {f.active_tilt_pct >= 0 ? `+${f.active_tilt_pct}%` : `${f.active_tilt_pct}%`}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Toggle Accordion */}
+                  <div className="factor-accordion-toggle">
+                    <button
+                      type="button"
+                      className="factor-toggle-btn"
+                      onClick={() => setExpandedFactors(prev => ({ ...prev, [f.factor]: !prev[f.factor] }))}
+                    >
+                      {isExpanded ? 'Hide Constituent Breakdown ▲' : 'View Contributing Stocks & Schemes ▼'}
+                    </button>
+                  </div>
+
+                  {isExpanded && (
+                    <div className="factor-expanded-content">
+                      <div className="factor-drilldown-grid">
+                        <div className="drilldown-col">
+                          <div className="drilldown-title">Top Demat Equities</div>
+                          {(!f.top_direct_contributors || f.top_direct_contributors.length === 0) ? (
+                            <div className="drilldown-empty">No direct equities mapped to this factor.</div>
+                          ) : (
+                            f.top_direct_contributors.map((st: any) => (
+                              <div key={st.symbol} className="drilldown-row">
+                                <span className="drilldown-symbol mono">{st.symbol}</span>
+                                <span className="drilldown-val mono">{formatCurrency(st.value)}</span>
+                              </div>
+                            ))
+                          )}
+                        </div>
+
+                        <div className="drilldown-col">
+                          <div className="drilldown-title">Top Mutual Funds</div>
+                          {(!f.top_mf_contributors || f.top_mf_contributors.length === 0) ? (
+                            <div className="drilldown-empty">No mutual funds mapped to this factor.</div>
+                          ) : (
+                            f.top_mf_contributors.map((fn: any) => (
+                              <div key={fn.fund_name} className="drilldown-row">
+                                <span className="drilldown-symbol" title={fn.fund_name}>
+                                  {fn.fund_name.split(' - ')[0]}
+                                </span>
+                                <span className="drilldown-val mono">{formatCurrency(fn.allocated_value)}</span>
+                              </div>
+                            ))
+                          )}
+                        </div>
+
+                        <div className="drilldown-col">
+                          <div className="drilldown-title">Top Underlying Stocks</div>
+                          {(!f.top_stock_constituents || f.top_stock_constituents.length === 0) ? (
+                            <div className="drilldown-empty">No constituent stocks recorded.</div>
+                          ) : (
+                            f.top_stock_constituents.map((sc: any) => (
+                              <div key={sc.symbol} className="drilldown-row">
+                                <span className="drilldown-symbol mono">{sc.symbol}</span>
+                                <span className="drilldown-val mono">{formatCurrency(sc.value)}</span>
+                              </div>
+                            ))
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Smart Beta Factor Hedging Blueprint */}
+          {factor_attribution?.hedging_recommendations && factor_attribution.hedging_recommendations.length > 0 && (
+            <div className="factor-hedging-blueprint-card">
+              <div className="blueprint-header">
+                <div className="blueprint-icon-box">
+                  <ShieldCheck size={20} className="text-cyan" />
+                </div>
+                <div>
+                  <h4 className="blueprint-title">Smart Beta Tactical Factor Hedging Blueprint</h4>
+                  <div className="blueprint-desc">
+                    Rebalance factor deficits using targeted smart beta ETF SIPs to insulate against regime rotation drawdown.
+                  </div>
+                </div>
+              </div>
+
+              <div className="blueprint-grid">
+                {factor_attribution.hedging_recommendations.map((rec: any) => (
+                  <div key={rec.factor} className="blueprint-item">
+                    <div className="blueprint-item-top">
+                      <div className="blueprint-etf-info">
+                        <span className="blueprint-ticker mono">{rec.hedging_etf}</span>
+                        <span className="blueprint-etf-name">{rec.etf_name}</span>
+                      </div>
+                      <div className="blueprint-deficit-pill">
+                        {rec.active_tilt_pct}% Deficit
+                      </div>
+                    </div>
+
+                    <div className="blueprint-metrics">
+                      <div>
+                        <span className="b-lbl">Capital Gap</span>
+                        <span className="b-val mono">{formatCurrency(rec.capital_deficit)}</span>
+                      </div>
+                      <div>
+                        <span className="b-lbl">Suggested Monthly SIP</span>
+                        <span className="b-val mono text-cyan">{formatCurrency(rec.suggested_sip_boost)}/mo</span>
+                      </div>
+                    </div>
+
+                    <p className="blueprint-rationale">{rec.rationale}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
