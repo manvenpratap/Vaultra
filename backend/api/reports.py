@@ -1071,6 +1071,70 @@ async def export_schedule_fa_csv(
     )
 
 
+# ── Family HUF (Hindu Undivided Family) Tax Split & Income Redistribution ─────
+
+@router.get("/tax/huf/evaluation")
+async def get_huf_tax_evaluation(
+    family_ltcg: float = Query(650000.0, description="Annual Family Long-Term Capital Gains (INR)"),
+    family_stcg: float = Query(400000.0, description="Annual Family Short-Term Capital Gains (INR)"),
+    family_div: float = Query(250000.0, description="Annual Family Dividend/Interest Income (INR)"),
+    karta_slab: float = Query(0.30, description="Karta personal tax slab (e.g. 0.30 for 30%)")
+):
+    """
+    Evaluates Family HUF entity profile, Section 64(2) clubbing prevention audit,
+    and multi-PAN tax arbitrage savings across Section 112A LTCG exemptions and basic exemption limits.
+    """
+    from orchestrator.huf_tax_optimizer import huf_tax_optimizer
+    result = huf_tax_optimizer.evaluate_huf_arbitrage(
+        family_ltcg=family_ltcg,
+        family_stcg=family_stcg,
+        family_dividend_income=family_div,
+        karta_personal_slab=karta_slab
+    )
+    return result
+
+
+@router.post("/tax/huf/capital-infusion")
+async def add_huf_capital_infusion(request: Request):
+    """Records an ancestral partition, gift, or reinvestment into the HUF with Section 64(2) validation."""
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON payload")
+
+    from orchestrator.huf_tax_optimizer import huf_tax_optimizer
+    try:
+        entry = huf_tax_optimizer.add_capital_infusion(body)
+        return {"status": "success", "infusion": entry}
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to record HUF capital infusion: {e}")
+
+
+@router.delete("/tax/huf/capital-infusion/{infusion_id}")
+async def delete_huf_capital_infusion(infusion_id: str):
+    """Deletes an HUF capital infusion record."""
+    from orchestrator.huf_tax_optimizer import huf_tax_optimizer
+    success = huf_tax_optimizer.delete_capital_infusion(infusion_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="HUF capital infusion entry not found")
+    return {"status": "success", "deleted": infusion_id}
+
+
+@router.get("/tax/huf/export-csv")
+async def export_huf_tax_csv():
+    """Downloads official HUF Profile, Capital Account Ledger, and Section 64(2) Audit Report in CSV."""
+    from orchestrator.huf_tax_optimizer import huf_tax_optimizer
+    csv_content = huf_tax_optimizer.generate_huf_csv()
+    return Response(
+        content=csv_content,
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="HUF_Tax_Split_and_Capital_Ledger.csv"'}
+    )
+
+
+
 
 
 

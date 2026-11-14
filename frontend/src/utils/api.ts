@@ -3699,6 +3699,108 @@ export const getScheduleFaCsvUrl = (pan: string = 'ALL'): string => {
   return `/api/reports/tax/foreign-assets/export-csv?pan=${encodeURIComponent(pan)}`;
 };
 
+// ── Family HUF (Hindu Undivided Family) Tax Split & Income Redistribution ─────
+
+export interface HufProfile {
+  huf_name: string;
+  huf_pan: string;
+  karta_name: string;
+  karta_pan: string;
+  formation_date: string;
+  bank_name?: string;
+  bank_account_no?: string;
+  demat_account_no?: string;
+  broker?: string;
+  coparceners: Array<{ name: string; relation: string; share_pct: number }>;
+  members: Array<{ name: string; relation: string; notes?: string }>;
+}
+
+export interface HufCapitalInfusion {
+  infusion_id: string;
+  transaction_date: string;
+  source_type: string;
+  donor_name: string;
+  donor_relation?: string;
+  amount: number;
+  clubbing_applicable: boolean;
+  section_64_2_rationale: string;
+  mode: string;
+  status: string;
+}
+
+export interface HufArbitrageResult {
+  evaluation_date: string;
+  huf_profile: HufProfile;
+  capital_summary: {
+    total_huf_capital: number;
+    non_clubbed_ancestral_capital: number;
+    clubbed_capital: number;
+    clubbing_compliance_score_pct: number;
+    status: string;
+    infusions_count: number;
+  };
+  statutory_benefits: {
+    section_112a_exemption_huf: number;
+    basic_exemption_limit_huf: number;
+    section_80c_headroom_huf: number;
+    total_family_112a_exemption: number;
+  };
+  tax_arbitrage_comparison: {
+    baseline_no_huf: {
+      family_ltcg: number;
+      exempt_ltcg: number;
+      tax_ltcg: number;
+      tax_stcg: number;
+      tax_dividends: number;
+      total_family_tax: number;
+    };
+    optimized_with_huf: {
+      family_ltcg: number;
+      exempt_ltcg: number;
+      tax_ltcg: number;
+      tax_stcg: number;
+      tax_dividends: number;
+      total_family_tax: number;
+    };
+    savings: {
+      total_annual_tax_saved: number;
+      ltcg_tax_saved: number;
+      dividend_tax_saved: number;
+      percentage_tax_reduction: number;
+    };
+  };
+  capital_infusions: HufCapitalInfusion[];
+}
+
+export const fetchHufEvaluation = async (
+  familyLtcg: number = 650000.0,
+  familyStcg: number = 400000.0,
+  familyDiv: number = 250000.0,
+  kartaSlab: number = 0.30
+): Promise<HufArbitrageResult> => {
+  let query = `?family_ltcg=${encodeURIComponent(familyLtcg)}&family_stcg=${encodeURIComponent(familyStcg)}&family_div=${encodeURIComponent(familyDiv)}&karta_slab=${encodeURIComponent(kartaSlab)}`;
+  return apiFetch<HufArbitrageResult>(`/reports/tax/huf/evaluation${query}`);
+};
+
+export const addHufCapitalInfusion = async (payload: Partial<HufCapitalInfusion>): Promise<{ status: string; infusion: HufCapitalInfusion }> => {
+  return apiFetch<{ status: string; infusion: HufCapitalInfusion }>('/reports/tax/huf/capital-infusion', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+};
+
+export const deleteHufCapitalInfusion = async (infusionId: string): Promise<{ status: string; deleted: string }> => {
+  return apiFetch<{ status: string; deleted: string }>(`/reports/tax/huf/capital-infusion/${encodeURIComponent(infusionId)}`, {
+    method: 'DELETE',
+  });
+};
+
+export const getHufCsvUrl = (): string => {
+  return `/api/reports/tax/huf/export-csv`;
+};
+
+
 
 
 

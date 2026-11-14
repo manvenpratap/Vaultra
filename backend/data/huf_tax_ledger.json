@@ -1,0 +1,77 @@
+{
+  "version": "1.0",
+  "last_updated": "2026-11-14T14:05:46.041510",
+  "huf_profile": {
+    "huf_name": "Manvendra Pratap Singh HUF",
+    "huf_pan": "AAAHM1234H",
+    "karta_name": "Manvendra Pratap Singh",
+    "karta_pan": "ABCDE1234F",
+    "formation_date": "2021-04-01",
+    "bank_name": "HDFC Bank",
+    "bank_account_no": "5010048920194",
+    "demat_account_no": "1208160098472910",
+    "broker": "Zerodha (HUF Account)",
+    "coparceners": [
+      {
+        "name": "Manvendra Pratap Singh",
+        "relation": "KARTA",
+        "share_pct": 34.0
+      },
+      {
+        "name": "Minu Singh",
+        "relation": "COPARCENER_DAUGHTER",
+        "share_pct": 33.0
+      },
+      {
+        "name": "Aryan Singh",
+        "relation": "COPARCENER_SON",
+        "share_pct": 33.0
+      }
+    ],
+    "members": [
+      {
+        "name": "Nitu Singh",
+        "relation": "MEMBER_SPOUSE",
+        "notes": "Entitled to maintenance and partition share"
+      }
+    ]
+  },
+  "capital_infusions": [
+    {
+      "infusion_id": "HUF-CAP-001",
+      "transaction_date": "2021-04-10",
+      "source_type": "ANCESTRAL_PARTITION",
+      "donor_name": "Late Grandfather (Estate Partition)",
+      "donor_relation": "PATERNAL_ANCESTOR",
+      "amount": 2500000.0,
+      "clubbing_applicable": false,
+      "section_64_2_rationale": "Valid ancestral nucleus received on family partition; 100% exempt from Section 64(2) clubbing.",
+      "mode": "BANK_NEFT",
+      "status": "SETTLED_COMPLIANT"
+    },
+    {
+      "infusion_id": "HUF-CAP-002",
+      "transaction_date": "2022-11-15",
+      "source_type": "WILL_BEQUEST",
+      "donor_name": "Estate of Grandmother via Registered Will",
+      "donor_relation": "PATERNAL_GRANDMOTHER",
+      "amount": 1500000.0,
+      "clubbing_applicable": false,
+      "section_64_2_rationale": "Specific bequest under registered will directly to HUF entity; exempt under Section 56(2)(x) & Section 64.",
+      "mode": "EXECUTOR_TRANSFER",
+      "status": "SETTLED_COMPLIANT"
+    },
+    {
+      "infusion_id": "HUF-CAP-003",
+      "transaction_date": "2023-08-20",
+      "source_type": "REINVESTED_ACCUMULATED_INCOME",
+      "donor_name": "HUF Internal Portfolio Realized Gains",
+      "donor_relation": "SELF_GENERATED",
+      "amount": 850000.0,
+      "clubbing_applicable": false,
+      "section_64_2_rationale": "Supreme Court Precedent (CIT v. Premanand): Second-generation income on reinvested capital is not subject to clubbing.",
+      "mode": "INTERNAL_P&L",
+      "status": "SETTLED_COMPLIANT"
+    }
+  ]
+}

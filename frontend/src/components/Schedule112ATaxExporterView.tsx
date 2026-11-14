@@ -34,6 +34,7 @@ import { FoTaxAuditView } from './FoTaxAuditView';
 import { BuybackArbitrageView } from './BuybackArbitrageView';
 import { CapitalGainsExemptionView } from './CapitalGainsExemptionView';
 import { ForeignAssetsScheduleFaView } from './ForeignAssetsScheduleFaView';
+import { HufTaxOptimizerView } from './HufTaxOptimizerView';
 import './Schedule112ATaxExporterView.css';
 
 interface Schedule112ATaxExporterViewProps {
@@ -45,7 +46,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
 }) => {
   const [fy, setFy] = useState<string>('2024-25');
   const [selectedTaxpayer, setSelectedTaxpayer] = useState<string>('ALL');
-  const [activeSection, setActiveSection] = useState<'112A' | '111A' | 'ADVANCE_TAX' | 'DEDUCTIONS_80C' | 'FO_TAX_AUDIT' | 'BUYBACK_ARBITRAGE' | 'EXEMPTIONS_54' | 'FOREIGN_ASSETS_FA'>('112A');
+  const [activeSection, setActiveSection] = useState<'112A' | '111A' | 'ADVANCE_TAX' | 'DEDUCTIONS_80C' | 'FO_TAX_AUDIT' | 'BUYBACK_ARBITRAGE' | 'EXEMPTIONS_54' | 'FOREIGN_ASSETS_FA' | 'HUF_TAX_OPTIMIZER'>('112A');
 
   const [loading, setLoading] = useState<boolean>(true);
   const [data, setData] = useState<Schedule112AResult | null>(null);
@@ -392,6 +393,15 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
               <Globe size={13} />
               <span>Schedule FA &amp; Foreign Assets</span>
             </button>
+
+            <button
+              type="button"
+              className={`itr-tab-btn ${activeSection === 'HUF_TAX_OPTIMIZER' ? 'active' : ''}`}
+              onClick={() => setActiveSection('HUF_TAX_OPTIMIZER')}
+            >
+              <Users size={13} />
+              <span>HUF Tax Split &amp; Arbitrage</span>
+            </button>
           </div>
 
           {/* ── Section 112A Table View ── */}
@@ -580,6 +590,11 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
           {/* ── Schedule FA Foreign Assets & Form 67 ── */}
           {activeSection === 'FOREIGN_ASSETS_FA' && (
             <ForeignAssetsScheduleFaView pan={selectedTaxpayer} />
+          )}
+
+          {/* ── Family HUF Tax Split & Arbitrage ── */}
+          {activeSection === 'HUF_TAX_OPTIMIZER' && (
+            <HufTaxOptimizerView />
           )}
         </>
       ) : null}

@@ -1180,5 +1180,77 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         self.assertIn("Charles Schwab", csv_out)
         self.assertIn("FORM 67", csv_out)
 
+    def test_huf_tax_optimizer(self):
+        """Validates Family HUF entity tax split, Section 64(2) clubbing prevention, and multi-PAN arbitrage."""
+        import tempfile
+        from orchestrator.huf_tax_optimizer import HufTaxOptimizer
+
+        with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as tmp:
+            test_file = tmp.name
+
+        huf_engine = HufTaxOptimizer(data_file=test_file)
+        huf_engine._write_data({
+            "version": "1.0",
+            "huf_profile": {
+                "huf_name": "Manvendra Pratap Singh HUF",
+                "huf_pan": "AAAHM1234H",
+                "karta_name": "Manvendra Pratap Singh",
+                "karta_pan": "ABCDE1234F",
+                "formation_date": "2021-04-01",
+                "coparceners": [{"name": "Manvendra", "relation": "KARTA", "share_pct": 50.0}],
+                "members": [{"name": "Nitu", "relation": "MEMBER_SPOUSE"}]
+            },
+            "capital_infusions": []
+        })
+
+        # 1. Add Ancestral Capital Infusion (Exempt from Section 64(2))
+        inf1 = huf_engine.add_capital_infusion({
+            "source_type": "ANCESTRAL_PARTITION",
+            "donor_name": "Grandfather Estate",
+            "amount": 2000000.0,
+            "transaction_date": "2021-05-10"
+        })
+        self.assertEqual(inf1["amount"], 2000000.0)
+        self.assertFalse(inf1["clubbing_applicable"])
+        self.assertEqual(inf1["status"], "SETTLED_COMPLIANT")
+
+        # 2. Add Direct Karta Transfer (Should flag Section 64(2) clubbing)
+        inf2 = huf_engine.add_capital_infusion({
+            "source_type": "TRANSFER_FROM_KARTA_PERSONAL",
+            "donor_name": "Manvendra Personal",
+            "amount": 500000.0,
+            "transaction_date": "2022-06-15"
+        })
+        self.assertTrue(inf2["clubbing_applicable"])
+        self.assertEqual(inf2["status"], "CLUBBED_IN_KARTA")
+
+        # 3. Evaluate Arbitrage
+        # Family LTCG = 650,000, STCG = 400,000, Div = 250,000
+        arb = huf_engine.evaluate_huf_arbitrage(
+            family_ltcg=650000.0,
+            family_stcg=400000.0,
+            family_dividend_income=250000.0,
+            karta_personal_slab=0.30
+        )
+
+        cap_summary = arb["capital_summary"]
+        self.assertEqual(cap_summary["total_huf_capital"], 2500000.0)
+        self.assertEqual(cap_summary["non_clubbed_ancestral_capital"], 2000000.0)
+        self.assertEqual(cap_summary["clubbed_capital"], 500000.0)
+        self.assertEqual(cap_summary["clubbing_compliance_score_pct"], 80.0)
+
+        # Baseline vs Optimized
+        comp = arb["tax_arbitrage_comparison"]
+        self.assertEqual(comp["baseline_no_huf"]["exempt_ltcg"], 125000.0) # Single 112A exemption
+        self.assertEqual(comp["optimized_with_huf"]["exempt_ltcg"], 250000.0) # Dual 112A exemptions (Individual + HUF)
+        self.assertGreater(comp["savings"]["total_annual_tax_saved"], 0.0)
+        self.assertGreater(comp["savings"]["ltcg_tax_saved"], 0.0)
+
+        # 4. Generate CSV
+        csv_out = huf_engine.generate_huf_csv()
+        self.assertIn("HINDU UNDIVIDED FAMILY (HUF)", csv_out)
+        self.assertIn("AAAHM1234H", csv_out)
+        self.assertIn("ANCESTRAL_PARTITION", csv_out)
+
 if __name__ == "__main__":
     unittest.main()
