@@ -2837,6 +2837,129 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         finally:
             shutil.rmtree(temp_dir, ignore_errors=True)
 
+    def test_capital_loss_74_sieve(self):
+        """Validates Section 70, 71 & 74 capital loss quarantine, STCL vs LTCL rules, Section 80 timeliness, and Schedule CFL tracking."""
+        import tempfile
+        import shutil
+        from orchestrator.capital_loss_74_sieve import (
+            CapitalLoss74Sieve,
+            CAPITAL_LOSS_CARRY_FORWARD_MAX_YEARS
+        )
+
+        # 1. Statutory calculation rules u/s 70, 71, 74 and Section 80
+        # On-time filing in AY 2024-25 evaluated in AY 2025-26 (1 year elapsed, 7 remaining)
+        res1 = CapitalLoss74Sieve.calculate_capital_loss_eligibility(
+            assessment_year="2024-25",
+            current_assessment_year="2025-26",
+            stcl_incurred=0.0,
+            ltcl_incurred=300000.0,
+            filing_date="2024-07-25",
+            due_date="2024-07-31"
+        )
+        self.assertTrue(res1["is_loss"])
+        self.assertEqual(res1["total_loss"], 300000.0)
+        self.assertEqual(res1["years_elapsed"], 1)
+        self.assertEqual(res1["years_remaining"], 7)
+        self.assertEqual(res1["expiry_assessment_year"], "2032-33")
+        self.assertTrue(res1["is_sec80_compliant"])
+        self.assertEqual(res1["initial_status"], "ACTIVE_CARRIED_FORWARD")
+
+        # Belated filing after due date: forfeited u/s 80
+        res2 = CapitalLoss74Sieve.calculate_capital_loss_eligibility(
+            assessment_year="2023-24",
+            current_assessment_year="2025-26",
+            stcl_incurred=150000.0,
+            ltcl_incurred=0.0,
+            filing_date="2023-11-25",
+            due_date="2023-07-31"
+        )
+        self.assertFalse(res2["is_sec80_compliant"])
+        self.assertEqual(res2["initial_status"], "FORFEITED_BELATED_RETURN")
+
+        # Illegal LTCL vs STCG offset
+        res3 = CapitalLoss74Sieve.calculate_capital_loss_eligibility(
+            assessment_year="2024-25",
+            current_assessment_year="2025-26",
+            stcl_incurred=0.0,
+            ltcl_incurred=200000.0,
+            filing_date="2024-07-20",
+            due_date="2024-07-31",
+            attempted_illegal_stcg_setoff=200000.0
+        )
+        self.assertEqual(res3["initial_status"], "ILLEGAL_LTCL_VS_STCG_SETOFF")
+
+        # 2. Ledger persistence and audit in isolated temp directory
+        temp_dir = tempfile.mkdtemp()
+        temp_ledger_path = os.path.join(temp_dir, "test_cap_loss_74_ledger.json")
+
+        try:
+            sieve = CapitalLoss74Sieve(data_path=temp_ledger_path)
+            self.assertEqual(len(sieve.get_records()), 5)
+
+            # Ingest a new test record with illegal LTCL vs STCG offset
+            test_rec = {
+                "record_id": "TEST-CL-001",
+                "taxpayer_name": "Manvendra Pratap Singh",
+                "taxpayer_pan": "ABCDE1234F",
+                "assessment_year": "2024-25",
+                "financial_year": "2023-24",
+                "broker": "KOTAK_SECURITIES",
+                "loss_type": "LTCL_112A",
+                "description": "Long-term loss on bluechip equities with improper STCG offset",
+                "stcg_111a_amount": 200000.0,
+                "stcg_slab_amount": 0.0,
+                "ltcg_112a_amount": 0.0,
+                "ltcg_112_amount": 0.0,
+                "stcl_incurred": 0.0,
+                "ltcl_incurred": 120000.0,
+                "fo_business_income": 500000.0,
+                "itr_filing_date": "2024-07-22",
+                "itr_due_date": "2024-07-31",
+                "filed_under_section": "139(1)",
+                "attempted_illegal_stcg_setoff": 120000.0,
+                "notes": "Attempted to offset ₹1.2L LTCL against ₹2.0L STCG."
+            }
+            ingest_res = sieve.ingest_records([test_rec])
+            self.assertEqual(ingest_res["status"], "success")
+            self.assertEqual(len(sieve.get_records()), 6)
+
+            # Run automated audit
+            audit_res = sieve.audit_records(pan="ABCDE1234F")
+            metrics = audit_res["metrics"]
+            self.assertEqual(metrics["total_monitored_records"], 6)
+            self.assertGreater(metrics["total_illegal_ltcl_vs_stcg"], 0.0)
+
+            # Generate CA memorandum
+            memo = sieve.generate_memorandum("TEST-CL-001")
+            self.assertIn("SECTIONS 70, 71 AND 74", memo)
+            self.assertIn("KOTAK_SECURITIES", memo)
+            self.assertIn("120,000.00", memo)
+            self.assertIn("ILLEGAL_LTCL_VS_STCG_SETOFF", memo)
+
+            # Update record to correct illegal offset
+            upd_res = sieve.update_record(
+                record_id="TEST-CL-001",
+                attempted_illegal_stcg_setoff=0.0,
+                schedule_cfl_ref="ITR2-CFL-AY2425-LTCL-TEST",
+                notes="Illegal offset reversed. LTCL quarantined u/s 70(3)."
+            )
+            self.assertEqual(upd_res["status"], "success")
+            self.assertEqual(upd_res["record"]["attempted_illegal_stcg_setoff"], 0.0)
+
+            # Export RFC-4180 CSV
+            csv_data = sieve.export_audit_csv(pan="ABCDE1234F")
+            self.assertIn("Record ID,Taxpayer Name,Taxpayer PAN,Assessment Year", csv_data)
+            self.assertIn("TEST-CL-001", csv_data)
+
+            # Delete record
+            del_res = sieve.delete_record("TEST-CL-001")
+            self.assertEqual(del_res["status"], "success")
+            self.assertEqual(len(sieve.get_records()), 5)
+
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+
+
 
 
 if __name__ == "__main__":

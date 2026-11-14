@@ -3059,6 +3059,153 @@ async def export_speculative_73_csv(pan: Optional[str] = Query("ALL")):
         raise HTTPException(status_code=500, detail=f"Failed to export Speculative Loss 73 CSV: {e}")
 
 
+# ============================================================================
+# Section 70, 71 & 74 Capital Loss Quarantine & Carry-Forward Endpoints
+# ============================================================================
+
+@router.get("/tax/capital-loss-74-sieve/list")
+async def get_capital_loss_74_records(
+    pan: Optional[str] = Query("ALL"),
+    ay: Optional[str] = Query("ALL")
+):
+    """Retrieves Section 70, 71 & 74 capital loss ledger, STCL vs LTCL intra-head status, and 8-year aging matrix."""
+    from orchestrator.capital_loss_74_sieve import capital_loss_74_sieve
+    try:
+        pan_val = pan if pan != "ALL" else None
+        ay_val = ay if ay != "ALL" else None
+        records = capital_loss_74_sieve.get_records(pan=pan_val, ay=ay_val)
+        audit = capital_loss_74_sieve.audit_records(pan=pan_val)
+        return {
+            "status": "success",
+            "pan": pan,
+            "metrics": audit["metrics"],
+            "aging_matrix": audit["aging_matrix"],
+            "records": records
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch Capital Loss 74 records: {e}")
+
+
+@router.post("/tax/capital-loss-74-sieve/auto-audit")
+async def run_capital_loss_74_auto_audit(
+    pan: Optional[str] = Query("ALL"),
+    current_ay: Optional[str] = Query("2025-26")
+):
+    """Executes automated audit across all capital loss positions tracking 8-year limits and LTCL vs STCG quarantine."""
+    from orchestrator.capital_loss_74_sieve import capital_loss_74_sieve
+    try:
+        return capital_loss_74_sieve.audit_records(
+            pan=pan if pan != "ALL" else None,
+            current_ay=current_ay or "2025-26"
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to run Capital Loss 74 audit: {e}")
+
+
+@router.get("/tax/capital-loss-74-sieve/memorandum")
+async def get_capital_loss_74_memorandum(record_id: str = Query(...)):
+    """Generates official CA-certified Section 70, 71 & 74 Capital Loss Reconciliation Memorandum."""
+    from orchestrator.capital_loss_74_sieve import capital_loss_74_sieve
+    try:
+        memo_text = capital_loss_74_sieve.generate_memorandum(record_id=record_id)
+        if memo_text.startswith("Error:"):
+            raise HTTPException(status_code=404, detail=memo_text)
+        return {
+            "status": "success",
+            "record_id": record_id,
+            "memorandum_text": memo_text
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to generate Capital Loss 74 memorandum: {e}")
+
+
+@router.put("/tax/capital-loss-74-sieve/update")
+async def update_capital_loss_74_record(request: Request):
+    """Updates capital gains/loss amounts, filing credentials, or cross-setoff parameters on a record."""
+    from orchestrator.capital_loss_74_sieve import capital_loss_74_sieve
+    try:
+        payload = await request.json()
+        record_id = payload.get("record_id")
+        if not record_id:
+            raise HTTPException(status_code=400, detail="record_id is required.")
+        res = capital_loss_74_sieve.update_record(
+            record_id=record_id,
+            stcl_incurred=payload.get("stcl_incurred"),
+            ltcl_incurred=payload.get("ltcl_incurred"),
+            stcg_111a_amount=payload.get("stcg_111a_amount"),
+            stcg_slab_amount=payload.get("stcg_slab_amount"),
+            ltcg_112a_amount=payload.get("ltcg_112a_amount"),
+            ltcg_112_amount=payload.get("ltcg_112_amount"),
+            fo_business_income=payload.get("fo_business_income"),
+            itr_filing_date=payload.get("itr_filing_date"),
+            itr_due_date=payload.get("itr_due_date"),
+            filed_under_section=payload.get("filed_under_section"),
+            attempted_illegal_stcg_setoff=payload.get("attempted_illegal_stcg_setoff"),
+            attempted_illegal_business_setoff=payload.get("attempted_illegal_business_setoff"),
+            schedule_cfl_ref=payload.get("schedule_cfl_ref"),
+            notes=payload.get("notes")
+        )
+        if res.get("status") == "error":
+            raise HTTPException(status_code=404, detail=res.get("message"))
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to update Capital Loss 74 record: {e}")
+
+
+@router.post("/tax/capital-loss-74-sieve/ingest")
+async def ingest_capital_loss_74_records(request: Request):
+    """Ingests new capital loss positions."""
+    from orchestrator.capital_loss_74_sieve import capital_loss_74_sieve
+    try:
+        payload = await request.json()
+        records = payload.get("records", [])
+        if not isinstance(records, list):
+            if isinstance(payload, dict) and ("record_id" in payload or "taxpayer_pan" in payload):
+                records = [payload]
+            else:
+                raise HTTPException(status_code=400, detail="records must be a list.")
+        return capital_loss_74_sieve.ingest_records(records)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to ingest Capital Loss 74 records: {e}")
+
+
+@router.delete("/tax/capital-loss-74-sieve/{record_id}")
+async def delete_capital_loss_74_record(record_id: str):
+    """Deletes a record from the Capital Loss 74 ledger."""
+    from orchestrator.capital_loss_74_sieve import capital_loss_74_sieve
+    try:
+        res = capital_loss_74_sieve.delete_record(record_id)
+        if res.get("status") == "error":
+            raise HTTPException(status_code=404, detail=res.get("message"))
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to delete Capital Loss 74 record: {e}")
+
+
+@router.get("/tax/capital-loss-74-sieve/export-csv")
+async def export_capital_loss_74_csv(pan: Optional[str] = Query("ALL")):
+    """Exports Section 70, 71 & 74 compliance ledger in RFC-4180 CSV format."""
+    from orchestrator.capital_loss_74_sieve import capital_loss_74_sieve
+    try:
+        csv_content = capital_loss_74_sieve.export_audit_csv(pan=pan if pan != "ALL" else None)
+        return Response(
+            content=csv_content,
+            media_type="text/csv",
+            headers={"Content-Disposition": f'attachment; filename="Section_74_Capital_Loss_Ledger_{pan}.csv"'}
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to export Capital Loss 74 CSV: {e}")
+
+
+
 
 
 

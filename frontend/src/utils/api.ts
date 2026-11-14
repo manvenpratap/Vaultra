@@ -5673,6 +5673,157 @@ export const getSpeculative73CsvUrl = (pan?: string): string => {
   return `/api/reports/tax/speculative-73-sieve/export-csv${q}`;
 };
 
+// ============================================================================
+// Section 70, 71 & 74 Capital Loss Quarantine & Carry-Forward
+// ============================================================================
+
+export interface CapitalLossAgingItem {
+  record_id: string;
+  assessment_year: string;
+  loss_type: string;
+  initial_loss: number;
+  closing_loss: number;
+  years_elapsed: number;
+  years_remaining: number;
+  expiry_ay: string;
+  status: string;
+  sec80_compliant: boolean;
+}
+
+export interface CapitalLoss74Record {
+  record_id: string;
+  taxpayer_name: string;
+  taxpayer_pan: string;
+  assessment_year: string;
+  financial_year: string;
+  broker: string;
+  loss_type: string;
+  description?: string;
+  stcg_111a_amount: number;
+  stcg_slab_amount: number;
+  ltcg_112a_amount: number;
+  ltcg_112_amount: number;
+  stcl_incurred: number;
+  ltcl_incurred: number;
+  fo_business_income: number;
+  itr_filing_date: string;
+  itr_due_date: string;
+  filed_under_section: string;
+  section_80_compliant: boolean;
+  ay_of_origin: string;
+  carry_forward_year_index: number;
+  expiry_assessment_year: string;
+  years_remaining_until_expiry: number;
+  initial_unabsorbed_loss: number;
+  set_off_current_year: number;
+  attempted_illegal_stcg_setoff: number;
+  attempted_illegal_business_setoff: number;
+  closing_unabsorbed_loss: number;
+  loss_status: string;
+  schedule_cfl_ref?: string;
+  notes?: string;
+}
+
+export interface CapitalLoss74Metrics {
+  total_monitored_records: number;
+  total_stcl_incurred: number;
+  total_ltcl_incurred: number;
+  total_active_stcl_cf: number;
+  total_active_ltcl_cf: number;
+  total_active_carried_forward: number;
+  total_absorbed_current_year: number;
+  total_forfeited_belated_sec80: number;
+  total_expired_unabsorbed_sec74: number;
+  total_illegal_ltcl_vs_stcg: number;
+  total_illegal_inter_head: number;
+  anomalies_detected: number;
+}
+
+export interface CapitalLoss74Response {
+  status: string;
+  pan?: string;
+  metrics: CapitalLoss74Metrics;
+  aging_matrix?: CapitalLossAgingItem[];
+  records: CapitalLoss74Record[];
+}
+
+export const fetchCapitalLoss74Records = async (params?: {
+  pan?: string;
+  ay?: string;
+}): Promise<CapitalLoss74Response> => {
+  const query = new URLSearchParams();
+  if (params?.pan && params.pan !== 'ALL') query.append('pan', params.pan);
+  if (params?.ay && params.ay !== 'ALL') query.append('ay', params.ay);
+  const q = query.toString() ? `?${query.toString()}` : '';
+  return apiFetch<CapitalLoss74Response>(`/reports/tax/capital-loss-74-sieve/list${q}`);
+};
+
+export const runCapitalLoss74AutoAudit = async (pan?: string, currentAy?: string): Promise<any> => {
+  const query = new URLSearchParams();
+  if (pan && pan !== 'ALL') query.append('pan', pan);
+  if (currentAy && currentAy !== 'ALL') query.append('current_ay', currentAy);
+  const q = query.toString() ? `?${query.toString()}` : '';
+  return apiFetch<any>(`/reports/tax/capital-loss-74-sieve/auto-audit${q}`, {
+    method: 'POST',
+  });
+};
+
+export const fetchCapitalLoss74Memorandum = async (recordId: string): Promise<{
+  status: string;
+  record_id: string;
+  memorandum_text: string;
+}> => {
+  return apiFetch<{ status: string; record_id: string; memorandum_text: string }>(
+    `/reports/tax/capital-loss-74-sieve/memorandum?record_id=${encodeURIComponent(recordId)}`
+  );
+};
+
+export const updateCapitalLoss74Record = async (payload: {
+  record_id: string;
+  stcl_incurred?: number;
+  ltcl_incurred?: number;
+  stcg_111a_amount?: number;
+  stcg_slab_amount?: number;
+  ltcg_112a_amount?: number;
+  ltcg_112_amount?: number;
+  fo_business_income?: number;
+  itr_filing_date?: string;
+  itr_due_date?: string;
+  filed_under_section?: string;
+  attempted_illegal_stcg_setoff?: number;
+  attempted_illegal_business_setoff?: number;
+  schedule_cfl_ref?: string;
+  notes?: string;
+}): Promise<any> => {
+  return apiFetch<any>('/reports/tax/capital-loss-74-sieve/update', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+};
+
+export const ingestCapitalLoss74Records = async (records: any[]): Promise<any> => {
+  return apiFetch<any>('/reports/tax/capital-loss-74-sieve/ingest', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ records }),
+  });
+};
+
+export const deleteCapitalLoss74Record = async (recordId: string): Promise<any> => {
+  return apiFetch<any>(`/reports/tax/capital-loss-74-sieve/${encodeURIComponent(recordId)}`, {
+    method: 'DELETE',
+  });
+};
+
+export const getCapitalLoss74CsvUrl = (pan?: string): string => {
+  const params = new URLSearchParams();
+  if (pan && pan !== 'ALL') params.append('pan', pan);
+  const q = params.toString() ? `?${params.toString()}` : '';
+  return `/api/reports/tax/capital-loss-74-sieve/export-csv${q}`;
+};
+
+
 
 
 
