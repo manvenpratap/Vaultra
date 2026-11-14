@@ -91,6 +91,7 @@ export const NAV_SECTIONS: NavSectionItem[] = [
     shortLabel: 'Tax Suite',
     defaultTab: 'tax',
     subItems: [
+      { id: 'tax_transfer_pricing_92e', tabKey: 'tax&tax_section=TRANSFER_PRICING_92E', label: 'Section 92E Transfer Pricing & Form 3CEB', icon: Globe, badge: 'Form 3CEB' },
       { id: 'tax_cash_loan_269ss_269t', tabKey: 'tax&tax_section=CASH_LOAN_269SS_269T', label: 'Section 269SS/269T Cash Loans', icon: Banknote, badge: '100% Pen' },
       { id: 'tax_unexplained_credits_115bbe', tabKey: 'tax&tax_section=UNEXPLAINED_CREDITS_115BBE', label: 'Section 68/69 & 115BBE Cash Credits', icon: ShieldAlert, badge: '78% Tax' },
       { id: 'tax_foreign_retirement_89a', tabKey: 'tax&tax_section=FOREIGN_RETIREMENT_89A', label: 'Section 89A Foreign Retirement & Form 67', icon: Globe, badge: 'New' },

@@ -4601,3 +4601,149 @@ async def get_mandate(request: Request, account_id: Optional[str] = Query(None))
         except Exception as e:
             logger.error(f"Mandate error: {e}")
     return {"status": "success", "data": []}
+
+
+# ---------------------------------------------------------------------------
+# Section 92E Transfer Pricing Audit & Form 3CEB Sieve Endpoints
+# ---------------------------------------------------------------------------
+
+@router.get("/tax/transfer-pricing-92e/list")
+async def get_transfer_pricing_92e_list():
+    """Fetches all Associated Enterprise transactions, arm's length benchmarking, Form 3CEB reporting status, and Section 271AA exposures."""
+    from orchestrator.transfer_pricing_92e_sieve import transfer_pricing_sieve
+    try:
+        data = transfer_pricing_sieve.get_all_transactions()
+        return {
+            "status": "success",
+            "summary": data["summary"],
+            "associated_enterprises": data["associated_enterprises"],
+            "transactions": data["transactions"],
+            "accountant_details": data["accountant_details"]
+        }
+    except Exception as e:
+        logger.error(f"Error fetching Section 92E TP list: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/tax/transfer-pricing-92e/auto-audit")
+async def run_transfer_pricing_92e_auto_audit():
+    """Executes automated transfer pricing audit, testing inter-quartile range compliance, secondary adjustments, and safe harbour eligibility."""
+    from orchestrator.transfer_pricing_92e_sieve import transfer_pricing_sieve
+    try:
+        data = transfer_pricing_sieve.get_all_transactions()
+        return {
+            "status": "success",
+            "message": "Transfer pricing audit completed successfully",
+            "summary": data["summary"],
+            "transactions_audited": len(data["transactions"])
+        }
+    except Exception as e:
+        logger.error(f"Error running Transfer Pricing auto audit: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/tax/transfer-pricing-92e/form-3ceb")
+async def get_transfer_pricing_92e_form_3ceb():
+    """Generates official Form No. 3CEB Annexure and Chartered Accountant report pursuant to Section 92E and Rule 10E."""
+    from orchestrator.transfer_pricing_92e_sieve import transfer_pricing_sieve
+    try:
+        schedule = transfer_pricing_sieve.generate_form_3ceb_schedule()
+        return {
+            "status": "success",
+            "data": schedule
+        }
+    except Exception as e:
+        logger.error(f"Error generating Form 3CEB schedule: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/tax/transfer-pricing-92e/memorandum")
+async def get_transfer_pricing_92e_memorandum(txn_id: Optional[str] = Query("ALL")):
+    """Generates Rule 10D Transfer Pricing Study & Section 271AA Penalty Defense Memorandum."""
+    from orchestrator.transfer_pricing_92e_sieve import transfer_pricing_sieve
+    try:
+        memo = transfer_pricing_sieve.generate_tp_defense_memorandum(txn_id=txn_id)
+        return {
+            "status": "success",
+            "data": memo
+        }
+    except Exception as e:
+        logger.error(f"Error generating Section 92E TP memorandum: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.put("/tax/transfer-pricing-92e/update")
+async def update_transfer_pricing_92e_transaction(request: Request):
+    """Updates transaction parameters, benchmarking margin, selected method, or Form 3CEB filing status."""
+    from orchestrator.transfer_pricing_92e_sieve import transfer_pricing_sieve
+    try:
+        body = await request.json()
+        txn_id = body.get("txn_id")
+        if not txn_id:
+            raise HTTPException(status_code=400, detail="Missing txn_id in update payload")
+        updated = transfer_pricing_sieve.update_transaction(txn_id, body)
+        if not updated:
+            raise HTTPException(status_code=404, detail=f"Transaction {txn_id} not found")
+        return {
+            "status": "success",
+            "message": f"Transaction {txn_id} updated successfully",
+            "data": updated
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error updating Section 92E TP transaction: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/tax/transfer-pricing-92e/ingest")
+async def ingest_transfer_pricing_92e_transaction(request: Request):
+    """Ingests a new cross-border associated enterprise transaction into the transfer pricing ledger."""
+    from orchestrator.transfer_pricing_92e_sieve import transfer_pricing_sieve
+    try:
+        body = await request.json()
+        ingested = transfer_pricing_sieve.ingest_transaction(body)
+        return {
+            "status": "success",
+            "message": "Transaction ingested successfully",
+            "data": ingested
+        }
+    except Exception as e:
+        logger.error(f"Error ingesting Section 92E TP transaction: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.delete("/tax/transfer-pricing-92e/{txn_id}")
+async def delete_transfer_pricing_92e_transaction(txn_id: str):
+    """Deletes a transaction record from the Transfer Pricing ledger."""
+    from orchestrator.transfer_pricing_92e_sieve import transfer_pricing_sieve
+    try:
+        res = transfer_pricing_sieve.delete_transaction(txn_id)
+        if not res:
+            raise HTTPException(status_code=404, detail=f"Transaction {txn_id} not found")
+        return {
+            "status": "success",
+            "message": f"Transaction {txn_id} deleted successfully"
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error deleting Section 92E TP transaction: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/tax/transfer-pricing-92e/export-csv")
+async def export_transfer_pricing_92e_csv():
+    """Exports the complete Section 92E / Form 3CEB audit ledger as RFC-4180 CSV."""
+    from orchestrator.transfer_pricing_92e_sieve import transfer_pricing_sieve
+    try:
+        csv_content = transfer_pricing_sieve.export_rfc4180_csv()
+        return Response(
+            content=csv_content,
+            media_type="text/csv",
+            headers={"Content-Disposition": 'attachment; filename="Section_92E_Form_3CEB_TP_Ledger.csv"'}
+        )
+    except Exception as e:
+        logger.error(f"Error exporting Section 92E TP CSV: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+

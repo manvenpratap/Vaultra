@@ -3209,8 +3209,191 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         finally:
             shutil.rmtree(temp_dir, ignore_errors=True)
 
+    def test_transfer_pricing_92e_sieve(self):
+        """Unit test for Section 92E Transfer Pricing Audit & Form 3CEB Compliance Sieve."""
+        from orchestrator.transfer_pricing_92e_sieve import TransferPricing92ESieve
+        import tempfile
+        import shutil
+        import json
+        temp_dir = tempfile.mkdtemp()
+        temp_ledger = os.path.join(temp_dir, "test_tp_ledger.json")
+
+        try:
+            # Seed test data
+            seed_data = {
+                "assessment_year": "2025-26",
+                "financial_year": "2024-25",
+                "assessee_name": "Test Algo Technologies Pvt Ltd",
+                "assessee_pan": "AABCT1234K",
+                "audit_status": "FORM_3CEB_MANDATORY",
+                "accountant_details": {
+                    "ca_firm_name": "Test CA Firm",
+                    "ca_partner_name": "Test Partner, FCA",
+                    "ca_membership_no": "123456",
+                    "firm_registration_no": "009999S",
+                    "udin": "25123456TEST999999",
+                    "certificate_date": "2025-10-30"
+                },
+                "associated_enterprises": [
+                    {
+                        "ae_id": "AE-TEST-001",
+                        "legal_name": "Test US Parent LLC",
+                        "country": "United States",
+                        "jurisdiction": "Delaware",
+                        "tax_id": "EIN-11-2233445",
+                        "registered_address": "Wilmington, DE, USA",
+                        "relationship_code": "SEC_92A_2_A",
+                        "relationship_description": "Direct equity holding >26%",
+                        "dtaa_treaty_country": "USA",
+                        "dtaa_article_reference": "Article 9 & 12"
+                    }
+                ],
+                "transactions": [
+                    {
+                        "txn_id": "TP-TEST-001",
+                        "ae_id": "AE-TEST-001",
+                        "ae_name": "Test US Parent LLC",
+                        "txn_date": "2024-06-30",
+                        "form_3ceb_clause": "Clause 13",
+                        "clause_description": "Intangibles (Algo IP)",
+                        "nature": "ALGORITHMIC_IP_ROYALTY",
+                        "description": "Quarterly algo IP licensing fee",
+                        "currency": "USD",
+                        "foreign_amount": 100000.0,
+                        "fx_rate": 83.0,
+                        "inr_amount": 8300000.0,
+                        "invoice_ref": "TEST-INV-01",
+                        "method_selected": "TNMM",
+                        "pli": "OP/OC",
+                        "tested_party": "INDIAN_ENTITY",
+                        "tested_party_margin": 15.0,
+                        "alp_benchmark_median": 15.0,
+                        "alp_range_35th": 13.5,
+                        "alp_range_65th": 17.0,
+                        "tolerance_band_pct": 3.0,
+                        "arm_length_price_inr": 8300000.0,
+                        "tp_adjustment_inr": 0.0,
+                        "form_3ceb_status": "REPORTED_IN_3CEB",
+                        "rule_10d_doc_status": "MAINTAINED_ROBUST",
+                        "safe_harbour_eligible": False,
+                        "secondary_adj_sec_92ce": False,
+                        "penalty_271aa_exposure": 0.0,
+                        "risk_level": "LOW",
+                        "audit_notes": "Conforming ALP"
+                    },
+                    {
+                        "txn_id": "TP-TEST-002",
+                        "ae_id": "AE-TEST-001",
+                        "ae_name": "Test US Parent LLC",
+                        "txn_date": "2024-09-30",
+                        "form_3ceb_clause": "Clause 20",
+                        "clause_description": "Management fee",
+                        "nature": "UNBILLED_MANAGEMENT_CHARGES",
+                        "description": "Unbilled management fee lacking benefit test",
+                        "currency": "USD",
+                        "foreign_amount": 50000.0,
+                        "fx_rate": 84.0,
+                        "inr_amount": 4200000.0,
+                        "invoice_ref": "TEST-INV-02",
+                        "method_selected": "OTHER_METHOD",
+                        "pli": "Cost Allocation",
+                        "tested_party": "AE_FOREIGN",
+                        "tested_party_margin": 0.0,
+                        "alp_benchmark_median": 0.0,
+                        "alp_range_35th": 0.0,
+                        "alp_range_65th": 0.0,
+                        "tolerance_band_pct": 3.0,
+                        "arm_length_price_inr": 0.0,
+                        "tp_adjustment_inr": 4200000.0,
+                        "form_3ceb_status": "OMITTED_IN_3CEB",
+                        "rule_10d_doc_status": "MISSING",
+                        "safe_harbour_eligible": False,
+                        "secondary_adj_sec_92ce": False,
+                        "penalty_271aa_exposure": 84000.0,
+                        "risk_level": "CRITICAL",
+                        "audit_notes": "Missing 10D doc and omitted in Form 3CEB"
+                    }
+                ]
+            }
+
+            with open(temp_ledger, "w", encoding="utf-8") as f:
+                json.dump(seed_data, f, indent=2)
+
+            sieve = TransferPricing92ESieve(ledger_path=temp_ledger)
+
+            # 1. Fetch transactions & verify audit computation
+            res = sieve.get_all_transactions()
+            summary = res["summary"]
+            self.assertEqual(summary["total_transactions_count"], 2)
+            self.assertEqual(summary["total_international_value_inr"], 12500000.0)
+            self.assertEqual(summary["total_primary_tp_adjustment_inr"], 4200000.0)
+            self.assertEqual(summary["total_sec_271aa_penalty_exposure_inr"], 84000.0)
+            self.assertEqual(summary["overall_compliance_grade"], "DEFICIENT_AUDIT_RISK_CRITICAL")
+
+            # 2. Form 3CEB schedule generation
+            ceb = sieve.generate_form_3ceb_schedule()
+            self.assertIn("FORM NO. 3CEB", ceb["ca_certificate_text"])
+            self.assertIn("Test Partner, FCA", ceb["ca_certificate_text"])
+            self.assertIn("Clause 13", ceb["clauses"])
+            self.assertEqual(len(ceb["clauses"]["Clause 13"]["items"]), 1)
+
+            # 3. TP Defense Memorandum
+            memo = sieve.generate_tp_defense_memorandum("TP-TEST-002")
+            self.assertEqual(len(memo["memorandums"]), 1)
+            self.assertIn("URGENT REMEDIATION: Section 271AA penalty", memo["memorandums"][0]["penalty_271aa_defense"])
+
+            # 4. Ingest new transaction
+            new_txn = {
+                "txn_id": "TP-TEST-003",
+                "ae_id": "AE-TEST-001",
+                "ae_name": "Test US Parent LLC",
+                "txn_date": "2024-11-15",
+                "form_3ceb_clause": "Clause 14",
+                "clause_description": "IT / Software Services",
+                "nature": "IT_SOFTWARE_DEV",
+                "description": "Python quantitative modeling",
+                "currency": "USD",
+                "foreign_amount": 20000.0,
+                "fx_rate": 84.0,
+                "inr_amount": 1680000.0,
+                "invoice_ref": "TEST-INV-03",
+                "method_selected": "TNMM",
+                "pli": "OP/OC",
+                "tested_party": "INDIAN_ENTITY",
+                "tested_party_margin": 18.0,
+                "alp_benchmark_median": 16.0,
+                "alp_range_35th": 15.0,
+                "alp_range_65th": 19.0,
+                "tolerance_band_pct": 3.0,
+                "form_3ceb_status": "REPORTED_IN_3CEB",
+                "rule_10d_doc_status": "MAINTAINED_ROBUST",
+                "audit_notes": "Compliant software dev margin"
+            }
+            ingested = sieve.ingest_transaction(new_txn)
+            self.assertEqual(ingested["tp_adjustment_inr"], 0.0)
+            self.assertTrue(ingested["safe_harbour_eligible"])
+            self.assertEqual(len(sieve.get_all_transactions()["transactions"]), 3)
+
+            # 5. Update transaction
+            updated = sieve.update_transaction("TP-TEST-003", {"tested_party_margin": 19.5})
+            self.assertEqual(updated["tested_party_margin"], 19.5)
+
+            # 6. Export RFC-4180 CSV
+            csv_content = sieve.export_rfc4180_csv()
+            self.assertIn("Txn ID,AE ID,AE Legal Name", csv_content)
+            self.assertIn("TP-TEST-003", csv_content)
+
+            # 7. Delete transaction
+            del_ok = sieve.delete_transaction("TP-TEST-003")
+            self.assertTrue(del_ok)
+            self.assertEqual(len(sieve.get_all_transactions()["transactions"]), 2)
+
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+
 
 
 
 if __name__ == "__main__":
     unittest.main()
+

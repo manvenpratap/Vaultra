@@ -6204,6 +6204,182 @@ export const getCashLoan269ss269tCsvUrl = (): string => {
   return '/api/reports/tax/cash-loan-269ss-269t-sieve/export-csv';
 };
 
+// ---------------------------------------------------------------------------
+// Section 92E Transfer Pricing Audit & Form 3CEB Sieve Interfaces & APIs
+// ---------------------------------------------------------------------------
+
+export interface AssociatedEnterprise {
+  ae_id: string;
+  legal_name: string;
+  country: string;
+  jurisdiction: string;
+  tax_id: string;
+  registered_address: string;
+  relationship_code: string;
+  relationship_description: string;
+  dtaa_treaty_country: string;
+  dtaa_article_reference: string;
+}
+
+export interface InternationalTransaction {
+  txn_id: string;
+  ae_id: string;
+  ae_name: string;
+  txn_date: string;
+  form_3ceb_clause: string;
+  clause_description: string;
+  nature: string;
+  description: string;
+  currency: string;
+  foreign_amount: number;
+  fx_rate: number;
+  inr_amount: number;
+  invoice_ref: string;
+  method_selected: string;
+  pli: string;
+  tested_party: string;
+  tested_party_margin: number;
+  alp_benchmark_median: number;
+  alp_range_35th: number;
+  alp_range_65th: number;
+  tolerance_band_pct: number;
+  arm_length_price_inr: number;
+  tp_adjustment_inr: number;
+  form_3ceb_status: 'REPORTED_IN_3CEB' | 'OMITTED_IN_3CEB' | 'EXEMPT_BELOW_THRESHOLD';
+  rule_10d_doc_status: 'MAINTAINED_ROBUST' | 'DEFICIENT_PARTIAL' | 'MISSING';
+  safe_harbour_eligible: boolean;
+  secondary_adj_sec_92ce: boolean;
+  penalty_271aa_exposure: number;
+  risk_level: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  audit_notes: string;
+}
+
+export interface TPExecutiveSummary {
+  financial_year: string;
+  assessment_year: string;
+  assessee_name: string;
+  assessee_pan: string;
+  total_ae_count: number;
+  total_transactions_count: number;
+  total_international_value_inr: number;
+  total_primary_tp_adjustment_inr: number;
+  total_sec_271aa_penalty_exposure_inr: number;
+  sec_271ba_penalty_exposure_inr: number;
+  secondary_adjustment_applicable_count: number;
+  total_secondary_adjustment_potential_inr: number;
+  safe_harbour_qualifying_count: number;
+  form_3ceb_reported_count: number;
+  form_3ceb_omitted_count: number;
+  overall_compliance_grade: string;
+}
+
+export interface AccountantDetails {
+  ca_firm_name: string;
+  ca_partner_name: string;
+  ca_membership_no: string;
+  firm_registration_no: string;
+  udin: string;
+  certificate_date: string;
+}
+
+export interface Form3CEBScheduleData {
+  summary: TPExecutiveSummary;
+  accountant: AccountantDetails;
+  ca_certificate_text: string;
+  clauses: Record<string, { title: string; items: any[] }>;
+}
+
+export interface TPDefenseMemoItem {
+  txn_id: string;
+  ae_name: string;
+  ae_country: string;
+  dtaa_reference: string;
+  method_justification: string;
+  far_analysis: {
+    functions_performed: string;
+    assets_employed: string;
+    risks_assumed: string;
+  };
+  comparable_database_search: {
+    database_used: string;
+    search_filters: string;
+    final_comparables_count: number;
+    conformance_status: string;
+  };
+  legal_statutory_precedents: string[];
+  penalty_271aa_defense: string;
+  secondary_adj_notes: string;
+}
+
+export interface TPDefenseMemoResponse {
+  summary: TPExecutiveSummary;
+  generated_at: string;
+  memorandums: TPDefenseMemoItem[];
+}
+
+export const getTransferPricing92EList = async (): Promise<{
+  status: string;
+  summary: TPExecutiveSummary;
+  associated_enterprises: AssociatedEnterprise[];
+  transactions: InternationalTransaction[];
+  accountant_details: AccountantDetails;
+}> => {
+  return apiFetch<{
+    status: string;
+    summary: TPExecutiveSummary;
+    associated_enterprises: AssociatedEnterprise[];
+    transactions: InternationalTransaction[];
+    accountant_details: AccountantDetails;
+  }>('/reports/tax/transfer-pricing-92e/list');
+};
+
+export const runTransferPricing92EAutoAudit = async (): Promise<any> => {
+  return apiFetch<any>('/reports/tax/transfer-pricing-92e/auto-audit', { method: 'POST' });
+};
+
+export const getTransferPricing92EForm3CEB = async (): Promise<{ status: string; data: Form3CEBScheduleData }> => {
+  return apiFetch<{ status: string; data: Form3CEBScheduleData }>('/reports/tax/transfer-pricing-92e/form-3ceb');
+};
+
+export const getTransferPricing92EMemorandum = async (
+  txnId: string = 'ALL'
+): Promise<{ status: string; data: TPDefenseMemoResponse }> => {
+  return apiFetch<{ status: string; data: TPDefenseMemoResponse }>(
+    `/reports/tax/transfer-pricing-92e/memorandum?txn_id=${encodeURIComponent(txnId)}`
+  );
+};
+
+export const updateTransferPricing92ETransaction = async (
+  payload: Partial<InternationalTransaction> & { txn_id: string }
+): Promise<any> => {
+  return apiFetch<any>('/reports/tax/transfer-pricing-92e/update', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+};
+
+export const ingestTransferPricing92ETransaction = async (
+  transaction: Partial<InternationalTransaction>
+): Promise<any> => {
+  return apiFetch<any>('/reports/tax/transfer-pricing-92e/ingest', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(transaction),
+  });
+};
+
+export const deleteTransferPricing92ETransaction = async (txnId: string): Promise<any> => {
+  return apiFetch<any>(`/reports/tax/transfer-pricing-92e/${encodeURIComponent(txnId)}`, {
+    method: 'DELETE',
+  });
+};
+
+export const getTransferPricing92ECsvUrl = (): string => {
+  return '/api/reports/tax/transfer-pricing-92e/export-csv';
+};
+
+
 
 
 
