@@ -2561,6 +2561,93 @@ export const executeRegularDirectSIPSweep = async (sips: any[]): Promise<any> =>
   });
 };
 
+export interface RegularDirectTaxPairingResult {
+  status: string;
+  statutory_tracker: {
+    financial_year: string;
+    annual_exemption_limit: number;
+    exemption_utilized: number;
+    exemption_remaining: number;
+    exemption_utilized_pct: number;
+    realized_stcg_fy: number;
+    realized_ltcg_fy: number;
+  };
+  pairing_summary: {
+    total_tranche_3_schemes: number;
+    total_tranche_3_valuation: number;
+    total_tranche_3_excess_gains: number;
+    total_equity_losses_available: number;
+    losses_allocated_to_offset: number;
+    remaining_equity_losses: number;
+    baseline_tax_liability: number;
+    post_pairing_tax_liability: number;
+    total_tax_saved: number;
+    zero_tax_switch_achieved: boolean;
+    has_paired_opportunities: boolean;
+  };
+  paired_schemes: Array<{
+    folio_number: string;
+    current_scheme_name: string;
+    direct_scheme_name: string;
+    current_value: number;
+    invested_amount: number;
+    gross_gain: number;
+    section_112a_exemption_used: number;
+    unrealized_excess_gain: number;
+    equity_loss_offset_applied: number;
+    remaining_taxable_gain: number;
+    baseline_tax_liability: number;
+    post_pairing_tax_liability: number;
+    tax_saved: number;
+    annual_commission_savings: number;
+    can_switch_zero_tax: boolean;
+    status: string;
+    matched_loss_lots: Array<{
+      symbol: string;
+      qty: number;
+      account_id: string;
+      broker: string;
+      offset_amount: number;
+      total_lot_loss: number;
+      paired_proxy: string;
+      paired_proxy_reason: string;
+    }>;
+    account_id: string;
+    broker: string;
+  }>;
+  matched_loss_lots: Array<{
+    symbol: string;
+    qty: number;
+    account_id: string;
+    broker: string;
+    offset_amount: number;
+    total_lot_loss: number;
+    paired_proxy: string;
+    paired_proxy_reason: string;
+  }>;
+  all_available_loss_lots: any[];
+}
+
+export const fetchRegularDirectTaxPairing = async (
+  accountId: string = 'ALL',
+  ltcgExemptionUtilized: number = 0.0
+): Promise<RegularDirectTaxPairingResult> => {
+  const query = `?account_id=${encodeURIComponent(accountId)}&ltcg_exemption_utilized=${ltcgExemptionUtilized}`;
+  return apiFetch<RegularDirectTaxPairingResult>(`/mf/regular-direct/tax-pairing${query}`);
+};
+
+export const executePairedDirectSwitch = async (payload: {
+  schemes: any[];
+  loss_lots: any[];
+  reenter_proxies?: boolean;
+}): Promise<any> => {
+  return apiFetch<any>('/mf/regular-direct/execute-paired-switch', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+};
+
+
 
 
 

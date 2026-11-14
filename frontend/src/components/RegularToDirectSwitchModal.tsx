@@ -11,7 +11,8 @@ import {
   Calendar,
   Clock,
   Repeat,
-  Layers
+  Layers,
+  Zap
 } from 'lucide-react';
 import { formatCurrency } from '../utils/formatters';
 import {
@@ -19,10 +20,13 @@ import {
   executeRegularDirectSwitch,
   scanRegularDirectSIPs,
   executeRegularDirectSIPSweep,
+  fetchRegularDirectTaxPairing,
+  executePairedDirectSwitch,
   RegularDirectScanResult,
   RegularDirectPlanItem,
   RegularDirectSIPScanResult,
-  RegularDirectSIPItem
+  RegularDirectSIPItem,
+  RegularDirectTaxPairingResult
 } from '../utils/api';
 import './RegularToDirectSwitchModal.css';
 
@@ -49,6 +53,10 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
   const [isExecuting, setIsExecuting] = useState(false);
   const [executionResult, setExecutionResult] = useState<any | null>(null);
 
+  // Tax-Loss Harvesting Pairing state
+  const [taxPairingResult, setTaxPairingResult] = useState<RegularDirectTaxPairingResult | null>(null);
+  const [enableLossPairing, setEnableLossPairing] = useState<boolean>(true);
+
   // SIP Mandate state
   const [loadingSips, setLoadingSips] = useState(false);
   const [sipScanResult, setSipScanResult] = useState<RegularDirectSIPScanResult | null>(null);
@@ -67,14 +75,16 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
     setLoadingScan(true);
     setLoadingSips(true);
 
-    // Parallel fetch: holdings scan and active SIPs scan
+    // Parallel fetch: holdings scan, active SIPs scan, and tax-loss harvesting pairing
     Promise.all([
       scanRegularDirectPlans(accountId),
-      scanRegularDirectSIPs(accountId)
+      scanRegularDirectSIPs(accountId),
+      fetchRegularDirectTaxPairing(accountId)
     ])
-      .then(([holdingsRes, sipsRes]) => {
+      .then(([holdingsRes, sipsRes, pairingRes]) => {
         setScanResult(holdingsRes);
         setSipScanResult(sipsRes);
+        setTaxPairingResult(pairingRes);
 
         // By default, select all items in Tranche 1 (Immediate Zero-Tax)
         const t1 = holdingsRes.tranches.tranche_1_immediate_zero_tax.items || [];
@@ -156,7 +166,18 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
     setIsExecuting(true);
     setErrorMsg(null);
     try {
-      const res = await executeRegularDirectSwitch(toSwitch);
+      let res;
+      // If executing Tranche 3 with paired tax-loss harvesting enabled
+      if (selectedTranche === 3 && enableLossPairing && taxPairingResult?.matched_loss_lots?.length) {
+        res = await executePairedDirectSwitch({
+          schemes: toSwitch,
+          loss_lots: taxPairingResult.matched_loss_lots,
+          reenter_proxies: true
+        });
+      } else {
+        res = await executeRegularDirectSwitch(toSwitch);
+      }
+
       setExecutionResult(res);
       setTimeout(() => {
         if (onSwitchSuccess) onSwitchSuccess();
@@ -230,6 +251,11 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
   const selectedSipsMonthly = selectedSipItems.reduce((sum, s) => sum + s.monthly_commitment, 0);
   const selectedSipsAnnualSavings = selectedSipItems.reduce((sum, s) => sum + s.annual_commission_savings, 0);
 
+  const hasPairingOpportunity = Boolean(
+    selectedTranche === 3 &&
+    taxPairingResult?.pairing_summary?.has_paired_opportunities
+  );
+
   return (
     <div className="switch-direct-overlay" onClick={onClose}>
       <div className="switch-direct-container" onClick={e => e.stopPropagation()}>
@@ -239,7 +265,7 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
             <div className="switch-badge-row">
               <span className="switch-category-badge">Statutory Commission Sieve</span>
               <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                Section 112A &middot; Zero-Tax &middot; Direct SIP Mandate Handshake
+                Section 112A &middot; Sec 70/71 Tax Pairing &middot; Direct SIP Mandate Handshake
               </span>
             </div>
             <h3 className="switch-title">
@@ -290,7 +316,7 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
               <div>
                 <strong>{executionResult.message}</strong>
                 <div className="mono" style={{ fontSize: '11.5px', marginTop: '2px', opacity: 0.9 }}>
-                  10-Year Compounded Savings: {formatCurrency(executionResult.ten_year_projected_savings)}
+                  10-Year Compounded Savings: {formatCurrency(executionResult.ten_year_projected_savings || executionResult.mf_switch_summary?.ten_year_projected_savings || 0)}
                 </div>
               </div>
             </div>
@@ -338,6 +364,27 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
                 </div>
               ) : (
                 <>
+                  {/* Real-Time Section 112A Statutory Exemption Tracker */}
+                  <div className="sec112a-tracker-strip">
+                    <div className="sec112a-tracker-top">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <ShieldCheck size={14} color="var(--accent-cyan)" />
+                        <span className="bold mono" style={{ color: 'var(--text-primary)' }}>
+                          FY 2025/26 Section 112A LTCG Statutory Exemption Tracker
+                        </span>
+                      </div>
+                      <span className="mono bold" style={{ color: 'var(--accent-cyan)' }}>
+                        {formatCurrency(scanResult.summary.statutory_ltcg_exemption_remaining)} Remaining of ₹1,25,000
+                      </span>
+                    </div>
+                    <div className="sec112a-progress-track">
+                      <div 
+                        className="sec112a-progress-fill" 
+                        style={{ width: `${Math.min(100, Math.max(5, (scanResult.summary.statutory_ltcg_exemption_remaining / 125000) * 100))}%` }} 
+                      />
+                    </div>
+                  </div>
+
                   {/* KPI Stat Cards */}
                   <div className="switch-stats-grid">
                     <div className="switch-stat-card warning">
@@ -414,16 +461,64 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
                     >
                       <div className="tranche-header">
                         <span className="tranche-name">Tranche 3: Exemption Capped</span>
-                        <span className="tranche-badge t3">Phase Next FY</span>
+                        <span className="tranche-badge t3">
+                          {hasPairingOpportunity ? 'Zero-Tax Pairing Ready' : 'Phase Next FY'}
+                        </span>
                       </div>
                       <div className="tranche-val mono bold">
                         {formatCurrency(scanResult.tranches.tranche_3_exemption_capped.total_value)}
                       </div>
                       <div className="tranche-desc">
-                        {scanResult.tranches.tranche_3_exemption_capped.count} schemes exceed ₹1.25L LTCG threshold. Phase across financial years.
+                        {hasPairingOpportunity ? (
+                          <span style={{ color: 'var(--accent-cyan)' }}>
+                            Offset excess gains with {formatCurrency(taxPairingResult?.pairing_summary.losses_allocated_to_offset || 0)} equity losses to switch at ₹0 Tax!
+                          </span>
+                        ) : (
+                          `${scanResult.tranches.tranche_3_exemption_capped.count} schemes exceed ₹1.25L threshold. Phase or pair with loss harvesting.`
+                        )}
                       </div>
                     </div>
                   </div>
+
+                  {/* Section 70/71 Tax Loss Pairing Callout (Tranche 3) */}
+                  {selectedTranche === 3 && hasPairingOpportunity && taxPairingResult && (
+                    <div className="tax-pairing-callout">
+                      <div className="tax-pairing-header">
+                        <div className="tax-pairing-title-stack">
+                          <Zap size={16} color="var(--accent-cyan)" />
+                          <span>Section 70/71 Tax-Loss Harvesting Pairing Active</span>
+                        </div>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontSize: '11.5px' }}>
+                          <input
+                            type="checkbox"
+                            checked={enableLossPairing}
+                            onChange={(e) => setEnableLossPairing(e.target.checked)}
+                          />
+                          <span className="bold mono" style={{ color: 'var(--profit-green)' }}>
+                            Enable Zero-Tax Offset
+                          </span>
+                        </label>
+                      </div>
+
+                      <div className="tax-pairing-desc">
+                        We detected {formatCurrency(taxPairingResult.pairing_summary.total_equity_losses_available)} in unrealized equity losses across your Demat holdings. Pairing {formatCurrency(taxPairingResult.pairing_summary.losses_allocated_to_offset)} of these losses against Tranche 3 mutual fund gains saves <strong>{formatCurrency(taxPairingResult.pairing_summary.total_tax_saved)} in capital gains tax</strong>, enabling an immediate 100% tax-free transition!
+                      </div>
+
+                      <div className="tax-pairing-lots-grid">
+                        {taxPairingResult.matched_loss_lots.map((lot, idx) => (
+                          <div key={`${lot.symbol}-${idx}`} className="tax-pairing-lot-chip">
+                            <div className="lot-sym">
+                              <span>{lot.symbol} &times; {lot.qty}</span>
+                              <span className="mono text-red">-{formatCurrency(lot.offset_amount)}</span>
+                            </div>
+                            <div className="lot-sub mono">
+                              Proxy Re-entry: <span className="text-cyan">{lot.paired_proxy}</span> ({lot.paired_proxy_reason})
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   {/* List of Schemes in Current Tranche */}
                   <div className="switch-items-container">
@@ -450,6 +545,8 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
 
                     {currentTrancheItems.map((plan: RegularDirectPlanItem) => {
                       const isSelected = selectedFolios.has(plan.folio_number);
+                      const isZeroTaxPaired = selectedTranche === 3 && enableLossPairing && hasPairingOpportunity;
+
                       return (
                         <div
                           key={plan.folio_number}
@@ -485,7 +582,13 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
                               </span>
                             </div>
                             <div className="switch-recommendation">
-                              {plan.recommendation}
+                              {isZeroTaxPaired ? (
+                                <span style={{ color: 'var(--profit-green)' }}>
+                                  ✓ Paired with equity tax-loss harvesting under Sec 70/71 &mdash; 100% Tax-Free Immediate Switch!
+                                </span>
+                              ) : (
+                                plan.recommendation
+                              )}
                             </div>
                           </div>
 
@@ -499,7 +602,7 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
                               ) : (
                                 <span className="switch-tag has-load">{formatCurrency(plan.exit_load_amount)} Load</span>
                               )}
-                              {plan.estimated_tax === 0 ? (
+                              {isZeroTaxPaired || plan.estimated_tax === 0 ? (
                                 <span className="switch-tag zero-tax">₹0 Tax</span>
                               ) : (
                                 <span className="switch-tag has-load mono">+{formatCurrency(plan.estimated_tax)} Tax</span>
@@ -668,6 +771,11 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
                   </span>
                   <span className="mono bold" style={{ fontSize: '12px', color: 'var(--profit-green)' }}>
                     &middot; Saves +{formatCurrency(selectedAnnualSavings)} / yr in recurring commissions
+                    {hasPairingOpportunity && enableLossPairing && (
+                      <span style={{ color: 'var(--accent-cyan)', marginLeft: '6px' }}>
+                        &middot; ₹0 Net Tax (Paired with Equity Losses)
+                      </span>
+                    )}
                   </span>
                 </>
               )
@@ -701,6 +809,10 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
                   {isExecuting ? (
                     <>
                       <Loader2 size={13} className="spin" /> Executing Switch...
+                    </>
+                  ) : hasPairingOpportunity && enableLossPairing ? (
+                    <>
+                      <Zap size={14} /> Execute Paired Zero-Tax Switch ({selectedPlans.length})
                     </>
                   ) : (
                     <>

@@ -221,5 +221,77 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         self.assertGreater(sweep_res["ten_year_projected_savings"], 0.0)
         self.assertTrue(sweep_res["migrated_sips"][0]["zero_duplicate_guarantee"])
 
+    def test_regular_direct_tax_pairing_engine(self):
+        from orchestrator.regular_direct_switch_engine import RegularToDirectSwitchEngine
+
+        engine = RegularToDirectSwitchEngine()
+
+        # Scheme with LTCG of ₹1,75,000 (Exceeds ₹1,25,000 exemption by ₹50,000 -> Tranche 3)
+        mock_mf_holdings = [
+            {
+                "fund_name": "SBI Bluechip Fund - Regular Plan - Growth",
+                "folio": "FOLIO-TR3-01",
+                "current_value": 500000.0,
+                "invested_amount": 325000.0,  # Gain = ₹1,75,000; Exemption = ₹1,25,000; Taxable = ₹50,000 (@ 12.5% = ₹6,250 tax)
+                "quantity": 5000.0,
+                "holding_days": 500,
+                "is_regular_plan": True,
+                "account_id": "zerodha_LV5439"
+            }
+        ]
+
+        # Equity holding with ₹50,000 unrealized loss
+        mock_equity_holdings = [
+            {
+                "symbol": "HDFCBANK",
+                "tradingsymbol": "HDFCBANK",
+                "qty": 50,
+                "avg_price": 1700.0,
+                "current_price": 700.0,
+                "pnl": -50000.0,
+                "holding_days": 180,
+                "account_id": "zerodha_LV5439",
+                "broker": "zerodha"
+            }
+        ]
+
+        pairing = engine.pair_tranche3_with_tax_loss_harvesting(
+            mock_mf_holdings,
+            mock_equity_holdings,
+            statutory_ltcg_exemption_utilized=0.0
+        )
+
+        self.assertEqual(pairing["statutory_tracker"]["annual_exemption_limit"], 125000.0)
+        self.assertEqual(pairing["pairing_summary"]["total_tranche_3_schemes"], 1)
+        self.assertEqual(pairing["pairing_summary"]["total_tranche_3_excess_gains"], 50000.0)
+        self.assertEqual(pairing["pairing_summary"]["losses_allocated_to_offset"], 50000.0)
+        self.assertEqual(pairing["pairing_summary"]["baseline_tax_liability"], 6250.0)
+        self.assertEqual(pairing["pairing_summary"]["post_pairing_tax_liability"], 0.0)
+        self.assertEqual(pairing["pairing_summary"]["total_tax_saved"], 6250.0)
+        self.assertTrue(pairing["pairing_summary"]["zero_tax_switch_achieved"])
+        self.assertTrue(pairing["pairing_summary"]["has_paired_opportunities"])
+
+        paired_scheme = pairing["paired_schemes"][0]
+        self.assertEqual(paired_scheme["folio_number"], "FOLIO-TR3-01")
+        self.assertEqual(paired_scheme["remaining_taxable_gain"], 0.0)
+        self.assertTrue(paired_scheme["can_switch_zero_tax"])
+        self.assertEqual(paired_scheme["status"], "ZERO_TAX_PAIRING_ENABLED")
+
+        # Check matched loss lot & proxy
+        self.assertEqual(len(pairing["matched_loss_lots"]), 1)
+        self.assertEqual(pairing["matched_loss_lots"][0]["symbol"], "HDFCBANK")
+        self.assertEqual(pairing["matched_loss_lots"][0]["paired_proxy"], "ICICIBANK")
+
+        # Test execute paired switch
+        exec_res = engine.execute_paired_switch(
+            schemes_to_switch=pairing["paired_schemes"],
+            loss_lots_to_harvest=pairing["matched_loss_lots"],
+            reenter_proxies=True
+        )
+        self.assertTrue(exec_res["success"])
+        self.assertEqual(exec_res["harvesting_summary"]["equity_lots_harvested"], 1)
+        self.assertEqual(exec_res["harvesting_summary"]["total_loss_harvested"], 50000.0)
+        self.assertEqual(exec_res["net_tax_liability"], 0.0)
+
 if __name__ == "__main__":
     unittest.main()

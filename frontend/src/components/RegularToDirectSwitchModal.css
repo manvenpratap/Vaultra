@@ -491,3 +491,103 @@
   color: var(--text-muted);
 }
 
+/* ── Section 112A Exemption Progress Strip ── */
+.sec112a-tracker-strip {
+  background: var(--bg-card-secondary, #161b22);
+  border: 1px solid var(--border-color, #30363d);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sec112a-tracker-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11.5px;
+}
+
+.sec112a-progress-track {
+  width: 100%;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.sec112a-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--profit-green, #10b981), var(--accent-cyan, #06b6d4));
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+/* ── Tax Pairing Callout Box in Tranche 3 ── */
+.tax-pairing-callout {
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.08) 0%, rgba(15, 23, 42, 0.6) 100%);
+  border: 1px solid rgba(6, 182, 212, 0.28);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-top: 12px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tax-pairing-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.tax-pairing-title-stack {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-cyan, #06b6d4);
+}
+
+.tax-pairing-desc {
+  font-size: 11.5px;
+  color: var(--text-secondary, #8b949e);
+  line-height: 1.4;
+}
+
+.tax-pairing-lots-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.tax-pairing-lot-chip {
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 6px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+}
+
+.tax-pairing-lot-chip .lot-sym {
+  font-weight: 700;
+  color: var(--text-primary, #f0f6fc);
+  display: flex;
+  justify-content: space-between;
+}
+
+.tax-pairing-lot-chip .lot-sub {
+  color: var(--text-muted, #8b949e);
+  font-size: 10px;
+}
+
+

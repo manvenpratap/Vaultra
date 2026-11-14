@@ -1691,6 +1691,65 @@ async def execute_regular_direct_sip_sweep(
     return result
 
 
+class ExecutePairedDirectSwitchRequest(BaseModel):
+    schemes: List[Dict[str, Any]]
+    loss_lots: List[Dict[str, Any]]
+    reenter_proxies: bool = True
+
+
+@router.get("/regular-direct/tax-pairing")
+async def get_regular_direct_tax_pairing(
+    account_id: Optional[str] = Query("ALL"),
+    ltcg_exemption_utilized: float = Query(0.0),
+    request: Request = None
+):
+    """
+    Pairs Tranche 3 regular mutual funds with available equity tax-loss harvesting positions
+    under Sections 70 and 71 to achieve zero net tax liability for switches.
+    """
+    pm = getattr(request.app.state, "portfolio_manager", None) if request else None
+    mf_holdings = []
+    equity_holdings = []
+    if pm:
+        target_acc = None if account_id == "ALL" else account_id
+        res_mf, res_eq = await asyncio.gather(
+            pm.get_consolidated_mf_holdings(target_acc),
+            pm.get_consolidated_holdings(target_acc),
+            return_exceptions=True
+        )
+        mf_holdings = res_mf if not isinstance(res_mf, Exception) else []
+        equity_holdings = res_eq if not isinstance(res_eq, Exception) else []
+
+    from orchestrator.regular_direct_switch_engine import RegularToDirectSwitchEngine
+    engine = RegularToDirectSwitchEngine(pm)
+    result = engine.pair_tranche3_with_tax_loss_harvesting(
+        mf_holdings,
+        equity_holdings,
+        statutory_ltcg_exemption_utilized=ltcg_exemption_utilized
+    )
+    return {"status": "success", **result}
+
+
+@router.post("/regular-direct/execute-paired-switch")
+async def execute_regular_direct_paired_switch(
+    req: ExecutePairedDirectSwitchRequest,
+    request: Request
+):
+    """
+    Executes simultaneous paired tax-loss harvesting and regular-to-direct mutual fund switch.
+    """
+    pm = getattr(request.app.state, "portfolio_manager", None) if request else None
+    from orchestrator.regular_direct_switch_engine import RegularToDirectSwitchEngine
+    engine = RegularToDirectSwitchEngine(pm)
+    result = engine.execute_paired_switch(
+        schemes_to_switch=req.schemes,
+        loss_lots_to_harvest=req.loss_lots,
+        reenter_proxies=req.reenter_proxies
+    )
+    return result
+
+
+
 
 
 
