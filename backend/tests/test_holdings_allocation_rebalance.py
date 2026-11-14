@@ -4459,6 +4459,64 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         finally:
             shutil.rmtree(temp_dir, ignore_errors=True)
 
+    def test_orchestrator_consolidation_and_statutory_catalog(self):
+        """Validates that orchestrator exposes all core engines, 36 statutory sieves, and metadata catalog."""
+        import orchestrator
+        from orchestrator import (
+            MultiBrokerOrchestrator,
+            PortfolioManager,
+            RiskManager,
+            WealthEngine,
+            SmartOrderRouter,
+            algo_scheduler,
+            STATUTORY_SIEVE_CATALOG,
+            get_statutory_catalog,
+            get_sieve_engine,
+            get_orchestrator_summary,
+            get_statutory_category_counts,
+        )
+
+        # 1. Verify core orchestrator symbols
+        self.assertIsNotNone(MultiBrokerOrchestrator)
+        self.assertIsNotNone(PortfolioManager)
+        self.assertIsNotNone(RiskManager)
+        self.assertIsNotNone(WealthEngine)
+        self.assertIsNotNone(SmartOrderRouter)
+        self.assertIsNotNone(algo_scheduler)
+
+        # 2. Verify statutory catalog integrity (all 36 statutory modules)
+        catalog = get_statutory_catalog()
+        self.assertEqual(len(catalog), 36)
+        self.assertEqual(len(STATUTORY_SIEVE_CATALOG), 36)
+
+        # 3. Verify category distribution across 5 pillars
+        counts = get_statutory_category_counts()
+        self.assertEqual(counts.get("CAPITAL_GAINS"), 8)
+        self.assertEqual(counts.get("TDS_TCS_SIEVES"), 9)
+        self.assertEqual(counts.get("INTERNATIONAL_CORP"), 4)
+        self.assertEqual(counts.get("CASH_BANKING_CREDITS"), 4)
+        self.assertEqual(counts.get("ITR_AUDIT_COMPLIANCE"), 11)
+
+        # 4. Verify retrieval of singleton and instantiated engines
+        sieve_194o = get_sieve_engine("ECOMMERCE_194O_EL")
+        self.assertIsNotNone(sieve_194o)
+        self.assertEqual(sieve_194o.__class__.__name__, "Ecommerce194OEqualisationSieve")
+
+        sieve_94b = get_sieve_engine("THIN_CAP_94B")
+        self.assertIsNotNone(sieve_94b)
+        self.assertEqual(sieve_94b.__class__.__name__, "ThinCapitalization94BSieve")
+
+        sieve_112a = get_sieve_engine("112A")
+        self.assertIsNotNone(sieve_112a)
+        self.assertEqual(sieve_112a.__class__.__name__, "Schedule112ATaxExporter")
+
+        # 5. Verify orchestrator summary dictionary
+        summary = get_orchestrator_summary()
+        self.assertEqual(summary["status"], "HEALTHY")
+        self.assertEqual(summary["total_statutory_modules"], 36)
+        self.assertIn("MultiBrokerOrchestrator", summary["core_engines"])
+        self.assertIn("ECOMMERCE_194O_EL", summary["registered_sections"])
+
 
 
 

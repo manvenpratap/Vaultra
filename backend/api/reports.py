@@ -5619,6 +5619,37 @@ async def export_ecommerce_csv():
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# ── Orchestrator Introspection & Catalog Endpoints ─────────────────────────
+
+@router.get("/orchestrator/catalog")
+async def get_orchestrator_catalog():
+    """Returns the unified metadata catalog and health summary of all 36 statutory tax engines and sieves."""
+    from orchestrator import get_orchestrator_summary, get_statutory_catalog
+    try:
+        summary = get_orchestrator_summary()
+        raw_catalog = get_statutory_catalog()
+        serializable_catalog = {}
+        for code, meta in raw_catalog.items():
+            serializable_catalog[code] = {
+                "section_code": code,
+                "title": meta.get("title"),
+                "category": meta.get("category"),
+                "act": meta.get("act"),
+                "sections": meta.get("sections", []),
+                "description": meta.get("description"),
+                "has_singleton": meta.get("singleton") is not None,
+                "engine_class": meta.get("engine_class").__name__ if meta.get("engine_class") else None,
+            }
+        return {
+            "status": "success",
+            "summary": summary,
+            "catalog": serializable_catalog,
+        }
+    except Exception as e:
+        logger.error(f"Error fetching orchestrator catalog: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 
 
 

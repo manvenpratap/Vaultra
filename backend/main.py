@@ -8,9 +8,14 @@ import logging
 
 from config import DEV_MODE
 from auth.token_manager import TokenManager
-from orchestrator.multi_broker import MultiBrokerOrchestrator
-from orchestrator.portfolio_manager import PortfolioManager
-from orchestrator.risk_manager import RiskManager
+from orchestrator import (
+    MultiBrokerOrchestrator,
+    PortfolioManager,
+    RiskManager,
+    WealthEngine,
+    SmartOrderRouter,
+    algo_scheduler,
+)
 from market_data.websocket_proxy import MarketDataBroadcaster
 from api import api_router
 from api.websocket import router as ws_router
@@ -29,11 +34,8 @@ async def lifespan(app: FastAPI):
     orchestrator = MultiBrokerOrchestrator(token_manager)
     portfolio_manager = PortfolioManager(orchestrator)
     risk_manager = RiskManager()
-    from orchestrator.wealth_engine import WealthEngine
     wealth_engine = WealthEngine()
-    from orchestrator.algo_scheduler import algo_scheduler
     algo_scheduler.set_orchestrator(orchestrator)
-    from orchestrator.smart_order_router import SmartOrderRouter
     smart_order_router = SmartOrderRouter(orchestrator, token_manager)
     market_broadcaster = MarketDataBroadcaster()
     market_broadcaster.set_services(portfolio_manager, orchestrator, smart_order_router)
