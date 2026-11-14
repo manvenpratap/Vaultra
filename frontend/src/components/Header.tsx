@@ -8,7 +8,6 @@ import {
   QrCode
 } from 'lucide-react';
 import { NotificationDrawer } from './NotificationDrawer';
-import { HeaderThemeDropdown } from './HeaderThemeDropdown';
 import { MobileConnectModal } from './MobileConnectModal';
 import { getRouteWayfinding } from '../navigation/navRoutes';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
@@ -77,9 +76,6 @@ export function Header() {
 
         {/* Right Section: Curated Controls & Actions (Telemetry moved to Sidebar bottom station) */}
         <div className="header-right">
-          {/* Enhanced Theme Selector with Font & Color Previews */}
-          <HeaderThemeDropdown />
-
           {/* Live Clock */}
           <LiveClock />
 
