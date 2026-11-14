@@ -105,7 +105,7 @@ class Tds194J194CAuditSummary:
     assessee_name: str
     assessee_pan: str
     assessee_tan: str
-    total_invoices_count: number if False else int
+    total_invoices_count: int
     total_gross_invoiced_inr: float
     total_tds_deducted_inr: float
     total_section_194j_fts_gross_inr: float
