@@ -41,6 +41,7 @@ import {
 } from '../utils/formatters';
 import { useNavigate } from 'react-router-dom';
 import { GrowthTrajectoryChart } from '../components/GrowthTrajectoryChart';
+import { CrisisStressSimulator } from '../components/CrisisStressSimulator';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import './RiskCenter.css';
@@ -1710,6 +1711,11 @@ export function RiskCenter() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Institutional Historical Crisis Stress Simulator & Tail Risk VaR */}
+      <div className="risk-stress-section" style={{ marginTop: '24px', marginBottom: '24px' }}>
+        <CrisisStressSimulator accountId={selectedAccountId} />
       </div>
 
       {/* Mutual Fund Overlap & Concentration Link Card */}
