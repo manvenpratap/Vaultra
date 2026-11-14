@@ -372,12 +372,16 @@ async def get_pnl_report(
     if not include_unrealized:
         data = [
             r for r in raw_data 
-            if (r.get("buy_qty", 0) > 0 or r.get("sell_qty", 0) > 0 or abs(r.get("realized_pnl", 0.0)) > 0.001)
+            if (
+                float(r.get("buy_qty") or 0) > 0
+                or float(r.get("sell_qty") or 0) > 0
+                or abs(float(r.get("realized_pnl") or 0.0)) > 0.001
+            )
         ]
     else:
         data = raw_data
 
-    total_pnl = sum(r.get("realized_pnl", 0.0) for r in data)
+    total_pnl = sum(float(r.get("realized_pnl") or 0.0) for r in data)
     return {
         "status":    "success",
         "from_date": from_date,
@@ -766,7 +770,7 @@ async def get_tax_loss_harvesting_opportunities(
     # 3. Compute Account-wise break-up
     lots_by_acc: Dict[str, list] = {}
     for opp in opportunities:
-        aid = opp["account_id"]
+        aid = str(opp.get("account_id") or "")
         if aid not in lots_by_acc:
             lots_by_acc[aid] = []
         lots_by_acc[aid].append(opp)
@@ -842,7 +846,7 @@ async def get_tax_loss_harvesting_opportunities(
             "net_tax_liability_post_harvest": round(net_tax_post_harvest, 2),
             "eligible_lots_count": len(opportunities),
             "accounts_count": len(target_acc_ids),
-            "accounts_with_losses_count": len([a for a in by_account if a["eligible_lots_count"] > 0]),
+            "accounts_with_losses_count": len([a for a in by_account if int(a.get("eligible_lots_count") or 0) > 0]),
             "by_account": by_account
         },
         "opportunities": opportunities

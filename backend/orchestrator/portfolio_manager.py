@@ -593,7 +593,7 @@ class PortfolioManager:
 
     def get_broker(self, account_id: Optional[str] = None) -> Optional[Any]:
         """Resolves broker client via orchestrator TokenManager."""
-        if self.orchestrator and hasattr(self.orchestrator, 'get_client'):
+        if self.orchestrator and hasattr(self.orchestrator, 'get_client') and account_id is not None:
             client = self.orchestrator.get_client(account_id)
             if client:
                 return client
@@ -653,7 +653,7 @@ class PortfolioManager:
             
             holdings_list: List[Dict[str, Any]] = []
             for account_holdings in results:
-                if isinstance(account_holdings, Exception):
+                if isinstance(account_holdings, BaseException):
                     logger.error(f"Error fetching holdings from broker: {account_holdings}")
                     continue
                 for holding in (account_holdings or []):
@@ -689,7 +689,7 @@ class PortfolioManager:
             
             mf_list = []
             for account_mf in results:
-                if isinstance(account_mf, Exception):
+                if isinstance(account_mf, BaseException):
                     logger.error(f"Error fetching MF holdings from broker client: {account_mf}")
                     continue
                 for mf in (account_mf or []):
@@ -777,7 +777,7 @@ class PortfolioManager:
             
             sip_list = []
             for account_sips in results:
-                if isinstance(account_sips, Exception):
+                if isinstance(account_sips, BaseException):
                     logger.error(f"Error fetching SIPs from broker client: {account_sips}")
                     continue
                 for s in (account_sips or []):
@@ -816,7 +816,7 @@ class PortfolioManager:
             
             positions_list: List[Dict[str, Any]] = []
             for account_positions in results:
-                if isinstance(account_positions, Exception):
+                if isinstance(account_positions, BaseException):
                     logger.error(f"Error fetching positions from broker: {account_positions}")
                     continue
                 for pos in (account_positions or []):
@@ -852,7 +852,7 @@ class PortfolioManager:
             
             open_orders = []
             for account_orders in results:
-                if isinstance(account_orders, Exception):
+                if isinstance(account_orders, BaseException):
                     logger.error(f"Error fetching order book from broker: {account_orders}")
                     continue
                 for o in (account_orders or []):
@@ -1019,11 +1019,11 @@ class PortfolioManager:
                 return_exceptions=True,
             )
 
-            summary = gathered[0] if not isinstance(gathered[0], Exception) else {}
-            all_holdings = gathered[1] if not isinstance(gathered[1], Exception) else []
-            all_mf = gathered[2] if not isinstance(gathered[2], Exception) else []
-            all_sips = gathered[3] if not isinstance(gathered[3], Exception) else []
-            client_margins = gathered[4] if not isinstance(gathered[4], Exception) else []
+            summary: Dict[str, Any] = gathered[0] if (isinstance(gathered[0], dict) and not isinstance(gathered[0], BaseException)) else {}
+            all_holdings: List[Dict[str, Any]] = gathered[1] if (isinstance(gathered[1], list) and not isinstance(gathered[1], BaseException)) else []
+            all_mf: List[Dict[str, Any]] = gathered[2] if (isinstance(gathered[2], list) and not isinstance(gathered[2], BaseException)) else []
+            all_sips: List[Dict[str, Any]] = gathered[3] if (isinstance(gathered[3], list) and not isinstance(gathered[3], BaseException)) else []
+            client_margins: list = gathered[4] if (isinstance(gathered[4], list) and not isinstance(gathered[4], BaseException)) else []
 
             total_family_value = summary.get("total_value", 0.0) or 1.0
 
@@ -1051,7 +1051,7 @@ class PortfolioManager:
                 c_holdings = holdings_by_acc.get(aid, [])
                 c_mf = mf_by_acc.get(aid, [])
                 c_sips = sips_by_acc.get(aid, [])
-                c_margins = client_margins[idx] if idx < len(client_margins) and not isinstance(client_margins[idx], Exception) else None
+                c_margins = client_margins[idx] if idx < len(client_margins) and not isinstance(client_margins[idx], BaseException) else None
 
                 c_stock_val = sum((h.get("qty") or 0) * (h.get("current_price") or 0.0) for h in c_holdings)
                 c_stock_inv = sum((h.get("qty") or 0) * (h.get("avg_price") or 0.0) for h in c_holdings)
