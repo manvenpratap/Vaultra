@@ -3569,6 +3569,137 @@ export const getCapitalGainsExemptionsCsvUrl = (pan: string = 'ALL'): string => 
   return `/api/reports/tax/exemptions/export-csv?pan=${encodeURIComponent(pan)}`;
 };
 
+// ── Foreign Assets (Schedule FA) & ESOP / RSU Dual-Currency Tax Engine ────────
+
+export interface TableA3ForeignEquityRow {
+  entry_id: string;
+  country_name: string;
+  country_code: string;
+  entity_name: string;
+  entity_address: string;
+  zip_code: string;
+  symbol: string;
+  isin: string;
+  nature_of_entity: string;
+  date_of_acquiring_interest: string;
+  initial_value_usd: number;
+  initial_value_inr: number;
+  peak_value_usd: number;
+  peak_value_inr: number;
+  closing_value_usd: number;
+  closing_value_inr: number;
+  gross_dividend_paid_usd: number;
+  gross_dividend_paid_inr: number;
+  gross_amount_realized_usd: number;
+  gross_amount_realized_inr: number;
+  taxpayer_pan: string;
+  status: string;
+}
+
+export interface TableBForeignDepositoryRow {
+  entry_id: string;
+  country_name: string;
+  country_code: string;
+  bank_name: string;
+  bank_address: string;
+  zip_code: string;
+  account_number: string;
+  account_type: string;
+  opening_date: string;
+  peak_balance_usd: number;
+  peak_balance_inr: number;
+  closing_balance_usd: number;
+  closing_balance_inr: number;
+  gross_interest_or_credit_usd: number;
+  gross_interest_or_credit_inr: number;
+  taxpayer_pan: string;
+  status: string;
+}
+
+export interface EsopRsuSieveRow {
+  entry_id: string;
+  symbol: string;
+  entity_name: string;
+  vest_date: string;
+  shares_vested: number;
+  vest_fmv_usd: number;
+  stage1_perquisite_value_inr: number;
+  stage1_perquisite_tax_paid_inr: number;
+  stepped_up_cost_basis_usd: number;
+  stepped_up_cost_basis_inr: number;
+  shares_sold: number;
+  sale_price_usd: number;
+  stage2_capital_gain_usd: number;
+  stage2_capital_gain_inr: number;
+  tax_characterization: string;
+  taxpayer_pan: string;
+}
+
+export interface Form67FtcRow {
+  entry_id: string;
+  symbol: string;
+  country: string;
+  dtaa_article: string;
+  gross_foreign_dividend_usd: number;
+  gross_foreign_dividend_inr: number;
+  us_withholding_rate_pct: number;
+  us_tax_paid_usd: number;
+  us_tax_paid_inr: number;
+  eligible_ftc_section_90_inr: number;
+  indian_tax_relief_inr: number;
+  document_proof: string;
+  form_67_due_date: string;
+}
+
+export interface ScheduleFaReportResult {
+  calendar_year: string;
+  rule_115_sbi_tt_buying_rate: number;
+  summary: {
+    total_foreign_assets_count: number;
+    total_equity_holdings_count: number;
+    total_depository_accounts_count: number;
+    total_peak_value_inr: number;
+    total_closing_value_inr: number;
+    total_foreign_dividends_inr: number;
+    total_us_withheld_tax_inr: number;
+    total_foreign_capital_gains_inr: number;
+    black_money_act_penalty_shield_inr: number;
+    compliance_status: string;
+  };
+  table_a3_foreign_equity: TableA3ForeignEquityRow[];
+  table_b_foreign_depository: TableBForeignDepositoryRow[];
+  esop_rsu_perquisite_sieve: EsopRsuSieveRow[];
+  form_67_foreign_tax_credit: Form67FtcRow[];
+  raw_entries: any[];
+}
+
+export const fetchScheduleFaReport = async (
+  pan: string = 'ALL',
+  year: string = '2024'
+): Promise<ScheduleFaReportResult> => {
+  let query = `?pan=${encodeURIComponent(pan)}&year=${encodeURIComponent(year)}`;
+  return apiFetch<ScheduleFaReportResult>(`/reports/tax/foreign-assets/schedule-fa${query}`);
+};
+
+export const addForeignAssetEntry = async (entry: any): Promise<{ status: string; entry: any }> => {
+  return apiFetch<{ status: string; entry: any }>('/reports/tax/foreign-assets/entry', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(entry),
+  });
+};
+
+export const deleteForeignAssetEntry = async (entryId: string): Promise<{ status: string; deleted: string }> => {
+  return apiFetch<{ status: string; deleted: string }>(`/reports/tax/foreign-assets/entry/${encodeURIComponent(entryId)}`, {
+    method: 'DELETE',
+  });
+};
+
+export const getScheduleFaCsvUrl = (pan: string = 'ALL'): string => {
+  return `/api/reports/tax/foreign-assets/export-csv?pan=${encodeURIComponent(pan)}`;
+};
+
+
 
 
 

@@ -1013,6 +1013,65 @@ async def export_capital_gains_exemptions_csv(
     )
 
 
+# ── Foreign Assets (Schedule FA) & ESOP / RSU Dual-Currency Tax Engine ────────
+
+@router.get("/tax/foreign-assets/schedule-fa")
+async def get_schedule_fa_report(
+    pan: Optional[str] = Query("ALL", description="Taxpayer PAN filter"),
+    year: str = Query("2024", description="Calendar / Assessment reporting year")
+):
+    """
+    Compiles statutory Schedule FA (Foreign Assets) for ITR-2 / ITR-3:
+    Table A3 (Foreign Equity/RSU holdings), Table B (Foreign Depository Accounts),
+    ESOP/RSU two-stage perquisite cost-basis sieve, and Form 67 Foreign Tax Credit (FTC)
+    claims under Indo-US DTAA Article 10.
+    """
+    from orchestrator.foreign_assets_tax_engine import foreign_assets_tax_engine
+    result = foreign_assets_tax_engine.compute_schedule_fa(taxpayer_pan=pan or "ALL", calendar_year=year)
+    return result
+
+
+@router.post("/tax/foreign-assets/entry")
+async def add_foreign_asset_entry(request: Request):
+    """Records a new foreign equity, RSU grant, or foreign depository account."""
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON payload")
+
+    from orchestrator.foreign_assets_tax_engine import foreign_assets_tax_engine
+    try:
+        entry = foreign_assets_tax_engine.add_entry(body)
+        return {"status": "success", "entry": entry}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to record foreign asset entry: {e}")
+
+
+@router.delete("/tax/foreign-assets/entry/{entry_id}")
+async def delete_foreign_asset_entry(entry_id: str):
+    """Deletes a foreign asset or depository account record."""
+    from orchestrator.foreign_assets_tax_engine import foreign_assets_tax_engine
+    success = foreign_assets_tax_engine.delete_entry(entry_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Foreign asset entry not found")
+    return {"status": "success", "deleted": entry_id}
+
+
+@router.get("/tax/foreign-assets/export-csv")
+async def export_schedule_fa_csv(
+    pan: Optional[str] = Query("ALL")
+):
+    """Downloads official Schedule FA (Foreign Assets) and Form 67 FTC report in CSV."""
+    from orchestrator.foreign_assets_tax_engine import foreign_assets_tax_engine
+    csv_content = foreign_assets_tax_engine.generate_schedule_fa_csv(taxpayer_pan=pan or "ALL")
+    return Response(
+        content=csv_content,
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="ITR_Schedule_FA_Foreign_Assets_Report.csv"'}
+    )
+
+
+
 
 
 

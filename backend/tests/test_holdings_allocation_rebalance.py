@@ -1095,5 +1095,90 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         self.assertIn("REC", csv_out)
         self.assertIn("54F", csv_out)
 
+    def test_foreign_assets_tax_engine(self):
+        """Validates Schedule FA (Foreign Assets), Rule 115 currency conversion, ESOP/RSU sieve, and Form 67 FTC."""
+        import tempfile
+        from orchestrator.foreign_assets_tax_engine import ForeignAssetsTaxEngine
+
+        with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as tmp:
+            test_file = tmp.name
+
+        engine = ForeignAssetsTaxEngine(data_file=test_file)
+        engine._write_data({"version": "1.0", "entries": []})
+
+        # 1. Add Foreign RSU entry
+        entry_rsu = engine.add_entry({
+            "asset_category": "EQUITY_RSU",
+            "taxpayer_pan": "ABCDE1234F",
+            "country_name": "United States of America",
+            "country_code": "2",
+            "entity_name": "Alphabet Inc. (Google)",
+            "symbol": "GOOGL",
+            "isin": "US02079K3059",
+            "vest_date": "2023-04-15",
+            "shares_held": 100.0,
+            "vest_fmv_usd": 120.0,
+            "cost_basis_per_share_usd": 120.0,
+            "peak_price_during_year_usd": 180.0,
+            "closing_price_year_end_usd": 175.0,
+            "gross_dividend_usd": 200.0,
+            "us_tax_withheld_usd": 50.0,
+            "shares_sold": 20.0,
+            "sale_price_usd": 170.0
+        })
+        self.assertEqual(entry_rsu["symbol"], "GOOGL")
+        self.assertEqual(entry_rsu["shares_held"], 100.0)
+
+        # 2. Add Foreign Depository Account
+        entry_dep = engine.add_entry({
+            "asset_category": "DEPOSITORY_ACCOUNT",
+            "taxpayer_pan": "ABCDE1234F",
+            "bank_name": "Charles Schwab & Co.",
+            "account_number": "SCHWAB-7890",
+            "peak_balance_usd": 25000.0,
+            "closing_balance_usd": 22000.0,
+            "interest_or_dividend_credited_usd": 200.0
+        })
+        self.assertEqual(entry_dep["bank_name"], "Charles Schwab & Co.")
+
+        # 3. Compute Schedule FA
+        fa_res = engine.compute_schedule_fa(taxpayer_pan="ABCDE1234F")
+        self.assertEqual(fa_res["summary"]["total_foreign_assets_count"], 2)
+        self.assertEqual(fa_res["summary"]["total_equity_holdings_count"], 1)
+        self.assertEqual(fa_res["summary"]["total_depository_accounts_count"], 1)
+        self.assertEqual(fa_res["summary"]["black_money_act_penalty_shield_inr"], 1000000.0)
+
+        # Table A3 verification (Rule 115 SBI TT conversion)
+        row_a3 = fa_res["table_a3_foreign_equity"][0]
+        self.assertEqual(row_a3["symbol"], "GOOGL")
+        self.assertEqual(row_a3["initial_value_usd"], 100.0 * 120.0) # 12,000 USD
+        self.assertEqual(row_a3["peak_value_usd"], 100.0 * 180.0)   # 18,000 USD
+        self.assertEqual(row_a3["closing_value_usd"], 100.0 * 175.0) # 17,500 USD
+        tt_rate = fa_res["rule_115_sbi_tt_buying_rate"]
+        self.assertAlmostEqual(row_a3["initial_value_inr"], 12000.0 * tt_rate, places=1)
+        self.assertAlmostEqual(row_a3["closing_value_inr"], 17500.0 * tt_rate, places=1)
+
+        # ESOP / RSU Sieve verification
+        rsu_sieve = fa_res["esop_rsu_perquisite_sieve"][0]
+        self.assertEqual(rsu_sieve["shares_vested"], 100.0)
+        self.assertEqual(rsu_sieve["stepped_up_cost_basis_usd"], 120.0)
+        self.assertEqual(rsu_sieve["shares_sold"], 20.0)
+        # Gain = 20 * (170 - 120) = 1,000 USD
+        self.assertEqual(rsu_sieve["stage2_capital_gain_usd"], 1000.0)
+        self.assertAlmostEqual(rsu_sieve["stage2_capital_gain_inr"], 1000.0 * tt_rate, places=1)
+
+        # Form 67 FTC verification (25% US tax withheld on $200 dividend = $50)
+        ftc = fa_res["form_67_foreign_tax_credit"][0]
+        self.assertEqual(ftc["gross_foreign_dividend_usd"], 200.0)
+        self.assertEqual(ftc["us_tax_paid_usd"], 50.0)
+        self.assertAlmostEqual(ftc["eligible_ftc_section_90_inr"], 50.0 * tt_rate, places=1)
+
+        # 4. Generate CSV
+        csv_out = engine.generate_schedule_fa_csv()
+        self.assertIn("SCHEDULE FA (FOREIGN ASSETS)", csv_out)
+        self.assertIn("Alphabet Inc.", csv_out)
+        self.assertIn("Charles Schwab", csv_out)
+        self.assertIn("FORM 67", csv_out)
+
 if __name__ == "__main__":
     unittest.main()

@@ -15,7 +15,8 @@ import {
   Lock,
   Scale,
   Award,
-  Home
+  Home,
+  Globe
 } from 'lucide-react';
 import {
   fetchSchedule112AReport,
@@ -32,6 +33,7 @@ import { TaxDeductionOptimizerView } from './TaxDeductionOptimizerView';
 import { FoTaxAuditView } from './FoTaxAuditView';
 import { BuybackArbitrageView } from './BuybackArbitrageView';
 import { CapitalGainsExemptionView } from './CapitalGainsExemptionView';
+import { ForeignAssetsScheduleFaView } from './ForeignAssetsScheduleFaView';
 import './Schedule112ATaxExporterView.css';
 
 interface Schedule112ATaxExporterViewProps {
@@ -43,7 +45,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
 }) => {
   const [fy, setFy] = useState<string>('2024-25');
   const [selectedTaxpayer, setSelectedTaxpayer] = useState<string>('ALL');
-  const [activeSection, setActiveSection] = useState<'112A' | '111A' | 'ADVANCE_TAX' | 'DEDUCTIONS_80C' | 'FO_TAX_AUDIT' | 'BUYBACK_ARBITRAGE' | 'EXEMPTIONS_54'>('112A');
+  const [activeSection, setActiveSection] = useState<'112A' | '111A' | 'ADVANCE_TAX' | 'DEDUCTIONS_80C' | 'FO_TAX_AUDIT' | 'BUYBACK_ARBITRAGE' | 'EXEMPTIONS_54' | 'FOREIGN_ASSETS_FA'>('112A');
 
   const [loading, setLoading] = useState<boolean>(true);
   const [data, setData] = useState<Schedule112AResult | null>(null);
@@ -381,6 +383,15 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
               <Home size={13} />
               <span>Section 54/54EC Capital Gains Shelter</span>
             </button>
+
+            <button
+              type="button"
+              className={`itr-tab-btn ${activeSection === 'FOREIGN_ASSETS_FA' ? 'active' : ''}`}
+              onClick={() => setActiveSection('FOREIGN_ASSETS_FA')}
+            >
+              <Globe size={13} />
+              <span>Schedule FA &amp; Foreign Assets</span>
+            </button>
           </div>
 
           {/* ── Section 112A Table View ── */}
@@ -564,6 +575,11 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
           {/* ── Section 54F & 54EC Capital Gains Shelter & CGAS 1988 ── */}
           {activeSection === 'EXEMPTIONS_54' && (
             <CapitalGainsExemptionView accountId={accountId} pan={selectedTaxpayer} />
+          )}
+
+          {/* ── Schedule FA Foreign Assets & Form 67 ── */}
+          {activeSection === 'FOREIGN_ASSETS_FA' && (
+            <ForeignAssetsScheduleFaView pan={selectedTaxpayer} />
           )}
         </>
       ) : null}
