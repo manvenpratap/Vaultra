@@ -248,6 +248,20 @@ def test_phase5_smart_sip():
     assert pair_legacy["is_concurrent_sip"] is False
     assert pair_legacy["severity"] in ("INFO", "NEUTRAL")
 
+    # Verify Direct Stock vs MF Look-Through Conflict Resolution
+    direct_holdings = [
+        {"symbol": "RELIANCE", "qty": 100, "currentPrice": 2500.0, "account_id": "zerodha_main"},
+        {"symbol": "HDFCBANK", "qty": 200, "currentPrice": 1600.0, "account_id": "zerodha_main"}
+    ]
+    overlap_res = engine.analyze_overlap(mf_holdings, stock_holdings=direct_holdings, sips=sips)
+    assert "underlying_stocks" in overlap_res
+    direct_conflicts = [s for s in overlap_res["underlying_stocks"] if s["has_direct_overlap"]]
+    assert len(direct_conflicts) > 0
+    rel_conflict = next((s for s in direct_conflicts if s["symbol"] == "RELIANCE" or "HDFC" in s["symbol"]), None)
+    assert rel_conflict is not None
+    assert "effective_lookthrough_weight_pct" in rel_conflict
+    assert rel_conflict["combined_total_val"] > 0
+
     print("✓ Phase 5: Buy-the-dip Smart SIP & Overlap Active Inflow engine verified")
 
 

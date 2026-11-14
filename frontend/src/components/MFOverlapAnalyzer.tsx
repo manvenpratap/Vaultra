@@ -3,12 +3,13 @@ import {
   Layers, AlertTriangle, PieChart, Sparkles,
   CheckCircle2, TrendingUp,
   Info, RefreshCw, Filter, ShieldAlert,
-  Briefcase, Zap, Clock, HelpCircle
+  Briefcase, Zap, Clock, HelpCircle, Scale
 } from 'lucide-react';
 import { fetchMFOverlapAnalysis, consolidateSchemes } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
 import { SectionHelpModal } from './common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
+import { DirectConflictResolverModal } from './DirectConflictResolverModal';
 import './MFOverlapAnalyzer.css';
 
 interface MFOverlapAnalyzerProps {
@@ -26,6 +27,8 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
   const [isConsolidating, setIsConsolidating] = useState(false);
   const [consolidationResult, setConsolidationResult] = useState<string | null>(null);
   const [showHelpModal, setShowHelpModal] = useState(false);
+  const [conflictStock, setConflictStock] = useState<any | null>(null);
+  const [isConflictModalOpen, setIsConflictModalOpen] = useState(false);
 
   const handleConsolidate = async (pair: any) => {
     if (!pair) return;
@@ -598,9 +601,23 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                             <div className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{stock.symbol}</div>
                           </div>
                           {stock.has_direct_overlap && (
-                            <span className="badge" style={{ background: 'oklch(83% 0.095 62 / 0.14)', color: 'var(--color-accent-2)', borderColor: 'var(--color-accent-2)', fontSize: '11px' }} title="Also held in Direct Equity Demat portfolio">
-                              Direct + MF
-                            </span>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                              <span className="badge" style={{ background: 'oklch(83% 0.095 62 / 0.14)', color: 'var(--color-accent-2)', borderColor: 'var(--color-accent-2)', fontSize: '11px' }} title="Also held in Direct Equity Demat portfolio">
+                                Direct + MF
+                              </span>
+                              <button
+                                type="button"
+                                className="mf-conflict-resolve-pill"
+                                title="Resolve cross-asset direct equity vs mutual fund conflict"
+                                onClick={() => {
+                                  setConflictStock(stock);
+                                  setIsConflictModalOpen(true);
+                                }}
+                              >
+                                <Scale size={11} />
+                                <span>Resolve</span>
+                              </button>
+                            </div>
                           )}
                         </div>
                       </td>
@@ -759,6 +776,22 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                         <strong>Common Top Holdings:</strong> {obs.shared_top.join(', ')}
                       </div>
                     )}
+
+                    {obs.category === 'DIRECT_EQUITY_OVERLAP' && (
+                      <div style={{ marginTop: '12px' }}>
+                        <button
+                          type="button"
+                          className="mf-obs-resolve-btn"
+                          onClick={() => {
+                            setConflictStock(obs);
+                            setIsConflictModalOpen(true);
+                          }}
+                        >
+                          <Scale size={13} />
+                          <span>Resolve Cross-Asset Conflict</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -796,6 +829,17 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
         isOpen={showHelpModal}
         onClose={() => setShowHelpModal(false)}
         content={SECTION_HELP_DATA.mfOverlap}
+      />
+
+      {/* ── Direct Stock vs MF Conflict Resolver Modal ── */}
+      <DirectConflictResolverModal
+        isOpen={isConflictModalOpen}
+        onClose={() => setIsConflictModalOpen(false)}
+        stock={conflictStock}
+        accountId={accountId}
+        onSuccess={() => {
+          loadData();
+        }}
       />
     </div>
   );

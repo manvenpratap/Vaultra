@@ -1510,6 +1510,23 @@ export interface SmartSIPSweepPayload {
 export const executeSmartSIPSweep = (req: SmartSIPSweepPayload) =>
   apiFetch<any>('/mf/sip/sweep', { method: 'POST', body: JSON.stringify(req) });
 
+export interface ResolveDirectConflictPayload {
+  symbol: string;
+  direct_value: number;
+  mf_value: number;
+  combined_value: number;
+  effective_weight_pct: number;
+  target_weight_pct?: number;
+  action: 'TRIM_DIRECT_EQUITY' | 'HEDGE_DERIVATIVE' | 'ACKNOWLEDGE';
+  trim_shares?: number;
+  trim_amount?: number;
+  price?: number;
+  account_id?: string;
+}
+
+export const resolveDirectConflict = (req: ResolveDirectConflictPayload) =>
+  apiFetch<any>('/mf/resolve-direct-conflict', { method: 'POST', body: JSON.stringify(req) });
+
 // Derivatives & Portfolio Hedging APIs
 export const fetchDerivativesOIAnalysis = (underlying: string = 'NIFTY') =>
   apiFetch<any>(`/derivatives/oi-analysis?underlying=${underlying}`, {}, null);

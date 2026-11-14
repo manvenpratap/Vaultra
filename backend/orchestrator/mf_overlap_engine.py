@@ -473,6 +473,7 @@ class MFOverlapEngine:
 
         # Map Direct Equities for Combined Exposure Check
         direct_stock_map: Dict[str, float] = {}
+        direct_price_map: Dict[str, float] = {}
         if stock_holdings:
             for s in stock_holdings:
                 sym = (s.get("symbol") or s.get("tradingsymbol") or "").upper().strip()
@@ -480,12 +481,30 @@ class MFOverlapEngine:
                     qty = s.get("qty") or s.get("total_qty") or 0
                     price = s.get("currentPrice") or s.get("current_price") or s.get("avgPrice") or 0
                     direct_stock_map[sym] = direct_stock_map.get(sym, 0.0) + (qty * price)
+                    if price > 0:
+                        direct_price_map[sym] = float(price)
+
+        direct_portfolio_total = sum(direct_stock_map.values())
+        combined_portfolio_total = total_mf_value + direct_portfolio_total
 
         underlying_stock_list: List[Dict[str, Any]] = []
         for sym, data in stock_aggregate.items():
-            eff_weight = (data["total_rupee_val"] / total_mf_value) * 100.0
+            eff_weight = (data["total_rupee_val"] / total_mf_value) * 100.0 if total_mf_value > 0 else 0.0
             direct_val = direct_stock_map.get(sym, 0.0)
             combined_val = data["total_rupee_val"] + direct_val
+            lookthrough_weight = round((combined_val / combined_portfolio_total * 100.0), 2) if combined_portfolio_total > 0 else round(eff_weight, 2)
+            direct_weight = round((direct_val / combined_portfolio_total * 100.0), 2) if combined_portfolio_total > 0 else 0.0
+
+            risk_level = "BALANCED"
+            if lookthrough_weight >= 15.0:
+                risk_level = "CRITICAL_OVERCONCENTRATION"
+            elif lookthrough_weight >= 10.0:
+                risk_level = "ELEVATED_CONCENTRATION"
+
+            target_cap_val = combined_portfolio_total * 0.10
+            recommended_trim = round(max(0.0, min(direct_val, combined_val - target_cap_val)), 2) if lookthrough_weight > 10.0 else 0.0
+            ltp = direct_price_map.get(sym, 0.0)
+            trim_shares = int(recommended_trim / ltp) if ltp > 0 and recommended_trim > 0 else 0
 
             underlying_stock_list.append({
                 "symbol": sym,
@@ -494,7 +513,13 @@ class MFOverlapEngine:
                 "mf_exposure_val": round(data["total_rupee_val"], 2),
                 "mf_weight_pct": round(eff_weight, 2),
                 "direct_stock_val": round(direct_val, 2),
+                "direct_weight_pct": direct_weight,
                 "combined_total_val": round(combined_val, 2),
+                "effective_lookthrough_weight_pct": lookthrough_weight,
+                "concentration_risk_level": risk_level,
+                "recommended_trim_val": recommended_trim,
+                "recommended_trim_shares": trim_shares,
+                "ltp": ltp,
                 "has_direct_overlap": direct_val > 0,
                 "fund_count": len(data["holding_funds"]),
                 "holding_funds": data["holding_funds"]
@@ -600,19 +625,33 @@ class MFOverlapEngine:
                 )
             })
 
-        # Direct Stock + MF Duplication Alert
+        # Direct Stock + MF Duplication Alert & Conflict Resolution Trigger
         direct_overlaps = [s for s in underlying_stock_list if s["has_direct_overlap"] and s["combined_total_val"] > 50000]
-        for do in direct_overlaps[:3]:
+        for do in direct_overlaps[:4]:
+            is_critical = do["effective_lookthrough_weight_pct"] >= 15.0
+            is_elevated = do["effective_lookthrough_weight_pct"] >= 10.0
+            severity = "CRITICAL" if is_critical else ("WARNING" if is_elevated else "INFO")
+            trim_msg = f" Recommended trim of ₹{do['recommended_trim_val']:,.0f} ({do['recommended_trim_shares']} shares) from Demat to cap weight below 10%." if do['recommended_trim_val'] > 0 else ""
             observations.append({
                 "id": f"obs_direct_{do['symbol']}",
-                "severity": "INFO",
+                "severity": severity,
                 "category": "DIRECT_EQUITY_OVERLAP",
-                "title": f"Cross-Asset Exposure: {do['symbol']}",
+                "title": f"Cross-Asset Conflict: {do['symbol']} ({do['effective_lookthrough_weight_pct']}% Look-Through)",
                 "message": (
-                    f"You hold {do['symbol']} directly in your equity holdings (₹{do['direct_stock_val']:,.0f}) "
-                    f"AND indirectly across {do['fund_count']} of your mutual funds (₹{do['mf_exposure_val']:,.0f}), "
-                    f"giving you a true combined capital exposure of ₹{do['combined_total_val']:,.0f}."
-                )
+                    f"You hold {do['symbol']} directly in Demat (₹{do['direct_stock_val']:,.0f}) "
+                    f"AND indirectly across {do['fund_count']} mutual funds (₹{do['mf_exposure_val']:,.0f}), "
+                    f"giving you a true combined capital exposure of ₹{do['combined_total_val']:,.0f} ({do['effective_lookthrough_weight_pct']}% look-through weight).{trim_msg}"
+                ),
+                "symbol": do["symbol"],
+                "has_direct_overlap": True,
+                "direct_stock_val": do["direct_stock_val"],
+                "mf_exposure_val": do["mf_exposure_val"],
+                "combined_total_val": do["combined_total_val"],
+                "effective_lookthrough_weight_pct": do["effective_lookthrough_weight_pct"],
+                "recommended_trim_val": do["recommended_trim_val"],
+                "recommended_trim_shares": do["recommended_trim_shares"],
+                "ltp": do["ltp"],
+                "holding_funds": do["holding_funds"]
             })
 
         # Sector Crowding Alert
