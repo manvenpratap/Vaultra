@@ -616,3 +616,177 @@
 .text-emerald { color: #10b981 !important; }
 .text-cyan { color: #38bdf8 !important; }
 
+/* ── Folio Tax-Loss & Gain Transition Sieve ── */
+.tax-sieve-container {
+  margin-top: 6px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: rgba(13, 17, 23, 0.7);
+  border: 1px solid rgba(56, 189, 248, 0.15);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tax-sieve-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tax-sieve-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tax-sieve-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.12);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+}
+
+.tax-regime-sub {
+  font-size: 11px;
+  color: var(--text-muted, #8b949e);
+}
+
+.holding-period-pill-group {
+  display: flex;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  padding: 2px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.holding-pill-btn {
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-muted, #8b949e);
+  padding: 3px 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.holding-pill-btn.active {
+  background: rgba(56, 189, 248, 0.16);
+  color: #38bdf8;
+}
+
+.tax-sieve-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+  gap: 8px;
+  padding: 8px 10px;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.sieve-metric-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sieve-metric-item.highlight {
+  border-left: 1px solid rgba(16, 185, 129, 0.3);
+  padding-left: 8px;
+}
+
+.sieve-label {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted, #8b949e);
+}
+
+.sieve-val {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.gain-neutralizer-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+}
+
+.neutralizer-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.neutralizer-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.neutralizer-title {
+  font-size: 11px;
+  color: #fbbf24;
+  font-weight: 600;
+}
+
+.neutralizer-desc {
+  margin: 0;
+  font-size: 11px;
+  color: var(--text-secondary, #c9d1d9);
+  line-height: 1.35;
+}
+
+.neutralizer-toggle-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fbbf24;
+  white-space: nowrap;
+  cursor: pointer;
+  background: rgba(245, 158, 11, 0.15);
+  padding: 4px 8px;
+  border-radius: 4px;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.neutralizer-checkbox {
+  cursor: pointer;
+  accent-color: #fbbf24;
+}
+
+.zero-tax-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  font-size: 11px;
+  color: #34d399;
+}
+
+

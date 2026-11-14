@@ -199,7 +199,7 @@ def test_phase4_trailing_gtt():
 
 
 # ── Phase 5: Smart SIP & Scheme Consolidation ────────────────────────────────
-from api.mf import _SMART_SIP_RULES, compute_sip_compounding
+from api.mf import _SMART_SIP_RULES, compute_sip_compounding, simulate_transition_tax, SimulateTransitionTaxRequest
 from orchestrator.mf_overlap_engine import MFOverlapEngine
 
 def test_phase5_smart_sip():
@@ -290,6 +290,70 @@ def test_phase5_smart_sip():
     assert "mf_value" in large_tier
     assert "drift_index" in mcap_dist
     assert "drift_rating" in mcap_dist
+
+    # Verify Direct Stock vs Mutual Fund Capital Gains & Tax-Drag Transition Sieve
+    from unittest.mock import MagicMock, AsyncMock
+    dummy_req = MagicMock()
+    dummy_pm = MagicMock()
+    dummy_pm.get_consolidated_holdings = AsyncMock(return_value=[
+        {"symbol": "RELIANCE", "qty": 100, "avg_price": 2400.0, "current_price": 3000.0, "pnl": 60000.0},
+        {"symbol": "PAYTM", "qty": 50, "avg_price": 900.0, "current_price": 600.0, "pnl": -15000.0}
+    ])
+    dummy_req.app.state.portfolio_manager = dummy_pm
+    dummy_req.app.state.orchestrator = None
+
+    # Test LTCG case (> 365 days) with ₹1.25L exemption
+    ltcg_req = SimulateTransitionTaxRequest(
+        symbol="RELIANCE",
+        asset_type="EQUITY",
+        quantity=50,
+        price=3000.0,
+        cost_basis=120000.0,  # 50 * 2400 = 120000, gain = 30000 (below 1.25L exemption)
+        holding_days=450
+    )
+    ltcg_sim = asyncio.run(simulate_transition_tax(ltcg_req, dummy_req))
+    assert ltcg_sim["status"] == "success"
+    assert ltcg_sim["section"] == "112A"
+    assert ltcg_sim["holding_term"].startswith("LTCG")
+    assert ltcg_sim["gross_gain"] == 30000.0
+    assert ltcg_sim["exemption_utilized"] == 30000.0
+    assert ltcg_sim["taxable_gain"] == 0.0
+    assert ltcg_sim["estimated_tax"] == 0.0
+    assert ltcg_sim["exit_load_amount"] == 0.0
+    assert ltcg_sim["statutory_charges"]["total"] > 0
+    assert ltcg_sim["net_realized_proceeds"] > 0
+
+    # Test STCG case (<= 365 days) @ 20.0% with Gain Neutralizer pairing
+    stcg_req = SimulateTransitionTaxRequest(
+        symbol="RELIANCE",
+        asset_type="EQUITY",
+        quantity=100,
+        price=3000.0,
+        cost_basis=240000.0,  # gain = 60000
+        holding_days=180
+    )
+    stcg_sim = asyncio.run(simulate_transition_tax(stcg_req, dummy_req))
+    assert stcg_sim["section"] == "111A"
+    assert stcg_sim["holding_term"].startswith("STCG")
+    assert stcg_sim["tax_rate_pct"] == 20.0
+    assert stcg_sim["taxable_gain"] == 60000.0
+    assert stcg_sim["estimated_tax"] == 12000.0
+    assert stcg_sim["pairing_suggestion"]["has_pairing"] is True
+    assert stcg_sim["pairing_suggestion"]["offset_applied"] == 15000.0  # PAYTM loss = 15000
+    assert stcg_sim["pairing_suggestion"]["tax_saved"] == 3000.0  # 15000 * 20% = 3000
+
+    # Test Mutual Fund exit load (<= 365 days: 1.0%)
+    mf_req = SimulateTransitionTaxRequest(
+        symbol="INF209K01157",
+        asset_type="MUTUAL_FUND",
+        quantity=1000,
+        price=100.0,
+        cost_basis=90000.0,
+        holding_days=120
+    )
+    mf_sim = asyncio.run(simulate_transition_tax(mf_req, dummy_req))
+    assert mf_sim["exit_load_pct"] == 1.0
+    assert mf_sim["exit_load_amount"] == 1000.0  # 1% of 100,000 = 1000
 
     print("✓ Phase 5: Buy-the-dip Smart SIP & Overlap Active Inflow engine verified")
 

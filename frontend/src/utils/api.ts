@@ -1527,6 +1527,74 @@ export interface ResolveDirectConflictPayload {
 export const resolveDirectConflict = (req: ResolveDirectConflictPayload) =>
   apiFetch<any>('/mf/resolve-direct-conflict', { method: 'POST', body: JSON.stringify(req) });
 
+export interface SimulateTransitionTaxPayload {
+  symbol: string;
+  asset_type?: 'EQUITY' | 'MUTUAL_FUND';
+  quantity: number;
+  price: number;
+  cost_basis?: number;
+  holding_days?: number;
+  account_id?: string;
+}
+
+export interface TransitionTaxSimulationResult {
+  status: string;
+  symbol: string;
+  asset_type: string;
+  quantity: number;
+  price: number;
+  gross_proceeds: number;
+  cost_basis: number;
+  gross_gain: number;
+  holding_days: number;
+  section: string;
+  holding_term: string;
+  tax_rate_pct: number;
+  ltcg_exemption_limit: number;
+  exemption_utilized: number;
+  taxable_gain: number;
+  estimated_tax: number;
+  exit_load_pct: number;
+  exit_load_amount: number;
+  exit_load_note: string;
+  statutory_charges: {
+    brokerage: number;
+    stt: number;
+    exchange_txn: number;
+    sebi: number;
+    stamp_duty: number;
+    gst: number;
+    total: number;
+  };
+  total_deductions: number;
+  net_realized_proceeds: number;
+  tax_drag_pct: number;
+  tax_efficiency_ratio: number;
+  loss_harvest_candidates: Array<{
+    symbol: string;
+    quantity: number;
+    current_price: number;
+    avg_price: number;
+    unrealized_loss: number;
+    current_value: number;
+    account_id: string;
+    is_simulated?: boolean;
+  }>;
+  pairing_suggestion: {
+    has_pairing: boolean;
+    recommended_candidate?: any;
+    total_available_loss: number;
+    offset_applied: number;
+    tax_saved: number;
+    net_tax_with_harvesting: number;
+    adjusted_taxable_gain: number;
+    headline: string;
+  };
+}
+
+export const simulateTransitionTax = (req: SimulateTransitionTaxPayload) =>
+  apiFetch<TransitionTaxSimulationResult>('/mf/simulate-transition-tax', { method: 'POST', body: JSON.stringify(req) });
+
 // Derivatives & Portfolio Hedging APIs
 export const fetchDerivativesOIAnalysis = (underlying: string = 'NIFTY') =>
   apiFetch<any>(`/derivatives/oi-analysis?underlying=${underlying}`, {}, null);

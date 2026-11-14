@@ -8,10 +8,17 @@ import {
   Loader2, 
   Check, 
   Layers, 
-  Receipt
+  Receipt,
+  Sparkles,
+  Percent
 } from 'lucide-react';
 import { formatCurrency } from '../utils/formatters';
-import { resolveDirectConflict, ResolveDirectConflictPayload } from '../utils/api';
+import { 
+  resolveDirectConflict, 
+  ResolveDirectConflictPayload,
+  simulateTransitionTax,
+  TransitionTaxSimulationResult
+} from '../utils/api';
 import './DirectConflictResolverModal.css';
 
 export interface DirectConflictResolverModalProps {
@@ -35,6 +42,12 @@ export const DirectConflictResolverModal: React.FC<DirectConflictResolverModalPr
   const [isExecuting, setIsExecuting] = useState(false);
   const [executionResult, setExecutionResult] = useState<any | null>(null);
   const [executionError, setExecutionError] = useState<string | null>(null);
+
+  // Folio Tax-Loss & Gain Transition Sieve State
+  const [holdingPeriod, setHoldingPeriod] = useState<'LTCG' | 'STCG'>('LTCG');
+  const [taxSim, setTaxSim] = useState<TransitionTaxSimulationResult | null>(null);
+  const [isSimulatingTax, setIsSimulatingTax] = useState(false);
+  const [applyGainNeutralizer, setApplyGainNeutralizer] = useState(true);
 
   // Initialize shares when stock opens
   useEffect(() => {
@@ -92,6 +105,56 @@ export const DirectConflictResolverModal: React.FC<DirectConflictResolverModalPr
     const total = Math.round((stt + exch + gst) * 100) / 100;
     return { stt, exch, gst, total };
   }, [trimAmount]);
+
+  // Transition Tax Simulation Effect
+  useEffect(() => {
+    if (!isOpen || !stock || trimShares <= 0 || selectedAction !== 'TRIM_DIRECT_EQUITY') {
+      return;
+    }
+    let cancelled = false;
+    const runTaxSim = async () => {
+      setIsSimulatingTax(true);
+      try {
+        const days = holdingPeriod === 'LTCG' ? 400 : 180;
+        const res = await simulateTransitionTax({
+          symbol: stock.symbol,
+          asset_type: 'EQUITY',
+          quantity: trimShares,
+          price: ltp,
+          holding_days: days,
+          account_id: accountId
+        });
+        if (!cancelled) {
+          setTaxSim(res);
+        }
+      } catch (err) {
+        console.warn('Tax transition simulation failed:', err);
+      } finally {
+        if (!cancelled) {
+          setIsSimulatingTax(false);
+        }
+      }
+    };
+    runTaxSim();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, stock, trimShares, ltp, holdingPeriod, selectedAction, accountId]);
+
+  const activeTaxLiability = useMemo(() => {
+    if (!taxSim) return 0;
+    if (applyGainNeutralizer && taxSim.pairing_suggestion?.has_pairing) {
+      return taxSim.pairing_suggestion.net_tax_with_harvesting;
+    }
+    return taxSim.estimated_tax;
+  }, [taxSim, applyGainNeutralizer]);
+
+  const activeNetProceeds = useMemo(() => {
+    if (!taxSim) return Math.max(0, trimAmount - estimatedCharges.total);
+    const statutory = taxSim.statutory_charges?.total || estimatedCharges.total;
+    const exitLoad = taxSim.exit_load_amount || 0;
+    return Math.max(0, Math.round((taxSim.gross_proceeds - activeTaxLiability - exitLoad - statutory) * 100) / 100);
+  }, [taxSim, activeTaxLiability, trimAmount, estimatedCharges]);
 
   const handleExecute = async () => {
     if (!stock || isExecuting) return;
@@ -341,9 +404,105 @@ export const DirectConflictResolverModal: React.FC<DirectConflictResolverModalPr
                           </div>
                         </div>
 
-                        <div className="calc-charges-row mono">
-                          <Receipt size={12} />
-                          <span>Est. Statutory Selling Charges: STT: ₹{estimatedCharges.stt} · Turnover/GST: ₹{estimatedCharges.exch + estimatedCharges.gst} · Total: ₹{estimatedCharges.total}</span>
+                        {/* Folio Tax-Loss & Gain Transition Sieve */}
+                        <div className="tax-sieve-container">
+                          <div className="tax-sieve-header">
+                            <div className="tax-sieve-title-row">
+                              <span className="tax-sieve-badge">
+                                <Percent size={11} /> TAX-DRAG TRANSITION SIEVE
+                              </span>
+                              <span className="tax-regime-sub">
+                                Budget 2024 Sched. ({holdingPeriod === 'LTCG' ? 'Sec 112A @ 12.5%' : 'Sec 111A @ 20.0%'})
+                              </span>
+                              {isSimulatingTax && <Loader2 size={12} className="spinning text-cyan" />}
+                            </div>
+
+                            {/* Holding Period Switcher */}
+                            <div className="holding-period-pill-group">
+                              <button
+                                type="button"
+                                className={`holding-pill-btn ${holdingPeriod === 'LTCG' ? 'active' : ''}`}
+                                onClick={() => setHoldingPeriod('LTCG')}
+                              >
+                                LTCG (&gt;365d · 12.5%)
+                              </button>
+                              <button
+                                type="button"
+                                className={`holding-pill-btn ${holdingPeriod === 'STCG' ? 'active' : ''}`}
+                                onClick={() => setHoldingPeriod('STCG')}
+                              >
+                                STCG (≤365d · 20.0%)
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Sieve Metrics Strip */}
+                          <div className="tax-sieve-metrics">
+                            <div className="sieve-metric-item">
+                              <span className="sieve-label">Gross Capital</span>
+                              <span className="sieve-val mono">{formatCurrency(taxSim?.gross_proceeds || trimAmount)}</span>
+                            </div>
+                            <div className="sieve-metric-item">
+                              <span className="sieve-label">Est. Gain</span>
+                              <span className={`sieve-val mono ${(taxSim?.gross_gain || 0) >= 0 ? 'text-emerald' : 'text-rose'}`}>
+                                {formatCurrency(taxSim?.gross_gain || (trimAmount * 0.15))}
+                              </span>
+                            </div>
+                            {holdingPeriod === 'LTCG' && (
+                              <div className="sieve-metric-item">
+                                <span className="sieve-label">₹1.25L Exemption</span>
+                                <span className="sieve-val mono text-cyan">
+                                  -{formatCurrency(taxSim?.exemption_utilized || 0)}
+                                </span>
+                              </div>
+                            )}
+                            <div className="sieve-metric-item">
+                              <span className="sieve-label">Tax Drag</span>
+                              <span className={`sieve-val mono ${activeTaxLiability > 0 ? 'text-amber' : 'text-emerald'}`}>
+                                {formatCurrency(activeTaxLiability)}
+                              </span>
+                            </div>
+                            <div className="sieve-metric-item highlight">
+                              <span className="sieve-label">Net Inflow</span>
+                              <span className="sieve-val mono text-emerald font-bold">
+                                {formatCurrency(activeNetProceeds)}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Gain Neutralizer Banner */}
+                          {taxSim?.pairing_suggestion?.has_pairing && (
+                            <div className="gain-neutralizer-banner">
+                              <div className="neutralizer-left">
+                                <Sparkles size={16} className="text-amber flex-shrink-0" />
+                                <div className="neutralizer-copy">
+                                  <strong className="neutralizer-title">Gain Neutralizer Pairing Available</strong>
+                                  <p className="neutralizer-desc">{taxSim.pairing_suggestion.headline}</p>
+                                </div>
+                              </div>
+                              <label className="neutralizer-toggle-label">
+                                <input 
+                                  type="checkbox" 
+                                  checked={applyGainNeutralizer} 
+                                  onChange={e => setApplyGainNeutralizer(e.target.checked)}
+                                  className="neutralizer-checkbox"
+                                />
+                                <span>Pair with {taxSim.pairing_suggestion.recommended_candidate?.symbol}</span>
+                              </label>
+                            </div>
+                          )}
+
+                          {taxSim && !taxSim.pairing_suggestion?.has_pairing && taxSim.taxable_gain === 0 && (
+                            <div className="zero-tax-banner">
+                              <CheckCircle2 size={14} className="text-emerald flex-shrink-0" />
+                              <span>Zero Tax Drag: Gain of {formatCurrency(taxSim.gross_gain)} is 100% sheltered by Section 112A ₹1.25L exemption.</span>
+                            </div>
+                          )}
+
+                          <div className="calc-charges-row mono">
+                            <Receipt size={12} />
+                            <span>Statutory Charges: STT: ₹{taxSim?.statutory_charges?.stt ?? estimatedCharges.stt} · Turnover/GST: ₹{((taxSim?.statutory_charges?.exchange_txn || estimatedCharges.exch) + (taxSim?.statutory_charges?.gst || estimatedCharges.gst)).toFixed(2)} · Total: ₹{taxSim?.statutory_charges?.total ?? estimatedCharges.total} · Efficiency: {taxSim?.tax_efficiency_ratio || 99.1}%</span>
+                          </div>
                         </div>
                       </div>
                     )}
