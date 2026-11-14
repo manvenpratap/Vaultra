@@ -4076,6 +4076,95 @@ export const getItrJsonDownloadUrl = (
   return `/api/reports/tax/itr-json/download${query}`;
 };
 
+// ── CPC Section 143(1) Intimation Scrutiny Diff & Section 154 Rectification ──
+
+export interface CpcVarianceRow {
+  item_key: string;
+  label: string;
+  filed_value: number;
+  cpc_value: number;
+  difference: number;
+  status: 'MATCHED' | 'MISMATCH';
+}
+
+export interface CpcDiscrepancy {
+  issue_code: string;
+  title: string;
+  amount: number;
+  description: string;
+  statutory_ground: string;
+  remedy: string;
+}
+
+export interface CpcAnalysisResult {
+  intimation_id: string;
+  din: string;
+  pan: string;
+  assessment_year: string;
+  financial_year: string;
+  intimation_date: string;
+  communication_status: string;
+  cpc_total_demand: number;
+  unjustified_demand_amount: number;
+  rectification_readiness_score: number;
+  variance_rows: CpcVarianceRow[];
+  discrepancies: CpcDiscrepancy[];
+  recommended_action: string;
+  statutory_remedy_window_days: number;
+}
+
+export interface CpcIntimationItem {
+  intimation_id: string;
+  din: string;
+  pan: string;
+  assessment_year: string;
+  financial_year: string;
+  intimation_date: string;
+  notice_type: string;
+  communication_status: string;
+  total_demand_amount: number;
+  refund_amount: number;
+  taxpayer_filed: any;
+  cpc_computed: any;
+  notes?: string;
+}
+
+export const fetchCpcIntimations = async (pan?: string, ay?: string): Promise<{ status: string; intimations: CpcIntimationItem[] }> => {
+  let query = '';
+  const params: string[] = [];
+  if (pan) params.push(`pan=${encodeURIComponent(pan)}`);
+  if (ay) params.push(`ay=${encodeURIComponent(ay)}`);
+  if (params.length > 0) query = `?${params.join('&')}`;
+  return apiFetch<{ status: string; intimations: CpcIntimationItem[] }>(`/reports/tax/cpc-intimation/list${query}`);
+};
+
+export const fetchCpcAnalysis = async (intimationId: string): Promise<CpcAnalysisResult> => {
+  return apiFetch<CpcAnalysisResult>(`/reports/tax/cpc-intimation/${encodeURIComponent(intimationId)}/analysis`);
+};
+
+export const ingestCpcIntimation = async (payload: Partial<CpcIntimationItem>): Promise<{ status: string; intimation: CpcIntimationItem }> => {
+  return apiFetch<{ status: string; intimation: CpcIntimationItem }>('/reports/tax/cpc-intimation/ingest', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+};
+
+export const deleteCpcIntimation = async (intimationId: string): Promise<{ status: string; deleted: string }> => {
+  return apiFetch<{ status: string; deleted: string }>(`/reports/tax/cpc-intimation/${encodeURIComponent(intimationId)}`, {
+    method: 'DELETE',
+  });
+};
+
+export const fetchSection154Draft = async (intimationId: string): Promise<{ status: string; intimation_id: string; legal_draft: string }> => {
+  return apiFetch<{ status: string; intimation_id: string; legal_draft: string }>(`/reports/tax/cpc-intimation/${encodeURIComponent(intimationId)}/section-154-draft`);
+};
+
+export const getCpcIntimationCsvUrl = (intimationId: string): string => {
+  return `/api/reports/tax/cpc-intimation/${encodeURIComponent(intimationId)}/export-csv`;
+};
+
+
 
 
 

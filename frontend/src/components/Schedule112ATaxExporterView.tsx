@@ -19,7 +19,8 @@ import {
   Globe,
   Coins,
   Layers,
-  FileCode2
+  FileCode2,
+  FileDiff
 } from 'lucide-react';
 import {
   fetchSchedule112AReport,
@@ -41,6 +42,7 @@ import { HufTaxOptimizerView } from './HufTaxOptimizerView';
 import { VdaTaxEngineView } from './VdaTaxEngineView';
 import { MultiBrokerTaxSieveView } from './MultiBrokerTaxSieveView';
 import { ItrJsonExporterView } from './ItrJsonExporterView';
+import { CpcIntimationDiffView } from './CpcIntimationDiffView';
 import './Schedule112ATaxExporterView.css';
 
 interface Schedule112ATaxExporterViewProps {
@@ -52,7 +54,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
 }) => {
   const [fy, setFy] = useState<string>('2024-25');
   const [selectedTaxpayer, setSelectedTaxpayer] = useState<string>('ALL');
-  const [activeSection, setActiveSection] = useState<'112A' | '111A' | 'ADVANCE_TAX' | 'DEDUCTIONS_80C' | 'FO_TAX_AUDIT' | 'BUYBACK_ARBITRAGE' | 'EXEMPTIONS_54' | 'FOREIGN_ASSETS_FA' | 'HUF_TAX_OPTIMIZER' | 'VDA_TAX_115BBH' | 'MULTI_BROKER_SIEVE' | 'OFFICIAL_ITR_JSON'>('112A');
+  const [activeSection, setActiveSection] = useState<'112A' | '111A' | 'ADVANCE_TAX' | 'DEDUCTIONS_80C' | 'FO_TAX_AUDIT' | 'BUYBACK_ARBITRAGE' | 'EXEMPTIONS_54' | 'FOREIGN_ASSETS_FA' | 'HUF_TAX_OPTIMIZER' | 'VDA_TAX_115BBH' | 'MULTI_BROKER_SIEVE' | 'OFFICIAL_ITR_JSON' | 'CPC_INTIMATION_DIFF'>('112A');
 
   const [loading, setLoading] = useState<boolean>(true);
   const [data, setData] = useState<Schedule112AResult | null>(null);
@@ -435,6 +437,15 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
               <FileCode2 size={13} />
               <span>Official ITR JSON (E-Filer)</span>
             </button>
+
+            <button
+              type="button"
+              className={`itr-tab-btn ${activeSection === 'CPC_INTIMATION_DIFF' ? 'active' : ''}`}
+              onClick={() => setActiveSection('CPC_INTIMATION_DIFF')}
+            >
+              <FileDiff size={13} />
+              <span>CPC 143(1) &amp; 154 Rectifier</span>
+            </button>
           </div>
 
           {/* ── Section 112A Table View ── */}
@@ -643,6 +654,11 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
           {/* ── Official ITR-2 / ITR-3 JSON Generator ── */}
           {activeSection === 'OFFICIAL_ITR_JSON' && (
             <ItrJsonExporterView defaultPan={selectedTaxpayer !== 'ALL' ? selectedTaxpayer : 'ABCDE1234F'} defaultFy={fy} />
+          )}
+
+          {/* ── CPC Section 143(1) Intimation Diff & Section 154 Rectification ── */}
+          {activeSection === 'CPC_INTIMATION_DIFF' && (
+            <CpcIntimationDiffView pan={selectedTaxpayer !== 'ALL' ? selectedTaxpayer : 'ABCDE1234F'} ay="2026-27" />
           )}
         </>
       ) : null}

@@ -1568,5 +1568,76 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         self.assertEqual(val["readiness_score_pct"], 100.0)
         self.assertEqual(val["passed_checks"], val["total_checks"])
 
+    def test_cpc_intimation_engine(self):
+        """Tests CPC Section 143(1) intimation variance diffing, unjustified demand analysis, and Section 154 draft."""
+        from orchestrator.cpc_intimation_engine import CpcIntimationEngine
+        import tempfile
+        temp_dir = tempfile.mkdtemp()
+        temp_cpc_file = os.path.join(temp_dir, "test_cpc_ledger.json")
+        engine = CpcIntimationEngine(data_path=temp_cpc_file)
+        engine._write_data({"version": "1.0", "intimations": []})
+
+        # 1. Ingest test intimation notice
+        intimation = engine.ingest_intimation({
+            "intimation_id": "TEST-CPC-001",
+            "din": "DIN-TEST-2026-99102",
+            "pan": "ABCDE1234F",
+            "assessment_year": "2026-27",
+            "financial_year": "2025-26",
+            "total_demand_amount": 42800.0,
+            "taxpayer_filed": {
+                "gross_total_income": 1285000.0,
+                "net_taxable_income": 1053500.0,
+                "gross_tax_liability": 230880.0,
+                "interest_234b": 0.0,
+                "interest_234c": 2100.0,
+                "tds_credits_claimed": 34900.0,
+                "net_tax_payable": 153080.0
+            },
+            "cpc_computed": {
+                "gross_total_income": 1285000.0,
+                "net_taxable_income": 1053500.0,
+                "gross_tax_liability": 230880.0,
+                "interest_234b": 3500.0,
+                "interest_234c": 6400.0,
+                "tds_credits_claimed": 0.0, # Omitted TDS
+                "net_tax_payable": 195780.0
+            }
+        })
+        self.assertEqual(intimation["intimation_id"], "TEST-CPC-001")
+        self.assertEqual(len(engine.list_intimations()), 1)
+
+        # 2. Analyze variances & root cause
+        analysis = engine.analyze_intimation("TEST-CPC-001")
+        self.assertEqual(analysis["cpc_total_demand"], 42800.0)
+        self.assertEqual(analysis["unjustified_demand_amount"], 42700.0)
+        self.assertEqual(analysis["rectification_readiness_score"], 100.0)
+        self.assertEqual(analysis["recommended_action"], "SUBMIT_SECTION_154_RECTIFICATION")
+
+        # Discrepancies should isolate TDS omission and consequential 234B/C interest
+        discs = analysis["discrepancies"]
+        self.assertEqual(len(discs), 3)
+        issue_codes = [d["issue_code"] for d in discs]
+        self.assertIn("TDS_CREDIT_UNMATCHED", issue_codes)
+        self.assertIn("EXCESS_INTEREST_LEVY", issue_codes)
+
+        # 3. Generate Section 154 Legal Draft
+        legal_draft = engine.generate_section_154_legal_draft("TEST-CPC-001")
+        self.assertIn("BEFORE THE CENTRALIZED PROCESSING CENTER (CPC)", legal_draft)
+        self.assertIn("SECTION 154", legal_draft)
+        self.assertIn("DIN-TEST-2026-99102", legal_draft)
+        self.assertIn("Section 205 Bar on Recovery", legal_draft)
+        self.assertIn("Court on its Own Motion v. UOI", legal_draft)
+
+        # 4. Generate CSV
+        csv_out = engine.generate_intimation_csv("TEST-CPC-001")
+        self.assertIn("CPC SECTION 143(1) INTIMATION VARIANCE", csv_out)
+        self.assertIn("Unjustified Disputed Demand (INR),42700.00", csv_out)
+
+        # 5. Delete intimation
+        deleted = engine.delete_intimation("TEST-CPC-001")
+        self.assertTrue(deleted)
+        self.assertEqual(len(engine.list_intimations()), 0)
+
 if __name__ == "__main__":
     unittest.main()

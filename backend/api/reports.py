@@ -1328,6 +1328,90 @@ async def validate_itr_json_schema(
     return itr_json_generator.validate_schema(doc)
 
 
+# ── CPC Section 143(1) Intimation Diff & Section 154 Rectification ───────────
+
+@router.get("/tax/cpc-intimation/list")
+async def list_cpc_intimations(
+    pan: Optional[str] = Query(None, description="Taxpayer PAN filter"),
+    ay: Optional[str] = Query(None, description="Assessment Year filter")
+):
+    """Lists all ingested Income Tax CPC Section 143(1) intimation notices."""
+    from orchestrator.cpc_intimation_engine import cpc_intimation_engine
+    return {"status": "success", "intimations": cpc_intimation_engine.list_intimations(pan=pan, ay=ay)}
+
+
+@router.get("/tax/cpc-intimation/{intimation_id}/analysis")
+async def analyze_cpc_intimation(intimation_id: str):
+    """
+    Performs granular side-by-side variance analysis comparing filed ITR vs CPC computed values,
+    identifying exact causes of unwarranted prima facie adjustment demands.
+    """
+    from orchestrator.cpc_intimation_engine import cpc_intimation_engine
+    try:
+        return cpc_intimation_engine.analyze_intimation(intimation_id)
+    except ValueError as ve:
+        raise HTTPException(status_code=404, detail=str(ve))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to analyze CPC intimation: {e}")
+
+
+@router.post("/tax/cpc-intimation/ingest")
+async def ingest_cpc_intimation(request: Request):
+    """Ingests a new CPC Section 143(1) intimation notice into the ledger."""
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON payload")
+
+    from orchestrator.cpc_intimation_engine import cpc_intimation_engine
+    try:
+        entry = cpc_intimation_engine.ingest_intimation(body)
+        return {"status": "success", "intimation": entry}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to ingest intimation: {e}")
+
+
+@router.delete("/tax/cpc-intimation/{intimation_id}")
+async def delete_cpc_intimation(intimation_id: str):
+    """Deletes an intimation notice from the ledger."""
+    from orchestrator.cpc_intimation_engine import cpc_intimation_engine
+    success = cpc_intimation_engine.delete_intimation(intimation_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Intimation not found")
+    return {"status": "success", "deleted": intimation_id}
+
+
+@router.get("/tax/cpc-intimation/{intimation_id}/section-154-draft")
+async def get_section_154_draft(intimation_id: str):
+    """Generates the official legal draft for Section 154 online rectification."""
+    from orchestrator.cpc_intimation_engine import cpc_intimation_engine
+    try:
+        draft = cpc_intimation_engine.generate_section_154_legal_draft(intimation_id)
+        return {"status": "success", "intimation_id": intimation_id, "legal_draft": draft}
+    except ValueError as ve:
+        raise HTTPException(status_code=404, detail=str(ve))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to generate legal draft: {e}")
+
+
+@router.get("/tax/cpc-intimation/{intimation_id}/export-csv")
+async def export_cpc_intimation_csv(intimation_id: str):
+    """Exports CA-audited side-by-side variance schedule in RFC-4180 CSV format."""
+    from orchestrator.cpc_intimation_engine import cpc_intimation_engine
+    try:
+        csv_content = cpc_intimation_engine.generate_intimation_csv(intimation_id)
+        return Response(
+            content=csv_content,
+            media_type="text/csv",
+            headers={"Content-Disposition": f'attachment; filename="CPC_143_1_Variance_Report_{intimation_id}.csv"'}
+        )
+    except ValueError as ve:
+        raise HTTPException(status_code=404, detail=str(ve))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to export CSV: {e}")
+
+
+
 
 
 
