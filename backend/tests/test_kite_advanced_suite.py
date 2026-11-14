@@ -277,6 +277,20 @@ def test_phase5_smart_sip():
     assert "sector_rebalancing_blueprint" in overlap_res
     assert "suggested_reallocations" in overlap_res["sector_rebalancing_blueprint"]
 
+    # Verify Multi-Asset Unified Market-Cap Allocation & Look-Through Drift
+    assert "market_cap_distribution" in overlap_res
+    mcap_dist = overlap_res["market_cap_distribution"]
+    assert "tiers" in mcap_dist
+    assert len(mcap_dist["tiers"]) == 3
+    large_tier = next((t for t in mcap_dist["tiers"] if t["tier"] == "LARGE_CAP"), None)
+    assert large_tier is not None
+    assert large_tier["combined_value"] > 0
+    assert "combined_weight_pct" in large_tier
+    assert "direct_value" in large_tier
+    assert "mf_value" in large_tier
+    assert "drift_index" in mcap_dist
+    assert "drift_rating" in mcap_dist
+
     print("✓ Phase 5: Buy-the-dip Smart SIP & Overlap Active Inflow engine verified")
 
 

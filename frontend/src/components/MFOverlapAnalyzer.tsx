@@ -4,7 +4,7 @@ import {
   CheckCircle2, TrendingUp,
   Info, RefreshCw, Filter, ShieldAlert,
   Briefcase, Zap, Clock, HelpCircle, Scale,
-  Compass, Target
+  Compass, Target, BarChart2
 } from 'lucide-react';
 import { fetchMFOverlapAnalysis, consolidateSchemes } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
@@ -21,7 +21,7 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [selectedPair, setSelectedPair] = useState<any>(null);
-  const [activeTab, setActiveTab] = useState<'matrix' | 'funds' | 'stocks' | 'sectors' | 'observations'>('matrix');
+  const [activeTab, setActiveTab] = useState<'matrix' | 'funds' | 'stocks' | 'sectors' | 'mcap' | 'observations'>('matrix');
   const [stockSearch, setStockSearch] = useState('');
   const [showDirectOnly, setShowDirectOnly] = useState(false);
   const [expandedStockSchemes, setExpandedStockSchemes] = useState<Record<string, boolean>>({});
@@ -32,6 +32,8 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
   const [isConflictModalOpen, setIsConflictModalOpen] = useState(false);
   const [sectorViewMode, setSectorViewMode] = useState<'unified' | 'delta' | 'direct' | 'mf'>('unified');
   const [expandedSectors, setExpandedSectors] = useState<Record<string, boolean>>({});
+  const [selectedRiskProfile, setSelectedRiskProfile] = useState<'CONSERVATIVE' | 'MODERATE' | 'AGGRESSIVE'>('MODERATE');
+  const [expandedMcapTiers, setExpandedMcapTiers] = useState<Record<string, boolean>>({});
 
   const handleConsolidate = async (pair: any) => {
     if (!pair) return;
@@ -102,8 +104,9 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
   const {
     funds, pairwise_matrix, overlap_index, overlap_rating,
     underlying_stocks, underlying_sectors, unified_sectors,
-    sector_rebalancing_blueprint, observations,
-    optimization_suggestions, total_mf_value, unique_stocks_count
+    sector_rebalancing_blueprint, market_cap_distribution,
+    observations, optimization_suggestions, total_mf_value,
+    unique_stocks_count
   } = data;
 
   const getRatingBadge = (rating: string) => {
@@ -240,6 +243,15 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
           onClick={() => setActiveTab('sectors')}
         >
           <PieChart size={14} aria-hidden="true" /> Underlying Sector Mix ({underlying_sectors.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'mcap'}
+          className={`mf-tab-btn ${activeTab === 'mcap' ? 'active' : ''}`}
+          onClick={() => setActiveTab('mcap')}
+        >
+          <BarChart2 size={14} aria-hidden="true" /> Market-Cap Drift ({market_cap_distribution?.tiers?.length || 3})
         </button>
         <button
           type="button"
@@ -626,7 +638,14 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                         </div>
                       </td>
                       <td>
-                        <span className="badge" style={{ fontSize: '11px' }}>{stock.sector}</span>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', alignItems: 'flex-start' }}>
+                          <span className="badge" style={{ fontSize: '11px' }}>{stock.sector}</span>
+                          {stock.market_cap_tier && (
+                            <span className={`mcap-pill ${stock.market_cap_tier.toLowerCase()}`}>
+                              {stock.market_cap_tier === 'LARGE_CAP' ? 'Large Cap' : (stock.market_cap_tier === 'MID_CAP' ? 'Mid Cap' : 'Small Cap')}
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="scheme-details-cell">
                         {holdingFunds.length === 0 ? (
@@ -944,7 +963,241 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
         </div>
       )}
 
-      {/* ── TAB 4: AI DIAGNOSTIC OBSERVATIONS & REBALANCING ── */}
+      {/* ── TAB 4: UNIFIED MARKET-CAP ALLOCATION & LOOK-THROUGH DRIFT ── */}
+      {activeTab === 'mcap' && (
+        <div className="mf-tab-content">
+          {/* Header & Risk Profile Switcher */}
+          <div className="mcap-sieve-header">
+            <div className="mcap-sieve-intro">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <BarChart2 size={16} color="var(--color-accent)" />
+                <h3 className="mcap-sieve-title">Look-Through Market-Cap Allocation &amp; Drift Radar</h3>
+              </div>
+              <p className="mcap-sieve-desc">
+                True consolidated capitalization distribution across direct Demat equities and underlying mutual funds compared against SEBI risk profile models.
+              </p>
+            </div>
+
+            <div className="mcap-profile-controls">
+              <span className="profile-label">Risk Profile Target:</span>
+              <div className="mcap-profile-selector">
+                <button
+                  type="button"
+                  className={`mcap-profile-btn ${selectedRiskProfile === 'CONSERVATIVE' ? 'active' : ''}`}
+                  onClick={() => setSelectedRiskProfile('CONSERVATIVE')}
+                >
+                  <span>Conservative (75/20/5)</span>
+                </button>
+                <button
+                  type="button"
+                  className={`mcap-profile-btn ${selectedRiskProfile === 'MODERATE' ? 'active' : ''}`}
+                  onClick={() => setSelectedRiskProfile('MODERATE')}
+                >
+                  <span>Moderate (60/25/15)</span>
+                </button>
+                <button
+                  type="button"
+                  className={`mcap-profile-btn ${selectedRiskProfile === 'AGGRESSIVE' ? 'active' : ''}`}
+                  onClick={() => setSelectedRiskProfile('AGGRESSIVE')}
+                >
+                  <span>Aggressive (45/35/20)</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Drift Telemetry Strip */}
+          <div className="mcap-telemetry-grid">
+            <div className="mcap-kpi-card">
+              <span className="mcap-kpi-label">Market-Cap Drift Score</span>
+              <div className="mcap-kpi-val-row">
+                <span className={`mcap-kpi-val mono ${
+                  (market_cap_distribution?.drift_index || 0) > 15 ? 'text-rose' : ((market_cap_distribution?.drift_index || 0) > 8 ? 'text-amber' : 'text-emerald')
+                }`}>
+                  {market_cap_distribution?.drift_index || 0}%
+                </span>
+                <span className={`mcap-drift-badge ${(market_cap_distribution?.drift_rating || 'BALANCED').toLowerCase()}`}>
+                  {market_cap_distribution?.drift_rating || 'BALANCED'}
+                </span>
+              </div>
+              <span className="mcap-kpi-sub">Variance vs {selectedRiskProfile} Model</span>
+            </div>
+
+            {(market_cap_distribution?.tiers || []).map((t: any) => {
+              const targetProfiles = market_cap_distribution?.target_profiles || {};
+              const activeProfile = targetProfiles[selectedRiskProfile] || {};
+              const currentTgt = activeProfile[t.tier] ?? t.target_weight_pct;
+              const delta = (t.combined_weight_pct || 0) - currentTgt;
+
+              return (
+                <div key={t.tier} className="mcap-kpi-card">
+                  <span className="mcap-kpi-label">{t.label.split(' (')[0]}</span>
+                  <div className="mcap-kpi-val-row">
+                    <span className="mcap-kpi-val mono">
+                      {t.combined_weight_pct}%
+                    </span>
+                    <span className={`mcap-delta-tag mono ${delta > 5 ? 'over' : (delta < -5 ? 'under' : 'opt')}`}>
+                      {delta >= 0 ? `+${delta.toFixed(1)}%` : `${delta.toFixed(1)}%`}
+                    </span>
+                  </div>
+                  <span className="mcap-kpi-sub">Target: {currentTgt}% · {formatCurrency(t.combined_value)}</span>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Inflow Steering Blueprint Banner */}
+          {market_cap_distribution?.rebalancing_blueprint && (
+            <div className="mcap-blueprint-banner">
+              <div className="mcap-blueprint-header">
+                <div className="blueprint-title-stack">
+                  <span className="blueprint-pill amber">
+                    <Sparkles size={11} /> INFLOW STEERING DIRECTIVE
+                  </span>
+                  <strong className="mcap-blueprint-heading">
+                    {market_cap_distribution.rebalancing_blueprint.excess_small_cap_pct > 0
+                      ? `Excess Small-Cap Concentration (+${market_cap_distribution.rebalancing_blueprint.excess_small_cap_pct.toFixed(1)}%)`
+                      : 'Market-Cap Drift Adjustment'}
+                  </strong>
+                </div>
+                <button
+                  type="button"
+                  className="mcap-blueprint-btn"
+                  onClick={() => setActiveTab('stocks')}
+                >
+                  <Filter size={12} />
+                  <span>Review Underlying Small-Caps</span>
+                </button>
+              </div>
+              <p className="mcap-blueprint-desc">
+                {market_cap_distribution.rebalancing_blueprint.rationale}
+              </p>
+            </div>
+          )}
+
+          {/* Detailed Tier Breakdown Cards */}
+          <div className="mcap-tiers-grid">
+            {(market_cap_distribution?.tiers || []).map((tier: any) => {
+              const targetProfiles = market_cap_distribution?.target_profiles || {};
+              const activeProfile = targetProfiles[selectedRiskProfile] || {};
+              const currentTgt = activeProfile[tier.tier] ?? tier.target_weight_pct;
+              const currentDelta = (tier.combined_weight_pct || 0) - currentTgt;
+              const isExpanded = !!expandedMcapTiers[tier.tier];
+
+              const isHazard = tier.tier === 'SMALL_CAP' && (tier.combined_weight_pct > (activeProfile.max_small_cap_tolerance || 18.0));
+              const tierStatus = isHazard ? 'VOLATILITY_HAZARD' : (currentDelta > 6.0 ? 'OVERWEIGHT' : (currentDelta < -6.0 ? 'UNDERWEIGHT' : 'OPTIMAL'));
+
+              return (
+                <div key={tier.tier} className={`mcap-tier-card ${tierStatus.toLowerCase()}`}>
+                  <div className="tier-card-header">
+                    <div>
+                      <h4 className="tier-card-title">{tier.label}</h4>
+                      <div className="tier-cap-meta mono">
+                        <span>Total: {formatCurrency(tier.combined_value)}</span>
+                      </div>
+                    </div>
+
+                    <div className="tier-header-right">
+                      <span className={`tier-status-pill ${tierStatus.toLowerCase()}`}>
+                        {tierStatus === 'VOLATILITY_HAZARD' ? 'VOLATILITY HAZARD' : tierStatus}
+                      </span>
+                      <div className="tier-big-pct mono">
+                        <span>{tier.combined_weight_pct}%</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Multi-Layer Stacked Progress Bar */}
+                  <div className="tier-bar-box">
+                    <div className="stacked-tier-progress">
+                      <div 
+                        className="tier-slice-direct" 
+                        style={{ width: `${Math.min(100, ((tier.direct_value || 0) / (tier.combined_value || 1)) * tier.combined_weight_pct * 1.5)}%` }}
+                        title={`Direct Equity: ${tier.direct_weight_pct || 0}%`}
+                      />
+                      <div 
+                        className="tier-slice-mf" 
+                        style={{ width: `${Math.min(100, ((tier.mf_value || 0) / (tier.combined_value || 1)) * tier.combined_weight_pct * 1.5)}%` }}
+                        title={`Mutual Funds: ${tier.mf_weight_pct || 0}%`}
+                      />
+                      <div 
+                        className="tier-target-marker" 
+                        style={{ left: `${Math.min(98, currentTgt * 1.5)}%` }}
+                        title={`Target Weight: ${currentTgt}%`}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Split Telemetry Row */}
+                  <div className="tier-split-row mono">
+                    <span className="split-info">
+                      Demat: <strong className="text-cyan">{formatCurrency(tier.direct_value)}</strong> ({tier.direct_weight_pct}%)
+                    </span>
+                    <span className="split-dot">·</span>
+                    <span className="split-info">
+                      MF: <strong className="text-purple">{formatCurrency(tier.mf_value)}</strong> ({tier.mf_weight_pct}%)
+                    </span>
+                    <span className="split-dot">·</span>
+                    <span className="split-info">
+                      Delta: <strong style={{ color: currentDelta >= 0 ? 'var(--color-accent-2)' : 'var(--accent-cyan)' }}>
+                        {currentDelta >= 0 ? `+${currentDelta.toFixed(1)}%` : `${currentDelta.toFixed(1)}%`}
+                      </strong>
+                    </span>
+                  </div>
+
+                  {/* Contributors Drawer Toggle */}
+                  {((tier.top_direct_contributors?.length > 0) || (tier.top_mf_contributors?.length > 0)) && (
+                    <div className="tier-contributors-drawer">
+                      <button
+                        type="button"
+                        className="tier-contrib-toggle-btn"
+                        onClick={() => {
+                          setExpandedMcapTiers(prev => ({
+                            ...prev,
+                            [tier.tier]: !prev[tier.tier]
+                          }));
+                        }}
+                      >
+                        <span>{isExpanded ? 'Hide Constituents ▴' : 'View Top Stocks & Mutual Funds ▾'}</span>
+                      </button>
+
+                      {isExpanded && (
+                        <div className="tier-contrib-content">
+                          {tier.top_direct_contributors?.length > 0 && (
+                            <div className="tier-contrib-col">
+                              <span className="contrib-col-label cyan">Demat Stocks:</span>
+                              {tier.top_direct_contributors.map((stk: any, sIdx: number) => (
+                                <div key={sIdx} className="mcap-contrib-row mono">
+                                  <span>{stk.symbol}</span>
+                                  <span>{formatCurrency(stk.value)}</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+
+                          {tier.top_mf_contributors?.length > 0 && (
+                            <div className="tier-contrib-col">
+                              <span className="contrib-col-label purple">Active Mutual Funds:</span>
+                              {tier.top_mf_contributors.map((fnd: any, fIdx: number) => (
+                                <div key={fIdx} className="mcap-contrib-row">
+                                  <span className="truncate" title={fnd.fund_name}>{fnd.fund_name}</span>
+                                  <span className="mono">{formatCurrency(fnd.allocated_value)}</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* ── TAB 5: AI DIAGNOSTIC OBSERVATIONS & REBALANCING ── */}
       {activeTab === 'observations' && (
         <div className="mf-tab-content">
           <div className="obs-container">

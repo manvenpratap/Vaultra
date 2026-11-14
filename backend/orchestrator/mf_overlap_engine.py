@@ -273,6 +273,83 @@ DEFAULT_SYMBOL_SECTOR_MAP: Dict[str, str] = {
     "PNCINFRA": "Infrastructure"
 }
 
+# ─── SEBI Market-Cap Classification Knowledge Base ───────────────────────────
+# Large Cap: NIFTY 100 / Top 100 Indian Companies
+# Mid Cap: NIFTY Midcap 150 (Rank 101 - 250)
+# Small Cap: NIFTY Smallcap 250+ (Rank 251+)
+MARKET_CAP_CATEGORY_MAP: Dict[str, str] = {
+    # Large Cap (Top 100)
+    "HDFCBANK": "LARGE_CAP", "ICICIBANK": "LARGE_CAP", "RELIANCE": "LARGE_CAP", "INFY": "LARGE_CAP",
+    "TCS": "LARGE_CAP", "ITC": "LARGE_CAP", "LT": "LARGE_CAP", "SBIN": "LARGE_CAP",
+    "AXISBANK": "LARGE_CAP", "KOTAKBANK": "LARGE_CAP", "BHARTIARTL": "LARGE_CAP", "MARUTI": "LARGE_CAP",
+    "HCLTECH": "LARGE_CAP", "TATAMOTORS": "LARGE_CAP", "SUNPHARMA": "LARGE_CAP", "ONGC": "LARGE_CAP",
+    "NTPC": "LARGE_CAP", "POWERGRID": "LARGE_CAP", "TITAN": "LARGE_CAP", "TATASTEEL": "LARGE_CAP",
+    "COALINDIA": "LARGE_CAP", "ADANIENT": "LARGE_CAP", "ADANIPORTS": "LARGE_CAP", "ASIANPAINT": "LARGE_CAP",
+    "BAJAJFINSV": "LARGE_CAP", "BAJFINANCE": "LARGE_CAP", "MM": "LARGE_CAP", "M&M": "LARGE_CAP",
+    "WIPRO": "LARGE_CAP", "ULTRACEMCO": "LARGE_CAP", "TECHM": "LARGE_CAP", "NESTLEIND": "LARGE_CAP",
+    "JSWSTEEL": "LARGE_CAP", "GRASIM": "LARGE_CAP", "HINDALCO": "LARGE_CAP", "CIPLA": "LARGE_CAP",
+    "DRREDDY": "LARGE_CAP", "BPCL": "LARGE_CAP", "EICHERMOT": "LARGE_CAP", "DIVISLAB": "LARGE_CAP",
+    "HEROMOTOCO": "LARGE_CAP", "APOLLOHOSP": "LARGE_CAP", "BRITANNIA": "LARGE_CAP", "TATACONSUM": "LARGE_CAP",
+    "LTIM": "LARGE_CAP", "SBILIFE": "LARGE_CAP", "HDFCLIFE": "LARGE_CAP", "BAJAJ-AUTO": "LARGE_CAP",
+    "BAJAJHLDNG": "LARGE_CAP", "JIOFIN": "LARGE_CAP", "BEL": "LARGE_CAP", "HAL": "LARGE_CAP",
+    "SIEMENS": "LARGE_CAP", "ABB": "LARGE_CAP", "DLF": "LARGE_CAP", "VBL": "LARGE_CAP",
+    "TRENT": "LARGE_CAP", "CHOLAFIN": "LARGE_CAP", "INDHOTEL": "LARGE_CAP", "ZOMATO": "LARGE_CAP",
+    "GOOGL": "LARGE_CAP", "MSFT": "LARGE_CAP",
+
+    # Mid Cap (Rank 101 - 250)
+    "MAXHEALTH": "MID_CAP", "FEDERALBNK": "MID_CAP", "TATACOMM": "MID_CAP", "APOLLOTYRE": "MID_CAP",
+    "BALKRISIND": "MID_CAP", "COFORGE": "MID_CAP", "PERSISTENT": "MID_CAP", "AUROPHARMA": "MID_CAP",
+    "BSOFT": "MID_CAP", "KPITTECH": "MID_CAP", "OFSS": "MID_CAP", "TATAELXSI": "MID_CAP",
+    "PIIND": "MID_CAP", "SRF": "MID_CAP", "AARTIIND": "MID_CAP", "DEEPAKNTR": "MID_CAP",
+    "TATACHEM": "MID_CAP", "ATUL": "MID_CAP", "LUPIN": "MID_CAP", "CUMMINSIND": "MID_CAP",
+    "POLYCAB": "MID_CAP", "ASTRAL": "MID_CAP", "VOLTAS": "MID_CAP", "JUBLFOOD": "MID_CAP",
+    "CROMPTON": "MID_CAP", "ESCORTS": "MID_CAP", "BHEL": "MID_CAP", "CONCOR": "MID_CAP",
+    "PRESTIGE": "MID_CAP", "OBEROIRLTY": "MID_CAP", "GODREJPROP": "MID_CAP", "L&TFH": "MID_CAP",
+
+    # Small Cap (Rank 251+)
+    "BIKAJI": "SMALL_CAP", "IRB": "SMALL_CAP", "ARVIND": "SMALL_CAP", "AEGISLOG": "SMALL_CAP",
+    "RBLBANK": "SMALL_CAP", "HINDCOPPER": "SMALL_CAP", "HFCL": "SMALL_CAP", "BRIGADE": "SMALL_CAP",
+    "NH": "SMALL_CAP", "CCL": "SMALL_CAP", "KIMS": "SMALL_CAP", "GALAXYSURF": "SMALL_CAP",
+    "PNCINFRA": "SMALL_CAP", "MEDANTA": "SMALL_CAP", "CAMS": "SMALL_CAP", "ROUTE": "SMALL_CAP",
+    "TASTYBITES": "SMALL_CAP", "GRAVITA": "SMALL_CAP", "CMSINFO": "SMALL_CAP", "MAPMYINDIA": "SMALL_CAP",
+    "KAYNES": "SMALL_CAP", "TEJASNET": "SMALL_CAP", "SAFARI": "SMALL_CAP"
+}
+
+MARKET_CAP_RISK_PROFILES: Dict[str, Dict[str, Any]] = {
+    "CONSERVATIVE": {
+        "LARGE_CAP": 75.0,
+        "MID_CAP": 20.0,
+        "SMALL_CAP": 5.0,
+        "max_small_cap_tolerance": 8.0,
+        "label": "Conservative (Capital Preservation)"
+    },
+    "MODERATE": {
+        "LARGE_CAP": 60.0,
+        "MID_CAP": 25.0,
+        "SMALL_CAP": 15.0,
+        "max_small_cap_tolerance": 18.0,
+        "label": "Moderate (Balanced Growth)"
+    },
+    "AGGRESSIVE": {
+        "LARGE_CAP": 45.0,
+        "MID_CAP": 35.0,
+        "SMALL_CAP": 20.0,
+        "max_small_cap_tolerance": 25.0,
+        "label": "Aggressive (High Alpha Seeking)"
+    }
+}
+
+def resolve_market_cap_tier(symbol: str, fund_category: Optional[str] = None) -> str:
+    sym = (symbol or "").strip().upper()
+    if sym in MARKET_CAP_CATEGORY_MAP:
+        return MARKET_CAP_CATEGORY_MAP[sym]
+    cat = (fund_category or "").strip().lower()
+    if "small" in cat:
+        return "SMALL_CAP"
+    if "mid" in cat:
+        return "MID_CAP"
+    return "LARGE_CAP"
+
 
 class MFOverlapEngine:
     """Core analytical engine for mutual fund overlap and underlying composition."""
@@ -306,6 +383,14 @@ class MFOverlapEngine:
                     "top_overweight_sector": None,
                     "top_deficit_sector": None,
                     "suggested_reallocations": []
+                },
+                "market_cap_distribution": {
+                    "tiers": [],
+                    "drift_index": 0.0,
+                    "drift_rating": "OPTIMAL",
+                    "target_profile": "MODERATE",
+                    "target_profiles": MARKET_CAP_RISK_PROFILES,
+                    "rebalancing_blueprint": None
                 },
                 "observations": [],
                 "optimization_suggestions": [],
@@ -497,6 +582,9 @@ class MFOverlapEngine:
         sector_aggregate: Dict[str, float] = {}
         mf_sector_funds: Dict[str, Dict[str, float]] = {}
         mf_sector_stocks: Dict[str, Dict[str, float]] = {}
+        mf_mcap_val: Dict[str, float] = {"LARGE_CAP": 0.0, "MID_CAP": 0.0, "SMALL_CAP": 0.0}
+        mf_mcap_funds: Dict[str, Dict[str, float]] = {"LARGE_CAP": {}, "MID_CAP": {}, "SMALL_CAP": {}}
+        mf_mcap_stocks: Dict[str, Dict[str, float]] = {"LARGE_CAP": {}, "MID_CAP": {}, "SMALL_CAP": {}}
         all_unique_symbols: Set[str] = set()
 
         for f in fund_profiles:
@@ -533,11 +621,19 @@ class MFOverlapEngine:
                     mf_sector_stocks[sec] = {}
                 mf_sector_stocks[sec][sym] = mf_sector_stocks[sec].get(sym, 0.0) + stock_rupee_val
 
+                # Track Market-Cap Allocation from Mutual Funds
+                mcap_tier = resolve_market_cap_tier(sym, f.get("category"))
+                mf_mcap_val[mcap_tier] = mf_mcap_val.get(mcap_tier, 0.0) + stock_rupee_val
+                mf_mcap_funds[mcap_tier][f["name"]] = mf_mcap_funds[mcap_tier].get(f["name"], 0.0) + stock_rupee_val
+                mf_mcap_stocks[mcap_tier][sym] = mf_mcap_stocks[mcap_tier].get(sym, 0.0) + stock_rupee_val
+
         # Map Direct Equities for Combined Exposure & Sector Attribution
         direct_stock_map: Dict[str, float] = {}
         direct_price_map: Dict[str, float] = {}
         direct_sector_aggregate: Dict[str, float] = {}
         direct_sector_stocks: Dict[str, List[Dict[str, Any]]] = {}
+        direct_mcap_val: Dict[str, float] = {"LARGE_CAP": 0.0, "MID_CAP": 0.0, "SMALL_CAP": 0.0}
+        direct_mcap_stocks: Dict[str, List[Dict[str, Any]]] = {"LARGE_CAP": [], "MID_CAP": [], "SMALL_CAP": []}
 
         if stock_holdings:
             for s in stock_holdings:
@@ -555,6 +651,15 @@ class MFOverlapEngine:
                     if sec not in direct_sector_stocks:
                         direct_sector_stocks[sec] = []
                     direct_sector_stocks[sec].append({
+                        "symbol": sym,
+                        "name": s.get("name") or sym,
+                        "value": round(val, 2)
+                    })
+
+                    # Track Market-Cap Allocation from Direct Demat Equities
+                    mcap_tier = resolve_market_cap_tier(sym)
+                    direct_mcap_val[mcap_tier] = direct_mcap_val.get(mcap_tier, 0.0) + val
+                    direct_mcap_stocks[mcap_tier].append({
                         "symbol": sym,
                         "name": s.get("name") or sym,
                         "value": round(val, 2)
@@ -586,6 +691,7 @@ class MFOverlapEngine:
                 "symbol": sym,
                 "name": data["name"],
                 "sector": data["sector"],
+                "market_cap_tier": resolve_market_cap_tier(sym, data["sector"]),
                 "mf_exposure_val": round(data["total_rupee_val"], 2),
                 "mf_weight_pct": round(eff_weight, 2),
                 "direct_stock_val": round(direct_val, 2),
@@ -709,7 +815,108 @@ class MFOverlapEngine:
             "suggested_reallocations": blueprint_suggestions
         }
 
-        # 5. Portfolio Overlap Index (0 - 100) & SIP Inflow Conflict Analysis
+        # 5. Unified Market-Cap Allocation & Look-Through Drift Analysis
+        tier_names = {
+            "LARGE_CAP": "Large Cap (Top 100)",
+            "MID_CAP": "Mid Cap (101 - 250)",
+            "SMALL_CAP": "Small & Micro Cap (251+)"
+        }
+        mod_profile = MARKET_CAP_RISK_PROFILES["MODERATE"]
+        mcap_tier_list = []
+        total_drift_sum = 0.0
+
+        for tier in ["LARGE_CAP", "MID_CAP", "SMALL_CAP"]:
+            d_val = direct_mcap_val.get(tier, 0.0)
+            m_val = mf_mcap_val.get(tier, 0.0)
+            comb_val = d_val + m_val
+
+            comb_pct = round((comb_val / combined_portfolio_total * 100.0), 2) if combined_portfolio_total > 0 else 0.0
+            d_pct = round((d_val / direct_portfolio_total * 100.0), 2) if direct_portfolio_total > 0 else 0.0
+            m_pct = round((m_val / total_mf_value * 100.0), 2) if total_mf_value > 0 else 0.0
+
+            tgt_pct = mod_profile[tier]
+            delta_pct = round(comb_pct - tgt_pct, 2)
+            total_drift_sum += abs(delta_pct)
+
+            # Drift risk classification
+            if tier == "SMALL_CAP" and comb_pct > mod_profile["max_small_cap_tolerance"]:
+                status = "VOLATILITY_HAZARD"
+                color = "CRITICAL"
+            elif delta_pct > 6.0:
+                status = "OVERWEIGHT"
+                color = "WARNING"
+            elif delta_pct < -6.0:
+                status = "UNDERWEIGHT"
+                color = "ACCENT"
+            else:
+                status = "OPTIMAL"
+                color = "POSITIVE"
+
+            top_direct = sorted(direct_mcap_stocks.get(tier, []), key=lambda x: x["value"], reverse=True)[:3]
+            top_funds = []
+            if tier in mf_mcap_funds:
+                sorted_f = sorted(mf_mcap_funds[tier].items(), key=lambda x: x[1], reverse=True)[:3]
+                top_funds = [{"fund_name": fn, "allocated_value": round(fv, 2)} for fn, fv in sorted_f]
+
+            mcap_tier_list.append({
+                "tier": tier,
+                "label": tier_names[tier],
+                "combined_value": round(comb_val, 2),
+                "combined_weight_pct": comb_pct,
+                "direct_value": round(d_val, 2),
+                "direct_weight_pct": d_pct,
+                "mf_value": round(m_val, 2),
+                "mf_weight_pct": m_pct,
+                "target_weight_pct": tgt_pct,
+                "active_delta_pct": delta_pct,
+                "status": status,
+                "color": color,
+                "top_direct_contributors": top_direct,
+                "top_mf_contributors": top_funds
+            })
+
+        drift_index = round(total_drift_sum / 2.0, 1)
+        if drift_index > 15.0:
+            drift_rating = "HIGH_DRIFT"
+        elif drift_index > 8.0:
+            drift_rating = "MODERATE_DRIFT"
+        else:
+            drift_rating = "BALANCED"
+
+        # Market-Cap Inflow Steering Blueprint
+        small_cap_item = next((t for t in mcap_tier_list if t["tier"] == "SMALL_CAP"), None)
+        large_cap_item = next((t for t in mcap_tier_list if t["tier"] == "LARGE_CAP"), None)
+
+        mcap_blueprint = None
+        if small_cap_item and small_cap_item["status"] in ("VOLATILITY_HAZARD", "OVERWEIGHT") and combined_portfolio_total > 50000:
+            excess_small_pct = max(0.0, small_cap_item["combined_weight_pct"] - small_cap_item["target_weight_pct"])
+            suggested_shift = round((excess_small_pct / 100.0) * combined_portfolio_total, 2)
+            suggested_monthly_sip = round(max(2500.0, suggested_shift / 6.0), -2)
+            mcap_blueprint = {
+                "action": "STEER_SIP_INFLOWS",
+                "source_tier": "SMALL_CAP",
+                "target_tier": "LARGE_CAP",
+                "excess_small_cap_pct": excess_small_pct,
+                "excess_capital": suggested_shift,
+                "suggested_monthly_sip_shift": suggested_monthly_sip,
+                "rationale": (
+                    f"Your unified look-through small-cap exposure is {small_cap_item['combined_weight_pct']}% "
+                    f"(Target: {small_cap_item['target_weight_pct']}%, Active Delta: +{small_cap_item['active_delta_pct']}%). "
+                    f"To mitigate sudden small-cap liquidity squeeze without triggering capital gains taxes on Demat shares, "
+                    f"steer ₹{suggested_monthly_sip:,.0f}/month of upcoming SIP inflows toward Large/Flexi Cap schemes until equilibrium is restored."
+                )
+            }
+
+        market_cap_distribution = {
+            "tiers": mcap_tier_list,
+            "drift_index": drift_index,
+            "drift_rating": drift_rating,
+            "target_profile": "MODERATE",
+            "target_profiles": MARKET_CAP_RISK_PROFILES,
+            "rebalancing_blueprint": mcap_blueprint
+        }
+
+        # 6. Portfolio Overlap Index (0 - 100) & SIP Inflow Conflict Analysis
         avg_overlap = (sum(pairwise_overlap_scores) / len(pairwise_overlap_scores)) if pairwise_overlap_scores else 0.0
         overlap_index = round(avg_overlap, 1)
 
@@ -857,6 +1064,25 @@ class MFOverlapEngine:
                 )
             })
 
+        # Market-Cap Drift AI Observation
+        if small_cap_item and small_cap_item["status"] in ("VOLATILITY_HAZARD", "OVERWEIGHT"):
+            observations.append({
+                "id": "obs_mcap_small_cap_hazard",
+                "severity": "CRITICAL" if small_cap_item["status"] == "VOLATILITY_HAZARD" else "WARNING",
+                "category": "MARKET_CAP_DRIFT",
+                "title": f"Look-Through Small-Cap Drift ({small_cap_item['combined_weight_pct']}%)",
+                "message": (
+                    f"Direct Demat equities (₹{small_cap_item['direct_value']:,.0f}) and mutual fund look-through (₹{small_cap_item['mf_value']:,.0f}) "
+                    f"combine to place {small_cap_item['combined_weight_pct']}% of your wealth into small & micro caps "
+                    f"(Moderate Target: {small_cap_item['target_weight_pct']}%, Active Tilt: +{small_cap_item['active_delta_pct']}%). "
+                    f"Consider steering upcoming SIP inflows toward Large/Flexi Cap schemes to curb volatility."
+                ),
+                "tier": "SMALL_CAP",
+                "combined_weight_pct": small_cap_item["combined_weight_pct"],
+                "target_weight_pct": small_cap_item["target_weight_pct"],
+                "active_delta_pct": small_cap_item["active_delta_pct"]
+            })
+
         # Fund Count / Over-Diversification
         if n_funds > 6:
             observations.append({
@@ -892,6 +1118,7 @@ class MFOverlapEngine:
             "unified_sectors": unified_sectors,
             "sector_rebalancing_blueprint": sector_blueprint,
             "benchmark_sectors": DEFAULT_BENCHMARK_SECTORS,
+            "market_cap_distribution": market_cap_distribution,
             "observations": observations,
             "optimization_suggestions": suggestions,
             "total_mf_value": round(total_mf_value, 2),
