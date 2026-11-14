@@ -810,52 +810,76 @@ export function PortfolioTable({
                       className={`account-group-header-row ${isCollapsed ? 'is-collapsed' : 'is-expanded'}`}
                       onClick={() => toggleGroupCollapse(accId)}
                     >
-                      <td colSpan={isHoldings ? 8 : 7}>
-                        <div className="account-group-header-content">
-                          <div className="account-group-left">
-                            <button 
-                              type="button" 
-                              className={`group-collapse-btn ${isCollapsed ? 'collapsed' : 'expanded'}`}
-                              aria-label={isCollapsed ? 'Expand vault' : 'Collapse vault'}
-                            >
-                              <ChevronRight size={14} className="collapse-chevron" />
-                            </button>
+                      {/* 1. Instrument / Account Vault */}
+                      <td>
+                        <div className="account-group-left">
+                          <button 
+                            type="button" 
+                            className={`group-collapse-btn ${isCollapsed ? 'collapsed' : 'expanded'}`}
+                            aria-label={isCollapsed ? 'Expand vault' : 'Collapse vault'}
+                          >
+                            <ChevronRight size={14} className="collapse-chevron" />
+                          </button>
 
-                            <div className="account-vault-badge">
-                              <span className="account-avatar-mini">{getAccountLabel(accId).charAt(0)}</span>
-                              <span className="account-vault-label">{getAccountLabel(accId)}</span>
-                              <BrokerLogo broker={brokerName} size="sm" />
-                            </div>
-
-                            <span className="group-items-badge">
-                              {items.length} {isHoldings ? (items.length === 1 ? 'Equity' : 'Equities') : 'Positions'}
-                            </span>
-
-                            <span className="vault-weight-badge" title={`${acctWeight.toFixed(1)}% of total consolidated family portfolio`}>
-                              {acctWeight.toFixed(1)}% Allocation
-                            </span>
-                          </div>
-
-                          <div className="account-group-right">
-                            <div className="vault-metric-chip">
-                              <span className="metric-chip-label">Invested</span>
-                              <span className="metric-chip-val mono">{formatCurrency(acctInvested)}</span>
-                            </div>
-                            <div className="vault-metric-chip">
-                              <span className="metric-chip-label">Valuation</span>
-                              <span className="metric-chip-val mono bold">{formatCurrency(acctValue)}</span>
-                            </div>
-                            <div className={`vault-metric-chip pnl-chip ${getPnlClass(acctPnl)}`}>
-                              <span className="metric-chip-label">Net Return</span>
-                              <span className="metric-chip-val mono bold">
-                                {acctPnl >= 0 ? '+' : ''}{formatCurrency(acctPnl)} ({formatPercent(acctPnlPct)})
-                              </span>
-                            </div>
-                            <span className="vault-toggle-pill">
-                              {isCollapsed ? 'Expand' : 'Collapse'}
-                            </span>
+                          <div className="account-vault-badge">
+                            <span className="account-avatar-mini">{getAccountLabel(accId).charAt(0)}</span>
+                            <span className="account-vault-label">{getAccountLabel(accId)}</span>
+                            <BrokerLogo broker={brokerName} size="sm" />
                           </div>
                         </div>
+                      </td>
+
+                      {/* 2. Quantity & Avg */}
+                      <td className="right-align">
+                        <span className="group-items-badge">
+                          {items.length} {isHoldings ? (items.length === 1 ? 'Equity' : 'Equities') : 'Positions'}
+                        </span>
+                      </td>
+
+                      {/* 3. LTP & Spread */}
+                      <td className="right-align mono text-muted" style={{ opacity: 0.4 }}>
+                        —
+                      </td>
+
+                      {/* 4. Valuation (Invested) */}
+                      <td className="mono right-align">
+                        <div className="mono bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
+                          {formatCurrency(acctValue)}
+                        </div>
+                        <div className="mono sub-metric" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                          inv {formatCurrency(acctInvested)}
+                        </div>
+                      </td>
+
+                      {/* 5. Weight */}
+                      <td className="mono right-align" style={{ minWidth: '76px' }}>
+                        <span className="vault-weight-badge" title={`${acctWeight.toFixed(1)}% of total consolidated family portfolio`}>
+                          {acctWeight.toFixed(1)}%
+                        </span>
+                      </td>
+
+                      {/* 6. Unrealized P&L */}
+                      <td className="mono right-align">
+                        <div className={`mono bold ${getPnlClass(acctPnl)}`} style={{ fontSize: '13px' }}>
+                          {acctPnl >= 0 ? '+' : ''}{formatCurrency(acctPnl)}
+                        </div>
+                        <div className={`mono bold ${getPnlClass(acctPnl)}`} style={{ fontSize: '11px', opacity: 0.9 }}>
+                          {formatPercent(acctPnlPct)}
+                        </div>
+                      </td>
+
+                      {/* 7. AI Conviction (only rendered when isHoldings is true) */}
+                      {isHoldings && (
+                        <td className="center-align" style={{ minWidth: '115px' }}>
+                          <span className="mono text-muted" style={{ opacity: 0.4 }}>—</span>
+                        </td>
+                      )}
+
+                      {/* 8. Quick Trade / Expand Toggle */}
+                      <td className="right-align" style={{ minWidth: '95px' }}>
+                        <span className="vault-toggle-pill">
+                          {isCollapsed ? 'Expand' : 'Collapse'}
+                        </span>
                       </td>
                     </tr>
 

@@ -1290,51 +1290,64 @@ export function Portfolio() {
                           className={`account-group-header-row ${isCollapsed ? 'is-collapsed' : 'is-expanded'}`}
                           onClick={() => toggleMfGroupCollapse(accId)}
                         >
-                          <td colSpan={8}>
-                            <div className="account-group-header-content">
-                              <div className="account-group-left">
-                                <button 
-                                  type="button" 
-                                  className={`group-collapse-btn ${isCollapsed ? 'collapsed' : 'expanded'}`}
-                                  aria-label={isCollapsed ? 'Expand vault' : 'Collapse vault'}
-                                >
-                                  <ChevronRight size={14} className="collapse-chevron" />
-                                </button>
+                          {/* 1. Mutual Fund Scheme */}
+                          <td>
+                            <div className="account-group-left">
+                              <button 
+                                type="button" 
+                                className={`group-collapse-btn ${isCollapsed ? 'collapsed' : 'expanded'}`}
+                                aria-label={isCollapsed ? 'Expand vault' : 'Collapse vault'}
+                              >
+                                <ChevronRight size={14} className="collapse-chevron" />
+                              </button>
 
-                                <div className="account-vault-badge">
-                                  <span className="account-avatar-mini">{getAccountLabel(accId).charAt(0)}</span>
-                                  <span className="account-vault-label">{getAccountLabel(accId)}</span>
-                                  <BrokerLogo broker={brokerName} size="sm" />
-                                </div>
-
-                                <span className="group-items-badge">
-                                  {items.length} {items.length === 1 ? 'Scheme' : 'Schemes'}
-                                </span>
-
-                                <span className="vault-weight-badge" title={`${acctWeight.toFixed(1)}% of total consolidated family portfolio`}>
-                                  {acctWeight.toFixed(1)}% Allocation
-                                </span>
+                              <div className="account-vault-badge">
+                                <span className="account-avatar-mini">{getAccountLabel(accId).charAt(0)}</span>
+                                <span className="account-vault-label">{getAccountLabel(accId)}</span>
+                                <BrokerLogo broker={brokerName} size="sm" />
                               </div>
+                            </div>
+                          </td>
 
-                              <div className="account-group-right">
-                                <div className="vault-metric-chip">
-                                  <span className="metric-chip-label">Invested</span>
-                                  <span className="metric-chip-val mono">{formatCurrency(acctInvested)}</span>
-                                </div>
-                                <div className="vault-metric-chip">
-                                  <span className="metric-chip-label">Valuation</span>
-                                  <span className="metric-chip-val mono bold">{formatCurrency(acctValue)}</span>
-                                </div>
-                                <div className={`vault-metric-chip pnl-chip ${getPnlClass(acctPnl)}`}>
-                                  <span className="metric-chip-label">Net Return</span>
-                                  <span className="metric-chip-val mono bold">
-                                    {acctPnl >= 0 ? '+' : ''}{formatCurrency(acctPnl)} ({formatPercent(acctPnlPct)})
-                                  </span>
-                                </div>
-                                <span className="vault-toggle-pill">
-                                  {isCollapsed ? 'Expand' : 'Collapse'}
-                                </span>
-                              </div>
+                          {/* 2. Folio No. */}
+                          <td>
+                            <span className="group-items-badge">
+                              {items.length} {items.length === 1 ? 'Scheme' : 'Schemes'}
+                            </span>
+                          </td>
+
+                          {/* 3. Units */}
+                          <td className="mono right-align text-muted" style={{ opacity: 0.4 }}>—</td>
+
+                          {/* 4. Avg NAV */}
+                          <td className="mono right-align text-muted" style={{ opacity: 0.4 }}>—</td>
+
+                          {/* 5. Current NAV / Weight */}
+                          <td className="mono right-align">
+                            <span className="vault-weight-badge" title={`${acctWeight.toFixed(1)}% of total consolidated family portfolio`}>
+                              {acctWeight.toFixed(1)}%
+                            </span>
+                          </td>
+
+                          {/* 6. Invested */}
+                          <td className="mono right-align bold" style={{ fontSize: '12.5px', color: 'var(--text-primary)' }}>
+                            {formatCurrency(acctInvested)}
+                          </td>
+
+                          {/* 7. Current Value */}
+                          <td className="mono right-align bold" style={{ fontSize: '12.5px', color: 'var(--text-primary)' }}>
+                            {formatCurrency(acctValue)}
+                          </td>
+
+                          {/* 8. Unrealized P&L & Expand Toggle */}
+                          <td className="right-align">
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px' }}>
+                              <span className={`mono bold ${getPnlClass(acctPnl)}`} style={{ fontSize: '12px' }}>
+                                {acctPnl >= 0 ? '+' : ''}{formatCurrency(acctPnl)} ({formatPercent(acctPnlPct)})
+                              </span>
+                              <span className="vault-toggle-pill">
+                                {isCollapsed ? 'Expand' : 'Collapse'}
+                              </span>
                             </div>
                           </td>
                         </tr>
@@ -1741,48 +1754,60 @@ export function Portfolio() {
                           className={`account-group-header-row ${isCollapsed ? 'is-collapsed' : 'is-expanded'}`}
                           onClick={() => toggleSipsGroupCollapse(accId)}
                         >
-                          <td colSpan={7}>
-                            <div className="account-group-header-content">
-                              <div className="account-group-left">
-                                <button 
-                                  type="button" 
-                                  className={`group-collapse-btn ${isCollapsed ? 'collapsed' : 'expanded'}`}
-                                  aria-label={isCollapsed ? 'Expand vault' : 'Collapse vault'}
-                                >
-                                  <ChevronRight size={14} className="collapse-chevron" />
-                                </button>
+                          {/* 1. Mutual Fund Scheme / Account Vault */}
+                          <td>
+                            <div className="account-group-left">
+                              <button 
+                                type="button" 
+                                className={`group-collapse-btn ${isCollapsed ? 'collapsed' : 'expanded'}`}
+                                aria-label={isCollapsed ? 'Expand vault' : 'Collapse vault'}
+                              >
+                                <ChevronRight size={14} className="collapse-chevron" />
+                              </button>
 
-                                <div className="account-vault-badge">
-                                  <span className="account-avatar-mini">{getAccountLabel(accId).charAt(0)}</span>
-                                  <span className="account-vault-label">{getAccountLabel(accId)}</span>
-                                  <BrokerLogo broker={brokerName} size="sm" />
-                                </div>
-
-                                <span className="group-items-badge">
-                                  {items.length} {items.length === 1 ? 'SIP' : 'SIPs'}
-                                </span>
-
-                                <span className="vault-weight-badge" title={`${acctSipWeight.toFixed(1)}% of total monthly family SIP outflows`}>
-                                  {acctSipWeight.toFixed(1)}% SIP Outflow
-                                </span>
+                              <div className="account-vault-badge">
+                                <span className="account-avatar-mini">{getAccountLabel(accId).charAt(0)}</span>
+                                <span className="account-vault-label">{getAccountLabel(accId)}</span>
+                                <BrokerLogo broker={brokerName} size="sm" />
                               </div>
 
-                              <div className="account-group-right">
-                                <div className="vault-metric-chip">
-                                  <span className="metric-chip-label">Monthly Run-Rate</span>
-                                  <span className="metric-chip-val mono bold">{formatCurrency(acctCommitment.monthlyTotal)} / mo</span>
-                                </div>
-                                <div className="vault-metric-chip">
-                                  <span className="metric-chip-label">Active Commitment</span>
-                                  <span className="metric-chip-val mono bold" style={{ color: 'var(--accent-amber)' }}>
-                                    {formatCurrency(acctCommitment.rawTotal)} {acctCommitment.suffix}
-                                  </span>
-                                </div>
-                                <span className="vault-toggle-pill">
-                                  {isCollapsed ? 'Expand' : 'Collapse'}
-                                </span>
-                              </div>
+                              <span className="group-items-badge">
+                                {items.length} {items.length === 1 ? 'SIP' : 'SIPs'}
+                              </span>
                             </div>
+                          </td>
+
+                          {/* 2. Installment Amount */}
+                          <td className="mono right-align">
+                            <div className="mono bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
+                              {formatCurrency(acctCommitment.monthlyTotal)} / mo
+                            </div>
+                            <div className="mono sub-metric" style={{ fontSize: '11px', color: 'var(--accent-amber)', fontWeight: 600 }}>
+                              {formatCurrency(acctCommitment.rawTotal)} {acctCommitment.suffix}
+                            </div>
+                          </td>
+
+                          {/* 3. Frequency */}
+                          <td className="mono text-muted" style={{ opacity: 0.4 }}>—</td>
+
+                          {/* 4. Next Trigger Date */}
+                          <td className="mono text-muted" style={{ opacity: 0.4 }}>—</td>
+
+                          {/* 5. Installments Done */}
+                          <td className="mono right-align text-muted" style={{ opacity: 0.4 }}>—</td>
+
+                          {/* 6. Status / Share */}
+                          <td>
+                            <span className="vault-weight-badge" title={`${acctSipWeight.toFixed(1)}% of total monthly family SIP outflows`}>
+                              {acctSipWeight.toFixed(1)}% Outflow
+                            </span>
+                          </td>
+
+                          {/* 7. Actions & Expand Toggle */}
+                          <td className="right-align">
+                            <span className="vault-toggle-pill">
+                              {isCollapsed ? 'Expand' : 'Collapse'}
+                            </span>
                           </td>
                         </tr>
 

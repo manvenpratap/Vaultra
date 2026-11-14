@@ -340,10 +340,14 @@ table[data-density="comfortable"] td {
 }
 
 .account-group-header-row td {
-  padding: 0 !important;
+  padding: 7px 10px !important;
   border-top: 1px solid var(--border-subtle);
   border-bottom: 1px solid var(--border-subtle);
-  background: color-mix(in srgb, var(--text-primary) 3%, var(--bg-card));
+  background: color-mix(in srgb, var(--text-primary) 3.5%, var(--bg-card));
+  vertical-align: middle;
+}
+
+.account-group-header-row td:first-child {
   border-left: 3px solid var(--accent-cyan);
 }
 
