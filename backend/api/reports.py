@@ -2492,6 +2492,145 @@ async def export_206ab_csv(
         raise HTTPException(status_code=500, detail=f"Failed to export Section 206AB CSV: {e}")
 
 
+# ============================================================================
+# Section 194S & Section 206AB VDA/Crypto Broker TDS Discrepancy Sieve Endpoints
+# ============================================================================
+
+@router.get("/tax/vda-194s-sieve/list")
+async def get_vda_194s_records(
+    pan: Optional[str] = Query("ALL"),
+    status: Optional[str] = Query("ALL"),
+    platform_type: Optional[str] = Query("ALL")
+):
+    """Retrieves Section 194S & Section 206AB VDA TDS records and discrepancy metrics."""
+    from orchestrator.vda_tds_194s_sieve import vda_tds_sieve
+    try:
+        records = vda_tds_sieve.get_records(
+            pan=pan if pan != "ALL" else None,
+            status=status if status != "ALL" else None,
+            platform_type=platform_type if platform_type != "ALL" else None
+        )
+        audit = vda_tds_sieve.audit_records(pan=pan if pan != "ALL" else None)
+        return {
+            "status": "success",
+            "pan": pan,
+            "metrics": audit["metrics"],
+            "records": records
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch VDA 194S records: {e}")
+
+
+@router.post("/tax/vda-194s-sieve/auto-audit")
+async def run_vda_194s_auto_audit(pan: Optional[str] = Query("ALL")):
+    """Executes automated audit across all VDA transactions reconciling 1% TDS vs Form 26AS Part A2 and 206AB."""
+    from orchestrator.vda_tds_194s_sieve import vda_tds_sieve
+    try:
+        return vda_tds_sieve.audit_records(pan=pan if pan != "ALL" else None)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to run VDA 194S audit: {e}")
+
+
+@router.get("/tax/vda-194s-sieve/notice")
+async def get_vda_194s_notice(record_id: str = Query(...)):
+    """Generates official CA-certified Section 194S / Section 206AB Legal Requisition & Discrepancy Notice."""
+    from orchestrator.vda_tds_194s_sieve import vda_tds_sieve
+    try:
+        notice_text = vda_tds_sieve.generate_reconciliation_notice(record_id=record_id)
+        if notice_text.startswith("Error:"):
+            raise HTTPException(status_code=404, detail=notice_text)
+        return {
+            "status": "success",
+            "record_id": record_id,
+            "notice_text": notice_text
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to generate VDA 194S notice: {e}")
+
+
+@router.put("/tax/vda-194s-sieve/update")
+async def update_vda_194s_record(request: Request):
+    """Updates notes, deducted rate, deposited 26AS amounts, or Form 16E certificate state on a record."""
+    from orchestrator.vda_tds_194s_sieve import vda_tds_sieve
+    try:
+        payload = await request.json()
+        record_id = payload.get("record_id")
+        if not record_id:
+            raise HTTPException(status_code=400, detail="record_id is required.")
+        res = vda_tds_sieve.update_record(
+            record_id=record_id,
+            notes=payload.get("notes"),
+            actual_rate_deducted_pct=payload.get("actual_rate_deducted_pct"),
+            tds_deposited_26as=payload.get("tds_deposited_26as"),
+            form_26as_ack_ref=payload.get("form_26as_ack_ref"),
+            form_16e_issued=payload.get("form_16e_issued")
+        )
+        if res.get("status") == "error":
+            raise HTTPException(status_code=404, detail=res.get("message"))
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to update VDA 194S record: {e}")
+
+
+@router.post("/tax/vda-194s-sieve/ingest")
+async def ingest_vda_194s_records(request: Request):
+    """Ingests new VDA TDS 194S / 206AB transactions or broker trade entries."""
+    from orchestrator.vda_tds_194s_sieve import vda_tds_sieve
+    try:
+        payload = await request.json()
+        records = payload.get("records", [])
+        if not isinstance(records, list):
+            if isinstance(payload, dict) and ("record_id" in payload or "taxpayer_pan" in payload):
+                records = [payload]
+            else:
+                raise HTTPException(status_code=400, detail="records must be a list.")
+        return vda_tds_sieve.ingest_records(records)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to ingest VDA 194S records: {e}")
+
+
+@router.delete("/tax/vda-194s-sieve/{record_id}")
+async def delete_vda_194s_record(record_id: str):
+    """Deletes a record from the VDA TDS 194S ledger."""
+    from orchestrator.vda_tds_194s_sieve import vda_tds_sieve
+    try:
+        res = vda_tds_sieve.delete_record(record_id)
+        if res.get("status") == "error":
+            raise HTTPException(status_code=404, detail=res.get("message"))
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to delete VDA 194S record: {e}")
+
+
+@router.get("/tax/vda-194s-sieve/export-csv")
+async def export_vda_194s_csv(
+    pan: Optional[str] = Query("ALL"),
+    status: Optional[str] = Query("ALL")
+):
+    """Exports Section 194S & Section 206AB VDA compliance ledger in RFC-4180 CSV format."""
+    from orchestrator.vda_tds_194s_sieve import vda_tds_sieve
+    try:
+        csv_content = vda_tds_sieve.export_audit_csv(
+            pan=pan if pan != "ALL" else None,
+            status=status if status != "ALL" else None
+        )
+        return Response(
+            content=csv_content,
+            media_type="text/csv",
+            headers={"Content-Disposition": f'attachment; filename="Section_194S_206AB_VDA_TDS_Ledger_{pan}.csv"'}
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to export VDA 194S CSV: {e}")
+
+
 
 
 

@@ -5135,6 +5135,131 @@ export const get206AbCsvUrl = (pan?: string, status?: string): string => {
   return `/api/reports/tax/206ab-sieve/export-csv${q}`;
 };
 
+// ============================================================================
+// Section 194S & Section 206AB VDA/Crypto Broker TDS Discrepancy Sieve
+// ============================================================================
+
+export interface VdaTds194sRecord {
+  record_id: string;
+  taxpayer_name: string;
+  taxpayer_pan: string;
+  financial_year: string;
+  assessment_year: string;
+  platform_or_counterparty: string;
+  deductor_tan: string;
+  platform_type: string;
+  token_symbol: string;
+  token_name: string;
+  transaction_date: string;
+  gross_consideration: number;
+  statutory_rate_pct: number;
+  actual_rate_deducted_pct: number;
+  statutory_tds_amount: number;
+  actual_tds_deducted: number;
+  excess_tds_deducted: number;
+  tds_deposited_26as: number;
+  tds_uncredited_amount: number;
+  form_26as_ack_ref?: string;
+  form_16e_issued: boolean;
+  itr_filed_under_139_1: boolean;
+  itr_ack_number?: string;
+  compliance_status: string;
+  audit_clause: string;
+  notes?: string;
+}
+
+export interface VdaTds194sMetrics {
+  total_monitored_records: number;
+  total_gross_consideration: number;
+  total_statutory_tds: number;
+  total_actual_tds: number;
+  total_excess_206ab: number;
+  total_deposited_26as: number;
+  total_uncredited_tds: number;
+  compliant_count: number;
+  excess_206ab_count: number;
+  uncredited_count: number;
+  p2p_missing_count: number;
+  discrepancy_count: number;
+  compliance_score: number;
+}
+
+export interface VdaTds194sResponse {
+  status: string;
+  pan?: string;
+  metrics: VdaTds194sMetrics;
+  records: VdaTds194sRecord[];
+}
+
+export const fetchVda194sRecords = async (params?: {
+  pan?: string;
+  status?: string;
+  platform_type?: string;
+}): Promise<VdaTds194sResponse> => {
+  const query = new URLSearchParams();
+  if (params?.pan && params.pan !== 'ALL') query.append('pan', params.pan);
+  if (params?.status && params.status !== 'ALL') query.append('status', params.status);
+  if (params?.platform_type && params.platform_type !== 'ALL') query.append('platform_type', params.platform_type);
+  const q = query.toString() ? `?${query.toString()}` : '';
+  return apiFetch<VdaTds194sResponse>(`/reports/tax/vda-194s-sieve/list${q}`);
+};
+
+export const runVda194sAutoAudit = async (pan?: string): Promise<VdaTds194sResponse> => {
+  const query = new URLSearchParams();
+  if (pan && pan !== 'ALL') query.append('pan', pan);
+  const q = query.toString() ? `?${query.toString()}` : '';
+  return apiFetch<VdaTds194sResponse>(`/reports/tax/vda-194s-sieve/auto-audit${q}`, {
+    method: 'POST',
+  });
+};
+
+export const fetchVda194sNotice = async (recordId: string): Promise<{
+  status: string;
+  record_id: string;
+  notice_text: string;
+}> => {
+  return apiFetch<{ status: string; record_id: string; notice_text: string }>(
+    `/reports/tax/vda-194s-sieve/notice?record_id=${encodeURIComponent(recordId)}`
+  );
+};
+
+export const updateVda194sRecord = async (payload: {
+  record_id: string;
+  notes?: string;
+  actual_rate_deducted_pct?: number;
+  tds_deposited_26as?: number;
+  form_26as_ack_ref?: string;
+  form_16e_issued?: boolean;
+}): Promise<any> => {
+  return apiFetch<any>('/reports/tax/vda-194s-sieve/update', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+};
+
+export const ingestVda194sRecords = async (records: any[]): Promise<any> => {
+  return apiFetch<any>('/reports/tax/vda-194s-sieve/ingest', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ records }),
+  });
+};
+
+export const deleteVda194sRecord = async (recordId: string): Promise<any> => {
+  return apiFetch<any>(`/reports/tax/vda-194s-sieve/${encodeURIComponent(recordId)}`, {
+    method: 'DELETE',
+  });
+};
+
+export const getVda194sCsvUrl = (pan?: string, status?: string): string => {
+  const params = new URLSearchParams();
+  if (pan && pan !== 'ALL') params.append('pan', pan);
+  if (status && status !== 'ALL') params.append('status', status);
+  const q = params.toString() ? `?${params.toString()}` : '';
+  return `/api/reports/tax/vda-194s-sieve/export-csv${q}`;
+};
+
 
 
 

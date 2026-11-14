@@ -2418,5 +2418,98 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         finally:
             shutil.rmtree(temp_dir, ignore_errors=True)
 
+    def test_vda_tds_194s_sieve(self):
+        """Validates Section 194S & Section 206AB VDA/Crypto Broker TDS Discrepancy & Reconciliation Sieve."""
+        import tempfile
+        import shutil
+        from orchestrator.vda_tds_194s_sieve import VdaTds194sSieve
+
+        temp_dir = tempfile.mkdtemp()
+        temp_file = os.path.join(temp_dir, "test_vda_194s_ledger.json")
+
+        try:
+            sieve = VdaTds194sSieve(data_path=temp_file)
+
+            # 1. Initial seed data verification
+            records = sieve.get_records()
+            self.assertEqual(len(records), 5)
+            wzx_rec = next(r for r in records if r["record_id"] == "VDA-TDS-2025-WZX-001")
+            self.assertEqual(wzx_rec["compliance_status"], "EXCESS_206AB_DEDUCTED")
+            self.assertEqual(wzx_rec["excess_tds_deducted"], 26000.0)
+
+            csw_rec = next(r for r in records if r["record_id"] == "VDA-TDS-2025-CSW-001")
+            self.assertEqual(csw_rec["compliance_status"], "TDS_UNCREDITED_IN_26AS")
+            self.assertEqual(csw_rec["tds_uncredited_amount"], 5200.0)
+
+            # 2. Ingest new test record
+            test_rec = {
+                "record_id": "TEST-VDA-001",
+                "taxpayer_name": "Manvendra Pratap Singh",
+                "taxpayer_pan": "ABCDE1234F",
+                "financial_year": "2024-25",
+                "assessment_year": "2025-26",
+                "platform_or_counterparty": "KuCoin P2P Counterparty",
+                "deductor_tan": "PAN: GHIJK1122L",
+                "platform_type": "FOREIGN_P2P",
+                "token_symbol": "BTC",
+                "token_name": "Bitcoin",
+                "transaction_date": "2024-10-15",
+                "gross_consideration": 1000000.0,
+                "statutory_rate_pct": 1.0,
+                "actual_rate_deducted_pct": 5.0,
+                "tds_deposited_26as": 0.0,
+                "form_26as_ack_ref": "",
+                "form_16e_issued": False,
+                "itr_filed_under_139_1": True,
+                "itr_ack_number": "281920391823901",
+                "notes": "Test P2P sale with wrongful 5% higher TDS deducted."
+            }
+            ingest_res = sieve.ingest_records([test_rec])
+            self.assertEqual(ingest_res["status"], "success")
+            self.assertEqual(ingest_res["ingested_count"], 1)
+            self.assertEqual(len(sieve.get_records()), 6)
+
+            # 3. Run automated audit
+            audit_res = sieve.audit_records(pan="ABCDE1234F")
+            metrics = audit_res["metrics"]
+            self.assertEqual(metrics["total_monitored_records"], 5) # 4 default + 1 test
+            self.assertEqual(metrics["excess_206ab_count"], 2) # WZX + test
+            self.assertEqual(metrics["total_excess_206ab"], 66000.0) # 26000 + 40000
+
+            # 4. Generate CA Legal Requisition & Notice
+            notice = sieve.generate_reconciliation_notice("TEST-VDA-001")
+            self.assertIn("SECTION 194S & SECTION 206AB", notice)
+            self.assertIn("KuCoin P2P Counterparty", notice)
+            self.assertIn("EXCESS SECTION 206AB DEDUCTION", notice)
+            self.assertIn("40,000.00", notice)
+            self.assertIn("281920391823901", notice)
+
+            # 5. Update record to compliant state
+            upd_res = sieve.update_record(
+                record_id="TEST-VDA-001",
+                actual_rate_deducted_pct=1.0,
+                tds_deposited_26as=10000.0,
+                form_26as_ack_ref="26AS-TEST-10000",
+                form_16e_issued=True,
+                notes="Counterparty rectified rate to 1% and deposited challan in 26AS."
+            )
+            self.assertEqual(upd_res["status"], "success")
+            self.assertEqual(upd_res["record"]["excess_tds_deducted"], 0.0)
+            self.assertEqual(upd_res["record"]["tds_uncredited_amount"], 0.0)
+            self.assertEqual(upd_res["record"]["compliance_status"], "COMPLIANT_MATCHED")
+
+            # 6. Export RFC-4180 CSV
+            csv_data = sieve.export_audit_csv(pan="ABCDE1234F")
+            self.assertIn("Record ID,Taxpayer Name,Taxpayer PAN,Financial Year", csv_data)
+            self.assertIn("TEST-VDA-001", csv_data)
+
+            # 7. Delete record
+            del_res = sieve.delete_record("TEST-VDA-001")
+            self.assertEqual(del_res["status"], "success")
+            self.assertEqual(len(sieve.get_records()), 5)
+
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+
 if __name__ == "__main__":
     unittest.main()

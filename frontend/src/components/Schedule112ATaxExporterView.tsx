@@ -58,6 +58,7 @@ import { GiftTaxSieveView } from './GiftTaxSieveView';
 import { DividendBonusStrippingSieveView } from './DividendBonusStrippingSieveView';
 import { IncomeClubbingSieveView } from './IncomeClubbingSieveView';
 import { TdsTcs206AbSieveView } from './TdsTcs206AbSieveView';
+import { VdaTds194sSieveView } from './VdaTds194sSieveView';
 import './Schedule112ATaxExporterView.css';
 
 interface Schedule112ATaxExporterViewProps {
@@ -71,7 +72,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
   const [fy, setFy] = useState<string>('2024-25');
   const [selectedTaxpayer, setSelectedTaxpayer] = useState<string>('ALL');
 
-  const validSections = ['112A', '111A', 'ADVANCE_TAX', 'DEDUCTIONS_80C', 'FO_TAX_AUDIT', 'BUYBACK_ARBITRAGE', 'EXEMPTIONS_54', 'FOREIGN_ASSETS_FA', 'HUF_TAX_OPTIMIZER', 'VDA_TAX_115BBH', 'MULTI_BROKER_SIEVE', 'OFFICIAL_ITR_JSON', 'CPC_INTIMATION_DIFF', 'AIS_TIS_FEEDBACK', 'PEAK_MARGIN_AUDIT', 'BANKING_COMPLIANCE', 'IEPF_RECOVERY', 'GIFT_TAX_56_2_X', 'STRIPPING_94_7_8', 'CLUBBING_SEC_64', 'TDS_TCS_206AB'] as const;
+  const validSections = ['112A', '111A', 'ADVANCE_TAX', 'DEDUCTIONS_80C', 'FO_TAX_AUDIT', 'BUYBACK_ARBITRAGE', 'EXEMPTIONS_54', 'FOREIGN_ASSETS_FA', 'HUF_TAX_OPTIMIZER', 'VDA_TAX_115BBH', 'MULTI_BROKER_SIEVE', 'OFFICIAL_ITR_JSON', 'CPC_INTIMATION_DIFF', 'AIS_TIS_FEEDBACK', 'PEAK_MARGIN_AUDIT', 'BANKING_COMPLIANCE', 'IEPF_RECOVERY', 'GIFT_TAX_56_2_X', 'STRIPPING_94_7_8', 'CLUBBING_SEC_64', 'TDS_TCS_206AB', 'VDA_TDS_194S'] as const;
   type TaxSectionType = typeof validSections[number];
 
   const urlSection = searchParams.get('tax_section') as TaxSectionType | null;
@@ -559,6 +560,15 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
               <FileCheck size={13} />
               <span>Section 206AB/CCA TDS Sieve</span>
             </button>
+
+            <button
+              type="button"
+              className={`itr-tab-btn ${activeSection === 'VDA_TDS_194S' ? 'active' : ''}`}
+              onClick={() => handleSectionSelect('VDA_TDS_194S')}
+            >
+              <Coins size={13} />
+              <span>Section 194S VDA TDS Sieve</span>
+            </button>
           </div>
 
           {/* ── Section 112A Table View ── */}
@@ -812,6 +822,11 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
           {/* ── Section 206AB & Section 206CCA Higher Rate TDS/TCS Non-Filer Verification Sieve ── */}
           {activeSection === 'TDS_TCS_206AB' && (
             <TdsTcs206AbSieveView pan={selectedTaxpayer !== 'ALL' ? selectedTaxpayer : 'ALL'} />
+          )}
+
+          {/* ── Section 194S & Section 206AB VDA/Crypto Broker TDS Discrepancy Sieve ── */}
+          {activeSection === 'VDA_TDS_194S' && (
+            <VdaTds194sSieveView pan={selectedTaxpayer !== 'ALL' ? selectedTaxpayer : 'ALL'} />
           )}
         </>
       ) : null}
