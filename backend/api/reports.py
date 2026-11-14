@@ -2769,6 +2769,155 @@ async def export_lrs_206c1g_csv(
         raise HTTPException(status_code=500, detail=f"Failed to export LRS 206C(1G) CSV: {e}")
 
 
+# ============================================================================
+# Section 194N & Section 269SU Cash Withdrawal Banking TDS Sieve Endpoints
+# ============================================================================
+
+@router.get("/tax/cash-194n-sieve/list")
+async def get_cash_194n_records(
+    pan: Optional[str] = Query("ALL"),
+    fy: Optional[str] = Query("ALL")
+):
+    """Retrieves Section 194N cash withdrawal banking records, regular filer status, and threshold metrics."""
+    from orchestrator.cash_withdrawal_194n_sieve import cash_194n_sieve
+    try:
+        pan_val = pan if pan != "ALL" else None
+        fy_val = fy if fy != "ALL" else None
+        records = cash_194n_sieve.get_records(pan=pan_val, fy=fy_val)
+        audit = cash_194n_sieve.audit_records(pan=pan_val, fy=fy_val)
+        return {
+            "status": "success",
+            "pan": pan,
+            "metrics": audit["metrics"],
+            "bank_threshold_summary": audit["bank_threshold_summary"],
+            "records": records
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch Cash 194N records: {e}")
+
+
+@router.post("/tax/cash-194n-sieve/auto-audit")
+async def run_cash_194n_auto_audit(
+    pan: Optional[str] = Query("ALL"),
+    fy: Optional[str] = Query("ALL")
+):
+    """Executes automated audit across all bank cash withdrawals tracking ₹1Cr/₹20L thresholds, 26AS matching, and Sec 269ST."""
+    from orchestrator.cash_withdrawal_194n_sieve import cash_194n_sieve
+    try:
+        return cash_194n_sieve.audit_records(
+            pan=pan if pan != "ALL" else None,
+            fy=fy if fy != "ALL" else None
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to run Cash 194N audit: {e}")
+
+
+@router.get("/tax/cash-194n-sieve/notice")
+async def get_cash_194n_notice(withdrawal_id: str = Query(...)):
+    """Generates official CA-certified Section 194N Regular Filer Verification & Bank Exemption Declaration Notice."""
+    from orchestrator.cash_withdrawal_194n_sieve import cash_194n_sieve
+    try:
+        notice_text = cash_194n_sieve.generate_bank_requisition_notice(withdrawal_id=withdrawal_id)
+        if notice_text.startswith("Error:"):
+            raise HTTPException(status_code=404, detail=notice_text)
+        return {
+            "status": "success",
+            "withdrawal_id": withdrawal_id,
+            "notice_text": notice_text
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to generate Cash 194N notice: {e}")
+
+
+@router.put("/tax/cash-194n-sieve/update")
+async def update_cash_194n_record(request: Request):
+    """Updates notes, actual TDS deducted, deposited 26AS amounts, or challan credentials on a withdrawal."""
+    from orchestrator.cash_withdrawal_194n_sieve import cash_194n_sieve
+    try:
+        payload = await request.json()
+        withdrawal_id = payload.get("withdrawal_id")
+        if not withdrawal_id:
+            raise HTTPException(status_code=400, detail="withdrawal_id is required.")
+        res = cash_194n_sieve.update_record(
+            withdrawal_id=withdrawal_id,
+            actual_tds_deducted=payload.get("actual_tds_deducted"),
+            actual_tds_rate_pct=payload.get("actual_tds_rate_pct"),
+            tds_deposited_26as=payload.get("tds_deposited_26as"),
+            form_26as_ref=payload.get("form_26as_ref"),
+            challan_bsr_code=payload.get("challan_bsr_code"),
+            challan_serial_no=payload.get("challan_serial_no"),
+            is_regular_filer=payload.get("is_regular_filer"),
+            exemption_category=payload.get("exemption_category"),
+            withdrawal_purpose=payload.get("withdrawal_purpose"),
+            notes=payload.get("notes")
+        )
+        if res.get("status") == "error":
+            raise HTTPException(status_code=404, detail=res.get("message"))
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to update Cash 194N record: {e}")
+
+
+@router.post("/tax/cash-194n-sieve/ingest")
+async def ingest_cash_194n_records(request: Request):
+    """Ingests new banking cash withdrawal records."""
+    from orchestrator.cash_withdrawal_194n_sieve import cash_194n_sieve
+    try:
+        payload = await request.json()
+        records = payload.get("records", [])
+        if not isinstance(records, list):
+            if isinstance(payload, dict) and ("withdrawal_id" in payload or "taxpayer_pan" in payload):
+                records = [payload]
+            else:
+                raise HTTPException(status_code=400, detail="records must be a list.")
+        return cash_194n_sieve.ingest_records(records)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to ingest Cash 194N records: {e}")
+
+
+@router.delete("/tax/cash-194n-sieve/{withdrawal_id}")
+async def delete_cash_194n_record(withdrawal_id: str):
+    """Deletes a record from the Cash Withdrawal 194N ledger."""
+    from orchestrator.cash_withdrawal_194n_sieve import cash_194n_sieve
+    try:
+        res = cash_194n_sieve.delete_record(withdrawal_id)
+        if res.get("status") == "error":
+            raise HTTPException(status_code=404, detail=res.get("message"))
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to delete Cash 194N record: {e}")
+
+
+@router.get("/tax/cash-194n-sieve/export-csv")
+async def export_cash_194n_csv(
+    pan: Optional[str] = Query("ALL"),
+    fy: Optional[str] = Query("ALL")
+):
+    """Exports Section 194N compliance ledger in RFC-4180 CSV format."""
+    from orchestrator.cash_withdrawal_194n_sieve import cash_194n_sieve
+    try:
+        csv_content = cash_194n_sieve.export_audit_csv(
+            pan=pan if pan != "ALL" else None,
+            fy=fy if fy != "ALL" else None
+        )
+        return Response(
+            content=csv_content,
+            media_type="text/csv",
+            headers={"Content-Disposition": f'attachment; filename="Section_194N_Cash_Withdrawal_Ledger_{pan}.csv"'}
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to export Cash 194N CSV: {e}")
+
+
+
 
 
 

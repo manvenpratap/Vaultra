@@ -5389,6 +5389,154 @@ export const getLrs206c1gCsvUrl = (pan?: string, status?: string): string => {
   return `/api/reports/tax/lrs-206c1g-sieve/export-csv${q}`;
 };
 
+// ============================================================================
+// Section 194N & Section 269SU Cash Withdrawal Banking TDS Sieve
+// ============================================================================
+
+export interface ItrHistoryItem {
+  ay: string;
+  ack_no: string;
+  filed_date: string;
+  section: string;
+}
+
+export interface BankThresholdSummary {
+  bank_name: string;
+  cumulative_withdrawals: number;
+  threshold_limit: number;
+  threshold_utilized: number;
+  threshold_remaining: number;
+  excess_over_threshold: number;
+}
+
+export interface CashWithdrawal194nRecord {
+  withdrawal_id: string;
+  taxpayer_name: string;
+  taxpayer_pan: string;
+  financial_year: string;
+  transaction_date: string;
+  bank_name: string;
+  bank_branch: string;
+  account_number: string;
+  account_type: string;
+  deductor_tan: string;
+  withdrawal_amount: number;
+  cumulative_fy_bank_withdrawals: number;
+  withdrawal_purpose: string;
+  purpose_description?: string;
+  is_regular_filer: boolean;
+  itr_v_history?: ItrHistoryItem[];
+  exemption_category: string;
+  statutory_tds_rate_pct: number;
+  actual_tds_rate_pct: number;
+  statutory_tds_amount: number;
+  actual_tds_deducted: number;
+  excess_tds_deducted: number;
+  tds_deposited_26as: number;
+  tds_uncredited_amount: number;
+  challan_bsr_code?: string;
+  challan_serial_no?: string;
+  form_26as_ref?: string;
+  section_269st_risk: boolean;
+  clause_31_form_3cd_note?: string;
+  compliance_status: string;
+  notes?: string;
+}
+
+export interface CashWithdrawal194nMetrics {
+  total_monitored_records: number;
+  total_withdrawal_volume: number;
+  total_statutory_tds: number;
+  total_actual_tds: number;
+  total_excess_tds_recoverable: number;
+  total_uncredited_tds_26as: number;
+  total_section_269st_flags: number;
+  anomalies_detected: number;
+  banks_monitored: number;
+}
+
+export interface CashWithdrawal194nResponse {
+  status: string;
+  pan?: string;
+  metrics: CashWithdrawal194nMetrics;
+  bank_threshold_summary?: BankThresholdSummary[];
+  records: CashWithdrawal194nRecord[];
+}
+
+export const fetchCash194nRecords = async (params?: {
+  pan?: string;
+  fy?: string;
+}): Promise<CashWithdrawal194nResponse> => {
+  const query = new URLSearchParams();
+  if (params?.pan && params.pan !== 'ALL') query.append('pan', params.pan);
+  if (params?.fy && params.fy !== 'ALL') query.append('fy', params.fy);
+  const q = query.toString() ? `?${query.toString()}` : '';
+  return apiFetch<CashWithdrawal194nResponse>(`/reports/tax/cash-194n-sieve/list${q}`);
+};
+
+export const runCash194nAutoAudit = async (pan?: string, fy?: string): Promise<any> => {
+  const query = new URLSearchParams();
+  if (pan && pan !== 'ALL') query.append('pan', pan);
+  if (fy && fy !== 'ALL') query.append('fy', fy);
+  const q = query.toString() ? `?${query.toString()}` : '';
+  return apiFetch<any>(`/reports/tax/cash-194n-sieve/auto-audit${q}`, {
+    method: 'POST',
+  });
+};
+
+export const fetchCash194nNotice = async (withdrawalId: string): Promise<{
+  status: string;
+  withdrawal_id: string;
+  notice_text: string;
+}> => {
+  return apiFetch<{ status: string; withdrawal_id: string; notice_text: string }>(
+    `/reports/tax/cash-194n-sieve/notice?withdrawal_id=${encodeURIComponent(withdrawalId)}`
+  );
+};
+
+export const updateCash194nRecord = async (payload: {
+  withdrawal_id: string;
+  actual_tds_deducted?: number;
+  actual_tds_rate_pct?: number;
+  tds_deposited_26as?: number;
+  form_26as_ref?: string;
+  challan_bsr_code?: string;
+  challan_serial_no?: string;
+  is_regular_filer?: boolean;
+  exemption_category?: string;
+  withdrawal_purpose?: string;
+  notes?: string;
+}): Promise<any> => {
+  return apiFetch<any>('/reports/tax/cash-194n-sieve/update', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+};
+
+export const ingestCash194nRecords = async (records: any[]): Promise<any> => {
+  return apiFetch<any>('/reports/tax/cash-194n-sieve/ingest', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ records }),
+  });
+};
+
+export const deleteCash194nRecord = async (withdrawalId: string): Promise<any> => {
+  return apiFetch<any>(`/reports/tax/cash-194n-sieve/${encodeURIComponent(withdrawalId)}`, {
+    method: 'DELETE',
+  });
+};
+
+export const getCash194nCsvUrl = (pan?: string, fy?: string): string => {
+  const params = new URLSearchParams();
+  if (pan && pan !== 'ALL') params.append('pan', pan);
+  if (fy && fy !== 'ALL') params.append('fy', fy);
+  const q = params.toString() ? `?${params.toString()}` : '';
+  return `/api/reports/tax/cash-194n-sieve/export-csv${q}`;
+};
+
+
 
 
 

@@ -2601,5 +2601,128 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         finally:
             shutil.rmtree(temp_dir, ignore_errors=True)
 
+    def test_cash_withdrawal_194n_sieve(self):
+        """Validates Section 194N cash withdrawal banking TDS sieve, regular filer vs non-filer rates, and audit."""
+        import tempfile
+        import shutil
+        from orchestrator.cash_withdrawal_194n_sieve import (
+            CashWithdrawal194nSieve,
+            REGULAR_FILER_THRESHOLD,
+            NON_FILER_TIER1_THRESHOLD
+        )
+
+        # 1. Test statutory calculation rules
+        # Regular Filer below ₹1 Crore: Nil TDS
+        res1 = CashWithdrawal194nSieve.calculate_statutory_tds(
+            withdrawal_amount=5000000.0,
+            prior_cumulative_withdrawals=0.0,
+            is_regular_filer=True
+        )
+        self.assertEqual(res1["statutory_tds_amount"], 0.0)
+        self.assertEqual(res1["statutory_tds_rate_pct"], 0.0)
+
+        # Regular Filer crossing ₹1 Crore: 2% on excess
+        res2 = CashWithdrawal194nSieve.calculate_statutory_tds(
+            withdrawal_amount=5000000.0,
+            prior_cumulative_withdrawals=8000000.0, # Total = 1.3 Cr, excess = 30L
+            is_regular_filer=True
+        )
+        self.assertEqual(res2["statutory_tds_amount"], 60000.0) # 2% of 30L = 60,000
+        self.assertEqual(res2["statutory_tds_rate_pct"], 1.2)
+
+        # Non-Filer: 2% on ₹20L to ₹1Cr, 5% above ₹1Cr
+        res3 = CashWithdrawal194nSieve.calculate_statutory_tds(
+            withdrawal_amount=3000000.0,
+            prior_cumulative_withdrawals=0.0, # Total = 30L, excess over 20L = 10L
+            is_regular_filer=False
+        )
+        self.assertEqual(res3["statutory_tds_amount"], 20000.0) # 2% of 10L = 20,000
+
+        # Exempt broker settlement
+        res4 = CashWithdrawal194nSieve.calculate_statutory_tds(
+            withdrawal_amount=15000000.0,
+            prior_cumulative_withdrawals=0.0,
+            is_regular_filer=True,
+            exemption_category="EXEMPT_STOCK_BROKER_SETTLEMENT"
+        )
+        self.assertEqual(res4["statutory_tds_amount"], 0.0)
+
+        # 2. Test ledger persistence and audit in isolated temp directory
+        temp_dir = tempfile.mkdtemp()
+        temp_ledger_path = os.path.join(temp_dir, "test_cash_194n_ledger.json")
+
+        try:
+            sieve = CashWithdrawal194nSieve(data_path=temp_ledger_path)
+            self.assertEqual(len(sieve.get_records()), 4)
+
+            # Ingest a new test record with wrongful non-filer deduction
+            test_rec = {
+                "withdrawal_id": "TEST-CW-001",
+                "taxpayer_name": "Manvendra Pratap Singh",
+                "taxpayer_pan": "ABCDE1234F",
+                "financial_year": "2024-25",
+                "transaction_date": "2024-11-01",
+                "bank_name": "KOTAK MAHINDRA BANK",
+                "bank_branch": "Indiranagar, Bangalore",
+                "account_number": "1234567890",
+                "account_type": "CURRENT_ACCOUNT",
+                "deductor_tan": "BLRK01928G",
+                "withdrawal_amount": 4000000.0,
+                "withdrawal_purpose": "EQUITY_PHYSICAL_SETTLEMENT",
+                "is_regular_filer": True,
+                "itr_v_history": [
+                    {"ay": "2023-24", "ack_no": "992817263541", "filed_date": "2023-07-28", "section": "139(1)"}
+                ],
+                "exemption_category": "NONE",
+                "actual_tds_deducted": 40000.0,
+                "actual_tds_rate_pct": 2.0,
+                "tds_deposited_26as": 40000.0,
+                "challan_bsr_code": "0410098",
+                "challan_serial_no": "00119",
+                "notes": "Bank applied 2% TDS on ₹20L excess despite regular filer status."
+            }
+            ingest_res = sieve.ingest_records([test_rec])
+            self.assertEqual(ingest_res["status"], "success")
+            self.assertEqual(len(sieve.get_records()), 5)
+
+            # Run automated audit
+            audit_res = sieve.audit_records(pan="ABCDE1234F")
+            metrics = audit_res["metrics"]
+            self.assertEqual(metrics["total_monitored_records"], 5)
+            self.assertGreater(metrics["total_excess_tds_recoverable"], 0.0)
+
+            # Generate CA Bank Declaration & Requisition Notice
+            notice = sieve.generate_bank_requisition_notice("TEST-CW-001")
+            self.assertIn("SECTION 194N", notice)
+            self.assertIn("KOTAK MAHINDRA BANK", notice)
+            self.assertIn("1,00,00,000", notice)
+            self.assertIn("EXCESS TDS WRONGFULLY DEDUCTED", notice)
+            self.assertIn("40,000.00", notice)
+
+            # Update record to reflect bank reversal
+            upd_res = sieve.update_record(
+                withdrawal_id="TEST-CW-001",
+                actual_tds_deducted=0.0,
+                actual_tds_rate_pct=0.0,
+                tds_deposited_26as=0.0,
+                notes="Bank accepted declaration and reversed wrongful ₹40,000 TDS charge."
+            )
+            self.assertEqual(upd_res["status"], "success")
+            self.assertEqual(upd_res["record"]["excess_tds_deducted"], 0.0)
+
+            # Export RFC-4180 CSV
+            csv_data = sieve.export_audit_csv(pan="ABCDE1234F")
+            self.assertIn("Withdrawal ID,Taxpayer Name,Taxpayer PAN,Financial Year", csv_data)
+            self.assertIn("TEST-CW-001", csv_data)
+
+            # Delete record
+            del_res = sieve.delete_record("TEST-CW-001")
+            self.assertEqual(del_res["status"], "success")
+            self.assertEqual(len(sieve.get_records()), 4)
+
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+
+
 if __name__ == "__main__":
     unittest.main()
