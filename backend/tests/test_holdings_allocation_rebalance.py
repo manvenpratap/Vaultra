@@ -3047,6 +3047,88 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         finally:
             shutil.rmtree(temp_dir, ignore_errors=True)
 
+    def test_unexplained_credits_115bbe_sieve(self):
+        """Tests Section 68/69 cash credits, 3-limbed substantiation, and Section 115BBE 78% penal tax defense."""
+        from orchestrator.unexplained_cash_credits_115bbe_sieve import UnexplainedCashCredits115BbeSieve
+        import tempfile
+        import shutil
+
+        temp_dir = tempfile.mkdtemp()
+        try:
+            temp_file = os.path.join(temp_dir, "test_115bbe_ledger.json")
+            sieve = UnexplainedCashCredits115BbeSieve(data_path=temp_file)
+
+            # 1. Verify seed ingestion and calculations
+            ledger = sieve.get_ledger()
+            credits = ledger["credits"]
+            self.assertEqual(len(credits), 5)
+
+            summary = sieve.get_summary()
+            self.assertEqual(summary["total_credits_count"], 5)
+            self.assertEqual(summary["total_inflows_inr"], 8250000.0)
+            self.assertEqual(summary["effective_penal_rate_pct"], 78.0)
+            self.assertEqual(summary["total_penal_rate_pct"], 84.0)
+            self.assertGreater(summary["total_tax_115bbe_exposure_inr"], 0.0)
+            self.assertGreater(summary["total_penalty_271aac_exposure_inr"], 0.0)
+
+            # 2. Test audit findings
+            findings = ledger["audit_findings"]
+            codes = [f["code"] for f in findings]
+            self.assertIn("UNEXPLAINED_CREDIT_HIGH_RISK", codes)
+            self.assertIn("MISSING_LOAN_AGREEMENT", codes)
+
+            # 3. Test legal substantiation dossier generation
+            memo = sieve.generate_substantiation_memorandum()
+            self.assertIn("SECTION 115BBE PENAL TAX DEFENCE MEMORANDUM", memo)
+            self.assertIn("CIT v. Lovely Exports", memo)
+            self.assertIn("78.00%", memo)
+            self.assertIn("CR-2024-001", memo)
+
+            # 4. Ingest new credit
+            new_cr = {
+                "credit_id": "TEST-CR-999",
+                "transaction_date": "2025-02-14",
+                "credit_amount_inr": 500000.0,
+                "inflow_category": "BROKER_MARGIN_DEPOSIT",
+                "destination_account": "Upstox Pool A/c",
+                "source_name": "Aditya Vardhan Sharma",
+                "source_pan": "AAAPS1234K",
+                "source_bank": "Axis Bank Ltd",
+                "source_account_no": "91201004829102",
+                "payment_mode": "IMPS",
+                "utr_ref_number": "AXISN25021499102",
+                "statutory_section": "Section 68",
+                "identity_verified": True,
+                "creditworthiness_verified": True,
+                "genuineness_verified": True,
+                "documentary_proof_status": "COMPLETE",
+                "supporting_documents": ["Axis Bank Debit Extract"],
+                "notes": "Test margin deposit"
+            }
+            ingest_res = sieve.ingest_credit(new_cr)
+            self.assertEqual(ingest_res["status"], "SUCCESS")
+
+            refreshed = sieve.get_ledger()
+            self.assertEqual(len(refreshed["credits"]), 6)
+
+            # 5. Update credit
+            upd_res = sieve.update_credit("TEST-CR-999", {"notes": "Updated audit note"})
+            self.assertEqual(upd_res["status"], "SUCCESS")
+            self.assertEqual(upd_res["credit"]["notes"], "Updated audit note")
+
+            # 6. Export RFC-4180 CSV
+            csv_data = sieve.export_csv()
+            self.assertIn("credit_id,transaction_date,credit_amount_inr", csv_data)
+            self.assertIn("TEST-CR-999", csv_data)
+
+            # 7. Delete credit
+            del_res = sieve.delete_credit("TEST-CR-999")
+            self.assertEqual(del_res["status"], "SUCCESS")
+            self.assertEqual(len(sieve.get_ledger()["credits"]), 5)
+
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+
 
 
 

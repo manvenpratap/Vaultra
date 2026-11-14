@@ -3327,6 +3327,123 @@ async def export_foreign_retirement_89a_csv():
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# ---------------------------------------------------------------------------
+# Section 68, 69 & Section 115BBE Unexplained Cash Credits Defence Endpoints
+# ---------------------------------------------------------------------------
+
+@router.get("/tax/unexplained-credits-115bbe-sieve/list")
+async def get_unexplained_credits_115bbe_list():
+    """Fetches all monitored cash credit inflows, 3-limbed substantiation scores, 115BBE penal metrics, and audit findings."""
+    from orchestrator.unexplained_cash_credits_115bbe_sieve import unexplained_cash_credits_115bbe_sieve
+    try:
+        ledger = unexplained_cash_credits_115bbe_sieve.get_ledger()
+        summary = unexplained_cash_credits_115bbe_sieve.get_summary()
+        return {
+            "status": "success",
+            "credits": ledger.get("credits", []),
+            "summary": summary,
+            "taxpayer_meta": ledger.get("taxpayer_meta", {}),
+            "audit_findings": ledger.get("audit_findings", [])
+        }
+    except Exception as e:
+        logger.error(f"Error fetching 115BBE cash credits list: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/tax/unexplained-credits-115bbe-sieve/auto-audit")
+async def run_unexplained_credits_115bbe_auto_audit():
+    """Executes automated forensic audit evaluating 3-limbed substantiation on all credits under Section 68/69."""
+    from orchestrator.unexplained_cash_credits_115bbe_sieve import unexplained_cash_credits_115bbe_sieve
+    try:
+        res = unexplained_cash_credits_115bbe_sieve.run_auto_audit()
+        return res
+    except Exception as e:
+        logger.error(f"Error running 115BBE cash credits audit: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/tax/unexplained-credits-115bbe-sieve/memorandum")
+async def get_unexplained_credits_115bbe_memorandum(credit_id: Optional[str] = Query("ALL")):
+    """Generates CA-certified Legal Source Substantiation Dossier and Section 115BBE Penal Tax Defence Memorandum."""
+    from orchestrator.unexplained_cash_credits_115bbe_sieve import unexplained_cash_credits_115bbe_sieve
+    try:
+        memo = unexplained_cash_credits_115bbe_sieve.generate_substantiation_memorandum(credit_id=credit_id)
+        return {
+            "status": "success",
+            "credit_id": credit_id,
+            "title": "Section 68/69 & Section 115BBE Legal Substantiation Dossier",
+            "memorandum": memo
+        }
+    except Exception as e:
+        logger.error(f"Error generating 115BBE cash credits memorandum: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.put("/tax/unexplained-credits-115bbe-sieve/update")
+async def update_unexplained_credits_115bbe_credit(request: Request):
+    """Updates cash credit details, verification statuses, or supporting document checklists."""
+    from orchestrator.unexplained_cash_credits_115bbe_sieve import unexplained_cash_credits_115bbe_sieve
+    try:
+        body = await request.json()
+        credit_id = body.get("credit_id")
+        if not credit_id:
+            raise HTTPException(status_code=400, detail="credit_id is required")
+        res = unexplained_cash_credits_115bbe_sieve.update_credit(credit_id, body)
+        if res.get("status") == "ERROR":
+            raise HTTPException(status_code=404, detail=res.get("message"))
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error updating 115BBE cash credit: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/tax/unexplained-credits-115bbe-sieve/ingest")
+async def ingest_unexplained_credits_115bbe_credit(request: Request):
+    """Ingests a new credit transaction / fund inflow record into the Section 115BBE defence ledger."""
+    from orchestrator.unexplained_cash_credits_115bbe_sieve import unexplained_cash_credits_115bbe_sieve
+    try:
+        body = await request.json()
+        res = unexplained_cash_credits_115bbe_sieve.ingest_credit(body)
+        return res
+    except Exception as e:
+        logger.error(f"Error ingesting 115BBE cash credit: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.delete("/tax/unexplained-credits-115bbe-sieve/{credit_id}")
+async def delete_unexplained_credits_115bbe_credit(credit_id: str):
+    """Deletes a cash credit record from the defence ledger."""
+    from orchestrator.unexplained_cash_credits_115bbe_sieve import unexplained_cash_credits_115bbe_sieve
+    try:
+        res = unexplained_cash_credits_115bbe_sieve.delete_credit(credit_id)
+        if res.get("status") == "ERROR":
+            raise HTTPException(status_code=404, detail=res.get("message"))
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error deleting 115BBE cash credit: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/tax/unexplained-credits-115bbe-sieve/export-csv")
+async def export_unexplained_credits_115bbe_csv():
+    """Exports the complete Section 68/69 cash credit ledger and Section 115BBE penal metrics as RFC-4180 CSV."""
+    from orchestrator.unexplained_cash_credits_115bbe_sieve import unexplained_cash_credits_115bbe_sieve
+    try:
+        csv_content = unexplained_cash_credits_115bbe_sieve.export_csv()
+        return Response(
+            content=csv_content,
+            media_type="text/csv",
+            headers={"Content-Disposition": 'attachment; filename="Section_115BBE_Unexplained_Credits_Ledger.csv"'}
+        )
+    except Exception as e:
+        logger.error(f"Error exporting 115BBE cash credits CSV: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 
 
 

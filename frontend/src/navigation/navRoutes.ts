@@ -90,6 +90,7 @@ export const NAV_SECTIONS: NavSectionItem[] = [
     shortLabel: 'Tax Suite',
     defaultTab: 'tax',
     subItems: [
+      { id: 'tax_unexplained_credits_115bbe', tabKey: 'tax&tax_section=UNEXPLAINED_CREDITS_115BBE', label: 'Section 68/69 & 115BBE Cash Credits', icon: ShieldAlert, badge: '78% Tax' },
       { id: 'tax_foreign_retirement_89a', tabKey: 'tax&tax_section=FOREIGN_RETIREMENT_89A', label: 'Section 89A Foreign Retirement & Form 67', icon: Globe, badge: 'New' },
       { id: 'tax_capital_loss_74', tabKey: 'tax&tax_section=CAPITAL_LOSS_74', label: 'Section 70-74 Capital Loss Sieve', icon: Layers, badge: 'New' },
       { id: 'tax_speculative_73', tabKey: 'tax&tax_section=SPECULATIVE_LOSS_73', label: 'Section 43(5)/73 Speculative Loss', icon: Flame, badge: 'New' },

@@ -5955,6 +5955,131 @@ export const getForeignRetirement89ACsvUrl = (): string => {
   return '/api/reports/tax/foreign-retirement-89a-sieve/export-csv';
 };
 
+// ============================================================================
+// Section 68, 69 & Section 115BBE Unexplained Cash Credits Defence Sieve
+// ============================================================================
+
+export interface UnexplainedCreditRecord {
+  credit_id: string;
+  transaction_date: string;
+  credit_amount_inr: number;
+  inflow_category: string;
+  destination_account: string;
+  source_name: string;
+  source_pan: string;
+  source_bank: string;
+  source_account_no: string;
+  payment_mode: string;
+  utr_ref_number: string;
+  statutory_section: string;
+  identity_verified: boolean;
+  creditworthiness_verified: boolean;
+  genuineness_verified: boolean;
+  documentary_proof_status: string;
+  supporting_documents: string[];
+  substantiation_score_pct?: number;
+  status: 'SUBSTANTIATED_SAFE' | 'VULNERABLE_INCOMPLETE_DOCS' | 'HIGH_RISK_UNEXPLAINED' | string;
+  tax_115bbe_inr?: number;
+  penalty_271aac_inr?: number;
+  total_penal_exposure_inr?: number;
+  notes?: string;
+}
+
+export interface UnexplainedCreditsAuditFinding {
+  finding_id: string;
+  credit_id: string;
+  severity: 'CRITICAL' | 'WARNING' | 'INFO';
+  code: string;
+  title: string;
+  description: string;
+  action_required: string;
+  statutory_ref: string;
+}
+
+export interface UnexplainedCreditsSummary {
+  taxpayer_meta: {
+    taxpayer_name: string;
+    pan: string;
+    residential_status: string;
+    assessment_year: string;
+    financial_year: string;
+    total_monitored_inflows_inr: number;
+    applicable_sec115bbe_rate_pct: number;
+    applicable_sec271aac_rate_pct: number;
+  };
+  total_credits_count: number;
+  total_inflows_inr: number;
+  substantiated_count: number;
+  substantiated_amount_inr: number;
+  vulnerable_count: number;
+  vulnerable_amount_inr: number;
+  high_risk_count: number;
+  high_risk_amount_inr: number;
+  total_tax_115bbe_exposure_inr: number;
+  total_penalty_271aac_exposure_inr: number;
+  total_worst_case_exposure_inr: number;
+  portfolio_readiness_score: number;
+  critical_findings_count: number;
+  warning_findings_count: number;
+  effective_penal_rate_pct: number;
+  total_penal_rate_pct: number;
+}
+
+export interface UnexplainedCreditsResponse {
+  status: string;
+  credits: UnexplainedCreditRecord[];
+  summary: UnexplainedCreditsSummary;
+  taxpayer_meta: any;
+  audit_findings: UnexplainedCreditsAuditFinding[];
+}
+
+export const fetchUnexplainedCredits115BbeList = async (): Promise<UnexplainedCreditsResponse> => {
+  return apiFetch<UnexplainedCreditsResponse>('/reports/tax/unexplained-credits-115bbe-sieve/list');
+};
+
+export const runUnexplainedCredits115BbeAutoAudit = async (): Promise<any> => {
+  return apiFetch<any>('/reports/tax/unexplained-credits-115bbe-sieve/auto-audit', {
+    method: 'POST',
+  });
+};
+
+export const fetchUnexplainedCredits115BbeMemorandum = async (creditId: string = 'ALL'): Promise<{
+  status: string;
+  credit_id: string;
+  title: string;
+  memorandum: string;
+}> => {
+  return apiFetch<{ status: string; credit_id: string; title: string; memorandum: string }>(
+    `/reports/tax/unexplained-credits-115bbe-sieve/memorandum?credit_id=${encodeURIComponent(creditId)}`
+  );
+};
+
+export const updateUnexplainedCredits115BbeCredit = async (payload: Partial<UnexplainedCreditRecord> & { credit_id: string }): Promise<any> => {
+  return apiFetch<any>('/reports/tax/unexplained-credits-115bbe-sieve/update', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+};
+
+export const ingestUnexplainedCredits115BbeCredit = async (credit: Partial<UnexplainedCreditRecord>): Promise<any> => {
+  return apiFetch<any>('/reports/tax/unexplained-credits-115bbe-sieve/ingest', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(credit),
+  });
+};
+
+export const deleteUnexplainedCredits115BbeCredit = async (creditId: string): Promise<any> => {
+  return apiFetch<any>(`/reports/tax/unexplained-credits-115bbe-sieve/${encodeURIComponent(creditId)}`, {
+    method: 'DELETE',
+  });
+};
+
+export const getUnexplainedCredits115BbeCsvUrl = (): string => {
+  return '/api/reports/tax/unexplained-credits-115bbe-sieve/export-csv';
+};
+
 
 
 
