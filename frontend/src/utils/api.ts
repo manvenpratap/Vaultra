@@ -1491,6 +1491,25 @@ export const consolidateSchemes = (req: {
   account_id?: string;
 }) => apiFetch<any>('/mf/consolidate', { method: 'POST', body: JSON.stringify(req) });
 
+export interface SmartSIPSweepPayload {
+  source_sip_id: string;
+  source_fund_symbol: string;
+  source_fund_name?: string;
+  monthly_amount: number;
+  action: 'SWEEP_TO_ETF' | 'SWEEP_TO_SCHEME' | 'SWEEP_TO_VAULT';
+  target_symbol: string;
+  target_name?: string;
+  target_account_id?: string;
+  pause_source?: boolean;
+  expected_cagr?: number;
+  source_expense_ratio?: number;
+  target_expense_ratio?: number;
+  account_id?: string;
+}
+
+export const executeSmartSIPSweep = (req: SmartSIPSweepPayload) =>
+  apiFetch<any>('/mf/sip/sweep', { method: 'POST', body: JSON.stringify(req) });
+
 // Derivatives & Portfolio Hedging APIs
 export const fetchDerivativesOIAnalysis = (underlying: string = 'NIFTY') =>
   apiFetch<any>(`/derivatives/oi-analysis?underlying=${underlying}`, {}, null);

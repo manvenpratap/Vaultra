@@ -11,6 +11,7 @@ import { BrokerLogo } from '../components/BrokerLogo';
 import { MFOverlapAnalyzer } from '../components/MFOverlapAnalyzer';
 import { GrowthTrajectoryChart } from '../components/GrowthTrajectoryChart';
 import { FamilyRebalancingSection } from '../components/FamilyRebalancingSection';
+import { SmartSIPSweepModal } from '../components/SmartSIPSweepModal';
 import { RiskCenter } from './RiskCenter';
 import { Reports } from './Reports';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
@@ -38,7 +39,7 @@ import {
   Layers, Activity, PieChart, BarChart3, Calendar, Plus, 
   RefreshCw, X, Play, Pause, AlignJustify, LayoutList, GanttChart,
   Search, ChevronRight, ChevronDown, ChevronsDownUp, ChevronsUpDown, ArrowUpDown, Gavel,
-  Wallet, Percent, ArrowDown, ShieldAlert, Scale, Zap, ArrowRight, FileText, ArrowLeftRight
+  Wallet, Percent, ArrowDown, ShieldAlert, Scale, Zap, ArrowRight, FileText, ArrowLeftRight, Sparkles
 } from 'lucide-react';
 import './Portfolio.css';
 
@@ -239,6 +240,18 @@ export function Portfolio() {
   const [openOrders, setOpenOrders] = useState<OpenOrder[]>([]);
   const [summary, setSummary] = useState<PortfolioSummary | null>(null);
   const [analyzerData, setAnalyzerData] = useState<any>(null);
+  const [selectedSweepSip, setSelectedSweepSip] = useState<SIPItem | null>(null);
+  const [isSweepModalOpen, setIsSweepModalOpen] = useState(false);
+
+  const handleOpenSweepModal = (sipItem?: SIPItem) => {
+    if (sipItem) {
+      setSelectedSweepSip(sipItem);
+    } else if (sips.length > 0) {
+      const activeOne = sips.find(s => s.status === 'ACTIVE') || sips[0];
+      setSelectedSweepSip(activeOne);
+    }
+    setIsSweepModalOpen(true);
+  };
 
   const loadData = useCallback(async (refresh: boolean = false) => {
     try {
@@ -1622,6 +1635,15 @@ export function Portfolio() {
 
               {/* Action Modals */}
               <button 
+                type="button"
+                className="btn-secondary" 
+                style={{ padding: '5px 12px', fontSize: '11px', color: '#fbbf24', borderColor: 'rgba(251, 191, 36, 0.4)', background: 'rgba(251, 191, 36, 0.08)', fontWeight: 600 }} 
+                onClick={() => handleOpenSweepModal()}
+                title="Smart SIP Sweep: Pause high-cost active funds and reallocate into low-expense index ETFs"
+              >
+                <Sparkles size={13} color="#fbbf24" /> Smart SIP Sweep
+              </button>
+              <button 
                 className="btn-primary" 
                 style={{ padding: '5px 12px', fontSize: '11px' }} 
                 onClick={() => { setMfModalState({ isOpen: true, mode: 'sip' }); setMfForm(prev => ({...prev, accountId: selectedAccountId !== 'ALL' ? selectedAccountId : accounts[0]?.id || ''})); }}
@@ -1806,6 +1828,16 @@ export function Portfolio() {
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                   <BrokerLogo broker={sip.broker || 'ZERODHA'} size="xs" />
                                   <button 
+                                    type="button"
+                                    className="btn-secondary" 
+                                    style={{ padding: '2px 8px', fontSize: '11px', color: '#fbbf24', borderColor: 'rgba(251, 191, 36, 0.35)', background: 'rgba(251, 191, 36, 0.08)' }}
+                                    title="Smart SIP Sweep: Pause this active SIP and redirect outflow into a low-expense Index ETF"
+                                    onClick={() => handleOpenSweepModal(sip)}
+                                  >
+                                    <Sparkles size={11} color="#fbbf24" />
+                                    <span style={{ marginLeft: '4px' }}>Sweep</span>
+                                  </button>
+                                  <button 
                                     className="btn-secondary" 
                                     style={{ padding: '2px 8px', fontSize: '11px' }}
                                     title={sip.status === 'ACTIVE' ? "Pause SIP" : "Resume SIP"}
@@ -1986,6 +2018,14 @@ export function Portfolio() {
                                     <button
                                       type="button"
                                       className="mobile-action-btn"
+                                      style={{ borderColor: 'rgba(251, 191, 36, 0.4)', color: '#fbbf24', background: 'rgba(251, 191, 36, 0.08)' }}
+                                      onClick={() => handleOpenSweepModal(sip)}
+                                    >
+                                      SWEEP TO ETF
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="mobile-action-btn"
                                       style={{ borderColor: sip.status === 'ACTIVE' ? 'var(--accent-amber)' : 'var(--accent-cyan)', color: sip.status === 'ACTIVE' ? 'var(--accent-amber)' : 'var(--accent-cyan)' }}
                                       onClick={() => handlePauseSip(sip.sip_id || (sip as any).sipId || '', sip.account_id || (sip as any).accountId || '', sip.status, sip.fund_name || sip.tradingsymbol)}
                                     >
@@ -2011,6 +2051,15 @@ export function Portfolio() {
               })
             )}
           </div>
+
+          {/* ── Smart SIP Sweep Modal ── */}
+          <SmartSIPSweepModal
+            isOpen={isSweepModalOpen}
+            onClose={() => setIsSweepModalOpen(false)}
+            sip={selectedSweepSip}
+            accounts={accounts}
+            onSuccess={() => loadData(true)}
+          />
         </div>
       )}
 

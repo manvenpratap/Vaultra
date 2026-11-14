@@ -199,7 +199,7 @@ def test_phase4_trailing_gtt():
 
 
 # ── Phase 5: Smart SIP & Scheme Consolidation ────────────────────────────────
-from api.mf import _SMART_SIP_RULES
+from api.mf import _SMART_SIP_RULES, compute_sip_compounding
 from orchestrator.mf_overlap_engine import MFOverlapEngine
 
 def test_phase5_smart_sip():
@@ -213,6 +213,14 @@ def test_phase5_smart_sip():
         "is_active": True
     }
     assert rule_id in _SMART_SIP_RULES
+
+    # Verify Smart SIP Sweep compounding calculations
+    proj_3y = compute_sip_compounding(10000.0, 12.0, 1.8, 3)
+    proj_3y_sweep = compute_sip_compounding(10000.0, 12.0, 0.04, 3)
+    assert proj_3y["invested"] == 360000.0
+    assert proj_3y_sweep["corpus"] > proj_3y["corpus"]
+    wealth_delta_3y = proj_3y_sweep["corpus"] - proj_3y["corpus"]
+    assert wealth_delta_3y > 5000.0  # Significant TER fee drag eliminated
 
     # Enhanced Overlapping Fund Pairs Active SIP Validation
     engine = MFOverlapEngine()
