@@ -3068,6 +3068,164 @@ export const deleteAdvanceTaxChallan = async (
   });
 };
 
+// ── Section 80C / 80D Tax Deduction Optimizer & ELSS Rebalancer ──────────────
+
+export interface ElssLotDetail {
+  lot_id: string;
+  scheme_name: string;
+  isin: string;
+  folio_number: string;
+  purchase_date: string;
+  unlock_date: string;
+  unlock_date_label: string;
+  days_held: number;
+  days_remaining_in_lockin: number;
+  is_locked: boolean;
+  status: 'LOCKED' | 'UNLOCKED_HARVEST_READY';
+  recommendation: string;
+  units: number;
+  purchase_nav: number;
+  current_nav: number;
+  invested_amount: number;
+  current_value: number;
+  unrealized_pnl: number;
+  unrealized_pnl_pct: number;
+  account_id: string;
+  taxpayer_pan: string;
+  taxpayer_name: string;
+}
+
+export interface RecommendedElssAllocation {
+  isin: string;
+  scheme_name: string;
+  amc: string;
+  category: string;
+  weight_pct: number;
+  recommended_lump_sum: number;
+  recommended_monthly_sip: number;
+  cagr_3y: number;
+  cagr_5y: number;
+  expense_ratio_pct: number;
+  aum_cr: number;
+  crisil_rank: string;
+  rationale: string;
+}
+
+export interface DeductionReceiptItem {
+  entry_id?: string;
+  category: string;
+  label: string;
+  amount: number;
+  institution?: string;
+  receipt_ref?: string;
+  verified?: boolean;
+}
+
+export interface TaxDeductionOptimizerResult {
+  status: string;
+  financial_year: string;
+  taxpayer_pan: string;
+  annual_gross_income: number;
+  section_80c: {
+    max_limit: number;
+    total_invested: number;
+    statutory_allowed: number;
+    remaining_headroom: number;
+    compliance_pct: number;
+    is_cap_exhausted: boolean;
+    items: DeductionReceiptItem[];
+  };
+  section_80ccd_1b: {
+    max_limit: number;
+    total_invested: number;
+    statutory_allowed: number;
+    remaining_headroom: number;
+    items: DeductionReceiptItem[];
+  };
+  section_80d: {
+    max_limit: number;
+    self_family_allowed: number;
+    parents_senior_allowed: number;
+    preventive_checkup_allowed: number;
+    statutory_allowed: number;
+    remaining_headroom: number;
+    compliance_pct: number;
+    items: DeductionReceiptItem[];
+  };
+  total_deductions_claimed: number;
+  recommended_elss_allocations: RecommendedElssAllocation[];
+  elss_lots: ElssLotDetail[];
+  regime_comparison: {
+    recommended_regime: 'NEW_REGIME_BETTER' | 'OLD_REGIME_BETTER' | 'IDENTICAL';
+    headline: string;
+    description: string;
+    tax_savings_differential: number;
+    old_regime: {
+      standard_deduction: number;
+      section_80c_deduction: number;
+      section_80ccd_1b_deduction: number;
+      section_80d_deduction: number;
+      total_deductions: number;
+      taxable_income: number;
+      tax_payable: number;
+    };
+    new_regime: {
+      standard_deduction: number;
+      other_deductions: number;
+      total_deductions: number;
+      taxable_income: number;
+      tax_payable: number;
+    };
+    breakeven_deductions_needed_for_old: number;
+  };
+}
+
+export const fetchTaxDeductionsOptimizer = async (
+  fy: string = '2024-25',
+  pan?: string,
+  income: number = 1800000.0
+): Promise<TaxDeductionOptimizerResult> => {
+  let query = `?fy=${encodeURIComponent(fy)}&income=${encodeURIComponent(income)}`;
+  if (pan && pan !== 'ALL') query += `&pan=${encodeURIComponent(pan)}`;
+  return apiFetch<TaxDeductionOptimizerResult>(`/reports/tax/deductions/optimizer${query}`);
+};
+
+export const fetchElssLockinSchedule = async (
+  pan?: string
+): Promise<{ status: string; count: number; schedule: ElssLotDetail[] }> => {
+  let query = '';
+  if (pan && pan !== 'ALL') query += `?pan=${encodeURIComponent(pan)}`;
+  return apiFetch<{ status: string; count: number; schedule: ElssLotDetail[] }>(`/reports/tax/deductions/lockin-schedule${query}`);
+};
+
+export const logTaxDeductionEntry = async (
+  entry: {
+    financial_year: string;
+    section: '80C' | '80CCD_1B' | '80D';
+    category: string;
+    description: string;
+    amount: number;
+    institution?: string;
+    receipt_ref?: string;
+    taxpayer_pan?: string;
+  }
+): Promise<{ status: string; entry: any }> => {
+  return apiFetch<{ status: string; entry: any }>('/reports/tax/deductions/entry', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(entry),
+  });
+};
+
+export const deleteTaxDeductionEntry = async (
+  entryId: string
+): Promise<{ status: string; deleted: string }> => {
+  return apiFetch<{ status: string; deleted: string }>(`/reports/tax/deductions/entry/${encodeURIComponent(entryId)}`, {
+    method: 'DELETE',
+  });
+};
+
+
 
 
 

@@ -676,6 +676,65 @@ async def delete_advance_tax_challan(challan_id: str):
     return {"status": "success", "deleted": challan_id}
 
 
+# ── Section 80C / 80D Tax Deduction Optimizer & ELSS Rebalancer ──────────────
+
+@router.get("/tax/deductions/optimizer")
+async def get_tax_deductions_optimizer(
+    fy: str = Query("2024-25", description="Financial Year (e.g. 2024-25)"),
+    pan: Optional[str] = Query(None, description="Optional taxpayer PAN"),
+    income: float = Query(1800000.0, description="Annual gross taxable income for regime comparison")
+):
+    """
+    Computes statutory deduction headroom for Section 80C, 80CCD(1B), and 80D,
+    generates optimal Direct ELSS fund allocations, and analyzes Old vs New Tax Regime.
+    """
+    from orchestrator.tax_deduction_optimizer import TaxDeductionOptimizer
+    optimizer = TaxDeductionOptimizer()
+    summary = optimizer.compute_tax_deduction_summary(
+        financial_year=fy,
+        taxpayer_pan=pan,
+        annual_gross_income=income
+    )
+    return summary
+
+
+@router.get("/tax/deductions/lockin-schedule")
+async def get_elss_lockin_schedule(
+    pan: Optional[str] = Query(None, description="Optional taxpayer PAN")
+):
+    """Returns statutory 3-year lock-in schedules for all ELSS mutual fund investment lots."""
+    from orchestrator.tax_deduction_optimizer import TaxDeductionOptimizer
+    optimizer = TaxDeductionOptimizer()
+    schedule = optimizer.get_elss_lockin_schedule(taxpayer_pan=pan)
+    return {"status": "success", "count": len(schedule), "schedule": schedule}
+
+
+@router.post("/tax/deductions/entry")
+async def add_tax_deduction_entry(request: Request):
+    """Records a new Section 80C, 80CCD, or 80D tax deduction receipt."""
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON payload")
+
+    from orchestrator.tax_deduction_optimizer import TaxDeductionOptimizer
+    optimizer = TaxDeductionOptimizer()
+    entry = optimizer.add_deduction_entry(body)
+    return {"status": "success", "entry": entry}
+
+
+@router.delete("/tax/deductions/entry/{entry_id}")
+async def delete_tax_deduction_entry(entry_id: str):
+    """Deletes a recorded tax deduction entry."""
+    from orchestrator.tax_deduction_optimizer import TaxDeductionOptimizer
+    optimizer = TaxDeductionOptimizer()
+    success = optimizer.delete_deduction_entry(entry_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Deduction entry not found")
+    return {"status": "success", "deleted": entry_id}
+
+
+
 @router.get("/tax/executive-summary/html")
 async def get_tax_executive_summary_html(
     request: Request,

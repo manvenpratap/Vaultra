@@ -691,5 +691,121 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
             self.assertTrue(deleted)
             self.assertEqual(len(tracker.list_challans(financial_year="2024-25")), 0)
 
+    def test_tax_deduction_optimizer(self):
+        """Validates Section 80C/80D headroom, 3-year ELSS lock-in calendar, and regime comparison."""
+        import tempfile
+        from datetime import date
+        from orchestrator.tax_deduction_optimizer import TaxDeductionOptimizer
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp_file = os.path.join(temp_dir, "test_deductions.json")
+            optimizer = TaxDeductionOptimizer(data_path=temp_file, seed_defaults=False)
+
+            # 1. Add Deduction Receipts
+            e1 = optimizer.add_deduction_entry({
+                "financial_year": "2024-25",
+                "section": "80C",
+                "category": "EPF",
+                "description": "EPF Employee Contribution",
+                "amount": 50000.0,
+                "taxpayer_pan": "ABCDE1234F"
+            })
+            e2 = optimizer.add_deduction_entry({
+                "financial_year": "2024-25",
+                "section": "80C",
+                "category": "PPF",
+                "description": "SBI PPF Account",
+                "amount": 50000.0,
+                "taxpayer_pan": "ABCDE1234F"
+            })
+            e3 = optimizer.add_deduction_entry({
+                "financial_year": "2024-25",
+                "section": "80CCD_1B",
+                "category": "NPS_TIER_1",
+                "description": "NPS Voluntary Tier-1 Contribution",
+                "amount": 50000.0,
+                "taxpayer_pan": "ABCDE1234F"
+            })
+            e4 = optimizer.add_deduction_entry({
+                "financial_year": "2024-25",
+                "section": "80D",
+                "category": "HEALTH_INSURANCE_SELF",
+                "description": "Family Health Cover",
+                "amount": 20000.0,
+                "taxpayer_pan": "ABCDE1234F"
+            })
+
+            # 2. Add ELSS Lots directly for lock-in test
+            data = optimizer._load_data()
+            data["elss_lots"] = [
+                {
+                    "lot_id": "TEST-ELSS-OLD",
+                    "scheme_name": "Mirae Asset ELSS Tax Saver Fund - Direct Plan - Growth",
+                    "isin": "INF767K01037",
+                    "purchase_date": "2021-02-10",
+                    "purchase_nav": 25.0,
+                    "units": 1000.0,
+                    "invested_amount": 25000.0,
+                    "current_nav": 48.0,
+                    "taxpayer_pan": "ABCDE1234F"
+                },
+                {
+                    "lot_id": "TEST-ELSS-NEW",
+                    "scheme_name": "Quant ELSS Tax Saver Fund - Direct Plan - Growth",
+                    "isin": "INF966L01018",
+                    "purchase_date": "2024-06-15",
+                    "purchase_nav": 350.0,
+                    "units": 100.0,
+                    "invested_amount": 35000.0,
+                    "current_nav": 400.0,
+                    "taxpayer_pan": "ABCDE1234F"
+                }
+            ]
+            optimizer._save_data(data)
+
+            # 3. Test 3-Year Lock-in Calendar
+            schedule = optimizer.get_elss_lockin_schedule(as_of_date=date(2025, 1, 1), taxpayer_pan="ABCDE1234F")
+            self.assertEqual(len(schedule), 2)
+            old_lot = next(l for l in schedule if l["lot_id"] == "TEST-ELSS-OLD")
+            new_lot = next(l for l in schedule if l["lot_id"] == "TEST-ELSS-NEW")
+
+            self.assertFalse(old_lot["is_locked"])
+            self.assertEqual(old_lot["status"], "UNLOCKED_HARVEST_READY")
+            self.assertTrue(new_lot["is_locked"])
+            self.assertEqual(new_lot["status"], "LOCKED")
+            self.assertGreater(new_lot["days_remaining_in_lockin"], 0)
+
+            # 4. Compute Tax Deduction Summary & Headroom
+            summary = optimizer.compute_tax_deduction_summary(financial_year="2024-25", taxpayer_pan="ABCDE1234F", annual_gross_income=1800000.0)
+            self.assertEqual(summary["status"], "SUCCESS")
+            # 80C has EPF (50k) + PPF (50k) + 2024-25 ELSS (35k) = 1,35,000 -> Headroom = 15,000
+            sec_80c = summary["section_80c"]
+            self.assertEqual(sec_80c["statutory_allowed"], 135000.0)
+            self.assertEqual(sec_80c["remaining_headroom"], 15000.0)
+            self.assertFalse(sec_80c["is_cap_exhausted"])
+
+            # 80CCD(1B) has 50,000 -> Headroom = 0
+            self.assertEqual(summary["section_80ccd_1b"]["statutory_allowed"], 50000.0)
+            self.assertEqual(summary["section_80ccd_1b"]["remaining_headroom"], 0.0)
+
+            # Recommended ELSS allocations must allocate the ₹15,000 headroom
+            allocations = summary["recommended_elss_allocations"]
+            self.assertGreater(len(allocations), 0)
+            allocated_total = sum(a["recommended_lump_sum"] for a in allocations)
+            self.assertAlmostEqual(allocated_total, 15000.0, places=1)
+
+            # Regime comparison must be present
+            regime = summary["regime_comparison"]
+            self.assertIn("recommended_regime", regime)
+            self.assertIn("old_regime", regime)
+            self.assertIn("new_regime", regime)
+
+            # 5. Delete Entry
+            deleted = optimizer.delete_deduction_entry(e1["entry_id"])
+            self.assertTrue(deleted)
+            summary_after = optimizer.compute_tax_deduction_summary(financial_year="2024-25", taxpayer_pan="ABCDE1234F")
+            self.assertEqual(summary_after["section_80c"]["statutory_allowed"], 85000.0)
+            self.assertEqual(summary_after["section_80c"]["remaining_headroom"], 65000.0)
+
 if __name__ == "__main__":
     unittest.main()

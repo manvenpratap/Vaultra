@@ -25,6 +25,7 @@ import {
 import { formatCurrency } from '../utils/formatters';
 import { TaxAuditVaultDrawer } from './TaxAuditVaultDrawer';
 import { AdvanceTaxComplianceView } from './AdvanceTaxComplianceView';
+import { TaxDeductionOptimizerView } from './TaxDeductionOptimizerView';
 import './Schedule112ATaxExporterView.css';
 
 interface Schedule112ATaxExporterViewProps {
@@ -36,7 +37,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
 }) => {
   const [fy, setFy] = useState<string>('2024-25');
   const [selectedTaxpayer, setSelectedTaxpayer] = useState<string>('ALL');
-  const [activeSection, setActiveSection] = useState<'112A' | '111A' | 'ADVANCE_TAX'>('112A');
+  const [activeSection, setActiveSection] = useState<'112A' | '111A' | 'ADVANCE_TAX' | 'DEDUCTIONS_80C'>('112A');
 
   const [loading, setLoading] = useState<boolean>(true);
   const [data, setData] = useState<Schedule112AResult | null>(null);
@@ -336,7 +337,16 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
               onClick={() => setActiveSection('ADVANCE_TAX')}
             >
               <Clock size={13} />
-              <span>Section 234C Advance Tax Schedule (4 Quarters)</span>
+              <span>Section 234C Advance Tax (4 Quarters)</span>
+            </button>
+
+            <button
+              type="button"
+              className={`itr-tab-btn ${activeSection === 'DEDUCTIONS_80C' ? 'active' : ''}`}
+              onClick={() => setActiveSection('DEDUCTIONS_80C')}
+            >
+              <ShieldCheck size={13} />
+              <span>Section 80C/80D Deductions &amp; ELSS Rebalancer</span>
             </button>
           </div>
 
@@ -501,6 +511,11 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
           {/* ── Section 234C Advance Tax Schedule & ITNS 280 Challan Tracker ── */}
           {activeSection === 'ADVANCE_TAX' && (
             <AdvanceTaxComplianceView fy={fy} accountId={accountId} />
+          )}
+
+          {/* ── Section 80C/80D Tax Deductions & ELSS Rebalancer ── */}
+          {activeSection === 'DEDUCTIONS_80C' && (
+            <TaxDeductionOptimizerView fy={fy} pan={selectedTaxpayer} />
           )}
         </>
       ) : null}
