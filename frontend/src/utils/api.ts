@@ -6533,6 +6533,187 @@ export const getBrokerPerks194RCsvUrl = (): string => {
   return '/api/reports/tax/broker-perks-194r/export-csv';
 };
 
+// ---------------------------------------------------------------------------
+// Section 195 Non-Resident Remittance & Form 15CA/15CB Interfaces & APIs
+// ---------------------------------------------------------------------------
+
+export interface ForeignBeneficiary {
+  beneficiary_id: string;
+  legal_name: string;
+  country: string;
+  tax_id: string;
+  address: string;
+  dtaa_treaty_country: string;
+  treaty_article: string;
+  trc_available: boolean;
+  trc_valid_until: string;
+  form_10f_electronically_filed: boolean;
+  no_pe_certificate_obtained: boolean;
+  beneficial_ownership_confirmed: boolean;
+}
+
+export interface NonResidentRemittance {
+  remittance_id: string;
+  beneficiary_id: string;
+  beneficiary_name: string;
+  remittance_date: string;
+  nature_of_remittance: string;
+  description: string;
+  currency: string;
+  foreign_amount: number;
+  fx_rate: number;
+  inr_amount: number;
+  bank_name: string;
+  bank_branch: string;
+  bank_bsr_code: string;
+  proposed_date_of_remittance: string;
+  statutory_section: string;
+  domestic_tax_rate_pct: number;
+  dtaa_treaty_article: string;
+  dtaa_treaty_rate_pct: number;
+  applied_tds_rate_pct: number;
+  tax_deductible_inr: number;
+  tax_actually_deducted_inr: number;
+  form_15ca_part: 'PART_A' | 'PART_B' | 'PART_C' | 'PART_D';
+  form_15cb_status: 'CERTIFIED_BY_CA' | 'PENDING_CERTIFICATION' | 'NOT_APPLICABLE_PART_D' | 'NOT_APPLICABLE_PART_A';
+  form_15cb_cert_no: string;
+  section_40_a_i_disallowance_risk: number;
+  section_271_i_penalty_risk: number;
+  risk_level: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  audit_notes: string;
+}
+
+export interface RemittanceAuditSummary {
+  financial_year: string;
+  assessment_year: string;
+  assessee_name: string;
+  assessee_pan: string;
+  remitter_tan: string;
+  total_beneficiaries_count: number;
+  total_remittances_count: number;
+  total_gross_remittance_value_inr: number;
+  total_tds_withheld_inr: number;
+  total_tds_shortfall_inr: number;
+  total_section_40_a_i_disallowance_inr: number;
+  total_section_271_i_penalty_exposure_inr: number;
+  form_15cb_certificates_count: number;
+  treaty_relief_savings_inr: number;
+  overall_compliance_grade: string;
+}
+
+export interface Form15CBCertificateData {
+  remittance_id: string;
+  beneficiary: ForeignBeneficiary;
+  remittance: NonResidentRemittance;
+  accountant: AccountantDetails;
+  certificate_text: string;
+}
+
+export interface Form15CADocketData {
+  summary: RemittanceAuditSummary;
+  accountant: AccountantDetails;
+  parts: Record<string, NonResidentRemittance[]>;
+}
+
+export interface DTAADefenseMemoItem {
+  remittance_id: string;
+  beneficiary_name: string;
+  country: string;
+  treaty_reference: string;
+  remittance_amount_inr: number;
+  tax_withheld_inr: number;
+  chargeability_analysis: string;
+  engineering_analysis_precedent: string;
+  section_40_a_i_exposure: string;
+  evidentiary_documents: {
+    trc_verified: boolean;
+    form_10f_filed: boolean;
+    no_pe_on_record: boolean;
+    beneficial_ownership: boolean;
+  };
+}
+
+export interface DTAADefenseMemoResponse {
+  summary: RemittanceAuditSummary;
+  generated_at: string;
+  memorandums: DTAADefenseMemoItem[];
+}
+
+export const getNonResidentRemittance195List = async (): Promise<{
+  status: string;
+  summary: RemittanceAuditSummary;
+  accountant_details: AccountantDetails;
+  foreign_beneficiaries: ForeignBeneficiary[];
+  remittances: NonResidentRemittance[];
+}> => {
+  return apiFetch<{
+    status: string;
+    summary: RemittanceAuditSummary;
+    accountant_details: AccountantDetails;
+    foreign_beneficiaries: ForeignBeneficiary[];
+    remittances: NonResidentRemittance[];
+  }>('/reports/tax/non-resident-remittance-195/list');
+};
+
+export const runNonResidentRemittance195AutoAudit = async (): Promise<any> => {
+  return apiFetch<any>('/reports/tax/non-resident-remittance-195/auto-audit', { method: 'POST' });
+};
+
+export const getNonResidentRemittance195Form15CB = async (
+  remittanceId?: string
+): Promise<{ status: string; data: Form15CBCertificateData }> => {
+  const url = remittanceId
+    ? `/reports/tax/non-resident-remittance-195/form-15cb?remittance_id=${encodeURIComponent(remittanceId)}`
+    : '/reports/tax/non-resident-remittance-195/form-15cb';
+  return apiFetch<{ status: string; data: Form15CBCertificateData }>(url);
+};
+
+export const getNonResidentRemittance195Form15CA = async (): Promise<{
+  status: string;
+  data: Form15CADocketData;
+}> => {
+  return apiFetch<{ status: string; data: Form15CADocketData }>('/reports/tax/non-resident-remittance-195/form-15ca');
+};
+
+export const getNonResidentRemittance195Memorandum = async (
+  remittanceId: string = 'ALL'
+): Promise<{ status: string; data: DTAADefenseMemoResponse }> => {
+  return apiFetch<{ status: string; data: DTAADefenseMemoResponse }>(
+    `/reports/tax/non-resident-remittance-195/memorandum?remittance_id=${encodeURIComponent(remittanceId)}`
+  );
+};
+
+export const updateNonResidentRemittance195Transaction = async (
+  payload: Partial<NonResidentRemittance> & { remittance_id: string }
+): Promise<any> => {
+  return apiFetch<any>('/reports/tax/non-resident-remittance-195/update', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+};
+
+export const ingestNonResidentRemittance195Transaction = async (
+  remittance: Partial<NonResidentRemittance>
+): Promise<any> => {
+  return apiFetch<any>('/reports/tax/non-resident-remittance-195/ingest', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(remittance),
+  });
+};
+
+export const deleteNonResidentRemittance195Transaction = async (remittanceId: string): Promise<any> => {
+  return apiFetch<any>(`/reports/tax/non-resident-remittance-195/${encodeURIComponent(remittanceId)}`, {
+    method: 'DELETE',
+  });
+};
+
+export const getNonResidentRemittance195CsvUrl = (): string => {
+  return '/api/reports/tax/non-resident-remittance-195/export-csv';
+};
+
+
 
 
 

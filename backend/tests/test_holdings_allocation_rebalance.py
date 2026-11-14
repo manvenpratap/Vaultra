@@ -3539,10 +3539,201 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         finally:
             shutil.rmtree(temp_dir, ignore_errors=True)
 
+    def test_non_resident_remittance_195_sieve(self):
+        """Unit test for Section 195 Non-Resident Remittance & Form 15CA/15CB Withholding Sieve."""
+        from orchestrator.non_resident_remittance_195_sieve import NonResidentRemittance195Sieve
+        import tempfile
+        import shutil
+        import json
+        temp_dir = tempfile.mkdtemp()
+        temp_ledger = os.path.join(temp_dir, "test_remittances_ledger.json")
+
+        try:
+            # Seed test data
+            seed_data = {
+                "assessment_year": "2025-26",
+                "financial_year": "2024-25",
+                "assessee_name": "Test Algo Technologies Pvt Ltd",
+                "assessee_pan": "AABCT1234K",
+                "remitter_tan": "BLRT09999F",
+                "audit_status": "FORM_15CB_MANDATORY_CHARGEABLE",
+                "accountant_details": {
+                    "ca_firm_name": "Test CA Firm",
+                    "ca_partner_name": "Test Partner, FCA",
+                    "ca_membership_no": "123456",
+                    "firm_registration_no": "009999S",
+                    "udin": "25123456TEST15CB99",
+                    "certificate_date": "2025-10-30"
+                },
+                "foreign_beneficiaries": [
+                    {
+                        "beneficiary_id": "BEN-TEST-001",
+                        "legal_name": "Test US Cloud Inc.",
+                        "country": "United States",
+                        "tax_id": "EIN-11-2233445",
+                        "address": "Seattle, WA, USA",
+                        "dtaa_treaty_country": "USA",
+                        "treaty_article": "Article 12 (Royalties)",
+                        "trc_available": True,
+                        "trc_valid_until": "2025-12-31",
+                        "form_10f_electronically_filed": True,
+                        "no_pe_certificate_obtained": True,
+                        "beneficial_ownership_confirmed": True
+                    },
+                    {
+                        "beneficiary_id": "BEN-TEST-002",
+                        "legal_name": "Test UK Offshore Ltd",
+                        "country": "United Kingdom",
+                        "tax_id": "CRN-99887766",
+                        "address": "London, UK",
+                        "dtaa_treaty_country": "United Kingdom",
+                        "treaty_article": "Article 13 (Royalties)",
+                        "trc_available": False,
+                        "trc_valid_until": "EXPIRED",
+                        "form_10f_electronically_filed": False,
+                        "no_pe_certificate_obtained": False,
+                        "beneficial_ownership_confirmed": False
+                    }
+                ],
+                "remittances": [
+                    {
+                        "remittance_id": "REM-TEST-001",
+                        "beneficiary_id": "BEN-TEST-001",
+                        "beneficiary_name": "Test US Cloud Inc.",
+                        "remittance_date": "2024-07-20",
+                        "nature_of_remittance": "ALGORITHMIC_IP_ROYALTY",
+                        "description": "Model licensing fee",
+                        "currency": "USD",
+                        "foreign_amount": 50000.0,
+                        "fx_rate": 84.0,
+                        "inr_amount": 4200000.0,
+                        "bank_name": "HDFC Bank Ltd",
+                        "bank_branch": "Bengaluru",
+                        "bank_bsr_code": "0510029",
+                        "proposed_date_of_remittance": "2024-07-24",
+                        "statutory_section": "Section 195",
+                        "domestic_tax_rate_pct": 20.0,
+                        "dtaa_treaty_article": "Article 12 (Royalties)",
+                        "dtaa_treaty_rate_pct": 10.0,
+                        "applied_tds_rate_pct": 10.0,
+                        "tax_deductible_inr": 420000.0,
+                        "tax_actually_deducted_inr": 420000.0,
+                        "form_15ca_part": "PART_C",
+                        "form_15cb_status": "CERTIFIED_BY_CA",
+                        "form_15cb_cert_no": "15CB-TEST-01",
+                        "section_40_a_i_disallowance_risk": 0.0,
+                        "section_271_i_penalty_risk": 0.0,
+                        "risk_level": "LOW",
+                        "audit_notes": "Compliant remittance with treaty rate"
+                    },
+                    {
+                        "remittance_id": "REM-TEST-002",
+                        "beneficiary_id": "BEN-TEST-002",
+                        "beneficiary_name": "Test UK Offshore Ltd",
+                        "remittance_date": "2024-10-15",
+                        "nature_of_remittance": "FPGA_EXECUTION_IP",
+                        "description": "FPGA acceleration IP without TRC",
+                        "currency": "GBP",
+                        "foreign_amount": 20000.0,
+                        "fx_rate": 105.0,
+                        "inr_amount": 2100000.0,
+                        "bank_name": "ICICI Bank Ltd",
+                        "bank_branch": "Bengaluru",
+                        "bank_bsr_code": "0510044",
+                        "proposed_date_of_remittance": "2024-10-18",
+                        "statutory_section": "Section 195",
+                        "domestic_tax_rate_pct": 20.0,
+                        "dtaa_treaty_article": "Article 13 (Royalties)",
+                        "dtaa_treaty_rate_pct": 10.0,
+                        "applied_tds_rate_pct": 20.0,
+                        "tax_deductible_inr": 420000.0,
+                        "tax_actually_deducted_inr": 0.0,
+                        "form_15ca_part": "PART_C",
+                        "form_15cb_status": "PENDING_CERTIFICATION",
+                        "form_15cb_cert_no": "MISSING",
+                        "section_40_a_i_disallowance_risk": 2100000.0,
+                        "section_271_i_penalty_risk": 100000.0,
+                        "risk_level": "CRITICAL",
+                        "audit_notes": "TDS omitted; 100% disallowance u/s 40(a)(i)"
+                    }
+                ]
+            }
+
+            with open(temp_ledger, "w", encoding="utf-8") as f:
+                json.dump(seed_data, f, indent=2)
+
+            sieve = NonResidentRemittance195Sieve(ledger_path=temp_ledger)
+
+            # 1. Fetch remittances & verify summary computation
+            res = sieve.get_all_remittances()
+            summary = res["summary"]
+            self.assertEqual(summary["total_remittances_count"], 2)
+            self.assertEqual(summary["total_gross_remittance_value_inr"], 6300000.0)
+            self.assertEqual(summary["total_tds_withheld_inr"], 420000.0)
+            self.assertEqual(summary["total_section_40_a_i_disallowance_inr"], 2100000.0)
+            self.assertEqual(summary["total_section_271_i_penalty_exposure_inr"], 100000.0)
+            self.assertEqual(summary["overall_compliance_grade"], "SECTION_40_A_I_DISALLOWANCE_EXPOSURE")
+
+            # 2. Form 15CB CA Certificate generation
+            cert_res = sieve.generate_form_15cb_certificate("REM-TEST-001")
+            self.assertIn("FORM NO. 15CB", cert_res["certificate_text"])
+            self.assertIn("Test Partner, FCA", cert_res["certificate_text"])
+            self.assertIn("Test US Cloud Inc.", cert_res["certificate_text"])
+
+            # 3. Form 15CA Multi-Part Docket
+            docket = sieve.generate_form_15ca_docket()
+            self.assertIn("Part C (> 5L, Chargeable with Form 15CB)", docket["parts"])
+            self.assertEqual(len(docket["parts"]["Part C (> 5L, Chargeable with Form 15CB)"]), 2)
+
+            # 4. Ingest new remittance
+            new_rem = {
+                "remittance_id": "REM-TEST-003",
+                "beneficiary_id": "BEN-TEST-001",
+                "beneficiary_name": "Test US Cloud Inc.",
+                "remittance_date": "2024-11-25",
+                "nature_of_remittance": "CLOUD_S3_DATA_STORAGE",
+                "description": "Historical tick data cloud storage",
+                "currency": "USD",
+                "foreign_amount": 10000.0,
+                "fx_rate": 84.0,
+                "inr_amount": 840000.0,
+                "bank_name": "HDFC Bank Ltd",
+                "bank_branch": "Bengaluru",
+                "bank_bsr_code": "0510029",
+                "proposed_date_of_remittance": "2024-11-28",
+                "statutory_section": "Section 195",
+                "domestic_tax_rate_pct": 20.0,
+                "dtaa_treaty_article": "Article 7 (Business Profits)",
+                "dtaa_treaty_rate_pct": 0.0,
+                "audit_notes": "Cloud storage business profits"
+            }
+            ingested = sieve.ingest_remittance(new_rem)
+            self.assertEqual(ingested["applied_tds_rate_pct"], 0.0)
+            self.assertEqual(ingested["form_15ca_part"], "PART_D")
+            self.assertEqual(len(sieve.get_all_remittances()["remittances"]), 3)
+
+            # 5. Update remittance
+            updated = sieve.update_remittance("REM-TEST-003", {"audit_notes": "Updated cloud verification note"})
+            self.assertEqual(updated["audit_notes"], "Updated cloud verification note")
+
+            # 6. Export RFC-4180 CSV
+            csv_content = sieve.export_rfc4180_csv()
+            self.assertIn("Remittance ID,Beneficiary ID,Beneficiary Name", csv_content)
+            self.assertIn("REM-TEST-003", csv_content)
+
+            # 7. Delete remittance
+            del_ok = sieve.delete_remittance("REM-TEST-003")
+            self.assertTrue(del_ok)
+            self.assertEqual(len(sieve.get_all_remittances()["remittances"]), 2)
+
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+
 
 
 
 if __name__ == "__main__":
     unittest.main()
+
 
 

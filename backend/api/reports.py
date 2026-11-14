@@ -4892,3 +4892,165 @@ async def export_broker_perks_194r_csv():
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# ---------------------------------------------------------------------------
+# Section 195 Non-Resident Remittance & Form 15CA/15CB Sieve Endpoints
+# ---------------------------------------------------------------------------
+
+@router.get("/tax/non-resident-remittance-195/list")
+async def get_non_resident_remittance_195_list():
+    """Fetches all cross-border outward remittances, DTAA treaty relief rates, Form 15CA/15CB status, and Section 40(a)(i) disallowance exposures."""
+    from orchestrator.non_resident_remittance_195_sieve import non_resident_remittance_sieve
+    try:
+        data = non_resident_remittance_sieve.get_all_remittances()
+        return {
+            "status": "success",
+            "summary": data["summary"],
+            "accountant_details": data["accountant_details"],
+            "foreign_beneficiaries": data["foreign_beneficiaries"],
+            "remittances": data["remittances"]
+        }
+    except Exception as e:
+        logger.error(f"Error fetching Section 195 remittances list: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/tax/non-resident-remittance-195/auto-audit")
+async def run_non_resident_remittance_195_auto_audit():
+    """Executes automated statutory withholding audit on non-resident remittances under Section 195 and DTAA treaties."""
+    from orchestrator.non_resident_remittance_195_sieve import non_resident_remittance_sieve
+    try:
+        data = non_resident_remittance_sieve.get_all_remittances()
+        return {
+            "status": "success",
+            "message": "Non-resident remittances audit completed successfully",
+            "summary": data["summary"],
+            "remittances_audited": len(data["remittances"])
+        }
+    except Exception as e:
+        logger.error(f"Error running Section 195 auto audit: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/tax/non-resident-remittance-195/form-15cb")
+async def get_non_resident_remittance_195_form_15cb(remittance_id: Optional[str] = Query(None)):
+    """Generates official Form No. 15CB Chartered Accountant Certificate under Rule 37BB."""
+    from orchestrator.non_resident_remittance_195_sieve import non_resident_remittance_sieve
+    try:
+        rem_id = remittance_id if remittance_id else "REM-2025-003"
+        cert = non_resident_remittance_sieve.generate_form_15cb_certificate(rem_id)
+        return {
+            "status": "success",
+            "data": cert
+        }
+    except Exception as e:
+        logger.error(f"Error generating Form 15CB certificate: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/tax/non-resident-remittance-195/form-15ca")
+async def get_non_resident_remittance_195_form_15ca():
+    """Generates official Form 15CA Multi-Part electronic filing docket (Parts A, B, C, D)."""
+    from orchestrator.non_resident_remittance_195_sieve import non_resident_remittance_sieve
+    try:
+        docket = non_resident_remittance_sieve.generate_form_15ca_docket()
+        return {
+            "status": "success",
+            "data": docket
+        }
+    except Exception as e:
+        logger.error(f"Error generating Form 15CA docket: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/tax/non-resident-remittance-195/memorandum")
+async def get_non_resident_remittance_195_memorandum(remittance_id: Optional[str] = Query("ALL")):
+    """Generates Section 195 DTAA Treaty Defense & Section 40(a)(i) Expense Disallowance Memorandum."""
+    from orchestrator.non_resident_remittance_195_sieve import non_resident_remittance_sieve
+    try:
+        memo = non_resident_remittance_sieve.generate_dtaa_defense_memorandum(remittance_id=remittance_id)
+        return {
+            "status": "success",
+            "data": memo
+        }
+    except Exception as e:
+        logger.error(f"Error generating Section 195 memorandum: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.put("/tax/non-resident-remittance-195/update")
+async def update_non_resident_remittance_195_transaction(request: Request):
+    """Updates remittance parameters, foreign amount, FX rate, withholding rate, or documentation status."""
+    from orchestrator.non_resident_remittance_195_sieve import non_resident_remittance_sieve
+    try:
+        body = await request.json()
+        remittance_id = body.get("remittance_id")
+        if not remittance_id:
+            raise HTTPException(status_code=400, detail="Missing remittance_id in update payload")
+        updated = non_resident_remittance_sieve.update_remittance(remittance_id, body)
+        if not updated:
+            raise HTTPException(status_code=404, detail=f"Remittance {remittance_id} not found")
+        return {
+            "status": "success",
+            "message": f"Remittance {remittance_id} updated successfully",
+            "data": updated
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error updating Section 195 remittance: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/tax/non-resident-remittance-195/ingest")
+async def ingest_non_resident_remittance_195_transaction(request: Request):
+    """Ingests a new cross-border outward remittance into the Section 195 ledger."""
+    from orchestrator.non_resident_remittance_195_sieve import non_resident_remittance_sieve
+    try:
+        body = await request.json()
+        ingested = non_resident_remittance_sieve.ingest_remittance(body)
+        return {
+            "status": "success",
+            "message": "Remittance ingested successfully",
+            "data": ingested
+        }
+    except Exception as e:
+        logger.error(f"Error ingesting Section 195 remittance: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.delete("/tax/non-resident-remittance-195/{remittance_id}")
+async def delete_non_resident_remittance_195_transaction(remittance_id: str):
+    """Deletes a remittance record from the Section 195 ledger."""
+    from orchestrator.non_resident_remittance_195_sieve import non_resident_remittance_sieve
+    try:
+        res = non_resident_remittance_sieve.delete_remittance(remittance_id)
+        if not res:
+            raise HTTPException(status_code=404, detail=f"Remittance {remittance_id} not found")
+        return {
+            "status": "success",
+            "message": f"Remittance {remittance_id} deleted successfully"
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error deleting Section 195 remittance: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/tax/non-resident-remittance-195/export-csv")
+async def export_non_resident_remittance_195_csv():
+    """Exports the complete Section 195 Outward Remittances audit ledger as RFC-4180 CSV."""
+    from orchestrator.non_resident_remittance_195_sieve import non_resident_remittance_sieve
+    try:
+        csv_content = non_resident_remittance_sieve.export_rfc4180_csv()
+        return Response(
+            content=csv_content,
+            media_type="text/csv",
+            headers={"Content-Disposition": 'attachment; filename="Section_195_Outward_Remittances_Ledger.csv"'}
+        )
+    except Exception as e:
+        logger.error(f"Error exporting Section 195 CSV: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+

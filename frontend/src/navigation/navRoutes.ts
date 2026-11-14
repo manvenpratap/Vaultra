@@ -91,6 +91,7 @@ export const NAV_SECTIONS: NavSectionItem[] = [
     shortLabel: 'Tax Suite',
     defaultTab: 'tax',
     subItems: [
+      { id: 'tax_non_resident_remittance_195', tabKey: 'tax&tax_section=NON_RESIDENT_REMITTANCE_195', label: 'Section 195 Remittances & Form 15CA/CB', icon: Send, badge: 'Form 15CA/CB' },
       { id: 'tax_broker_perks_194r', tabKey: 'tax&tax_section=BROKER_PERKS_194R', label: 'Section 194R Broker Perks & Form 26Q', icon: Gift, badge: '194R TDS' },
       { id: 'tax_transfer_pricing_92e', tabKey: 'tax&tax_section=TRANSFER_PRICING_92E', label: 'Section 92E Transfer Pricing & Form 3CEB', icon: Globe, badge: 'Form 3CEB' },
       { id: 'tax_cash_loan_269ss_269t', tabKey: 'tax&tax_section=CASH_LOAN_269SS_269T', label: 'Section 269SS/269T Cash Loans', icon: Banknote, badge: '100% Pen' },
