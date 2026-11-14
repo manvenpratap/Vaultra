@@ -14,7 +14,8 @@ import {
   ExternalLink,
   Lock,
   Scale,
-  Award
+  Award,
+  Home
 } from 'lucide-react';
 import {
   fetchSchedule112AReport,
@@ -30,6 +31,7 @@ import { AdvanceTaxComplianceView } from './AdvanceTaxComplianceView';
 import { TaxDeductionOptimizerView } from './TaxDeductionOptimizerView';
 import { FoTaxAuditView } from './FoTaxAuditView';
 import { BuybackArbitrageView } from './BuybackArbitrageView';
+import { CapitalGainsExemptionView } from './CapitalGainsExemptionView';
 import './Schedule112ATaxExporterView.css';
 
 interface Schedule112ATaxExporterViewProps {
@@ -41,7 +43,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
 }) => {
   const [fy, setFy] = useState<string>('2024-25');
   const [selectedTaxpayer, setSelectedTaxpayer] = useState<string>('ALL');
-  const [activeSection, setActiveSection] = useState<'112A' | '111A' | 'ADVANCE_TAX' | 'DEDUCTIONS_80C' | 'FO_TAX_AUDIT' | 'BUYBACK_ARBITRAGE'>('112A');
+  const [activeSection, setActiveSection] = useState<'112A' | '111A' | 'ADVANCE_TAX' | 'DEDUCTIONS_80C' | 'FO_TAX_AUDIT' | 'BUYBACK_ARBITRAGE' | 'EXEMPTIONS_54'>('112A');
 
   const [loading, setLoading] = useState<boolean>(true);
   const [data, setData] = useState<Schedule112AResult | null>(null);
@@ -370,6 +372,15 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
               <Award size={13} />
               <span>Share Buyback &amp; Tender Arbitrage</span>
             </button>
+
+            <button
+              type="button"
+              className={`itr-tab-btn ${activeSection === 'EXEMPTIONS_54' ? 'active' : ''}`}
+              onClick={() => setActiveSection('EXEMPTIONS_54')}
+            >
+              <Home size={13} />
+              <span>Section 54/54EC Capital Gains Shelter</span>
+            </button>
           </div>
 
           {/* ── Section 112A Table View ── */}
@@ -548,6 +559,11 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
           {/* ── Corporate Share Buyback & Tender Arbitrage ── */}
           {activeSection === 'BUYBACK_ARBITRAGE' && (
             <BuybackArbitrageView accountId={accountId} />
+          )}
+
+          {/* ── Section 54F & 54EC Capital Gains Shelter & CGAS 1988 ── */}
+          {activeSection === 'EXEMPTIONS_54' && (
+            <CapitalGainsExemptionView accountId={accountId} pan={selectedTaxpayer} />
           )}
         </>
       ) : null}

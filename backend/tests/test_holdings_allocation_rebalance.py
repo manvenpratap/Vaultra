@@ -990,5 +990,110 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
             self.assertIn("CORPORATE ACTION & SHARE BUYBACK TENDER ARBITRAGE REPORT", csv_str)
             self.assertIn("TCS", csv_str)
 
+    def test_capital_gains_exemption_optimizer(self):
+        """Validates Section 54EC bonds, Section 54F residential house rollover, CGAS compliance, and opportunity cost comparator."""
+        import tempfile
+        from orchestrator.capital_gains_exemption_optimizer import CapitalGainsExemptionOptimizer
+
+        with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as tmp:
+            test_file = tmp.name
+
+        optimizer = CapitalGainsExemptionOptimizer(data_file=test_file)
+        optimizer._write_data({"version": "1.0", "entries": []})
+
+        # 1. Add Section 54EC Bond entry
+        entry_54ec = optimizer.add_entry({
+            "section": "54EC",
+            "taxpayer_pan": "ABCDE1234F",
+            "issuer_code": "REC",
+            "issuer_name": "Rural Electrification Corporation (REC 54EC Bonds)",
+            "investment_amount": 3000000.0,
+            "investment_date": "2024-09-01",
+            "notes": "Testing 54EC bond purchase"
+        })
+        self.assertEqual(entry_54ec["investment_amount"], 3000000.0)
+        self.assertEqual(entry_54ec["coupon_rate_pct"], 5.25)
+        self.assertEqual(entry_54ec["annual_interest"], 3000000.0 * 0.0525)
+
+        # 2. Add Section 54F Property entry
+        entry_54f = optimizer.add_entry({
+            "section": "54F",
+            "taxpayer_pan": "ABCDE1234F",
+            "property_title": "Luxury Apartment, Whitefield",
+            "acquisition_type": "PURCHASE",
+            "investment_amount": 12000000.0,
+            "investment_date": "2024-10-15",
+            "seller_or_builder": "Prestige Group",
+            "notes": "Testing 54F property acquisition"
+        })
+        self.assertEqual(entry_54f["investment_amount"], 12000000.0)
+
+        # 3. Add CGAS 1988 Deposit entry
+        entry_cgas = optimizer.add_entry({
+            "section": "CGAS_1988",
+            "taxpayer_pan": "ABCDE1234F",
+            "bank_name": "HDFC Bank",
+            "account_type": "TYPE_B_TERM_DEPOSIT",
+            "account_number": "501009847291",
+            "deposit_amount": 4000000.0,
+            "deposit_date": "2024-07-15",
+            "amount_utilized": 1000000.0
+        })
+        self.assertEqual(entry_cgas["deposit_amount"], 4000000.0)
+
+        # 4. Verify evaluation with LTCG = ₹1,00,00,000 (1 Cr), Net Sales = ₹3,00,00,000 (3 Cr)
+        eval_res = optimizer.evaluate_exemptions(
+            long_term_capital_gains=10000000.0,
+            net_sales_consideration=30000000.0,
+            taxpayer_pan="ABCDE1234F"
+        )
+
+        # 54EC checks: invested 30L out of 50L cap, headroom = 20L
+        sec_54ec = eval_res["section_54ec"]
+        self.assertEqual(sec_54ec["invested_amount"], 3000000.0)
+        self.assertEqual(sec_54ec["remaining_headroom"], 2000000.0)
+        self.assertEqual(sec_54ec["exempt_capital_gain"], 3000000.0)
+
+        # 54F checks: Property 1.2 Cr + CGAS unutilized balance (40L - 10L = 30L) = 1.5 Cr
+        # Net sales = 3 Cr. Ratio = 1.5 Cr / 3 Cr = 50%
+        # Remaining LTCG after 54EC = 1 Cr - 30L = 70L. Exempt 54F = 70L * 50% = 35L
+        sec_54f = eval_res["section_54f"]
+        self.assertEqual(sec_54f["invested_in_property"], 12000000.0)
+        self.assertEqual(sec_54f["cgas_escrow_balance"], 3000000.0)
+        self.assertEqual(sec_54f["effective_total_cost_new_house"], 15000000.0)
+        self.assertEqual(sec_54f["reinvestment_ratio_pct"], 50.0)
+        self.assertEqual(sec_54f["exempt_capital_gain"], 3500000.0)
+
+        # Total exempt LTCG = 30L (54EC) + 35L (54F) = 65L
+        # Taxable LTCG = 1 Cr - 65L = 35L
+        summary = eval_res["summary"]
+        self.assertEqual(summary["total_exempt_ltcg"], 6500000.0)
+        self.assertEqual(summary["net_taxable_ltcg"], 3500000.0)
+        self.assertGreater(summary["total_tax_saved"], 0.0)
+
+        # Opportunity cost strategies verified
+        opp = eval_res["opportunity_cost_comparison"]
+        self.assertEqual(len(opp["strategies"]), 3)
+        strat_a = opp["strategies"][0]
+        strat_b = opp["strategies"][1]
+        strat_c = opp["strategies"][2]
+        self.assertGreater(strat_a["wealth_10y"], 0.0)
+        self.assertGreater(strat_b["wealth_10y"], 0.0)
+        self.assertGreater(strat_c["wealth_10y"], 0.0)
+
+        # 5. Cap enforcement check: Try to add another 30L into 54EC (total would be 60L > 50L limit)
+        with self.assertRaises(ValueError):
+            optimizer.add_entry({
+                "section": "54EC",
+                "taxpayer_pan": "ABCDE1234F",
+                "investment_amount": 3000000.0
+            })
+
+        # 6. Generate CSV
+        csv_out = optimizer.generate_csv_report()
+        self.assertIn("Section,PAN,Asset/Issuer/Bank", csv_out)
+        self.assertIn("REC", csv_out)
+        self.assertIn("54F", csv_out)
+
 if __name__ == "__main__":
     unittest.main()

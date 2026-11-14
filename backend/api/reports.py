@@ -941,6 +941,79 @@ async def export_buyback_arbitrage_csv(
     )
 
 
+# ── Section 54F & 54EC Capital Gains Exemption & Real Estate Rollover ─────────
+
+@router.get("/tax/exemptions/evaluation")
+async def get_capital_gains_exemptions_evaluation(
+    request: Request,
+    ltcg: float = Query(8500000.0, description="Gross Long-Term Capital Gains to shelter (INR)"),
+    net_sales: float = Query(24000000.0, description="Net Sales Consideration of transferred asset (INR)"),
+    pan: Optional[str] = Query("ALL", description="Taxpayer PAN filter"),
+    account_id: Optional[str] = Query("ALL", description="Account ID filter")
+):
+    """
+    Evaluates Section 54EC (₹50 Lakh cap in notified bonds) and Section 54F
+    (reinvestment into one residential house property with Budget 2023 ₹10 Cr cap)
+    statutory capital gains shelters, tracks CGAS 1988 escrow deposit compliance,
+    and returns multi-horizon opportunity cost comparisons.
+    """
+    from orchestrator.capital_gains_exemption_optimizer import capital_gains_exemption_optimizer
+
+    # If ltcg is default, try to augment with real computed Schedule 112A LTCG if available
+    evaluated_ltcg = float(ltcg)
+    evaluated_net_sales = float(net_sales)
+
+    result = capital_gains_exemption_optimizer.evaluate_exemptions(
+        long_term_capital_gains=evaluated_ltcg,
+        net_sales_consideration=evaluated_net_sales,
+        taxpayer_pan=pan or "ALL"
+    )
+    return result
+
+
+@router.post("/tax/exemptions/entry")
+async def add_capital_gains_exemption_entry(request: Request):
+    """Records a new Section 54EC bond investment, Section 54F property acquisition, or CGAS 1988 deposit."""
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON payload")
+
+    from orchestrator.capital_gains_exemption_optimizer import capital_gains_exemption_optimizer
+    try:
+        entry = capital_gains_exemption_optimizer.add_entry(body)
+        return {"status": "success", "entry": entry}
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to record exemption entry: {e}")
+
+
+@router.delete("/tax/exemptions/entry/{entry_id}")
+async def delete_capital_gains_exemption_entry(entry_id: str):
+    """Deletes an exemption record."""
+    from orchestrator.capital_gains_exemption_optimizer import capital_gains_exemption_optimizer
+    success = capital_gains_exemption_optimizer.delete_entry(entry_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Exemption entry not found")
+    return {"status": "success", "deleted": entry_id}
+
+
+@router.get("/tax/exemptions/export-csv")
+async def export_capital_gains_exemptions_csv(
+    pan: Optional[str] = Query("ALL")
+):
+    """Downloads Section 54EC, 54F, and CGAS 1988 exemption schedules in CSV."""
+    from orchestrator.capital_gains_exemption_optimizer import capital_gains_exemption_optimizer
+    csv_content = capital_gains_exemption_optimizer.generate_csv_report(taxpayer_pan=pan or "ALL")
+    return Response(
+        content=csv_content,
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="Section_54_Capital_Gains_Exemption_Schedule.csv"'}
+    )
+
+
+
 
 
 

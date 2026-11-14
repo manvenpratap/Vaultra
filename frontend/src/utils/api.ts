@@ -3430,6 +3430,146 @@ export const getBuybackArbitrageCsvUrl = (
   return `/api/reports/corporate-actions/buybacks/export-csv?account_id=${encodeURIComponent(accountId)}&slab_rate=${encodeURIComponent(slabRate)}`;
 };
 
+// ── Section 54F & 54EC Capital Gains Exemption & Real Estate Rollover ─────────
+
+export interface ExemptionEntry {
+  entry_id: string;
+  section: '54EC' | '54F' | 'CGAS_1988';
+  taxpayer_pan: string;
+  investment_amount?: number;
+  deposit_amount?: number;
+  investment_date?: string;
+  deposit_date?: string;
+  issuer_code?: string;
+  issuer_name?: string;
+  coupon_rate_pct?: number;
+  annual_interest?: number;
+  folio_or_cert_no?: string;
+  property_title?: string;
+  acquisition_type?: string;
+  lockin_maturity_date?: string;
+  seller_or_builder?: string;
+  bank_name?: string;
+  branch_name?: string;
+  account_type?: string;
+  account_number?: string;
+  statutory_due_date?: string;
+  utilization_deadline?: string;
+  amount_utilized?: number;
+  days_remaining_to_utilize?: number;
+  notes?: string;
+  status: string;
+}
+
+export interface ExemptionsEvaluationResult {
+  evaluation_date: string;
+  inputs: {
+    long_term_capital_gains: number;
+    net_sales_consideration: number;
+    effective_ltcg_tax_rate_pct: number;
+    baseline_tax_liability: number;
+  };
+  section_54ec: {
+    statutory_cap: number;
+    invested_amount: number;
+    remaining_headroom: number;
+    exempt_capital_gain: number;
+    tax_saved: number;
+    annual_coupon_income: number;
+    coupon_rate_pct: number;
+    active_bonds_count: number;
+    notified_issuers: Array<{
+      issuer_code: string;
+      name: string;
+      rating: string;
+      coupon_pct: number;
+      tenure_years: number;
+      interest_frequency: string;
+      min_investment: number;
+      max_investment: number;
+      application_mode: string;
+    }>;
+  };
+  section_54f: {
+    statutory_budget_2023_cap: number;
+    invested_in_property: number;
+    cgas_escrow_balance: number;
+    effective_total_cost_new_house: number;
+    capped_cost_new_house: number;
+    reinvestment_ratio_pct: number;
+    exempt_capital_gain: number;
+    tax_saved: number;
+    active_properties_count: number;
+  };
+  cgas_1988: {
+    total_deposited: number;
+    total_utilized: number;
+    unutilized_balance: number;
+    accounts_count: number;
+    entries: ExemptionEntry[];
+  };
+  summary: {
+    gross_ltcg: number;
+    total_exempt_ltcg: number;
+    net_taxable_ltcg: number;
+    baseline_tax: number;
+    net_tax_payable: number;
+    total_tax_saved: number;
+    effective_tax_relief_pct: number;
+  };
+  opportunity_cost_comparison: {
+    assumptions: {
+      equity_expected_cagr_pct: number;
+      bond_coupon_pre_tax_pct: number;
+      bond_coupon_post_tax_pct: number;
+      real_estate_appreciation_cagr_pct: number;
+      net_rental_yield_pct: number;
+      combined_real_estate_return_pct: number;
+      investor_tax_slab_pct: number;
+    };
+    strategies: Array<{
+      strategy_id: string;
+      title: string;
+      tax_paid_upfront: number;
+      capital_deployed: number;
+      wealth_5y: number;
+      wealth_10y: number;
+      pros: string;
+      cons: string;
+    }>;
+  };
+  entries: ExemptionEntry[];
+}
+
+export const fetchCapitalGainsExemptions = async (
+  ltcg: number = 8500000.0,
+  netSales: number = 24000000.0,
+  pan: string = 'ALL',
+  accountId: string = 'ALL'
+): Promise<ExemptionsEvaluationResult> => {
+  let query = `?ltcg=${encodeURIComponent(ltcg)}&net_sales=${encodeURIComponent(netSales)}&pan=${encodeURIComponent(pan)}&account_id=${encodeURIComponent(accountId)}`;
+  return apiFetch<ExemptionsEvaluationResult>(`/reports/tax/exemptions/evaluation${query}`);
+};
+
+export const addCapitalGainsExemptionEntry = async (entry: Partial<ExemptionEntry>): Promise<{ status: string; entry: ExemptionEntry }> => {
+  return apiFetch<{ status: string; entry: ExemptionEntry }>('/reports/tax/exemptions/entry', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(entry),
+  });
+};
+
+export const deleteCapitalGainsExemptionEntry = async (entryId: string): Promise<{ status: string; deleted: string }> => {
+  return apiFetch<{ status: string; deleted: string }>(`/reports/tax/exemptions/entry/${encodeURIComponent(entryId)}`, {
+    method: 'DELETE',
+  });
+};
+
+export const getCapitalGainsExemptionsCsvUrl = (pan: string = 'ALL'): string => {
+  return `/api/reports/tax/exemptions/export-csv?pan=${encodeURIComponent(pan)}`;
+};
+
+
 
 
 

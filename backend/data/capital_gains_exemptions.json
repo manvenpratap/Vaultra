@@ -1,0 +1,52 @@
+{
+  "version": "1.0",
+  "last_updated": "2026-11-14T13:42:32.308446",
+  "entries": [
+    {
+      "entry_id": "EX-54EC-001",
+      "section": "54EC",
+      "taxpayer_pan": "ABCDE1234F",
+      "issuer_code": "REC",
+      "issuer_name": "Rural Electrification Corporation (REC 54EC Bonds)",
+      "investment_amount": 2500000.0,
+      "investment_date": "2024-08-15",
+      "lockin_maturity_date": "2029-08-15",
+      "coupon_rate_pct": 5.25,
+      "annual_interest": 131250.0,
+      "folio_or_cert_no": "REC-54EC-88392",
+      "depository_mode": "DEMAT",
+      "notes": "Allocated from Long-Term Capital Gains on Commercial Land sale",
+      "status": "ACTIVE_LOCKED"
+    },
+    {
+      "entry_id": "EX-54F-001",
+      "section": "54F",
+      "taxpayer_pan": "ABCDE1234F",
+      "property_title": "Residential Villa #42, Sobha Dream Acres, Bengaluru",
+      "acquisition_type": "PURCHASE",
+      "investment_amount": 18500000.0,
+      "investment_date": "2024-11-01",
+      "lockin_maturity_date": "2027-11-01",
+      "seller_or_builder": "Sobha Developers Ltd",
+      "rera_reg_no": "PRM/KA/RERA/1251/446/PR/170915/000155",
+      "notes": "Reinvestment of equity mutual fund redemption proceeds under Section 54F",
+      "status": "ACQUIRED_LOCKED"
+    },
+    {
+      "entry_id": "EX-CGAS-001",
+      "section": "CGAS_1988",
+      "taxpayer_pan": "ABCDE1234F",
+      "bank_name": "State Bank of India",
+      "branch_name": "Indiranagar Branch, Bengaluru",
+      "account_type": "TYPE_B_TERM_DEPOSIT",
+      "account_number": "39485729103",
+      "deposit_amount": 3500000.0,
+      "deposit_date": "2024-07-20",
+      "statutory_due_date": "2024-07-31",
+      "utilization_deadline": "2027-07-20",
+      "amount_utilized": 1000000.0,
+      "notes": "CGAS Account B for pending residential flat construction",
+      "status": "PARTIALLY_UTILIZED"
+    }
+  ]
+}
