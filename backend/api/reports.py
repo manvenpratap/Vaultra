@@ -2631,6 +2631,144 @@ async def export_vda_194s_csv(
         raise HTTPException(status_code=500, detail=f"Failed to export VDA 194S CSV: {e}")
 
 
+# ============================================================================
+# Section 206C(1G) LRS Foreign Remittance TCS Sieve Endpoints
+# ============================================================================
+
+@router.get("/tax/lrs-206c1g-sieve/list")
+async def get_lrs_206c1g_records(
+    pan: Optional[str] = Query("ALL"),
+    status: Optional[str] = Query("ALL"),
+    purpose: Optional[str] = Query("ALL")
+):
+    """Retrieves Section 206C(1G) LRS remittance records and multi-bank threshold metrics."""
+    from orchestrator.lrs_tcs_206c1g_sieve import lrs_tcs_sieve
+    try:
+        records = lrs_tcs_sieve.get_records(
+            pan=pan if pan != "ALL" else None,
+            status=status if status != "ALL" else None,
+            purpose=purpose if purpose != "ALL" else None
+        )
+        audit = lrs_tcs_sieve.audit_records(pan=pan if pan != "ALL" else None)
+        return {
+            "status": "success",
+            "pan": pan,
+            "metrics": audit["metrics"],
+            "records": records
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch LRS 206C(1G) records: {e}")
+
+
+@router.post("/tax/lrs-206c1g-sieve/auto-audit")
+async def run_lrs_206c1g_auto_audit(pan: Optional[str] = Query("ALL")):
+    """Executes automated audit across all LRS remittances tracking cumulative ₹7L threshold and 26AS matching."""
+    from orchestrator.lrs_tcs_206c1g_sieve import lrs_tcs_sieve
+    try:
+        return lrs_tcs_sieve.audit_records(pan=pan if pan != "ALL" else None)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to run LRS 206C(1G) audit: {e}")
+
+
+@router.get("/tax/lrs-206c1g-sieve/notice")
+async def get_lrs_206c1g_notice(remittance_id: str = Query(...)):
+    """Generates official CA-certified Section 206C(1G) Multi-Bank Declaration & Bank Refund Requisition Notice."""
+    from orchestrator.lrs_tcs_206c1g_sieve import lrs_tcs_sieve
+    try:
+        notice_text = lrs_tcs_sieve.generate_bank_requisition_notice(remittance_id=remittance_id)
+        if notice_text.startswith("Error:"):
+            raise HTTPException(status_code=404, detail=notice_text)
+        return {
+            "status": "success",
+            "remittance_id": remittance_id,
+            "notice_text": notice_text
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to generate LRS 206C(1G) notice: {e}")
+
+
+@router.put("/tax/lrs-206c1g-sieve/update")
+async def update_lrs_206c1g_record(request: Request):
+    """Updates notes, actual TCS collected, deposited 26AS amounts, or 26AS reference on a remittance."""
+    from orchestrator.lrs_tcs_206c1g_sieve import lrs_tcs_sieve
+    try:
+        payload = await request.json()
+        remittance_id = payload.get("remittance_id")
+        if not remittance_id:
+            raise HTTPException(status_code=400, detail="remittance_id is required.")
+        res = lrs_tcs_sieve.update_record(
+            remittance_id=remittance_id,
+            notes=payload.get("notes"),
+            actual_tcs_collected=payload.get("actual_tcs_collected"),
+            tcs_deposited_26as=payload.get("tcs_deposited_26as"),
+            form_26as_ref=payload.get("form_26as_ref")
+        )
+        if res.get("status") == "error":
+            raise HTTPException(status_code=404, detail=res.get("message"))
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to update LRS 206C(1G) record: {e}")
+
+
+@router.post("/tax/lrs-206c1g-sieve/ingest")
+async def ingest_lrs_206c1g_records(request: Request):
+    """Ingests new LRS foreign remittance records."""
+    from orchestrator.lrs_tcs_206c1g_sieve import lrs_tcs_sieve
+    try:
+        payload = await request.json()
+        records = payload.get("records", [])
+        if not isinstance(records, list):
+            if isinstance(payload, dict) and ("remittance_id" in payload or "taxpayer_pan" in payload):
+                records = [payload]
+            else:
+                raise HTTPException(status_code=400, detail="records must be a list.")
+        return lrs_tcs_sieve.ingest_records(records)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to ingest LRS 206C(1G) records: {e}")
+
+
+@router.delete("/tax/lrs-206c1g-sieve/{remittance_id}")
+async def delete_lrs_206c1g_record(remittance_id: str):
+    """Deletes a record from the LRS TCS ledger."""
+    from orchestrator.lrs_tcs_206c1g_sieve import lrs_tcs_sieve
+    try:
+        res = lrs_tcs_sieve.delete_record(remittance_id)
+        if res.get("status") == "error":
+            raise HTTPException(status_code=404, detail=res.get("message"))
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to delete LRS 206C(1G) record: {e}")
+
+
+@router.get("/tax/lrs-206c1g-sieve/export-csv")
+async def export_lrs_206c1g_csv(
+    pan: Optional[str] = Query("ALL"),
+    status: Optional[str] = Query("ALL")
+):
+    """Exports Section 206C(1G) LRS compliance ledger in RFC-4180 CSV format."""
+    from orchestrator.lrs_tcs_206c1g_sieve import lrs_tcs_sieve
+    try:
+        csv_content = lrs_tcs_sieve.export_audit_csv(
+            pan=pan if pan != "ALL" else None,
+            status=status if status != "ALL" else None
+        )
+        return Response(
+            content=csv_content,
+            media_type="text/csv",
+            headers={"Content-Disposition": f'attachment; filename="Section_206C1G_LRS_TCS_Ledger_{pan}.csv"'}
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to export LRS 206C(1G) CSV: {e}")
+
+
 
 
 

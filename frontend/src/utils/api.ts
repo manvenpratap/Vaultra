@@ -5260,6 +5260,135 @@ export const getVda194sCsvUrl = (pan?: string, status?: string): string => {
   return `/api/reports/tax/vda-194s-sieve/export-csv${q}`;
 };
 
+// ============================================================================
+// Section 206C(1G) LRS Foreign Remittance TCS Sieve
+// ============================================================================
+
+export interface LrsTcs206c1gRecord {
+  remittance_id: string;
+  taxpayer_name: string;
+  taxpayer_pan: string;
+  financial_year: string;
+  remittance_date: string;
+  bank_name: string;
+  bank_branch: string;
+  ad_code: string;
+  deductor_tan: string;
+  remittance_purpose: string;
+  purpose_description: string;
+  currency: string;
+  foreign_amount: number;
+  fx_rate: number;
+  inr_amount: number;
+  cumulative_fy_prior_remittances: number;
+  cumulative_fy_total_remittances: number;
+  statutory_tcs_rate_pct: number;
+  actual_tcs_rate_pct: number;
+  statutory_tcs_amount: number;
+  actual_tcs_collected: number;
+  excess_tcs_collected: number;
+  tcs_deposited_26as: number;
+  tcs_uncredited_amount: number;
+  form_26as_ref?: string;
+  schedule_fa_linked_account?: string;
+  compliance_status: string;
+  declaration_ref?: string;
+  audit_clause: string;
+  notes?: string;
+}
+
+export interface LrsTcs206c1gMetrics {
+  total_monitored_records: number;
+  total_remittance_inr: number;
+  threshold_utilized: number;
+  threshold_remaining: number;
+  total_statutory_tcs: number;
+  total_actual_tcs: number;
+  total_excess_tcs: number;
+  total_deposited_26as: number;
+  total_uncredited_tcs: number;
+  compliant_count: number;
+  excess_tcs_count: number;
+  uncredited_count: number;
+  discrepancy_count: number;
+  compliance_score: number;
+}
+
+export interface LrsTcs206c1gResponse {
+  status: string;
+  pan?: string;
+  metrics: LrsTcs206c1gMetrics;
+  records: LrsTcs206c1gRecord[];
+}
+
+export const fetchLrs206c1gRecords = async (params?: {
+  pan?: string;
+  status?: string;
+  purpose?: string;
+}): Promise<LrsTcs206c1gResponse> => {
+  const query = new URLSearchParams();
+  if (params?.pan && params.pan !== 'ALL') query.append('pan', params.pan);
+  if (params?.status && params.status !== 'ALL') query.append('status', params.status);
+  if (params?.purpose && params.purpose !== 'ALL') query.append('purpose', params.purpose);
+  const q = query.toString() ? `?${query.toString()}` : '';
+  return apiFetch<LrsTcs206c1gResponse>(`/reports/tax/lrs-206c1g-sieve/list${q}`);
+};
+
+export const runLrs206c1gAutoAudit = async (pan?: string): Promise<LrsTcs206c1gResponse> => {
+  const query = new URLSearchParams();
+  if (pan && pan !== 'ALL') query.append('pan', pan);
+  const q = query.toString() ? `?${query.toString()}` : '';
+  return apiFetch<LrsTcs206c1gResponse>(`/reports/tax/lrs-206c1g-sieve/auto-audit${q}`, {
+    method: 'POST',
+  });
+};
+
+export const fetchLrs206c1gNotice = async (remittanceId: string): Promise<{
+  status: string;
+  remittance_id: string;
+  notice_text: string;
+}> => {
+  return apiFetch<{ status: string; remittance_id: string; notice_text: string }>(
+    `/reports/tax/lrs-206c1g-sieve/notice?remittance_id=${encodeURIComponent(remittanceId)}`
+  );
+};
+
+export const updateLrs206c1gRecord = async (payload: {
+  remittance_id: string;
+  notes?: string;
+  actual_tcs_collected?: number;
+  tcs_deposited_26as?: number;
+  form_26as_ref?: string;
+}): Promise<any> => {
+  return apiFetch<any>('/reports/tax/lrs-206c1g-sieve/update', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+};
+
+export const ingestLrs206c1gRecords = async (records: any[]): Promise<any> => {
+  return apiFetch<any>('/reports/tax/lrs-206c1g-sieve/ingest', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ records }),
+  });
+};
+
+export const deleteLrs206c1gRecord = async (remittanceId: string): Promise<any> => {
+  return apiFetch<any>(`/reports/tax/lrs-206c1g-sieve/${encodeURIComponent(remittanceId)}`, {
+    method: 'DELETE',
+  });
+};
+
+export const getLrs206c1gCsvUrl = (pan?: string, status?: string): string => {
+  const params = new URLSearchParams();
+  if (pan && pan !== 'ALL') params.append('pan', pan);
+  if (status && status !== 'ALL') params.append('status', status);
+  const q = params.toString() ? `?${params.toString()}` : '';
+  return `/api/reports/tax/lrs-206c1g-sieve/export-csv${q}`;
+};
+
 
 
 

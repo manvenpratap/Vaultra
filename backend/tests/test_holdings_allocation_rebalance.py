@@ -2511,5 +2511,95 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         finally:
             shutil.rmtree(temp_dir, ignore_errors=True)
 
+    def test_lrs_tcs_206c1g_sieve(self):
+        """Validates Section 206C(1G) LRS Foreign Remittance TCS Sieve, Multi-Bank Threshold, & Refund Engine."""
+        import tempfile
+        import shutil
+        from orchestrator.lrs_tcs_206c1g_sieve import LrsTcs206c1gSieve
+
+        temp_dir = tempfile.mkdtemp()
+        temp_file = os.path.join(temp_dir, "test_lrs_206c1g_ledger.json")
+
+        try:
+            sieve = LrsTcs206c1gSieve(data_path=temp_file)
+
+            # 1. Initial seed data verification
+            records = sieve.get_records()
+            self.assertEqual(len(records), 4)
+            icici_rec = next(r for r in records if r["remittance_id"] == "LRS-2025-ICICI-001")
+            self.assertEqual(icici_rec["compliance_status"], "EXCESS_TCS_COLLECTED")
+            self.assertEqual(icici_rec["excess_tcs_collected"], 56500.0)
+
+            sbi_rec = next(r for r in records if r["remittance_id"] == "LRS-2025-SBI-001")
+            self.assertEqual(sbi_rec["compliance_status"], "TCS_UNCREDITED_IN_26AS")
+            self.assertEqual(sbi_rec["tcs_uncredited_amount"], 67360.0)
+
+            # 2. Ingest new test remittance
+            test_rec = {
+                "remittance_id": "TEST-LRS-001",
+                "taxpayer_name": "Manvendra Pratap Singh",
+                "taxpayer_pan": "ABCDE1234F",
+                "financial_year": "2024-25",
+                "remittance_date": "2024-04-10",
+                "bank_name": "AXIS BANK LIMITED",
+                "bank_branch": "Indiranagar, Bangalore",
+                "ad_code": "0710033",
+                "deductor_tan": "BLRA00987K",
+                "remittance_purpose": "INVESTMENT_EQUITY_SECURITIES",
+                "purpose_description": "Initial funding of US brokerage account",
+                "currency": "USD",
+                "foreign_amount": 5000.0,
+                "fx_rate": 84.0,
+                "inr_amount": 420000.0,
+                "cumulative_fy_prior_remittances": 0.0,
+                "actual_tcs_collected": 84000.0,
+                "tcs_deposited_26as": 84000.0,
+                "form_26as_ref": "26AS-AXIS-84000",
+                "notes": "Bank wrongfully collected 20% TCS on first remittance below ₹7L threshold."
+            }
+            ingest_res = sieve.ingest_records([test_rec])
+            self.assertEqual(ingest_res["status"], "success")
+            self.assertEqual(ingest_res["ingested_count"], 1)
+            self.assertEqual(len(sieve.get_records()), 5)
+
+            # 3. Run automated audit
+            audit_res = sieve.audit_records(pan="ABCDE1234F")
+            metrics = audit_res["metrics"]
+            self.assertEqual(metrics["total_monitored_records"], 4) # 3 default + 1 test
+            self.assertEqual(metrics["threshold_utilized"], 700000.0)
+            self.assertEqual(metrics["threshold_remaining"], 0.0)
+
+            # 4. Generate CA Bank Declaration & Requisition Notice
+            notice = sieve.generate_bank_requisition_notice("TEST-LRS-001")
+            self.assertIn("SECTION 206C(1G)", notice)
+            self.assertIn("AXIS BANK LIMITED", notice)
+            self.assertIn("7,00,000", notice)
+            self.assertIn("EXCESS TCS OVER-COLLECTED", notice)
+            self.assertIn("84,000.00", notice)
+
+            # 5. Update record to compliant refunded state
+            upd_res = sieve.update_record(
+                remittance_id="TEST-LRS-001",
+                actual_tcs_collected=0.0,
+                tcs_deposited_26as=0.0,
+                notes="Bank accepted declaration and reversed wrongful ₹84,000 TCS charge."
+            )
+            self.assertEqual(upd_res["status"], "success")
+            self.assertEqual(upd_res["record"]["excess_tcs_collected"], 0.0)
+            self.assertEqual(upd_res["record"]["compliance_status"], "COMPLIANT_MATCHED")
+
+            # 6. Export RFC-4180 CSV
+            csv_data = sieve.export_audit_csv(pan="ABCDE1234F")
+            self.assertIn("Remittance ID,Taxpayer Name,Taxpayer PAN,Financial Year", csv_data)
+            self.assertIn("TEST-LRS-001", csv_data)
+
+            # 7. Delete record
+            del_res = sieve.delete_record("TEST-LRS-001")
+            self.assertEqual(del_res["status"], "success")
+            self.assertEqual(len(sieve.get_records()), 4)
+
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+
 if __name__ == "__main__":
     unittest.main()
