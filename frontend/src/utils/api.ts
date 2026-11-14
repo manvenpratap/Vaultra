@@ -2811,6 +2811,101 @@ export const getSchedule111ACsvUrl = (fy: string = '2024-25', accountId: string 
   return `/api/reports/tax/schedule-111a/export-csv?fy=${encodeURIComponent(fy)}&account_id=${encodeURIComponent(accountId)}`;
 };
 
+// ── AIS & Form 26AS Tax Invariant Reconciliation ─────────────────────────────
+
+export interface AisDiscrepancyItem {
+  id: string;
+  category: string;
+  category_label: string;
+  entity_name: string;
+  entity_id: string;
+  instrument_symbol: string;
+  ais_value: number;
+  ledger_value: number;
+  variance: number;
+  ais_tax_credit: number;
+  ledger_tax_credit: number;
+  tax_credit_variance: number;
+  status: 'MATCHED' | 'AMOUNT_MISMATCH' | 'TDS_UNCREDITED' | 'AIS_SURPLUS' | 'LEDGER_SURPLUS';
+  severity: 'SUCCESS' | 'INFO' | 'WARNING' | 'ERROR';
+  action_advice: string;
+}
+
+export interface AisAuditReadiness {
+  score_pct: number;
+  rating: 'AUDIT_READY' | 'ACTION_REQUIRED' | 'CRITICAL_DISCREPANCY';
+  total_items_checked: number;
+  matched_count: number;
+  discrepancy_count: number;
+  warning_count: number;
+}
+
+export interface AisSummary {
+  dividend_gross_ais: number;
+  dividend_gross_ledger: number;
+  dividend_gross_variance: number;
+  tds_deducted_ais: number;
+  tds_credited_26as: number;
+  tds_uncredited_gap: number;
+  turnover_sales_ais: number;
+  turnover_sales_ledger: number;
+  turnover_sales_variance: number;
+  turnover_buys_ais: number;
+  turnover_buys_ledger: number;
+  turnover_buys_variance: number;
+}
+
+export interface AisItrAction {
+  title: string;
+  desc: string;
+  priority: 'HIGH' | 'MEDIUM' | 'LOW';
+  completed: boolean;
+}
+
+export interface AisTaxReconciliationResult {
+  status: string;
+  financial_year: string;
+  account_filter: string;
+  taxpayer_info: {
+    pan: string;
+    name: string;
+    financialYear: string;
+    assessmentYear: string;
+    generatedOn?: string;
+    source?: string;
+  };
+  audit_readiness: AisAuditReadiness;
+  summary: AisSummary;
+  discrepancy_matrix: AisDiscrepancyItem[];
+  itr_actions: AisItrAction[];
+}
+
+export const fetchAisTaxReconciliation = async (
+  fy: string = '2024-25',
+  accountId: string = 'ALL'
+): Promise<AisTaxReconciliationResult> => {
+  const query = `?fy=${encodeURIComponent(fy)}&account_id=${encodeURIComponent(accountId)}`;
+  return apiFetch<AisTaxReconciliationResult>(`/reports/tax/ais-reconciliation${query}`);
+};
+
+export const uploadAisTaxDocument = async (
+  doc: any,
+  fy: string = '2024-25',
+  accountId: string = 'ALL'
+): Promise<AisTaxReconciliationResult> => {
+  const query = `?fy=${encodeURIComponent(fy)}&account_id=${encodeURIComponent(accountId)}`;
+  return apiFetch<AisTaxReconciliationResult>(`/reports/tax/ais-reconciliation/upload${query}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(doc),
+  });
+};
+
+export const getAisReconciliationCsvUrl = (fy: string = '2024-25', accountId: string = 'ALL'): string => {
+  return `/api/reports/tax/ais-reconciliation/export-csv?fy=${encodeURIComponent(fy)}&account_id=${encodeURIComponent(accountId)}`;
+};
+
+
 
 
 

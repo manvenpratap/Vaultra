@@ -470,5 +470,69 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         self.assertIn("ISIN Code,Name of Share/Unit", csv_111a)
         self.assertIn("INFY", csv_111a)
 
+    def test_ais_tax_reconciler(self):
+        """Validates AIS & Form 26AS Tax Invariant Cross-Reconciliation Engine."""
+        from orchestrator.ais_tax_reconciler import AisTaxReconciler
+
+        sample_trades = [
+            {"account_id": "zerodha_LV5439", "symbol": "TCS", "tx_type": "BUY", "qty": 100, "price": 3500.0, "order_timestamp": "2024-06-10"},
+            {"account_id": "zerodha_LV5439", "symbol": "TCS", "tx_type": "SELL", "qty": 100, "price": 3824.0, "order_timestamp": "2024-09-15"},
+            {"account_id": "upstox_647313", "symbol": "RELIANCE", "tx_type": "BUY", "qty": 50, "price": 2400.0, "order_timestamp": "2024-05-12"},
+            {"account_id": "upstox_647313", "symbol": "RELIANCE", "tx_type": "SELL", "qty": 50, "price": 1910.0, "order_timestamp": "2024-08-20"},
+        ]
+        sample_dividends = [
+            {"symbol": "TCS", "annual_dividend_payout": 2800.0, "tds_amount": 280.0},
+            {"symbol": "RELIANCE", "annual_dividend_payout": 2700.0, "tds_amount": 270.0},
+            {"symbol": "COALINDIA", "annual_dividend_payout": 2550.0, "tds_amount": 255.0},
+            {"symbol": "INFY", "annual_dividend_payout": 1800.0, "tds_amount": 180.0},
+        ]
+
+        reconciler = AisTaxReconciler(trades=sample_trades, dividend_records=sample_dividends)
+        sample_ais = reconciler.generate_sample_ais(financial_year="2024-25")
+        
+        self.assertIn("taxpayerInfo", sample_ais)
+        self.assertIn("tdsDetails", sample_ais)
+        self.assertIn("sftDetails", sample_ais)
+        self.assertEqual(sample_ais["taxpayerInfo"]["pan"], "ABCDE1234F")
+
+        # Run full reconciliation
+        res = reconciler.reconcile(ais_document=sample_ais, financial_year="2024-25")
+        self.assertEqual(res["status"], "success")
+
+        # Verify Audit Readiness Score
+        audit = res["audit_readiness"]
+        self.assertGreaterEqual(audit["score_pct"], 70.0)
+        self.assertIn(audit["rating"], ["AUDIT_READY", "ACTION_REQUIRED"])
+        self.assertGreater(audit["total_items_checked"], 5)
+        self.assertGreater(audit["matched_count"], 0)
+
+        # Verify Discrepancy Matrix Invariants
+        matrix = res["discrepancy_matrix"]
+        tcs_item = next(m for m in matrix if m["instrument_symbol"] == "TCS")
+        self.assertEqual(tcs_item["status"], "MATCHED")
+        self.assertEqual(tcs_item["variance"], 0.0)
+        self.assertEqual(tcs_item["tax_credit_variance"], 0.0)
+
+        # Verify Uncredited TDS detection (INFY Q4 has uncredited TDS in sample)
+        infy_item = next(m for m in matrix if m["instrument_symbol"] == "INFY")
+        self.assertEqual(infy_item["status"], "TDS_UNCREDITED")
+        self.assertEqual(infy_item["severity"], "WARNING")
+        self.assertIn("deposited", infy_item["action_advice"])
+
+        # Verify SFT Turnover Matching
+        sft_sell = next(m for m in matrix if m["category"] == "SFT_018_SALE")
+        self.assertIn(sft_sell["status"], ["MATCHED", "AMOUNT_MISMATCH"])
+        self.assertGreater(sft_sell["ais_value"], 0.0)
+
+        # Verify Actionable ITR Guidance
+        self.assertGreaterEqual(len(res["itr_actions"]), 3)
+        self.assertTrue(any("Dividend TDS" in a["title"] for a in res["itr_actions"]))
+
+        # Verify CSV export
+        csv_report = reconciler.generate_audit_csv(matrix)
+        self.assertIn("Category,Entity Name,Entity ID (TAN/PAN)", csv_report)
+        self.assertIn("TCS", csv_report)
+        self.assertIn("MATCHED", csv_report)
+
 if __name__ == "__main__":
     unittest.main()

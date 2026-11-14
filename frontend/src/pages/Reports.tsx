@@ -54,6 +54,7 @@ import { formatCurrency } from '../utils/formatters';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import { Schedule112ATaxExporterView } from '../components/Schedule112ATaxExporterView';
+import { AisTaxReconciliationView } from '../components/AisTaxReconciliationView';
 import './Reports.css';
 
 export function Reports() {
@@ -67,12 +68,12 @@ export function Reports() {
     setTradeExecutionFilter,
   } = usePortfolioScope();
 
-  const [activeTab, setActiveTab] = useState<'pnl' | 'tradebook' | 'ledger' | 'today' | 'funds' | 'harvesting' | 'dividends' | 'schedule112a'>(() => {
+  const [activeTab, setActiveTab] = useState<'pnl' | 'tradebook' | 'ledger' | 'today' | 'funds' | 'harvesting' | 'dividends' | 'schedule112a' | 'ais_reconciliation'>(() => {
     if (typeof window !== 'undefined') {
       const search = new URLSearchParams(window.location.search);
       const qTab = search.get('tab');
       const rTab = search.get('subtab') || search.get('reportTab') || (qTab === 'tax' ? 'harvesting' : null);
-      if (rTab && ['pnl', 'tradebook', 'ledger', 'today', 'funds', 'harvesting', 'dividends', 'schedule112a'].includes(rTab)) {
+      if (rTab && ['pnl', 'tradebook', 'ledger', 'today', 'funds', 'harvesting', 'dividends', 'schedule112a', 'ais_reconciliation'].includes(rTab)) {
         return rTab as any;
       }
     }
@@ -1184,7 +1185,8 @@ export function Reports() {
               { id: 'funds', label: 'Fund & Margin Balance', icon: CreditCard },
               { id: 'dividends', label: 'Dividend Income Studio', icon: Coins },
               { id: 'harvesting', label: 'Tax-Loss Harvesting Studio', icon: ShieldAlert },
-              { id: 'schedule112a', label: 'Schedule 112A Tax Exporter', icon: FileSpreadsheet }
+              { id: 'schedule112a', label: 'Schedule 112A Tax Exporter', icon: FileSpreadsheet },
+              { id: 'ais_reconciliation', label: 'AIS & 26AS Tax Invariants', icon: ShieldCheck }
             ].map(tab => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -4685,6 +4687,10 @@ export function Reports() {
 
             {!loading && activeTab === 'schedule112a' && (
               <Schedule112ATaxExporterView accountId={selectedAccountId || 'ALL'} />
+            )}
+
+            {!loading && activeTab === 'ais_reconciliation' && (
+              <AisTaxReconciliationView accountId={selectedAccountId || 'ALL'} />
             )}
 
           </div>

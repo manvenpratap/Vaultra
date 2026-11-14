@@ -558,6 +558,115 @@ async def export_schedule_111a_csv(
     )
 
 
+# ── AIS & Form 26AS Tax Invariant Reconciliation Engine ──────────────────────
+
+@router.get("/tax/ais-reconciliation")
+async def get_ais_tax_reconciliation(
+    request: Request,
+    fy: str = Query("2024-25", description="Financial Year (e.g. 2024-25)"),
+    account_id: Optional[str] = Query("ALL", description="Specific account ID or ALL")
+):
+    """
+    AIS (Annual Information Statement) & Form 26AS Tax Invariant Reconciliation Engine:
+    - Cross-reconciles AIS reported financial transactions (Section 194/194K dividend TDS,
+      SFT-017/SFT-018 broker purchase/sale turnover, SFT-015 MF redemption proceeds)
+      against MultiTrader's internal tradebooks, capital gains schedules, and dividend ledger.
+    - Generates actionable Audit Readiness Score & Discrepancy Matrix ahead of ITR filing.
+    """
+    try:
+        parts = fy.split("-")
+        start_yr = int(parts[0])
+        from_date = f"{start_yr}-04-01"
+        to_date = f"{start_yr + 1}-03-31"
+    except Exception:
+        from_date = "2024-04-01"
+        to_date = "2025-03-31"
+
+    trades = await _fetch_all_tradebook_trades(request, from_date, to_date, "EQ", account_id if account_id != "ALL" else None)
+
+    div_records: List[Dict[str, Any]] = []
+    pm = getattr(request.app.state, "portfolio_manager", None)
+    if pm:
+        try:
+            holdings = await pm.get_consolidated_holdings(None if account_id == "ALL" else account_id)
+            for h in holdings:
+                sym = (getattr(h, "symbol", "") or (h.get("symbol", "") if isinstance(h, dict) else "")).upper()
+                qty = int(getattr(h, "qty", 0) or (h.get("qty", 0) if isinstance(h, dict) else 0))
+                if qty > 0 and sym:
+                    profile = NSE_DIVIDEND_PROFILES.get(sym, {})
+                    dps = float(profile.get("annual_dps") or 0.0)
+                    if dps > 0:
+                        div_records.append({
+                            "symbol": sym,
+                            "annual_dividend_payout": round(qty * dps, 2),
+                            "tds_amount": round(qty * dps * 0.10, 2),
+                        })
+        except Exception as e:
+            logger.debug(f"Failed to fetch holdings for dividend reconciliation: {e}")
+
+    from orchestrator.ais_tax_reconciler import AisTaxReconciler
+    reconciler = AisTaxReconciler(trades=trades, dividend_records=div_records)
+    result = reconciler.reconcile(financial_year=fy, account_id=account_id or "ALL")
+    return {"status": "success", **result}
+
+
+@router.post("/tax/ais-reconciliation/upload")
+async def upload_and_reconcile_ais(
+    request: Request,
+    fy: str = Query("2024-25"),
+    account_id: Optional[str] = Query("ALL")
+):
+    """Accepts uploaded official AIS/TIS JSON document and runs live cross-reconciliation."""
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON payload. Please upload a valid AIS/TIS JSON export.")
+
+    try:
+        parts = fy.split("-")
+        start_yr = int(parts[0])
+        from_date = f"{start_yr}-04-01"
+        to_date = f"{start_yr + 1}-03-31"
+    except Exception:
+        from_date = "2024-04-01"
+        to_date = "2025-03-31"
+
+    trades = await _fetch_all_tradebook_trades(request, from_date, to_date, "EQ", account_id if account_id != "ALL" else None)
+    from orchestrator.ais_tax_reconciler import AisTaxReconciler
+    reconciler = AisTaxReconciler(trades=trades)
+    result = reconciler.reconcile(ais_document=body, financial_year=fy, account_id=account_id or "ALL")
+    return {"status": "success", **result}
+
+
+@router.get("/tax/ais-reconciliation/export-csv")
+async def export_ais_reconciliation_csv(
+    request: Request,
+    fy: str = Query("2024-25"),
+    account_id: Optional[str] = Query("ALL")
+):
+    """Generates official Audit Readiness & Discrepancy Matrix CSV report for CA / ITR submission."""
+    try:
+        parts = fy.split("-")
+        start_yr = int(parts[0])
+        from_date = f"{start_yr}-04-01"
+        to_date = f"{start_yr + 1}-03-31"
+    except Exception:
+        from_date = "2024-04-01"
+        to_date = "2025-03-31"
+
+    trades = await _fetch_all_tradebook_trades(request, from_date, to_date, "EQ", account_id if account_id != "ALL" else None)
+    from orchestrator.ais_tax_reconciler import AisTaxReconciler
+    reconciler = AisTaxReconciler(trades=trades)
+    result = reconciler.reconcile(financial_year=fy, account_id=account_id or "ALL")
+    csv_content = reconciler.generate_audit_csv(result.get("discrepancy_matrix", []))
+
+    return Response(
+        content=csv_content,
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="AIS_26AS_Tax_Reconciliation_Matrix_FY_{fy}.csv"'}
+    )
+
+
 
 # ── Tax-Loss Harvesting Studio (FY 2024-25 / FY 2025-26 Budget Ready) ────────
 
