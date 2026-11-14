@@ -24,6 +24,7 @@ import {
 } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
 import { TaxAuditVaultDrawer } from './TaxAuditVaultDrawer';
+import { AdvanceTaxComplianceView } from './AdvanceTaxComplianceView';
 import './Schedule112ATaxExporterView.css';
 
 interface Schedule112ATaxExporterViewProps {
@@ -497,57 +498,9 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
             </div>
           )}
 
-          {/* ── Section 234C Advance Tax Schedule View ── */}
+          {/* ── Section 234C Advance Tax Schedule & ITNS 280 Challan Tracker ── */}
           {activeSection === 'ADVANCE_TAX' && (
-            <div className="itr-advance-tax-container">
-              <div className="itr-section-header">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Clock size={16} color="var(--accent-cyan)" />
-                  <span className="bold" style={{ fontSize: '13.5px', color: 'var(--text-primary)' }}>
-                    Statutory Section 234C Quarterly Advance Tax Liability Ledger
-                  </span>
-                </div>
-                <span className="mono text-muted" style={{ fontSize: '11px' }}>
-                  Avoid 1% per month penal interest under Section 234C by meeting cumulative installment targets
-                </span>
-              </div>
-
-              <div className="itr-advance-tax-grid">
-                {data.advance_tax_schedule.map((q, idx) => (
-                  <div key={idx} className="itr-advance-card">
-                    <div className="itr-adv-header">
-                      <span className="bold itr-adv-title">{q.installment}</span>
-                      <span className="itr-adv-pct-badge">{q.target_cumulative_rate_pct}% Cumulative Target</span>
-                    </div>
-
-                    <div className="itr-adv-body">
-                      <div className="itr-adv-row">
-                        <span>Realized STCG (Sec 111A):</span>
-                        <span className="mono bold">{formatCurrency(q.realized_stcg)}</span>
-                      </div>
-                      <div className="itr-adv-row">
-                        <span>Realized LTCG (Sec 112A):</span>
-                        <span className="mono bold">{formatCurrency(q.realized_ltcg)}</span>
-                      </div>
-                      <div className="itr-adv-row">
-                        <span>Quarterly Tax Accrued:</span>
-                        <span className="mono bold">{formatCurrency(q.quarterly_tax_accrued)}</span>
-                      </div>
-                      <div className="itr-adv-row">
-                        <span>Cumulative Tax Accrued:</span>
-                        <span className="mono bold text-cyan">{formatCurrency(q.cumulative_tax_accrued)}</span>
-                      </div>
-                      <div className="itr-adv-row highlighted">
-                        <span className="bold">Statutory Advance Tax Due:</span>
-                        <span className="mono bold" style={{ color: 'var(--accent-amber)', fontSize: '13px' }}>
-                          {formatCurrency(q.statutory_due_amount)}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <AdvanceTaxComplianceView fy={fy} accountId={accountId} />
           )}
         </>
       ) : null}

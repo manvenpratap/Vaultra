@@ -587,6 +587,95 @@ async def export_advance_tax_csv(
     )
 
 
+# ── Advance Tax Tracker & Challan Ingestion Engine ───────────────────────────
+
+@router.get("/tax/advance-tax/compliance")
+async def get_advance_tax_compliance(
+    request: Request,
+    fy: str = Query("2024-25", description="Financial Year (e.g. 2024-25)"),
+    account_id: Optional[str] = Query("ALL", description="Specific account ID or ALL"),
+    pan: Optional[str] = Query(None, description="Optional PAN filter")
+):
+    """
+    Computes Section 234C and Section 234B advance tax compliance:
+    - Compares paid ITNS 280 challans against statutory 4-quarter percentages (15%, 45%, 75%, 100%).
+    - Evaluates safe-harbor thresholds (12% for Q1, 36% for Q2).
+    - Computes 1% per month interest liabilities and highlights next installment deadline.
+    """
+    try:
+        parts = fy.split("-")
+        start_yr = int(parts[0])
+        from_date = f"{start_yr}-04-01"
+        to_date = f"{start_yr + 1}-03-31"
+    except Exception:
+        from_date = "2024-04-01"
+        to_date = "2025-03-31"
+
+    trades = await _fetch_all_tradebook_trades(request, from_date, to_date, "EQ", account_id if account_id != "ALL" else None)
+    from orchestrator.schedule_112a_tax_exporter import Schedule112ATaxExporter
+    from orchestrator.advance_tax_tracker import AdvanceTaxTracker
+
+    exporter = Schedule112ATaxExporter(trades)
+    sched_res = exporter.compute_itr_schedules(trades=trades, financial_year=fy, account_filter=account_id)
+    summary = sched_res.get("summary", {})
+    total_tax = float(summary.get("total_capital_gains_tax_payable", 0.0))
+
+    # Progressive tax by quarter
+    adv_sched = sched_res.get("advance_tax_schedule", [])
+    quarterly_tax: Dict[str, float] = {}
+    for q_item in adv_sched:
+        lbl = str(q_item.get("installment", ""))
+        for q_code in ("Q1", "Q2", "Q3", "Q4"):
+            if q_code in lbl:
+                quarterly_tax[q_code] = float(q_item.get("cumulative_tax") or total_tax)
+
+    tracker = AdvanceTaxTracker()
+    compliance = tracker.compute_compliance(
+        financial_year=fy,
+        total_tax_payable=total_tax,
+        quarterly_accrued_tax=quarterly_tax if quarterly_tax else None,
+        pan=pan,
+    )
+    return {"status": "success", **compliance}
+
+
+@router.get("/tax/advance-tax/challans")
+async def list_advance_tax_challans(
+    fy: Optional[str] = Query("2024-25"),
+    pan: Optional[str] = Query(None)
+):
+    """Lists logged ITNS 280 / TIN 2.0 advance tax payment receipts."""
+    from orchestrator.advance_tax_tracker import AdvanceTaxTracker
+    tracker = AdvanceTaxTracker()
+    challans = tracker.list_challans(financial_year=fy, pan=pan)
+    return {"status": "success", "count": len(challans), "challans": challans}
+
+
+@router.post("/tax/advance-tax/challans")
+async def log_advance_tax_challan(request: Request):
+    """Logs a new ITNS 280 advance tax payment receipt."""
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON payload")
+
+    from orchestrator.advance_tax_tracker import AdvanceTaxTracker
+    tracker = AdvanceTaxTracker()
+    entry = tracker.log_challan(body)
+    return {"status": "success", "challan": entry}
+
+
+@router.delete("/tax/advance-tax/challans/{challan_id}")
+async def delete_advance_tax_challan(challan_id: str):
+    """Deletes an advance tax payment challan."""
+    from orchestrator.advance_tax_tracker import AdvanceTaxTracker
+    tracker = AdvanceTaxTracker()
+    success = tracker.delete_challan(challan_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Challan not found")
+    return {"status": "success", "deleted": challan_id}
+
+
 @router.get("/tax/executive-summary/html")
 async def get_tax_executive_summary_html(
     request: Request,

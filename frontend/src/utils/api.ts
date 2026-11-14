@@ -2967,6 +2967,108 @@ export const getTaxVaultDownloadUrl = (archiveId: string): string => {
   return `/api/reports/tax/vault/${encodeURIComponent(archiveId)}/download`;
 };
 
+// ── Advance Tax Tracker & Challan Ingestion ──────────────────────────────────
+
+export interface AdvanceTaxChallan {
+  challan_id: string;
+  financial_year: string;
+  assessment_year: string;
+  taxpayer_pan: string;
+  taxpayer_name: string;
+  minor_head: string;
+  bsr_code: string;
+  challan_no: string;
+  tender_date: string;
+  amount_paid: number;
+  bank_name: string;
+  quarter: 'Q1' | 'Q2' | 'Q3' | 'Q4';
+  notes?: string;
+  created_at?: string;
+}
+
+export interface AdvanceTaxInstallmentDetail {
+  quarter: 'Q1' | 'Q2' | 'Q3' | 'Q4';
+  deadline_date: string;
+  deadline_label: string;
+  statutory_pct: number;
+  safe_harbor_pct: number;
+  required_cumulative_amount: number;
+  quarter_paid_amount: number;
+  cumulative_paid_amount: number;
+  shortfall: number;
+  interest_234c: number;
+  status: 'FULLY_PAID' | 'SAFE_HARBOR_MET' | 'INTEREST_ACCRUED' | 'UPCOMING_DUE';
+  status_severity: 'SUCCESS' | 'INFO' | 'WARNING' | 'ERROR';
+  challans_count: number;
+  challans: AdvanceTaxChallan[];
+}
+
+export interface AdvanceTaxComplianceResult {
+  status: string;
+  financial_year: string;
+  taxpayer_pan: string;
+  summary: {
+    total_tax_payable: number;
+    total_advance_tax_paid: number;
+    net_outstanding_tax: number;
+    compliance_pct: number;
+    is_section_208_applicable: boolean;
+    interest_234c_total: number;
+    interest_234b_total: number;
+    total_statutory_interest: number;
+    total_challans_count: number;
+  };
+  upcoming_installment: {
+    quarter: string;
+    deadline_label: string;
+    deadline_date: string;
+    days_remaining: number;
+    target_amount: number;
+    already_paid: number;
+    amount_due: number;
+  };
+  installments: AdvanceTaxInstallmentDetail[];
+  challans: AdvanceTaxChallan[];
+}
+
+export const fetchAdvanceTaxCompliance = async (
+  fy: string = '2024-25',
+  accountId: string = 'ALL',
+  pan?: string
+): Promise<AdvanceTaxComplianceResult> => {
+  let query = `?fy=${encodeURIComponent(fy)}&account_id=${encodeURIComponent(accountId)}`;
+  if (pan && pan !== 'ALL') query += `&pan=${encodeURIComponent(pan)}`;
+  return apiFetch<AdvanceTaxComplianceResult>(`/reports/tax/advance-tax/compliance${query}`);
+};
+
+export const fetchAdvanceTaxChallans = async (
+  fy: string = '2024-25',
+  pan?: string
+): Promise<{ status: string; count: number; challans: AdvanceTaxChallan[] }> => {
+  let query = `?fy=${encodeURIComponent(fy)}`;
+  if (pan && pan !== 'ALL') query += `&pan=${encodeURIComponent(pan)}`;
+  return apiFetch<{ status: string; count: number; challans: AdvanceTaxChallan[] }>(`/reports/tax/advance-tax/challans${query}`);
+};
+
+export const logAdvanceTaxChallan = async (
+  challan: Partial<AdvanceTaxChallan>
+): Promise<{ status: string; challan: AdvanceTaxChallan }> => {
+  return apiFetch<{ status: string; challan: AdvanceTaxChallan }>('/reports/tax/advance-tax/challans', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(challan),
+  });
+};
+
+export const deleteAdvanceTaxChallan = async (
+  challanId: string
+): Promise<{ status: string; deleted: string }> => {
+  return apiFetch<{ status: string; deleted: string }>(`/reports/tax/advance-tax/challans/${encodeURIComponent(challanId)}`, {
+    method: 'DELETE',
+  });
+};
+
+
 
 
 

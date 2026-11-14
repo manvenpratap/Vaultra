@@ -643,5 +643,53 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
             self.assertEqual(signed["sign_off_by"], "M. P. Singh & Co.")
             self.assertTrue(signed["is_signed_off"])
 
+    def test_advance_tax_tracker(self):
+        """Validates ITNS 280 challan management and Section 234C / 234B advance tax compliance."""
+        import tempfile
+        from orchestrator.advance_tax_tracker import AdvanceTaxTracker
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp_file = os.path.join(temp_dir, "test_challans.json")
+            tracker = AdvanceTaxTracker(data_file=temp_file, seed_defaults=False)
+
+            # 1. Log ITNS 280 Challan
+            ch1 = tracker.log_challan({
+                "financial_year": "2024-25",
+                "taxpayer_pan": "ABCDE1234F",
+                "taxpayer_name": "Manvendra Pratap Singh",
+                "bsr_code": "0510012",
+                "challan_no": "04218",
+                "tender_date": "2024-06-12",
+                "amount_paid": 6000.0,
+                "bank_name": "HDFC Bank Ltd",
+                "quarter": "Q1",
+            })
+            self.assertEqual(ch1["amount_paid"], 6000.0)
+            self.assertEqual(ch1["quarter"], "Q1")
+
+            # 2. List Challans
+            all_ch = tracker.list_challans(financial_year="2024-25")
+            self.assertEqual(len(all_ch), 1)
+
+            # 3. Compute Compliance (Total tax = ₹30,000)
+            # Q1 required: 15% of 30,000 = ₹4,500. Paid: ₹6,000 -> Fully paid, 0 interest!
+            compliance = tracker.compute_compliance(
+                financial_year="2024-25",
+                total_tax_payable=30000.0,
+                pan="ABCDE1234F",
+            )
+            self.assertEqual(compliance["status"], "success")
+            self.assertTrue(compliance["summary"]["is_section_208_applicable"])
+            self.assertEqual(compliance["summary"]["total_advance_tax_paid"], 6000.0)
+
+            q1_inst = next(q for q in compliance["installments"] if q["quarter"] == "Q1")
+            self.assertEqual(q1_inst["status"], "FULLY_PAID")
+            self.assertEqual(q1_inst["interest_234c"], 0.0)
+
+            # 4. Delete Challan
+            deleted = tracker.delete_challan(ch1["challan_id"])
+            self.assertTrue(deleted)
+            self.assertEqual(len(tracker.list_challans(financial_year="2024-25")), 0)
+
 if __name__ == "__main__":
     unittest.main()
