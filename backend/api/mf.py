@@ -1608,4 +1608,47 @@ async def delete_cas_folio(folio_number: str, symbol: Optional[str] = Query(None
     raise HTTPException(status_code=404, detail=f"Folio {folio_number} not found.")
 
 
+# ── REGULAR-TO-DIRECT 1-CLICK SWITCH & TAX OPTIMIZER ────────────────────────
+
+class ExecuteRegularDirectSwitchRequest(BaseModel):
+    folios: List[Dict[str, Any]]
+
+
+@router.get("/regular-direct/scan")
+async def scan_regular_direct_plans(
+    account_id: Optional[str] = Query("ALL"),
+    ltcg_exemption_utilized: float = Query(0.0),
+    request: Request = None
+):
+    """
+    Scans mutual fund holdings for Regular plans, projects commission drag,
+    computes statutory tax and exit loads, and organizes them into phased tranches.
+    """
+    pm = getattr(request.app.state, "portfolio_manager", None) if request else None
+    mf_holdings = []
+    if pm:
+        mf_holdings = await pm.get_consolidated_mf_holdings(None if account_id == "ALL" else account_id)
+
+    from orchestrator.regular_direct_switch_engine import RegularToDirectSwitchEngine
+    engine = RegularToDirectSwitchEngine(pm)
+    result = engine.scan_portfolio(mf_holdings, statutory_ltcg_exemption_utilized=ltcg_exemption_utilized)
+    return {"status": "success", **result}
+
+
+@router.post("/regular-direct/execute-switch")
+async def execute_regular_direct_switch(
+    req: ExecuteRegularDirectSwitchRequest,
+    request: Request
+):
+    """
+    Executes transition from Regular to Direct plans with statutory tax optimization.
+    """
+    pm = getattr(request.app.state, "portfolio_manager", None) if request else None
+    from orchestrator.regular_direct_switch_engine import RegularToDirectSwitchEngine
+    engine = RegularToDirectSwitchEngine(pm)
+    result = engine.execute_switch(req.folios)
+    return result
+
+
+
 

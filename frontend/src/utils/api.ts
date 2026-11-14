@@ -2430,5 +2430,91 @@ export const deleteCASFolio = async (folioNumber: string, symbol?: string): Prom
   });
 };
 
+// ── REGULAR-TO-DIRECT SWITCH ENGINE API ─────────────────────────────────────
+
+export interface RegularDirectPlanItem {
+  folio_number: string;
+  current_scheme_name: string;
+  direct_scheme_name: string;
+  current_isin: string;
+  direct_isin: string;
+  units: number;
+  nav: number;
+  invested_amount: number;
+  current_value: number;
+  pnl: number;
+  pnl_pct: number;
+  holding_days: number;
+  gain_type: 'STCG' | 'LTCG';
+  tax_rate_pct: number;
+  taxable_gain: number;
+  exemption_used: number;
+  estimated_tax: number;
+  exit_load_pct: number;
+  exit_load_amount: number;
+  total_switch_friction: number;
+  annual_commission_savings: number;
+  ten_year_compounded_savings: number;
+  tranche: number;
+  tranche_name: string;
+  tranche_badge: string;
+  recommendation: string;
+  account_id: string;
+  broker: string;
+}
+
+export interface RegularDirectScanResult {
+  status: string;
+  summary: {
+    total_regular_schemes: number;
+    total_regular_valuation: number;
+    total_regular_invested: number;
+    total_annual_commission_leak: number;
+    total_10yr_compounded_leak: number;
+    immediate_zero_tax_switchable_value: number;
+    immediate_annual_savings: number;
+    statutory_ltcg_exemption_remaining: number;
+    has_regular_plans: boolean;
+  };
+  tranches: {
+    tranche_1_immediate_zero_tax: {
+      count: number;
+      total_value: number;
+      total_savings_annual: number;
+      tax_incurred: number;
+      exit_load_incurred: number;
+      items: RegularDirectPlanItem[];
+    };
+    tranche_2_exit_load_maturing: {
+      count: number;
+      total_value: number;
+      total_exit_load_if_switched_now: number;
+      items: RegularDirectPlanItem[];
+    };
+    tranche_3_exemption_capped: {
+      count: number;
+      total_value: number;
+      estimated_tax_if_switched_now: number;
+      items: RegularDirectPlanItem[];
+    };
+  };
+  plans: RegularDirectPlanItem[];
+}
+
+export const scanRegularDirectPlans = async (
+  accountId: string = 'ALL',
+  ltcgExemptionUtilized: number = 0.0
+): Promise<RegularDirectScanResult> => {
+  const query = `?account_id=${encodeURIComponent(accountId)}&ltcg_exemption_utilized=${ltcgExemptionUtilized}`;
+  return apiFetch<RegularDirectScanResult>(`/mf/regular-direct/scan${query}`);
+};
+
+export const executeRegularDirectSwitch = async (folios: any[]): Promise<any> => {
+  return apiFetch<any>('/mf/regular-direct/execute-switch', {
+    method: 'POST',
+    body: JSON.stringify({ folios }),
+  });
+};
+
 
 

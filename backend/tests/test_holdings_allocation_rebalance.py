@@ -111,5 +111,62 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         self.assertTrue(del_res)
         parser.delete_folio("98432104/11")
 
+    def test_regular_to_direct_switch_engine(self):
+        from orchestrator.regular_direct_switch_engine import RegularToDirectSwitchEngine
+
+        engine = RegularToDirectSwitchEngine()
+
+        # Test direct mapping
+        direct_name, direct_isin = engine.find_direct_equivalent("HDFC Mid-Cap Opportunities Fund - Regular Plan - Growth")
+        self.assertIn("Direct", direct_name)
+
+        # Mock holdings with 1 mature holding (Tranche 1) and 1 recent holding with exit load (Tranche 2)
+        mock_holdings = [
+            {
+                "fund_name": "Parag Parikh Flexi Cap Fund - Regular Growth",
+                "folio": "FOLIO-101",
+                "current_value": 200000.0,
+                "invested_amount": 160000.0,
+                "quantity": 2000.0,
+                "last_nav": 100.0,
+                "holding_days": 450,  # Mature: > 365 days, 0% exit load, LTCG = 40,000 (within 1.25L exemption)
+                "is_regular_plan": True,
+                "account_id": "external_cas"
+            },
+            {
+                "fund_name": "Mirae Asset Midcap Fund - Regular Growth",
+                "folio": "FOLIO-102",
+                "current_value": 150000.0,
+                "invested_amount": 130000.0,
+                "quantity": 1000.0,
+                "last_nav": 150.0,
+                "holding_days": 180,  # Immature: <= 365 days, 1% exit load
+                "is_regular_plan": True,
+                "account_id": "external_cas"
+            }
+        ]
+
+        scan = engine.scan_portfolio(mock_holdings, statutory_ltcg_exemption_utilized=0.0)
+        self.assertTrue(scan["summary"]["has_regular_plans"])
+        self.assertEqual(scan["summary"]["total_regular_schemes"], 2)
+        self.assertGreater(scan["summary"]["total_annual_commission_leak"], 2000.0)
+
+        # Tranche 1 check (Immediate Zero Tax)
+        t1 = scan["tranches"]["tranche_1_immediate_zero_tax"]
+        self.assertEqual(t1["count"], 1)
+        self.assertEqual(t1["tax_incurred"], 0.0)
+        self.assertEqual(t1["exit_load_incurred"], 0.0)
+
+        # Tranche 2 check (Exit Load Cliff)
+        t2 = scan["tranches"]["tranche_2_exit_load_maturing"]
+        self.assertEqual(t2["count"], 1)
+        self.assertGreater(t2["total_exit_load_if_switched_now"], 0.0)
+
+        # Execute switch check
+        res = engine.execute_switch(t1["items"])
+        self.assertTrue(res["success"])
+        self.assertEqual(res["total_schemes_switched"], 1)
+        self.assertGreater(res["recurring_annual_commission_saved"], 0.0)
+
 if __name__ == "__main__":
     unittest.main()
