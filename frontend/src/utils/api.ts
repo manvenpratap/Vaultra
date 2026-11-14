@@ -1422,6 +1422,84 @@ export const fetchMFOverlapAnalysis = (accountId?: string) => {
   return apiFetch<any>(`/portfolio/risk/mf-overlap${query}`, {}, null);
 };
 
+export interface StressTestSimulationResult {
+  selected_scenario: {
+    id: string;
+    name: string;
+    date_range: string;
+    duration_months: number;
+    recovery_months: number;
+    broad_market_shock_pct: number;
+    description: string;
+    sector_shocks: Record<string, number>;
+  };
+  shock_multiplier: number;
+  simulated_pnl_rupee: number;
+  simulated_pnl_pct: number;
+  initial_portfolio_value: number;
+  projected_portfolio_value: number;
+  direct_portfolio_loss: number;
+  mf_portfolio_loss: number;
+  resilience_rating: 'CRITICAL_VULNERABILITY' | 'ELEVATED_RISK' | 'MODERATE_DEFENSE' | 'HIGH_RESILIENCE';
+  resilience_color: string;
+  resilience_summary: string;
+  var_metrics: {
+    monthly_var_95_pct: number;
+    monthly_var_95_rupee: number;
+    monthly_var_99_pct: number;
+    monthly_var_99_rupee: number;
+    monthly_cvar_95_pct: number;
+    monthly_cvar_95_rupee: number;
+  };
+  defensive_hedging_blueprint: {
+    nifty_put_hedge_lots: number;
+    contract_notional: number;
+    suggested_gold_buffer: number;
+    suggested_cash_reserve: number;
+    recommended_etfs: Array<{ symbol: string; name: string; role: string; target_pct: number }>;
+    actionable_takeaway: string;
+  };
+  sector_impacts: Array<{
+    sector: string;
+    initial_value: number;
+    initial_weight_pct: number;
+    simulated_shock_pct: number;
+    simulated_pnl_rupee: number;
+    post_shock_value: number;
+    direct_loss: number;
+    mf_loss: number;
+  }>;
+  all_scenario_comparisons: Array<{
+    scenario_id: string;
+    name: string;
+    date_range: string;
+    recovery_months: number;
+    broad_market_shock_pct: number;
+    portfolio_simulated_loss_pct: number;
+    portfolio_simulated_loss_rupee: number;
+    resilience_rating: string;
+  }>;
+  available_scenarios: Array<{
+    id: string;
+    name: string;
+    date_range: string;
+    duration_months: number;
+    recovery_months: number;
+    broad_market_shock_pct: number;
+    description: string;
+  }>;
+}
+
+export const simulatePortfolioStressTest = (req: {
+  scenario_id: string;
+  shock_multiplier?: number;
+  custom_market_shock_pct?: number;
+  account_id?: string;
+}) => apiFetch<StressTestSimulationResult>('/portfolio/risk/simulate-stress-test', {
+  method: 'POST',
+  body: JSON.stringify(req)
+});
+
 // MF Order & SIP Management APIs
 export const fetchMFInstruments = () => apiFetch<any>('/mf/instruments', {}, null);
 export const fetchMFOrders = (accountId?: string) => {

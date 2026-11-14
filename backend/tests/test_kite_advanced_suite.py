@@ -392,6 +392,39 @@ def test_phase5_smart_sip():
     assert "benchmark_weight_pct" in quality_factor
     assert "hedging_recommendations" in factor_attr
 
+    # Verify Historical Crisis Scenario & Stress-Test Simulation ("Crash & Black Swan Simulator")
+    assert "stress_testing" in overlap_res
+    stress = overlap_res["stress_testing"]
+    assert "simulated_pnl_rupee" in stress
+    assert "simulated_pnl_pct" in stress
+    assert "resilience_rating" in stress
+    assert stress["resilience_rating"] in ("CRITICAL_VULNERABILITY", "ELEVATED_RISK", "MODERATE_DEFENSE", "HIGH_RESILIENCE")
+    assert "var_metrics" in stress
+    assert "monthly_var_95_rupee" in stress["var_metrics"]
+    assert "all_scenario_comparisons" in stress
+    assert len(stress["all_scenario_comparisons"]) == 5
+    assert "sector_impacts" in stress
+    assert len(stress["sector_impacts"]) > 0
+    assert "defensive_hedging_blueprint" in stress
+    assert "nifty_put_hedge_lots" in stress["defensive_hedging_blueprint"]
+
+    # Test dedicated stress test simulation endpoint logic
+    from orchestrator.portfolio_stress_engine import PortfolioStressEngine
+    stress_eng = PortfolioStressEngine()
+    lehman_stress = stress_eng.simulate_stress_test(
+        unified_sectors=overlap_res["unified_sectors"],
+        market_cap_distribution=overlap_res["market_cap_distribution"],
+        combined_portfolio_total=overlap_res["combined_portfolio_total"],
+        direct_portfolio_total=overlap_res["direct_portfolio_total"],
+        total_mf_value=overlap_res["total_mf_value"],
+        selected_scenario_id="LEHMAN_2008",
+        shock_multiplier=1.5
+    )
+    assert lehman_stress["selected_scenario"]["id"] == "LEHMAN_2008"
+    assert lehman_stress["shock_multiplier"] == 1.5
+    assert lehman_stress["simulated_pnl_pct"] < 0
+    assert lehman_stress["defensive_hedging_blueprint"]["nifty_put_hedge_lots"] > 0
+
     # Verify Direct Stock vs Mutual Fund Capital Gains & Tax-Drag Transition Sieve
     from unittest.mock import MagicMock, AsyncMock
     dummy_req = MagicMock()

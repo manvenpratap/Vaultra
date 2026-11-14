@@ -491,6 +491,17 @@ class MFOverlapEngine:
                     "style_bias_rating": "BALANCED_MULTI_FACTOR",
                     "hedging_recommendations": []
                 },
+                "stress_testing": {
+                    "selected_scenario": None,
+                    "simulated_pnl_rupee": 0.0,
+                    "simulated_pnl_pct": 0.0,
+                    "resilience_rating": "HIGH_RESILIENCE",
+                    "var_metrics": {},
+                    "defensive_hedging_blueprint": None,
+                    "sector_impacts": [],
+                    "all_scenario_comparisons": [],
+                    "available_scenarios": []
+                },
                 "observations": [],
                 "optimization_suggestions": [],
                 "total_mf_value": 0,
@@ -1352,6 +1363,19 @@ class MFOverlapEngine:
                 "message": "Your mutual fund holdings exhibit healthy diversification with minimal stock duplication and balanced market-cap spread."
             })
 
+        # 8. Historical Crisis Scenario & Stress-Test Simulation ("Crash & Black Swan Simulator")
+        from orchestrator.portfolio_stress_engine import PortfolioStressEngine
+        stress_engine = PortfolioStressEngine()
+        stress_testing = stress_engine.simulate_stress_test(
+            unified_sectors=unified_sectors,
+            market_cap_distribution=market_cap_distribution,
+            combined_portfolio_total=combined_portfolio_total,
+            direct_portfolio_total=direct_portfolio_total,
+            total_mf_value=total_mf_value,
+            selected_scenario_id="COVID_2020",
+            shock_multiplier=1.0
+        )
+
         return {
             "funds": fund_profiles,
             "pairwise_matrix": pairwise_matrix,
@@ -1368,6 +1392,7 @@ class MFOverlapEngine:
             "market_cap_distribution": market_cap_distribution,
             "factor_attribution": factor_attribution,
             "benchmark_factors": DEFAULT_BENCHMARK_FACTORS,
+            "stress_testing": stress_testing,
             "observations": observations,
             "optimization_suggestions": suggestions,
             "total_mf_value": round(total_mf_value, 2),

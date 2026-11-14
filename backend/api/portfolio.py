@@ -15,6 +15,12 @@ class OrderVerifyRequest(BaseModel):
     quantity: int
     price: float
 
+class SimulateStressTestRequest(BaseModel):
+    scenario_id: str = "COVID_2020"
+    shock_multiplier: float = 1.0
+    custom_market_shock_pct: Optional[float] = None
+    account_id: Optional[str] = None
+
 @router.get("/holdings")
 async def get_holdings(request: Request, account_id: Optional[str] = None, refresh: bool = False):
     pm = request.app.state.portfolio_manager
@@ -136,6 +142,35 @@ async def get_mf_overlap(request: Request, account_id: Optional[str] = None, ref
     
     engine = MFOverlapEngine()
     return engine.analyze_overlap(mf_holdings, holdings, sips=sips)
+
+@router.post("/risk/simulate-stress-test")
+async def simulate_stress_test(req: SimulateStressTestRequest, request: Request):
+    """
+    Execute historical crisis scenario stress-testing across consolidated direct Demat equity + MF folios.
+    Simulates portfolio drawdown, sector impacts, 1-month VaR 95/99%, CVaR, and defensive hedging blueprint.
+    """
+    from orchestrator.mf_overlap_engine import MFOverlapEngine
+    from orchestrator.portfolio_stress_engine import PortfolioStressEngine
+    pm = request.app.state.portfolio_manager
+    mf_holdings, holdings, sips = await asyncio.gather(
+        pm.get_consolidated_mf_holdings(req.account_id, force_refresh=False),
+        pm.get_consolidated_holdings(req.account_id, force_refresh=False),
+        pm.get_consolidated_sips(req.account_id, force_refresh=False),
+    )
+    overlap_engine = MFOverlapEngine()
+    overlap_res = overlap_engine.analyze_overlap(mf_holdings, holdings, sips=sips)
+
+    stress_engine = PortfolioStressEngine()
+    return stress_engine.simulate_stress_test(
+        unified_sectors=overlap_res.get("unified_sectors", []),
+        market_cap_distribution=overlap_res.get("market_cap_distribution", {}),
+        combined_portfolio_total=overlap_res.get("combined_portfolio_total", 0.0),
+        direct_portfolio_total=overlap_res.get("direct_portfolio_total", 0.0),
+        total_mf_value=overlap_res.get("total_mf_value", 0.0),
+        selected_scenario_id=req.scenario_id,
+        shock_multiplier=req.shock_multiplier,
+        custom_market_shock_pct=req.custom_market_shock_pct
+    )
 
 @router.get("/analyzer")
 async def get_analyzer(request: Request, refresh: bool = False):
