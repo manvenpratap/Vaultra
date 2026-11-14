@@ -3947,6 +3947,168 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         finally:
             shutil.rmtree(temp_dir, ignore_errors=True)
 
+    def test_thin_capitalization_94b_sieve(self):
+        """Test Section 94B thin capitalization 30% EBITDA cap, deemed AE debt, 8-year carry-forward, and Form 3CD Clause 30B."""
+        import tempfile
+        import shutil
+        import json
+        from orchestrator.thin_capitalization_94b_sieve import ThinCapitalization94BSieve
+
+        temp_dir = tempfile.mkdtemp()
+        temp_ledger = os.path.join(temp_dir, "thin_cap_94b_test.json")
+        try:
+            sample_data = {
+                "assessee_profile": {
+                    "assessee_name": "Test Quant India Pvt Ltd",
+                    "pan": "AABCT9988P",
+                    "tan": "DELT11223A",
+                    "financial_year": "2024-25",
+                    "assessment_year": "2025-26",
+                    "entity_type": "INDIAN_COMPANY",
+                    "is_banking_or_insurance": False,
+                    "de_minimis_threshold_inr": 10000000.0,
+                    "ebitda_cap_pct": 30.0,
+                    "max_carry_forward_years": 8
+                },
+                "financial_metrics": {
+                    "net_profit_before_tax_inr": 20000000.0,
+                    "depreciation_inr": 5000000.0,
+                    "amortization_inr": 2000000.0,
+                    "non_ae_interest_inr": 3000000.0,
+                    "total_ae_interest_inr": 15000000.0,
+                    "computed_ebitda_inr": 45000000.0
+                },
+                "debt_facilities": [
+                    {
+                        "facility_id": "DEBT-T-001",
+                        "lender_name": "Test US AE LLC",
+                        "lender_jurisdiction": "USA",
+                        "lender_category": "NON_RESIDENT_ASSOCIATED_ENTERPRISE",
+                        "relationship_type": "PARENT_HOLDING",
+                        "facility_type": "MEZZANINE_DEBT",
+                        "principal_amount_inr": 100000000.0,
+                        "interest_rate_pct": 10.0,
+                        "interest_incurred_fy_inr": 10000000.0,
+                        "is_ae_guaranteed_third_party": False,
+                        "guarantor_ae_name": "N/A",
+                        "purpose": "HFT GPU compute cluster",
+                        "status": "ACTIVE_SERVICING"
+                    },
+                    {
+                        "facility_id": "DEBT-T-002",
+                        "lender_name": "Test Singapore Bank",
+                        "lender_jurisdiction": "Singapore",
+                        "lender_category": "DEEMED_ASSOCIATED_ENTERPRISE",
+                        "relationship_type": "AE_GUARANTEED_BANK",
+                        "facility_type": "ECB",
+                        "principal_amount_inr": 62500000.0,
+                        "interest_rate_pct": 8.0,
+                        "interest_incurred_fy_inr": 5000000.0,
+                        "is_ae_guaranteed_third_party": True,
+                        "guarantor_ae_name": "Test Dubai AE",
+                        "purpose": "Colocation line",
+                        "status": "ACTIVE_SERVICING"
+                    },
+                    {
+                        "facility_id": "DEBT-T-003",
+                        "lender_name": "Test Indian Bank",
+                        "lender_jurisdiction": "India",
+                        "lender_category": "INDEPENDENT_DOMESTIC_LENDER",
+                        "relationship_type": "DOMESTIC_BANK",
+                        "facility_type": "WORKING_CAPITAL",
+                        "principal_amount_inr": 30000000.0,
+                        "interest_rate_pct": 10.0,
+                        "interest_incurred_fy_inr": 3000000.0,
+                        "is_ae_guaranteed_third_party": False,
+                        "guarantor_ae_name": "N/A",
+                        "purpose": "Margin cash credit",
+                        "status": "EXCLUDED_FROM_SECTION_94B"
+                    }
+                ],
+                "carry_forward_history": [
+                    {
+                        "origination_ay": "2023-24",
+                        "origination_fy": "2022-23",
+                        "initial_disallowed_interest_inr": 2000000.0,
+                        "previously_absorbed_inr": 0.0,
+                        "brought_forward_balance_inr": 2000000.0,
+                        "absorbed_current_year_inr": 0.0,
+                        "carried_forward_closing_inr": 2000000.0,
+                        "expiry_ay": "2031-32",
+                        "remaining_years_to_expire": 7,
+                        "status": "CARRIED_FORWARD"
+                    }
+                ]
+            }
+            with open(temp_ledger, "w", encoding="utf-8") as f:
+                json.dump(sample_data, f, indent=2)
+
+            sieve = ThinCapitalization94BSieve(ledger_path=temp_ledger)
+
+            # 1. Run audit
+            # EBITDA = 20M (PBT) + 5M (Dep) + 2M (Amort) + 3M (Non-AE Int) + 15M (AE Int) = 45,000,000
+            # 30% of EBITDA = 13,500,000
+            # Total AE Interest = 10M + 5M = 15,000,000 (> 10M threshold)
+            # Excess Disallowed = 15M - 13.5M = 1,500,000
+            # Allowable AE Interest = 13,500,000
+            # Capacity for B/F absorption = 0.0
+            audit = sieve.run_audit()
+            summary = audit["summary"]
+
+            self.assertEqual(summary["computed_ebitda_inr"], 45000000.0)
+            self.assertEqual(summary["statutory_ebitda_cap_30pct_inr"], 13500000.0)
+            self.assertTrue(summary["is_threshold_exceeded_1cr"])
+            self.assertEqual(summary["current_year_disallowed_interest_inr"], 1500000.0)
+            self.assertEqual(summary["allowable_current_year_ae_interest_inr"], 13500000.0)
+            self.assertEqual(summary["unabsorbed_capacity_for_bf_interest_inr"], 0.0)
+            self.assertEqual(summary["compliance_verdict"], "EXCESS_INTEREST_DISALLOWED_UNDER_94B")
+
+            # 2. Form 3CD Clause 30B Schedule
+            clause_30b = sieve.generate_form_3cd_clause_30b()
+            self.assertEqual(clause_30b["sub_clauses"]["30b_a"]["answer"], "YES")
+            self.assertEqual(clause_30b["sub_clauses"]["30b_e"]["value_inr"], 1500000.0)
+
+            # 3. Memorandum
+            memo = sieve.generate_thin_cap_memorandum()
+            self.assertIn("OECD BEPS ACTION 4", memo["memorandum_text"])
+            self.assertIn("DEEMED ASSOCIATED ENTERPRISE", memo["memorandum_text"])
+
+            # 4. Ingest new facility
+            new_fac = {
+                "facility_id": "DEBT-T-004",
+                "lender_name": "Test UK AE",
+                "lender_jurisdiction": "UK",
+                "lender_category": "NON_RESIDENT_ASSOCIATED_ENTERPRISE",
+                "principal_amount_inr": 20000000.0,
+                "interest_rate_pct": 5.0,
+                "interest_incurred_fy_inr": 1000000.0,
+                "is_ae_guaranteed_third_party": False
+            }
+            sieve.add_facility(new_fac)
+            self.assertEqual(len(sieve.run_audit()["debt_facilities"]), 4)
+
+            # 5. Update financial metrics (simulate higher EBITDA to test B/F absorption)
+            # Set PBT = 40M -> EBITDA = 40M + 5M + 2M + 3M + 16M = 66,000,000 -> 30% cap = 19,800,000
+            # AE Interest = 16M. Capacity for absorption = 19.8M - 16M = 3,800,000!
+            # B/F balance of 2,000,000 is now fully absorbed!
+            up_res = sieve.update_financial_metrics({"net_profit_before_tax_inr": 40000000.0})
+            up_summary = up_res["summary"]
+            self.assertEqual(up_summary["current_year_disallowed_interest_inr"], 0.0)
+            self.assertEqual(up_summary["total_absorbed_brought_forward_interest_inr"], 2000000.0)
+
+            # 6. Export RFC-4180 CSV
+            csv_str = sieve.export_rfc4180_csv()
+            self.assertIn("SECTION 1: DEBT FACILITIES & AE BORROWINGS", csv_str)
+            self.assertIn("SECTION 2: 8-YEAR CARRY-FORWARD AGING MATRIX", csv_str)
+
+            # 7. Delete facility
+            sieve.delete_facility("DEBT-T-004")
+            self.assertEqual(len(sieve.run_audit()["debt_facilities"]), 3)
+
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+
+
 
 
 

@@ -6886,6 +6886,164 @@ export const getTcsTds206C194QCsvUrl = (): string => {
   return '/api/reports/tax/tcs-tds-206c-194q/export-csv';
 };
 
+// ---------------------------------------------------------------------------
+// Section 94B Thin Capitalization & Form 3CD Clause 30B Types & APIs
+// ---------------------------------------------------------------------------
+
+export interface ThinCapAuditSummary {
+  financial_year: string;
+  assessment_year: string;
+  assessee_name: string;
+  assessee_pan: string;
+  entity_type: string;
+  is_statutorily_exempt: boolean;
+  exemption_reason: string;
+  net_profit_before_tax_inr: number;
+  depreciation_inr: number;
+  amortization_inr: number;
+  non_ae_interest_inr: number;
+  total_ae_interest_inr: number;
+  computed_ebitda_inr: number;
+  statutory_ebitda_cap_30pct_inr: number;
+  is_threshold_exceeded_1cr: boolean;
+  current_year_ae_interest_inr: number;
+  current_year_disallowed_interest_inr: number;
+  allowable_current_year_ae_interest_inr: number;
+  unabsorbed_capacity_for_bf_interest_inr: number;
+  total_brought_forward_disallowed_interest_inr: number;
+  total_absorbed_brought_forward_interest_inr: number;
+  total_closing_carried_forward_disallowed_interest_inr: number;
+  total_allowable_finance_deduction_inr: number;
+  tax_shield_saved_at_25pct_inr: number;
+  compliance_verdict: string;
+}
+
+export interface DebtFacility94B {
+  facility_id: string;
+  lender_name: string;
+  lender_jurisdiction: string;
+  lender_category: string;
+  relationship_type: string;
+  facility_type: string;
+  principal_amount_inr: number;
+  interest_rate_pct: number;
+  interest_incurred_fy_inr: number;
+  is_ae_guaranteed_third_party: boolean;
+  guarantor_ae_name: string;
+  purpose: string;
+  status: string;
+}
+
+export interface CarryForwardYear94B {
+  origination_ay: string;
+  origination_fy: string;
+  initial_disallowed_interest_inr: number;
+  previously_absorbed_inr: number;
+  brought_forward_balance_inr: number;
+  absorbed_current_year_inr: number;
+  carried_forward_closing_inr: number;
+  expiry_ay: string;
+  remaining_years_to_expire: number;
+  status: string;
+}
+
+export interface ThinCapAuditResponse {
+  status: string;
+  summary: ThinCapAuditSummary;
+  financial_metrics: {
+    net_profit_before_tax_inr: number;
+    depreciation_inr: number;
+    amortization_inr: number;
+    non_ae_interest_inr: number;
+    total_ae_interest_inr: number;
+    computed_ebitda_inr: number;
+  };
+  debt_facilities: DebtFacility94B[];
+  carry_forward_history: CarryForwardYear94B[];
+}
+
+export interface Form3CDClause30BResponse {
+  status: string;
+  data: {
+    tax_audit_form: string;
+    clause: string;
+    financial_year: string;
+    assessment_year: string;
+    assessee_name: string;
+    pan: string;
+    sub_clauses: {
+      "30b_a": { question: string; answer: string };
+      "30b_b": { field: string; value_inr: number };
+      "30b_c": { field: string; value_inr: number };
+      "30b_d": { field: string; value_inr: number };
+      "30b_e": { field: string; value_inr: number };
+      "30b_f": {
+        field: string;
+        brought_forward_balance_inr: number;
+        absorbed_during_year_inr: number;
+        carried_forward_closing_inr: number;
+        aging_matrix: CarryForwardYear94B[];
+      };
+    };
+  };
+}
+
+export interface ThinCapMemoResponse {
+  status: string;
+  data: {
+    title: string;
+    financial_year: string;
+    memorandum_text: string;
+  };
+}
+
+export const getThinCapitalization94BList = async (): Promise<ThinCapAuditResponse> => {
+  return apiFetch<ThinCapAuditResponse>('/reports/tax/thin-capitalization-94b/list');
+};
+
+export const runThinCapitalization94BAutoAudit = async (): Promise<any> => {
+  return apiFetch<any>('/reports/tax/thin-capitalization-94b/auto-audit', {
+    method: 'POST',
+  });
+};
+
+export const getThinCapitalization94BForm3CD30B = async (): Promise<Form3CDClause30BResponse> => {
+  return apiFetch<Form3CDClause30BResponse>('/reports/tax/thin-capitalization-94b/form-3cd-30b');
+};
+
+export const getThinCapitalization94BMemorandum = async (): Promise<ThinCapMemoResponse> => {
+  return apiFetch<ThinCapMemoResponse>('/reports/tax/thin-capitalization-94b/memorandum');
+};
+
+export const updateThinCapitalization94BFacility = async (payload: any): Promise<any> => {
+  return apiFetch<any>('/reports/tax/thin-capitalization-94b/update', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+};
+
+export const ingestThinCapitalization94BFacility = async (
+  facility: Partial<DebtFacility94B>
+): Promise<any> => {
+  return apiFetch<any>('/reports/tax/thin-capitalization-94b/ingest', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(facility),
+  });
+};
+
+export const deleteThinCapitalization94BFacility = async (facilityId: string): Promise<any> => {
+  return apiFetch<any>(`/reports/tax/thin-capitalization-94b/${encodeURIComponent(facilityId)}`, {
+    method: 'DELETE',
+  });
+};
+
+export const getThinCapitalization94BCsvUrl = (): string => {
+  return '/api/reports/tax/thin-capitalization-94b/export-csv';
+};
+
+
 
 
 

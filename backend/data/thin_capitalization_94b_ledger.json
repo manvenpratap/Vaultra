@@ -1,0 +1,107 @@
+{
+  "assessee_profile": {
+    "assessee_name": "Vaultra Quant Technologies India Pvt Ltd",
+    "pan": "AABCV7788P",
+    "tan": "DELV11223A",
+    "financial_year": "2024-25",
+    "assessment_year": "2025-26",
+    "entity_type": "INDIAN_COMPANY",
+    "is_banking_or_insurance": false,
+    "de_minimis_threshold_inr": 10000000.0,
+    "ebitda_cap_pct": 30.0,
+    "max_carry_forward_years": 8
+  },
+  "financial_metrics": {
+    "net_profit_before_tax_inr": 28000000.0,
+    "depreciation_inr": 8500000.0,
+    "amortization_inr": 3500000.0,
+    "non_ae_interest_inr": 3500000.0,
+    "total_ae_interest_inr": 14000000.0,
+    "computed_ebitda_inr": 57500000.0
+  },
+  "debt_facilities": [
+    {
+      "facility_id": "DEBT-AE-001",
+      "lender_name": "Vaultra Global Capital LLC",
+      "lender_jurisdiction": "United States (Delaware)",
+      "lender_category": "NON_RESIDENT_ASSOCIATED_ENTERPRISE",
+      "relationship_type": "DIRECT_AE_HOLDING_75_PERCENT",
+      "facility_type": "SUBORDINATED_MEZZANINE_DEBT",
+      "principal_amount_inr": 85000000.0,
+      "interest_rate_pct": 10.0,
+      "interest_incurred_fy_inr": 8500000.0,
+      "is_ae_guaranteed_third_party": false,
+      "guarantor_ae_name": "N/A",
+      "purpose": "Procurement of specialized liquid-cooled GPU compute clusters for algorithmic backtesting and live HFT order routing",
+      "status": "ACTIVE_SERVICING"
+    },
+    {
+      "facility_id": "DEBT-AE-002",
+      "lender_name": "DBS Bank Singapore Ltd",
+      "lender_jurisdiction": "Singapore",
+      "lender_category": "DEEMED_ASSOCIATED_ENTERPRISE",
+      "relationship_type": "THIRD_PARTY_WITH_AE_GUARANTEE",
+      "facility_type": "EXTERNAL_COMMERCIAL_BORROWING_ECB",
+      "principal_amount_inr": 68750000.0,
+      "interest_rate_pct": 8.0,
+      "interest_incurred_fy_inr": 5500000.0,
+      "is_ae_guaranteed_third_party": true,
+      "guarantor_ae_name": "Vaultra DMCC (Dubai AE)",
+      "purpose": "Low-latency cross-border optic fiber colocation connectivity and exchange proprietary gateway infrastructure",
+      "status": "ACTIVE_SERVICING"
+    },
+    {
+      "facility_id": "DEBT-NONAE-003",
+      "lender_name": "HDFC Bank Ltd",
+      "lender_jurisdiction": "India",
+      "lender_category": "INDEPENDENT_DOMESTIC_LENDER",
+      "relationship_type": "UNRELATED_DOMESTIC_BANK",
+      "facility_type": "WORKING_CAPITAL_CASH_CREDIT",
+      "principal_amount_inr": 40000000.0,
+      "interest_rate_pct": 8.75,
+      "interest_incurred_fy_inr": 3500000.0,
+      "is_ae_guaranteed_third_party": false,
+      "guarantor_ae_name": "N/A",
+      "purpose": "Daily exchange margin intraday shortfall buffering and trading settlement buffer",
+      "status": "EXCLUDED_FROM_SECTION_94B"
+    }
+  ],
+  "carry_forward_history": [
+    {
+      "origination_ay": "2022-23",
+      "origination_fy": "2021-22",
+      "initial_disallowed_interest_inr": 2500000.0,
+      "previously_absorbed_inr": 500000.0,
+      "brought_forward_balance_inr": 2000000.0,
+      "absorbed_current_year_inr": 2000000.0,
+      "carried_forward_closing_inr": 0.0,
+      "expiry_ay": "2030-31",
+      "remaining_years_to_expire": 6,
+      "status": "FULLY_ABSORBED"
+    },
+    {
+      "origination_ay": "2023-24",
+      "origination_fy": "2022-23",
+      "initial_disallowed_interest_inr": 1800000.0,
+      "previously_absorbed_inr": 0.0,
+      "brought_forward_balance_inr": 1800000.0,
+      "absorbed_current_year_inr": 1250000.0,
+      "carried_forward_closing_inr": 550000.0,
+      "expiry_ay": "2031-32",
+      "remaining_years_to_expire": 7,
+      "status": "PARTIALLY_ABSORBED"
+    },
+    {
+      "origination_ay": "2024-25",
+      "origination_fy": "2023-24",
+      "initial_disallowed_interest_inr": 1200000.0,
+      "previously_absorbed_inr": 0.0,
+      "brought_forward_balance_inr": 1200000.0,
+      "absorbed_current_year_inr": 0.0,
+      "carried_forward_closing_inr": 1200000.0,
+      "expiry_ay": "2032-33",
+      "remaining_years_to_expire": 8,
+      "status": "CARRIED_FORWARD"
+    }
+  ]
+}

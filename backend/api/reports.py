@@ -5193,5 +5193,152 @@ async def export_tcs_tds_206c_194q_csv():
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# ---------------------------------------------------------------------------
+# Section 94B Thin Capitalization & Form 3CD Clause 30B Endpoints
+# ---------------------------------------------------------------------------
+
+@router.get("/tax/thin-capitalization-94b/list")
+async def get_thin_capitalization_94b_list():
+    """Fetches Section 94B thin capitalization audit summary, 30% EBITDA cap, debt facilities, and 8-year carry-forward aging matrix."""
+    from orchestrator.thin_capitalization_94b_sieve import thin_capitalization_94b_sieve
+    try:
+        data = thin_capitalization_94b_sieve.run_audit()
+        return {
+            "status": "success",
+            "summary": data["summary"],
+            "financial_metrics": data["financial_metrics"],
+            "debt_facilities": data["debt_facilities"],
+            "carry_forward_history": data["carry_forward_history"]
+        }
+    except Exception as e:
+        logger.error(f"Error fetching Section 94B list: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/tax/thin-capitalization-94b/auto-audit")
+async def run_thin_capitalization_94b_auto_audit():
+    """Executes automated statutory thin capitalization audit computing 30% EBITDA ceiling and carry-forward absorption."""
+    from orchestrator.thin_capitalization_94b_sieve import thin_capitalization_94b_sieve
+    try:
+        data = thin_capitalization_94b_sieve.run_audit()
+        return {
+            "status": "success",
+            "message": "Section 94B thin capitalization audit completed successfully",
+            "summary": data["summary"]
+        }
+    except Exception as e:
+        logger.error(f"Error running Section 94B auto audit: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/tax/thin-capitalization-94b/form-3cd-30b")
+async def get_thin_capitalization_94b_form_3cd_30b():
+    """Generates official Tax Audit Form 3CD Clause 30B schedule."""
+    from orchestrator.thin_capitalization_94b_sieve import thin_capitalization_94b_sieve
+    try:
+        schedule = thin_capitalization_94b_sieve.generate_form_3cd_clause_30b()
+        return {
+            "status": "success",
+            "data": schedule
+        }
+    except Exception as e:
+        logger.error(f"Error generating Form 3CD Clause 30B schedule: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/tax/thin-capitalization-94b/memorandum")
+async def get_thin_capitalization_94b_memorandum():
+    """Generates Section 94B Thin Capitalization Legal Defense Memorandum and OECD BEPS Action 4 briefing."""
+    from orchestrator.thin_capitalization_94b_sieve import thin_capitalization_94b_sieve
+    try:
+        memo = thin_capitalization_94b_sieve.generate_thin_cap_memorandum()
+        return {
+            "status": "success",
+            "data": memo
+        }
+    except Exception as e:
+        logger.error(f"Error generating Section 94B memorandum: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.put("/tax/thin-capitalization-94b/update")
+async def update_thin_capitalization_94b_facility(request: Request):
+    """Updates debt facility or financial metrics (PBT, depreciation, interest)."""
+    from orchestrator.thin_capitalization_94b_sieve import thin_capitalization_94b_sieve
+    try:
+        body = await request.json()
+        if "financial_metrics" in body:
+            updated = thin_capitalization_94b_sieve.update_financial_metrics(body["financial_metrics"])
+            return {
+                "status": "success",
+                "message": "Financial metrics updated successfully",
+                "data": updated
+            }
+        facility_id = body.get("facility_id")
+        if not facility_id:
+            raise HTTPException(status_code=400, detail="Missing facility_id in update payload")
+        updated = thin_capitalization_94b_sieve.update_facility(facility_id, body)
+        return {
+            "status": "success",
+            "message": f"Facility {facility_id} updated successfully",
+            "data": updated
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error updating Section 94B facility: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/tax/thin-capitalization-94b/ingest")
+async def ingest_thin_capitalization_94b_facility(request: Request):
+    """Ingests a new AE or third-party debt facility into the Section 94B ledger."""
+    from orchestrator.thin_capitalization_94b_sieve import thin_capitalization_94b_sieve
+    try:
+        body = await request.json()
+        ingested = thin_capitalization_94b_sieve.add_facility(body)
+        return {
+            "status": "success",
+            "message": "Facility ingested successfully",
+            "data": ingested
+        }
+    except Exception as e:
+        logger.error(f"Error ingesting Section 94B facility: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.delete("/tax/thin-capitalization-94b/{facility_id}")
+async def delete_thin_capitalization_94b_facility(facility_id: str):
+    """Deletes a debt facility from the Section 94B ledger."""
+    from orchestrator.thin_capitalization_94b_sieve import thin_capitalization_94b_sieve
+    try:
+        res = thin_capitalization_94b_sieve.delete_facility(facility_id)
+        return {
+            "status": "success",
+            "message": f"Facility {facility_id} deleted successfully",
+            "data": res
+        }
+    except Exception as e:
+        logger.error(f"Error deleting Section 94B facility: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/tax/thin-capitalization-94b/export-csv")
+async def export_thin_capitalization_94b_csv():
+    """Exports the complete Section 94B Thin Capitalization ledger and 8-year aging matrix as RFC-4180 CSV."""
+    from orchestrator.thin_capitalization_94b_sieve import thin_capitalization_94b_sieve
+    try:
+        csv_content = thin_capitalization_94b_sieve.export_rfc4180_csv()
+        return Response(
+            content=csv_content,
+            media_type="text/csv",
+            headers={"Content-Disposition": 'attachment; filename="Section_94B_Thin_Capitalization_Ledger.csv"'}
+        )
+    except Exception as e:
+        logger.error(f"Error exporting Section 94B CSV: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+
 
 
