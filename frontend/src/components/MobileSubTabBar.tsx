@@ -1,4 +1,4 @@
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { NAV_SECTIONS, SubNavItem } from '../navigation/navRoutes';
 import './MobileSubTabBar.css';
@@ -8,6 +8,8 @@ export function MobileSubTabBar() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const activeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const [activeDotIndex, setActiveDotIndex] = useState<number>(0);
 
   // Find the current active hub section
   const currentSection = NAV_SECTIONS.find(s => s.path === location.pathname);
@@ -29,6 +31,15 @@ export function MobileSubTabBar() {
     return currentTab === item.tabKey && !searchParams.get('mode');
   };
 
+  // Keep active dot in sync when currentTab / active item changes
+  useEffect(() => {
+    if (!subItems) return;
+    const activeIdx = subItems.findIndex(isItemActive);
+    if (activeIdx !== -1) {
+      setActiveDotIndex(activeIdx);
+    }
+  }, [currentTab, currentTaxSection, searchParams, location.pathname, subItems]);
+
   // Auto-scroll active pill into view when tab changes
   useEffect(() => {
     if (activeBtnRef.current) {
@@ -39,6 +50,28 @@ export function MobileSubTabBar() {
       });
     }
   }, [currentTab, currentTaxSection, searchParams, location.pathname]);
+
+  const handleTrackScroll = () => {
+    if (!trackRef.current) return;
+    const track = trackRef.current;
+    const trackCenter = track.scrollLeft + track.clientWidth / 2;
+    const pillElements = track.querySelectorAll<HTMLButtonElement>('.mobile-subtab-pill');
+    if (!pillElements.length) return;
+
+    let closestIdx = 0;
+    let minDistance = Infinity;
+
+    pillElements.forEach((el, index) => {
+      const pillCenter = el.offsetLeft + el.offsetWidth / 2;
+      const dist = Math.abs(pillCenter - trackCenter);
+      if (dist < minDistance) {
+        minDistance = dist;
+        closestIdx = index;
+      }
+    });
+
+    setActiveDotIndex(closestIdx);
+  };
 
   if (!subItems || subItems.length === 0) {
     return null;
@@ -65,7 +98,7 @@ export function MobileSubTabBar() {
 
   return (
     <nav className="mobile-subtab-bar" aria-label="Hub Sub-Navigation">
-      <div className="mobile-subtab-track">
+      <div className="mobile-subtab-track" ref={trackRef} onScroll={handleTrackScroll}>
         {subItems.map((item) => {
           const isActive = isItemActive(item);
           const Icon = item.icon;
@@ -91,14 +124,17 @@ export function MobileSubTabBar() {
 
       {/* Snap-Scrolling Indicator Dots */}
       <div className="mobile-subtab-indicator-strip" aria-hidden="true">
-        {subItems.map((item) => {
-          const isActive = isItemActive(item);
+        {subItems.map((item, idx) => {
+          const isActive = activeDotIndex === idx;
           return (
             <button
               key={`dot-${item.id}`}
               type="button"
               className={`mobile-subtab-dot ${isActive ? 'active' : ''}`}
-              onClick={() => handleTabClick(item)}
+              onClick={() => {
+                setActiveDotIndex(idx);
+                handleTabClick(item);
+              }}
               tabIndex={-1}
               title={item.label}
             />
