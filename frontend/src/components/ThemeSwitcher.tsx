@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { useTheme, THEME_DETAILS, ThemeMode } from '../context/ThemeContext';
 import { 
   Palette, 
@@ -8,10 +8,16 @@ import {
   ShieldCheck, 
   Sun, 
   Layers, 
-  ArrowRight
+  ArrowUpRight,
+  Sparkles,
+  Activity
 } from 'lucide-react';
+import { gsap } from 'gsap';
+import { useGSAP } from '@gsap/react';
 import { ThemeDesignSystemPreview } from './ThemeDesignSystemPreview';
 import './ThemeSwitcher.css';
+
+gsap.registerPlugin(useGSAP);
 
 const THEME_ICONS: Record<ThemeMode, React.ReactNode> = {
   dusk: <Layers size={18} />,
@@ -21,35 +27,99 @@ const THEME_ICONS: Record<ThemeMode, React.ReactNode> = {
   light: <Sun size={18} />
 };
 
+const PHILOSOPHY_STREAM = [
+  { id: 'dusk', tag: 'LINEAR QUANT', role: 'Systematic Algo Desk', focus: 'Hairline 8px Micro-Radii & Pro-Rata Apportionment' },
+  { id: 'bloomberg', tag: 'BLOOMBERG', role: 'Floor Execution Terminal', focus: 'Strict 0px CRT Scanlines & Phosphor Amber Monospace' },
+  { id: 'swiss', tag: 'SWISS STYLE', role: 'Zurich Modernist Grid', focus: 'Cartesian Coordinate Rules & Signal Vermilion Hierarchy' },
+  { id: 'zen', tag: 'WEALTH VAULT', role: 'Family Office Governance', focus: 'Nordic Fjord Slate & Burnished Gold Asset Preservation' },
+  { id: 'light', tag: 'EDITORIAL', role: 'Statutory Audit Committee', focus: 'Crisp Bond Paper, Deep Navy Ink & Fiscal Daylight Review' }
+];
+
+const THEME_ORDER: ThemeMode[] = ['dusk', 'bloomberg', 'swiss', 'zen', 'light'];
+
 export function ThemeSwitcher() {
   const { theme, setTheme } = useTheme();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const activeDetail = THEME_DETAILS[theme];
+
+  // GSAP: Stagger entrance and responsive physics on theme change
+  useGSAP(
+    () => {
+      if (!containerRef.current) return;
+      gsap.fromTo(
+        '.theme-card',
+        { opacity: 0, y: 16, scale: 0.985 },
+        { 
+          opacity: 1, 
+          y: 0, 
+          scale: 1, 
+          duration: 0.45, 
+          stagger: 0.06, 
+          ease: 'power3.out',
+          clearProps: 'transform,opacity'
+        }
+      );
+    },
+    { scope: containerRef, dependencies: [theme] }
+  );
 
   return (
-    <div className="theme-switcher-container">
-      {/* Header */}
-      <div className="theme-switcher-header">
-        <div className="theme-switcher-header-left">
-          <div className="theme-header-icon-box">
-            <Palette size={20} />
+    <div ref={containerRef} className="theme-switcher-container overflow-x-hidden w-full max-w-full">
+      {/* 1. Floating Architectural Navigation / Status Pill */}
+      <div className="theme-nav-pill-bar">
+        <div className="theme-nav-pill-left">
+          <div className="theme-pulse-node">
+            <span className="theme-pulse-dot" />
+            <Activity size={14} className="theme-pulse-icon" />
           </div>
-          <div>
-            <div className="theme-super-badge">Architectural systems</div>
-            <h3 className="theme-header-title">Visual workspace engine</h3>
-            <p className="theme-header-subtitle">
-              Select an iconic design philosophy. Every theme enforces distinct geometric radii, surface elevation, and typographic balance.
-            </p>
-          </div>
+          <span className="theme-nav-status-label">Engine Active:</span>
+          <span className="theme-nav-active-name">{activeDetail?.name}</span>
+          <span className="theme-nav-system-tag">{activeDetail?.tag}</span>
         </div>
 
-        <div className="theme-current-active-pill">
-          <span>Active:</span>
-          <strong>{THEME_DETAILS[theme]?.name}</strong>
+        <div className="theme-nav-pill-right">
+          <div className="theme-engine-chip">
+            <Sparkles size={13} />
+            <span>5 Institutional Philosophies</span>
+          </div>
+          <div className="theme-telemetry-chip">
+            <span>Sub-millisecond Cascade</span>
+          </div>
         </div>
       </div>
 
-      {/* Theme Cards Grid */}
-      <div className="theme-grid" role="radiogroup" aria-label="Visual Workspace Themes">
-        {(Object.keys(THEME_DETAILS) as ThemeMode[]).map((themeKey) => {
+      {/* 2. Attention (Hero): Cinematic Center 2-Line Architecture */}
+      <div className="theme-hero-section">
+        <h2 className="theme-hero-title">
+          Visual Workspace Engine
+          <span className="theme-hero-inline-badge">
+            <Palette size={13} />
+            Five Institutional Philosophies
+          </span>
+        </h2>
+        <p className="theme-hero-subtitle">
+          Calibrated specifically for multi-broker algorithmic execution, high-frequency terminal consoles, 
+          Swiss mathematical apportionment, family office vault governance, and statutory audit.
+        </p>
+      </div>
+
+      {/* 3. Infinite Philosophy Marquee Stream */}
+      <div className="theme-marquee-container" aria-hidden="true">
+        <div className="theme-marquee-track">
+          {[...PHILOSOPHY_STREAM, ...PHILOSOPHY_STREAM].map((item, idx) => (
+            <div key={`${item.id}-${idx}`} className={`theme-marquee-item ${theme === item.id ? 'is-active' : ''}`}>
+              <span className="theme-marquee-tag">{item.tag}</span>
+              <span className="theme-marquee-divider">/</span>
+              <span className="theme-marquee-role">{item.role}</span>
+              <span className="theme-marquee-focus">· {item.focus}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* 4. Interest & Desire: The Gapless Bento Grid (12-Column Dense) */}
+      <div className="theme-bento-grid" role="radiogroup" aria-label="Visual Workspace Themes">
+        {THEME_ORDER.map((themeKey) => {
           const detail = THEME_DETAILS[themeKey];
           const isActive = theme === themeKey;
 
@@ -119,15 +189,15 @@ export function ThemeSwitcher() {
                 </div>
               </div>
 
-              {/* Footer */}
+              {/* Action (Footer Button with High Contrast) */}
               <div className="theme-card-footer">
                 {isActive ? (
                   <button type="button" className="theme-action-btn btn-active" tabIndex={-1}>
-                    <Check size={12} strokeWidth={2.5} /> Active workspace
+                    <Check size={13} strokeWidth={2.5} /> Active Workspace
                   </button>
                 ) : (
                   <button type="button" className="theme-action-btn btn-activate" tabIndex={-1}>
-                    Apply {detail.tag} <ArrowRight size={12} />
+                    Apply {detail.tag} <ArrowUpRight size={13} />
                   </button>
                 )}
               </div>
