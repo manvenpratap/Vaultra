@@ -2,10 +2,9 @@ import { NavLink } from 'react-router-dom';
 import { 
   LayoutDashboard, 
   Briefcase,
-  Landmark,
-  LineChart, 
-  Activity, 
-  Users 
+  Send,
+  ShieldCheck, 
+  Activity 
 } from 'lucide-react';
 import './MobileTabBar.css';
 
@@ -34,19 +33,19 @@ export function MobileTabBar({ onQuickTrade: _onQuickTrade }: MobileTabBarProps)
       </NavLink>
 
       <NavLink 
-        to="/reports?tab=tax" 
-        className={({ isActive }) => `mobile-tab-item ${isActive ? 'active' : ''}`}
-      >
-        <Landmark size={19} className="tab-icon" />
-        <span className="tab-label">Tax</span>
-      </NavLink>
-
-      <NavLink 
         to="/trading" 
         className={({ isActive }) => `mobile-tab-item ${isActive ? 'active' : ''}`}
       >
-        <LineChart size={19} className="tab-icon" />
-        <span className="tab-label">Terminal</span>
+        <Send size={19} className="tab-icon" />
+        <span className="tab-label">Orders</span>
+      </NavLink>
+
+      <NavLink 
+        to="/vaults" 
+        className={({ isActive }) => `mobile-tab-item ${isActive ? 'active' : ''}`}
+      >
+        <ShieldCheck size={19} className="tab-icon" />
+        <span className="tab-label">Governance</span>
       </NavLink>
 
       <NavLink 
@@ -54,15 +53,7 @@ export function MobileTabBar({ onQuickTrade: _onQuickTrade }: MobileTabBarProps)
         className={({ isActive }) => `mobile-tab-item ${isActive ? 'active' : ''}`}
       >
         <Activity size={19} className="tab-icon" />
-        <span className="tab-label">Lab</span>
-      </NavLink>
-
-      <NavLink 
-        to="/vaults" 
-        className={({ isActive }) => `mobile-tab-item ${isActive ? 'active' : ''}`}
-      >
-        <Users size={19} className="tab-icon" />
-        <span className="tab-label">Vaults</span>
+        <span className="tab-label">Quant Lab</span>
       </NavLink>
     </nav>
   );

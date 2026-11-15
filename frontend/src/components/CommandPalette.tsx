@@ -17,7 +17,9 @@ import {
   TrendingUp, 
   X, 
   CornerDownLeft,
-  Bot
+  Bot,
+  Scale,
+  Landmark
 } from 'lucide-react';
 import { useCommandPalette } from '../context/CommandPaletteContext';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
@@ -73,8 +75,8 @@ export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
       {
         id: 'nav-portfolio',
         category: 'Navigation',
-        title: 'Portfolio & Wealth Engine',
-        subtitle: 'Consolidated equity assets, mutual fund SIPs & drift control',
+        title: 'Portfolio & Rebalancing',
+        subtitle: 'Consolidated equity assets, dynamic rebalancing & drift control',
         badge: 'HUB',
         icon: Briefcase,
         perform: () => navigate('/portfolio'),
@@ -82,32 +84,41 @@ export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
       {
         id: 'nav-trading',
         category: 'Navigation',
-        title: 'Execution Terminal (OMS)',
-        subtitle: 'Sub-second order dispatch, pro-rata split & trailing GTT OMS',
+        title: 'Multi-Vault Order Flow (OMS)',
+        subtitle: 'Sub-second order dispatch, Hamilton router & institutional beta hedge',
         badge: 'HUB',
         icon: LineChart,
         perform: () => navigate('/trading'),
       },
       {
+        id: 'nav-vaults',
+        category: 'Navigation',
+        title: 'Risk Governance & Vaults',
+        subtitle: 'Multi-broker credentials, execution guardrails & risk policies',
+        badge: 'HUB',
+        icon: ShieldAlert,
+        perform: () => navigate('/vaults'),
+      },
+      {
         id: 'nav-lab',
         category: 'Navigation',
-        title: 'Quant Lab & Strategy Studio',
+        title: 'Quant Lab & Alpha Engine',
         subtitle: 'Quantitative signals, algorithmic execution & backtesting engine',
         badge: 'HUB',
         icon: Bot,
         perform: () => navigate('/lab'),
       },
-      {
-        id: 'nav-vaults',
-        category: 'Navigation',
-        title: 'Vaults & Governance',
-        subtitle: 'Multi-broker credentials, SEBI static IP gateway & guardrail policies',
-        badge: 'HUB',
-        icon: ShieldAlert,
-        perform: () => navigate('/vaults'),
-      },
 
       // Specialized Stations & Sub-tabs
+      {
+        id: 'nav-sub-rebalance',
+        category: 'Navigation',
+        title: 'Family Rebalancing & Drift Control',
+        subtitle: 'Market-condition-driven target weights & zero-tax tranche rebalancing',
+        badge: 'PORTFOLIO',
+        icon: Scale,
+        perform: () => navigate('/portfolio?tab=rebalance'),
+      },
       {
         id: 'nav-sub-tax',
         category: 'Navigation',
@@ -116,6 +127,15 @@ export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
         badge: 'PORTFOLIO',
         icon: FileText,
         perform: () => navigate('/portfolio?tab=tax'),
+      },
+      {
+        id: 'nav-sub-accounting',
+        category: 'Navigation',
+        title: 'Statutory Tax Filing & CA Accounting Pack',
+        subtitle: '34 audit sieves, CA verification schedule & multi-broker P&L packs',
+        badge: 'GOVERNANCE',
+        icon: Landmark,
+        perform: () => navigate('/vaults?tab=accounting'),
       },
       {
         id: 'nav-sub-funds',

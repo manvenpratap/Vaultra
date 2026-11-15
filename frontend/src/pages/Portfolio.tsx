@@ -1051,6 +1051,13 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
         {!isDetailedCollapsed && (
           <div className="portfolio-tab-bar v-subnav-bar">
           <button 
+            className={`portfolio-tab-btn ${activeTab === 'rebalance' ? 'active' : ''}`}
+            onClick={() => handleSwitchTabAndScroll('rebalance')}
+          >
+            <Scale size={15} /> 
+            <span>Family Rebalancing</span>
+          </button>
+          <button 
             className={`portfolio-tab-btn ${activeTab === 'holdings' ? 'active' : ''}`}
             onClick={() => handleSwitchTabAndScroll('holdings')}
           >
@@ -1089,11 +1096,11 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
             <span>Institutional Risk Center</span>
           </button>
           <button 
-            className={`portfolio-tab-btn ${activeTab === 'rebalance' ? 'active' : ''}`}
-            onClick={() => handleSwitchTabAndScroll('rebalance')}
+            className={`portfolio-tab-btn ${activeTab === 'arbitrage' ? 'active' : ''}`}
+            onClick={() => handleSwitchTabAndScroll('arbitrage')}
           >
-            <Scale size={15} /> 
-            <span>Family Rebalancing</span>
+            <ArrowLeftRight size={15} /> 
+            <span>Cross-Vault Arbitrage</span>
           </button>
           <button 
             className={`portfolio-tab-btn ${activeTab === 'auctions' ? 'active' : ''}`}
@@ -1101,13 +1108,6 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
           >
             <Gavel size={15} /> 
             <span>Auction Yields</span>
-          </button>
-          <button 
-            className={`portfolio-tab-btn ${activeTab === 'arbitrage' ? 'active' : ''}`}
-            onClick={() => handleSwitchTabAndScroll('arbitrage')}
-          >
-            <ArrowLeftRight size={15} /> 
-            <span>Cross-Vault Arbitrage</span>
           </button>
           <button 
             className={`portfolio-tab-btn ${activeTab === 'tax' ? 'active' : ''}`}

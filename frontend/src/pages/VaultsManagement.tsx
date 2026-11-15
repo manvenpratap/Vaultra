@@ -1,6 +1,6 @@
 import { Suspense, useState, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Users, ShieldCheck, FileText, Sliders, ShieldAlert, KeyRound, Scale, AlertOctagon } from 'lucide-react';
+import { Users, ShieldCheck, Sliders, ShieldAlert, KeyRound, Scale, AlertOctagon, Landmark } from 'lucide-react';
 import { Accounts } from './Accounts';
 import { Settings } from './Settings';
 import { Reports } from './Reports';
@@ -17,7 +17,7 @@ import './VaultsManagement.css';
 
 export function VaultsManagement() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const currentTab = searchParams.get('tab') || 'vaults';
+  const currentTab = searchParams.get('tab') || 'guardrails';
   const [isHelpOpen, setIsHelpOpen] = useState(false);
 
   // Mobile Touch Drawer & Modal states
@@ -61,17 +61,6 @@ export function VaultsManagement() {
           <button
             type="button"
             role="tab"
-            aria-selected={currentTab === 'vaults'}
-            className={`vaults-mgmt-tab-btn ${currentTab === 'vaults' ? 'active' : ''}`}
-            onClick={() => setTab('vaults')}
-          >
-            <Users size={14} />
-            <span>Connected Vaults</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
             aria-selected={currentTab === 'guardrails'}
             className={`vaults-mgmt-tab-btn ${currentTab === 'guardrails' ? 'active' : ''}`}
             onClick={() => setTab('guardrails')}
@@ -94,12 +83,23 @@ export function VaultsManagement() {
           <button
             type="button"
             role="tab"
-            aria-selected={currentTab === 'tax'}
-            className={`vaults-mgmt-tab-btn ${currentTab === 'tax' ? 'active' : ''}`}
-            onClick={() => setTab('tax')}
+            aria-selected={currentTab === 'vaults'}
+            className={`vaults-mgmt-tab-btn ${currentTab === 'vaults' ? 'active' : ''}`}
+            onClick={() => setTab('vaults')}
           >
-            <FileText size={14} />
-            <span>Tax &amp; Fiscal Ledger</span>
+            <Users size={14} />
+            <span>Connected Vaults</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={currentTab === 'accounting' || currentTab === 'tax'}
+            className={`vaults-mgmt-tab-btn ${currentTab === 'accounting' || currentTab === 'tax' ? 'active' : ''}`}
+            onClick={() => setTab('accounting')}
+          >
+            <Landmark size={14} />
+            <span>Statutory Tax &amp; Accounting</span>
           </button>
 
           <button
@@ -110,7 +110,7 @@ export function VaultsManagement() {
             onClick={() => setTab('system')}
           >
             <Sliders size={14} />
-            <span>System Settings</span>
+            <span>System Configuration</span>
           </button>
         </div>
       </div>
@@ -122,10 +122,10 @@ export function VaultsManagement() {
             <LoadingState title="Loading Governance Workspace…" compact />
           </div>
         }>
-          {currentTab === 'vaults' && <Accounts />}
           {currentTab === 'guardrails' && <Settings mode="guardrails" />}
           {currentTab === 'risk' && <RiskCenter />}
-          {currentTab === 'tax' && <Reports />}
+          {currentTab === 'vaults' && <Accounts />}
+          {(currentTab === 'accounting' || currentTab === 'tax') && <Reports />}
           {currentTab === 'system' && <Settings mode="system" />}
         </Suspense>
       </div>
