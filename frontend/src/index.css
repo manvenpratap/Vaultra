@@ -923,22 +923,151 @@ button.btn-secondary {
   }
 }
 
-/* ── 8. Universal Table Cell Density Standard ──────────────────────────────── */
+/* ── 8. Universal Table Cell Density & Responsive Scaling Standard ─────────── */
+.table-container,
+.table-wrapper,
+.trades-table-container,
+.reports-table-card,
+.portfolio-table-container,
+.terminal-positions-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  box-sizing: border-box;
+}
+
 .data-table th,
 .reports-data-table th,
 .portfolio-table th,
-.trades-table-container th {
-  padding: 8px 12px !important;
-  font-size: 10.5px !important;
-  letter-spacing: 0.04em !important;
+.trades-table-container th,
+.terminal-positions-table th {
+  padding: 8px 12px;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
 }
 
 .data-table td,
 .reports-data-table td,
 .portfolio-table td,
-.trades-table-container td {
-  padding: 8px 12px !important;
-  font-size: 12px !important;
+.trades-table-container td,
+.terminal-positions-table td {
+  padding: 8px 12px;
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 1800px) {
+  .data-table th,
+  .reports-data-table th,
+  .portfolio-table th,
+  .trades-table-container th,
+  .terminal-positions-table th {
+    padding: 10px 16px !important;
+    font-size: 11.5px !important;
+  }
+  .data-table td,
+  .reports-data-table td,
+  .portfolio-table td,
+  .trades-table-container td,
+  .terminal-positions-table td {
+    padding: 10px 16px !important;
+    font-size: 13px !important;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1100px) {
+  .data-table th,
+  .reports-data-table th,
+  .portfolio-table th,
+  .trades-table-container th,
+  .terminal-positions-table th {
+    padding: 6px 10px !important;
+    font-size: 10px !important;
+  }
+  .data-table td,
+  .reports-data-table td,
+  .portfolio-table td,
+  .trades-table-container td,
+  .terminal-positions-table td {
+    padding: 6px 10px !important;
+    font-size: 11.5px !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .data-table th,
+  .reports-data-table th,
+  .portfolio-table th,
+  .trades-table-container th,
+  .terminal-positions-table th {
+    padding: 6px 8px !important;
+    font-size: 9.5px !important;
+  }
+  .data-table td,
+  .reports-data-table td,
+  .portfolio-table td,
+  .trades-table-container td,
+  .terminal-positions-table td {
+    padding: 6px 8px !important;
+    font-size: 11px !important;
+  }
+}
+
+/* ── 9. Universal Responsive Chart Architecture ────────────────────────────── */
+:root {
+  --chart-responsive-height-sm: clamp(220px, 28vh, 280px);
+  --chart-responsive-height-md: clamp(300px, 38vh, 420px);
+  --chart-responsive-height-lg: clamp(380px, 48vh, 540px);
+}
+
+.chart-container,
+.multi-chart-wrapper,
+.tradingview-chart-container,
+.recharts-responsive-container,
+.trajectory-chart-wrap,
+.pnl-chart-container {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  position: relative;
+  min-width: 0;
+}
+
+.chart-container svg,
+.recharts-surface,
+.trajectory-chart-wrap svg {
+  overflow: visible;
+  max-width: 100%;
+}
+
+@media (min-width: 1800px) {
+  .trajectory-chart-wrap,
+  .pnl-chart-container {
+    min-height: var(--chart-responsive-height-lg);
+  }
+  :where([class*="-bento-card"]:not([class*="-bento-card-"])),
+  .glass-card,
+  .dock-card {
+    padding: 24px 28px;
+    border-radius: 14px;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1100px) {
+  .trajectory-chart-wrap,
+  .pnl-chart-container {
+    min-height: var(--chart-responsive-height-sm);
+  }
+  :where([class*="-bento-card"]:not([class*="-bento-card-"])),
+  .glass-card,
+  .dock-card {
+    padding: 14px 16px;
+    border-radius: 10px;
+  }
 }
 
 /* ── Portfolio Summary Bar — Institutional 4-Pillar Executive Deck ── */

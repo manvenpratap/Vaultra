@@ -361,10 +361,36 @@
   }
 }
 
+@media (min-width: 1800px) {
+  .valuation-growth-card {
+    padding: 24px 28px;
+    min-height: 520px;
+  }
+  .valuation-chart-canvas-wrap {
+    min-height: 340px;
+  }
+  .hud-tile-value {
+    font-size: 20px;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1100px) {
+  .valuation-growth-card {
+    padding: 16px 18px;
+    min-height: 380px;
+  }
+  .valuation-chart-canvas-wrap {
+    min-height: 220px;
+  }
+}
+
 @media (max-width: 768px) {
   .valuation-growth-card {
     padding: 14px 16px 12px;
-    min-height: 380px;
+    min-height: 360px;
+  }
+  .valuation-chart-canvas-wrap {
+    min-height: 200px;
   }
 
   .valuation-card-header {

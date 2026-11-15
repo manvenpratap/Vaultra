@@ -638,6 +638,16 @@
   color: #2563eb;
 }
 
+@media (min-width: 1800px) {
+  .trajectory-container {
+    padding: 28px 32px !important;
+  }
+  .trajectory-kpi-deck {
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+}
+
 /* ── Mobile Viewport Full-Width Adaptations ── */
 @media (max-width: 768px) {
   .trajectory-container {

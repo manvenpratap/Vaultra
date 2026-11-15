@@ -130,16 +130,63 @@ export function MultiChartGrid({
     }
   })();
 
-  // Tile Height calculation based on layout
+  // Dynamic window dimensions for responsive resolution adaptation
+  const [dimensions, setDimensions] = useState(() => ({
+    width: typeof window !== 'undefined' ? window.innerWidth : 1440,
+    height: typeof window !== 'undefined' ? window.innerHeight : 900
+  }));
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let timer: any = null;
+    const handleResize = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        setDimensions({
+          width: window.innerWidth,
+          height: window.innerHeight
+        });
+      }, 60);
+    };
+    window.addEventListener('resize', handleResize, { passive: true });
+    window.addEventListener('orientationchange', handleResize, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('orientationchange', handleResize);
+    };
+  }, []);
+
+  // Tile Height calculation based on layout and viewport resolution
   const getTileHeight = () => {
-    const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
-    if (isMobile) return 240;
-    if (maximizedTileId || layoutMode === '1x1') return 340;
-    if (layoutMode === '1x2') return 300;
-    if (layoutMode === '2x1') return 240;
-    if (layoutMode === '1+2') return 240;
-    if (layoutMode === '2x2') return 230;
-    return 280;
+    const { width: w, height: h } = dimensions;
+    const isMobile = w <= 768;
+    const isCompact = w > 768 && w <= 1100;
+    const isUltraWide = w >= 1800;
+    const isShortScreen = h <= 750;
+
+    if (isMobile) return 260;
+
+    if (maximizedTileId || layoutMode === '1x1') {
+      if (isUltraWide) return isShortScreen ? 440 : 520;
+      if (isCompact) return isShortScreen ? 280 : 340;
+      return isShortScreen ? 340 : 420;
+    }
+    if (layoutMode === '1x2') {
+      if (isUltraWide) return 400;
+      if (isCompact) return 280;
+      return 330;
+    }
+    if (layoutMode === '2x1') {
+      return isUltraWide ? 300 : 240;
+    }
+    if (layoutMode === '1+2') {
+      return isUltraWide ? 290 : 240;
+    }
+    if (layoutMode === '2x2') {
+      return isUltraWide ? 280 : 230;
+    }
+    return 300;
   };
 
   return (
