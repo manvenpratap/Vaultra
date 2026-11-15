@@ -547,6 +547,18 @@
   box-sizing: border-box;
 }
 
+.trading-hedge-dock-container {
+  padding: 16px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 768px) {
+  .trading-hedge-dock-container {
+    padding: 10px 4px;
+  }
+}
+
 /* Sticky Mobile Action Bar — Hidden on Desktop */
 .mobile-trading-action-bar {
   display: none !important;

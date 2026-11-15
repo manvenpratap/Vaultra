@@ -315,6 +315,7 @@ a:hover { opacity: 0.8; }
     margin-left: 0 !important;
     width: 100% !important;
     overflow-x: clip !important;
+    padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   .page-container {

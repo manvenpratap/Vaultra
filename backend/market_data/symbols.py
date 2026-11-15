@@ -110,24 +110,29 @@ def clean_symbol(sym: str) -> str:
     return f"{sym_upper}.NS"
 
 
-def extract_val(obj: Any, *keys: str, default: Any = None) -> Any:
+def extract_val(obj: Any, *keys: Any, default: Any = None) -> Any:
     """Safe universal property accessor for dicts or class objects supporting multiple alias keys and camelCase auto-resolution."""
     if obj is None:
         return default
 
+    actual_default = default
     search_keys = []
     for k in keys:
-        search_keys.append(k)
-        if "_" in k:
-            parts = k.split("_")
-            camel = parts[0].lower() + "".join(w.capitalize() for w in parts[1:])
-            search_keys.append(camel)
+        if isinstance(k, str):
+            search_keys.append(k)
+            if "_" in k:
+                parts = k.split("_")
+                camel = parts[0].lower() + "".join(w.capitalize() for w in parts[1:])
+                search_keys.append(camel)
+        else:
+            if actual_default is None:
+                actual_default = k
 
     if isinstance(obj, dict):
         for k in search_keys:
             if k in obj and obj[k] is not None:
                 return obj[k]
-        return default
+        return actual_default
 
     for k in search_keys:
         if hasattr(obj, k):
@@ -135,7 +140,7 @@ def extract_val(obj: Any, *keys: str, default: Any = None) -> Any:
             if v is not None:
                 return v
 
-    return default
+    return actual_default
 
 
 def apportion_units(total_units: int, weights: List[float]) -> List[int]:

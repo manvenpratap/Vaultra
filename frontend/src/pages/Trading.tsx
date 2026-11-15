@@ -723,7 +723,7 @@ export function Trading() {
         return renderUnifiedOrderBook();
       case 'hedge':
         return (
-          <div style={{ padding: '16px' }}>
+          <div className="trading-hedge-dock-container">
             <DerivativesHedgingConsole 
               onDeployOrder={(orderPayload) => {
                 handleSelectTradeSymbol(orderPayload.symbol || 'NIFTY 50');
