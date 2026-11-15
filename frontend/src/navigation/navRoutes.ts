@@ -23,6 +23,7 @@ import {
   Newspaper,
   ShieldCheck,
   FileText,
+  Columns2,
   Sliders,
   ArrowLeftRight,
   Landmark,
@@ -152,6 +153,7 @@ export const NAV_SECTIONS: NavSectionItem[] = [
     defaultTab: 'signals',
     subItems: [
       { id: 'signals', tabKey: 'signals', label: 'Live Quant Signals', icon: Sparkles, badge: 'Live' },
+      { id: 'cockpit', tabKey: 'mode=cockpit', label: 'Dual Cockpit', icon: Columns2, badge: 'Dual' },
       { id: 'algos', tabKey: 'algos', label: '12 Algos & Allocation Engine', icon: Cpu, badge: '12 Algos' },
       { id: 'smc', tabKey: 'smc', label: 'SMC & Order Blocks', icon: Crosshair },
       { id: 'options', tabKey: 'options', label: 'Radial Option Clock', icon: Clock },

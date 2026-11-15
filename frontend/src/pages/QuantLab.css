@@ -672,3 +672,189 @@
   }
 }
 
+/* ==========================================================================
+   Mobile Cockpit Touch Bar & Swipeable Comparison Panes
+   ========================================================================== */
+.mobile-cockpit-touch-bar {
+  display: none;
+}
+
+.mobile-pane-jump-btn {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .mobile-cockpit-touch-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    background: var(--bg-card, rgba(12, 16, 29, 0.9));
+    border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+    border-radius: 12px;
+    padding: 8px 10px;
+    box-sizing: border-box;
+    margin-bottom: 8px;
+  }
+
+  .mobile-cockpit-panes-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .mobile-cockpit-pane-btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+    background: var(--bg-surface, rgba(255, 255, 255, 0.04));
+    color: var(--text-secondary, #94a3b8);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    min-height: 38px;
+    -webkit-tap-highlight-color: transparent;
+    transition: all 0.15s ease;
+  }
+
+  .mobile-cockpit-pane-btn.active {
+    background: rgba(56, 189, 248, 0.15);
+    border-color: rgba(56, 189, 248, 0.35);
+    color: var(--color-focus, #38bdf8);
+    box-shadow: 0 2px 8px rgba(56, 189, 248, 0.2);
+  }
+
+  /* Snap-scrolling indicator dots */
+  .mobile-cockpit-snap-dots {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 0 2px;
+    width: 100%;
+  }
+
+  .mobile-cockpit-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--border-color, rgba(255, 255, 255, 0.18));
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .mobile-cockpit-dot.active {
+    width: 22px;
+    background: var(--accent-cyan, #70d6ff);
+    box-shadow: 0 0 10px rgba(112, 214, 255, 0.5);
+  }
+
+  /* Underlying filter row */
+  .mobile-cockpit-underlying-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-top: 2px;
+  }
+
+  .mobile-cockpit-underlying-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mobile-underlying-chip {
+    flex: 1;
+    padding: 5px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+    background: transparent;
+    color: var(--text-muted, #627289);
+    font-size: 11px;
+    font-family: var(--font-mono, monospace);
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    text-align: center;
+    -webkit-tap-highlight-color: transparent;
+    transition: all 0.15s ease;
+  }
+
+  .mobile-underlying-chip.active {
+    background: rgba(16, 185, 129, 0.15);
+    border-color: rgba(16, 185, 129, 0.35);
+    color: var(--profit-green, #34d399);
+  }
+
+  /* Quick pane jump button in pane header */
+  .mobile-pane-jump-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    color: var(--color-focus, #38bdf8);
+    font-size: 10.5px;
+    font-weight: 600;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    margin-right: 4px;
+  }
+
+  /* Swipeable comparison container */
+  .quant-lab-cockpit-grid.mobile-swipe-mode {
+    display: flex !important;
+    flex-direction: row !important;
+    overflow-x: auto !important;
+    scroll-snap-type: x mandatory !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 12px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    padding-bottom: 8px;
+  }
+
+  .quant-lab-cockpit-grid.mobile-swipe-mode::-webkit-scrollbar {
+    display: none;
+  }
+
+  .quant-lab-cockpit-grid.mobile-swipe-mode .cockpit-pane {
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
+    scroll-snap-align: start !important;
+    scroll-snap-stop: always;
+    height: auto !important;
+    min-height: 520px;
+    box-sizing: border-box !important;
+  }
+
+  .quant-lab-cockpit-grid.mobile-split-stacked {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    width: 100% !important;
+  }
+
+  .quant-lab-cockpit-grid.mobile-split-stacked .cockpit-pane {
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+
+

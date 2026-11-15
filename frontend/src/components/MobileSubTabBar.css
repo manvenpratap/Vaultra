@@ -8,8 +8,8 @@
   .mobile-subtab-bar {
     display: block;
     flex-shrink: 0;
-    min-height: 52px;
-    height: 52px;
+    min-height: 56px;
+    height: 56px;
     position: sticky;
     top: calc(54px + max(env(safe-area-inset-top, 0px), 0px));
     z-index: 95;
@@ -18,11 +18,48 @@
     backdrop-filter: blur(20px) saturate(180%);
     border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
-    padding: 8px 0;
+    padding: 6px 0 4px;
     margin: 0;
     width: 100%;
     overflow: hidden;
     box-sizing: border-box;
+  }
+
+  /* Snap-scrolling indicator dots */
+  .mobile-subtab-indicator-strip {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    padding-top: 4px;
+    width: 100%;
+  }
+
+  .mobile-subtab-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--border-color, rgba(255, 255, 255, 0.18));
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .mobile-subtab-dot.active {
+    width: 16px;
+    background: var(--accent-cyan, #70d6ff);
+    box-shadow: 0 0 8px rgba(112, 214, 255, 0.6);
+  }
+
+  [data-theme="light"] .mobile-subtab-dot {
+    background: rgba(0, 0, 0, 0.15);
+  }
+
+  [data-theme="light"] .mobile-subtab-dot.active {
+    background: #0284c7;
+    box-shadow: 0 0 8px rgba(2, 132, 199, 0.4);
   }
 
   .mobile-subtab-track {

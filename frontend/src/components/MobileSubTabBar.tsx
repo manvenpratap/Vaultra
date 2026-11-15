@@ -22,7 +22,11 @@ export function MobileSubTabBar() {
       const sectionVal = item.tabKey.split('tax_section=')[1]?.split('&')[0];
       return currentTaxSection === sectionVal;
     }
-    return currentTab === item.tabKey;
+    if (item.tabKey.includes('mode=')) {
+      const modeVal = item.tabKey.split('mode=')[1]?.split('&')[0];
+      return searchParams.get('mode') === modeVal;
+    }
+    return currentTab === item.tabKey && !searchParams.get('mode');
   };
 
   // Auto-scroll active pill into view when tab changes
@@ -34,7 +38,7 @@ export function MobileSubTabBar() {
         block: 'nearest'
       });
     }
-  }, [currentTab, currentTaxSection, location.pathname]);
+  }, [currentTab, currentTaxSection, searchParams, location.pathname]);
 
   if (!subItems || subItems.length === 0) {
     return null;
@@ -42,7 +46,10 @@ export function MobileSubTabBar() {
 
   const handleTabClick = (item: SubNavItem) => {
     const tabKey = item.tabKey;
-    if (tabKey.includes('?')) {
+    if (tabKey.includes('mode=')) {
+      const modeVal = tabKey.split('mode=')[1]?.split('&')[0];
+      navigate(`${location.pathname}?mode=${encodeURIComponent(modeVal)}`);
+    } else if (tabKey.includes('?')) {
       navigate(`${location.pathname}${tabKey}`);
     } else if (tabKey.includes('&') || tabKey.includes('=')) {
       navigate(`${location.pathname}?${tabKey}`);
@@ -78,6 +85,23 @@ export function MobileSubTabBar() {
                 <span className="subtab-badge mono">{item.badge}</span>
               )}
             </button>
+          );
+        })}
+      </div>
+
+      {/* Snap-Scrolling Indicator Dots */}
+      <div className="mobile-subtab-indicator-strip" aria-hidden="true">
+        {subItems.map((item) => {
+          const isActive = isItemActive(item);
+          return (
+            <button
+              key={`dot-${item.id}`}
+              type="button"
+              className={`mobile-subtab-dot ${isActive ? 'active' : ''}`}
+              onClick={() => handleTabClick(item)}
+              tabIndex={-1}
+              title={item.label}
+            />
           );
         })}
       </div>
