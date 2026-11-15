@@ -23,6 +23,7 @@ import { ReturnBreakdownModal } from '../components/ReturnBreakdownModal';
 import { DashboardDetailDrawer, DrawerType } from '../components/DashboardDetailDrawer';
 import { MarketMoodWidget } from '../components/MarketMoodWidget';
 import { SectorPulseWidget } from '../components/SectorPulseWidget';
+import { EmptyState } from '../components/common/StateView';
 
 import { useAccounts } from '../hooks/useAccounts';
 import { useMarketData } from '../hooks/useMarketData';
@@ -514,12 +515,17 @@ export function Dashboard() {
 
         {section3Open && (
           accounts.length === 0 ? (
-            <div className="glass-card" style={{ textAlign: 'center', padding: '48px', color: 'var(--text-secondary)' }}>
-              <p style={{ fontSize: '15px', fontWeight: '600', marginBottom: '8px', color: 'var(--text-primary)' }}>No family accounts linked yet.</p>
-              <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '20px' }}>Link Zerodha or Upstox account credentials to aggregate live holdings and margins.</p>
-              <Link to="/vaults?tab=vaults" className="btn-primary" style={{ textDecoration: 'none' }}>
-                <Plus size={16} /> Link First Family Account
-              </Link>
+            <div style={{ padding: '12px 0' }}>
+              <EmptyState
+                badge="NO VAULTS CONNECTED"
+                title="No Family Accounts Linked Yet"
+                description="Connect Zerodha Kite or Upstox account credentials to aggregate live multi-broker holdings, capital distribution, and pooled margin limits."
+                primaryAction={{
+                  label: "Link First Family Account",
+                  icon: <Plus size={14} />,
+                  onClick: () => navigate('/vaults?tab=vaults')
+                }}
+              />
             </div>
           ) : (
             <>

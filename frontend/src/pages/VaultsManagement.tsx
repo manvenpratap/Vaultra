@@ -7,6 +7,7 @@ import { Reports } from './Reports';
 import { RiskCenter } from './RiskCenter';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
+import { LoadingState } from '../components/common/StateView';
 import './VaultsManagement.css';
 
 export function VaultsManagement() {
@@ -88,7 +89,9 @@ export function VaultsManagement() {
       {/* ── Active View Rendering ───────────────────────────────────── */}
       <div className="vaults-mgmt-content">
         <Suspense fallback={
-          <div className="vaults-mgmt-loading mono">LOADING GOVERNANCE WORKSPACE…</div>
+          <div style={{ padding: '48px 16px' }}>
+            <LoadingState title="Loading Governance Workspace…" compact />
+          </div>
         }>
           {currentTab === 'vaults' && <Accounts />}
           {currentTab === 'guardrails' && <Settings mode="guardrails" />}

@@ -15,6 +15,7 @@ import { AlgoMarketplace } from '../components/AlgoMarketplace';
 import { ArbitrageSpreadScanner } from '../components/ArbitrageSpreadScanner';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
+import { LoadingState } from '../components/common/StateView';
 import './QuantLab.css';
 
 type CockpitSplit = '50-50' | '60-40' | '40-60' | 'focus-left' | 'focus-right';
@@ -23,7 +24,7 @@ type CockpitUnderlying = 'ALL' | 'NIFTY' | 'BANKNIFTY' | 'FINNIFTY';
 export function QuantLab() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-  const currentTab = searchParams.get('tab') || 'algos';
+  const currentTab = searchParams.get('tab') || 'signals';
   const initialMode = searchParams.get('mode') === 'cockpit' || searchParams.get('tab') === 'cockpit' ? 'cockpit' : 'tabs';
   const [viewMode, setViewMode] = useState<'tabs' | 'cockpit'>(initialMode);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
@@ -351,7 +352,9 @@ export function QuantLab() {
       {/* ── Active View Rendering ───────────────────────────────────── */}
       <div className="quant-lab-content">
         <Suspense fallback={
-          <div className="quant-lab-loading mono">LOADING QUANT WORKSPACE…</div>
+          <div style={{ padding: '48px 16px' }}>
+            <LoadingState title="Loading Quantitative Strategy Studio…" compact />
+          </div>
         }>
           {viewMode === 'cockpit' ? (
             <div className={`quant-lab-cockpit-grid split-${cockpitSplit} anim-slide-up`}>

@@ -1516,10 +1516,29 @@ export function Trading() {
                       })
                     ) : (
                       <tr>
-                        <td colSpan={5} style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
-                          {tradeExecutionFilter === 'PAPER'
-                            ? 'No simulated paper positions active. Run paper trading from Quant Lab to view simulated positions.'
-                            : 'No open real positions or holdings found.'}
+                        <td colSpan={5} style={{ padding: '24px 16px' }}>
+                          <EmptyState
+                            compact
+                            badge={tradeExecutionFilter === 'PAPER' ? 'PAPER SIMULATION' : 'EXECUTION DESK'}
+                            title={tradeExecutionFilter === 'PAPER' ? 'No Active Paper Positions' : 'No Open Real Positions'}
+                            description={
+                              tradeExecutionFilter === 'PAPER'
+                                ? 'No simulated algorithmic paper positions are currently active. Run paper trading or deploy algos from the Quant Lab.'
+                                : 'No intraday real positions or portfolio holdings require active squaring off.'
+                            }
+                            primaryAction={{
+                              label: tradeExecutionFilter === 'PAPER' ? 'Deploy Algos in Quant Lab' : 'Route New Trade',
+                              icon: <Zap size={13} />,
+                              onClick: () => {
+                                if (tradeExecutionFilter === 'PAPER') {
+                                  window.location.href = '/lab?tab=algos';
+                                } else {
+                                  setActiveDockTab('order_form');
+                                  document.querySelector('.terminal-pane-order')?.scrollIntoView({ behavior: 'smooth' });
+                                }
+                              }
+                            }}
+                          />
                         </td>
                       </tr>
                     )}
@@ -1601,10 +1620,25 @@ export function Trading() {
                     );
                   })
                 ) : (
-                  <div style={{ padding: '24px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px' }}>
-                    {tradeExecutionFilter === 'PAPER'
-                      ? 'No simulated paper positions active.'
-                      : 'No open real positions or holdings found.'}
+                  <div style={{ padding: '16px 8px' }}>
+                    <EmptyState
+                      compact
+                      badge={tradeExecutionFilter === 'PAPER' ? 'PAPER SIMULATION' : 'NO POSITIONS'}
+                      title={tradeExecutionFilter === 'PAPER' ? 'No Active Paper Positions' : 'No Open Real Positions'}
+                      description={
+                        tradeExecutionFilter === 'PAPER'
+                          ? 'No simulated positions active.'
+                          : 'No open real positions or holdings found.'
+                      }
+                      primaryAction={{
+                        label: 'Route New Trade',
+                        icon: <Zap size={12} />,
+                        onClick: () => {
+                          setActiveDockTab('order_form');
+                          document.querySelector('.terminal-pane-order')?.scrollIntoView({ behavior: 'smooth' });
+                        }
+                      }}
+                    />
                   </div>
                 )}
               </div>
