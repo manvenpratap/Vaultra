@@ -569,7 +569,8 @@
 @media (max-width: 768px) {
   .terminal-container {
     gap: 10px;
-    padding-bottom: 64px; /* space for sticky buy/sell action bar */
+    padding-bottom: 64px;
+    /* space for sticky buy/sell action bar */
   }
 
   /* Mobile 3-Way Segment Switcher */
@@ -732,7 +733,6 @@
     padding: 10px !important;
   }
 
-  /* Sticky Floating Mobile Quick Execution Bar in Thumb Zone */
   .mobile-trading-action-bar {
     display: flex !important;
     position: fixed !important;
@@ -1018,7 +1018,7 @@
   padding: var(--space-page-y, 20px) var(--space-page-x, 24px) 36px;
 }
 
-.trading-page-shell > * {
+.trading-page-shell>* {
   flex-shrink: 0;
 }
 
@@ -1042,7 +1042,8 @@
 }
 
 .trading-hero-container {
-  max-width: 1152px; /* max-w-6xl */
+  max-width: 1152px;
+  /* max-w-6xl */
   margin: 0 auto;
   position: relative;
   z-index: 2;
@@ -1146,7 +1147,7 @@
   gap: 8px;
   width: 100%;
   padding-top: 10px;
-  border-top: 1px solid color-mix(in srgb, var(--border-color, rgba(255,255,255,0.08)) 70%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--border-color, rgba(255, 255, 255, 0.08)) 70%, transparent);
 }
 
 @media (max-width: 768px) {
@@ -1274,9 +1275,11 @@
   .trading-cell-radar {
     grid-column: span 12;
   }
+
   .trading-cell-health {
     grid-column: span 12;
   }
+
   .trading-cell-metric-1,
   .trading-cell-metric-2,
   .trading-cell-metric-3,
@@ -1288,6 +1291,7 @@
 }
 
 @media (max-width: 640px) {
+
   .trading-cell-metric-1,
   .trading-cell-metric-2,
   .trading-cell-metric-3,
@@ -1481,7 +1485,7 @@
 /* ── 4. Strategic Operations Command Hub (AIDA: Action) ── */
 .trading-action-launchpad {
   position: relative;
-  background: 
+  background:
     linear-gradient(135deg, color-mix(in srgb, var(--bg-card, #0c101d) 90%, transparent) 0%, color-mix(in srgb, var(--bg-secondary, #05070f) 95%, transparent) 100%);
   border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
   border-radius: var(--radius-card, 10px);
@@ -1937,12 +1941,14 @@
   .terminal-positions-table-wrap {
     display: none !important;
   }
+
   .terminal-positions-mobile-list {
     display: flex;
     flex-direction: column;
     gap: 8px;
     padding: 10px;
   }
+
   .terminal-pos-card {
     background: transparent;
     border: none;
@@ -1953,15 +1959,18 @@
     flex-direction: column;
     gap: 8px;
   }
+
   .terminal-pos-card:last-child {
     border-bottom: none;
   }
+
   .terminal-pos-card-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
   }
+
   .terminal-pos-card-meta {
     display: flex;
     align-items: center;
