@@ -20,11 +20,11 @@ import './ThemeSwitcher.css';
 gsap.registerPlugin(useGSAP);
 
 const THEME_ICONS: Record<ThemeMode, React.ReactNode> = {
-  dusk: <Layers size={18} />,
-  swiss: <LayoutGrid size={18} />,
-  bloomberg: <Terminal size={18} />,
-  zen: <ShieldCheck size={18} />,
-  light: <Sun size={18} />
+  dusk: <Layers size={18} strokeWidth={1.75} />,
+  swiss: <LayoutGrid size={18} strokeWidth={1.75} />,
+  bloomberg: <Terminal size={18} strokeWidth={1.75} />,
+  zen: <ShieldCheck size={18} strokeWidth={1.75} />,
+  light: <Sun size={18} strokeWidth={1.75} />
 };
 
 const PHILOSOPHY_STREAM = [
@@ -42,19 +42,19 @@ export function ThemeSwitcher() {
   const containerRef = useRef<HTMLDivElement>(null);
   const activeDetail = THEME_DETAILS[theme];
 
-  // GSAP: Stagger entrance and responsive physics on theme change
+  // GSAP: High-end kinetic entrance and spring choreography
   useGSAP(
     () => {
       if (!containerRef.current) return;
       gsap.fromTo(
-        '.theme-card',
-        { opacity: 0, y: 16, scale: 0.985 },
+        '.theme-card-shell',
+        { opacity: 0, y: 20, scale: 0.98 },
         { 
           opacity: 1, 
           y: 0, 
           scale: 1, 
-          duration: 0.45, 
-          stagger: 0.06, 
+          duration: 0.55, 
+          stagger: 0.07, 
           ease: 'power3.out',
           clearProps: 'transform,opacity'
         }
@@ -65,12 +65,15 @@ export function ThemeSwitcher() {
 
   return (
     <div ref={containerRef} className="theme-switcher-container overflow-x-hidden w-full max-w-full">
+      {/* Background Ambient Radial Mesh Orbs */}
+      <div className="theme-ambient-mesh" aria-hidden="true" />
+
       {/* 1. Floating Architectural Navigation / Status Pill */}
       <div className="theme-nav-pill-bar">
         <div className="theme-nav-pill-left">
           <div className="theme-pulse-node">
             <span className="theme-pulse-dot" />
-            <Activity size={14} className="theme-pulse-icon" />
+            <Activity size={14} strokeWidth={2} className="theme-pulse-icon" />
           </div>
           <span className="theme-nav-status-label">Engine Active:</span>
           <span className="theme-nav-active-name">{activeDetail?.name}</span>
@@ -79,7 +82,7 @@ export function ThemeSwitcher() {
 
         <div className="theme-nav-pill-right">
           <div className="theme-engine-chip">
-            <Sparkles size={13} />
+            <Sparkles size={13} strokeWidth={1.75} />
             <span>5 Institutional Philosophies</span>
           </div>
           <div className="theme-telemetry-chip">
@@ -93,7 +96,7 @@ export function ThemeSwitcher() {
         <h2 className="theme-hero-title">
           Visual Workspace Engine
           <span className="theme-hero-inline-badge">
-            <Palette size={13} />
+            <Palette size={13} strokeWidth={1.75} />
             Five Institutional Philosophies
           </span>
         </h2>
@@ -117,7 +120,7 @@ export function ThemeSwitcher() {
         </div>
       </div>
 
-      {/* 4. Interest & Desire: The Gapless Bento Grid (12-Column Dense) */}
+      {/* 4. Interest & Desire: The Gapless Bento Grid with Double-Bezel Enclosures */}
       <div className="theme-bento-grid" role="radiogroup" aria-label="Visual Workspace Themes">
         {THEME_ORDER.map((themeKey) => {
           const detail = THEME_DETAILS[themeKey];
@@ -129,7 +132,7 @@ export function ThemeSwitcher() {
               role="radio"
               aria-checked={isActive}
               tabIndex={0}
-              className={`theme-card theme-card-${themeKey} ${isActive ? 'active' : ''}`}
+              className={`theme-card-shell theme-shell-${themeKey} ${isActive ? 'active' : ''}`}
               onClick={() => setTheme(themeKey)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
@@ -138,68 +141,77 @@ export function ThemeSwitcher() {
                 }
               }}
             >
-              {/* Top Specular Bar */}
-              <div className="theme-card-specular-bar" style={{ background: detail.primaryAccent }} />
+              {/* Inner Core Enclosure */}
+              <div className={`theme-card theme-card-${themeKey} ${isActive ? 'active' : ''}`}>
+                {/* Top Specular Bar */}
+                <div className="theme-card-specular-bar" style={{ background: detail.primaryAccent }} />
 
-              {/* Header */}
-              <div className="theme-card-header">
-                <div className="theme-icon-wrap" style={{ color: detail.primaryAccent }}>
-                  {THEME_ICONS[themeKey]}
-                </div>
-                <div className="theme-name-group">
-                  <div className="theme-title-row">
-                    <span className="theme-name">{detail.name}</span>
-                    {detail.badge && (
-                      <span className="theme-archetype-badge">{detail.badge}</span>
-                    )}
+                {/* Header */}
+                <div className="theme-card-header">
+                  <div className="theme-icon-wrap" style={{ color: detail.primaryAccent }}>
+                    {THEME_ICONS[themeKey]}
                   </div>
-                  <div className="theme-system-label">{detail.designSystem}</div>
-                </div>
-
-                {isActive ? (
-                  <div className="theme-active-check-badge" title="Active workspace">
-                    <Check size={14} strokeWidth={2.5} />
+                  <div className="theme-name-group">
+                    <div className="theme-title-row">
+                      <span className="theme-name">{detail.name}</span>
+                      {detail.badge && (
+                        <span className="theme-archetype-badge">{detail.badge}</span>
+                      )}
+                    </div>
+                    <div className="theme-system-label">{detail.designSystem}</div>
                   </div>
-                ) : (
-                  <div className="theme-unselected-indicator">
-                    {detail.tag}
+
+                  {isActive ? (
+                    <div className="theme-active-check-badge" title="Active workspace">
+                      <Check size={13} strokeWidth={2.5} />
+                    </div>
+                  ) : (
+                    <div className="theme-unselected-indicator">
+                      {detail.tag}
+                    </div>
+                  )}
+                </div>
+
+                {/* Architectural Living Design System Preview (Hero Window) */}
+                <div className="theme-system-specimen-container">
+                  <ThemeDesignSystemPreview themeKey={themeKey} />
+                </div>
+
+                {/* Architectural DNA Strip */}
+                <div className="theme-dna-strip">
+                  <div className="theme-dna-meta">
+                    <span className="theme-dna-font">{detail.fontPairing}</span>
+                    <span className="theme-dna-geo">{detail.geometry}</span>
                   </div>
-                )}
-              </div>
 
-              {/* Architectural Living Design System Preview (Hero Window) */}
-              <div className="theme-system-specimen-container">
-                <ThemeDesignSystemPreview themeKey={themeKey} />
-              </div>
-
-              {/* Architectural DNA Strip */}
-              <div className="theme-dna-strip">
-                <div className="theme-dna-meta">
-                  <span className="theme-dna-font">{detail.fontPairing}</span>
-                  <span className="theme-dna-geo">{detail.geometry}</span>
+                  {/* 5-Color Palette Spectrum */}
+                  <div className="theme-palette-spectrum" title="Base, Surface, Accent, Gain, Loss">
+                    <span className="spectrum-dot" style={{ background: detail.palette.bg }} title={`Base: ${detail.palette.bg}`} />
+                    <span className="spectrum-dot" style={{ background: detail.palette.surface }} title={`Surface: ${detail.palette.surface}`} />
+                    <span className="spectrum-dot" style={{ background: detail.palette.accent }} title={`Accent: ${detail.palette.accent}`} />
+                    <span className="spectrum-dot" style={{ background: detail.palette.profit }} title={`Profit: ${detail.palette.profit}`} />
+                    <span className="spectrum-dot" style={{ background: detail.palette.loss }} title={`Loss: ${detail.palette.loss}`} />
+                  </div>
                 </div>
 
-                {/* 5-Color Palette Spectrum */}
-                <div className="theme-palette-spectrum" title="Base, Surface, Accent, Gain, Loss">
-                  <span className="spectrum-dot" style={{ background: detail.palette.bg }} title={`Base: ${detail.palette.bg}`} />
-                  <span className="spectrum-dot" style={{ background: detail.palette.surface }} title={`Surface: ${detail.palette.surface}`} />
-                  <span className="spectrum-dot" style={{ background: detail.palette.accent }} title={`Accent: ${detail.palette.accent}`} />
-                  <span className="spectrum-dot" style={{ background: detail.palette.profit }} title={`Profit: ${detail.palette.profit}`} />
-                  <span className="spectrum-dot" style={{ background: detail.palette.loss }} title={`Loss: ${detail.palette.loss}`} />
+                {/* Action: Button-in-Button Architecture */}
+                <div className="theme-card-footer">
+                  {isActive ? (
+                    <button type="button" className="theme-action-btn btn-active" tabIndex={-1}>
+                      <span className="theme-btn-text">Active Workspace</span>
+                      <span className="theme-btn-icon-chip">
+                        <Check size={11} strokeWidth={3} />
+                      </span>
+                    </button>
+                  ) : (
+                    <button type="button" className="theme-action-btn btn-activate" tabIndex={-1}>
+                      <span className="theme-btn-text">Apply {detail.tag}</span>
+                      <span className="theme-btn-icon-chip">
+                        <ArrowUpRight size={11} strokeWidth={2.5} />
+                      </span>
+                    </button>
+                  )}
                 </div>
-              </div>
-
-              {/* Action (Footer Button with High Contrast) */}
-              <div className="theme-card-footer">
-                {isActive ? (
-                  <button type="button" className="theme-action-btn btn-active" tabIndex={-1}>
-                    <Check size={13} strokeWidth={2.5} /> Active Workspace
-                  </button>
-                ) : (
-                  <button type="button" className="theme-action-btn btn-activate" tabIndex={-1}>
-                    Apply {detail.tag} <ArrowUpRight size={13} />
-                  </button>
-                )}
               </div>
             </div>
           );
