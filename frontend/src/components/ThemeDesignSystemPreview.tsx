@@ -1,7 +1,7 @@
 import { 
   Terminal, 
   Shield, 
-  Sparkles, 
+  ShieldCheck, 
   LayoutGrid, 
   Command, 
   ArrowUpRight, 
@@ -126,11 +126,11 @@ export function ThemeDesignSystemPreview({ themeKey, compact = false }: ThemeDes
         <div className={`sys-preview-wrap sys-preview-zen ${compact ? 'compact' : ''}`} aria-hidden="true">
           <div className="zen-specular-sheen" />
           
-          {/* Apple visionOS Top Bar */}
+          {/* Nordic Wealth Vault Top Bar */}
           <div className="zen-chrome-bar">
             <div className="zen-os-pill">
-              <Sparkles size={compact ? 9 : 11} />
-              <span>Spatial Cockpit</span>
+              <ShieldCheck size={compact ? 9 : 11} />
+              <span>Vault Governance</span>
             </div>
             <div className="zen-status-dots">
               <span className="zen-dot" />
@@ -140,28 +140,28 @@ export function ThemeDesignSystemPreview({ themeKey, compact = false }: ThemeDes
 
           {/* Instrument & Wealth Metric */}
           <div className="zen-metric-box">
-            <div className="zen-metric-caption">HDFCBANK · Core Holding</div>
+            <div className="zen-metric-caption">HDFCBANK · Private Vault</div>
             <div className="zen-metric-split">
               <span className="zen-metric-amt">₹1,742.10</span>
               <span className="zen-pill-gain">+1.8% Today</span>
             </div>
           </div>
 
-          {/* Apple Liquid Spline Curve */}
+          {/* Nordic Bronze Gold Precision Curve */}
           <div className="zen-sparkline-wrap">
             <svg viewBox="0 0 160 28" className="sys-spark-svg" preserveAspectRatio="none">
               <defs>
                 <linearGradient id="zen-grad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#8b5cf6" stopOpacity="0.4" />
-                  <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.0" />
+                  <stop offset="0%" stopColor="#d4af37" stopOpacity="0.35" />
+                  <stop offset="100%" stopColor="#d4af37" stopOpacity="0.0" />
                 </linearGradient>
               </defs>
               <path d="M 0 22 C 35 24, 60 14, 90 15 C 120 16, 135 6, 160 4 L 160 28 L 0 28 Z" fill="url(#zen-grad)" />
-              <path d="M 0 22 C 35 24, 60 14, 90 15 C 120 16, 135 6, 160 4" fill="none" stroke="#a78bfa" strokeWidth="2" strokeLinecap="round" />
+              <path d="M 0 22 C 35 24, 60 14, 90 15 C 120 16, 135 6, 160 4" fill="none" stroke="#d4af37" strokeWidth="2" strokeLinecap="round" />
             </svg>
           </div>
 
-          {/* Segmented Control */}
+          {/* Segmented Horizon Control */}
           {!compact && (
             <div className="zen-segmented-control">
               <span className="zen-seg-item active">1D</span>
@@ -172,10 +172,10 @@ export function ThemeDesignSystemPreview({ themeKey, compact = false }: ThemeDes
             </div>
           )}
 
-          {/* Frosted Action Pills */}
+          {/* Restrained Action Buttons */}
           <div className="zen-actions-row">
-            <span className="zen-apple-btn primary">Invest</span>
-            <span className="zen-apple-btn secondary">Rebalance</span>
+            <span className="zen-apple-btn primary">Allocate</span>
+            <span className="zen-apple-btn secondary">Audit</span>
           </div>
         </div>
       );

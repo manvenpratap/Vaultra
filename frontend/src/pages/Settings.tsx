@@ -827,10 +827,10 @@ export function Settings({ mode = 'all' }: SettingsProps) {
             <div className="settings-section-header">
               <div>
                 <div className="settings-section-badge">
-                  <Palette size={13} /> Adaptive Spatial Themes
+                  <Palette size={13} /> Institutional Design Philosophies
                 </div>
-                <h2 className="settings-section-title">Visual Experience Engine</h2>
-                <p className="settings-section-desc">Instantly shift between 5 spatial themes calibrated for execution focus and lighting conditions.</p>
+                <h2 className="settings-section-title">Architectural Design Systems Engine</h2>
+                <p className="settings-section-desc">Instantly shift between 5 iconic design philosophies calibrated for quant engineering, terminal floor execution, family vault governance, and statutory audit.</p>
               </div>
             </div>
             <div className="settings-themes-wrapper">

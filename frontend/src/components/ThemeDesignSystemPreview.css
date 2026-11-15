@@ -313,15 +313,13 @@
 }
 
 /* ==========================================================================
-   3. APPLE CUPERTINO HIG (ZEN) — Spatial Glassmorphism System
+   3. NORDIC WEALTH VAULT (ZEN) — Private Wealth & Asset Governance
    ========================================================================== */
 .sys-preview-zen {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.03) 100%) !important;
-  backdrop-filter: blur(24px) !important;
-  -webkit-backdrop-filter: blur(24px) !important;
-  border: 1.5px solid rgba(255, 255, 255, 0.22) !important;
-  border-radius: 16px !important;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 8px 24px rgba(0, 0, 0, 0.4) !important;
+  background: #080e18 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
   color: #f8fafc !important;
   font-family: 'Outfit', -apple-system, sans-serif !important;
 }
@@ -331,10 +329,9 @@
   top: 0;
   left: 0;
   right: 0;
-  height: 40%;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, transparent 100%);
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, rgba(212, 175, 55, 0.4) 50%, transparent 100%);
   pointer-events: none;
-  border-radius: 16px 16px 0 0;
 }
 
 .zen-chrome-bar {
@@ -349,11 +346,11 @@
   gap: 5px;
   font-size: 10px;
   font-weight: 600;
-  color: #c4b5fd;
-  background: rgba(139, 92, 246, 0.15);
-  border: 1px solid rgba(139, 92, 246, 0.3);
+  color: #d4af37;
+  background: rgba(212, 175, 55, 0.12);
+  border: 1px solid rgba(212, 175, 55, 0.25);
   padding: 3px 8px;
-  border-radius: 9999px;
+  border-radius: 4px;
 }
 
 .zen-status-dots {
@@ -370,8 +367,8 @@
 }
 
 .zen-dot.active {
-  background: #34d399;
-  box-shadow: 0 0 6px #34d399;
+  background: #10b981;
+  box-shadow: 0 0 6px rgba(16, 185, 129, 0.4);
 }
 
 .zen-metric-caption {
@@ -396,18 +393,18 @@
 .zen-pill-gain {
   font-size: 10.5px;
   font-weight: 600;
-  color: #34d399;
-  background: rgba(52, 211, 153, 0.16);
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.14);
   padding: 3px 8px;
-  border-radius: 9999px;
+  border-radius: 4px;
 }
 
 .zen-segmented-control {
   display: flex;
   align-items: center;
-  background: rgba(0, 0, 0, 0.28);
+  background: #0d1726;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 9999px;
+  border-radius: 4px;
   padding: 2px;
 }
 
@@ -418,13 +415,13 @@
   font-weight: 600;
   color: #94a3b8;
   padding: 3px 0;
-  border-radius: 9999px;
+  border-radius: 3px;
 }
 
 .zen-seg-item.active {
-  background: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  background: rgba(212, 175, 55, 0.18);
+  color: #f3d062;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
 .zen-actions-row {
@@ -438,20 +435,20 @@
   font-size: 10.5px;
   font-weight: 600;
   padding: 5px 10px;
-  border-radius: 9999px;
+  border-radius: 4px;
   border: none;
 }
 
 .zen-apple-btn.primary {
-  background: #8b5cf6;
-  color: #ffffff;
-  box-shadow: 0 2px 8px rgba(139, 92, 246, 0.4);
+  background: linear-gradient(135deg, #d4af37 0%, #b08d24 100%);
+  color: #080e18;
+  box-shadow: 0 2px 8px rgba(212, 175, 55, 0.3);
 }
 
 .zen-apple-btn.secondary {
-  background: rgba(255, 255, 255, 0.08);
-  color: #e2e8f0;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #101c30;
+  color: #cbd5e1;
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 /* ==========================================================================

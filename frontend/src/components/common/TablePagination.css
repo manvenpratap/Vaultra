@@ -211,28 +211,28 @@
   color: #ffb703 !important;
 }
 
-/* 2. Apple Cupertino HIG (Glassmorphism & Full Pills) */
+/* 2. Nordic Wealth Vault (Restrained Slate & Burnished Gold) */
 [data-theme="zen"] .table-pagination-bar {
-  background: rgba(16, 26, 48, 0.6) !important;
-  backdrop-filter: blur(20px) !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
+  background: #080e18 !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
 
 [data-theme="zen"] .pagination-size-select {
-  border-radius: 9999px !important;
-  background: rgba(255, 255, 255, 0.08) !important;
-  border-color: rgba(255, 255, 255, 0.16) !important;
+  border-radius: 6px !important;
+  background: #0d1726 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
 }
 
 [data-theme="zen"] .pagination-nav-btn,
 [data-theme="zen"] .pagination-page-pill {
-  border-radius: 9999px !important;
+  border-radius: 6px !important;
 }
 
 [data-theme="zen"] .pagination-page-pill.active {
-  background: #8b5cf6 !important;
-  border-color: #8b5cf6 !important;
-  box-shadow: 0 2px 10px rgba(139, 92, 246, 0.4) !important;
+  background: #d4af37 !important;
+  color: #080e18 !important;
+  border-color: #d4af37 !important;
+  box-shadow: 0 2px 10px rgba(212, 175, 55, 0.3) !important;
 }
 
 /* 3. Swiss International Style (Neue Grafik) */

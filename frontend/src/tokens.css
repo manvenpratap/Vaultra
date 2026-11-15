@@ -295,81 +295,83 @@
   --transition-slow:     0s;
 }
 
-/* ── 4. APPLE CUPERTINO HIG [data-theme="zen"] ───────────────────────────── */
+/* ── 4. NORDIC WEALTH VAULT [data-theme="zen"] ───────────────────────────── */
 [data-theme="zen"] {
-  --bg-primary:          #070c18;
-  --bg-section:          #0b1324;
-  --bg-secondary:        #0d1527;
-  --bg-card:             rgba(16, 28, 54, 0.72);
-  --bg-card-hover:       rgba(22, 38, 72, 0.85);
-  --bg-surface:          rgba(255, 255, 255, 0.05);
-  --glass:               rgba(16, 28, 54, 0.72);
-  --glass-opaque:        #101c36;
-  --sidebar-bg:          rgba(10, 17, 34, 0.86);
-  --track-bg:            rgba(255, 255, 255, 0.09);
-  --skeleton-base:       rgba(255, 255, 255, 0.06);
+  --bg-primary:          #080e18;
+  --bg-section:          #0d1726;
+  --bg-secondary:        #101c30;
+  --bg-card:             rgba(16, 28, 48, 0.90);
+  --bg-card-hover:       #182844;
+  --bg-surface:          rgba(255, 255, 255, 0.04);
+  --glass:               rgba(16, 28, 48, 0.88);
+  --glass-opaque:        #101c30;
+  --sidebar-bg:          linear-gradient(180deg, rgba(13, 23, 38, 0.95) 0%, rgba(8, 14, 24, 0.98) 100%);
+  --track-bg:            rgba(255, 255, 255, 0.08);
+  --skeleton-base:       rgba(255, 255, 255, 0.05);
 
-  --border-subtle:       rgba(255, 255, 255, 0.08);
-  --border-color:        rgba(255, 255, 255, 0.14);
-  --border-strong:       rgba(255, 255, 255, 0.28);
-  --glass-border:        rgba(255, 255, 255, 0.14);
-  --glass-border-bright: rgba(139, 92, 246, 0.42);
+  --border-subtle:       rgba(255, 255, 255, 0.07);
+  --border-color:        rgba(255, 255, 255, 0.11);
+  --border-strong:       rgba(255, 255, 255, 0.22);
+  --glass-border:        rgba(255, 255, 255, 0.11);
+  --glass-border-bright: rgba(212, 175, 55, 0.35);
 
   --text-primary:        #f8fafc;
   --text-secondary:      #cbd5e1;
   --text-muted:          #94a3b8;
 
-  --color-accent:        #8b5cf6;
-  --color-accent-ink:    #ffffff;
-  --color-accent-hi:     #a78bfa;
-  --color-accent-soft:   rgba(139, 92, 246, 0.16);
-  --color-accent-deep:   #6d28d9;
-  --color-accent-2:      #fbbf24;
-  --color-accent-2-soft: rgba(251, 191, 36, 0.14);
-  --color-focus:         #a78bfa;
+  /* Nordic Bronze Gold & Arctic Ocean Accents */
+  --color-accent:        #d4af37;
+  --color-accent-ink:    #080e18;
+  --color-accent-hi:     #f3d062;
+  --color-accent-soft:   rgba(212, 175, 55, 0.14);
+  --color-accent-deep:   #b08d24;
+  --color-accent-2:      #0284c7;
+  --color-accent-2-soft: rgba(2, 132, 199, 0.14);
+  --color-focus:         #f3d062;
 
-  --accent-cyan:         #8b5cf6;
-  --accent-amber:        #fbbf24;
-  --accent-lime:         #34d399;
-  --accent-violet:       #8b5cf6;
-  --accent-blue:         #38bdf8;
-  --accent-rose:         #fb7185;
-  --accent-emerald:      #34d399;
+  --accent-cyan:         #0284c7;
+  --accent-amber:        #d4af37;
+  --accent-lime:         #10b981;
+  --accent-violet:       #38bdf8;
+  --accent-blue:         #0284c7;
+  --accent-rose:         #f43f5e;
+  --accent-emerald:      #10b981;
 
-  --profit-green:        #34d399;
-  --profit-glow:         rgba(52, 211, 153, 0.35);
-  --loss-red:            #fb7185;
-  --loss-glow:           rgba(251, 113, 133, 0.35);
+  --profit-green:        #10b981;
+  --profit-glow:         rgba(16, 185, 129, 0.25);
+  --loss-red:            #f43f5e;
+  --loss-glow:           rgba(244, 63, 94, 0.25);
 
-  --color-paper-3:       #162648;
-  --color-shade:         #040710;
+  --color-paper-3:       #182844;
+  --color-shade:         #04070d;
 
-  --glass-blur:          28px;
-  --glass-saturate:      190%;
-  --shadow-card:         0 14px 36px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --glass-blur:          20px;
+  --glass-saturate:      170%;
+  --shadow-card:         0 4px 20px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.06);
   --card-shadow:         var(--shadow-card);
-  --card-shadow-hover:   0 20px 48px rgba(4, 7, 16, 0.65), inset 0 1px 0 rgba(167, 139, 250, 0.28);
-  --bg-pattern:          radial-gradient(ellipse at 50% -20%, rgba(139, 92, 246, 0.15) 0%, transparent 70%);
+  --card-shadow-hover:   0 10px 28px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(212, 175, 55, 0.20);
+  --bg-pattern:          none;
   --bg-pattern-size:     100% 100%;
 
-  --btn-primary-bg:      linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
+  --btn-primary-bg:      linear-gradient(135deg, #d4af37 0%, #b08d24 100%);
   --btn-primary-border:  1px solid rgba(255, 255, 255, 0.2);
-  --btn-primary-shadow:  0 4px 16px rgba(139, 92, 246, 0.35);
+  --btn-primary-shadow:  0 2px 10px rgba(212, 175, 55, 0.30);
 
   --font-display:        "Outfit", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
   --font-body:           "Outfit", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
-  --font-mono:           "Fira Code", monospace;
+  --font-mono:           "JetBrains Mono", monospace;
 
-  --radius-card:         16px;
-  --card-radius:         16px;
-  --radius-inner:        12px;
-  --radius-pill:         9999px;
-  --control-radius:      9999px;
-  --button-radius:       9999px;
+  --radius-card:         10px;
+  --card-radius:         10px;
+  --radius-inner:        8px;
+  --radius-pill:         999px;
+  --control-height:      34px;
+  --control-radius:      6px;
+  --button-radius:       6px;
 
-  --transition-fast:     0.18s cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-normal:   0.28s cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-slow:     0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-fast:     0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-normal:   0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-slow:     0.36s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* ── 5. STRIPE EDITORIAL [data-theme="light"] ────────────────────────────── */

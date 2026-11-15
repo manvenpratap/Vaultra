@@ -5,7 +5,7 @@ import {
   Check, 
   LayoutGrid, 
   Terminal, 
-  Sparkles, 
+  ShieldCheck, 
   Sun, 
   Layers, 
   ArrowRight
@@ -17,7 +17,7 @@ const THEME_ICONS: Record<ThemeMode, React.ReactNode> = {
   dusk: <Layers size={18} />,
   swiss: <LayoutGrid size={18} />,
   bloomberg: <Terminal size={18} />,
-  zen: <Sparkles size={18} />,
+  zen: <ShieldCheck size={18} />,
   light: <Sun size={18} />
 };
 

@@ -23,7 +23,7 @@
   --hdr-chip-text: #94a3b8;
   --hdr-muted-text: #627288;
   --hdr-specimen-bloomberg: #ffb703;
-  --hdr-specimen-zen: #8252ed;
+  --hdr-specimen-zen: #d4af37;
   --hdr-specimen-swiss: #e63946;
   --hdr-specimen-light: #2563eb;
   --hdr-light-popover-bg: #fdfefe;
@@ -243,24 +243,22 @@
 }
 
 .theme-specimen-zen {
-  border-radius: 16px !important;
-  background: rgba(16, 26, 48, 0.75) !important;
-  backdrop-filter: blur(20px) !important;
-  -webkit-backdrop-filter: blur(20px) !important;
-  border: 1.5px solid rgba(255, 255, 255, 0.2) !important;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25) !important;
+  border-radius: 10px !important;
+  background: #080e18 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
 }
 
 .theme-specimen-zen.selected {
-  border-color: #8252ed !important;
-  box-shadow: 0 0 16px rgba(130, 82, 237, 0.35) !important;
+  border-color: #d4af37 !important;
+  box-shadow: 0 0 16px rgba(212, 175, 55, 0.3) !important;
 }
 
 .theme-specimen-zen .card-spec-pill,
 .theme-specimen-zen .principle-chip,
 .theme-specimen-zen .card-theme-badge,
 .theme-specimen-zen .font-pairing-badge {
-  border-radius: 9999px !important;
+  border-radius: 4px !important;
 }
 
 .theme-specimen-swiss {

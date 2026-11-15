@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { NotificationDrawer } from './NotificationDrawer';
 import { MobileConnectModal } from './MobileConnectModal';
+import { HeaderThemeDropdown } from './HeaderThemeDropdown';
 import { getRouteWayfinding } from '../navigation/navRoutes';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { useMobileNav } from '../context/MobileNavContext';
@@ -78,6 +79,9 @@ export function Header() {
         <div className="header-right">
           {/* Live Clock */}
           <LiveClock />
+
+          {/* Architectural Design System & Theme Engine */}
+          <HeaderThemeDropdown />
 
           {/* Mobile Safari QR Connect Button */}
           <button 

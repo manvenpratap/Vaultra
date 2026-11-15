@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Palette, ChevronDown, Check, Sparkles } from 'lucide-react';
+import { Palette, ChevronDown, Check } from 'lucide-react';
 import { useTheme, ThemeOption, ThemeMode } from '../context/ThemeContext';
 import { ThemeDesignSystemPreview } from './ThemeDesignSystemPreview';
 import './HeaderThemeDropdown.css';
@@ -68,7 +68,7 @@ export const HeaderThemeDropdown: React.FC = () => {
         <div className="theme-popover-menu" role="listbox" aria-label="Visual Workspace Themes">
           <div className="theme-popover-header">
             <div className="header-title-flex">
-              <Sparkles size={14} style={{ color: 'var(--accent-cyan)' }} />
+              <Palette size={14} style={{ color: 'var(--accent-cyan)' }} />
               <span className="header-title-text">Architectural design systems</span>
             </div>
             <p className="header-subtitle-text">
