@@ -848,7 +848,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px', paddingTop: '12px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
                 <span className="mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Invested: {formatCurrency(totalPortfolioInvested)}</span>
                 <span className={`mono bold ${getPnlClass(totalPortfolioPnl)}`} style={{ fontSize: '12px' }}>
-                  {totalPortfolioPnl >= 0 ? '+' : ''}{formatCurrency(totalPortfolioPnl)} ({formatPercent(portfolioPnlPct)})
+                  {totalPortfolioPnl > 0 ? '+' : ''}{formatCurrency(totalPortfolioPnl)} ({formatPercent(portfolioPnlPct)})
                 </span>
               </div>
             </div>
@@ -955,7 +955,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
                 </div>
               </div>
               <div className={`mono ${getPnlClass(totalPortfolioPnl)}`} style={{ fontSize: '20px', fontWeight: 800, lineHeight: 1.15, marginBottom: '6px' }}>
-                {totalPortfolioPnl >= 0 ? '+' : ''}{formatCurrency(totalPortfolioPnl)}
+                {totalPortfolioPnl > 0 ? '+' : ''}{formatCurrency(totalPortfolioPnl)}
               </div>
               <div className={`mono bold ${getPnlClass(totalPortfolioPnl)}`} style={{ fontSize: '12px' }}>
                 {formatPercent(portfolioPnlPct)} Lifetime
@@ -1189,7 +1189,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
                   <span className="mono" style={{ fontSize: '11px', opacity: 0.9, marginLeft: '4px' }}>
                     · {formatCurrency(totalMfValue)}
                     <span className={getPnlClass(totalMfPnl)} style={{ marginLeft: '4px', fontWeight: 600 }}>
-                      ({totalMfPnl >= 0 ? '+' : ''}{formatPercent(mfPnlPct)})
+                      ({formatPercent(mfPnlPct)})
                     </span>
                   </span>
                 )}
@@ -1387,7 +1387,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
                           <td className="right-align">
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px' }}>
                               <span className={`mono bold ${getPnlClass(acctPnl)}`} style={{ fontSize: '12px' }}>
-                                {acctPnl >= 0 ? '+' : ''}{formatCurrency(acctPnl)} ({formatPercent(acctPnlPct)})
+                                {acctPnl > 0 ? '+' : ''}{formatCurrency(acctPnl)} ({formatPercent(acctPnlPct)})
                               </span>
                               <span className="vault-toggle-pill">
                                 {isCollapsed ? 'Expand' : 'Collapse'}
@@ -1455,7 +1455,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
                             <td className="mono right-align" style={{ fontWeight: 700, fontSize: '12px' }}>{formatCurrency(acctInvested)}</td>
                             <td className="mono right-align" style={{ fontWeight: 700, fontSize: '12px', color: 'var(--text-primary)' }}>{formatCurrency(acctValue)}</td>
                             <td className={`mono right-align ${getPnlClass(acctPnl)}`} style={{ fontWeight: 700, fontSize: '12px' }}>
-                              {acctPnl >= 0 ? '+' : ''}{formatCurrency(acctPnl)} ({formatPercent(acctPnlPct)})
+                              {acctPnl > 0 ? '+' : ''}{formatCurrency(acctPnl)} ({formatPercent(acctPnlPct)})
                             </td>
                           </tr>
                         )}
@@ -1512,7 +1512,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
                       <div className="mobile-header-right">
                         <span className="mobile-header-val mono bold">{formatCurrency(acctValue)}</span>
                         <span className={`mobile-account-pnl mono bold ${getPnlClass(acctPnl)}`}>
-                          {acctPnl >= 0 ? '+' : ''}{formatCurrency(acctPnl)} ({formatPercent(acctPnlPct)})
+                          {acctPnl > 0 ? '+' : ''}{formatCurrency(acctPnl)} ({formatPercent(acctPnlPct)})
                         </span>
                       </div>
                     </button>
@@ -1553,7 +1553,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
                                     {formatCurrency(curVal)}
                                   </div>
                                   <div className={`mobile-card-pnl mono bold ${getPnlClass(pnlPct)}`}>
-                                    {pnlPct >= 0 ? '+' : ''}{formatPercent(pnlPct)}
+                                    {formatPercent(pnlPct)}
                                   </div>
                                 </div>
                               </div>
@@ -1584,7 +1584,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
                                     <div className="drawer-stat">
                                       <span className="drawer-stat-label">Total P&L</span>
                                       <span className={`drawer-stat-value mono bold ${getPnlClass(pnl)}`}>
-                                        {pnl >= 0 ? '+' : ''}{formatCurrency(pnl)}
+                                        {pnl > 0 ? '+' : ''}{formatCurrency(pnl)}
                                       </span>
                                     </div>
                                     <div className="drawer-stat">

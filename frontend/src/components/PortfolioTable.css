@@ -14,6 +14,10 @@
   border: 1px solid var(--glass-border);
   border-radius: var(--card-radius, 12px);
   position: relative;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 /* ── 1. TABLE TOOLBAR ──────────────────────────────────────────────────────── */
@@ -237,11 +241,15 @@
 
 .table-wrapper {
   overflow-x: auto;
+  max-width: 100%;
   width: 100%;
+  min-width: 0;
+  -webkit-overflow-scrolling: touch;
 }
 
 .table-wrapper table {
   width: 100%;
+  min-width: 860px;
   border-collapse: collapse;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
@@ -375,7 +383,8 @@ table[data-density="comfortable"] td {
   display: flex;
   align-items: center;
   gap: 7px;
-  flex-shrink: 0;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .group-collapse-btn {
@@ -418,14 +427,17 @@ table[data-density="comfortable"] td {
   font-weight: 700;
   color: var(--text-primary);
   letter-spacing: 0.01em;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .account-avatar-mini {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 3px;
   border-radius: 5px;
   background: color-mix(in srgb, var(--accent-cyan) 18%, transparent);
   border: 1px solid color-mix(in srgb, var(--accent-cyan) 35%, transparent);
@@ -433,6 +445,17 @@ table[data-density="comfortable"] td {
   font-size: 11px;
   font-weight: 800;
   font-family: var(--font-mono, monospace);
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.account-vault-label {
+  display: inline-block;
+  max-width: clamp(140px, 20vw, 280px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
 }
 
 .broker-tag {
@@ -929,6 +952,11 @@ table[data-density="comfortable"] td {
     color: var(--accent-amber);
     text-transform: uppercase;
     letter-spacing: 0.04em;
+    max-width: clamp(140px, 45vw, 240px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: inline-block;
   }
 
   .mobile-header-right {

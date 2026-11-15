@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Holding, Position, Account } from '../types';
-import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
+import { formatCurrency, formatPercent, getPnlClass, getInitials } from '../utils/formatters';
 import { 
   ChevronDown, ChevronRight, Search, Info, RefreshCw, Sparkles, 
   TrendingUp, TrendingDown, Minus, Loader2, AlignJustify, LayoutList, 
@@ -230,8 +230,10 @@ export function PortfolioTable({
   const [isDefaultTablesCollapsed, setIsDefaultTablesCollapsed] = useState<boolean>(() => {
     return typeof window !== 'undefined' ? localStorage.getItem('multitrader_tables_collapsed_default') !== 'false' : true;
   });
-  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
-  const [hasInitializedCollapse, setHasInitializedCollapse] = useState(false);
+  // Track expanded groups. If default is collapsed, expandedGroups is empty (0 initial DOM rows).
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
+  const [hasInitializedDefault, setHasInitializedDefault] = useState(false);
+  const [accountPageLimits, setAccountPageLimits] = useState<Record<string, number>>({});
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [expandedMobileCards, setExpandedMobileCards] = useState<Set<string>>(new Set());
   const [selectedSymbolAnalytics, setSelectedSymbolAnalytics] = useState<string | null>(null);
@@ -509,7 +511,7 @@ export function PortfolioTable({
 
   // Master Collapse/Expand logic
   const allAccountKeys = useMemo(() => Object.keys(dataByAccount), [dataByAccount]);
-  const isAllAccountsCollapsed = allAccountKeys.length > 0 && allAccountKeys.every(k => collapsedGroups.has(k));
+  const isAllAccountsCollapsed = allAccountKeys.length > 0 && expandedGroups.size === 0;
 
   useEffect(() => {
     const handleStorage = () => {
@@ -520,13 +522,13 @@ export function PortfolioTable({
   }, []);
 
   useEffect(() => {
-    if (!hasInitializedCollapse && allAccountKeys.length > 0) {
-      if (isDefaultTablesCollapsed) {
-        setCollapsedGroups(new Set(allAccountKeys));
+    if (!hasInitializedDefault && allAccountKeys.length > 0) {
+      if (!isDefaultTablesCollapsed) {
+        setExpandedGroups(new Set(allAccountKeys));
       }
-      setHasInitializedCollapse(true);
+      setHasInitializedDefault(true);
     }
-  }, [allAccountKeys, hasInitializedCollapse, isDefaultTablesCollapsed]);
+  }, [allAccountKeys, hasInitializedDefault, isDefaultTablesCollapsed]);
 
   const allSymbolKeys = useMemo(() => dataBySymbol.map(s => s.symbol), [dataBySymbol]);
   const isAllSymbolsExpanded = allSymbolKeys.length > 0 && allSymbolKeys.every(k => expandedRows.has(k));
@@ -535,7 +537,7 @@ export function PortfolioTable({
   const paginatedDataBySymbol = symbolPagination.paginatedItems;
 
   const toggleGroupCollapse = (groupId: string) => {
-    setCollapsedGroups(prev => {
+    setExpandedGroups(prev => {
       const next = new Set(prev);
       if (next.has(groupId)) {
         next.delete(groupId);
@@ -561,9 +563,9 @@ export function PortfolioTable({
   const handleToggleCollapseAll = () => {
     if (groupBy === 'account') {
       if (isAllAccountsCollapsed) {
-        setCollapsedGroups(new Set()); // Expand all
+        setExpandedGroups(new Set(allAccountKeys)); // Expand all
       } else {
-        setCollapsedGroups(new Set(allAccountKeys)); // Collapse all
+        setExpandedGroups(new Set()); // Collapse all
       }
       setExpandedMobileCards(new Set());
     } else {
@@ -592,7 +594,7 @@ export function PortfolioTable({
             <Search size={14} />
             <input
               type="text"
-              placeholder={`Filter ${visibleHoldingCount} ${isHoldings ? 'holdings' : 'positions'}…`}
+              placeholder={`Filter ${visibleHoldingCount} ${isHoldings ? (visibleHoldingCount === 1 ? 'holding' : 'holdings') : (visibleHoldingCount === 1 ? 'position' : 'positions')}…`}
               value={filter}
               onChange={e => setFilter(e.target.value)}
             />
@@ -610,8 +612,10 @@ export function PortfolioTable({
           </div>
 
           <div className="toolbar-count-badge">
-            <span className="mono bold">{visibleHoldingCount}</span>
-            <span style={{ opacity: 0.7 }}>{isHoldings ? 'Holdings' : 'Positions'}</span>
+            <span className="mono bold">{visibleHoldingCount}</span>{' '}
+            <span style={{ opacity: 0.7 }}>
+              {isHoldings ? (visibleHoldingCount === 1 ? 'Holding' : 'Holdings') : (visibleHoldingCount === 1 ? 'Position' : 'Positions')}
+            </span>
             {filter ? (
               <span className="filtered-tag">filtered</span>
             ) : totalPortfolioValue > 0 ? (
@@ -795,7 +799,7 @@ export function PortfolioTable({
             ) : groupBy === 'account' ? (
               /* ── Grouped by Account Vaults (Minimizable Accordion Sections) ── */
               Object.entries(dataByAccount).map(([accId, items]) => {
-                const isCollapsed = collapsedGroups.has(accId);
+                const isCollapsed = !expandedGroups.has(accId);
                 const acctInvested = items.reduce((sum, i) => sum + ((i.avgPrice ?? i.avg_price ?? 0) * (i.qty ?? i.total_qty ?? 0)), 0);
                 const acctValue = items.reduce((sum, i) => sum + ((i.currentPrice ?? i.current_price ?? 0) * (i.qty ?? i.total_qty ?? 0)), 0);
                 const acctPnl = items.reduce((sum, i) => sum + (i.pnl ?? i.total_pnl ?? 0), 0);
@@ -822,8 +826,8 @@ export function PortfolioTable({
                           </button>
 
                           <div className="account-vault-badge">
-                            <span className="account-avatar-mini">{getAccountLabel(accId).charAt(0)}</span>
-                            <span className="account-vault-label">{getAccountLabel(accId)}</span>
+                            <span className="account-avatar-mini">{getInitials(getAccountLabel(accId))}</span>
+                            <span className="account-vault-label" title={getAccountLabel(accId)}>{getAccountLabel(accId)}</span>
                             <BrokerLogo broker={brokerName} size="sm" />
                           </div>
                         </div>
@@ -832,7 +836,7 @@ export function PortfolioTable({
                       {/* 2. Quantity & Avg */}
                       <td className="right-align">
                         <span className="group-items-badge">
-                          {items.length} {isHoldings ? (items.length === 1 ? 'Equity' : 'Equities') : 'Positions'}
+                          {items.length} {isHoldings ? (items.length === 1 ? 'Equity' : 'Equities') : (items.length === 1 ? 'Position' : 'Positions')}
                         </span>
                       </td>
 
@@ -861,10 +865,10 @@ export function PortfolioTable({
                       {/* 6. Unrealized P&L */}
                       <td className="mono right-align">
                         <div className={`mono bold ${getPnlClass(acctPnl)}`} style={{ fontSize: '13px' }}>
-                          {acctPnl >= 0 ? '+' : ''}{formatCurrency(acctPnl)}
+                          {acctPnl > 0 ? '+' : ''}{formatCurrency(acctPnl)}
                         </div>
                         <div className={`mono bold ${getPnlClass(acctPnl)}`} style={{ fontSize: '11px', opacity: 0.9 }}>
-                          {formatPercent(acctPnlPct)}
+                          {' '}{formatPercent(acctPnlPct)}
                         </div>
                       </td>
 
@@ -884,152 +888,194 @@ export function PortfolioTable({
                     </tr>
 
                     {/* Stock Rows (Rendered when expanded) */}
-                    {!isCollapsed && items.map((item: any, i: number) => {
-                      const itemQty = item.qty ?? item.total_qty ?? 0;
-                      const itemAvg = item.avgPrice ?? item.avg_price ?? 0;
-                      const itemCur = item.currentPrice ?? item.current_price ?? 0;
-                      const itemInvested = itemQty * itemAvg;
-                      const itemCurVal = itemQty * itemCur;
-                      const itemPnl = item.pnl ?? item.total_pnl ?? (itemCurVal - itemInvested);
-                      const itemPnlPct = item.pnlPct ?? item.pnl_pct ?? (itemInvested > 0 ? (itemPnl / itemInvested) * 100 : 0);
-                      const itemWeight = totalPortfolioValue > 0 ? (itemCurVal / totalPortfolioValue) * 100 : 0;
-                      const spread = itemCur - itemAvg;
-
+                    {!isCollapsed && (() => {
+                      const pageSize = accountPageLimits[accId] || 25;
+                      const visibleItems = items.slice(0, pageSize);
                       return (
-                        <tr key={`${accId}-${item.symbol}-${i}`} className="holding-data-row">
-                          {/* Symbol & Metadata */}
-                          <td className="symbol-cell">
-                            <div className="symbol-flex">
-                              <span className="symbol-name mono bold">{item.symbol}</span>
-                              <span className="exchange-tag">NSE · EQ</span>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSelectedSymbolAnalytics(item.symbol);
-                                }}
-                                className="symbol-info-btn"
-                                title="View Fundamental & Technical Analysis"
-                              >
-                                <Info size={12} />
-                              </button>
-                            </div>
-                          </td>
+                        <>
+                          {visibleItems.map((item: any, i: number) => {
+                            const itemQty = item.qty ?? item.total_qty ?? 0;
+                            const itemAvg = item.avgPrice ?? item.avg_price ?? 0;
+                            const itemCur = item.currentPrice ?? item.current_price ?? 0;
+                            const itemInvested = itemQty * itemAvg;
+                            const itemCurVal = itemQty * itemCur;
+                            const itemPnl = item.pnl ?? item.total_pnl ?? (itemCurVal - itemInvested);
+                            const itemPnlPct = item.pnlPct ?? item.pnl_pct ?? (itemInvested > 0 ? (itemPnl / itemInvested) * 100 : 0);
+                            const itemWeight = totalPortfolioValue > 0 ? (itemCurVal / totalPortfolioValue) * 100 : 0;
+                            const spread = itemCur - itemAvg;
 
-                          {/* Quantity & Avg Price */}
-                          <td className="mono right-align">
-                            <div className="mono bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
-                              {itemQty}
-                            </div>
-                            <div className="mono sub-metric" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                              @ {formatCurrency(itemAvg)}
-                            </div>
-                          </td>
+                            return (
+                              <tr key={`${accId}-${item.symbol}-${i}`} className="holding-data-row">
+                                {/* Symbol & Metadata */}
+                                <td className="symbol-cell">
+                                  <div className="symbol-flex">
+                                    <span className="symbol-name mono bold">{item.symbol}</span>
+                                    <span className="exchange-tag">NSE · EQ</span>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setSelectedSymbolAnalytics(item.symbol);
+                                      }}
+                                      className="symbol-info-btn"
+                                      title="View Fundamental & Technical Analysis"
+                                    >
+                                      <Info size={12} />
+                                    </button>
+                                  </div>
+                                </td>
 
-                          {/* LTP with Per-Share Spread */}
-                          <td className="mono right-align">
-                            <div className="mono bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
-                              {formatCurrency(itemCur)}
-                            </div>
-                            <div className={`mono ${getPnlClass(spread)}`} style={{ fontSize: '11px' }}>
-                              {spread >= 0 ? '+' : ''}{formatCurrency(spread)} / sh
-                            </div>
-                          </td>
+                                {/* Quantity & Avg Price */}
+                                <td className="mono right-align">
+                                  <div className="mono bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
+                                    {itemQty}
+                                  </div>
+                                  <div className="mono sub-metric" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                                    @ {formatCurrency(itemAvg)}
+                                  </div>
+                                </td>
 
-                          {/* Current Valuation & Invested Capital */}
-                          <td className="mono right-align">
-                            <div className="mono bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
-                              {formatCurrency(itemCurVal)}
-                            </div>
-                            <div className="mono sub-metric" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                              inv {formatCurrency(itemInvested)}
-                            </div>
-                          </td>
+                                {/* LTP with Per-Share Spread */}
+                                <td className="mono right-align">
+                                  <div className="mono bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
+                                    {formatCurrency(itemCur)}
+                                  </div>
+                                  <div className={`mono ${getPnlClass(spread)}`} style={{ fontSize: '11px' }}>
+                                    {spread > 0 ? '+' : ''}{formatCurrency(spread)} / sh
+                                  </div>
+                                </td>
 
-                          {/* Portfolio Weight & Micro Bar */}
-                          <td className="mono right-align">
-                            <div className="weight-cell-flex">
-                              <span className="mono bold" style={{ fontSize: '12px', color: 'var(--text-primary)' }}>
-                                {itemWeight.toFixed(1)}%
-                              </span>
-                              <div className="weight-meter-track" title={`${itemWeight.toFixed(2)}% of total portfolio`}>
-                                <div 
-                                  className="weight-meter-fill" 
-                                  style={{ width: `${Math.min(Math.max(itemWeight * 3, 4), 100)}%` }} 
-                                />
-                              </div>
-                            </div>
-                          </td>
+                                {/* Current Valuation & Invested Capital */}
+                                <td className="mono right-align">
+                                  <div className="mono bold" style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
+                                    {formatCurrency(itemCurVal)}
+                                  </div>
+                                  <div className="mono sub-metric" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                                    inv {formatCurrency(itemInvested)}
+                                  </div>
+                                </td>
 
-                          {/* Unrealized P&L & Return % */}
-                          <td className="mono right-align">
-                            <div className={`mono bold ${getPnlClass(itemPnl)}`} style={{ fontSize: '13px' }}>
-                              {itemPnl >= 0 ? '+' : ''}{formatCurrency(itemPnl)}
-                            </div>
-                            <div className={`mono bold ${getPnlClass(itemPnl)}`} style={{ fontSize: '11px', opacity: 0.9 }}>
-                              {formatPercent(itemPnlPct)}
-                            </div>
-                          </td>
+                                {/* Portfolio Weight & Micro Bar */}
+                                <td className="mono right-align">
+                                  <div className="weight-cell-flex">
+                                    <span className="mono bold" style={{ fontSize: '12px', color: 'var(--text-primary)' }}>
+                                      {itemWeight.toFixed(1)}%
+                                    </span>
+                                    <div className="weight-meter-track" title={`${itemWeight.toFixed(2)}% of total portfolio`}>
+                                      <div 
+                                        className="weight-meter-fill" 
+                                        style={{ width: `${Math.min(Math.max(itemWeight * 3, 4), 100)}%` }} 
+                                      />
+                                    </div>
+                                  </div>
+                                </td>
 
-                          {/* AI Conviction */}
-                          {isHoldings && (
-                            <td style={{ verticalAlign: 'middle' }}>
-                              <AIRecommendationPill symbol={item.symbol} />
-                            </td>
+                                {/* Unrealized P&L & Return % */}
+                                <td className="mono right-align">
+                                  <div className={`mono bold ${getPnlClass(itemPnl)}`} style={{ fontSize: '13px' }}>
+                                    {itemPnl > 0 ? '+' : ''}{formatCurrency(itemPnl)}
+                                  </div>
+                                  <div className={`mono bold ${getPnlClass(itemPnl)}`} style={{ fontSize: '11px', opacity: 0.9 }}>
+                                    {' '}{formatPercent(itemPnlPct)}
+                                  </div>
+                                </td>
+
+                                {/* AI Conviction */}
+                                {isHoldings && (
+                                  <td style={{ verticalAlign: 'middle' }}>
+                                    <AIRecommendationPill symbol={item.symbol} />
+                                  </td>
+                                )}
+
+                                {/* Quick Trade Direct Action */}
+                                <td className="right-align">
+                                  <div className="table-actions-cell">
+                                    <button
+                                      type="button"
+                                      className={`btn-table-action ${isHoldings ? 'btn-add' : 'btn-buy'}`}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        onQuickTrade?.(item.symbol, 'BUY', itemCur);
+                                      }}
+                                      title={isHoldings ? `Add ${item.symbol}` : `Quick Buy ${item.symbol}`}
+                                    >
+                                      {isHoldings ? 'ADD' : 'BUY'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className={`btn-table-action ${isHoldings ? 'btn-exit' : 'btn-sell'}`}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        onQuickTrade?.(item.symbol, 'SELL', itemCur, itemQty);
+                                      }}
+                                      title={isHoldings ? `Exit ${item.symbol} (${itemQty} held units)` : `Quick Sell ${item.symbol}`}
+                                    >
+                                      {isHoldings ? 'EXIT' : 'SELL'}
+                                    </button>
+
+                                    {!isHoldings && item.product === 'MIS' && (
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleConvert(item);
+                                        }}
+                                        disabled={converting === item.symbol}
+                                        className="btn-table-action btn-convert"
+                                        title="Convert MIS to CNC"
+                                      >
+                                        <RefreshCw size={10} /> CNC
+                                      </button>
+                                    )}
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+
+                          {items.length > visibleItems.length && (
+                            <tr className="account-pagination-row">
+                              <td colSpan={isHoldings ? 8 : 7} style={{ padding: '8px 14px', background: 'rgba(255,255,255,0.02)' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                                  <span>Showing {visibleItems.length} of {items.length} {isHoldings ? (items.length === 1 ? 'equity' : 'equities') : (items.length === 1 ? 'position' : 'positions')}</span>
+                                  <div style={{ display: 'flex', gap: '8px' }}>
+                                    <button
+                                      type="button"
+                                      className="btn-table-action"
+                                      style={{ padding: '3px 9px', fontSize: '11px', height: '24px' }}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setAccountPageLimits(prev => ({ ...prev, [accId]: (prev[accId] || 25) + 25 }));
+                                      }}
+                                    >
+                                      Show 25 More
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn-table-action"
+                                      style={{ padding: '3px 9px', fontSize: '11px', height: '24px' }}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setAccountPageLimits(prev => ({ ...prev, [accId]: items.length }));
+                                      }}
+                                    >
+                                      Show All ({items.length})
+                                    </button>
+                                  </div>
+                                </div>
+                              </td>
+                            </tr>
                           )}
-
-                          {/* Quick Trade Direct Action */}
-                          <td className="right-align">
-                            <div className="table-actions-cell">
-                              <button
-                                type="button"
-                                className={`btn-table-action ${isHoldings ? 'btn-add' : 'btn-buy'}`}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  onQuickTrade?.(item.symbol, 'BUY', itemCur);
-                                }}
-                                title={isHoldings ? `Add ${item.symbol}` : `Quick Buy ${item.symbol}`}
-                              >
-                                {isHoldings ? 'ADD' : 'BUY'}
-                              </button>
-                              <button
-                                type="button"
-                                className={`btn-table-action ${isHoldings ? 'btn-exit' : 'btn-sell'}`}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  onQuickTrade?.(item.symbol, 'SELL', itemCur, itemQty);
-                                }}
-                                title={isHoldings ? `Exit ${item.symbol} (${itemQty} held units)` : `Quick Sell ${item.symbol}`}
-                              >
-                                {isHoldings ? 'EXIT' : 'SELL'}
-                              </button>
-
-                              {!isHoldings && item.product === 'MIS' && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleConvert(item);
-                                  }}
-                                  disabled={converting === item.symbol}
-                                  className="btn-table-action btn-convert"
-                                  title="Convert MIS to CNC"
-                                >
-                                  <RefreshCw size={10} /> CNC
-                                </button>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
+                        </>
                       );
-                    })}
+                    })()}
 
                     {/* Account Subtotal Row (when expanded) */}
                     {!isCollapsed && (
                       <tr className="vault-subtotal-row">
                         <td style={{ padding: '8px 16px', fontSize: '11px', color: 'var(--text-muted)' }}>
                           <span className="mono bold" style={{ letterSpacing: '0.04em' }}>
-                            VAULT TOTAL ({items.length} {isHoldings ? 'EQUITIES' : 'POSITIONS'})
+                            VAULT TOTAL ({items.length} {isHoldings ? (items.length === 1 ? 'EQUITY' : 'EQUITIES') : (items.length === 1 ? 'POSITION' : 'POSITIONS')})
                           </span>
                         </td>
                         <td className="mono right-align" style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
@@ -1046,8 +1092,8 @@ export function PortfolioTable({
                           {acctWeight.toFixed(1)}%
                         </td>
                         <td className={`mono right-align bold ${getPnlClass(acctPnl)}`} style={{ fontSize: '12.5px' }}>
-                          {acctPnl >= 0 ? '+' : ''}{formatCurrency(acctPnl)}
-                          <div style={{ fontSize: '11px' }}>{formatPercent(acctPnlPct)}</div>
+                          {acctPnl > 0 ? '+' : ''}{formatCurrency(acctPnl)}
+                          <div style={{ fontSize: '11px' }}>{' '}{formatPercent(acctPnlPct)}</div>
                         </td>
                         <td colSpan={isHoldings ? 2 : 1}></td>
                       </tr>
@@ -1137,10 +1183,10 @@ export function PortfolioTable({
                       {/* Total Consolidated P&L */}
                       <td className="mono right-align">
                         <div className={`mono bold ${getPnlClass(group.pnl)}`} style={{ fontSize: '13px' }}>
-                          {group.pnl >= 0 ? '+' : ''}{formatCurrency(group.pnl)}
+                          {group.pnl > 0 ? '+' : ''}{formatCurrency(group.pnl)}
                         </div>
                         <div className={`mono bold ${getPnlClass(group.pnl)}`} style={{ fontSize: '11px', opacity: 0.9 }}>
-                          {formatPercent(group.pnlPct)}
+                          {' '}{formatPercent(group.pnlPct)}
                         </div>
                       </td>
 
@@ -1213,7 +1259,7 @@ export function PortfolioTable({
                             {itemWeightInHolding.toFixed(0)}%
                           </td>
                           <td className={`mono right-align ${getPnlClass(itemPnl)}`}>
-                            {itemPnl >= 0 ? '+' : ''}{formatCurrency(itemPnl)} ({formatPercent(itemPnlPct)})
+                            {itemPnl > 0 ? '+' : ''}{formatCurrency(itemPnl)} ({formatPercent(itemPnlPct)})
                           </td>
                           <td></td>
                           <td className="right-align">
@@ -1250,7 +1296,7 @@ export function PortfolioTable({
           </div>
         ) : groupBy === 'account' ? (
           Object.entries(dataByAccount).map(([accId, items]) => {
-            const isCollapsed = collapsedGroups.has(accId);
+            const isCollapsed = !expandedGroups.has(accId);
             const acctInvested = items.reduce((sum, i) => sum + ((i.avgPrice ?? i.avg_price ?? 0) * (i.qty ?? i.total_qty ?? 0)), 0);
             const acctValue = items.reduce((sum, i) => sum + ((i.currentPrice ?? i.current_price ?? 0) * (i.qty ?? i.total_qty ?? 0)), 0);
             const acctPnl = items.reduce((sum, i) => sum + (i.pnl ?? i.total_pnl ?? 0), 0);
@@ -1270,13 +1316,13 @@ export function PortfolioTable({
                     <span className={`mobile-chevron-icon ${isCollapsed ? 'collapsed' : 'expanded'}`}>
                       <ChevronRight size={15} />
                     </span>
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px', minWidth: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
                         <BrokerLogo broker={getAccountBroker(accId)} size="xs" />
-                        <span className="mobile-account-title">{getAccountLabel(accId)}</span>
+                        <span className="mobile-account-title" title={getAccountLabel(accId)}>{getAccountLabel(accId)}</span>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--text-muted)' }}>
-                        <span>{items.length} {isHoldings ? 'Equities' : 'Positions'}</span>
+                        <span>{items.length} {isHoldings ? (items.length === 1 ? 'Equity' : 'Equities') : (items.length === 1 ? 'Position' : 'Positions')}</span>
                         <span>·</span>
                         <span>{acctWeight.toFixed(1)}% of Portfolio</span>
                       </div>
@@ -1286,7 +1332,7 @@ export function PortfolioTable({
                   <div className="mobile-header-right">
                     <span className="mobile-header-val mono bold">{formatCurrency(acctValue)}</span>
                     <span className={`mobile-account-pnl mono bold ${getPnlClass(acctPnl)}`}>
-                      {acctPnl >= 0 ? '+' : ''}{formatCurrency(acctPnl)} ({formatPercent(acctPnlPct)})
+                      {acctPnl > 0 ? '+' : ''}{formatCurrency(acctPnl)} ({formatPercent(acctPnlPct)})
                     </span>
                   </div>
                 </button>
@@ -1294,127 +1340,165 @@ export function PortfolioTable({
                 {/* Cards List (Rendered when expanded) */}
                 {!isCollapsed && (
                   <div className="mobile-cards-list">
-                    {items.map((item: any, i: number) => {
-                      const itemQty = item.qty ?? item.total_qty ?? 0;
-                      const itemAvg = item.avgPrice ?? item.avg_price ?? 0;
-                      const itemCur = item.currentPrice ?? item.current_price ?? 0;
-                      const itemInvested = itemQty * itemAvg;
-                      const itemCurVal = itemQty * itemCur;
-                      const itemPnl = item.pnl ?? item.total_pnl ?? (itemCurVal - itemInvested);
-                      const itemPnlPct = item.pnlPct ?? item.pnl_pct ?? (itemInvested > 0 ? (itemPnl / itemInvested) * 100 : 0);
-                      const itemWeight = totalPortfolioValue > 0 ? (itemCurVal / totalPortfolioValue) * 100 : 0;
-                      const cardKey = `${accId}-${item.symbol}-${i}`;
-                      const isCardExpanded = expandedMobileCards.has(cardKey) || density === 'comfortable';
-
+                    {(() => {
+                      const pageSize = accountPageLimits[accId] || 25;
+                      const visibleItems = items.slice(0, pageSize);
                       return (
-                        <div 
-                          key={cardKey} 
-                          className={`mobile-holding-card ${isCardExpanded ? 'is-expanded' : ''} density-${density}`}
-                          onClick={() => toggleMobileCard(cardKey)}
-                        >
-                          <div className="mobile-card-main-row">
-                            <div className="mobile-card-left">
-                              <div className="mobile-card-title-line">
-                                <span className="mobile-card-symbol">{item.symbol}</span>
-                                <span className="mobile-card-tag">{item.product || 'EQ'}</span>
-                                {isHoldings ? (
-                                  <AIRecommendationPill symbol={item.symbol} compact />
-                                ) : (
-                                  <span className="mobile-card-tag product-tag">{item.product || 'MIS'}</span>
-                                )}
-                              </div>
-                              <div className="mobile-card-sub-line">
-                                <span className="mono">{itemQty} <span className="sub-at">@</span> {formatCurrency(itemAvg)}</span>
-                                <span className="dot-sep">·</span>
-                                <span className="mono ltp-val">LTP {formatCurrency(itemCur)}</span>
-                              </div>
-                            </div>
+                        <>
+                          {visibleItems.map((item: any, i: number) => {
+                            const itemQty = item.qty ?? item.total_qty ?? 0;
+                            const itemAvg = item.avgPrice ?? item.avg_price ?? 0;
+                            const itemCur = item.currentPrice ?? item.current_price ?? 0;
+                            const itemInvested = itemQty * itemAvg;
+                            const itemCurVal = itemQty * itemCur;
+                            const itemPnl = item.pnl ?? item.total_pnl ?? (itemCurVal - itemInvested);
+                            const itemPnlPct = item.pnlPct ?? item.pnl_pct ?? (itemInvested > 0 ? (itemPnl / itemInvested) * 100 : 0);
+                            const itemWeight = totalPortfolioValue > 0 ? (itemCurVal / totalPortfolioValue) * 100 : 0;
+                            const cardKey = `${accId}-${item.symbol}-${i}`;
+                            const isCardExpanded = expandedMobileCards.has(cardKey) || density === 'comfortable';
 
-                            <div className="mobile-card-right">
-                              <div className="mobile-card-val mono bold">
-                                {formatCurrency(itemCurVal)}
-                              </div>
-                              <div className={`mobile-card-pnl mono bold ${getPnlClass(itemPnl)}`}>
-                                {itemPnl >= 0 ? '+' : ''}{formatCurrency(itemPnl)}
-                                <span className="mobile-card-pct"> ({formatPercent(itemPnlPct)})</span>
-                              </div>
-                            </div>
-                          </div>
+                            return (
+                              <div 
+                                key={cardKey} 
+                                className={`mobile-holding-card ${isCardExpanded ? 'is-expanded' : ''} density-${density}`}
+                                onClick={() => toggleMobileCard(cardKey)}
+                              >
+                                <div className="mobile-card-main-row">
+                                  <div className="mobile-card-left">
+                                    <div className="mobile-card-title-line">
+                                      <span className="mobile-card-symbol">{item.symbol}</span>
+                                      <span className="mobile-card-tag">{item.product || 'EQ'}</span>
+                                      {isHoldings ? (
+                                        <AIRecommendationPill symbol={item.symbol} compact />
+                                      ) : (
+                                        <span className="mobile-card-tag product-tag">{item.product || 'MIS'}</span>
+                                      )}
+                                    </div>
+                                    <div className="mobile-card-sub-line">
+                                      <span className="mono">{itemQty} <span className="sub-at">@</span> {formatCurrency(itemAvg)}</span>
+                                      <span className="dot-sep">·</span>
+                                      <span className="mono ltp-val">LTP {formatCurrency(itemCur)}</span>
+                                    </div>
+                                  </div>
 
-                          {/* Hairline Weight Meter */}
-                          <div className="mobile-card-hairline-track" title={`Weight: ${itemWeight.toFixed(1)}%`}>
-                            <div 
-                              className="mobile-card-hairline-fill" 
-                              style={{ width: `${Math.min(Math.max(itemWeight * 3, 2), 100)}%` }} 
-                            />
-                          </div>
+                                  <div className="mobile-card-right">
+                                    <div className="mobile-card-val mono bold">
+                                      {formatCurrency(itemCurVal)}
+                                    </div>
+                                    <div className={`mobile-card-pnl mono bold ${getPnlClass(itemPnl)}`}>
+                                      {itemPnl > 0 ? '+' : ''}{formatCurrency(itemPnl)}
+                                      <span className="mobile-card-pct"> ({formatPercent(itemPnlPct)})</span>
+                                    </div>
+                                  </div>
+                                </div>
 
-                          {/* Expandable Action Drawer */}
-                          {isCardExpanded && (
-                            <div className="mobile-card-drawer" onClick={e => e.stopPropagation()}>
-                              <div className="mobile-drawer-stats">
-                                <div className="drawer-stat">
-                                  <span className="drawer-stat-label">Invested Capital</span>
-                                  <span className="drawer-stat-value mono">{formatCurrency(itemInvested)}</span>
+                                {/* Hairline Weight Meter */}
+                                <div className="mobile-card-hairline-track" title={`Weight: ${itemWeight.toFixed(1)}%`}>
+                                  <div 
+                                    className="mobile-card-hairline-fill" 
+                                    style={{ width: `${Math.min(Math.max(itemWeight * 3, 2), 100)}%` }} 
+                                  />
                                 </div>
-                                <div className="drawer-stat">
-                                  <span className="drawer-stat-label">Portfolio Weight</span>
-                                  <span className="drawer-stat-value mono bold">{itemWeight.toFixed(1)}%</span>
-                                </div>
-                                <div className="drawer-stat">
-                                  <span className="drawer-stat-label">Avg Buy Price</span>
-                                  <span className="drawer-stat-value mono">{formatCurrency(itemAvg)}</span>
-                                </div>
-                                {isHoldings && (
-                                  <div className="drawer-stat">
-                                    <span className="drawer-stat-label">AI Signal</span>
-                                    <div style={{ marginTop: '2px' }}>
-                                      <AIRecommendationPill symbol={item.symbol} />
+
+                                {/* Expandable Action Drawer */}
+                                {isCardExpanded && (
+                                  <div className="mobile-card-drawer" onClick={e => e.stopPropagation()}>
+                                    <div className="mobile-drawer-stats">
+                                      <div className="drawer-stat">
+                                        <span className="drawer-stat-label">Invested Capital</span>
+                                        <span className="drawer-stat-value mono">{formatCurrency(itemInvested)}</span>
+                                      </div>
+                                      <div className="drawer-stat">
+                                        <span className="drawer-stat-label">Portfolio Weight</span>
+                                        <span className="drawer-stat-value mono bold">{itemWeight.toFixed(1)}%</span>
+                                      </div>
+                                      <div className="drawer-stat">
+                                        <span className="drawer-stat-label">Avg Buy Price</span>
+                                        <span className="drawer-stat-value mono">{formatCurrency(itemAvg)}</span>
+                                      </div>
+                                      {isHoldings && (
+                                        <div className="drawer-stat">
+                                          <span className="drawer-stat-label">AI Signal</span>
+                                          <div style={{ marginTop: '2px' }}>
+                                            <AIRecommendationPill symbol={item.symbol} />
+                                          </div>
+                                        </div>
+                                      )}
+                                    </div>
+
+                                    <div className="mobile-drawer-actions">
+                                      <button 
+                                        type="button" 
+                                        className={`mobile-action-btn ${isHoldings ? 'add' : 'buy'}`}
+                                        onClick={() => onQuickTrade?.(item.symbol, 'BUY', itemCur)}
+                                      >
+                                        {isHoldings ? 'ADD' : 'BUY'}
+                                      </button>
+                                      <button 
+                                        type="button" 
+                                        className={`mobile-action-btn ${isHoldings ? 'exit' : 'sell'}`}
+                                        onClick={() => onQuickTrade?.(item.symbol, 'SELL', itemCur, itemQty)}
+                                      >
+                                        {isHoldings ? 'EXIT' : 'SELL'}
+                                      </button>
+                                      {!isHoldings && item.product === 'MIS' && (
+                                        <button
+                                          type="button"
+                                          className="mobile-action-btn convert"
+                                          onClick={() => handleConvert(item)}
+                                          disabled={converting === item.symbol}
+                                        >
+                                          {converting === item.symbol ? '...' : 'Convert to CNC'}
+                                        </button>
+                                      )}
+                                      <button 
+                                        type="button" 
+                                        className="mobile-action-btn info"
+                                        onClick={() => setSelectedSymbolAnalytics(item.symbol)}
+                                        title="Instrument Analytics"
+                                      >
+                                        <Info size={13} />
+                                        <span>Analytics</span>
+                                      </button>
                                     </div>
                                   </div>
                                 )}
                               </div>
+                            );
+                          })}
 
-                              <div className="mobile-drawer-actions">
-                                <button 
-                                  type="button" 
-                                  className={`mobile-action-btn ${isHoldings ? 'add' : 'buy'}`}
-                                  onClick={() => onQuickTrade?.(item.symbol, 'BUY', itemCur)}
+                          {items.length > visibleItems.length && (
+                            <div className="mobile-chunk-bar" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', fontSize: '11px', color: 'var(--text-muted)' }}>
+                              <span>Showing {visibleItems.length} of {items.length} {isHoldings ? (items.length === 1 ? 'equity' : 'equities') : (items.length === 1 ? 'position' : 'positions')}</span>
+                              <div style={{ display: 'flex', gap: '8px' }}>
+                                <button
+                                  type="button"
+                                  className="btn-table-action"
+                                  style={{ padding: '4px 10px', fontSize: '11px', height: '26px' }}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setAccountPageLimits(prev => ({ ...prev, [accId]: (prev[accId] || 25) + 25 }));
+                                  }}
                                 >
-                                  {isHoldings ? 'ADD' : 'BUY'}
+                                  Show 25 More
                                 </button>
-                                <button 
-                                  type="button" 
-                                  className={`mobile-action-btn ${isHoldings ? 'exit' : 'sell'}`}
-                                  onClick={() => onQuickTrade?.(item.symbol, 'SELL', itemCur, itemQty)}
+                                <button
+                                  type="button"
+                                  className="btn-table-action"
+                                  style={{ padding: '4px 10px', fontSize: '11px', height: '26px' }}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setAccountPageLimits(prev => ({ ...prev, [accId]: items.length }));
+                                  }}
                                 >
-                                  {isHoldings ? 'EXIT' : 'SELL'}
-                                </button>
-                                {!isHoldings && item.product === 'MIS' && (
-                                  <button
-                                    type="button"
-                                    className="mobile-action-btn convert"
-                                    onClick={() => handleConvert(item)}
-                                    disabled={converting === item.symbol}
-                                  >
-                                    {converting === item.symbol ? '...' : 'Convert to CNC'}
-                                  </button>
-                                )}
-                                <button 
-                                  type="button" 
-                                  className="mobile-action-btn info"
-                                  onClick={() => setSelectedSymbolAnalytics(item.symbol)}
-                                  title="Instrument Analytics"
-                                >
-                                  <Info size={13} />
-                                  <span>Analytics</span>
+                                  Show All ({items.length})
                                 </button>
                               </div>
                             </div>
                           )}
-                        </div>
+                        </>
                       );
-                    })}
+                    })()}
                   </div>
                 )}
               </div>
@@ -1451,7 +1535,7 @@ export function PortfolioTable({
                       {formatCurrency(group.currentValue)}
                     </div>
                     <div className={`mobile-card-pnl mono bold ${getPnlClass(group.pnl)}`}>
-                      {group.pnl >= 0 ? '+' : ''}{formatCurrency(group.pnl)}
+                      {group.pnl > 0 ? '+' : ''}{formatCurrency(group.pnl)}
                       <span className="mobile-card-pct"> ({formatPercent(group.pnlPct)})</span>
                     </div>
                   </div>

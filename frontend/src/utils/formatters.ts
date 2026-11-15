@@ -52,6 +52,38 @@ export const getPnlClass = (value: number | undefined | null): string => {
 };
 
 /**
+ * Robust initial/avatar symbol extractor that handles multi-byte graphemes,
+ * emoji ZWJ sequences (e.g. 👩🏽‍💻), multi-word names, and single tokens without surrogate pair slicing.
+ */
+export const getInitials = (label: string | undefined | null): string => {
+  if (!label) return '—';
+  const raw = label.trim();
+  if (!raw) return '—';
+
+  // 1. Check if string contains an emoji cluster (e.g. 👩🏽‍💻)
+  const emojiMatch = raw.match(/\p{Extended_Pictographic}(?:\u200D\p{Extended_Pictographic}|\uFE0F|\p{Emoji_Modifier})*/u);
+  if (emojiMatch) {
+    return emojiMatch[0];
+  }
+
+  // 2. Strip parenthesized suffixes like (ACC-1) or (JO) if there is text before them
+  const cleaned = raw.replace(/\s*\([^)]*\)/g, '').trim() || raw;
+
+  // 3. Multi-word or separated name (e.g. "Christopher Montgomery" -> "CM", "Zerodha-Main" -> "ZM")
+  const words = cleaned.split(/[\s\-_.]+/).filter(Boolean);
+  if (words.length >= 2) {
+    const c1 = Array.from(words[0].replace(/[^\p{L}\p{N}]/gu, ''))[0] || '';
+    const c2 = Array.from(words[1].replace(/[^\p{L}\p{N}]/gu, ''))[0] || '';
+    if (c1 && c2) return (c1 + c2).toUpperCase();
+  }
+
+  // 4. Single word / token: return first 1-2 characters safely using Array.from
+  const alphaNum = Array.from(cleaned.replace(/[^\p{L}\p{N}]/gu, ''));
+  if (alphaNum.length === 0) return '—';
+  return alphaNum.slice(0, Math.min(2, alphaNum.length)).join('').toUpperCase();
+};
+
+/**
  * Normalizes a SIP installment amount to its monthly equivalent run-rate based on frequency.
  */
 export const getMonthlySipEquivalent = (amount: number | undefined | null, frequency?: string): number => {
