@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   PanelLeftClose,
@@ -19,6 +19,20 @@ import './Sidebar.css';
 
 const primaryNav = NAV_SECTIONS;
 
+// Responsive resolution tiers:
+// - 'mobile': <= 768px (off-canvas drawer with backdrop)
+// - 'compact': 769px - 1100px (tablet/half-screen: auto-collapses to 72px rail)
+// - 'desktop': 1101px - 1799px (standard desktop: 260px expanded by default)
+// - 'ultrawide': >= 1800px (2K/4K/wide desktop: 280px spacious layout)
+const getViewportTier = (): 'mobile' | 'compact' | 'desktop' | 'ultrawide' => {
+  if (typeof window === 'undefined') return 'desktop';
+  const w = window.innerWidth;
+  if (w <= 768) return 'mobile';
+  if (w <= 1100) return 'compact';
+  if (w >= 1800) return 'ultrawide';
+  return 'desktop';
+};
+
 export function Sidebar() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -27,8 +41,23 @@ export function Sidebar() {
   const { isSidebarOpen, closeSidebar } = useMobileNav();
   const { openPalette, isOpen: isPaletteOpen } = useCommandPalette();
   
+  // Track explicit manual collapse/expand overrides within current session
+  const userManualOverride = useRef<boolean>(
+    typeof window !== 'undefined' && sessionStorage.getItem('vaultra_sidebar_manual_override') === 'true'
+  );
+
   const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
-    return localStorage.getItem('vaultra_sidebar_collapsed') === 'true';
+    if (typeof window === 'undefined') return false;
+    const tier = getViewportTier();
+    const saved = localStorage.getItem('vaultra_sidebar_collapsed');
+    if (saved !== null && sessionStorage.getItem('vaultra_sidebar_manual_override') === 'true') {
+      return saved === 'true';
+    }
+    // In compact/tablet mode (769px - 1100px), default to collapsed icon rail to maximize screen real-estate
+    if (tier === 'compact') {
+      return true;
+    }
+    return saved === 'true';
   });
 
   // Accordion state: map of path -> boolean. Defaults to active hub only for maximum clarity.
@@ -43,6 +72,10 @@ export function Sidebar() {
   const [hoveredPath, setHoveredPath] = useState<string | null>(null);
 
   const toggleCollapse = () => {
+    userManualOverride.current = true;
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem('vaultra_sidebar_manual_override', 'true');
+    }
     const nextState = !isCollapsed;
     setIsCollapsed(nextState);
     localStorage.setItem('vaultra_sidebar_collapsed', String(nextState));
@@ -52,6 +85,54 @@ export function Sidebar() {
   useEffect(() => {
     document.documentElement.setAttribute('data-sidebar-collapsed', String(isCollapsed));
   }, [isCollapsed]);
+
+  // Dynamic window resizing & resolution responsiveness
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    let prevTier = getViewportTier();
+    document.documentElement.setAttribute('data-viewport-tier', prevTier);
+    document.documentElement.setAttribute('data-sidebar-collapsed', String(isCollapsed));
+
+    let resizeTimer: any = null;
+    const handleResize = () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        const currentTier = getViewportTier();
+        document.documentElement.setAttribute('data-viewport-tier', currentTier);
+
+        // Auto close mobile drawer if resized to tablet or desktop
+        if (currentTier !== 'mobile' && isSidebarOpen) {
+          closeSidebar();
+        }
+
+        // Dynamically adjust sidebar collapse based on screen width/resolution
+        if (currentTier !== prevTier) {
+          if (!userManualOverride.current) {
+            if (currentTier === 'compact') {
+              setIsCollapsed(true);
+              document.documentElement.setAttribute('data-sidebar-collapsed', 'true');
+            } else if (currentTier === 'desktop' || currentTier === 'ultrawide') {
+              const saved = localStorage.getItem('vaultra_sidebar_collapsed');
+              const shouldCollapse = saved === 'true';
+              setIsCollapsed(shouldCollapse);
+              document.documentElement.setAttribute('data-sidebar-collapsed', String(shouldCollapse));
+            }
+          }
+          prevTier = currentTier;
+        }
+      }, 50);
+    };
+
+    window.addEventListener('resize', handleResize, { passive: true });
+    window.addEventListener('orientationchange', handleResize, { passive: true });
+
+    return () => {
+      clearTimeout(resizeTimer);
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('orientationchange', handleResize);
+    };
+  }, [isSidebarOpen, closeSidebar]);
 
   // Keep active section expanded on route changes
   useEffect(() => {

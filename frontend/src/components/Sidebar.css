@@ -7,7 +7,7 @@
   left: 0;
   top: 0;
   bottom: 0;
-  width: 264px;
+  width: var(--sidebar-width, 260px);
   display: flex;
   flex-direction: column;
   z-index: 100;
@@ -16,7 +16,7 @@
   -webkit-backdrop-filter: blur(var(--glass-blur, 24px)) saturate(var(--glass-saturate, 180%));
   border-right: 1px solid var(--border-color);
   box-shadow: var(--card-shadow);
-  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+  transition: width 0.24s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 @media (max-width: 768px) {
@@ -101,7 +101,7 @@
 
 /* ── Collapsed State ──────────────────────────────────────────────────────── */
 .sidebar.collapsed {
-  width: 72px;
+  width: var(--sidebar-collapsed-width, 72px);
 }
 
 /* ── Header ──────────────────────────────────────────────────────────────── */
@@ -263,7 +263,7 @@
 .sidebar.collapsed .sidebar-quick-action::after {
   content: attr(data-tooltip);
   position: absolute;
-  left: 64px;
+  left: calc(100% + 12px);
   top: 50%;
   transform: translateY(-50%) translateX(-4px);
   background: #0f172a;
@@ -479,7 +479,7 @@
 .sidebar.collapsed .nav-item::after {
   content: attr(data-tooltip);
   position: absolute;
-  left: 64px;
+  left: calc(100% + 12px);
   top: 50%;
   transform: translateY(-50%) translateX(-4px);
   background: #0f172a;
@@ -724,7 +724,7 @@
 /* ── Collapsed Mode Flyout Popover ───────────────────────────────────────── */
 .sidebar-flyout-popover {
   position: absolute;
-  left: 64px;
+  left: calc(100% + 8px);
   top: 0;
   min-width: 230px;
   max-width: 280px;
@@ -809,4 +809,113 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   DYNAMIC RESOLUTION & VIEWPORT ADAPTABILITY TIERS
+   ══════════════════════════════════════════════════════════════════════════════ */
+
+/* Suppress simple tooltip when flyout popover is mounted */
+.sidebar.collapsed .nav-item-wrap:has(.sidebar-flyout-popover) .nav-item::after {
+  display: none !important;
+}
+
+/* Tier: Tablet / Compact Desktop (769px - 1100px) */
+@media (min-width: 769px) and (max-width: 1100px) {
+  .sidebar:not(.collapsed) {
+    width: var(--sidebar-width, 240px);
+  }
+  .sidebar-header {
+    padding: 10px 12px 8px;
+  }
+  .sidebar-scope-wrap {
+    padding: 8px 10px 2px;
+  }
+  .sidebar-quick-action-wrap {
+    padding: 8px 10px 4px;
+  }
+  .sidebar-nav {
+    padding: 8px 8px 16px;
+    gap: 2px;
+  }
+  .nav-item {
+    padding: 8px 10px;
+    font-size: 12.5px;
+  }
+}
+
+/* Tier: Ultra-wide / 4K Displays (>= 1800px) */
+@media (min-width: 1800px) {
+  .sidebar:not(.collapsed) {
+    width: var(--sidebar-width, 280px);
+  }
+  .sidebar-header {
+    padding: 16px 18px 12px;
+  }
+  .sidebar-scope-wrap {
+    padding: 12px 14px 4px;
+  }
+  .sidebar-quick-action-wrap {
+    padding: 14px 14px 6px;
+  }
+  .sidebar-quick-action {
+    padding: 9px 12px;
+    font-size: 12.5px;
+  }
+  .sidebar-nav {
+    padding: 14px 14px 24px;
+    gap: 4px;
+  }
+  .nav-item {
+    padding: 10px 14px;
+    font-size: 13.5px;
+  }
+  .nav-icon {
+    width: 18px;
+    height: 18px;
+  }
+  .sidebar-footer {
+    padding: 14px 16px 18px;
+  }
+}
+
+/* Vertical Height Adaptation: Short screens (<= 750px height, e.g. laptop landscape / split screen) */
+@media (max-height: 750px) {
+  .sidebar-header {
+    padding: 8px 10px 6px;
+  }
+  .sidebar-scope-wrap {
+    padding: 4px 8px 2px;
+  }
+  .sidebar-quick-action-wrap {
+    padding: 4px 8px 2px;
+  }
+  .sidebar-quick-action {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+  .sidebar-nav {
+    padding: 4px 6px 10px;
+    gap: 1px;
+  }
+  .nav-item {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  .nav-chevron-btn {
+    width: 24px;
+    height: 24px;
+  }
+  .sidebar-sub-nav-list {
+    padding-left: 20px;
+    gap: 1px;
+  }
+  .sub-nav-item {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+  .sidebar-footer {
+    padding: 6px 8px 8px;
+  }
+}
+
 
