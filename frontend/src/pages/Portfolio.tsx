@@ -34,7 +34,6 @@ import {
   updateWeights
 } from '../utils/api';
 import { Holding, MFHolding, Position, PortfolioSummary, Account, SIPItem, OpenOrder } from '../types';
-import { WORST_CASE_HOLDINGS, generateHugeHoldings } from '../data/breakUiWorstCaseHoldings';
 import { formatCurrency, formatPercent, getPnlClass, calculateSipCommitment, getMonthlySipEquivalent } from '../utils/formatters';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
@@ -251,15 +250,6 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
   const [expandedMfId, setExpandedMfId] = useState<string | null>(null);
   const [expandedSipId, setExpandedSipId] = useState<string | null>(null);
   const [holdings, setHoldings] = useState<Holding[]>([]);
-
-  const dataSource = searchParams.get('data') || 'demo';
-  const activeHoldingsData = useMemo(() => {
-    if (dataSource === 'worst') return WORST_CASE_HOLDINGS;
-    if (dataSource === 'empty') return [];
-    if (dataSource === 'one') return [WORST_CASE_HOLDINGS[1]];
-    if (dataSource === 'huge') return generateHugeHoldings(1000);
-    return holdings;
-  }, [dataSource, holdings]);
   const [mfHoldings, setMfHoldings] = useState<MFHolding[]>([]);
   const [sips, setSips] = useState<SIPItem[]>([]);
   const [positions, setPositions] = useState<Position[]>([]);
@@ -1145,7 +1135,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
           {/* Tab 1: Equity Holdings */}
       {activeTab === 'holdings' && (
         <PortfolioTable 
-          data={activeHoldingsData} 
+          data={holdings} 
           type="holdings" 
           accounts={accounts} 
           selectedAccountId={selectedAccountId} 
@@ -2330,58 +2320,6 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
         onSwitchSuccess={() => loadData(true)}
         accountId={selectedAccountId}
       />
-
-      {/* ── Dev-Only Worst-Case Data Toggle (/break-ui) ─────────────── */}
-      <aside className="break-ui-toggle-dock" style={{
-        position: 'fixed',
-        bottom: '16px',
-        left: '50%',
-        transform: 'translateX(-50%)',
-        zIndex: 9999,
-        background: '#18181b',
-        border: '1px solid #3f3f46',
-        borderRadius: '999px',
-        padding: '4px',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '3px',
-        boxShadow: '0 8px 32px rgba(0,0,0,0.6)',
-        fontFamily: 'system-ui, -apple-system, sans-serif',
-        fontSize: '11px',
-        color: '#a1a1aa'
-      }}>
-        <span style={{ padding: '0 8px', fontWeight: 700, color: '#e4e4e7', textTransform: 'uppercase', fontSize: '9.5px', letterSpacing: '0.06em' }}>
-          /break-ui
-        </span>
-        {(['demo', 'worst', 'empty', 'one', 'huge'] as const).map((mode) => {
-          const isActive = (dataSource === mode) || (!searchParams.get('data') && mode === 'demo');
-          return (
-            <button
-              key={mode}
-              type="button"
-              onClick={() => {
-                const next = new URLSearchParams(searchParams);
-                if (mode === 'demo') next.delete('data');
-                else next.set('data', mode);
-                setSearchParams(next);
-              }}
-              style={{
-                background: isActive ? '#ffffff' : 'transparent',
-                color: isActive ? '#09090b' : '#a1a1aa',
-                border: 'none',
-                borderRadius: '999px',
-                padding: '4px 10px',
-                fontWeight: isActive ? 700 : 500,
-                cursor: 'pointer',
-                textTransform: 'capitalize',
-                transition: 'all 0.15s ease'
-              }}
-            >
-              {mode === 'demo' ? 'Demo data' : mode === 'worst' ? 'Worst case' : mode === 'huge' ? '1,000 rows' : mode}
-            </button>
-          );
-        })}
-      </aside>
     </main>
   );
 }
