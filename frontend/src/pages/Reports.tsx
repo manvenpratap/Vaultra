@@ -57,7 +57,12 @@ import { Schedule112ATaxExporterView } from '../components/Schedule112ATaxExport
 import { AisTaxReconciliationView } from '../components/AisTaxReconciliationView';
 import './Reports.css';
 
-export function Reports() {
+export interface ReportsProps {
+  embedded?: boolean;
+  defaultTab?: 'pnl' | 'tradebook' | 'ledger' | 'today' | 'funds' | 'harvesting' | 'dividends' | 'schedule112a' | 'ais_reconciliation';
+}
+
+export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
   const {
     scope,
     selectedAccountId,
@@ -69,6 +74,7 @@ export function Reports() {
   } = usePortfolioScope();
 
   const [activeTab, setActiveTab] = useState<'pnl' | 'tradebook' | 'ledger' | 'today' | 'funds' | 'harvesting' | 'dividends' | 'schedule112a' | 'ais_reconciliation'>(() => {
+    if (defaultTab) return defaultTab;
     if (typeof window !== 'undefined') {
       const search = new URLSearchParams(window.location.search);
       if (search.get('tax_section')) {
@@ -768,76 +774,78 @@ export function Reports() {
   };
 
   return (
-    <main className="reports-page-shell overflow-x-hidden w-full max-w-full">
-      {/* Attention: Hero Section */}
-      <section className="reports-hero-section v-hero-section">
-        <div className="reports-hero-ambient-glow" />
-        <div className="reports-hero-container v-hero-container">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
-            <h1 className="reports-hero-title v-hero-title" style={{ margin: 0 }}>
-              Fiscal Reports &amp; Tax Suite
-            </h1>
-            <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Reports Guide" />
-          </div>
+    <main className={`reports-page-shell overflow-x-hidden w-full max-w-full ${embedded ? 'embedded-mode' : ''}`}>
+      {/* Attention: Hero Section (Standalone Only) */}
+      {!embedded && (
+        <section className="reports-hero-section v-hero-section">
+          <div className="reports-hero-ambient-glow" />
+          <div className="reports-hero-container v-hero-container">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
+              <h1 className="reports-hero-title v-hero-title" style={{ margin: 0 }}>
+                Fiscal Reports &amp; Tax Suite
+              </h1>
+              <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Reports Guide" />
+            </div>
 
-          <div className="reports-hero-actions v-hero-actions">
-            <button
-              type="button"
-              className="reports-btn-hero-primary"
-              onClick={() => {
-                setActiveTab('harvesting');
-                scrollToWorkspace();
-              }}
-            >
-              <ShieldAlert size={16} />
-              Explore Tax-Loss Harvesting
-            </button>
+            <div className="reports-hero-actions v-hero-actions">
+              <button
+                type="button"
+                className="reports-btn-hero-primary"
+                onClick={() => {
+                  setActiveTab('harvesting');
+                  scrollToWorkspace();
+                }}
+              >
+                <ShieldAlert size={16} />
+                Explore Tax-Loss Harvesting
+              </button>
 
-            <button
-              type="button"
-              className="reports-btn-hero-secondary"
-              onClick={() => {
-                setActiveTab('pnl');
-                scrollToWorkspace();
-              }}
-            >
-              <Receipt size={16} />
-              View Realized P&amp;L Ledger
-            </button>
-          </div>
+              <button
+                type="button"
+                className="reports-btn-hero-secondary"
+                onClick={() => {
+                  setActiveTab('pnl');
+                  scrollToWorkspace();
+                }}
+              >
+                <Receipt size={16} />
+                View Realized P&amp;L Ledger
+              </button>
+            </div>
 
-          <div className="reports-hero-telemetry-bar v-hero-telemetry-bar">
-            <div className="reports-telemetry-item v-hero-telemetry-item">
-              <span className="reports-telemetry-label">Realized Fiscal P&amp;L</span>
-              <span className="reports-telemetry-value">
-                <TrendingUp size={14} color={totalRealizedPnl >= 0 ? 'var(--profit-green)' : 'var(--loss-red)'} />
-                {totalRealizedPnl >= 0 ? '+' : ''}₹{totalRealizedPnl.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
-              </span>
-            </div>
-            <div className="reports-telemetry-item v-hero-telemetry-item">
-              <span className="reports-telemetry-label">Active Tax Harvest</span>
-              <span className="reports-telemetry-value">
-                <CheckCircle2 size={14} color="var(--accent-cyan)" />
-                Zero Wash-Sale Replacements
-              </span>
-            </div>
-            <div className="reports-telemetry-item v-hero-telemetry-item">
-              <span className="reports-telemetry-label">Dividend Income Studio</span>
-              <span className="reports-telemetry-value">
-                <Coins size={14} color="var(--accent-amber)" />
-                Section 194 TDS Compliance
-              </span>
-            </div>
-            <div className="reports-telemetry-item v-hero-telemetry-item">
-              <span className="reports-telemetry-label">Cross-Broker Audit</span>
-              <span className="reports-telemetry-value">
-                <Cpu size={14} color="#a855f7" />
-                Consolidated Across Vaults
-              </span>
+            <div className="reports-hero-telemetry-bar v-hero-telemetry-bar">
+              <div className="reports-telemetry-item v-hero-telemetry-item">
+                <span className="reports-telemetry-label">Realized Fiscal P&amp;L</span>
+                <span className="reports-telemetry-value">
+                  <TrendingUp size={14} color={totalRealizedPnl >= 0 ? 'var(--profit-green)' : 'var(--loss-red)'} />
+                  {totalRealizedPnl >= 0 ? '+' : ''}₹{totalRealizedPnl.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                </span>
+              </div>
+              <div className="reports-telemetry-item v-hero-telemetry-item">
+                <span className="reports-telemetry-label">Active Tax Harvest</span>
+                <span className="reports-telemetry-value">
+                  <CheckCircle2 size={14} color="var(--accent-cyan)" />
+                  Zero Wash-Sale Replacements
+                </span>
+              </div>
+              <div className="reports-telemetry-item v-hero-telemetry-item">
+                <span className="reports-telemetry-label">Dividend Income Studio</span>
+                <span className="reports-telemetry-value">
+                  <Coins size={14} color="var(--accent-amber)" />
+                  Section 194 TDS Compliance
+                </span>
+              </div>
+              <div className="reports-telemetry-item v-hero-telemetry-item">
+                <span className="reports-telemetry-label">Cross-Broker Audit</span>
+                <span className="reports-telemetry-value">
+                  <Cpu size={14} color="#a855f7" />
+                  Consolidated Across Vaults
+                </span>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Interest: Mathematically Gapless Bento Grid (36 Units) */}
       <section className="reports-bento-section">

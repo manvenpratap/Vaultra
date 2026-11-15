@@ -2156,7 +2156,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
       {/* Tab: Institutional Risk Matrix & Overlap */}
       {activeTab === 'risk' && (
         <div className="portfolio-risk-tab-wrap">
-          <RiskCenter />
+          <RiskCenter embedded />
         </div>
       )}
 
@@ -2192,7 +2192,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
       {/* Tab: Tax-Loss Harvesting & Fiscal Ledger */}
       {activeTab === 'tax' && (
         <div className="portfolio-tax-tab-wrap anim-fade-in" style={{ padding: '8px 0' }}>
-          <Reports />
+          <Reports embedded defaultTab="harvesting" />
         </div>
       )}
         </>

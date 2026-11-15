@@ -222,9 +222,10 @@ const MONTH_NAMES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SE
 
 interface AlgoMarketplaceProps {
   initialSection?: 'engine' | 'strategies' | 'correlation' | 'specs' | 'blotter';
+  embedded?: boolean;
 }
 
-export function AlgoMarketplace({ initialSection }: AlgoMarketplaceProps = {}) {
+export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarketplaceProps = {}) {
   const [activeSection, setActiveSection] = useState<'engine' | 'strategies' | 'correlation' | 'blotter'>(
     initialSection === 'specs' ? 'engine' : (initialSection || 'engine')
   );
@@ -773,54 +774,56 @@ export function AlgoMarketplace({ initialSection }: AlgoMarketplaceProps = {}) {
   };
 
   return (
-    <div className="algo-marketplace-container">
-      {/* ── Institutional Hero Header ────────────────────────── */}
-      <div className="algo-hero-banner">
-        <div className="algo-hero-content">
-          <div className="algo-hero-tags">
-            <span className="algo-badge-primary">
-              <Shield size={12} /> INSTITUTIONAL QUANT SUITE
-            </span>
-            <span className="algo-badge-secondary mono">
-              12 STRATEGIES &bull; 34-MONTH AUDITED BACKTEST
-            </span>
-            <span className="algo-badge-accent mono">
-              JAN 2024 &ndash; OCT 2026
-            </span>
-          </div>
+    <div className={`algo-marketplace-container ${embedded ? 'embedded-mode' : ''}`}>
+      {/* ── Institutional Hero Header (Standalone Only) ────────────────────────── */}
+      {!embedded && (
+        <div className="algo-hero-banner">
+          <div className="algo-hero-content">
+            <div className="algo-hero-tags">
+              <span className="algo-badge-primary">
+                <Shield size={12} /> INSTITUTIONAL QUANT SUITE
+              </span>
+              <span className="algo-badge-secondary mono">
+                12 STRATEGIES &bull; 34-MONTH AUDITED BACKTEST
+              </span>
+              <span className="algo-badge-accent mono">
+                JAN 2024 &ndash; OCT 2026
+              </span>
+            </div>
 
-          <h1 className="algo-hero-title">
-            12 Index Option Algos &amp; Allocation Engine
-          </h1>
-          <p className="algo-hero-desc">
-            Engineered exclusively on Nifty and Sensex weekly index options. Pure intraday execution with daily margin recycling.
-            Run all 12 as a synchronized institutional book, or inspect and deploy individual strategy alphas.
-          </p>
+            <h1 className="algo-hero-title">
+              12 Index Option Algos &amp; Allocation Engine
+            </h1>
+            <p className="algo-hero-desc">
+              Engineered exclusively on Nifty and Sensex weekly index options. Pure intraday execution with daily margin recycling.
+              Run all 12 as a synchronized institutional book, or inspect and deploy individual strategy alphas.
+            </p>
 
-          <div className="algo-hero-stat-row">
-            <div className="algo-hero-stat-card">
-              <span className="stat-label">HEADLINE R/MDD</span>
-              <span className="stat-value mono text-cyan">19.0 R/MDD</span>
-              <span className="stat-sub">Return / Max Drawdown ratio</span>
-            </div>
-            <div className="algo-hero-stat-card">
-              <span className="stat-label">WIN RATE &amp; ASYMMETRY</span>
-              <span className="stat-value mono text-emerald">53.5%</span>
-              <span className="stat-sub">2.63 : 1 Reward / Risk ratio</span>
-            </div>
-            <div className="algo-hero-stat-card">
-              <span className="stat-label">CAPITAL EFFICIENCY</span>
-              <span className="stat-value mono text-amber">~3.3x</span>
-              <span className="stat-sub">Daily margin reuse across Mon&ndash;Fri</span>
-            </div>
-            <div className="algo-hero-stat-card">
-              <span className="stat-label">PROFITABLE MONTHS</span>
-              <span className="stat-value mono text-purple">30 / 34</span>
-              <span className="stat-sub">88.2% positive monthly sessions</span>
+            <div className="algo-hero-stat-row">
+              <div className="algo-hero-stat-card">
+                <span className="stat-label">HEADLINE R/MDD</span>
+                <span className="stat-value mono text-cyan">19.0 R/MDD</span>
+                <span className="stat-sub">Return / Max Drawdown ratio</span>
+              </div>
+              <div className="algo-hero-stat-card">
+                <span className="stat-label">WIN RATE &amp; ASYMMETRY</span>
+                <span className="stat-value mono text-emerald">53.5%</span>
+                <span className="stat-sub">2.63 : 1 Reward / Risk ratio</span>
+              </div>
+              <div className="algo-hero-stat-card">
+                <span className="stat-label">CAPITAL EFFICIENCY</span>
+                <span className="stat-value mono text-amber">~3.3x</span>
+                <span className="stat-sub">Daily margin reuse across Mon&ndash;Fri</span>
+              </div>
+              <div className="algo-hero-stat-card">
+                <span className="stat-label">PROFITABLE MONTHS</span>
+                <span className="stat-value mono text-purple">30 / 34</span>
+                <span className="stat-sub">88.2% positive monthly sessions</span>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* ── Subnav Section Switcher & Protocol Access ── */}
       <div className="algo-section-tabs-wrapper">

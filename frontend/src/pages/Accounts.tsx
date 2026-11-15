@@ -31,7 +31,11 @@ import {
 import { MobileConnectModal } from '../components/MobileConnectModal';
 import './Accounts.css';
 
-export function Accounts() {
+export interface AccountsProps {
+  embedded?: boolean;
+}
+
+export function Accounts({ embedded = false }: AccountsProps = {}) {
   const { accounts, margins, reconnect, saveAccount, deleteAccount, reconnectAll } = useAccounts();
   const { showSuccess, showError, showConfirm } = useAppModal();
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -256,65 +260,67 @@ export function Accounts() {
         </div>
       )}
 
-      {/* ── 1. Clean Workstation Hero ────────────────────────── */}
-      <section className="accounts-hero-section">
-        <div className="accounts-hero-ambient-glow" />
-        <div className="accounts-hero-container">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
-            <h1 className="accounts-hero-title" style={{ margin: 0 }}>
-              Connected Broker Vaults
-            </h1>
-            <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Vaults Guide" />
-          </div>
+      {/* ── 1. Clean Workstation Hero (Standalone Only) ────────────────────────── */}
+      {!embedded && (
+        <section className="accounts-hero-section">
+          <div className="accounts-hero-ambient-glow" />
+          <div className="accounts-hero-container">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
+              <h1 className="accounts-hero-title" style={{ margin: 0 }}>
+                Connected Broker Vaults
+              </h1>
+              <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Vaults Guide" />
+            </div>
 
-          <div className="accounts-hero-actions">
-            <button
-              className="accounts-btn-hero-primary accounts-btn-primary"
-              onClick={handleOpenAddModal}
-            >
-              <Plus size={16} /> Add Broker Vault
-            </button>
-            <button
-              className="accounts-btn-hero-secondary accounts-btn-secondary"
-              onClick={() => setShowPairModal(true)}
-            >
-              <Smartphone size={16} /> Pair Mobile Device
-            </button>
-            <button
-              className="accounts-btn-hero-secondary accounts-btn-secondary"
-              onClick={handleReconnectAll}
-              disabled={isReconnectingAll}
-            >
-              <RefreshCw size={15} className={isReconnectingAll ? 'spin' : ''} />
-              {isReconnectingAll ? 'Reconnecting...' : 'Refresh All Sessions'}
-            </button>
-          </div>
+            <div className="accounts-hero-actions">
+              <button
+                className="accounts-btn-hero-primary accounts-btn-primary"
+                onClick={handleOpenAddModal}
+              >
+                <Plus size={16} /> Add Broker Vault
+              </button>
+              <button
+                className="accounts-btn-hero-secondary accounts-btn-secondary"
+                onClick={() => setShowPairModal(true)}
+              >
+                <Smartphone size={16} /> Pair Mobile Device
+              </button>
+              <button
+                className="accounts-btn-hero-secondary accounts-btn-secondary"
+                onClick={handleReconnectAll}
+                disabled={isReconnectingAll}
+              >
+                <RefreshCw size={15} className={isReconnectingAll ? 'spin' : ''} />
+                {isReconnectingAll ? 'Reconnecting...' : 'Refresh All Sessions'}
+              </button>
+            </div>
 
-          {/* 4-Metric Ambient Telemetry Strip */}
-          <div className="accounts-hero-telemetry-bar accounts-telemetry-strip">
-            <div className="accounts-telemetry-item">
-              <span className="accounts-telemetry-lbl">Total Family AUM</span>
-              <span className="accounts-telemetry-val mono">{formatCurrency(totalHoldingsValue)}</span>
-            </div>
-            <div className="accounts-telemetry-item">
-              <span className="accounts-telemetry-lbl">Active Sessions</span>
-              <span className="accounts-telemetry-val mono" style={{ color: 'var(--acc-green)' }}>
-                {connectedAccountsCount} / {accounts.length} Live
-              </span>
-            </div>
-            <div className="accounts-telemetry-item">
-              <span className="accounts-telemetry-lbl">Available Cash Margin</span>
-              <span className="accounts-telemetry-val mono">{formatCurrency(totalAvailableMargin)}</span>
-            </div>
-            <div className="accounts-telemetry-item">
-              <span className="accounts-telemetry-lbl">Allocation Drift</span>
-              <span className="accounts-telemetry-val mono" style={{ color: maxDriftPct > 5 ? 'var(--acc-amber)' : 'var(--acc-cyan)' }}>
-                {maxDriftPct > 0 ? `+/- ${maxDriftPct.toFixed(1)}% Max` : '0.0% Aligned'}
-              </span>
+            {/* 4-Metric Ambient Telemetry Strip */}
+            <div className="accounts-hero-telemetry-bar accounts-telemetry-strip">
+              <div className="accounts-telemetry-item">
+                <span className="accounts-telemetry-lbl">Total Family AUM</span>
+                <span className="accounts-telemetry-val mono">{formatCurrency(totalHoldingsValue)}</span>
+              </div>
+              <div className="accounts-telemetry-item">
+                <span className="accounts-telemetry-lbl">Active Sessions</span>
+                <span className="accounts-telemetry-val mono" style={{ color: 'var(--acc-green)' }}>
+                  {connectedAccountsCount} / {accounts.length} Live
+                </span>
+              </div>
+              <div className="accounts-telemetry-item">
+                <span className="accounts-telemetry-lbl">Available Cash Margin</span>
+                <span className="accounts-telemetry-val mono">{formatCurrency(totalAvailableMargin)}</span>
+              </div>
+              <div className="accounts-telemetry-item">
+                <span className="accounts-telemetry-lbl">Allocation Drift</span>
+                <span className="accounts-telemetry-val mono" style={{ color: maxDriftPct > 5 ? 'var(--acc-amber)' : 'var(--acc-cyan)' }}>
+                  {maxDriftPct > 0 ? `+/- ${maxDriftPct.toFixed(1)}% Max` : '0.0% Aligned'}
+                </span>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* ── 2. Vault Health & Telemetry Bento Grid ────────── */}
       <section className="accounts-bento-section">

@@ -33,6 +33,16 @@
   margin-bottom: 2px;
 }
 
+.quant-lab-hero-section.v-hero-cockpit-slim {
+  padding: 10px 16px !important;
+  margin-bottom: 4px !important;
+}
+
+.quant-lab-hero-section.v-hero-cockpit-slim .quant-lab-hero-title {
+  font-size: 14px !important;
+  font-weight: 700 !important;
+}
+
 .quant-lab-hero-section::before {
   content: '';
   position: absolute;

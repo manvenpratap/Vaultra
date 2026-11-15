@@ -58,9 +58,11 @@ function AppleSwitch({ checked, onChange, disabled, ariaLabel }: AppleSwitchProp
 
 export interface SettingsProps {
   mode?: 'all' | 'guardrails' | 'system';
+  embedded?: boolean;
 }
 
-export function Settings({ mode = 'all' }: SettingsProps) {
+export function Settings({ mode = 'all', embedded = false }: SettingsProps) {
+  const isEmbedded = embedded || mode !== 'all';
   const isGuardrailsOnly = mode === 'guardrails';
   const isSystemOnly = mode === 'system';
   const navigate = useNavigate();
@@ -277,69 +279,71 @@ export function Settings({ mode = 'all' }: SettingsProps) {
       )}
 
       {/* ── 1. Attention: Cinematic Uniform Hero Section ───────────── */}
-      <section className="settings-hero-section">
-        <div className="settings-hero-ambient-glow" />
-        <div className="settings-hero-container">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
-            <h1 className="settings-hero-title" style={{ margin: 0 }}>
-              System Preferences &amp; Infrastructure
-            </h1>
-            <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Preferences Guide" />
+      {!isEmbedded && (
+        <section className="settings-hero-section">
+          <div className="settings-hero-ambient-glow" />
+          <div className="settings-hero-container">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
+              <h1 className="settings-hero-title" style={{ margin: 0 }}>
+                System Preferences &amp; Infrastructure
+              </h1>
+              <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Preferences Guide" />
+            </div>
+
+            <div className="settings-hero-actions">
+              <button
+                type="button"
+                className="settings-btn-hero-primary"
+                onClick={scrollToGateway}
+              >
+                <Wifi size={15} /> Configure Remote Gateway
+              </button>
+              <button
+                type="button"
+                className="settings-btn-hero-secondary"
+                onClick={() => setEditingProfile(true)}
+              >
+                <Sliders size={15} /> Personalize AI Profile
+              </button>
+            </div>
+
+            {/* Telemetry Strip */}
+            <div className="settings-telemetry-strip">
+              <div className="settings-telemetry-item">
+                <span className="settings-telemetry-label">Runtime Platform</span>
+                <span className="settings-telemetry-value">
+                  <Smartphone size={14} style={{ color: 'var(--set-cyan)' }} />
+                  {Capacitor.isNativePlatform() ? `Native ${Capacitor.getPlatform().toUpperCase()}` : 'Web Workstation'}
+                </span>
+              </div>
+
+              <div className="settings-telemetry-item">
+                <span className="settings-telemetry-label">Hardware Cryptography</span>
+                <span className="settings-telemetry-value">
+                  <Lock size={14} style={{ color: 'var(--set-green)' }} />
+                  AES-128 Fernet
+                </span>
+              </div>
+
+              <div className="settings-telemetry-item">
+                <span className="settings-telemetry-label">Market Feed Engine</span>
+                <span className="settings-telemetry-value">
+                  <Activity size={14} style={{ color: 'var(--set-cyan)' }} />
+                  {feedRate === 'realtime' ? 'Shared WebSocket' : '1s Polling'}
+                </span>
+              </div>
+
+              <div className="settings-telemetry-item">
+                <span className="settings-telemetry-label">AI Personalization</span>
+                <span className="settings-telemetry-value">
+                  <User size={14} style={{ color: 'var(--set-purple)' }} />
+                  {profileCompleteness}% Calibrated
+                </span>
+              </div>
+            </div>
           </div>
-
-          <div className="settings-hero-actions">
-            <button
-              type="button"
-              className="settings-btn-hero-primary"
-              onClick={scrollToGateway}
-            >
-              <Wifi size={15} /> Configure Remote Gateway
-            </button>
-            <button
-              type="button"
-              className="settings-btn-hero-secondary"
-              onClick={() => setEditingProfile(true)}
-            >
-              <Sliders size={15} /> Personalize AI Profile
-            </button>
-          </div>
-
-          {/* Telemetry Strip */}
-          <div className="settings-telemetry-strip">
-            <div className="settings-telemetry-item">
-              <span className="settings-telemetry-label">Runtime Platform</span>
-              <span className="settings-telemetry-value">
-                <Smartphone size={14} style={{ color: 'var(--set-cyan)' }} />
-                {Capacitor.isNativePlatform() ? `Native ${Capacitor.getPlatform().toUpperCase()}` : 'Web Workstation'}
-              </span>
-            </div>
-
-            <div className="settings-telemetry-item">
-              <span className="settings-telemetry-label">Hardware Cryptography</span>
-              <span className="settings-telemetry-value">
-                <Lock size={14} style={{ color: 'var(--set-green)' }} />
-                AES-128 Fernet
-              </span>
-            </div>
-
-            <div className="settings-telemetry-item">
-              <span className="settings-telemetry-label">Market Feed Engine</span>
-              <span className="settings-telemetry-value">
-                <Activity size={14} style={{ color: 'var(--set-cyan)' }} />
-                {feedRate === 'realtime' ? 'Shared WebSocket' : '1s Polling'}
-              </span>
-            </div>
-
-            <div className="settings-telemetry-item">
-              <span className="settings-telemetry-label">AI Personalization</span>
-              <span className="settings-telemetry-value">
-                <User size={14} style={{ color: 'var(--set-purple)' }} />
-                {profileCompleteness}% Calibrated
-              </span>
-            </div>
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* ── 2. Interest: System Architecture Matrix Bento Grid ────────── */}
       <section className="settings-bento-section">

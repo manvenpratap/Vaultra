@@ -911,7 +911,11 @@ function WealthConeDetailChart({ future, summary }: { future: any[]; summary: an
 }
 
 
-export function RiskCenter() {
+export interface RiskCenterProps {
+  embedded?: boolean;
+}
+
+export function RiskCenter({ embedded = false }: RiskCenterProps = {}) {
   const { selectedAccountId } = usePortfolioScope();
   const navigate = useNavigate();
 
@@ -1083,70 +1087,72 @@ export function RiskCenter() {
   };
 
   return (
-    <main className="risk-page-shell overflow-x-hidden w-full max-w-full">
-      {/* Attention: Hero Section */}
-      <section className="risk-hero-section">
-        <div className="risk-hero-ambient-glow" />
-        <div className="risk-hero-container">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
-            <h1 className="risk-hero-title" style={{ margin: 0 }}>
-              Risk &amp; Derivatives Console
-            </h1>
-            <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Risk Guide" />
-          </div>
+    <main className={`risk-page-shell overflow-x-hidden w-full max-w-full ${embedded ? 'embedded-mode' : ''}`}>
+      {/* Attention: Hero Section (Standalone Only) */}
+      {!embedded && (
+        <section className="risk-hero-section">
+          <div className="risk-hero-ambient-glow" />
+          <div className="risk-hero-container">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
+              <h1 className="risk-hero-title" style={{ margin: 0 }}>
+                Risk &amp; Derivatives Console
+              </h1>
+              <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Risk Guide" />
+            </div>
 
-          <div className="risk-hero-actions">
-            <button
-              type="button"
-              className="risk-btn-hero-primary"
-              onClick={scrollToCockpit}
-            >
-              <Activity size={16} />
-              Inspect Risk Attribution
-            </button>
+            <div className="risk-hero-actions">
+              <button
+                type="button"
+                className="risk-btn-hero-primary"
+                onClick={scrollToCockpit}
+              >
+                <Activity size={16} />
+                Inspect Risk Attribution
+              </button>
 
-            <button
-              type="button"
-              className="risk-btn-hero-secondary"
-              onClick={scrollToHedging}
-            >
-              <ShieldCheck size={16} />
-              Launch Derivatives Hedger
-            </button>
-          </div>
+              <button
+                type="button"
+                className="risk-btn-hero-secondary"
+                onClick={scrollToHedging}
+              >
+                <ShieldCheck size={16} />
+                Launch Derivatives Hedger
+              </button>
+            </div>
 
-          <div className="risk-hero-telemetry-bar">
-            <div className="risk-telemetry-item">
-              <span className="risk-telemetry-label">Attribution Model</span>
-              <span className="risk-telemetry-value">
-                <ShieldCheck size={14} color="var(--profit-green)" />
-                8-Factor Sub-scores Verified
-              </span>
-            </div>
-            <div className="risk-telemetry-item">
-              <span className="risk-telemetry-label">Concentration Risk</span>
-              <span className="risk-telemetry-value">
-                <Zap size={14} color="var(--accent-cyan)" />
-                HHI Score: {riskProfile.hhi} (Diversified)
-              </span>
-            </div>
-            <div className="risk-telemetry-item">
-              <span className="risk-telemetry-label">Portfolio Volatility</span>
-              <span className="risk-telemetry-value">
-                <TrendingUp size={14} color="var(--profit-green)" />
-                CAGR: +{riskProfile.cagr}% (Drawdown: {riskProfile.maxDrawdown >= 0 ? '+' : ''}{riskProfile.maxDrawdown}%)
-              </span>
-            </div>
-            <div className="risk-telemetry-item">
-              <span className="risk-telemetry-label">Hedging Capability</span>
-              <span className="risk-telemetry-value">
-                <Cpu size={14} color="#a855f7" />
-                Delta-Neutral Options &amp; Futures
-              </span>
+            <div className="risk-hero-telemetry-bar">
+              <div className="risk-telemetry-item">
+                <span className="risk-telemetry-label">Attribution Model</span>
+                <span className="risk-telemetry-value">
+                  <ShieldCheck size={14} color="var(--profit-green)" />
+                  8-Factor Sub-scores Verified
+                </span>
+              </div>
+              <div className="risk-telemetry-item">
+                <span className="risk-telemetry-label">Concentration Risk</span>
+                <span className="risk-telemetry-value">
+                  <Zap size={14} color="var(--accent-cyan)" />
+                  HHI Score: {riskProfile.hhi} (Diversified)
+                </span>
+              </div>
+              <div className="risk-telemetry-item">
+                <span className="risk-telemetry-label">Portfolio Volatility</span>
+                <span className="risk-telemetry-value">
+                  <TrendingUp size={14} color="var(--profit-green)" />
+                  CAGR: +{riskProfile.cagr}% (Drawdown: {riskProfile.maxDrawdown >= 0 ? '+' : ''}{riskProfile.maxDrawdown}%)
+                </span>
+              </div>
+              <div className="risk-telemetry-item">
+                <span className="risk-telemetry-label">Hedging Capability</span>
+                <span className="risk-telemetry-value">
+                  <Cpu size={14} color="#a855f7" />
+                  Delta-Neutral Options &amp; Futures
+                </span>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Interest: Mathematically Gapless Bento Grid (36 Units) */}
       <section className="risk-bento-section">

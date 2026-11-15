@@ -3,7 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { 
   Activity, Sparkles, Newspaper, Crosshair, Clock, Columns2, 
   LayoutGrid, Shield, BarChart2, Maximize2, Minimize2, SplitSquareVertical,
-  Filter, ArrowLeftRight, ArrowLeft, ArrowRight
+  Filter, ArrowLeftRight, ArrowLeft, ArrowRight, Layers
 } from 'lucide-react';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 import { Backtest } from './Backtest';
@@ -110,85 +110,107 @@ export function QuantLab() {
           QUANT LAB HERO
           Shown in Tab mode; collapsed in Cockpit mode for maximum vertical canvas
           ────────────────────────────────────────────────────────────────── */}
-      {viewMode !== 'cockpit' && (
-        <section className="quant-lab-hero-section v-hero-section">
-          <div className="quant-lab-hero-ambient-glow" />
+      <section className={`quant-lab-hero-section v-hero-section ${viewMode === 'cockpit' ? 'v-hero-cockpit-slim' : ''}`}>
+        <div className="quant-lab-hero-ambient-glow" />
         <div className="quant-lab-hero-container v-hero-container">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
-            <h1 className="quant-lab-hero-title v-hero-title" style={{ margin: 0 }}>
-              Quant Lab &amp; Strategy Studio
-            </h1>
-            <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Quant Guide" />
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <h1 className="quant-lab-hero-title v-hero-title" style={{ margin: 0 }}>
+                Quant Lab &amp; Strategy Studio
+              </h1>
+              {viewMode === 'cockpit' && (
+                <span className="cockpit-brand-pill" style={{ margin: 0 }}>
+                  <Columns2 size={13} className="text-cyan" />
+                  <span>DUAL RADAR COCKPIT</span>
+                </span>
+              )}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              {viewMode === 'cockpit' && (
+                <button
+                  type="button"
+                  className="quant-lab-btn-hero-secondary"
+                  onClick={() => setViewMode('tabs')}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 12px', fontSize: '12px' }}
+                >
+                  <Layers size={13} /> <span>Exit Cockpit</span>
+                </button>
+              )}
+              <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Quant Guide" />
+            </div>
           </div>
 
-          <div className="quant-lab-hero-actions v-hero-actions">
-            <button
-              type="button"
-              className="quant-lab-btn-hero-primary"
-              onClick={() => setTab('algos')}
-            >
-              <Shield size={15} /> 12-Algo Portfolio
-            </button>
-            <button
-              type="button"
-              className="quant-lab-btn-hero-secondary"
-              onClick={() => setTab('blotter')}
-            >
-              <Activity size={15} /> Paper Blotter
-            </button>
-            <button
-              type="button"
-              className="quant-lab-btn-hero-secondary"
-              onClick={() => setTab('smc')}
-            >
-              <Crosshair size={15} /> SMC Order Blocks
-            </button>
-            <button
-              type="button"
-              className="quant-lab-btn-hero-secondary"
-              onClick={() => setTab('options')}
-            >
-              <Clock size={15} /> Option Clock
-            </button>
-            <button
-              type="button"
-              className="quant-lab-btn-hero-secondary"
-              onClick={() => setTab('backtest')}
-            >
-              <BarChart2 size={15} /> Backtest Engine
-            </button>
-          </div>
+          {viewMode !== 'cockpit' && (
+            <>
+              <div className="quant-lab-hero-actions v-hero-actions">
+                <button
+                  type="button"
+                  className="quant-lab-btn-hero-primary"
+                  onClick={() => setTab('algos')}
+                >
+                  <Shield size={15} /> 12-Algo Portfolio
+                </button>
+                <button
+                  type="button"
+                  className="quant-lab-btn-hero-secondary"
+                  onClick={() => setTab('blotter')}
+                >
+                  <Activity size={15} /> Paper Blotter
+                </button>
+                <button
+                  type="button"
+                  className="quant-lab-btn-hero-secondary"
+                  onClick={() => setTab('smc')}
+                >
+                  <Crosshair size={15} /> SMC Order Blocks
+                </button>
+                <button
+                  type="button"
+                  className="quant-lab-btn-hero-secondary"
+                  onClick={() => setTab('options')}
+                >
+                  <Clock size={15} /> Option Clock
+                </button>
+                <button
+                  type="button"
+                  className="quant-lab-btn-hero-secondary"
+                  onClick={() => setTab('backtest')}
+                >
+                  <BarChart2 size={15} /> Backtest Engine
+                </button>
+              </div>
 
-          {/* Ambient Live Telemetry Strip */}
-          <div className="quant-lab-hero-telemetry-bar v-hero-telemetry-bar">
-            <div className="quant-lab-telemetry-item v-hero-telemetry-item">
-              <span className="quant-lab-telemetry-label">Active Strategy Models</span>
-              <span className="quant-lab-telemetry-value">
-                12 Index Algos (Nifty + Sensex)
-              </span>
-            </div>
-            <div className="quant-lab-telemetry-item v-hero-telemetry-item">
-              <span className="quant-lab-telemetry-label">Capital Recycling Ratio</span>
-              <span className="quant-lab-telemetry-value" style={{ color: 'var(--accent-cyan)' }}>
-                ~3.3x Daily Margin Reuse
-              </span>
-            </div>
-            <div className="quant-lab-telemetry-item v-hero-telemetry-item">
-              <span className="quant-lab-telemetry-label">Execution Posture</span>
-              <span className="quant-lab-telemetry-value">
-                Paper &amp; Live Multi-Broker
-              </span>
-            </div>
-            <div className="quant-lab-telemetry-item v-hero-telemetry-item">
-              <span className="quant-lab-telemetry-label">Session Schedule</span>
-              <span className="quant-lab-telemetry-value" style={{ color: 'var(--accent-amber)' }}>
-                09:20 Entry · 15:15 Exit
-              </span>
-            </div>
-          </div>
+              {/* Ambient Live Telemetry Strip */}
+              <div className="quant-lab-hero-telemetry-bar v-hero-telemetry-bar">
+                <div className="quant-lab-telemetry-item v-hero-telemetry-item">
+                  <span className="quant-lab-telemetry-label">Active Strategy Models</span>
+                  <span className="quant-lab-telemetry-value">
+                    12 Index Algos (Nifty + Sensex)
+                  </span>
+                </div>
+                <div className="quant-lab-telemetry-item v-hero-telemetry-item">
+                  <span className="quant-lab-telemetry-label">Capital Recycling Ratio</span>
+                  <span className="quant-lab-telemetry-value" style={{ color: 'var(--accent-cyan)' }}>
+                    ~3.3x Daily Margin Reuse
+                  </span>
+                </div>
+                <div className="quant-lab-telemetry-item v-hero-telemetry-item">
+                  <span className="quant-lab-telemetry-label">Execution Posture</span>
+                  <span className="quant-lab-telemetry-value">
+                    Paper &amp; Live Multi-Broker
+                  </span>
+                </div>
+                <div className="quant-lab-telemetry-item v-hero-telemetry-item">
+                  <span className="quant-lab-telemetry-label">Session Schedule</span>
+                  <span className="quant-lab-telemetry-value" style={{ color: 'var(--accent-amber)' }}>
+                    09:20 Entry · 15:15 Exit
+                  </span>
+                </div>
+              </div>
+            </>
+          )}
         </div>
       </section>
-      )}
 
       {/* ── Subnav Segmented Switcher & Cockpit Command Bar ─────────── */}
       <div className={`quant-lab-nav-header v-subnav-bar ${viewMode === 'cockpit' ? 'cockpit-nav-bar' : ''}`}>
@@ -535,15 +557,15 @@ export function QuantLab() {
             </>
           ) : (
             <>
-              {currentTab === 'algos' && <AlgoMarketplace />}
-              {currentTab === 'blotter' && <AlgoMarketplace initialSection="blotter" />}
+              {currentTab === 'algos' && <AlgoMarketplace embedded />}
+              {currentTab === 'blotter' && <AlgoMarketplace embedded initialSection="blotter" />}
               {currentTab === 'smc' && (
                 <SMCScanner 
                   onOpenTrading={(sym) => navigate(`/trading?symbol=${encodeURIComponent(sym)}`)}
                 />
               )}
               {currentTab === 'options' && <OptionsMatrix />}
-              {currentTab === 'backtest' && <Backtest />}
+              {currentTab === 'backtest' && <Backtest embedded />}
               {currentTab === 'signals' && <AICommand />}
               {currentTab === 'news' && (
                 <div className="quant-lab-news-wrap">

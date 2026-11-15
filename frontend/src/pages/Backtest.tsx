@@ -20,7 +20,11 @@ import { TickerAutocomplete } from '../components/TickerAutocomplete';
 import { ErrorState, LoadingState, EmptyState } from '../components/common/StateView';
 import './Backtest.css';
 
-export function Backtest() {
+export interface BacktestProps {
+  embedded?: boolean;
+}
+
+export function Backtest({ embedded = false }: BacktestProps = {}) {
   // Config state
   const [symbol, setSymbol] = useState("NIFTY 50");
   const [quickSymbols, setQuickSymbols] = useState<string[]>([
@@ -303,7 +307,7 @@ export function Backtest() {
   };
 
   return (
-    <main className="backtest-page-shell overflow-x-hidden w-full max-w-full">
+    <main className={`backtest-page-shell overflow-x-hidden w-full max-w-full ${embedded ? 'embedded-mode' : ''}`}>
       {/* Interest: Mathematically Gapless Bento Grid (36 Units) */}
       <section className="backtest-bento-section">
         <div className="backtest-section-header">
@@ -629,7 +633,7 @@ export function Backtest() {
         <div className="backtest-container">
           <header className="backtest-header">
         <div>
-          <h1>Strategy Backtest Engine</h1>
+          <h2 className="backtest-main-heading" style={{ fontSize: '20px', fontWeight: 800, margin: '0 0 4px 0', letterSpacing: '-0.02em' }}>Strategy Backtest Engine</h2>
           <span className="backtest-header-sub">
             Quantitative historical simulation with zero look-ahead bias, Monte Carlo robustness & walk-forward validation
           </span>

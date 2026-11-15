@@ -191,11 +191,11 @@ export function VaultsManagement() {
             <LoadingState title="Loading Governance Workspace…" compact />
           </div>
         }>
-          {currentTab === 'guardrails' && <Settings mode="guardrails" />}
-          {currentTab === 'risk' && <RiskCenter />}
-          {currentTab === 'vaults' && <Accounts />}
-          {(currentTab === 'accounting' || currentTab === 'tax') && <Reports />}
-          {currentTab === 'system' && <Settings mode="system" />}
+          {currentTab === 'guardrails' && <Settings mode="guardrails" embedded />}
+          {currentTab === 'risk' && <RiskCenter embedded />}
+          {currentTab === 'vaults' && <Accounts embedded />}
+          {(currentTab === 'accounting' || currentTab === 'tax') && <Reports embedded defaultTab="harvesting" />}
+          {currentTab === 'system' && <Settings mode="system" embedded />}
         </Suspense>
       </div>
 
