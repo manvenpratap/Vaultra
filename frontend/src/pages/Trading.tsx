@@ -1701,16 +1701,16 @@ export function Trading() {
           EXECUTION TERMINAL HERO
           Clean, dignified workstation header with Section Help
           ────────────────────────────────────────────────────────────────── */}
-      <section className="trading-hero-section">
-        <div className="trading-hero-container">
+      <section className="trading-hero-section v-hero-section">
+        <div className="trading-hero-container v-hero-container">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
-            <h1 className="trading-hero-title" style={{ margin: 0 }}>
+            <h1 className="trading-hero-title v-hero-title" style={{ margin: 0 }}>
               Execution Terminal (OMS)
             </h1>
             <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Terminal Guide" />
           </div>
 
-          <div className="trading-hero-actions">
+          <div className="trading-hero-actions v-hero-actions">
             <button 
               className="trading-btn-hero-primary"
               onClick={() => {
@@ -1730,26 +1730,26 @@ export function Trading() {
           </div>
 
           {/* Ambient Live Telemetry Strip */}
-          <div className="trading-hero-telemetry-bar">
-            <div className="trading-telemetry-item">
+          <div className="trading-hero-telemetry-bar v-hero-telemetry-bar">
+            <div className="trading-telemetry-item v-hero-telemetry-item">
               <span className="trading-telemetry-label">Active Symbol</span>
               <span className="trading-telemetry-value">
                 {tradeSymbol} · NSE
               </span>
             </div>
-            <div className="trading-telemetry-item">
+            <div className="trading-telemetry-item v-hero-telemetry-item">
               <span className="trading-telemetry-label">Last Traded Price</span>
               <span className={`trading-telemetry-value ${isUp ? 'profit' : 'loss'}`}>
                 {formatCurrency(currentLtp)} ({formatPercent(changePct)})
               </span>
             </div>
-            <div className="trading-telemetry-item">
+            <div className="trading-telemetry-item v-hero-telemetry-item">
               <span className="trading-telemetry-label">Session Range</span>
               <span className="trading-telemetry-value">
                 {formatCurrency(lowPrice)} — {formatCurrency(highPrice)}
               </span>
             </div>
-            <div className="trading-telemetry-item">
+            <div className="trading-telemetry-item v-hero-telemetry-item">
               <span className="trading-telemetry-label">Routing Status</span>
               <span className="trading-telemetry-value" style={{ color: 'var(--accent-cyan)' }}>
                 Hamilton Split Active

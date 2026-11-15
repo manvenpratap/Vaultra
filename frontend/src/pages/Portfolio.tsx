@@ -705,17 +705,17 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
           PORTFOLIO & WEALTH HERO
           Clean, dignified workstation header with Section Help
           ────────────────────────────────────────────────────────────────── */}
-      <section className="portfolio-hero-section">
+      <section className="portfolio-hero-section v-hero-section">
         <div className="portfolio-hero-ambient-glow" />
-        <div className="portfolio-hero-container">
+        <div className="portfolio-hero-container v-hero-container">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
-            <h1 className="portfolio-hero-title" style={{ margin: 0 }}>
+            <h1 className="portfolio-hero-title v-hero-title" style={{ margin: 0 }}>
               Portfolio &amp; Wealth Allocator
             </h1>
             <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Portfolio Guide" />
           </div>
 
-          <div className="portfolio-hero-actions">
+          <div className="portfolio-hero-actions v-hero-actions">
             <button 
               className="portfolio-btn-hero-primary"
               onClick={() => handleSwitchTabAndScroll('analyzer')}
@@ -728,26 +728,26 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
           </div>
 
           {/* Ambient Live Telemetry Strip */}
-          <div className="portfolio-hero-telemetry-bar">
-            <div className="portfolio-telemetry-item">
+          <div className="portfolio-hero-telemetry-bar v-hero-telemetry-bar">
+            <div className="portfolio-telemetry-item v-hero-telemetry-item">
               <span className="portfolio-telemetry-label">Net Asset Value</span>
               <span className="portfolio-telemetry-value">
                 {formatCurrency(totalPortfolioValue)}
               </span>
             </div>
-            <div className="portfolio-telemetry-item">
+            <div className="portfolio-telemetry-item v-hero-telemetry-item">
               <span className="portfolio-telemetry-label">Aggregated Return</span>
               <span className={`portfolio-telemetry-value ${getPnlClass(totalPortfolioPnl)}`}>
                 {formatPercent(portfolioPnlPct)}
               </span>
             </div>
-            <div className="portfolio-telemetry-item">
+            <div className="portfolio-telemetry-item v-hero-telemetry-item">
               <span className="portfolio-telemetry-label">Equity / Fund Ratio</span>
               <span className="portfolio-telemetry-value">
                 {equityWeightPct.toFixed(0)}% / {mfWeightPct.toFixed(0)}%
               </span>
             </div>
-            <div className="portfolio-telemetry-item">
+            <div className="portfolio-telemetry-item v-hero-telemetry-item">
               <span className="portfolio-telemetry-label">Scope Protocol</span>
               <span className="portfolio-telemetry-value" style={{ color: 'var(--accent-violet)' }}>
                 {scope === 'consolidated' ? 'Consolidated All Vaults' : activeAccount?.label || selectedAccountId}

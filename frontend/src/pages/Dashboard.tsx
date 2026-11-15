@@ -290,17 +290,17 @@ export function Dashboard() {
           EXECUTIVE COCKPIT HERO
           Clean, dignified workstation header with Section Help
           ────────────────────────────────────────────────────────────────── */}
-      <section className="dashboard-hero-section">
+      <section className="dashboard-hero-section v-hero-section">
         <div className="dashboard-hero-ambient-glow" />
-        <div className="dashboard-hero-container">
+        <div className="dashboard-hero-container v-hero-container">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
-            <h1 className="dashboard-hero-title" style={{ margin: 0 }}>
+            <h1 className="dashboard-hero-title v-hero-title" style={{ margin: 0 }}>
               Consolidated Family Wealth
             </h1>
             <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Cockpit Guide" />
           </div>
 
-          <div className="dashboard-hero-actions">
+          <div className="dashboard-hero-actions v-hero-actions">
             <Link to="/vaults" className="dashboard-btn-hero-primary">
               <Layers size={16} /> Manage Vault Allocations
             </Link>
@@ -313,26 +313,26 @@ export function Dashboard() {
           </div>
 
           {/* Ambient Live Telemetry Strip */}
-          <div className="dashboard-hero-telemetry-bar">
-            <div className="dashboard-telemetry-item">
+          <div className="dashboard-hero-telemetry-bar v-hero-telemetry-bar">
+            <div className="dashboard-telemetry-item v-hero-telemetry-item">
               <span className="dashboard-telemetry-label">Connected Vaults</span>
               <span className="dashboard-telemetry-value">
                 {connectedAccountsCount} / {accounts.length} Live
               </span>
             </div>
-            <div className="dashboard-telemetry-item">
+            <div className="dashboard-telemetry-item v-hero-telemetry-item">
               <span className="dashboard-telemetry-label">Net Asset Value</span>
               <span className="dashboard-telemetry-value">
                 <AnimatedCurrency value={summary?.totalValue} />
               </span>
             </div>
-            <div className="dashboard-telemetry-item">
+            <div className="dashboard-telemetry-item v-hero-telemetry-item">
               <span className="dashboard-telemetry-label">Aggregated Return</span>
               <span className={`dashboard-telemetry-value ${getPnlClass(aggregatedReturnPct)}`}>
                 {!summary ? '---' : formatPercent(aggregatedReturnPct)}
               </span>
             </div>
-            <div className="dashboard-telemetry-item">
+            <div className="dashboard-telemetry-item v-hero-telemetry-item">
               <span className="dashboard-telemetry-label">Sync Protocol</span>
               <span className="dashboard-telemetry-value" style={{ color: 'var(--accent-cyan)' }}>
                 Active Telemetry

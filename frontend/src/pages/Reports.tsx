@@ -770,17 +770,17 @@ export function Reports() {
   return (
     <main className="reports-page-shell overflow-x-hidden w-full max-w-full">
       {/* Attention: Hero Section */}
-      <section className="reports-hero-section">
+      <section className="reports-hero-section v-hero-section">
         <div className="reports-hero-ambient-glow" />
-        <div className="reports-hero-container">
+        <div className="reports-hero-container v-hero-container">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
-            <h1 className="reports-hero-title" style={{ margin: 0 }}>
+            <h1 className="reports-hero-title v-hero-title" style={{ margin: 0 }}>
               Fiscal Reports &amp; Tax Suite
             </h1>
             <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Reports Guide" />
           </div>
 
-          <div className="reports-hero-actions">
+          <div className="reports-hero-actions v-hero-actions">
             <button
               type="button"
               className="reports-btn-hero-primary"
@@ -806,29 +806,29 @@ export function Reports() {
             </button>
           </div>
 
-          <div className="reports-hero-telemetry-bar">
-            <div className="reports-telemetry-item">
+          <div className="reports-hero-telemetry-bar v-hero-telemetry-bar">
+            <div className="reports-telemetry-item v-hero-telemetry-item">
               <span className="reports-telemetry-label">Realized Fiscal P&amp;L</span>
               <span className="reports-telemetry-value">
                 <TrendingUp size={14} color={totalRealizedPnl >= 0 ? 'var(--profit-green)' : 'var(--loss-red)'} />
                 {totalRealizedPnl >= 0 ? '+' : ''}₹{totalRealizedPnl.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
               </span>
             </div>
-            <div className="reports-telemetry-item">
+            <div className="reports-telemetry-item v-hero-telemetry-item">
               <span className="reports-telemetry-label">Active Tax Harvest</span>
               <span className="reports-telemetry-value">
                 <CheckCircle2 size={14} color="var(--accent-cyan)" />
                 Zero Wash-Sale Replacements
               </span>
             </div>
-            <div className="reports-telemetry-item">
+            <div className="reports-telemetry-item v-hero-telemetry-item">
               <span className="reports-telemetry-label">Dividend Income Studio</span>
               <span className="reports-telemetry-value">
                 <Coins size={14} color="var(--accent-amber)" />
                 Section 194 TDS Compliance
               </span>
             </div>
-            <div className="reports-telemetry-item">
+            <div className="reports-telemetry-item v-hero-telemetry-item">
               <span className="reports-telemetry-label">Cross-Broker Audit</span>
               <span className="reports-telemetry-value">
                 <Cpu size={14} color="#a855f7" />

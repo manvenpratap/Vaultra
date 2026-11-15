@@ -5,6 +5,7 @@ import { Accounts } from './Accounts';
 import { Settings } from './Settings';
 import { Reports } from './Reports';
 import { RiskCenter } from './RiskCenter';
+import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import { LoadingState } from '../components/common/StateView';
@@ -48,16 +49,85 @@ export function VaultsManagement() {
     setSearchParams({ tab });
   };
 
+  const connectedAccountsCount = useMemo(() => {
+    return accounts.filter(a => a.status === 'connected').length;
+  }, [accounts]);
+
   return (
     <div className="vaults-mgmt-page-shell">
-      {/* ── Top Hub Segmented Switcher ──────────────────────────────── */}
-      <div className="vaults-mgmt-nav-header v-subnav-bar">
-        <div className="vaults-mgmt-title-group" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-          <h1 className="vaults-mgmt-title" style={{ margin: 0 }}>Vaults &amp; Governance</h1>
-          <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Governance Guide" />
-        </div>
+      {/* ── Sleek Scope Ribbon ── */}
+      <ScopeIndicatorBanner />
 
-        <div className="vaults-mgmt-tab-bar v-subnav-bar" role="tablist" aria-label="Vaults Management Sections">
+      {/* ──────────────────────────────────────────────────────────────────
+          RISK GOVERNANCE & VAULTS HERO
+          Presented dynamically on top with resolution-based sizing
+          ────────────────────────────────────────────────────────────────── */}
+      <section className="vaults-hero-section v-hero-section">
+        <div className="vaults-hero-ambient-glow" />
+        <div className="vaults-hero-container v-hero-container">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
+            <h1 className="vaults-hero-title v-hero-title" style={{ margin: 0 }}>
+              Risk Governance &amp; Multi-Broker Vaults
+            </h1>
+            <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Governance Guide" />
+          </div>
+
+          <div className="vaults-hero-actions v-hero-actions">
+            <button
+              type="button"
+              className="vaults-btn-hero-primary"
+              onClick={() => handleOpenDrawer('killswitch')}
+            >
+              <AlertOctagon size={15} /> Emergency Kill-Switch
+            </button>
+            <button
+              type="button"
+              className="vaults-btn-hero-secondary"
+              onClick={() => handleOpenDrawer('allocations')}
+            >
+              <Scale size={15} /> Capital Allocations
+            </button>
+            <button
+              type="button"
+              className="vaults-btn-hero-secondary"
+              onClick={() => handleOpenDrawer('credentials')}
+            >
+              <KeyRound size={15} /> Broker Credentials
+            </button>
+          </div>
+
+          {/* Ambient Live Telemetry Strip */}
+          <div className="vaults-hero-telemetry-bar v-hero-telemetry-bar">
+            <div className="vaults-telemetry-item v-hero-telemetry-item">
+              <span className="vaults-telemetry-label">Connected Vaults</span>
+              <span className="vaults-telemetry-value">
+                {connectedAccountsCount} / {accounts.length} Live
+              </span>
+            </div>
+            <div className="vaults-telemetry-item v-hero-telemetry-item">
+              <span className="vaults-telemetry-label">SEBI Circuit Kill-Switch</span>
+              <span className="vaults-telemetry-value" style={{ color: 'var(--profit-green, #10b981)' }}>
+                Armed &amp; Monitored
+              </span>
+            </div>
+            <div className="vaults-telemetry-item v-hero-telemetry-item">
+              <span className="vaults-telemetry-label">Risk Budget Protocol</span>
+              <span className="vaults-telemetry-value">
+                Beta Target 0.85
+              </span>
+            </div>
+            <div className="vaults-telemetry-item v-hero-telemetry-item">
+              <span className="vaults-telemetry-label">Statutory Compliance</span>
+              <span className="vaults-telemetry-value" style={{ color: 'var(--accent-cyan)' }}>
+                Section 112A / 111A
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Subnav Segmented Switcher ──────────────────────────────── */}
+      <div className="vaults-mgmt-tab-bar v-subnav-bar" role="tablist" aria-label="Vaults Management Sections">
           <button
             type="button"
             role="tab"
@@ -113,7 +183,6 @@ export function VaultsManagement() {
             <span>System Configuration</span>
           </button>
         </div>
-      </div>
 
       {/* ── Active View Rendering ───────────────────────────────────── */}
       <div className="vaults-mgmt-content">

@@ -111,17 +111,17 @@ export function QuantLab() {
           Shown in Tab mode; collapsed in Cockpit mode for maximum vertical canvas
           ────────────────────────────────────────────────────────────────── */}
       {viewMode !== 'cockpit' && (
-        <section className="quant-lab-hero-section">
+        <section className="quant-lab-hero-section v-hero-section">
           <div className="quant-lab-hero-ambient-glow" />
-        <div className="quant-lab-hero-container">
+        <div className="quant-lab-hero-container v-hero-container">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
-            <h1 className="quant-lab-hero-title" style={{ margin: 0 }}>
+            <h1 className="quant-lab-hero-title v-hero-title" style={{ margin: 0 }}>
               Quant Lab &amp; Strategy Studio
             </h1>
             <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Quant Guide" />
           </div>
 
-          <div className="quant-lab-hero-actions">
+          <div className="quant-lab-hero-actions v-hero-actions">
             <button
               type="button"
               className="quant-lab-btn-hero-primary"
@@ -160,26 +160,26 @@ export function QuantLab() {
           </div>
 
           {/* Ambient Live Telemetry Strip */}
-          <div className="quant-lab-hero-telemetry-bar">
-            <div className="quant-lab-telemetry-item">
+          <div className="quant-lab-hero-telemetry-bar v-hero-telemetry-bar">
+            <div className="quant-lab-telemetry-item v-hero-telemetry-item">
               <span className="quant-lab-telemetry-label">Active Strategy Models</span>
               <span className="quant-lab-telemetry-value">
                 12 Index Algos (Nifty + Sensex)
               </span>
             </div>
-            <div className="quant-lab-telemetry-item">
+            <div className="quant-lab-telemetry-item v-hero-telemetry-item">
               <span className="quant-lab-telemetry-label">Capital Recycling Ratio</span>
               <span className="quant-lab-telemetry-value" style={{ color: 'var(--accent-cyan)' }}>
                 ~3.3x Daily Margin Reuse
               </span>
             </div>
-            <div className="quant-lab-telemetry-item">
+            <div className="quant-lab-telemetry-item v-hero-telemetry-item">
               <span className="quant-lab-telemetry-label">Execution Posture</span>
               <span className="quant-lab-telemetry-value">
                 Paper &amp; Live Multi-Broker
               </span>
             </div>
-            <div className="quant-lab-telemetry-item">
+            <div className="quant-lab-telemetry-item v-hero-telemetry-item">
               <span className="quant-lab-telemetry-label">Session Schedule</span>
               <span className="quant-lab-telemetry-value" style={{ color: 'var(--accent-amber)' }}>
                 09:20 Entry · 15:15 Exit
