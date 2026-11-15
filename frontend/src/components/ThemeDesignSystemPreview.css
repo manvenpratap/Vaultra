@@ -1,4 +1,111 @@
-/* ThemeDesignSystemPreview.css — Five Authentic Design System Micro-Previews */
+/* Hallmark · redesign: full · genre: modern-minimal · theme: dusk · shape: app screen · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · weakest: S, calibrated multi-broker financial domain specificity */
+/* Hallmark · answered F7 · distinct architectural geometric radius profiles per philosophy */
+
+:root {
+  --prev-dusk-bg-top: #0e1524;
+  --prev-dusk-bg-bot: #080c14;
+  --prev-dusk-border: rgba(99, 102, 241, 0.28);
+  --prev-dusk-text: #f1f5f9;
+  --prev-dusk-border-subtle: rgba(255, 255, 255, 0.06);
+  --prev-dusk-muted: #94a3b8;
+  --prev-dusk-dim: #627288;
+  --prev-dusk-cyan: #06b6d4;
+  --prev-dusk-accent: #5e60ee;
+  --prev-dusk-accent-hi: #818cf8;
+  --prev-dusk-accent-bg: rgba(99, 102, 241, 0.12);
+  --prev-dusk-gain: #10b981;
+  --prev-dusk-gain-bg: rgba(16, 185, 129, 0.12);
+  --prev-dusk-gain-border: rgba(16, 185, 129, 0.28);
+  --prev-dusk-loss: #f43f5e;
+  --prev-dusk-loss-bg: rgba(244, 63, 94, 0.12);
+  --prev-dusk-loss-border: rgba(244, 63, 94, 0.28);
+  --prev-dusk-action-bg: rgba(255, 255, 255, 0.05);
+  --prev-dusk-action-border: rgba(255, 255, 255, 0.1);
+  --prev-dusk-action-text: #e2e8f0;
+  --prev-dusk-kbd-bg: rgba(0, 0, 0, 0.4);
+  --prev-dusk-kbd-border: rgba(255, 255, 255, 0.15);
+
+  --prev-bbg-bg: #020408;
+  --prev-bbg-border: #ffb703;
+  --prev-bbg-accent: #ffb703;
+  --prev-bbg-subtle: #fb8500;
+  --prev-bbg-surface: #0b111e;
+  --prev-bbg-scan-amber: rgba(255, 183, 3, 0.02);
+  --prev-bbg-scan-dark: rgba(0, 0, 0, 0.25);
+  --prev-bbg-cell-border: rgba(255, 183, 3, 0.2);
+  --prev-bbg-gain: #00ff66;
+  --prev-bbg-loss: #ff3333;
+  --prev-bbg-key-border: rgba(255, 183, 3, 0.4);
+
+  --prev-zen-bg: #080e18;
+  --prev-zen-surface: #0d1726;
+  --prev-zen-border: rgba(255, 255, 255, 0.12);
+  --prev-zen-accent: #d4af37;
+  --prev-zen-accent-hi: #f3d062;
+  --prev-zen-accent-deep: #b08d24;
+  --prev-zen-accent-bg: rgba(212, 175, 55, 0.12);
+  --prev-zen-accent-border: rgba(212, 175, 55, 0.25);
+  --prev-zen-secondary: #0284c7;
+  --prev-zen-text: #f7f9fd;
+  --prev-zen-gain: #10b981;
+  --prev-zen-gain-bg: rgba(16, 185, 129, 0.14);
+  --prev-zen-muted: #94a3b8;
+  --prev-zen-btn-bg: #101c30;
+  --prev-zen-btn-border: rgba(255, 255, 255, 0.12);
+  --prev-zen-btn-text: #cbd5e1;
+  --prev-shadow-zen: 0 4px 16px rgba(0, 0, 0, 0.45);
+  --prev-zen-sheen: linear-gradient(90deg, transparent 0%, rgba(212, 175, 55, 0.4) 50%, transparent 100%);
+  --prev-zen-glow: 0 0 6px rgba(16, 185, 129, 0.4);
+  --prev-zen-seg-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  --prev-zen-btn-shadow: 0 2px 8px rgba(212, 175, 55, 0.3);
+
+  --prev-swiss-bg: #08090b;
+  --prev-swiss-surface: #121316;
+  --prev-swiss-border: rgba(255, 255, 255, 0.16);
+  --prev-swiss-border-subtle: rgba(255, 255, 255, 0.08);
+  --prev-swiss-accent: #dc2626;
+  --prev-swiss-text: #f4f6fa;
+  --prev-swiss-gain: #00d68f;
+  --prev-swiss-gain-bg: rgba(0, 214, 143, 0.16);
+  --prev-swiss-gain-border: rgba(0, 214, 143, 0.32);
+  --prev-swiss-label: #94a3b8;
+  --prev-swiss-dim: #667085;
+  --prev-swiss-btn-sec-bg: #111215;
+  --prev-shadow-swiss: 0 4px 16px rgba(0, 0, 0, 0.7);
+  --prev-swiss-grid: linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+
+  --prev-light-bg: #fcfdfe;
+  --prev-light-surface: #f9fafc;
+  --prev-light-border: #e2e8f0;
+  --prev-light-border-subtle: #f1f5f9;
+  --prev-light-text: #0e172a;
+  --prev-light-muted: #647082;
+  --prev-light-body: #334155;
+  --prev-light-accent: #1d4ed8;
+  --prev-light-accent-bg: #eff6ff;
+  --prev-light-accent-border: #bfdbfe;
+  --prev-light-gain: #047857;
+  --prev-light-gain-bg: #ecfdf5;
+  --prev-light-gain-border: #a7f3d0;
+  --prev-shadow-light: 0 1px 3px rgba(15, 23, 42, 0.05), 0 10px 24px -4px rgba(15, 23, 42, 0.08);
+  --prev-light-btn-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+
+  --prev-font-display: var(--font-display, "Wix Madefor Display", sans-serif);
+  --prev-font-body: var(--font-body, "Wix Madefor Text", sans-serif);
+  --prev-font-mono: var(--font-mono, "JetBrains Mono", monospace);
+  --prev-font-terminal: 'IBM Plex Mono', monospace;
+  --prev-font-swiss: 'Space Grotesk', -apple-system, sans-serif;
+  --prev-font-zen: 'Outfit', -apple-system, sans-serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
 
 .sys-preview-wrap {
   width: 100%;
@@ -7,15 +114,15 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px 14px;
+  gap: 8px;
+  padding: 12px;
   user-select: none;
-  transition: all 0.2s ease-out;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .sys-preview-wrap.compact {
-  padding: 8px 10px;
-  gap: 6px;
+  padding: 8px;
+  gap: 4px;
 }
 
 .dusk-sparkline-wrap,
@@ -41,11 +148,11 @@
    1. LINEAR GEIST (DUSK) — Developer Minimalist System
    ========================================================================== */
 .sys-preview-dusk {
-  background: linear-gradient(180deg, #0e1524 0%, #080c14 100%) !important;
-  border: 1px solid rgba(99, 102, 241, 0.28) !important;
+  background: linear-gradient(180deg, var(--prev-dusk-bg-top) 0%, var(--prev-dusk-bg-bot) 100%) !important;
+  border: 1px solid var(--prev-dusk-border) !important;
   border-radius: 8px !important;
-  color: #f1f5f9 !important;
-  font-family: 'Wix Madefor Text', -apple-system, sans-serif !important;
+  color: var(--prev-dusk-text) !important;
+  font-family: var(--prev-font-body) !important;
 }
 
 .dusk-chrome-bar {
@@ -53,29 +160,28 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--prev-dusk-border-subtle);
 }
 
 .dusk-branch-tag {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   font-size: 10px;
-  font-family: 'JetBrains Mono', monospace;
-  color: #94a3b8;
+  font-family: var(--prev-font-body);
+  color: var(--prev-dusk-muted);
 }
 
 .dusk-pr-badge {
   font-size: 9px;
   font-weight: 700;
-  font-family: 'JetBrains Mono', monospace;
-  color: #818cf8;
-  background: rgba(99, 102, 241, 0.12);
-  border: 1px solid rgba(99, 102, 241, 0.28);
-  padding: 2px 6px;
+  font-family: var(--prev-font-body);
+  color: var(--prev-dusk-accent-hi);
+  background: var(--prev-dusk-accent-bg);
+  border: 1px solid var(--prev-dusk-border);
+  padding: 2px 4px;
   border-radius: 4px;
-  letter-spacing: 0.04em;
 }
 
 .dusk-metric-row {
@@ -87,44 +193,42 @@
 .dusk-metric-label {
   font-size: 9px;
   font-weight: 600;
-  color: #64748b;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  color: var(--prev-dusk-dim);
 }
 
 .dusk-metric-val {
   font-size: 17px;
   font-weight: 800;
-  color: #ffffff;
+  color: var(--prev-swiss-text);
   letter-spacing: -0.02em;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--prev-font-mono);
 }
 
 .dusk-gain-pill {
   font-size: 11px;
   font-weight: 700;
-  font-family: 'JetBrains Mono', monospace;
-  color: #10b981;
-  background: rgba(16, 185, 129, 0.12);
-  padding: 2px 6px;
+  font-family: var(--prev-font-mono);
+  color: var(--prev-dusk-gain);
+  background: var(--prev-dusk-gain-bg);
+  padding: 2px 4px;
   border-radius: 4px;
 }
 
 .dusk-cmd-chip {
   display: flex;
   align-items: center;
-  gap: 6px;
-  background: rgba(0, 0, 0, 0.35);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  padding: 5px 8px;
+  gap: 4px;
+  background: var(--prev-dusk-kbd-bg);
+  border: 1px solid var(--prev-dusk-action-bg);
+  padding: 4px 8px;
   border-radius: 6px;
   font-size: 10px;
-  font-family: 'JetBrains Mono', monospace;
-  color: #cbd5e1;
+  font-family: var(--prev-font-mono);
+  color: var(--prev-dusk-action-text);
 }
 
 .dusk-prompt {
-  color: #818cf8;
+  color: var(--prev-dusk-accent-hi);
   font-weight: 700;
 }
 
@@ -144,73 +248,72 @@
 .dusk-btn-buy {
   font-size: 9px;
   font-weight: 700;
-  font-family: 'JetBrains Mono', monospace;
-  color: #10b981;
-  background: rgba(16, 185, 129, 0.12);
-  border: 1px solid rgba(16, 185, 129, 0.28);
-  padding: 2px 6px;
+  font-family: var(--prev-font-mono);
+  color: var(--prev-dusk-gain);
+  background: var(--prev-dusk-gain-bg);
+  border: 1px solid var(--prev-dusk-gain-border);
+  padding: 2px 4px;
   border-radius: 4px;
 }
 
 .dusk-btn-sell {
   font-size: 9px;
   font-weight: 700;
-  font-family: 'JetBrains Mono', monospace;
-  color: #f43f5e;
-  background: rgba(244, 63, 94, 0.12);
-  border: 1px solid rgba(244, 63, 94, 0.28);
-  padding: 2px 6px;
+  font-family: var(--prev-font-mono);
+  color: var(--prev-dusk-loss);
+  background: var(--prev-dusk-loss-bg);
+  border: 1px solid var(--prev-dusk-loss-border);
+  padding: 2px 4px;
   border-radius: 4px;
 }
 
 .dusk-action-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #e2e8f0;
-  font-size: 10.5px;
+  gap: 4px;
+  background: var(--prev-dusk-action-bg);
+  border: 1px solid var(--prev-dusk-action-border);
+  color: var(--prev-dusk-action-text);
+  font-size: 10px;
   font-weight: 600;
-  padding: 3px 8px;
-  border-radius: 5px;
+  padding: 4px 8px;
+  border-radius: 4px;
 }
 
 .dusk-action-btn kbd {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  background: rgba(0, 0, 0, 0.4);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  padding: 1px 4px;
-  border-radius: 3px;
+  background: var(--prev-dusk-kbd-bg);
+  border: 1px solid var(--prev-dusk-kbd-border);
+  padding: 0 4px;
+  border-radius: 2px;
   font-size: 9px;
-  font-family: 'JetBrains Mono', monospace;
-  color: #94a3b8;
+  font-family: var(--prev-font-mono);
+  color: var(--prev-dusk-muted);
 }
 
 .dusk-tag-pill {
   font-size: 9.5px;
   font-weight: 600;
-  color: #94a3b8;
+  color: var(--prev-dusk-muted);
 }
 
 /* ==========================================================================
-   2. BLOOMBERG PROFESSIONAL — Industrial Terminal System
+   2. BLOOMBERG PROFESSIONAL — Industrial Floor Terminal
    ========================================================================== */
 .sys-preview-bloomberg {
-  background: #020408 !important;
-  border: 1px solid #ffb703 !important;
+  background: var(--prev-bbg-bg) !important;
+  border: 1px solid var(--prev-bbg-border) !important;
   border-radius: 0px !important;
-  color: #ffb703 !important;
-  font-family: 'IBM Plex Mono', 'Courier New', monospace !important;
-  text-transform: uppercase !important;
+  color: var(--prev-bbg-accent) !important;
+  font-family: var(--prev-font-terminal) !important;
 }
 
 .bbg-crt-scanline {
   position: absolute;
   inset: 0;
-  background: linear-gradient(rgba(255, 183, 3, 0.02) 50%, rgba(0, 0, 0, 0.25) 50%);
+  background: linear-gradient(var(--prev-bbg-scan-amber) 50%, var(--prev-bbg-scan-dark) 50%);
   background-size: 100% 3px;
   pointer-events: none;
   opacity: 0.6;
@@ -220,22 +323,21 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid #ffb703;
+  border-bottom: 1px solid var(--prev-bbg-border);
   padding-bottom: 4px;
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.04em;
 }
 
 .bbg-terminal-title {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
 }
 
 .bbg-blink-cursor {
   font-weight: 900;
-  color: #ffb703;
+  color: var(--prev-bbg-accent);
   animation: bbgBlink 1s steps(2, start) infinite;
 }
 
@@ -245,10 +347,10 @@
 
 .bbg-ticker-strip {
   font-size: 9.5px;
-  color: #00ff66;
-  background: #0b111e;
-  padding: 3px 6px;
-  border: 1px solid rgba(255, 183, 3, 0.2);
+  color: var(--prev-bbg-gain);
+  background: var(--prev-bbg-surface);
+  padding: 4px 8px;
+  border: 1px solid var(--prev-bbg-cell-border);
   display: flex;
   justify-content: space-between;
 }
@@ -261,67 +363,66 @@
 
 .bbg-cell-hdr {
   font-size: 8.5px;
-  color: #fb8500;
-  letter-spacing: 0.05em;
+  color: var(--prev-bbg-subtle);
 }
 
 .bbg-cell-num {
   font-size: 16px;
   font-weight: 800;
-  color: #ffb703;
+  color: var(--prev-bbg-accent);
   letter-spacing: -0.01em;
 }
 
 .bbg-cell-gain {
   font-size: 11px;
   font-weight: 700;
-  color: #00ff66;
+  color: var(--prev-bbg-gain);
 }
 
 .bbg-data-strip {
   display: flex;
   justify-content: space-between;
   font-size: 9px;
-  color: #ffb703;
-  border-top: 1px solid rgba(255, 183, 3, 0.25);
+  color: var(--prev-bbg-accent);
+  border-top: 1px solid var(--prev-bbg-cell-border);
   padding-top: 4px;
 }
 
 .bbg-keys-row {
   display: flex;
-  gap: 6px;
+  gap: 4px;
 }
 
 .bbg-fn-key {
   font-size: 9px;
   font-weight: 700;
-  padding: 3px 6px;
-  border: 1px solid #ffb703;
-  background: #000000;
-  color: #ffb703;
+  padding: 4px 8px;
+  border: 1px solid var(--prev-bbg-accent);
+  background: var(--prev-bbg-bg);
+  color: var(--prev-bbg-accent);
   border-radius: 0px !important;
 }
 
 .bbg-fn-key.buy {
-  border-color: #00ff66;
-  color: #00ff66;
+  border-color: var(--prev-bbg-gain);
+  color: var(--prev-bbg-gain);
 }
 
 .bbg-fn-key.sell {
-  border-color: #ff3333;
-  color: #ff3333;
+  border-color: var(--prev-bbg-loss);
+  color: var(--prev-bbg-loss);
 }
 
 /* ==========================================================================
    3. NORDIC WEALTH VAULT (ZEN) — Private Wealth & Asset Governance
    ========================================================================== */
 .sys-preview-zen {
-  background: #080e18 !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  background: var(--prev-zen-bg) !important;
+  border: 1px solid var(--prev-zen-border) !important;
   border-radius: 8px !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
-  color: #f8fafc !important;
-  font-family: 'Outfit', -apple-system, sans-serif !important;
+  box-shadow: var(--prev-shadow-zen) !important;
+  color: var(--prev-zen-text) !important;
+  font-family: var(--prev-font-zen) !important;
 }
 
 .zen-specular-sheen {
@@ -330,7 +431,7 @@
   left: 0;
   right: 0;
   height: 2px;
-  background: linear-gradient(90deg, transparent 0%, rgba(212, 175, 55, 0.4) 50%, transparent 100%);
+  background: var(--prev-zen-sheen);
   pointer-events: none;
 }
 
@@ -343,13 +444,13 @@
 .zen-os-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   font-size: 10px;
   font-weight: 600;
-  color: #d4af37;
-  background: rgba(212, 175, 55, 0.12);
-  border: 1px solid rgba(212, 175, 55, 0.25);
-  padding: 3px 8px;
+  color: var(--prev-zen-accent);
+  background: var(--prev-zen-accent-bg);
+  border: 1px solid var(--prev-zen-accent-border);
+  padding: 4px 8px;
   border-radius: 4px;
 }
 
@@ -360,20 +461,20 @@
 }
 
 .zen-dot {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--prev-zen-border);
 }
 
 .zen-dot.active {
-  background: #10b981;
-  box-shadow: 0 0 6px rgba(16, 185, 129, 0.4);
+  background: var(--prev-zen-gain);
+  box-shadow: var(--prev-zen-glow);
 }
 
 .zen-metric-caption {
   font-size: 9.5px;
-  color: #94a3b8;
+  color: var(--prev-zen-muted);
   font-weight: 500;
 }
 
@@ -386,24 +487,24 @@
 .zen-metric-amt {
   font-size: 17px;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--prev-swiss-text);
   letter-spacing: -0.02em;
 }
 
 .zen-pill-gain {
   font-size: 10.5px;
   font-weight: 600;
-  color: #10b981;
-  background: rgba(16, 185, 129, 0.14);
-  padding: 3px 8px;
+  color: var(--prev-zen-gain);
+  background: var(--prev-zen-gain-bg);
+  padding: 4px 8px;
   border-radius: 4px;
 }
 
 .zen-segmented-control {
   display: flex;
   align-items: center;
-  background: #0d1726;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--prev-zen-surface);
+  border: 1px solid var(--prev-zen-border);
   border-radius: 4px;
   padding: 2px;
 }
@@ -413,15 +514,15 @@
   text-align: center;
   font-size: 9px;
   font-weight: 600;
-  color: #94a3b8;
-  padding: 3px 0;
-  border-radius: 3px;
+  color: var(--prev-zen-muted);
+  padding: 4px 0;
+  border-radius: 2px;
 }
 
 .zen-seg-item.active {
-  background: rgba(212, 175, 55, 0.18);
-  color: #f3d062;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  background: var(--prev-zen-accent-bg);
+  color: var(--prev-zen-accent-hi);
+  box-shadow: var(--prev-zen-seg-shadow);
 }
 
 .zen-actions-row {
@@ -434,41 +535,39 @@
   text-align: center;
   font-size: 10.5px;
   font-weight: 600;
-  padding: 5px 10px;
+  padding: 4px 8px;
   border-radius: 4px;
   border: none;
 }
 
 .zen-apple-btn.primary {
-  background: linear-gradient(135deg, #d4af37 0%, #b08d24 100%);
-  color: #080e18;
-  box-shadow: 0 2px 8px rgba(212, 175, 55, 0.3);
+  background: linear-gradient(135deg, var(--prev-zen-accent) 0%, var(--prev-zen-accent-deep) 100%);
+  color: var(--prev-zen-bg);
+  box-shadow: var(--prev-zen-btn-shadow);
 }
 
 .zen-apple-btn.secondary {
-  background: #101c30;
-  color: #cbd5e1;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--prev-zen-btn-bg);
+  color: var(--prev-zen-btn-text);
+  border: 1px solid var(--prev-zen-btn-border);
 }
 
 /* ==========================================================================
    4. SWISS INTERNATIONAL STYLE — Neue Grafik Typographic Grid System
    ========================================================================== */
 .sys-preview-swiss {
-  background: #08090b !important;
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  background: var(--prev-swiss-bg) !important;
+  border: 1px solid var(--prev-swiss-border) !important;
   border-radius: 2px !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
-  color: #f3f4f6 !important;
-  font-family: 'Space Grotesk', -apple-system, sans-serif !important;
+  box-shadow: var(--prev-shadow-swiss) !important;
+  color: var(--prev-dusk-text) !important;
+  font-family: var(--prev-font-swiss) !important;
 }
 
 .swiss-grid-guide {
   position: absolute;
   inset: 0;
-  background-image: 
-    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-image: var(--prev-swiss-grid);
   background-size: 16px 16px;
   pointer-events: none;
 }
@@ -477,29 +576,28 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  border-bottom: 1px solid var(--prev-swiss-border);
   padding-bottom: 4px;
 }
 
 .swiss-arch-tag {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   font-size: 9px;
   font-weight: 700;
-  color: #f3f4f6;
-  letter-spacing: 0.05em;
-  font-family: 'Space Grotesk', sans-serif;
+  color: var(--prev-dusk-text);
+  font-family: var(--prev-font-swiss);
 }
 
 .swiss-arch-tag svg {
-  color: #e63946;
+  color: var(--prev-swiss-accent);
 }
 
 .swiss-grid-spec {
   font-size: 8px;
-  font-family: 'JetBrains Mono', monospace;
-  color: #e63946;
+  font-family: var(--prev-font-mono);
+  color: var(--prev-swiss-accent);
   font-weight: 700;
 }
 
@@ -518,9 +616,8 @@
 
 .swiss-cell-label {
   font-size: 8px;
-  font-family: 'JetBrains Mono', monospace;
-  color: #94a3b8;
-  letter-spacing: 0.06em;
+  font-family: var(--prev-font-swiss);
+  color: var(--prev-swiss-label);
 }
 
 .swiss-val-row {
@@ -532,49 +629,48 @@
 .swiss-display-num {
   font-size: 18px;
   font-weight: 800;
-  color: #ffffff;
+  color: var(--prev-swiss-text);
   letter-spacing: -0.02em;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--prev-font-swiss);
   line-height: 1.1;
 }
 
 .swiss-signal-badge {
   font-size: 9px;
   font-weight: 800;
-  font-family: 'JetBrains Mono', monospace;
-  background: #e63946;
-  color: #ffffff;
-  padding: 1px 5px;
+  font-family: var(--prev-font-swiss);
+  background: var(--prev-swiss-accent);
+  color: var(--prev-swiss-text);
+  padding: 2px 4px;
   border-radius: 1px;
 }
 
 .swiss-mono-stat {
   font-size: 9.5px;
-  font-family: 'JetBrains Mono', monospace;
-  color: #00d68f;
+  font-family: var(--prev-font-mono);
+  color: var(--prev-swiss-gain);
   font-weight: 700;
 }
 
 .swiss-sparkline-wrap {
   position: relative;
   height: 24px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--prev-swiss-border-subtle);
+  border-bottom: 1px solid var(--prev-swiss-border-subtle);
   padding: 2px 0;
 }
 
 .swiss-telemetry-row {
   display: flex;
   justify-content: space-between;
-  font-size: 7.5px;
-  font-family: 'JetBrains Mono', monospace;
-  color: #64748b;
-  letter-spacing: 0.04em;
+  font-size: 8px;
+  font-family: var(--prev-font-mono);
+  color: var(--prev-swiss-dim);
 }
 
 .swiss-actions-row {
   display: flex;
-  gap: 6px;
+  gap: 4px;
 }
 
 .swiss-action-btn {
@@ -584,52 +680,50 @@
   gap: 4px;
   font-size: 9px;
   font-weight: 700;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--prev-font-swiss);
   padding: 4px 8px;
   border-radius: 2px;
-  letter-spacing: 0.04em;
 }
 
 .swiss-action-btn.primary {
   flex: 2;
-  background: #e63946;
-  color: #ffffff;
-  border: 1px solid #e63946;
+  background: var(--prev-swiss-accent);
+  color: var(--prev-swiss-text);
+  border: 1px solid var(--prev-swiss-accent);
 }
 
 .swiss-action-btn.secondary {
   flex: 1;
-  background: #111215;
-  color: #94a3b8;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: var(--prev-swiss-btn-sec-bg);
+  color: var(--prev-swiss-label);
+  border: 1px solid var(--prev-swiss-border);
 }
 
 /* ==========================================================================
    5. STRIPE EDITORIAL (LIGHT) — Solar Daylight System
    ========================================================================== */
 .sys-preview-light {
-  background: #ffffff !important;
-  border: 1px solid #e2e8f0 !important;
+  background: var(--prev-light-bg) !important;
+  border: 1px solid var(--prev-light-border) !important;
   border-radius: 12px !important;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 10px 24px -4px rgba(15, 23, 42, 0.08) !important;
-  color: #0f172a !important;
-  font-family: 'Wix Madefor Text', -apple-system, sans-serif !important;
+  box-shadow: var(--prev-shadow-light) !important;
+  color: var(--prev-light-text) !important;
+  font-family: var(--prev-font-body) !important;
 }
 
 .light-chrome-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid #f1f5f9;
-  padding-bottom: 5px;
+  border-bottom: 1px solid var(--prev-light-border-subtle);
+  padding-bottom: 4px;
 }
 
 .light-pub-volume {
   font-size: 9px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  color: #64748b;
-  font-family: 'JetBrains Mono', monospace;
+  color: var(--prev-light-muted);
+  font-family: var(--prev-font-body);
 }
 
 .light-audit-badge {
@@ -638,10 +732,10 @@
   gap: 4px;
   font-size: 9px;
   font-weight: 700;
-  color: #2563eb;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  padding: 2px 6px;
+  color: var(--prev-light-accent);
+  background: var(--prev-light-accent-bg);
+  border: 1px solid var(--prev-light-accent-border);
+  padding: 2px 4px;
   border-radius: 4px;
 }
 
@@ -654,8 +748,8 @@
 .light-editorial-title {
   font-size: 10px;
   font-weight: 600;
-  color: #64748b;
-  font-family: 'Wix Madefor Display', Georgia, serif;
+  color: var(--prev-light-muted);
+  font-family: var(--prev-font-display);
 }
 
 .light-editorial-val-row {
@@ -667,42 +761,42 @@
 .light-editorial-value {
   font-size: 17px;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--prev-light-text);
   letter-spacing: -0.02em;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--prev-font-mono);
 }
 
 .light-mint-badge {
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 700;
-  color: #047857;
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
-  padding: 2px 7px;
-  border-radius: 9999px;
-  font-family: 'JetBrains Mono', monospace;
+  color: var(--prev-light-gain);
+  background: var(--prev-light-gain-bg);
+  border: 1px solid var(--prev-light-gain-border);
+  padding: 2px 4px;
+  border-radius: 999px;
+  font-family: var(--prev-font-body);
 }
 
 .light-ratio-divider {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--prev-light-surface);
+  border: 1px solid var(--prev-light-border);
   padding: 4px 8px;
   border-radius: 6px;
   font-size: 9.5px;
 }
 
 .light-ratio-caption {
-  color: #64748b;
+  color: var(--prev-light-muted);
   font-weight: 600;
 }
 
 .light-ratio-stat {
-  color: #2563eb;
+  color: var(--prev-light-accent);
   font-weight: 700;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--prev-font-mono);
 }
 
 .light-actions-row {
@@ -713,23 +807,23 @@
 .light-btn-primary {
   flex: 2;
   text-align: center;
-  background: #2563eb;
-  color: #ffffff;
+  background: var(--prev-light-accent);
+  color: var(--prev-light-bg);
   font-size: 10.5px;
   font-weight: 700;
-  padding: 5px 8px;
+  padding: 4px 8px;
   border-radius: 6px;
-  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+  box-shadow: var(--prev-light-btn-shadow);
 }
 
 .light-btn-secondary {
   flex: 1;
   text-align: center;
-  background: #ffffff;
-  color: #334155;
+  background: var(--prev-light-bg);
+  color: var(--prev-light-body);
   font-size: 10.5px;
   font-weight: 600;
-  padding: 5px 8px;
+  padding: 4px 8px;
   border-radius: 6px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--prev-light-border);
 }

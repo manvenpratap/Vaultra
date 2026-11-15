@@ -1,9 +1,9 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Holding, Position, Account } from '../types';
 import { formatCurrency, formatPercent, getPnlClass, getInitials } from '../utils/formatters';
-import { 
-  ChevronDown, ChevronRight, Search, Info, RefreshCw, Sparkles, 
-  TrendingUp, TrendingDown, Minus, Loader2, AlignJustify, LayoutList, 
+import {
+  ChevronDown, ChevronRight, Search, Info, RefreshCw, Sparkles,
+  TrendingUp, TrendingDown, Minus, Loader2, AlignJustify, LayoutList,
   GanttChart, Users, Tag, ChevronsDownUp, ChevronsUpDown, X, ArrowUpDown
 } from 'lucide-react';
 import { InstrumentDetailsModal } from './InstrumentDetailsModal';
@@ -87,10 +87,10 @@ function AIRecommendationPill({ symbol, compact = false }: { symbol: string; com
 
   const styleMap: Record<string, { bg: string; border: string; color: string; label: string }> = {
     STRONG_BUY: { bg: 'color-mix(in srgb, var(--profit-green) 15%, transparent)', border: 'color-mix(in srgb, var(--profit-green) 40%, transparent)', color: 'var(--profit-green)', label: 'STRONG BUY' },
-    BUY:        { bg: 'color-mix(in srgb, var(--accent-cyan) 15%, transparent)', border: 'color-mix(in srgb, var(--accent-cyan) 25%, transparent)', color: 'var(--accent-cyan)', label: 'BUY' },
-    NEUTRAL:    { bg: 'color-mix(in srgb, var(--accent-amber) 15%, transparent)', border: 'color-mix(in srgb, var(--accent-amber) 25%, transparent)', color: 'var(--accent-amber)', label: 'HOLD' },
-    SELL:       { bg: 'color-mix(in srgb, var(--loss-red) 14%, transparent)', border: 'color-mix(in srgb, var(--loss-red) 25%, transparent)', color: 'color-mix(in srgb, var(--loss-red) 85%, #ffffff)', label: 'SELL' },
-    STRONG_SELL:{ bg: 'color-mix(in srgb, var(--loss-red) 20%, transparent)', border: 'color-mix(in srgb, var(--loss-red) 40%, transparent)', color: 'color-mix(in srgb, var(--loss-red) 85%, #ffffff)', label: 'STRONG SELL' },
+    BUY: { bg: 'color-mix(in srgb, var(--accent-cyan) 15%, transparent)', border: 'color-mix(in srgb, var(--accent-cyan) 25%, transparent)', color: 'var(--accent-cyan)', label: 'BUY' },
+    NEUTRAL: { bg: 'color-mix(in srgb, var(--accent-amber) 15%, transparent)', border: 'color-mix(in srgb, var(--accent-amber) 25%, transparent)', color: 'var(--accent-amber)', label: 'HOLD' },
+    SELL: { bg: 'color-mix(in srgb, var(--loss-red) 14%, transparent)', border: 'color-mix(in srgb, var(--loss-red) 25%, transparent)', color: 'color-mix(in srgb, var(--loss-red) 85%, #ffffff)', label: 'SELL' },
+    STRONG_SELL: { bg: 'color-mix(in srgb, var(--loss-red) 20%, transparent)', border: 'color-mix(in srgb, var(--loss-red) 40%, transparent)', color: 'color-mix(in srgb, var(--loss-red) 85%, #ffffff)', label: 'STRONG SELL' },
   };
 
   const s = styleMap[action] ?? styleMap['NEUTRAL'];
@@ -212,13 +212,13 @@ function AIRecommendationPill({ symbol, compact = false }: { symbol: string; com
 
 // ─── Main PortfolioTable Component ────────────────────────────────────────────
 
-export function PortfolioTable({ 
-  data, 
-  type: _type, 
-  onQuickTrade, 
-  onRefresh, 
-  accounts = [], 
-  selectedAccountId: _selectedAccountId = 'ALL' 
+export function PortfolioTable({
+  data,
+  type: _type,
+  onQuickTrade,
+  onRefresh,
+  accounts = [],
+  selectedAccountId: _selectedAccountId = 'ALL'
 }: PortfolioTableProps) {
   const { showSuccess, showError } = useAppModal();
   const [density, setDensity] = useState<'compact' | 'default' | 'comfortable'>('default');
@@ -333,7 +333,7 @@ export function PortfolioTable({
   // Group by Account
   const dataByAccount = useMemo(() => {
     const groups: Record<string, any[]> = {};
-    const filteredData = filter 
+    const filteredData = filter
       ? data.filter(i => (i.symbol || '').toLowerCase().includes(filter.toLowerCase()))
       : data;
 
@@ -413,7 +413,7 @@ export function PortfolioTable({
   // Group by Symbol (Consolidated View)
   const dataBySymbol = useMemo(() => {
     const groups: Record<string, any[]> = {};
-    const filteredData = filter 
+    const filteredData = filter
       ? data.filter(i => (i.symbol || '').toLowerCase().includes(filter.toLowerCase()))
       : data;
 
@@ -435,17 +435,17 @@ export function PortfolioTable({
       const pnlPct = totalInvested > 0 ? (totalPnl / totalInvested) * 100 : 0;
       const weight = totalPortfolioValue > 0 ? (currentValue / totalPortfolioValue) * 100 : 0;
 
-      return { 
-        symbol, 
-        qty: totalQty, 
-        avgPrice, 
-        currentPrice, 
-        currentValue, 
-        invested: totalInvested, 
-        pnl: totalPnl, 
-        pnlPct, 
+      return {
+        symbol,
+        qty: totalQty,
+        avgPrice,
+        currentPrice,
+        currentValue,
+        invested: totalInvested,
+        pnl: totalPnl,
+        pnlPct,
         weight,
-        items 
+        items
       };
     });
 
@@ -599,10 +599,10 @@ export function PortfolioTable({
               onChange={e => setFilter(e.target.value)}
             />
             {filter && (
-              <button 
-                type="button" 
-                onClick={() => setFilter('')} 
-                className="search-clear-btn" 
+              <button
+                type="button"
+                onClick={() => setFilter('')}
+                className="search-clear-btn"
                 title="Clear filter"
               >
                 <X size={13} />
@@ -632,7 +632,7 @@ export function PortfolioTable({
         <div className="toolbar-right-group">
           {/* Group By Switcher */}
           <div className="mode-toggle-group">
-            <button 
+            <button
               type="button"
               className={`mode-btn ${groupBy === 'account' ? 'active' : ''}`}
               onClick={() => setGroupBy('account')}
@@ -640,7 +640,7 @@ export function PortfolioTable({
             >
               <Users size={12} /> By Account
             </button>
-            <button 
+            <button
               type="button"
               className={`mode-btn ${groupBy === 'symbol' ? 'active' : ''}`}
               onClick={() => setGroupBy('symbol')}
@@ -667,7 +667,7 @@ export function PortfolioTable({
               isAllSymbolsExpanded ? <ChevronsDownUp size={13} /> : <ChevronsUpDown size={13} />
             )}
             <span>
-              {groupBy === 'account' 
+              {groupBy === 'account'
                 ? (isAllAccountsCollapsed ? 'Expand All' : 'Collapse All')
                 : (isAllSymbolsExpanded ? 'Collapse All' : 'Expand All')
               }
@@ -676,26 +676,26 @@ export function PortfolioTable({
 
           {/* Density Control */}
           <div className="density-toggle-group">
-            <button 
+            <button
               type="button"
-              className={`density-btn ${density === 'compact' ? 'active' : ''}`} 
-              onClick={() => setDensity('compact')} 
+              className={`density-btn ${density === 'compact' ? 'active' : ''}`}
+              onClick={() => setDensity('compact')}
               title="Compact View"
             >
               <AlignJustify size={13} />
             </button>
-            <button 
+            <button
               type="button"
-              className={`density-btn ${density === 'default' ? 'active' : ''}`} 
-              onClick={() => setDensity('default')} 
+              className={`density-btn ${density === 'default' ? 'active' : ''}`}
+              onClick={() => setDensity('default')}
               title="Default View"
             >
               <LayoutList size={13} />
             </button>
-            <button 
+            <button
               type="button"
-              className={`density-btn ${density === 'comfortable' ? 'active' : ''}`} 
-              onClick={() => setDensity('comfortable')} 
+              className={`density-btn ${density === 'comfortable' ? 'active' : ''}`}
+              onClick={() => setDensity('comfortable')}
               title="Comfortable View"
             >
               <GanttChart size={13} />
@@ -781,7 +781,7 @@ export function PortfolioTable({
                       compact
                       badge={isHoldings ? "EQUITY_LEDGER_EMPTY" : "POSITIONS_LEDGER_EMPTY"}
                       title={isHoldings ? "No Equity Holdings Found" : "No Open Day Positions"}
-                      description={isHoldings 
+                      description={isHoldings
                         ? "Your connected broker accounts hold zero active equities in this scope. Route your first pro-rata execution or trigger an AI market scan to identify accumulation opportunities."
                         : "All intraday positions have squared off. No active open risk exposed across your broker vaults."}
                       primaryAction={isHoldings ? {
@@ -810,15 +810,15 @@ export function PortfolioTable({
                 return (
                   <React.Fragment key={accId}>
                     {/* Collapsible Account Section Banner */}
-                    <tr 
+                    <tr
                       className={`account-group-header-row ${isCollapsed ? 'is-collapsed' : 'is-expanded'}`}
                       onClick={() => toggleGroupCollapse(accId)}
                     >
                       {/* 1. Instrument / Account Vault */}
                       <td>
                         <div className="account-group-left">
-                          <button 
-                            type="button" 
+                          <button
+                            type="button"
                             className={`group-collapse-btn ${isCollapsed ? 'collapsed' : 'expanded'}`}
                             aria-label={isCollapsed ? 'Expand vault' : 'Collapse vault'}
                           >
@@ -962,9 +962,9 @@ export function PortfolioTable({
                                       {itemWeight.toFixed(1)}%
                                     </span>
                                     <div className="weight-meter-track" title={`${itemWeight.toFixed(2)}% of total portfolio`}>
-                                      <div 
-                                        className="weight-meter-fill" 
-                                        style={{ width: `${Math.min(Math.max(itemWeight * 3, 4), 100)}%` }} 
+                                      <div
+                                        className="weight-meter-fill"
+                                        style={{ width: `${Math.min(Math.max(itemWeight * 3, 4), 100)}%` }}
                                       />
                                     </div>
                                   </div>
@@ -1172,9 +1172,9 @@ export function PortfolioTable({
                             {group.weight.toFixed(1)}%
                           </span>
                           <div className="weight-meter-track" title={`${group.weight.toFixed(2)}% of total portfolio`}>
-                            <div 
-                              className="weight-meter-fill" 
-                              style={{ width: `${Math.min(Math.max(group.weight * 3, 4), 100)}%` }} 
+                            <div
+                              className="weight-meter-fill"
+                              style={{ width: `${Math.min(Math.max(group.weight * 3, 4), 100)}%` }}
                             />
                           </div>
                         </div>
@@ -1358,8 +1358,8 @@ export function PortfolioTable({
                             const isCardExpanded = expandedMobileCards.has(cardKey) || density === 'comfortable';
 
                             return (
-                              <div 
-                                key={cardKey} 
+                              <div
+                                key={cardKey}
                                 className={`mobile-holding-card ${isCardExpanded ? 'is-expanded' : ''} density-${density}`}
                                 onClick={() => toggleMobileCard(cardKey)}
                               >
@@ -1394,9 +1394,9 @@ export function PortfolioTable({
 
                                 {/* Hairline Weight Meter */}
                                 <div className="mobile-card-hairline-track" title={`Weight: ${itemWeight.toFixed(1)}%`}>
-                                  <div 
-                                    className="mobile-card-hairline-fill" 
-                                    style={{ width: `${Math.min(Math.max(itemWeight * 3, 2), 100)}%` }} 
+                                  <div
+                                    className="mobile-card-hairline-fill"
+                                    style={{ width: `${Math.min(Math.max(itemWeight * 3, 2), 100)}%` }}
                                   />
                                 </div>
 
@@ -1427,15 +1427,15 @@ export function PortfolioTable({
                                     </div>
 
                                     <div className="mobile-drawer-actions">
-                                      <button 
-                                        type="button" 
+                                      <button
+                                        type="button"
                                         className={`mobile-action-btn ${isHoldings ? 'add' : 'buy'}`}
                                         onClick={() => onQuickTrade?.(item.symbol, 'BUY', itemCur)}
                                       >
                                         {isHoldings ? 'ADD' : 'BUY'}
                                       </button>
-                                      <button 
-                                        type="button" 
+                                      <button
+                                        type="button"
                                         className={`mobile-action-btn ${isHoldings ? 'exit' : 'sell'}`}
                                         onClick={() => onQuickTrade?.(item.symbol, 'SELL', itemCur, itemQty)}
                                       >
@@ -1451,8 +1451,8 @@ export function PortfolioTable({
                                           {converting === item.symbol ? '...' : 'Convert to CNC'}
                                         </button>
                                       )}
-                                      <button 
-                                        type="button" 
+                                      <button
+                                        type="button"
                                         className="mobile-action-btn info"
                                         onClick={() => setSelectedSymbolAnalytics(item.symbol)}
                                         title="Instrument Analytics"
@@ -1509,8 +1509,8 @@ export function PortfolioTable({
           paginatedDataBySymbol.map(group => {
             const isCardExpanded = expandedRows.has(group.symbol) || density === 'comfortable';
             return (
-              <div 
-                key={group.symbol} 
+              <div
+                key={group.symbol}
                 className={`mobile-holding-card ${isCardExpanded ? 'is-expanded' : ''} density-${density}`}
                 onClick={() => toggleSymbolExpand(group.symbol)}
               >
@@ -1543,9 +1543,9 @@ export function PortfolioTable({
 
                 {/* Hairline Weight Meter */}
                 <div className="mobile-card-hairline-track" title={`Weight: ${group.weight.toFixed(1)}%`}>
-                  <div 
-                    className="mobile-card-hairline-fill" 
-                    style={{ width: `${Math.min(Math.max(group.weight * 3, 2), 100)}%` }} 
+                  <div
+                    className="mobile-card-hairline-fill"
+                    style={{ width: `${Math.min(Math.max(group.weight * 3, 2), 100)}%` }}
                   />
                 </div>
 
@@ -1598,22 +1598,22 @@ export function PortfolioTable({
                     </div>
 
                     <div className="mobile-drawer-actions" style={{ marginTop: '8px' }}>
-                      <button 
-                        type="button" 
+                      <button
+                        type="button"
                         className={`mobile-action-btn ${isHoldings ? 'add' : 'buy'}`}
                         onClick={() => onQuickTrade?.(group.symbol, 'BUY', group.currentPrice)}
                       >
                         {isHoldings ? 'ADD' : 'BUY'}
                       </button>
-                      <button 
-                        type="button" 
+                      <button
+                        type="button"
                         className={`mobile-action-btn ${isHoldings ? 'exit' : 'sell'}`}
                         onClick={() => onQuickTrade?.(group.symbol, 'SELL', group.currentPrice, group.qty)}
                       >
                         {isHoldings ? 'EXIT' : 'SELL'}
                       </button>
-                      <button 
-                        type="button" 
+                      <button
+                        type="button"
                         className="mobile-action-btn info"
                         onClick={() => setSelectedSymbolAnalytics(group.symbol)}
                         title="Instrument Analytics"

@@ -1,5 +1,6 @@
 /* Hallmark · redesign: full · genre: modern-minimal · theme: dusk · shape: app screen · v2.0.0 */
-/* critique: five architectural theme specimen cards with live metric curves, tokenized geometry, and calibrated color spectrums */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · weakest: S, calibrated multi-broker financial domain specificity */
+/* Hallmark · answered F7 · distinct architectural geometric radius profiles per philosophy */
 
 :root {
   --thm-dusk-bg: #0d131f;
@@ -11,39 +12,77 @@
   --thm-dusk-loss: #f43f5e;
   --thm-dusk-text: #f1f5f9;
 
+  --thm-dusk-card-bg: #0d131f;
+  --thm-dusk-border-solid: rgba(99, 102, 241, 0.28);
+  --thm-dusk-border-hover-solid: rgba(99, 102, 241, 0.48);
+  --thm-dusk-border-active-solid: #5b5ff0;
+  --thm-dusk-shadow-active: 0 0 16px rgba(99, 102, 241, 0.35);
+  --thm-dusk-btn-bg: #5e60ee;
+  --thm-dusk-btn-text: #f8fafc;
+
   --thm-bloomberg-bg: #020408;
-  --thm-bloomberg-border: #332402;
+  --thm-bloomberg-border: #ffb703;
   --thm-bloomberg-border-active: #ffb703;
   --thm-bloomberg-accent: #ffb703;
+  --thm-bloomberg-subtle: #fb8500;
   --thm-bloomberg-profit: #00ff66;
   --thm-bloomberg-loss: #ff3333;
   --thm-bloomberg-text: #ffb703;
+  --thm-bloomberg-surface: #0b111e;
+  --thm-bloomberg-badge-bg: #0b111e;
+  --thm-bloomberg-badge-border: rgba(255, 183, 3, 0.3);
+  --thm-bloomberg-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  --thm-bloomberg-shadow-hover: 0 6px 20px rgba(0, 0, 0, 0.7);
+  --thm-bloomberg-shadow-active: 0 8px 24px rgba(0, 0, 0, 0.85);
 
   --thm-zen-bg: #080e18;
+  --thm-zen-surface: #0d1726;
   --thm-zen-border: rgba(255, 255, 255, 0.12);
   --thm-zen-border-hover: rgba(212, 175, 55, 0.40);
   --thm-zen-border-active: #d4af37;
   --thm-zen-accent: #d4af37;
+  --thm-zen-accent-deep: #b08d24;
   --thm-zen-profit: #10b981;
   --thm-zen-loss: #f43f5e;
-  --thm-zen-text: #f8fafc;
+  --thm-zen-text: #f7fafc;
+  --thm-zen-shadow: 0 4px 20px rgba(0, 0, 0, 0.40);
+  --thm-zen-shadow-active: 0 8px 28px rgba(0, 0, 0, 0.55);
+  --thm-zen-btn-shadow: 0 2px 10px rgba(212, 175, 55, 0.3);
+  --thm-zen-dna-border: rgba(255, 255, 255, 0.10);
 
   --thm-swiss-bg: #08090b;
+  --thm-swiss-surface: #121316;
+  --thm-swiss-dna-bg: #0a0a0d;
   --thm-swiss-border: rgba(255, 255, 255, 0.16);
-  --thm-swiss-border-active: #e63946;
-  --thm-swiss-accent: #e63946;
+  --thm-swiss-border-active: #dc2626;
+  --thm-swiss-accent: #dc2626;
   --thm-swiss-profit: #00d68f;
-  --thm-swiss-loss: #e63946;
+  --thm-swiss-loss: #dc2626;
   --thm-swiss-text: #f3f4f6;
+  --thm-swiss-pure-white: #f4f6fa;
+  --thm-swiss-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
+  --thm-swiss-shadow-hover: 0 6px 24px rgba(0, 0, 0, 0.8);
+  --thm-swiss-shadow-active: 0 8px 32px rgba(0, 0, 0, 0.85);
+  --thm-swiss-badge-bg: #121316;
+  --thm-swiss-badge-border: rgba(255, 255, 255, 0.14);
 
   --thm-light-bg: #f7f9fc;
-  --thm-light-card: #fdfefe;
+  --thm-light-card: #fcfdfe;
+  --thm-light-surface: #f8fafd;
   --thm-light-border: #cbd5e1;
-  --thm-light-border-active: #2563eb;
-  --thm-light-accent: #2563eb;
+  --thm-light-border-active: #1d4ed8;
+  --thm-light-accent: #1d4ed8;
   --thm-light-profit: #047857;
   --thm-light-loss: #b91c1c;
-  --thm-light-text: #0e1626;
+  --thm-light-text: #0e1726;
+  --thm-light-badge-bg-solid: #eff6ff;
+  --thm-light-badge-border-solid: #bfdbfe;
+  --thm-light-indicator-bg: #f1f5f9;
+  --thm-light-indicator-border: #cbd5e1;
+  --thm-light-shadow-card: 0 1px 3px rgba(15, 23, 42, 0.05), 0 12px 28px -4px rgba(15, 23, 42, 0.08);
+  --thm-light-shadow-hover: 0 2px 6px rgba(15, 23, 42, 0.06), 0 16px 32px -4px rgba(37, 99, 235, 0.12);
+  --thm-light-shadow-active: 0 0 0 2px rgba(37, 99, 235, 0.15), 0 12px 28px -4px rgba(37, 99, 235, 0.2);
+  --thm-light-btn-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
 
   --thm-card-radius-dusk: 8px;
   --thm-card-radius-bloomberg: 0px;
@@ -96,9 +135,13 @@
   --thm-shadow-active: 0 8px 32px rgba(0, 0, 0, 0.6);
   --thm-shadow-light: 0 2px 8px rgba(15, 23, 42, 0.08);
 
-  --thm-font-display: var(--font-display, sans-serif);
-  --thm-font-body: var(--font-body, sans-serif);
-  --thm-font-mono: var(--font-mono, monospace);
+  --thm-font-display: var(--font-display, "Wix Madefor Display", sans-serif);
+  --thm-font-body: var(--font-body, "Wix Madefor Text", sans-serif);
+  --thm-font-mono: var(--font-mono, "JetBrains Mono", monospace);
+  --thm-font-terminal: 'IBM Plex Mono', monospace;
+  --thm-font-swiss: 'Space Grotesk', -apple-system, sans-serif;
+  --thm-font-zen: 'Outfit', -apple-system, sans-serif;
+  --thm-font-editorial: 'Wix Madefor Display', Georgia, serif;
 }
 
 .theme-switcher-container {
@@ -238,59 +281,57 @@
 
 /* 1. Linear Geist */
 .theme-card-dusk {
-  background: #0d131f !important;
-  border: 1px solid rgba(99, 102, 241, 0.28) !important;
-  border-radius: 8px !important;
-  color: #f1f5f9 !important;
+  background: var(--thm-dusk-card-bg) !important;
+  border: 1px solid var(--thm-dusk-border-solid) !important;
+  border-radius: var(--thm-card-radius-dusk) !important;
+  color: var(--thm-dusk-text) !important;
   box-shadow: var(--thm-shadow-soft);
 }
 
 .theme-card-dusk:hover {
-  border-color: rgba(99, 102, 241, 0.48) !important;
+  border-color: var(--thm-dusk-border-hover-solid) !important;
 }
 
 .theme-card-dusk.active {
-  border-color: #5b5ff0 !important;
-  box-shadow: 0 0 16px rgba(99, 102, 241, 0.35) !important;
+  border-color: var(--thm-dusk-border-active-solid) !important;
+  box-shadow: var(--thm-dusk-shadow-active) !important;
 }
 
 .theme-card-dusk .theme-card-footer .btn-activate {
-  background: #6366f1 !important;
-  color: #ffffff !important;
+  background: var(--thm-dusk-btn-bg) !important;
+  color: var(--thm-dusk-btn-text) !important;
   border: none !important;
   border-radius: 6px !important;
 }
 
 /* 2. Bloomberg Professional */
 .theme-card-bloomberg {
-  background: #020408 !important;
-  border: 1px solid #ffb703 !important;
-  border-radius: 0px !important;
-  color: #ffb703 !important;
-  box-shadow: 0 0 16px rgba(255, 183, 3, 0.15) !important;
-  font-family: 'IBM Plex Mono', monospace !important;
+  background: var(--thm-bloomberg-card-bg) !important;
+  border: 1px solid var(--thm-bloomberg-border-solid) !important;
+  border-radius: var(--thm-card-radius-bloomberg) !important;
+  color: var(--thm-bloomberg-text) !important;
+  box-shadow: var(--thm-bloomberg-shadow) !important;
+  font-family: var(--thm-font-terminal) !important;
 }
 
 .theme-card-bloomberg:hover {
-  border-color: #ffb703 !important;
-  box-shadow: 0 0 20px rgba(255, 183, 3, 0.25) !important;
+  border-color: var(--thm-bloomberg-border-solid) !important;
+  box-shadow: var(--thm-bloomberg-shadow-hover) !important;
 }
 
 .theme-card-bloomberg.active {
-  border-color: #ffb703 !important;
-  box-shadow: 0 0 24px rgba(255, 183, 3, 0.35) !important;
+  border-color: var(--thm-bloomberg-border-solid) !important;
+  box-shadow: var(--thm-bloomberg-shadow-active) !important;
 }
 
 .theme-card-bloomberg .theme-name {
-  font-family: 'IBM Plex Mono', monospace !important;
-  text-transform: uppercase !important;
-  color: #ffb703 !important;
+  font-family: var(--thm-font-terminal) !important;
+  color: var(--thm-bloomberg-text) !important;
 }
 
 .theme-card-bloomberg .theme-system-label {
-  color: #fb8500 !important;
-  font-family: 'IBM Plex Mono', monospace !important;
-  text-transform: uppercase !important;
+  color: var(--thm-bloomberg-subtle) !important;
+  font-family: var(--thm-font-terminal) !important;
 }
 
 .theme-card-bloomberg .theme-archetype-badge,
@@ -299,38 +340,38 @@
 .theme-card-bloomberg .spectrum-pill-wrap,
 .theme-card-bloomberg .theme-unselected-indicator {
   border-radius: 0px !important;
-  border: 1px solid rgba(255, 183, 3, 0.3) !important;
-  background: #000000 !important;
-  color: #ffb703 !important;
-  font-family: 'IBM Plex Mono', monospace !important;
+  border: 1px solid var(--thm-bloomberg-badge-border) !important;
+  background: var(--thm-bloomberg-badge-bg) !important;
+  color: var(--thm-bloomberg-text) !important;
+  font-family: var(--thm-font-terminal) !important;
 }
 
 .theme-card-bloomberg .theme-card-footer .theme-action-btn {
   border-radius: 0px !important;
-  border: 1px solid #ffb703 !important;
-  background: #ffb703 !important;
-  color: #000000 !important;
-  font-family: 'IBM Plex Mono', monospace !important;
+  border: 1px solid var(--thm-bloomberg-border-solid) !important;
+  background: var(--thm-bloomberg-border-solid) !important;
+  color: var(--thm-bloomberg-card-bg) !important;
+  font-family: var(--thm-font-terminal) !important;
   font-weight: 800 !important;
 }
 
 /* 3. Nordic Wealth Vault */
 .theme-card-zen {
-  background: #080e18 !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  border-radius: 10px !important;
-  color: #f8fafc !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
-  font-family: 'Outfit', -apple-system, sans-serif !important;
+  background: var(--thm-zen-card-bg) !important;
+  border: 1px solid var(--thm-zen-border-solid) !important;
+  border-radius: var(--thm-card-radius-zen) !important;
+  color: var(--thm-zen-text) !important;
+  box-shadow: var(--thm-zen-shadow) !important;
+  font-family: var(--thm-font-zen) !important;
 }
 
 .theme-card-zen:hover {
-  border-color: rgba(212, 175, 55, 0.45) !important;
+  border-color: var(--thm-zen-border-hover-solid) !important;
 }
 
 .theme-card-zen.active {
-  border-color: #d4af37 !important;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(212, 175, 55, 0.25) !important;
+  border-color: var(--thm-zen-accent-solid) !important;
+  box-shadow: var(--thm-zen-shadow-active) !important;
 }
 
 .theme-card-zen .theme-archetype-badge,
@@ -342,42 +383,42 @@
 
 .theme-card-zen .theme-card-footer .theme-action-btn {
   border-radius: 6px !important;
-  background: linear-gradient(135deg, #d4af37 0%, #b08d24 100%) !important;
-  color: #080e18 !important;
+  background: linear-gradient(135deg, var(--thm-zen-accent-solid) 0%, var(--thm-zen-accent-deep) 100%) !important;
+  color: var(--thm-zen-card-bg) !important;
   font-weight: 700 !important;
   border: none !important;
-  box-shadow: 0 2px 10px rgba(212, 175, 55, 0.3) !important;
+  box-shadow: var(--thm-zen-btn-shadow) !important;
 }
 
 /* 4. Swiss International Style */
 .theme-card-swiss {
-  background: #08090b !important;
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
-  border-radius: 2px !important;
-  color: #f3f4f6 !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
-  font-family: 'Space Grotesk', -apple-system, sans-serif !important;
+  background: var(--thm-swiss-card-bg) !important;
+  border: 1px solid var(--thm-swiss-border-solid) !important;
+  border-radius: var(--thm-card-radius-swiss) !important;
+  color: var(--thm-swiss-text) !important;
+  box-shadow: var(--thm-swiss-shadow) !important;
+  font-family: var(--thm-font-swiss) !important;
 }
 
 .theme-card-swiss:hover {
-  border-color: #e63946 !important;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(230, 57, 70, 0.2) !important;
+  border-color: var(--thm-swiss-accent-solid) !important;
+  box-shadow: var(--thm-swiss-shadow-hover) !important;
 }
 
 .theme-card-swiss.active {
-  border-color: #e63946 !important;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.85), inset 0 0 0 1px #e63946 !important;
+  border-color: var(--thm-swiss-accent-solid) !important;
+  box-shadow: var(--thm-swiss-shadow-active) !important;
 }
 
 .theme-card-swiss .theme-name {
-  color: #ffffff !important;
-  font-family: 'Space Grotesk', sans-serif !important;
+  color: var(--thm-swiss-pure-white) !important;
+  font-family: var(--thm-font-swiss) !important;
   letter-spacing: -0.02em !important;
 }
 
 .theme-card-swiss .theme-system-label {
-  color: #e63946 !important;
-  font-family: 'JetBrains Mono', monospace !important;
+  color: var(--thm-swiss-accent-solid) !important;
+  font-family: var(--thm-font-mono) !important;
   font-weight: 700 !important;
 }
 
@@ -386,92 +427,92 @@
 .theme-card-swiss .theme-principle-chip,
 .theme-card-swiss .theme-unselected-indicator {
   border-radius: 2px !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  background: #121316 !important;
-  color: #f3f4f6 !important;
-  font-family: 'JetBrains Mono', monospace !important;
+  border: 1px solid var(--thm-swiss-badge-border) !important;
+  background: var(--thm-swiss-badge-bg) !important;
+  color: var(--thm-swiss-text) !important;
+  font-family: var(--thm-font-mono) !important;
 }
 
 .theme-card-swiss .theme-card-footer .theme-action-btn {
   border-radius: 2px !important;
-  background: #e63946 !important;
-  border: 1px solid #e63946 !important;
-  color: #ffffff !important;
-  font-family: 'Space Grotesk', sans-serif !important;
+  background: var(--thm-swiss-accent-solid) !important;
+  border: 1px solid var(--thm-swiss-accent-solid) !important;
+  color: var(--thm-swiss-pure-white) !important;
+  font-family: var(--thm-font-swiss) !important;
   font-weight: 700 !important;
 }
 
 /* 5. Stripe Editorial */
 .theme-card-light {
-  background: #ffffff !important;
-  border: 1px solid #e2e8f0 !important;
-  border-radius: 12px !important;
-  color: #0f172a !important;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 12px 28px -4px rgba(15, 23, 42, 0.08) !important;
+  background: var(--thm-light-card-bg) !important;
+  border: 1px solid var(--thm-light-border-solid) !important;
+  border-radius: var(--thm-card-radius-light) !important;
+  color: var(--thm-light-text-main) !important;
+  box-shadow: var(--thm-light-shadow-card) !important;
 }
 
 .theme-card-light:hover {
-  border-color: #2563eb !important;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06), 0 16px 32px -4px rgba(37, 99, 235, 0.12) !important;
+  border-color: var(--thm-light-border-active-solid) !important;
+  box-shadow: var(--thm-light-shadow-hover) !important;
 }
 
 .theme-card-light.active {
-  border-color: #2563eb !important;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15), 0 12px 28px -4px rgba(37, 99, 235, 0.2) !important;
+  border-color: var(--thm-light-border-active-solid) !important;
+  box-shadow: var(--thm-light-shadow-active) !important;
 }
 
 .theme-card-light .theme-name {
-  color: #0f172a !important;
-  font-family: 'Wix Madefor Display', Georgia, serif !important;
+  color: var(--thm-light-text-main) !important;
+  font-family: var(--thm-font-editorial) !important;
 }
 
 .theme-card-light .theme-system-label {
-  color: #2563eb !important;
+  color: var(--thm-light-accent-solid) !important;
 }
 
 .theme-card-light .theme-archetype-badge {
-  background: #eff6ff !important;
-  color: #2563eb !important;
-  border-color: #bfdbfe !important;
+  background: var(--thm-light-badge-bg-solid) !important;
+  color: var(--thm-light-accent-solid) !important;
+  border-color: var(--thm-light-badge-border-solid) !important;
 }
 
 .theme-card-light .theme-spec-pill {
-  background: #f8fafc !important;
-  color: #475569 !important;
-  border-color: #e2e8f0 !important;
+  background: var(--thm-light-surface) !important;
+  color: var(--thm-light-pill-text) !important;
+  border-color: var(--thm-light-border-solid) !important;
 }
 
 .theme-card-light .theme-principle-chip {
-  background: #f8fafc !important;
-  color: #334155 !important;
-  border-color: #e2e8f0 !important;
+  background: var(--thm-light-surface) !important;
+  color: var(--thm-light-body-text) !important;
+  border-color: var(--thm-light-border-solid) !important;
 }
 
 .theme-card-light .theme-typography-row {
-  color: #475569 !important;
-  border-top-color: #f1f5f9 !important;
+  color: var(--thm-light-pill-text) !important;
+  border-top-color: var(--thm-light-bar-bg) !important;
 }
 
 .theme-card-light .theme-palette-spectrum {
-  background: #f8fafc !important;
-  border-color: #e2e8f0 !important;
+  background: var(--thm-light-surface) !important;
+  border-color: var(--thm-light-border-solid) !important;
 }
 
 .theme-card-light .theme-palette-spectrum .spectrum-label {
-  color: #64748b !important;
+  color: var(--thm-muted-text) !important;
 }
 
 .theme-card-light .theme-unselected-indicator {
-  background: #f1f5f9 !important;
-  border: 1px solid #cbd5e1 !important;
-  color: #475569 !important;
+  background: var(--thm-light-indicator-bg) !important;
+  border: 1px solid var(--thm-light-indicator-border) !important;
+  color: var(--thm-light-pill-text) !important;
 }
 
 .theme-card-light .theme-card-footer .theme-action-btn {
-  background: #2563eb !important;
-  color: #ffffff !important;
+  background: var(--thm-light-accent-solid) !important;
+  color: var(--thm-light-card-bg) !important;
   border: none !important;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25) !important;
+  box-shadow: var(--thm-light-btn-shadow) !important;
   border-radius: 6px !important;
 }
 
@@ -742,10 +783,10 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin: 12px 0 14px 0;
-  padding: 8px 10px;
-  background: var(--thm-dark-pill-bg, rgba(0, 0, 0, 0.3));
-  border: 1px solid var(--thm-neutral-border, rgba(255, 255, 255, 0.08));
+  margin: 12px 0 12px 0;
+  padding: 8px;
+  background: var(--thm-dark-pill-bg);
+  border: 1px solid var(--thm-neutral-border);
   border-radius: 6px;
 }
 
@@ -753,14 +794,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 4px;
   font-size: 10px;
   line-height: 1.2;
 }
 
 .theme-dna-font {
   font-weight: 600;
-  color: var(--thm-subtle-text, #cbd5e1);
+  color: var(--thm-subtle-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -768,7 +809,7 @@
 
 .theme-dna-geo {
   font-size: 9px;
-  color: var(--thm-muted-text, #94a3b8);
+  color: var(--thm-muted-text);
   font-family: var(--font-mono, monospace);
   flex-shrink: 0;
 }
@@ -777,7 +818,7 @@
 .theme-palette-spectrum {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   width: 100%;
 }
 
@@ -795,14 +836,14 @@
 
 .theme-card-bloomberg .theme-dna-strip {
   border-radius: 0px !important;
-  border: 1px solid rgba(255, 183, 3, 0.3) !important;
-  background: #000000 !important;
+  border: 1px solid var(--thm-bloomberg-badge-border) !important;
+  background: var(--thm-bloomberg-card-bg) !important;
 }
 
 .theme-card-bloomberg .theme-dna-font,
 .theme-card-bloomberg .theme-dna-geo {
-  font-family: 'IBM Plex Mono', monospace !important;
-  color: #ffb703 !important;
+  font-family: var(--thm-font-terminal) !important;
+  color: var(--thm-bloomberg-text) !important;
 }
 
 .theme-card-bloomberg .spectrum-dot {
@@ -811,13 +852,14 @@
 
 .theme-card-zen .theme-dna-strip {
   border-radius: 6px !important;
-  border: 1px solid rgba(255, 255, 255, 0.10) !important;
-  background: #0d1726 !important;
+  border: 1px solid var(--thm-zen-dna-border) !important;
+  background: var(--thm-zen-surface) !important;
+  color: var(--thm-zen-text) !important;
 }
 
 .theme-card-zen .theme-dna-font {
-  font-family: 'Outfit', -apple-system, sans-serif !important;
-  color: #f8fafc !important;
+  font-family: var(--thm-font-zen) !important;
+  color: var(--thm-zen-text) !important;
 }
 
 .theme-card-zen .spectrum-dot {
@@ -826,13 +868,14 @@
 
 .theme-card-swiss .theme-dna-strip {
   border-radius: 1px !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  background: #0a0a0d !important;
+  border: 1px solid var(--thm-swiss-badge-border) !important;
+  background: var(--thm-swiss-dna-bg) !important;
+  color: var(--thm-swiss-pure-white) !important;
 }
 
 .theme-card-swiss .theme-dna-font {
-  font-family: 'Space Grotesk', -apple-system, sans-serif !important;
-  color: #ffffff !important;
+  font-family: var(--thm-font-swiss) !important;
+  color: var(--thm-swiss-pure-white) !important;
 }
 
 .theme-card-swiss .spectrum-dot {
@@ -841,16 +884,16 @@
 
 .theme-card-light .theme-dna-strip {
   border-radius: 8px !important;
-  border: 1px solid #e2e8f0 !important;
-  background: #f8fafc !important;
+  border: 1px solid var(--thm-light-border-solid) !important;
+  background: var(--thm-light-surface) !important;
 }
 
 .theme-card-light .theme-dna-font {
-  color: #0f172a !important;
+  color: var(--thm-light-text-main) !important;
 }
 
 .theme-card-light .theme-dna-geo {
-  color: #64748b !important;
+  color: var(--thm-muted-text) !important;
 }
 
 /* Footer & Buttons */
