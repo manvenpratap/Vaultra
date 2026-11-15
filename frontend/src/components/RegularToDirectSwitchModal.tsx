@@ -634,7 +634,7 @@ export const RegularToDirectSwitchModal: React.FC<RegularToDirectSwitchModalProp
                             <div className="switch-recommendation">
                               {isZeroTaxPaired ? (
                                 <span style={{ color: 'var(--profit-green)' }}>
-                                  ✓ Paired with equity tax-loss harvesting under Sec 70/71 &mdash; 100% Tax-Free Immediate Switch!
+                                  ✓ Paired with equity tax-loss harvesting under Sec 70/71: 100% Tax-Free Immediate Switch!
                                 </span>
                               ) : (
                                 plan.recommendation

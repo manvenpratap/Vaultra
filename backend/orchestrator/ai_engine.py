@@ -164,7 +164,7 @@ class AIEngine:
                     "reasoning": [
                         f"Overweight Holding Alert: {symbol} comprises {weight_pct:.1f}% of total portfolio value (Threshold: 15%).",
                         f"Rebalance by trimming {trim_qty} shares (approx ₹{(trim_qty*ltp):,.2f}) to reduce single-stock volatility risk.",
-                        "Strategic sector rotation — consider systematic SIP top-up in under-allocated quality assets."
+                        "Strategic sector rotation: consider systematic SIP top-up in under-allocated quality assets."
                     ],
                     "technical_indicators": {
                         "portfolio_weight": round(weight_pct, 1),
@@ -387,20 +387,20 @@ class AIEngine:
         if rsi < 30:
             score += 8
             bullish_signals += 1
-            analysis_notes.append(f"RSI {rsi:.0f} — deeply oversold. Statistical mean-reversion probability elevated.")
+            analysis_notes.append(f"RSI {rsi:.0f}: deeply oversold. Statistical mean-reversion probability elevated.")
         elif rsi < 40 and rsi < rsi_prev:
             score += 4
             bullish_signals += 1
-            analysis_notes.append(f"RSI {rsi:.0f} approaching oversold territory with declining momentum — potential accumulation zone.")
+            analysis_notes.append(f"RSI {rsi:.0f} approaching oversold territory with declining momentum: potential accumulation zone.")
         elif rsi > 75:
             score -= 8
             bearish_signals += 1
-            analysis_notes.append(f"RSI {rsi:.0f} — significantly overbought. Elevated risk of mean-reversion pullback.")
+            analysis_notes.append(f"RSI {rsi:.0f}: significantly overbought. Elevated risk of mean-reversion pullback.")
         elif rsi > 65:
             score -= 3
-            analysis_notes.append(f"RSI {rsi:.0f} — elevated but not extreme. Monitor for distribution signals.")
+            analysis_notes.append(f"RSI {rsi:.0f}: elevated but not extreme. Monitor for distribution signals.")
         else:
-            analysis_notes.append(f"RSI {rsi:.0f} — neutral range. No extreme reading to act on.")
+            analysis_notes.append(f"RSI {rsi:.0f}: neutral range. No extreme reading to act on.")
 
         # Dimension 4: MACD momentum quality
         if macd_val > sig_val and hist_now > 0 and macd_momentum == "ACCELERATING":
@@ -410,7 +410,7 @@ class AIEngine:
         elif macd_val > sig_val and hist_now > 0:
             score += 3
             bullish_signals += 1
-            analysis_notes.append(f"MACD bullish crossover in place, histogram decelerating — trend intact but maturing.")
+            analysis_notes.append(f"MACD bullish crossover in place, histogram decelerating: trend intact but maturing.")
         elif macd_val < sig_val and hist_now < 0 and macd_momentum == "ACCELERATING":
             score -= 6
             bearish_signals += 1
@@ -420,7 +420,7 @@ class AIEngine:
             bearish_signals += 1
             analysis_notes.append(f"MACD below signal line. Bearish momentum prevails.")
         else:
-            analysis_notes.append(f"MACD neutral — no clear momentum signal.")
+            analysis_notes.append(f"MACD neutral: no clear momentum signal.")
 
         # Dimension 5: Volume confirmation
         if vol_ratio > 1.3 and obv_slope > 0:
@@ -441,11 +441,11 @@ class AIEngine:
         if atr_pct < 1.5:
             score += 3
             bullish_signals += 1
-            analysis_notes.append(f"Low volatility regime (ATR {atr_pct:.1f}%). Favorable for position building — predictable price action.")
+            analysis_notes.append(f"Low volatility regime (ATR {atr_pct:.1f}%). Favorable for position building with predictable price action.")
         elif atr_pct > 3.5:
             score -= 4
             bearish_signals += 1
-            analysis_notes.append(f"High volatility regime (ATR {atr_pct:.1f}%). Elevated risk — wide stop-losses required.")
+            analysis_notes.append(f"High volatility regime (ATR {atr_pct:.1f}%). Elevated risk: wide stop-losses required.")
         else:
             analysis_notes.append(f"Moderate volatility (ATR {atr_pct:.1f}%). Standard risk environment.")
 
@@ -456,10 +456,10 @@ class AIEngine:
         elif range_position < 25:
             score += 5
             bullish_signals += 1
-            analysis_notes.append(f"Near 52-week low. Trading {pct_from_low:.0f}% above lows, {pct_from_high:.0f}% below highs — potential value territory.")
+            analysis_notes.append(f"Near 52-week low. Trading {pct_from_low:.0f}% above lows, {pct_from_high:.0f}% below highs: potential value territory.")
         elif range_position < 40:
             score += 3
-            analysis_notes.append(f"Lower half of 52-week range. {pct_from_high:.0f}% below highs — potential accumulation zone if fundamentals intact.")
+            analysis_notes.append(f"Lower half of 52-week range. {pct_from_high:.0f}% below highs: potential accumulation zone if fundamentals intact.")
         else:
             analysis_notes.append(f"Mid-range positioning in 52-week band ({range_position:.0f}th percentile).")
 
@@ -470,7 +470,7 @@ class AIEngine:
             analysis_notes.append(f"Strong trend in force (ADX {adx:.0f}). Directional conviction is high.")
         elif adx < 15:
             score -= 2
-            analysis_notes.append(f"Weak/choppy trend (ADX {adx:.0f}). No clear direction — avoid momentum entries.")
+            analysis_notes.append(f"Weak/choppy trend (ADX {adx:.0f}). No clear direction: avoid momentum entries.")
         else:
             analysis_notes.append(f"Moderate trend strength (ADX {adx:.0f}).")
 
@@ -493,11 +493,11 @@ class AIEngine:
         if weekly_trend_aligned and cmp > sma50:
             score += 5
             bullish_signals += 1
-            analysis_notes.append(f"Weekly trend confirmed bullish — daily and weekly timeframes aligned upward.")
+            analysis_notes.append(f"Weekly trend confirmed bullish: daily and weekly timeframes aligned upward.")
         elif not weekly_trend_aligned and cmp < sma50:
             score -= 4
             bearish_signals += 1
-            analysis_notes.append(f"Weekly trend bearish — multi-timeframe weakness confirmed.")
+            analysis_notes.append(f"Weekly trend bearish: multi-timeframe weakness confirmed.")
         else:
             analysis_notes.append(f"Daily and weekly timeframes not fully aligned. Mixed conviction.")
 
@@ -509,7 +509,7 @@ class AIEngine:
         elif bb_position > 90:
             score -= 3
             bearish_signals += 1
-            analysis_notes.append(f"Price at upper Bollinger Band ({bb_position:.0f}th %-ile). Overextended — pullback probable.")
+            analysis_notes.append(f"Price at upper Bollinger Band ({bb_position:.0f}th %-ile). Overextended: pullback probable.")
         else:
             analysis_notes.append(f"Price within Bollinger Bands ({bb_position:.0f}th %-ile). No extreme positioning.")
 
@@ -521,10 +521,10 @@ class AIEngine:
             analysis_notes.append(f"Moving averages converging tightly ({ma_spread:.1f}% spread). Potential breakout setup forming.")
         elif ma_spread > 8.0 and cmp > sma50:
             score -= 2
-            analysis_notes.append(f"Moving averages widely spread ({ma_spread:.1f}%). Trend extended — mean reversion risk.")
+            analysis_notes.append(f"Moving averages widely spread ({ma_spread:.1f}%). Trend extended: mean reversion risk.")
 
         # ═══════════════════════════════════════════════════════════════════
-        #  DECISION ENGINE — Profile-Aware Action Determination
+        #  DECISION ENGINE: Profile-Aware Action Determination
         # ═══════════════════════════════════════════════════════════════════
         score = max(0, min(100, score))
 
@@ -597,7 +597,7 @@ class AIEngine:
             hold_map = {"10+ YEARS": "3-5 years", "5-10 YEARS": "1-3 years", "3-5 YEARS": "6-12 months", "1-3 YEARS": "3-6 months"}
             suggested_hold = hold_map.get(horizon, "1-2 years")
         else:
-            suggested_hold = "—"
+            suggested_hold = "-"
 
         # ─── Position Sizing (risk-adjusted) ────────────────────────────
         risk_per_share = abs(cmp - sl)
@@ -608,9 +608,9 @@ class AIEngine:
         verdict_prefix = {
             "STRONG_BUY": "Strong conviction accumulation opportunity.",
             "BUY": "Favorable entry conditions for systematic accumulation.",
-            "HOLD": "No actionable signal — maintain existing position.",
+            "HOLD": "No actionable signal: maintain existing position.",
             "SELL": "Consider reducing exposure to lock in capital.",
-            "STRONG_SELL": "Strong signal to exit — capital preservation priority.",
+            "STRONG_SELL": "Strong signal to exit: capital preservation priority.",
         }
         summary = verdict_prefix.get(action, "")
         summary += f" {bullish_signals}/{total_dimensions} dimensions bullish, {bearish_signals} bearish."

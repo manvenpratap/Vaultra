@@ -243,7 +243,7 @@ export const TaxAuditVaultDrawer: React.FC<TaxAuditVaultDrawerProps> = ({
                           <Check size={11} /> {item.is_signed_off ? 'Signed Off' : 'Pending Sign-Off'}
                         </span>
                         <span className="tax-vault-signoff-note">
-                          "{item.sign_off_note || 'Verified under Section 55(2)(ac)'}" — <em>{item.sign_off_by || 'Auditor'}</em>
+                          "{item.sign_off_note || 'Verified under Section 55(2)(ac)'}" - <em>{item.sign_off_by || 'Auditor'}</em>
                         </span>
                       </div>
 

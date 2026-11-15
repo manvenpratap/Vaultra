@@ -579,8 +579,8 @@ export const TaxDeductionOptimizerView: React.FC<TaxDeductionOptimizerViewProps>
                         <span className="ded-tag">{item.category}</span>
                       </td>
                       <td className="font-semibold text-white">{item.label}</td>
-                      <td className="text-zinc-400 text-xs">{item.institution || '—'}</td>
-                      <td className="font-mono text-zinc-400 text-xs">{item.receipt_ref || '—'}</td>
+                      <td className="text-zinc-400 text-xs">{item.institution || '-'}</td>
+                      <td className="font-mono text-zinc-400 text-xs">{item.receipt_ref || '-'}</td>
                       <td className="text-right font-mono font-bold text-emerald-400">
                         {formatCurrency(item.amount)}
                       </td>

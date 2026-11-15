@@ -1,5 +1,5 @@
 """
-api/gtt.py — GTT (Good Till Triggered) order management endpoints.
+api/gtt.py - GTT (Good Till Triggered) order management endpoints.
 Exposes the full GTT CRUD lifecycle: list, get, place, modify, delete.
 """
 from __future__ import annotations

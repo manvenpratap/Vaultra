@@ -1,5 +1,5 @@
 """
-backend/api/ai_signals.py — AI Signals & Control REST API.
+backend/api/ai_signals.py - AI Signals & Control REST API.
 
 Provides endpoints to:
   - Query active AI trading signals & decision history

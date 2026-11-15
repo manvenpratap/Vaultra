@@ -1002,7 +1002,7 @@ export const Ecommerce194OEqualisationSieveView: React.FC = () => {
             <div className="modal-header">
               <div className="modal-title-row">
                 <Scale className="text-blue" size={22} />
-                <h3>Legal Defense Memorandum — E-Commerce & Equalisation Levy Interplay</h3>
+                <h3>Legal Defense Memorandum - E-Commerce & Equalisation Levy Interplay</h3>
               </div>
               <button className="close-btn" onClick={() => setShowMemoModal(false)}>
                 &times;

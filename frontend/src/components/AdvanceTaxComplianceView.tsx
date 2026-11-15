@@ -280,7 +280,7 @@ export const AdvanceTaxComplianceView: React.FC<AdvanceTaxComplianceViewProps> =
                       </td>
                       <td className="text-right font-mono">
                         <span className={inst.shortfall > 0 ? 'text-amber-400' : 'text-zinc-500'}>
-                          {inst.shortfall > 0 ? formatCurrency(inst.shortfall) : '—'}
+                          {inst.shortfall > 0 ? formatCurrency(inst.shortfall) : '-'}
                         </span>
                       </td>
                       <td className="text-right font-mono">
@@ -365,7 +365,7 @@ export const AdvanceTaxComplianceView: React.FC<AdvanceTaxComplianceViewProps> =
                           {formatCurrency(ch.amount_paid)}
                         </td>
                         <td className="adv-notes-cell">
-                          <span className="text-zinc-400 text-xs">{ch.notes || '—'}</span>
+                          <span className="text-zinc-400 text-xs">{ch.notes || '-'}</span>
                         </td>
                         <td className="text-right">
                           <button

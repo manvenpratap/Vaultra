@@ -941,7 +941,7 @@ export function OrderForm({
         {(orderType === 'SL' || orderType === 'SL-M') && (
           <div className="form-group sl-trigger-row">
             <label className="form-group-label" style={{ color: 'var(--color-accent-2)' }}>
-              Trigger price (₹) — Order arms on exchange when market ticks here
+              Trigger price (₹): Order arms on exchange when market ticks here
             </label>
             <input 
               type="number" 

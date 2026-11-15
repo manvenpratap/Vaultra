@@ -141,7 +141,7 @@ export function MobileExecutionBottomSheet({
               <span>{tradeSymbol}</span>
             </div>
             <div className="mobile-sheet-ltp">
-              ₹{currentLtp > 0 ? currentLtp.toLocaleString('en-IN', { minimumFractionDigits: 1 }) : '—'}
+              ₹{currentLtp > 0 ? currentLtp.toLocaleString('en-IN', { minimumFractionDigits: 1 }) : '-'}
             </div>
           </div>
 

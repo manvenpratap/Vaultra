@@ -735,7 +735,7 @@ export function DerivativesHedgingConsole({ accountId = 'ALL', onDeployOrder }: 
                               </button>
                             </div>
                           ) : (
-                            <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>—</span>
+                            <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>-</span>
                           )}
                         </td>
 
@@ -759,7 +759,7 @@ export function DerivativesHedgingConsole({ accountId = 'ALL', onDeployOrder }: 
                               </button>
                             </div>
                           ) : (
-                            <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>—</span>
+                            <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>-</span>
                           )}
                         </td>
                       </tr>

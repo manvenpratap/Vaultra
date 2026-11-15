@@ -8,7 +8,7 @@ import {
 import './StateView.css';
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// STATE 1: EMPTY STATE — "What does the screen say before there is any data?"
+// STATE 1: EMPTY STATE - "What does the screen say before there is any data?"
 // ═══════════════════════════════════════════════════════════════════════════════
 export interface EmptyStateProps {
   icon?: React.ReactNode;
@@ -104,7 +104,7 @@ export function EmptyState({
 
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// STATE 2: LOADING STATE — "Make the wait feel short."
+// STATE 2: LOADING STATE - "Make the wait feel short."
 // ═══════════════════════════════════════════════════════════════════════════════
 export interface LoadingStateProps {
   title?: string;
@@ -193,7 +193,7 @@ export function LoadingState({
 
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// STATE 3: ERROR STATE — "Say what went wrong and how to fix it."
+// STATE 3: ERROR STATE - "Say what went wrong and how to fix it."
 // ═══════════════════════════════════════════════════════════════════════════════
 export interface ErrorStateProps {
   title?: string;
@@ -290,7 +290,7 @@ export function ErrorState({
 
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// STATE 4: NO INTERNET — "Never leave them staring at a blank screen."
+// STATE 4: NO INTERNET - "Never leave them staring at a blank screen."
 // ═══════════════════════════════════════════════════════════════════════════════
 export function NoInternetBanner() {
   const [isOnline, setIsOnline] = useState<boolean>(() => {
@@ -369,7 +369,7 @@ export function NoInternetBanner() {
 
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// STATE 5: SLOW NETWORK — "Show progress, not a frozen spinner."
+// STATE 5: SLOW NETWORK - "Show progress, not a frozen spinner."
 // ═══════════════════════════════════════════════════════════════════════════════
 export interface SlowNetworkIndicatorProps {
   latencyMs?: number;
@@ -419,7 +419,7 @@ export function SlowNetworkIndicator({
 
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// STATE 6: NO SEARCH RESULTS — "Suggest something instead of a dead end."
+// STATE 6: NO SEARCH RESULTS - "Suggest something instead of a dead end."
 // ═══════════════════════════════════════════════════════════════════════════════
 export interface NoSearchResultsProps {
   query: string;
@@ -477,7 +477,7 @@ export function NoSearchResults({
 
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// STATE 7: PERMISSION DENIED — "Explain why and give a way back."
+// STATE 7: PERMISSION DENIED - "Explain why and give a way back."
 // ═══════════════════════════════════════════════════════════════════════════════
 export interface PermissionDeniedCardProps {
   accountId: string;
@@ -542,7 +542,7 @@ export function PermissionDeniedCard({
 
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// STATE 8: SESSION EXPIRED — "Save their work before you log them out."
+// STATE 8: SESSION EXPIRED - "Save their work before you log them out."
 // ═══════════════════════════════════════════════════════════════════════════════
 export interface SessionExpiredModalProps {
   isOpen: boolean;
@@ -658,7 +658,7 @@ export function SessionExpiredModal({
 
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// STATE 9: FORM VALIDATION — "Flag the mistake right where it happens."
+// STATE 9: FORM VALIDATION - "Flag the mistake right where it happens."
 // ═══════════════════════════════════════════════════════════════════════════════
 export interface FormValidationBadgeProps {
   message: string;
@@ -706,7 +706,7 @@ export function FormValidationBadge({
 
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// STATE 10: SUCCESS STATE — "Confirm it, celebrate it, then show what is next."
+// STATE 10: SUCCESS STATE - "Confirm it, celebrate it, then show what is next."
 // ═══════════════════════════════════════════════════════════════════════════════
 export interface SuccessStateModalProps {
   isOpen: boolean;

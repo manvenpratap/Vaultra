@@ -20,7 +20,7 @@ Statutory Framework under Income Tax Act, 1961:
      * Capital Gains (STCG or LTCG).
      * Salary, House Property, or Income from Other Sources.
    - Any cross-offset attempted in ITR-3 Schedule CYLA triggers automated CPC Section 143(1)(a) prima facie additions,
-     statutory demand notices u/s 156, and Section 270A under-reporting penalties (50%–200%).
+     statutory demand notices u/s 156, and Section 270A under-reporting penalties (50%-200%).
 
 3. Section 73(2) - 4-Year Carry-Forward Expiry Horizon:
    - Unabsorbed speculation losses may be carried forward for a maximum of FOUR Assessment Years immediately

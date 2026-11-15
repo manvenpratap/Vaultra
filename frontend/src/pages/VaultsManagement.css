@@ -1,4 +1,4 @@
-/* VaultsManagement.css — Consolidated Vaults & Governance Hub */
+/* VaultsManagement.css - Consolidated Vaults & Governance Hub */
 
 .vaults-mgmt-page-shell {
   width: 100%;
@@ -12,7 +12,7 @@
 }
 
 /* ──────────────────────────────────────────────────────────────────────────
-   1. HERO ARCHITECTURE — CINEMATIC CENTER (AIDA: ATTENTION)
+   1. HERO ARCHITECTURE - CINEMATIC CENTER (AIDA: ATTENTION)
    ────────────────────────────────────────────────────────────────────────── */
 .vaults-hero-section {
   position: relative;
@@ -274,7 +274,7 @@
   color: var(--text-muted, #64748b);
 }
 
-/* Sticky Mobile Vaults Action Bar — Hidden on Desktop */
+/* Sticky Mobile Vaults Action Bar - Hidden on Desktop */
 .mobile-vaults-action-bar {
   display: none !important;
 }

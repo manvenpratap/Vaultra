@@ -161,7 +161,7 @@ export const SECTION_HELP_DATA: Record<string, SectionHelpContent> = {
     methodology: [
       {
         label: 'HERFINDAHL-HIRSCHMAN INDEX (HHI)',
-        text: 'Quantifies portfolio concentration by summing squared percentage weights. HHI < 1500 indicates well-diversified, 1500–2500 moderate, and > 2500 high concentration.'
+        text: 'Quantifies portfolio concentration by summing squared percentage weights. HHI < 1500 indicates well-diversified, 1500-2500 moderate, and > 2500 high concentration.'
       },
       {
         label: 'PORTFOLIO BETA SENSITIVITY',
@@ -237,7 +237,7 @@ export const SECTION_HELP_DATA: Record<string, SectionHelpContent> = {
     summary: 'Compliance standards, execution latency buffers, static IP regulatory mandates, and MultiTrader broker connectivity for the 12-strategy portfolio.',
     features: [
       'Virtual Execution Environment (VEE): SEBI-compliant fixed static IP routing via local daemons with zero third-party cloud leakage.',
-      'Market Protection Percentage (MPP): Limit triggers configured with 1.0%–3.0% protection bounds to prevent illiquid slippage.',
+      'Market Protection Percentage (MPP): Limit triggers configured with 1.0%-3.0% protection bounds to prevent illiquid slippage.',
       'Intraday Margin Turnover: All 12 algos square off before 15:15 IST, releasing 100% of collateral for the next trading day.',
       'Multi-Broker Orchestration: Validated against AlgoTest benchmarks and natively routed across Zerodha Kite and Upstox.'
     ],

@@ -828,7 +828,7 @@ export const Tds194J194CSieveView: React.FC = () => {
             <div className="modal-header">
               <div className="modal-title-row">
                 <Scale className="text-blue" size={22} />
-                <h3>Legal Defense Memorandum — Statutory Classification</h3>
+                <h3>Legal Defense Memorandum - Statutory Classification</h3>
               </div>
               <button className="close-btn" onClick={() => setShowMemoModal(false)}>
                 &times;

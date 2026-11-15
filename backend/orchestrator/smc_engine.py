@@ -1,5 +1,5 @@
 """
-backend/orchestrator/smc_engine.py — Smart Money Concepts (SMC) & Institutional Order Block Engine.
+backend/orchestrator/smc_engine.py - Smart Money Concepts (SMC) & Institutional Order Block Engine.
 
 Capabilities:
   - Vectorized Swing High & Swing Low detection

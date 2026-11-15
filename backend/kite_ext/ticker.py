@@ -1,15 +1,15 @@
 """
 kite_ext/ticker.py
 
-AsyncKiteTicker — asyncio-friendly wrapper around KiteTicker (Twisted/Autobahn).
+AsyncKiteTicker - asyncio-friendly wrapper around KiteTicker (Twisted/Autobahn).
 
 KiteTicker runs its own Twisted reactor in a background thread; this wrapper
 exposes a simple async interface for FastAPI/asyncio consumers.
 
 Modes:
-    MODE_LTP   = "ltp"    — Last Traded Price only (8 bytes/instrument)
-    MODE_QUOTE = "quote"  — OHLC + volume + OI (44 bytes/instrument)
-    MODE_FULL  = "full"   — Full depth + all fields (184 bytes/instrument)
+    MODE_LTP   = "ltp"    - Last Traded Price only (8 bytes/instrument)
+    MODE_QUOTE = "quote"  - OHLC + volume + OI (44 bytes/instrument)
+    MODE_FULL  = "full"   - Full depth + all fields (184 bytes/instrument)
 
 Usage:
     ticker = AsyncKiteTicker(kite_session)
@@ -53,7 +53,7 @@ class AsyncKiteTicker:
         self._loop: Optional[asyncio.AbstractEventLoop] = None
         self._thread: Optional[threading.Thread] = None
 
-        # Public callback hooks — set these before calling connect()
+        # Public callback hooks - set these before calling connect()
         self.on_ticks:     Optional[Callable] = None
         self.on_connect:   Optional[Callable] = None
         self.on_close:     Optional[Callable] = None

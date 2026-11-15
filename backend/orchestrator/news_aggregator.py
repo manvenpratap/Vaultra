@@ -84,18 +84,20 @@ class NewsAggregator:
               pub_date = item.findtext("pubDate") or ""
               link = item.findtext("link") or feed["url"]
               clean_summary = re.sub(r'<[^>]+>', '', summary).strip()
+              clean_summary = clean_summary.replace('\u2014', '-').replace('\u2013', '-')
+              clean_title = title.strip().replace('\u2014', '-').replace('\u2013', '-')
 
-              if title:
+              if clean_title:
                 news_items.append({
                   "id": f"rss_{feed['source'].lower().replace(' ', '_')}_{idx}",
-                  "title": title.strip(),
-                  "summary": clean_summary[:280] if clean_summary else title.strip(),
+                  "title": clean_title,
+                  "summary": clean_summary[:280] if clean_summary else clean_title,
                   "source": feed["source"],
                   "category": feed["category"],
                   "published_at": pub_date or datetime.now(timezone.utc).isoformat(),
                   "url": link,
                   "trust_score": feed["trust_score"],
-                  "keywords": title.lower().split() + clean_summary.lower().split(),
+                  "keywords": clean_title.lower().split() + clean_summary.lower().split(),
                 })
         except Exception:
           continue

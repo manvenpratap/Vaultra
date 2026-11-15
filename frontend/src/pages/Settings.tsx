@@ -210,7 +210,7 @@ export function Settings({ mode = 'all', embedded = false }: SettingsProps) {
       .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
       .join(' ')
       .replace(/10\+\s*years/i, '10+ Years')
-      .replace(/5-10\s*years/i, '5–10 Years')
+      .replace(/5-10\s*years/i, '5-10 Years')
       .replace(/<5\s*years/i, '<5 Years');
   };
 

@@ -1,5 +1,5 @@
 """
-backend/tests/test_market_mood_sector.py — Unit and integration tests for Sector Scope, Market Mood & Delivery Accumulation.
+backend/tests/test_market_mood_sector.py - Unit and integration tests for Sector Scope, Market Mood & Delivery Accumulation.
 Zero external test framework required; runs directly with standard python.
 """
 import sys

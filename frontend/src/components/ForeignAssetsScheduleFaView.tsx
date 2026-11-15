@@ -505,7 +505,7 @@ export const ForeignAssetsScheduleFaView: React.FC<ForeignAssetsScheduleFaViewPr
                               {formatCurrency(s.stepped_up_cost_basis_inr)}
                             </td>
                             <td className="text-right font-mono">{s.shares_sold || '0'}</td>
-                            <td className="text-right font-mono">{s.sale_price_usd > 0 ? `$${s.sale_price_usd}` : '—'}</td>
+                            <td className="text-right font-mono">{s.sale_price_usd > 0 ? `$${s.sale_price_usd}` : '-'}</td>
                             <td className="text-right font-mono font-bold text-emerald-400">
                               {s.stage2_capital_gain_inr > 0 ? `+${formatCurrency(s.stage2_capital_gain_inr)}` : '₹0.00'}
                             </td>

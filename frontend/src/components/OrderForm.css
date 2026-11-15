@@ -1127,7 +1127,7 @@
   font-family: var(--font-mono, monospace);
 }
 
-/* Hidden — marketing badges removed */
+/* Hidden - marketing badges removed */
 .mfi-badges-row {
   display: none;
 }
@@ -1315,7 +1315,7 @@
   border-color: rgba(16, 185, 129, 0.4);
 }
 
-/* Visually hide the native checkbox — label click still toggles it */
+/* Visually hide the native checkbox - label click still toggles it */
 .autoslice-toggle-chip input[type="checkbox"] {
   position: absolute;
   width: 1px;

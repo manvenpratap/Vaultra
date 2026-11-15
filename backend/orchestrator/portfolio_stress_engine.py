@@ -22,7 +22,7 @@ HISTORICAL_CRISIS_SCENARIOS: Dict[str, Dict[str, Any]] = {
     "COVID_2020": {
         "id": "COVID_2020",
         "name": "March 2020 Covid Liquidity Lock",
-        "date_range": "Feb 2020 – Mar 2020",
+        "date_range": "Feb 2020 - Mar 2020",
         "duration_months": 1.5,
         "recovery_months": 5.5,
         "broad_market_shock_pct": -38.4,
@@ -53,7 +53,7 @@ HISTORICAL_CRISIS_SCENARIOS: Dict[str, Dict[str, Any]] = {
     "LEHMAN_2008": {
         "id": "LEHMAN_2008",
         "name": "2008 Lehman GFC & Subprime Crash",
-        "date_range": "Jan 2008 – Oct 2008",
+        "date_range": "Jan 2008 - Oct 2008",
         "duration_months": 10.0,
         "recovery_months": 23.0,
         "broad_market_shock_pct": -59.9,
@@ -115,7 +115,7 @@ HISTORICAL_CRISIS_SCENARIOS: Dict[str, Dict[str, Any]] = {
     "RATE_HIKE_TECH_2022": {
         "id": "RATE_HIKE_TECH_2022",
         "name": "2022 Global Inflation & Rate Shock",
-        "date_range": "Jan 2022 – Jun 2022",
+        "date_range": "Jan 2022 - Jun 2022",
         "duration_months": 6.0,
         "recovery_months": 8.0,
         "broad_market_shock_pct": -15.5,
@@ -146,7 +146,7 @@ HISTORICAL_CRISIS_SCENARIOS: Dict[str, Dict[str, Any]] = {
     "CHINA_DEVALUATION_2015": {
         "id": "CHINA_DEVALUATION_2015",
         "name": "2015 Yuan Devaluation & Commodity Slump",
-        "date_range": "Aug 2015 – Feb 2016",
+        "date_range": "Aug 2015 - Feb 2016",
         "duration_months": 6.5,
         "recovery_months": 11.0,
         "broad_market_shock_pct": -22.4,

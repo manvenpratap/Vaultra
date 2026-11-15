@@ -1,6 +1,6 @@
 """
 kite_ext/exceptions.py
-Kite Connect exception hierarchy — Vaultra-owned copy for independence from
+Kite Connect exception hierarchy - Vaultra-owned copy for independence from
 upstream kiteconnect package changes.
 """
 
@@ -23,7 +23,7 @@ class GeneralException(KiteException):
 
 
 class TokenException(KiteException):
-    """Token / authentication error — session expired or invalid. Default code 403."""
+    """Token / authentication error - session expired or invalid. Default code 403."""
     def __init__(self, message: str, code: int = 403):
         super().__init__(message, code)
 

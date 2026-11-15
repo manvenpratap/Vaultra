@@ -614,7 +614,7 @@ export const TcsTds206C194QSieveView: React.FC = () => {
                   .filter((t) => t.status === 'DOUBLE_TAXATION_CONFLICT' || t.transaction_type === 'PURCHASE_OF_GOODS')
                   .map((t) => (
                     <option key={t.transaction_id} value={t.transaction_id}>
-                      {t.transaction_id} — {t.counterparty_name} (₹{formatINR(t.tax_collected_by_seller_206c1h_inr)} TCS)
+                      {t.transaction_id} - {t.counterparty_name} (₹{formatINR(t.tax_collected_by_seller_206c1h_inr)} TCS)
                     </option>
                   ))}
               </select>

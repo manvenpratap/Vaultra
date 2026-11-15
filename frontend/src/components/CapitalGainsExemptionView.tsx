@@ -609,7 +609,7 @@ export const CapitalGainsExemptionView: React.FC<CapitalGainsExemptionViewProps>
                             </td>
                             <td className="text-center font-mono text-xs">{p.investment_date}</td>
                             <td className="text-center font-mono text-xs text-amber-400">{p.lockin_maturity_date}</td>
-                            <td className="text-xs text-zinc-400">{p.seller_or_builder || '—'}</td>
+                            <td className="text-xs text-zinc-400">{p.seller_or_builder || '-'}</td>
                             <td className="text-center">
                               <span className="cg-badge cg-badge-locked">{p.status}</span>
                             </td>

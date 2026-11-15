@@ -1,5 +1,5 @@
 """
-backend/orchestrator/universe_backtest_manager.py — Multi-Instrument Quantitative Pattern Mining Engine.
+backend/orchestrator/universe_backtest_manager.py - Multi-Instrument Quantitative Pattern Mining Engine.
 
 Runs automated cross-asset multi-strategy backtesting in the background across
 the entire universe of liquid Indian instruments and holdings, compiling a comparative

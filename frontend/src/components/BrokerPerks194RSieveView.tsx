@@ -651,7 +651,7 @@ export const BrokerPerks194RSieveView: React.FC = () => {
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
                     <div className="font-bold text-slate-100 text-base">
-                      {m.perk_id} — {m.broker_name}
+                      {m.perk_id} - {m.broker_name}
                     </div>
                     <span className="text-xs text-rose-300 bg-rose-950 px-2.5 py-1 rounded border border-rose-800">
                       Date: {m.receipt_date}

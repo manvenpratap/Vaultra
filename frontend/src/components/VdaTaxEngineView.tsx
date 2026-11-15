@@ -322,10 +322,10 @@ export const VdaTaxEngineView: React.FC = () => {
                         <td className="text-right">{formatCurrency(row.cost_of_acquisition)}</td>
                         <td className="text-right">{formatCurrency(row.consideration_received)}</td>
                         <td className="text-right text-emerald-400 font-semibold">
-                          {row.income_from_transfer_of_vda > 0 ? formatCurrency(row.income_from_transfer_of_vda) : '—'}
+                          {row.income_from_transfer_of_vda > 0 ? formatCurrency(row.income_from_transfer_of_vda) : '-'}
                         </td>
                         <td className="text-right text-rose-400">
-                          {row.disallowed_loss > 0 ? formatCurrency(row.disallowed_loss) : '—'}
+                          {row.disallowed_loss > 0 ? formatCurrency(row.disallowed_loss) : '-'}
                         </td>
                         <td className="text-right text-sky-400">{formatCurrency(row.section_194s_tds)}</td>
                         <td>

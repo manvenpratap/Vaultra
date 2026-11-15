@@ -694,7 +694,7 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                           <strong style={{ color: 'var(--accent-cyan)' }}>Passive Portfolio Overlap · Clean Inflow Discipline:</strong>{' '}
                           These two funds share {selectedPair.overlap_pct}% constituent overlap ({selectedPair.common_stocks_count} common stocks). However, you are <strong>not investing in both concurrently</strong>. {selectedPair.inflow_summary}
                           <div style={{ marginTop: '5px', color: 'var(--text-muted)', fontSize: '12px', lineHeight: 1.45 }}>
-                            Management fees (TER) are only deducted from each fund's existing AUM balance — you are <em>not paying duplicate fees on incoming capital</em>. No immediate rebalancing is required unless you wish to consolidate legacy units for administrative convenience.
+                            Management fees (TER) are only deducted from each fund's existing AUM balance - you are <em>not paying duplicate fees on incoming capital</em>. No immediate rebalancing is required unless you wish to consolidate legacy units for administrative convenience.
                           </div>
                           <div style={{ marginTop: '10px', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                             <button
@@ -915,7 +915,7 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                       </td>
                       <td className="scheme-details-cell">
                         {holdingFunds.length === 0 ? (
-                          <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>—</span>
+                          <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>-</span>
                         ) : (
                           <div className="scheme-chips-container">
                             {visibleSchemes.map((hf: any, sIdx: number) => (
@@ -963,7 +963,7 @@ export function MFOverlapAnalyzer({ accountId = 'ALL' }: MFOverlapAnalyzerProps)
                         </div>
                       </td>
                       <td className="mono right-align" style={{ color: stock.direct_stock_val > 0 ? 'var(--color-accent-2)' : 'var(--text-muted)' }}>
-                        {stock.direct_stock_val > 0 ? formatCurrency(stock.direct_stock_val) : '—'}
+                        {stock.direct_stock_val > 0 ? formatCurrency(stock.direct_stock_val) : '-'}
                       </td>
                       <td className="mono right-align" style={{
                         color: stock.has_direct_overlap ? 'var(--color-accent)' : 'var(--text-primary)',

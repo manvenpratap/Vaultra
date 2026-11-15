@@ -1,7 +1,7 @@
 """
 kite_ext/console.py
 
-VaultraConsole — Zerodha Console (backoffice) API client.
+VaultraConsole - Zerodha Console (backoffice) API client.
 
 Provides access to reports NOT available in the official Kite v3 API:
   - Realized P&L reports (trade-wise, scrip-wise, tax-optimized)
@@ -97,7 +97,7 @@ class VaultraConsole:
             log.info("VaultraConsole: console session established")
             return True
         raise Exception(
-            f"Console login failed — landed at {r.url} instead of dashboard. "
+            f"Console login failed - landed at {r.url} instead of dashboard. "
             "Ensure Kite session is active."
         )
 

@@ -206,7 +206,7 @@ export function VaultsManagement() {
         content={SECTION_HELP_DATA.vaults}
       />
 
-      {/* ── Mobile Touch Sticky Action Dock — Visible on Touch Viewports ──── */}
+      {/* ── Mobile Touch Sticky Action Dock - Visible on Touch Viewports ──── */}
       <div className="mobile-vaults-action-bar" role="toolbar" aria-label="Quick Governance Actions">
         <div className="mobile-vaults-bar-tabs">
           <button

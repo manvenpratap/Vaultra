@@ -73,9 +73,9 @@ const QUESTIONS: Question[] = [
     subtitle: 'Longer horizons unlock compounding power and wider target ranges',
     icon: <TrendingUp size={28} color="var(--accent-amber, #ff9f1c)" />,
     options: [
-      { value: '1-3 YEARS', label: '1–3 Years', description: 'Short-term, capital protection focus', icon: <Hourglass size={20} color="var(--accent-cyan, #00f5d4)" /> },
-      { value: '3-5 YEARS', label: '3–5 Years', description: 'Medium-term balanced growth', icon: <Calendar size={20} color="var(--accent-amber, #ff9f1c)" /> },
-      { value: '5-10 YEARS', label: '5–10 Years', description: 'Long-term wealth compounding', icon: <TrendingUp size={20} color="var(--profit-green, #10b981)" /> },
+      { value: '1-3 YEARS', label: '1-3 Years', description: 'Short-term, capital protection focus', icon: <Hourglass size={20} color="var(--accent-cyan, #00f5d4)" /> },
+      { value: '3-5 YEARS', label: '3-5 Years', description: 'Medium-term balanced growth', icon: <Calendar size={20} color="var(--accent-amber, #ff9f1c)" /> },
+      { value: '5-10 YEARS', label: '5-10 Years', description: 'Long-term wealth compounding', icon: <TrendingUp size={20} color="var(--profit-green, #10b981)" /> },
       { value: '10+ YEARS', label: '10+ Years', description: 'Multi-decade retirement or legacy', icon: <Trees size={20} color="var(--accent-violet, #9d4edd)" /> },
     ]
   },
@@ -111,8 +111,8 @@ const QUESTIONS: Question[] = [
     icon: <Wallet size={28} color="var(--accent-lime, #10b981)" />,
     options: [
       { value: '<5K', label: 'Under ₹5,000', description: 'Getting started with small amounts', icon: <Sprout size={20} color="var(--profit-green, #10b981)" /> },
-      { value: '5K-25K', label: '₹5,000 – ₹25,000', description: 'Regular monthly investor', icon: <BarChart3 size={20} color="var(--accent-cyan, #00f5d4)" /> },
-      { value: '25K-1L', label: '₹25,000 – ₹1 Lakh', description: 'Serious long-term builder', icon: <Briefcase size={20} color="var(--accent-amber, #ff9f1c)" /> },
+      { value: '5K-25K', label: '₹5,000 - ₹25,000', description: 'Regular monthly investor', icon: <BarChart3 size={20} color="var(--accent-cyan, #00f5d4)" /> },
+      { value: '25K-1L', label: '₹25,000 - ₹1 Lakh', description: 'Serious long-term builder', icon: <Briefcase size={20} color="var(--accent-amber, #ff9f1c)" /> },
       { value: '>1L', label: 'Above ₹1 Lakh', description: 'High-conviction portfolio builder', icon: <Trophy size={20} color="var(--accent-violet, #9d4edd)" /> },
     ]
   },

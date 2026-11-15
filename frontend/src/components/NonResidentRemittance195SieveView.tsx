@@ -234,7 +234,7 @@ export const NonResidentRemittance195SieveView: React.FC = () => {
             Section 195 Non-Resident Outward Remittance &amp; Form 15CA/15CB Sieve
           </h2>
           <p>
-            DTAA Royalty &amp; FTS Withholding, Form 15CB CA Certification, Electronic Form 15CA Parts A–D &amp; Section 40(a)(i) 100% Disallowance Sieve
+            DTAA Royalty &amp; FTS Withholding, Form 15CB CA Certification, Electronic Form 15CA Parts A-D &amp; Section 40(a)(i) 100% Disallowance Sieve
           </p>
           {accountant && (
             <div className="text-xs text-cyan-300/80 mt-1">
@@ -515,7 +515,7 @@ export const NonResidentRemittance195SieveView: React.FC = () => {
                 >
                   {remittances.map((r) => (
                     <option key={r.remittance_id} value={r.remittance_id}>
-                      {r.remittance_id} — {r.beneficiary_name} ({formatINR(r.inr_amount)})
+                      {r.remittance_id} - {r.beneficiary_name} ({formatINR(r.inr_amount)})
                     </option>
                   ))}
                 </select>
@@ -623,7 +623,7 @@ export const NonResidentRemittance195SieveView: React.FC = () => {
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
                     <div className="font-bold text-slate-100 text-base">
-                      {m.remittance_id} — {m.beneficiary_name} ({m.country})
+                      {m.remittance_id} - {m.beneficiary_name} ({m.country})
                     </div>
                     <span className="text-xs text-cyan-300 bg-cyan-950 px-2.5 py-1 rounded border border-cyan-800">
                       {m.treaty_reference}

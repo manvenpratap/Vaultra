@@ -1,7 +1,7 @@
 """
 kite_ext/session.py
 
-VaultraKiteSession — a self-contained Zerodha Kite client for Vaultra.
+VaultraKiteSession - a self-contained Zerodha Kite client for Vaultra.
 
 Authentication strategy:
   Uses the browser-level 'enctoken' cookie (same as jugaad-trader) via direct
@@ -281,7 +281,7 @@ class VaultraKiteSession:
         Fetch fund and margin information.
 
         Args:
-            segment: Optional — 'equity' or 'commodity'. Returns both if omitted.
+            segment: Optional - 'equity' or 'commodity'. Returns both if omitted.
         """
         if segment:
             return self._get("user.margins.segment", url_args={"segment": segment})
@@ -704,7 +704,7 @@ class VaultraKiteSession:
             instalments:   Number of instalments (-1 for perpetual)
             frequency:     'weekly', 'monthly', 'quarterly'
             initial_amount: Optional lumpsum for first instalment
-            instalment_day: Day of month (1–28) for monthly SIP
+            instalment_day: Day of month (1-28) for monthly SIP
             tag:           Optional tag
         """
         params: Dict[str, Any] = {

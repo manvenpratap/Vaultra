@@ -56,9 +56,9 @@ export const getPnlClass = (value: number | undefined | null): string => {
  * emoji ZWJ sequences (e.g. 👩🏽‍💻), multi-word names, and single tokens without surrogate pair slicing.
  */
 export const getInitials = (label: string | undefined | null): string => {
-  if (!label) return '—';
+  if (!label) return '-';
   const raw = label.trim();
-  if (!raw) return '—';
+  if (!raw) return '-';
 
   // 1. Check if string contains an emoji cluster (e.g. 👩🏽‍💻)
   const emojiMatch = raw.match(/\p{Extended_Pictographic}(?:\u200D\p{Extended_Pictographic}|\uFE0F|\p{Emoji_Modifier})*/u);
@@ -79,7 +79,7 @@ export const getInitials = (label: string | undefined | null): string => {
 
   // 4. Single word / token: return first 1-2 characters safely using Array.from
   const alphaNum = Array.from(cleaned.replace(/[^\p{L}\p{N}]/gu, ''));
-  if (alphaNum.length === 0) return '—';
+  if (alphaNum.length === 0) return '-';
   return alphaNum.slice(0, Math.min(2, alphaNum.length)).join('').toUpperCase();
 };
 

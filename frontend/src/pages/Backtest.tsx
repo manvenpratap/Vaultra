@@ -427,7 +427,7 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
                     />
                   </svg>
                   <div className="backtest-chart-legend">
-                    <span style={{ color: 'var(--accent-cyan)', fontWeight: 700 }}>— Strategy</span>
+                    <span style={{ color: 'var(--accent-cyan)', fontWeight: 700 }}>- Strategy</span>
                     <span style={{ color: 'var(--text-muted)' }}>··· Benchmark</span>
                   </div>
                 </div>

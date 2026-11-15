@@ -1,4 +1,4 @@
-"""RiskManager — Enhanced with 8 risk dimensions, HHI diversification,
+"""RiskManager - Enhanced with 8 risk dimensions, HHI diversification,
 portfolio CAGR estimate, SIP trajectory projection, and deep risk profile.
 """
 from __future__ import annotations
@@ -18,7 +18,7 @@ class RiskCircuitState(str, Enum):
     HALTED = "HALTED"
 
 # ── SEBI Risk-o-meter categories ─────────────────────────────────────────────
-# Mapped from fund name keywords (heuristic — no AMFI API needed)
+# Mapped from fund name keywords (heuristic - no AMFI API needed)
 _MF_RISK_KEYWORDS: Dict[str, int] = {
     "liquid":      1,   # Very Low
     "overnight":   1,
@@ -312,7 +312,7 @@ class RiskManager:
         stock_count  = len(stock_holdings)
         mf_count     = len(mf_holdings)
 
-        # ── 1. Sector Concentration (0–20 pts, HHI-based) ────────────────────
+        # ── 1. Sector Concentration (0-20 pts, HHI-based) ────────────────────
         sector_totals: Dict[str, float] = {}
         for h in stock_holdings:
             val = (h.get("qty") or h.get("total_qty") or 0) * (h.get("currentPrice") or h.get("current_price") or 0.0)
@@ -324,7 +324,7 @@ class RiskManager:
         # Linear: 0% → 0 pts, 50%+ → 20 pts
         sector_risk = min(20.0, round(top_sector_pct * 0.4, 1))
 
-        # ── 2. Single-Stock Concentration (0–20 pts, linear) ─────────────────
+        # ── 2. Single-Stock Concentration (0-20 pts, linear) ─────────────────
         stock_pcts = [
             (h.get("qty") or h.get("total_qty") or 0) * (h.get("currentPrice") or h.get("current_price") or 0.0) / total_value * 100
             for h in stock_holdings
@@ -333,17 +333,17 @@ class RiskManager:
         # Linear: 0% → 0 pts, 25%+ → 20 pts
         stock_conc_risk = min(20.0, round(max_stock_pct * 0.8, 1))
 
-        # ── 3. Asset Volatility — equity ratio (0–20 pts) ────────────────────
+        # ── 3. Asset Volatility - equity ratio (0-20 pts) ────────────────────
         equity_ratio = stock_value / total_value if total_value > 0 else 0.0
         # 100% equity → 20 pts; 0% → 0 pts
         volatility_risk = round(equity_ratio * 20.0, 1)
 
-        # ── 4. Leverage & Margin (0–15 pts) ──────────────────────────────────
+        # ── 4. Leverage & Margin (0-15 pts) ──────────────────────────────────
         margin_ratio = used_margin / max(cash_value + 1.0, 1.0)
         intraday_risk = len([p for p in positions if (p.get("product") or "").upper() == "MIS"]) * 2.0
         leverage_risk = min(15.0, round(margin_ratio * 10.0 + intraday_risk, 1))
 
-        # ── 5. Diversification Score (0–10 pts, HHI-based) ──────────────────
+        # ── 5. Diversification Score (0-10 pts, HHI-based) ──────────────────
         hhi = self.compute_hhi(stock_holdings, total_value)
         # HHI: 0.02 (perfect spread 50 stocks) → 0 pts; 0.5+ (very concentrated) → 10 pts
         # Normalise HHI linearly from ideal (1/stock_count) to 0.5
@@ -351,16 +351,16 @@ class RiskManager:
         hhi_excess = max(0.0, hhi - ideal_hhi)
         diversification_risk = min(10.0, round(hhi_excess * 25.0, 1))
 
-        # ── 6. MF Risk Band (0–8 pts) ─────────────────────────────────────────
+        # ── 6. MF Risk Band (0-8 pts) ─────────────────────────────────────────
         if mf_count > 0:
             mf_bands = [_mf_risk_band(m.get("fund_name") or m.get("fundName") or "") for m in mf_holdings]
-            avg_band = sum(mf_bands) / len(mf_bands)  # 1–6 scale
+            avg_band = sum(mf_bands) / len(mf_bands)  # 1-6 scale
             # Normalise: band 1 → 0 pts, band 6 → 8 pts
             mf_risk = round((avg_band - 1) / 5.0 * 8.0, 1)
         else:
             mf_risk = 0.0
 
-        # ── 7. SIP Fund Overlap (0–4 pts) ────────────────────────────────────
+        # ── 7. SIP Fund Overlap (0-4 pts) ────────────────────────────────────
         sip_funds = [s.get("fund") or s.get("fund_name") or s.get("trading_symbol") or "" for s in sips]
         unique_sip_funds = len(set(sip_funds))
         total_sips = len(sip_funds)
@@ -370,12 +370,12 @@ class RiskManager:
         else:
             sip_overlap_risk = 0.0
 
-        # ── 8. Cash Buffer (0–3 pts, inverse — low cash = higher risk) ───────
+        # ── 8. Cash Buffer (0-3 pts, inverse - low cash = higher risk) ───────
         cash_pct = (cash_value / total_value * 100) if total_value > 0 else 0.0
         # <2% cash → 3 pts risk; >10% cash → 0 pts risk
         cash_risk = max(0.0, min(3.0, round((10.0 - cash_pct) * 0.3, 1)))
 
-        # ── Composite Score (0–100) ───────────────────────────────────────────
+        # ── Composite Score (0-100) ───────────────────────────────────────────
         total_risk = min(100, int(round(
             sector_risk + stock_conc_risk + volatility_risk + leverage_risk
             + diversification_risk + mf_risk + sip_overlap_risk + cash_risk
@@ -394,29 +394,29 @@ class RiskManager:
         alerts: List[Dict[str, Any]] = []
 
         if top_sector_pct >= 30:
-            alerts.append({"level": "HIGH",   "message": f"Top sector is {top_sector_pct:.1f}% of portfolio — consider rebalancing"})
+            alerts.append({"level": "HIGH",   "message": f"Top sector is {top_sector_pct:.1f}% of portfolio - consider rebalancing"})
         elif top_sector_pct >= 20:
-            alerts.append({"level": "MEDIUM", "message": f"Top sector at {top_sector_pct:.1f}% — watch for further concentration"})
+            alerts.append({"level": "MEDIUM", "message": f"Top sector at {top_sector_pct:.1f}% - watch for further concentration"})
         else:
-            alerts.append({"level": "LOW",    "message": f"Sector diversification healthy — top sector {top_sector_pct:.1f}%"})
+            alerts.append({"level": "LOW",    "message": f"Sector diversification healthy - top sector {top_sector_pct:.1f}%"})
 
         if max_stock_pct >= self.max_stock_pct:
             alerts.append({"level": "HIGH",   "message": f"Single stock exceeds {self.max_stock_pct:.0f}% limit at {max_stock_pct:.1f}%"})
         elif max_stock_pct >= 10:
             alerts.append({"level": "MEDIUM", "message": f"Largest position at {max_stock_pct:.1f}% of portfolio"})
         else:
-            alerts.append({"level": "LOW",    "message": f"Stock concentration well distributed — max {max_stock_pct:.1f}%"})
+            alerts.append({"level": "LOW",    "message": f"Stock concentration well distributed - max {max_stock_pct:.1f}%"})
 
         if equity_ratio >= 0.8:
-            alerts.append({"level": "MEDIUM", "message": f"Portfolio {equity_ratio*100:.0f}% in equities — high market risk exposure"})
+            alerts.append({"level": "MEDIUM", "message": f"Portfolio {equity_ratio*100:.0f}% in equities - high market risk exposure"})
         else:
             alerts.append({"level": "LOW",    "message": f"Asset mix balanced: {equity_ratio*100:.0f}% equity, {(1-equity_ratio)*100:.0f}% MF + cash"})
 
         intraday_count = len([p for p in positions if (p.get("product") or "").upper() == "MIS"])
         if intraday_count > 0:
-            alerts.append({"level": "MEDIUM", "message": f"{intraday_count} open intraday (MIS) position(s) — overnight risk if not squared off"})
+            alerts.append({"level": "MEDIUM", "message": f"{intraday_count} open intraday (MIS) position(s) - overnight risk if not squared off"})
         else:
-            alerts.append({"level": "LOW",    "message": "No open intraday positions — zero overnight leverage risk"})
+            alerts.append({"level": "LOW",    "message": "No open intraday positions - zero overnight leverage risk"})
 
         active_sips = [s for s in sips if (s.get("status") or "").upper() == "ACTIVE"]
         total_monthly_sip_equiv = sum(self.to_monthly_pmt(s) for s in active_sips)
@@ -424,16 +424,16 @@ class RiskManager:
         if active_sips:
             all_freqs = {str(s.get("frequency") or "MONTHLY").upper().strip() for s in active_sips}
             if len(all_freqs) == 1 and "WEEKLY" in all_freqs:
-                alerts.append({"level": "LOW", "message": f"{len(active_sips)} active weekly SIP(s) — ₹{total_sip_raw_amt:,.0f}/wk (₹{total_monthly_sip_equiv:,.0f}/mo) committed"})
+                alerts.append({"level": "LOW", "message": f"{len(active_sips)} active weekly SIP(s) - ₹{total_sip_raw_amt:,.0f}/wk (₹{total_monthly_sip_equiv:,.0f}/mo) committed"})
             else:
-                alerts.append({"level": "LOW", "message": f"{len(active_sips)} active SIP(s) — ₹{total_monthly_sip_equiv:,.0f}/month committed"})
+                alerts.append({"level": "LOW", "message": f"{len(active_sips)} active SIP(s) - ₹{total_monthly_sip_equiv:,.0f}/month committed"})
         else:
-            alerts.append({"level": "MEDIUM", "message": "No active SIPs — consider systematic investment for rupee cost averaging"})
+            alerts.append({"level": "MEDIUM", "message": "No active SIPs - consider systematic investment for rupee cost averaging"})
 
         if cash_pct < 2:
-            alerts.append({"level": "HIGH",   "message": f"Very low cash buffer ({cash_pct:.1f}%) — limited capital for opportunities"})
+            alerts.append({"level": "HIGH",   "message": f"Very low cash buffer ({cash_pct:.1f}%) - limited capital for opportunities"})
         elif cash_pct < 5:
-            alerts.append({"level": "MEDIUM", "message": f"Low cash buffer at {cash_pct:.1f}% — consider keeping 5–10% liquid"})
+            alerts.append({"level": "MEDIUM", "message": f"Low cash buffer at {cash_pct:.1f}% - consider keeping 5-10% liquid"})
         else:
             alerts.append({"level": "LOW",    "message": f"Healthy cash buffer at {cash_pct:.1f}%"})
 

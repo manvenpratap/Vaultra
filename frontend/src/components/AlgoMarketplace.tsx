@@ -787,7 +787,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                 12 STRATEGIES &bull; 34-MONTH AUDITED BACKTEST
               </span>
               <span className="algo-badge-accent mono">
-                JAN 2024 &ndash; OCT 2026
+                JAN 2024 - OCT 2026
               </span>
             </div>
 
@@ -813,7 +813,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
               <div className="algo-hero-stat-card">
                 <span className="stat-label">CAPITAL EFFICIENCY</span>
                 <span className="stat-value mono text-amber">~3.3x</span>
-                <span className="stat-sub">Daily margin reuse across Mon&ndash;Fri</span>
+                <span className="stat-sub">Daily margin reuse across Mon-Fri</span>
               </div>
               <div className="algo-hero-stat-card">
                 <span className="stat-label">PROFITABLE MONTHS</span>
@@ -1032,7 +1032,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                 <h3 className="algo-card-title">Daily Margin Recycling &amp; Capital Efficiency</h3>
                 <p className="algo-card-desc">
                   Sum of all 12 standalone margins is <strong className="mono">{formatFullInr(config.sumAllMargins)}</strong>.
-                  With daily turnover, you only need <strong className="mono">{formatFullInr(config.peakCapital)}</strong> on peak day &mdash;
+                  With daily turnover, you only need <strong className="mono">{formatFullInr(config.peakCapital)}</strong> on peak day -
                   achieving <strong className="mono text-cyan">~{config.efficiency.toFixed(2)}x capital efficiency</strong>.
                 </p>
               </div>
@@ -1106,7 +1106,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                         <td className="year-cell mono">{year}</td>
                         {row.map((val, idx) => {
                           if (val === null || val === undefined) {
-                            return <td key={idx} className="empty-cell mono">&ndash;</td>;
+                            return <td key={idx} className="empty-cell mono">-</td>;
                           }
                           const isPos = val >= 0;
                           return (
@@ -1116,13 +1116,13 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
                           );
                         })}
                         <td className="total-cell mono text-cyan">
-                          {yearStat ? formatInr(yearStat.total) : '&ndash;'}
+                          {yearStat ? formatInr(yearStat.total) : '-'}
                         </td>
                         <td className="dd-cell mono text-rose">
-                          {yearStat ? formatInr(yearStat.maxDD) : '&ndash;'}
+                          {yearStat ? formatInr(yearStat.maxDD) : '-'}
                         </td>
                         <td className="rmdd-cell mono text-emerald font-bold">
-                          {yearStat ? `${yearStat.rmdd.toFixed(1)}x` : '&ndash;'}
+                          {yearStat ? `${yearStat.rmdd.toFixed(1)}x` : '-'}
                         </td>
                       </tr>
                     );

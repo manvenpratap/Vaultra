@@ -145,7 +145,7 @@
 }
 
 /* ==========================================================================
-   1. LINEAR GEIST (DUSK) — Developer Minimalist System
+   1. LINEAR GEIST (DUSK) - Developer Minimalist System
    ========================================================================== */
 .sys-preview-dusk {
   background: linear-gradient(180deg, var(--prev-dusk-bg-top) 0%, var(--prev-dusk-bg-bot) 100%) !important;
@@ -300,7 +300,7 @@
 }
 
 /* ==========================================================================
-   2. BLOOMBERG PROFESSIONAL — Industrial Floor Terminal
+   2. BLOOMBERG PROFESSIONAL - Industrial Floor Terminal
    ========================================================================== */
 .sys-preview-bloomberg {
   background: var(--prev-bbg-bg) !important;
@@ -414,7 +414,7 @@
 }
 
 /* ==========================================================================
-   3. NORDIC WEALTH VAULT (ZEN) — Private Wealth & Asset Governance
+   3. NORDIC WEALTH VAULT (ZEN) - Private Wealth & Asset Governance
    ========================================================================== */
 .sys-preview-zen {
   background: var(--prev-zen-bg) !important;
@@ -553,7 +553,7 @@
 }
 
 /* ==========================================================================
-   4. SWISS INTERNATIONAL STYLE — Neue Grafik Typographic Grid System
+   4. SWISS INTERNATIONAL STYLE - Neue Grafik Typographic Grid System
    ========================================================================== */
 .sys-preview-swiss {
   background: var(--prev-swiss-bg) !important;
@@ -700,7 +700,7 @@
 }
 
 /* ==========================================================================
-   5. STRIPE EDITORIAL (LIGHT) — Solar Daylight System
+   5. STRIPE EDITORIAL (LIGHT) - Solar Daylight System
    ========================================================================== */
 .sys-preview-light {
   background: var(--prev-light-bg) !important;

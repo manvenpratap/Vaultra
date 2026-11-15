@@ -75,7 +75,7 @@ function AIRecommendationPill({ symbol, compact = false }: { symbol: string; com
   }
 
   if (status === 'error' || !rec || rec.status === 'unavailable' || rec.status === 'error') {
-    return <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>—</span>;
+    return <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>-</span>;
   }
 
   const action: string = rec.action ?? 'NEUTRAL';
@@ -842,7 +842,7 @@ export function PortfolioTable({
 
                       {/* 3. LTP & Spread */}
                       <td className="right-align mono text-muted" style={{ opacity: 0.4 }}>
-                        —
+                        -
                       </td>
 
                       {/* 4. Valuation (Invested) */}
@@ -875,7 +875,7 @@ export function PortfolioTable({
                       {/* 7. AI Conviction (only rendered when isHoldings is true) */}
                       {isHoldings && (
                         <td className="center-align" style={{ minWidth: '115px' }}>
-                          <span className="mono text-muted" style={{ opacity: 0.4 }}>—</span>
+                          <span className="mono text-muted" style={{ opacity: 0.4 }}>-</span>
                         </td>
                       )}
 

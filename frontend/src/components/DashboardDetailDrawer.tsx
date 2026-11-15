@@ -482,7 +482,7 @@ function RiskGaugePanel({ analyzerData: _analyzerData }: { analyzerData: any }) 
         <div key={s.sip_id} style={{ padding: '8px 12px', background: 'rgba(157,78,221,0.06)', borderRadius: 8, marginBottom: 6, display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
           <div>
             <div style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: 11 }}>{s.fund_name || s.fundName}</div>
-            <div style={{ color: 'var(--text-muted)', fontSize: 10, marginTop: 2 }}>{s.frequency} · Next: {s.next_trigger_date || s.nextTriggerDate || '—'}</div>
+            <div style={{ color: 'var(--text-muted)', fontSize: 10, marginTop: 2 }}>{s.frequency} · Next: {s.next_trigger_date || s.nextTriggerDate || '-'}</div>
           </div>
           <div className="mono" style={{ color: 'var(--accent-violet)', fontWeight: 700 }}>{formatCurrency(s.installment_amount || s.installmentAmount)}</div>
         </div>

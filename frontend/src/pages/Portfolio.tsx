@@ -1012,7 +1012,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
       </section>
 
       {/* ──────────────────────────────────────────────────────────────────
-          AIDA STEP 3: DESIRE — INTERACTIVE MULTI-ASSET TABS & ANALYSIS
+          AIDA STEP 3: DESIRE - INTERACTIVE MULTI-ASSET TABS & ANALYSIS
           Segmented glass tab bar with badge counts and smooth active states
           ────────────────────────────────────────────────────────────────── */}
       <section id="portfolio-tabs-section" className={`portfolio-tabs-section ${isDetailedCollapsed ? 'is-collapsed' : 'is-expanded'}`}>
@@ -1351,10 +1351,10 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
                           </td>
 
                           {/* 3. Units */}
-                          <td className="mono right-align text-muted" style={{ opacity: 0.4 }}>—</td>
+                          <td className="mono right-align text-muted" style={{ opacity: 0.4 }}>-</td>
 
                           {/* 4. Avg NAV */}
-                          <td className="mono right-align text-muted" style={{ opacity: 0.4 }}>—</td>
+                          <td className="mono right-align text-muted" style={{ opacity: 0.4 }}>-</td>
 
                           {/* 5. Current NAV / Weight */}
                           <td className="mono right-align">
@@ -1532,7 +1532,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
                                     <span className="mobile-card-tag mf">MF</span>
                                   </div>
                                   <div className="mobile-card-sub-line">
-                                    <span>Folio: <span className="mono" style={{ color: 'var(--accent-cyan)' }}>{mf.folio || (mf as any).folio_number || '—'}</span></span>
+                                    <span>Folio: <span className="mono" style={{ color: 'var(--accent-cyan)' }}>{mf.folio || (mf as any).folio_number || '-'}</span></span>
                                     <span className="dot-sep">·</span>
                                     <span className="mono ltp-val">NAV ₹{((mf.last_nav || (mf as any).lastNav) || 0).toFixed(2)}</span>
                                   </div>
@@ -1822,13 +1822,13 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
                           </td>
 
                           {/* 3. Frequency */}
-                          <td className="mono text-muted" style={{ opacity: 0.4 }}>—</td>
+                          <td className="mono text-muted" style={{ opacity: 0.4 }}>-</td>
 
                           {/* 4. Next Trigger Date */}
-                          <td className="mono text-muted" style={{ opacity: 0.4 }}>—</td>
+                          <td className="mono text-muted" style={{ opacity: 0.4 }}>-</td>
 
                           {/* 5. Installments Done */}
-                          <td className="mono right-align text-muted" style={{ opacity: 0.4 }}>—</td>
+                          <td className="mono right-align text-muted" style={{ opacity: 0.4 }}>-</td>
 
                           {/* 6. Status / Share */}
                           <td>
@@ -2021,7 +2021,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
                                   <div className="mobile-card-sub-line">
                                     <span>{sip.frequency || 'MONTHLY'}</span>
                                     <span className="dot-sep">·</span>
-                                    <span className="mono" style={{ color: 'var(--accent-cyan)' }}>Next: {date || '—'}</span>
+                                    <span className="mono" style={{ color: 'var(--accent-cyan)' }}>Next: {date || '-'}</span>
                                   </div>
                                 </div>
 
@@ -2052,7 +2052,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
                                   <div className="mobile-drawer-stats">
                                     <div className="drawer-stat">
                                       <span className="drawer-stat-label">SIP ID</span>
-                                      <span className="drawer-stat-value mono">{sip.sip_id || (sip as any).sipId || '—'}</span>
+                                      <span className="drawer-stat-value mono">{sip.sip_id || (sip as any).sipId || '-'}</span>
                                     </div>
                                     <div className="drawer-stat">
                                       <span className="drawer-stat-label">Completed Months</span>

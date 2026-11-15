@@ -1,5 +1,5 @@
 """
-api/reports.py — Zerodha Console backoffice report endpoints.
+api/reports.py - Zerodha Console backoffice report endpoints.
 
 These APIs pull data from console.zerodha.com (or fallback to Kite v3 API):
   - Realized P&L (trade-wise, scrip-wise, tax-optimized)
@@ -4185,7 +4185,7 @@ NSE_DIVIDEND_PROFILES: Dict[str, Dict[str, Any]] = {
     "POONAWALLA": {"annual_dps": 2.00, "yield_pct": 0.50, "freq": "Annual", "last_ex": "2026-07-22", "next_ex": "2027-07-20", "name": "Poonawalla Fincorp", "months": ["Jul"]},
     "ACE": {"annual_dps": 12.00, "yield_pct": 1.20, "freq": "Annual", "last_ex": "2026-09-15", "next_ex": "2027-09-12", "name": "Action Construction Equipment", "months": ["Sep"]},
     "WAAREEENER": {"annual_dps": 8.00, "yield_pct": 0.45, "freq": "Annual", "last_ex": "2026-08-10", "next_ex": "2027-08-10", "name": "Waaree Energies Ltd.", "months": ["Aug"]},
-    "JIOFIN": {"annual_dps": 0.00, "yield_pct": 0.00, "freq": "Growth / Reinvesting", "last_ex": "—", "next_ex": "—", "name": "Jio Financial Services", "months": []},
+    "JIOFIN": {"annual_dps": 0.00, "yield_pct": 0.00, "freq": "Growth / Reinvesting", "last_ex": "-", "next_ex": "-", "name": "Jio Financial Services", "months": []},
 }
 
 _DIVIDEND_INFO_CACHE: Dict[str, Dict[str, Any]] = {}
@@ -4215,8 +4215,8 @@ def _get_stock_dividend_info(sym: str) -> Dict[str, Any]:
             "annual_dps": rate_f,
             "yield_pct": yield_f,
             "freq": "Annual" if rate_f > 0 else "Nil / Growth",
-            "last_ex": "—",
-            "next_ex": "—",
+            "last_ex": "-",
+            "next_ex": "-",
             "name": name,
             "months": ["Aug"] if rate_f > 0 else [],
         }
@@ -4230,8 +4230,8 @@ def _get_stock_dividend_info(sym: str) -> Dict[str, Any]:
             "annual_dps": 0.0,
             "yield_pct": 0.0,
             "freq": "Nil / Growth",
-            "last_ex": "—",
-            "next_ex": "—",
+            "last_ex": "-",
+            "next_ex": "-",
             "name": f"{sym}",
             "months": [],
         }
@@ -4339,7 +4339,7 @@ async def get_holdings_dividend_income(
             total_tds_est += tds_amt
 
             # Add to timeline events
-            if last_ex != "—":
+            if last_ex != "-":
                 timeline_events.append({
                     "date": last_ex,
                     "symbol": sym,
@@ -4350,7 +4350,7 @@ async def get_holdings_dividend_income(
                     "account_id": acc,
                     "broker": broker,
                 })
-            if next_ex != "—":
+            if next_ex != "-":
                 timeline_events.append({
                     "date": next_ex,
                     "symbol": sym,

@@ -1827,7 +1827,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                                 {tradebookTotals.totalQty.toLocaleString()}
                               </td>
                               <td style={{ textAlign: 'right', color: 'var(--text-muted)' }} className="mono">
-                                —
+                                -
                               </td>
                               <td className="mono bold" style={{ textAlign: 'right', color: 'var(--accent-cyan)' }}>
                                 ₹{formatCurrency(tradebookTotals.totalTurnover)}
@@ -2190,10 +2190,10 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                                     </span>
                                   </td>
                                   <td style={{ textAlign: 'right' }} className="mono loss">
-                                    {Number(row.debit) > 0 ? `-₹${Number(row.debit).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—'}
+                                    {Number(row.debit) > 0 ? `-₹${Number(row.debit).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '-'}
                                   </td>
                                   <td style={{ textAlign: 'right' }} className="mono profit">
-                                    {Number(row.credit) > 0 ? `+₹${Number(row.credit).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—'}
+                                    {Number(row.credit) > 0 ? `+₹${Number(row.credit).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '-'}
                                   </td>
                                   <td style={{ textAlign: 'right' }} className="mono bold">
                                     ₹{Number(row.balance ?? row.net_balance ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -2573,7 +2573,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                                 {todayTotals.qty.toLocaleString()}
                               </td>
                               <td style={{ textAlign: 'right', color: 'var(--text-muted)' }} className="mono">
-                                —
+                                -
                               </td>
                               <td className="mono bold" style={{ textAlign: 'right', color: 'var(--accent-cyan)' }}>
                                 ₹{formatCurrency(todayTotals.turnover)}
@@ -3926,7 +3926,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                                     {lotsTotals.shares.toLocaleString()}
                                   </td>
                                   <td style={{ textAlign: 'right', color: 'var(--text-muted)' }} className="mono">
-                                    —
+                                    -
                                   </td>
                                   <td className="mono bold" style={{ textAlign: 'right' }}>
                                     {formatCurrency(lotsTotals.currentValue)}
@@ -4222,7 +4222,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                           12-Month Projected Dividend Distribution Schedule
                         </h3>
                         <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--text-secondary)' }}>
-                          Estimated dividend payouts mapped across Indian financial year quarters (Q1–Q4) based on corporate announcement history.
+                          Estimated dividend payouts mapped across Indian financial year quarters (Q1-Q4) based on corporate announcement history.
                         </p>
                       </div>
                     </div>
@@ -4236,7 +4236,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                         return (
                           <div key={idx} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%', justifyContent: 'flex-end', gap: '6px' }}>
                             <span className="mono" style={{ fontSize: '11px', color: hasAmount ? 'var(--accent-cyan)' : 'var(--text-muted)' }}>
-                              {hasAmount ? `₹${Math.round(m.projected_amount / 1000)}k` : '—'}
+                              {hasAmount ? `₹${Math.round(m.projected_amount / 1000)}k` : '-'}
                             </span>
                             <div style={{
                               width: '100%',
@@ -4563,17 +4563,17 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                               <td style={{ textAlign: 'right', fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--text-primary)' }}>
                                 ₹{formatCurrency(dividendTotals.holdingValue)}
                               </td>
-                              <td style={{ textAlign: 'right', color: 'var(--text-muted)' }}>—</td>
+                              <td style={{ textAlign: 'right', color: 'var(--text-muted)' }}>-</td>
                               <td style={{ textAlign: 'center', fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--profit-green)' }}>
                                 {dividendTotals.holdingValue > 0 ? ((dividendTotals.projectedIncome / dividendTotals.holdingValue) * 100).toFixed(2) : '0.00'}%
                               </td>
-                              <td style={{ textAlign: 'center', color: 'var(--text-muted)' }}>—</td>
+                              <td style={{ textAlign: 'center', color: 'var(--text-muted)' }}>-</td>
                               <td style={{ textAlign: 'right', fontFamily: 'var(--font-mono)', fontWeight: 800, color: 'var(--profit-green)' }}>
                                 +₹{formatCurrency(dividendTotals.projectedIncome)}
                               </td>
                               <td style={{ textAlign: 'center', color: 'var(--text-muted)' }}>Annual</td>
-                              <td style={{ textAlign: 'center', color: 'var(--text-muted)' }}>—</td>
-                              <td style={{ textAlign: 'center', color: 'var(--text-muted)' }}>—</td>
+                              <td style={{ textAlign: 'center', color: 'var(--text-muted)' }}>-</td>
+                              <td style={{ textAlign: 'center', color: 'var(--text-muted)' }}>-</td>
                             </tr>
                           </tfoot>
                         </table>

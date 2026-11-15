@@ -376,7 +376,7 @@ a:hover { opacity: 0.8; }
     display: none !important;
   }
 
-  /* Compact Hero Footprint on Mobile — Visual Capital HUD */
+  /* Compact Hero Footprint on Mobile - Visual Capital HUD */
   [class*="-hero-section"] {
     padding: 16px 14px 14px !important;
     border-radius: 14px !important;
@@ -524,7 +524,7 @@ a:hover { opacity: 0.8; }
 }
 
 /* ==========================================================================
-   UI/UX PRO MAX — GLOBAL COMMON DESIGN SYSTEM SPECIFICATION
+   UI/UX PRO MAX - GLOBAL COMMON DESIGN SYSTEM SPECIFICATION
    Universal Harmonization for All 9 Application Pages & Shell Components
    ========================================================================== */
 
@@ -1704,7 +1704,7 @@ button.btn-secondary {
   }
 }
 
-/* ── Portfolio Summary Bar — Institutional 4-Pillar Executive Deck ── */
+/* ── Portfolio Summary Bar - Institutional 4-Pillar Executive Deck ── */
 .portfolio-summary-bar {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

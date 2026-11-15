@@ -404,7 +404,7 @@ class BrokerClient(ABC):
     async def get_quotes(self, symbols: List[str]) -> Dict[str, Quote]:
         pass
 
-    # Optional extended capabilities — return empty/None by default
+    # Optional extended capabilities - return empty/None by default
     async def get_gtt_orders(self) -> List[GTTOrder]:
         return []
 

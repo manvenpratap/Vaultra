@@ -519,7 +519,7 @@ class CashLoan269ss269tSieve:
 
         memo.append("PART III: TRANSACTION-SPECIFIC DEFENCE DOSSIERS")
         for t in selected_txns:
-            memo.append(f"ITEM {t.get('txn_id')}: {t.get('transaction_type')} — INR {t.get('transaction_amount_inr', 0):,.2f}")
+            memo.append(f"ITEM {t.get('txn_id')}: {t.get('transaction_type')} - INR {t.get('transaction_amount_inr', 0):,.2f}")
             memo.append(f"  * Transaction Date       : {t.get('transaction_date')}")
             memo.append(f"  * Party Name & PAN       : {t.get('party_name')} [PAN: {t.get('party_pan')}]")
             memo.append(f"  * Party Relationship     : {t.get('party_relationship')}")

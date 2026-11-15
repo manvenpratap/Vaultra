@@ -53,7 +53,7 @@ const formatVolume = (vol: number | undefined): string => {
 };
 
 const formatTurnoverCr = (vol: number | undefined, ltp: number | undefined): string => {
-  if (!vol || !ltp) return '—';
+  if (!vol || !ltp) return '-';
   const valCr = (vol * ltp) / 10000000;
   if (valCr >= 100) return `₹${Math.round(valCr).toLocaleString('en-IN')} Cr`;
   return `₹${valCr.toFixed(2)} Cr`;
@@ -941,7 +941,7 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
                   <>
                     <div className="wl-col-price">
                       <span className={`mono wl-price-val ${flash ? (flash === 'up' ? 'text-profit' : 'text-loss') : ''}`}>
-                        {ltp > 0 ? formatCurrency(ltp) : '—'}
+                        {ltp > 0 ? formatCurrency(ltp) : '-'}
                       </span>
                     </div>
                     <div className="wl-col-change">
@@ -962,7 +962,7 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
                   <>
                     <div className="wl-col-price">
                       <span className="mono wl-price-val">
-                        {ltp > 0 ? formatCurrency(ltp) : '—'}
+                        {ltp > 0 ? formatCurrency(ltp) : '-'}
                       </span>
                     </div>
                     <div className="wl-col-range">
@@ -985,7 +985,7 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
                   <>
                     <div className="wl-col-price">
                       <span className="mono wl-price-val">
-                        {ltp > 0 ? formatCurrency(ltp) : '—'}
+                        {ltp > 0 ? formatCurrency(ltp) : '-'}
                       </span>
                     </div>
                     <div className="wl-col-volume">
@@ -999,7 +999,7 @@ export function WatchlistManager({ onSelectSymbol, onQuickTrade }: WatchlistMana
                   <>
                     <div className="wl-col-price">
                       <span className="mono wl-price-val">
-                        {ltp > 0 ? formatCurrency(ltp) : '—'}
+                        {ltp > 0 ? formatCurrency(ltp) : '-'}
                       </span>
                     </div>
                     <div className="wl-col-spread52w">

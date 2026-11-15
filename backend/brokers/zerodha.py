@@ -1,4 +1,4 @@
-"""Zerodha broker client — full Kite v3 API coverage via kite_ext."""
+"""Zerodha broker client - full Kite v3 API coverage via kite_ext."""
 from __future__ import annotations
 from typing import List, Dict, Any, Optional
 import datetime
@@ -63,7 +63,7 @@ class ZerodhaClient(BrokerClient):
                 totp_secret = getattr(self.config, "totp_secret", "")
 
                 if not user_id or not password or not totp_secret:
-                    logger.warning(f"Zerodha credentials incomplete for {self.account_id}. kite will be None — live API calls unavailable.")
+                    logger.warning(f"Zerodha credentials incomplete for {self.account_id}. kite will be None - live API calls unavailable.")
                     self.state = ZerodhaAuthState.FAILED
                     self._authenticated = False
                     return False

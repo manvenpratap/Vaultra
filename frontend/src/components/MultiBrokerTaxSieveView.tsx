@@ -163,7 +163,7 @@ export const MultiBrokerTaxSieveView: React.FC = () => {
             The Multi-Broker Capital Gains Trap &amp; Unified Exemption Shield
           </div>
           <p className="mbs-banner-text">
-            <strong>The Problem:</strong> When you trade across multiple brokers (e.g. Zerodha, Upstox, Groww), each broker calculates your Tax P&amp;L assuming they are your <em>only</em> broker. If you earned ₹90,000 LTCG in Zerodha, ₹80,000 in Upstox, and ₹35,000 in Groww, every broker statement shows ₹0 tax because each gain is below ₹1.25 Lakh. If filed as reported, you claim ₹2,05,000 in total exemptions—triggering an automated Income Tax scrutiny notice under Section 143(1) with 18% penal interest under Section 234B/234C.
+            <strong>The Problem:</strong> When you trade across multiple brokers (e.g. Zerodha, Upstox, Groww), each broker calculates your Tax P&amp;L assuming they are your <em>only</em> broker. If you earned ₹90,000 LTCG in Zerodha, ₹80,000 in Upstox, and ₹35,000 in Groww, every broker statement shows ₹0 tax because each gain is below ₹1.25 Lakh. If filed as reported, you claim ₹2,05,000 in total exemptions-triggering an automated Income Tax scrutiny notice under Section 143(1) with 18% penal interest under Section 234B/234C.
             <br />
             <strong>Vaultra's Solution:</strong> Consolidates all broker statements into a single unified capital gains pool, applies the statutory ₹1.25 Lakh Section 112A cap exactly once, and calculates the true combined tax liability at Finance Act 2024 rates (12.5% LTCG, 20% STCG).
           </p>

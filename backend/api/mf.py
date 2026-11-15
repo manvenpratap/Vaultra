@@ -1,5 +1,5 @@
 """
-api/mf.py — Mutual Fund Order & SIP Management endpoints.
+api/mf.py - Mutual Fund Order & SIP Management endpoints.
 
 Provides full REST endpoints for Mutual Fund transaction management:
 - Search MF instruments master

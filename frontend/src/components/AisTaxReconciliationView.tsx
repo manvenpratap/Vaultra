@@ -493,7 +493,7 @@ export const AisTaxReconciliationView: React.FC<AisTaxReconciliationViewProps> =
                             )}
                           </div>
                         ) : (
-                          <span className="text-zinc-500">—</span>
+                          <span className="text-zinc-500">-</span>
                         )}
                       </td>
                       <td>

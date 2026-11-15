@@ -135,13 +135,13 @@ export function ArbitrageSpreadScanner({ accountId = 'ALL' }: ArbitrageSpreadSca
         <div className="arb-kpi-card">
           <div className="arb-kpi-label">Top Annualized Net Yield</div>
           <div className="arb-kpi-value" style={{ color: 'var(--accent-amber)' }}>
-            {summary.highest_annualized_yield_pct ? `${summary.highest_annualized_yield_pct}%` : '—'}
+            {summary.highest_annualized_yield_pct ? `${summary.highest_annualized_yield_pct}%` : '-'}
           </div>
         </div>
         <div className="arb-kpi-card">
           <div className="arb-kpi-label">Monthly F&amp;O Expiry</div>
           <div className="arb-kpi-value" style={{ fontSize: '15px' }}>
-            {summary.expiry_date || '—'} <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>({summary.days_to_monthly_expiry ?? 0}d left)</span>
+            {summary.expiry_date || '-'} <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>({summary.days_to_monthly_expiry ?? 0}d left)</span>
           </div>
         </div>
       </div>

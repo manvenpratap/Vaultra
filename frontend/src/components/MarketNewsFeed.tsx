@@ -56,13 +56,28 @@ export function MarketNewsFeed() {
   const [toastMessage, setToastMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
+  const sanitizeNews = (data: any) => {
+    if (!data) return data;
+    const cleanStr = (s: string) => (s ? s.replace(/[\u2014\u2013]/g, '-') : s);
+    const cleanItem = (item: any) => ({
+      ...item,
+      title: cleanStr(item.title),
+      summary: cleanStr(item.summary),
+    });
+    return {
+      ...data,
+      all_news: Array.isArray(data.all_news) ? data.all_news.map(cleanItem) : [],
+      holding_specific_news: Array.isArray(data.holding_specific_news) ? data.holding_specific_news.map(cleanItem) : [],
+    };
+  };
+
   const loadNews = async () => {
     setLoading(true);
     setFetchError(null);
     try {
       const res = await fetchMarketNews('ALL');
       if (res && res.all_news) {
-        setNewsData(res);
+        setNewsData(sanitizeNews(res));
       } else {
         setNewsData({ all_news: [], holding_specific_news: [], rebalance_suggestions: [] });
       }

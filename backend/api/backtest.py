@@ -1,5 +1,5 @@
 """
-backend/api/backtest.py — Strategy Backtesting REST API.
+backend/api/backtest.py - Strategy Backtesting REST API.
 
 Provides endpoints to run quantitative backtests, query preset strategies,
 execute multi-strategy comparisons, and return institutional metrics,

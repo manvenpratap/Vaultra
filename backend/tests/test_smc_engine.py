@@ -1,5 +1,5 @@
 """
-backend/tests/test_smc_engine.py — Self-contained assert test suite for Smart Money Concepts (SMC) Engine & API.
+backend/tests/test_smc_engine.py - Self-contained assert test suite for Smart Money Concepts (SMC) Engine & API.
 Zero external test framework required; runs directly with standard python.
 """
 import sys

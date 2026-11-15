@@ -649,7 +649,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
                             </span>
                           </td>
                           <td className="mono right-align">
-                            {r.acquired_before_feb2018 ? formatCurrency(r.fair_market_value_31jan2018_per_unit) : '—'}
+                            {r.acquired_before_feb2018 ? formatCurrency(r.fair_market_value_31jan2018_per_unit) : '-'}
                           </td>
                           <td className="mono right-align bold">
                             {formatCurrency(r.cost_of_acquisition_grandfathered)}

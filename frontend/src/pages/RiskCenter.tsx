@@ -1618,7 +1618,7 @@ export function RiskCenter({ embedded = false }: RiskCenterProps = {}) {
               const isHigh = sector.riskLevel === 'HIGH';
               const isMedium = sector.riskLevel === 'MEDIUM';
               const tierClass = isHigh ? 'tier-high' : isMedium ? 'tier-medium' : 'tier-low';
-              const tierLabel = isHigh ? 'High Risk (>25%)' : isMedium ? 'Moderate (10–25%)' : 'Balanced (<10%)';
+              const tierLabel = isHigh ? 'High Risk (>25%)' : isMedium ? 'Moderate (10-25%)' : 'Balanced (<10%)';
 
               return (
                 <div key={sector.name} className="sector-ranked-row">
@@ -2727,7 +2727,7 @@ function TrajectoryDetailPanel({ data }: { data: any }) {
                     <td className="mono">₹{h.mutual_fund.toLocaleString('en-IN')}</td>
                     <td className="mono" style={{ fontWeight: 800, color: 'var(--accent-cyan)' }}>₹{h.total.toLocaleString('en-IN')}</td>
                     <td className={`mono ${change >= 0 ? 'text-success' : 'text-danger'}`} style={{ fontWeight: 700 }}>
-                      {idx === 0 ? '—' : `${change >= 0 ? '+' : ''}${changePct}%`}
+                      {idx === 0 ? '-' : `${change >= 0 ? '+' : ''}${changePct}%`}
                     </td>
                   </tr>
                 );
@@ -3058,7 +3058,7 @@ function SectorsDetailPanel({ data }: { data: any }) {
               className={`filter-pill tier-medium ${riskFilter === 'MEDIUM' ? 'active' : ''}`}
               onClick={() => setRiskFilter('MEDIUM')}
             >
-              Moderate 10–25% ({medRiskCount})
+              Moderate 10-25% ({medRiskCount})
             </button>
             <button
               type="button"
@@ -3107,7 +3107,7 @@ function SectorsDetailPanel({ data }: { data: any }) {
           {filteredSectors.map((s: any) => {
             const riskTier = s.risk_level || 'LOW';
             const tierClass = riskTier === 'HIGH' ? 'tier-high' : riskTier === 'MEDIUM' ? 'tier-medium' : 'tier-low';
-            const tierLabel = riskTier === 'HIGH' ? 'Overweight Risk (>25%)' : riskTier === 'MEDIUM' ? 'Moderate Exposure (10–25%)' : 'Balanced (<10%)';
+            const tierLabel = riskTier === 'HIGH' ? 'Overweight Risk (>25%)' : riskTier === 'MEDIUM' ? 'Moderate Exposure (10-25%)' : 'Balanced (<10%)';
             const stocks = s.stocks || [];
             const hasQueryMatch = !!searchTerm && stocks.some((stk: any) => 
               (stk.symbol || '').toLowerCase().includes(searchTerm.toLowerCase()) || 
@@ -3272,7 +3272,7 @@ function SIPDetailPanel({ data }: { data: any }) {
                   {sp.frequency ? `${sp.frequency} SIP` : 'Installment'}
                 </div>
                 <div className="mono" style={{ fontSize: 16, fontWeight: 800, color: 'var(--accent-amber)' }}>
-                  ₹{sp.installment_amount?.toLocaleString('en-IN') || '—'}{sp.frequency ? getFrequencySuffix(sp.frequency) : ''}
+                  ₹{sp.installment_amount?.toLocaleString('en-IN') || '-'}{sp.frequency ? getFrequencySuffix(sp.frequency) : ''}
                 </div>
                 {sp.frequency?.toUpperCase() === 'WEEKLY' && (
                   <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>
@@ -3282,7 +3282,7 @@ function SIPDetailPanel({ data }: { data: any }) {
               </div>
               <div>
                 <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 4 }}>12M Corpus</div>
-                <div className="mono" style={{ fontSize: 16, fontWeight: 800, color: 'var(--accent-lime, #84cc16)' }}>₹{sp.projected_corpus_12m?.toLocaleString('en-IN') || '—'}</div>
+                <div className="mono" style={{ fontSize: 16, fontWeight: 800, color: 'var(--accent-lime, #84cc16)' }}>₹{sp.projected_corpus_12m?.toLocaleString('en-IN') || '-'}</div>
               </div>
             </div>
             <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 8, paddingTop: 8, borderTop: '1px solid rgba(255,255,255,0.05)' }}>

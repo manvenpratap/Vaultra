@@ -1,5 +1,5 @@
 """
-api/watchlists.py — Specialist Trading Terminal Watchlist Engine.
+api/watchlists.py - Specialist Trading Terminal Watchlist Engine.
 Supports automatic sync with live family holdings, benchmark indices, sector presets,
 pinned symbol priority, batch import/export, reordering, and custom user watchlists.
 """

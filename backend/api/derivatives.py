@@ -1,5 +1,5 @@
 """
-backend/api/derivatives.py — Institutional Derivatives Analytics & Portfolio Hedging API.
+backend/api/derivatives.py - Institutional Derivatives Analytics & Portfolio Hedging API.
 
 Capabilities:
   - F&O Open Interest (OI) & Strike Analysis (Nifty / Bank Nifty option chain)

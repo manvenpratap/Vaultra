@@ -57,7 +57,7 @@ export function TablePagination({
             <span>Showing 0 of 0 entries</span>
           ) : (
             <span>
-              Showing <strong className="mono">{startDisplay}</strong>–<strong className="mono">{endDisplay}</strong> of{' '}
+              Showing <strong className="mono">{startDisplay}</strong>-<strong className="mono">{endDisplay}</strong> of{' '}
               <strong className="mono">{totalItems}</strong> entries
             </span>
           )}

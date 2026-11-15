@@ -488,7 +488,7 @@ export function Dashboard() {
       </section>
 
       {/* ──────────────────────────────────────────────────────────────────
-          AIDA STEP 3: DESIRE — MULTI-VAULT HORIZON & CAPITAL STRIP
+          AIDA STEP 3: DESIRE - MULTI-VAULT HORIZON & CAPITAL STRIP
           Aggregated capital telemetry and panoramic vault rows linking to SSOT.
           ────────────────────────────────────────────────────────────────── */}
       <section className="dashboard-vault-section">

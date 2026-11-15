@@ -92,7 +92,7 @@ export function RiskGauge({ score: propScore, accountId, onOpenDetails }: RiskGa
           </div>
         </div>
 
-        {/* SVG Arc Gauge — Precision Calibrated Meter */}
+        {/* SVG Arc Gauge - Precision Calibrated Meter */}
         <div style={{ position: 'relative', width: '230px', height: '125px', margin: '4px auto 0 auto', display: 'flex', justifyContent: 'center' }}>
           <svg width="230" height="125" viewBox="0 0 230 125">
             <defs>
@@ -137,7 +137,7 @@ export function RiskGauge({ score: propScore, accountId, onOpenDetails }: RiskGa
             />
           </svg>
 
-          {/* Clean Center Score Display — Zero Text Collisions */}
+          {/* Clean Center Score Display - Zero Text Collisions */}
           <div style={{
             position: 'absolute',
             bottom: '2px',
@@ -178,7 +178,7 @@ export function RiskGauge({ score: propScore, accountId, onOpenDetails }: RiskGa
           <span>100 (Aggressive)</span>
         </div>
 
-        {/* 4 Risk Sub-Scores — Balanced Information Architecture */}
+        {/* 4 Risk Sub-Scores - Balanced Information Architecture */}
         <div style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(2, 1fr)',

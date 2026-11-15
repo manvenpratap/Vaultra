@@ -429,7 +429,7 @@ export const HufTaxOptimizerView: React.FC = () => {
                             <td className="text-center font-mono text-xs">{inf.transaction_date}</td>
                             <td className="font-semibold text-white">{inf.source_type?.replace(/_/g, ' ')}</td>
                             <td>{inf.donor_name}</td>
-                            <td className="text-xs text-zinc-400">{inf.donor_relation?.replace(/_/g, ' ') || '—'}</td>
+                            <td className="text-xs text-zinc-400">{inf.donor_relation?.replace(/_/g, ' ') || '-'}</td>
                             <td className="text-right font-mono font-bold text-white">
                               {formatCurrency(inf.amount)}
                             </td>
@@ -530,7 +530,7 @@ export const HufTaxOptimizerView: React.FC = () => {
                           <td className="font-semibold text-white">{mem.name}</td>
                           <td className="text-xs text-purple-400 font-bold">{mem.relation?.replace(/_/g, ' ')}</td>
                           <td className="text-center text-zinc-400">No (Member by Marriage)</td>
-                          <td className="text-right font-mono text-zinc-500">—</td>
+                          <td className="text-right font-mono text-zinc-500">-</td>
                           <td className="text-xs text-zinc-300">{mem.notes || 'Entitled to maintenance from HUF funds and equal share on partition'}</td>
                         </tr>
                       ))}

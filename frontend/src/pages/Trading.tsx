@@ -1011,7 +1011,7 @@ export function Trading() {
                             {formatCurrency(ord.price || 0)}
                           </td>
                           <td className="mono right-align" style={{ color: ord.triggerPrice ? 'var(--accent-amber)' : 'var(--text-muted)' }}>
-                            {ord.triggerPrice ? formatCurrency(ord.triggerPrice) : '—'}
+                            {ord.triggerPrice ? formatCurrency(ord.triggerPrice) : '-'}
                           </td>
                           <td className="mono" style={{ fontSize: '11px' }}>
                             {ord.orderType}
@@ -1746,7 +1746,7 @@ export function Trading() {
             <div className="trading-telemetry-item v-hero-telemetry-item">
               <span className="trading-telemetry-label">Session Range</span>
               <span className="trading-telemetry-value">
-                {formatCurrency(lowPrice)} — {formatCurrency(highPrice)}
+                {formatCurrency(lowPrice)} - {formatCurrency(highPrice)}
               </span>
             </div>
             <div className="trading-telemetry-item v-hero-telemetry-item">

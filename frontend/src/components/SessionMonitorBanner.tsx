@@ -57,7 +57,7 @@ export function SessionMonitorBanner() {
         const failedCount = res?.failed_accounts?.length || updatedHealth.lost_sessions_count;
         const isUpstox = updatedHealth.lost_sessions.some((s: any) => s.broker?.toLowerCase() === 'upstox');
         if (isUpstox) {
-          setNotice(`Reconnection attempted (${failedCount} disconnected). Upstox access token expired — please click 'Manage Accounts' to paste a new token.`);
+          setNotice(`Reconnection attempted (${failedCount} disconnected). Upstox access token expired - please click 'Manage Accounts' to paste a new token.`);
         } else {
           setNotice(`Reconnection attempted: ${failedCount} account(s) could not be restored. Please check credentials in Vaults.`);
         }

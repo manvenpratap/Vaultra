@@ -1,5 +1,5 @@
 """
-backend/api/smc.py — Smart Money Concepts (SMC) & Institutional Order Block API.
+backend/api/smc.py - Smart Money Concepts (SMC) & Institutional Order Block API.
 
 Exposes:
   - GET /api/smc/scanner: Scans active F&O universe for ranked Order Block & FVG setups

@@ -1,7 +1,7 @@
 """
 backend/api/profile.py
 
-Per-Account Investment Profile API — stores independent investment personalities & strategies per broker vault.
+Per-Account Investment Profile API - stores independent investment personalities & strategies per broker vault.
 Profiles are safely persisted to disk with in-memory and workspace-local fallbacks.
 """
 from __future__ import annotations

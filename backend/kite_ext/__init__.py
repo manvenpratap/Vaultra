@@ -4,10 +4,10 @@ kite_ext/__init__.py
 Vaultra-native Kite client package.
 
 Public exports:
-    VaultraKiteSession  — Full Kite v3 REST API client (all 36 routes)
-    VaultraConsole      — Zerodha Console backoffice API client
-    AsyncKiteTicker     — Asyncio-friendly live market feed (WebSocket)
-    exceptions          — All Kite exception types
+    VaultraKiteSession  - Full Kite v3 REST API client (all 36 routes)
+    VaultraConsole      - Zerodha Console backoffice API client
+    AsyncKiteTicker     - Asyncio-friendly live market feed (WebSocket)
+    exceptions          - All Kite exception types
 
 Constants re-exported for convenience:
     PRODUCT_*, ORDER_TYPE_*, VARIETY_*, VALIDITY_*, EXCHANGE_*,

@@ -137,7 +137,7 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
                     )}
                   </td>
                   <td className="mono bold" style={{ textAlign: 'right', color: isHeld ? 'var(--profit-green)' : 'var(--text-muted)' }}>
-                    {isHeld ? `+${formatCurrency(item.potential_yield_inr)}` : '—'}
+                    {isHeld ? `+${formatCurrency(item.potential_yield_inr)}` : '-'}
                   </td>
                 </tr>
               );

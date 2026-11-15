@@ -590,7 +590,7 @@ export function PnLChart({ data = [], labels = [], history = [], summary, onOpen
         <div className="hud-metric-tile hide-mobile">
           <div className="hud-tile-label">Trajectory Range &amp; Peak</div>
           <div className="hud-tile-value mono" style={{ color: 'var(--text-secondary)' }}>
-            ₹{(metrics.low / 100000).toFixed(1)}L – ₹{(metrics.high / 100000).toFixed(1)}L
+            ₹{(metrics.low / 100000).toFixed(1)}L to ₹{(metrics.high / 100000).toFixed(1)}L
           </div>
           <div className="hud-tile-subtext">
             {metrics.cagr > 0 ? (

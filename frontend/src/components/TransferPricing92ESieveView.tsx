@@ -584,7 +584,7 @@ export const TransferPricing92ESieveView: React.FC = () => {
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
                     <div className="font-bold text-slate-100 text-base">
-                      {m.txn_id} — {m.ae_name} ({m.ae_country})
+                      {m.txn_id} - {m.ae_name} ({m.ae_country})
                     </div>
                     <span className="text-xs text-sky-300 bg-sky-950 px-2.5 py-1 rounded border border-sky-800">
                       {m.dtaa_reference}

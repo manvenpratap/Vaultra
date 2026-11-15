@@ -555,7 +555,7 @@ class UnexplainedCashCredits115BbeSieve:
 
         memo.append("PART III: DETAILED EVIDENTIARY DOSSIERS & BANKING TRAILS")
         for c in selected_credits:
-            memo.append(f"ITEM: {c.get('credit_id')} — {c.get('inflow_category')} (INR {c.get('credit_amount_inr', 0):,.2f})")
+            memo.append(f"ITEM: {c.get('credit_id')} - {c.get('inflow_category')} (INR {c.get('credit_amount_inr', 0):,.2f})")
             memo.append(f"  * Transaction Date       : {c.get('transaction_date')}")
             memo.append(f"  * Source / Creditor Name  : {c.get('source_name')} (PAN: {c.get('source_pan')})")
             memo.append(f"  * Source Bank & A/c       : {c.get('source_bank')} [A/c {c.get('source_account_no')}]")

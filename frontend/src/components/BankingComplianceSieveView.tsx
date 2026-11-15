@@ -456,7 +456,7 @@ export const BankingComplianceSieveView: React.FC<BankingComplianceSieveViewProp
                       )}
                     </td>
                     <td className="remarks-cell text-secondary text-xs">
-                      {r.discrepancy_remarks || '—'}
+                      {r.discrepancy_remarks || '-'}
                     </td>
                     <td>
                       <div className="action-buttons-cell">

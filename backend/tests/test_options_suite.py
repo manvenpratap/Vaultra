@@ -1,5 +1,5 @@
 """
-backend/tests/test_options_suite.py — Unit and integration tests for Institutional Options & Derivatives Suite.
+backend/tests/test_options_suite.py - Unit and integration tests for Institutional Options & Derivatives Suite.
 Zero external test framework required; runs directly with standard python.
 """
 import sys
