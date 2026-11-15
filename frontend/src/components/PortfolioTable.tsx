@@ -712,56 +712,93 @@ export function PortfolioTable({
       </div>
 
       {/* ── Table Wrapper (Desktop Multi-Column) ── */}
-      <div className="table-wrapper desktop-table-view" data-density={density}>
+      <div 
+        className="table-wrapper desktop-table-view" 
+        data-density={density}
+        tabIndex={0}
+        role="region"
+        aria-label="Investment portfolio holdings and positions"
+      >
         <table data-density={density}>
           <thead>
             <tr>
-              {groupBy === 'symbol' && <th style={{ width: '38px', padding: '0 8px' }}></th>}
-              <th onClick={() => handleSort('symbol')} className="sortable">
+              {groupBy === 'symbol' && <th scope="col" style={{ width: '38px', padding: '0 8px' }}></th>}
+              <th 
+                scope="col"
+                aria-sort={sortCol === 'symbol' ? (sortAsc ? 'ascending' : 'descending') : 'none'}
+                onClick={() => handleSort('symbol')} 
+                className="sortable"
+              >
                 <div className="th-content">
                   <span>Instrument</span>
                   {sortCol === 'symbol' && <ArrowUpDown size={11} className="sort-icon-active" />}
                 </div>
               </th>
-              <th onClick={() => handleSort('qty')} className="sortable right-align">
+              <th 
+                scope="col"
+                aria-sort={sortCol === 'qty' ? (sortAsc ? 'ascending' : 'descending') : 'none'}
+                onClick={() => handleSort('qty')} 
+                className="sortable right-align"
+              >
                 <div className="th-content right-align">
                   <span>Quantity &amp; Avg</span>
                   {sortCol === 'qty' && <ArrowUpDown size={11} className="sort-icon-active" />}
                 </div>
               </th>
-              <th onClick={() => handleSort('currentPrice')} className="sortable right-align">
+              <th 
+                scope="col"
+                aria-sort={sortCol === 'currentPrice' ? (sortAsc ? 'ascending' : 'descending') : 'none'}
+                onClick={() => handleSort('currentPrice')} 
+                className="sortable right-align"
+              >
                 <div className="th-content right-align">
                   <span>LTP &amp; Spread</span>
                   {sortCol === 'currentPrice' && <ArrowUpDown size={11} className="sort-icon-active" />}
                 </div>
               </th>
-              <th onClick={() => handleSort('currentValue')} className="sortable right-align">
+              <th 
+                scope="col"
+                aria-sort={sortCol === 'currentValue' ? (sortAsc ? 'ascending' : 'descending') : 'none'}
+                onClick={() => handleSort('currentValue')} 
+                className="sortable right-align"
+              >
                 <div className="th-content right-align">
                   <span>Valuation (Invested)</span>
                   {sortCol === 'currentValue' && <ArrowUpDown size={11} className="sort-icon-active" />}
                 </div>
               </th>
-              <th onClick={() => handleSort('weight')} className="sortable right-align" style={{ minWidth: '76px' }}>
+              <th 
+                scope="col"
+                aria-sort={sortCol === 'weight' ? (sortAsc ? 'ascending' : 'descending') : 'none'}
+                onClick={() => handleSort('weight')} 
+                className="sortable right-align" 
+                style={{ minWidth: '76px' }}
+              >
                 <div className="th-content right-align">
                   <span>Weight</span>
                   {sortCol === 'weight' && <ArrowUpDown size={11} className="sort-icon-active" />}
                 </div>
               </th>
-              <th onClick={() => handleSort('pnl')} className="sortable right-align">
+              <th 
+                scope="col"
+                aria-sort={sortCol === 'pnl' ? (sortAsc ? 'ascending' : 'descending') : 'none'}
+                onClick={() => handleSort('pnl')} 
+                className="sortable right-align"
+              >
                 <div className="th-content right-align">
                   <span>Unrealized P&amp;L</span>
                   {sortCol === 'pnl' && <ArrowUpDown size={11} className="sort-icon-active" />}
                 </div>
               </th>
               {isHoldings && (
-                <th style={{ minWidth: '115px' }}>
+                <th scope="col" style={{ minWidth: '115px' }}>
                   <div className="th-content">
                     <Sparkles size={11} color="var(--accent-cyan)" />
                     <span>AI Conviction</span>
                   </div>
                 </th>
               )}
-              <th className="right-align" style={{ minWidth: '95px' }}>
+              <th scope="col" className="right-align" style={{ minWidth: '95px' }}>
                 Quick Trade
               </th>
             </tr>

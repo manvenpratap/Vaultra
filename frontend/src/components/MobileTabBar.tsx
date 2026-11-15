@@ -18,6 +18,7 @@ export function MobileTabBar({ onQuickTrade: _onQuickTrade }: MobileTabBarProps)
       <NavLink 
         to="/" 
         end 
+        viewTransition
         className={({ isActive }) => `mobile-tab-item ${isActive ? 'active' : ''}`}
       >
         <LayoutDashboard size={19} className="tab-icon" />
@@ -26,6 +27,7 @@ export function MobileTabBar({ onQuickTrade: _onQuickTrade }: MobileTabBarProps)
 
       <NavLink 
         to="/portfolio" 
+        viewTransition
         className={({ isActive }) => `mobile-tab-item ${isActive ? 'active' : ''}`}
       >
         <Briefcase size={19} className="tab-icon" />
@@ -34,6 +36,7 @@ export function MobileTabBar({ onQuickTrade: _onQuickTrade }: MobileTabBarProps)
 
       <NavLink 
         to="/trading" 
+        viewTransition
         className={({ isActive }) => `mobile-tab-item ${isActive ? 'active' : ''}`}
       >
         <Send size={19} className="tab-icon" />
@@ -42,6 +45,7 @@ export function MobileTabBar({ onQuickTrade: _onQuickTrade }: MobileTabBarProps)
 
       <NavLink 
         to="/vaults" 
+        viewTransition
         className={({ isActive }) => `mobile-tab-item ${isActive ? 'active' : ''}`}
       >
         <ShieldCheck size={19} className="tab-icon" />
@@ -50,6 +54,7 @@ export function MobileTabBar({ onQuickTrade: _onQuickTrade }: MobileTabBarProps)
 
       <NavLink 
         to="/lab" 
+        viewTransition
         className={({ isActive }) => `mobile-tab-item ${isActive ? 'active' : ''}`}
       >
         <Activity size={19} className="tab-icon" />

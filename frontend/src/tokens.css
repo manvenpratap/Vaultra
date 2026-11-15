@@ -1,9 +1,12 @@
 /* Vaultra · Authoritative 5-Theme Design Token Contract */
-@import url('https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@500;600;700;800&family=Wix+Madefor+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Fira+Code:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+/* Note: Google Fonts moved to <link rel="preconnect"> in index.html to eliminate CRP CSSOM render-blocking waterfall */
 
 /* ── 1. LINEAR GEIST [data-theme="dusk"] (Canonical Default) ───────────────── */
 :root,
 [data-theme="dusk"] {
+  /* Modern CSS Color Scheme */
+  color-scheme:          dark light;
+
   /* Three distinct luminance tiers: ground < recessed band < card */
   --bg-primary:          #0a0e17;
   --bg-section:          #0f1524;
@@ -138,6 +141,16 @@
   --safe-bottom:         max(env(safe-area-inset-bottom, 0px), 0px);
   --safe-left:           max(env(safe-area-inset-left, 0px), 0px);
   --safe-right:          max(env(safe-area-inset-right, 0px), 0px);
+}
+
+/* Color Scheme Reflection from <meta name="color-scheme"> */
+:root {
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
 }
 
 /* ── 2. SWISS INTERNATIONAL [data-theme="swiss"] ────────────────────────── */

@@ -1,5 +1,4 @@
 import { useEffect, useState, useRef } from 'react';
-import { createPortal } from 'react-dom';
 import { 
   CheckCircle2, AlertCircle, AlertTriangle, ShieldAlert, 
   Info, X, Loader2 
@@ -22,44 +21,26 @@ export function AppModalHost({
 }: AppModalHostProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const primaryBtnRef = useRef<HTMLButtonElement | null>(null);
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
 
-  // Lock body scroll while open
+  // Synchronize native <dialog> with isOpen state
   useEffect(() => {
-    if (!isOpen) return;
-    const orig = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = orig;
-    };
-  }, [isOpen]);
+    const dialog = dialogRef.current;
+    if (!dialog) return;
 
-  // Auto focus primary button
-  useEffect(() => {
     if (isOpen) {
-      setTimeout(() => {
-        primaryBtnRef.current?.focus();
-      }, 50);
+      if (!dialog.open) {
+        dialog.showModal();
+        setTimeout(() => {
+          primaryBtnRef.current?.focus();
+        }, 50);
+      }
+    } else {
+      if (dialog.open) {
+        dialog.close();
+      }
     }
   }, [isOpen]);
-
-  // Keyboard navigation
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (!isSubmitting) {
-          if (type === 'confirm' && options.onCancel) {
-            options.onCancel();
-          }
-          onClose();
-        }
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isSubmitting, type, options, onClose]);
-
-  if (!isOpen) return null;
 
   const handleConfirm = async () => {
     if (options.onConfirm) {
@@ -95,6 +76,19 @@ export function AppModalHost({
     onClose();
   };
 
+  const handleCancelEvent = (e: React.SyntheticEvent<HTMLDialogElement, Event>) => {
+    e.preventDefault();
+    if (!isSubmitting) {
+      handleCancel();
+    }
+  };
+
+  const handleDialogClick = (e: React.MouseEvent<HTMLDialogElement>) => {
+    if (e.target === dialogRef.current && !isSubmitting) {
+      handleCancel();
+    }
+  };
+
   // Resolve Badge
   const badgeText = options.badge || (
     type === 'success' ? 'TRANSACTION // SUCCESS' :
@@ -118,17 +112,13 @@ export function AppModalHost({
     }
   }
 
-  const modalContent = (
-    <div 
-      className="app-modal-overlay" 
-      role="dialog" 
-      aria-modal="true" 
-      onClick={() => {
-        if (!isSubmitting) {
-          if (type === 'confirm' && options.onCancel) options.onCancel();
-          onClose();
-        }
-      }}
+  return (
+    <dialog
+      ref={dialogRef}
+      className="app-modal-dialog"
+      aria-labelledby="app-modal-title"
+      onCancel={handleCancelEvent}
+      onClick={handleDialogClick}
     >
       <div 
         className="app-modal-container" 
@@ -168,7 +158,7 @@ export function AppModalHost({
         </div>
 
         {/* Title & Message */}
-        <h3 className="app-modal-title">{options.title}</h3>
+        <h3 id="app-modal-title" className="app-modal-title">{options.title}</h3>
         {options.message && (
           <p className="app-modal-message">{options.message}</p>
         )}
@@ -230,8 +220,6 @@ export function AppModalHost({
           )}
         </div>
       </div>
-    </div>
+    </dialog>
   );
-
-  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 }

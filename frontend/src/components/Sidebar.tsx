@@ -160,11 +160,11 @@ export function Sidebar() {
     closeSidebar();
     setHoveredPath(null);
     if (tabKey.includes('?')) {
-      navigate(`${path}${tabKey}`);
+      navigate(`${path}${tabKey}`, { viewTransition: true });
     } else if (tabKey.includes('&') || tabKey.includes('=')) {
-      navigate(`${path}?${tabKey}`);
+      navigate(`${path}?${tabKey}`, { viewTransition: true });
     } else {
-      navigate(`${path}?tab=${encodeURIComponent(tabKey)}`);
+      navigate(`${path}?tab=${encodeURIComponent(tabKey)}`, { viewTransition: true });
     }
   };
 
@@ -257,6 +257,7 @@ export function Sidebar() {
                   <div className="nav-item-row">
                     <NavLink
                       to={defaultTab ? `${path}?tab=${defaultTab}` : path}
+                      viewTransition
                       className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
                       data-tooltip={label}
                       onClick={() => {

@@ -181,14 +181,24 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return 'dusk';
   });
 
+  const syncColorScheme = (themeMode: ThemeMode) => {
+    const scheme = themeMode === 'light' ? 'light' : 'dark';
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    if (meta) {
+      meta.setAttribute('content', scheme);
+    }
+  };
+
   const setTheme = (newTheme: ThemeMode) => {
     setThemeState(newTheme);
     localStorage.setItem('vaultra_theme', newTheme);
     document.documentElement.setAttribute('data-theme', newTheme);
+    syncColorScheme(newTheme);
   };
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    syncColorScheme(theme);
   }, [theme]);
 
   return (

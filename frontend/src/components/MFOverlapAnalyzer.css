@@ -242,21 +242,29 @@
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
+
+  /* Modern standard scrollbars */
+  --scrollbar-thumb: var(--border-color);
+  --scrollbar-track: rgba(255, 255, 255, 0.02);
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
-.pairs-container::-webkit-scrollbar {
-  width: 5px;
-}
-.pairs-container::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.02);
-  border-radius: 4px;
-}
-.pairs-container::-webkit-scrollbar-thumb {
-  background: var(--border-color);
-  border-radius: 4px;
-}
-.pairs-container::-webkit-scrollbar-thumb:hover {
-  background: var(--color-rule);
+@supports not (scrollbar-color: auto) {
+  .pairs-container::-webkit-scrollbar {
+    width: 5px;
+  }
+  .pairs-container::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+    border-radius: 4px;
+  }
+  .pairs-container::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 4px;
+  }
+  .pairs-container::-webkit-scrollbar-thumb:hover {
+    background: var(--color-rule);
+  }
 }
 
 .pair-card {
