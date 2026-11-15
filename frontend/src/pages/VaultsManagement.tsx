@@ -57,7 +57,7 @@ export function VaultsManagement() {
           <SectionHelpButton onClick={() => setIsHelpOpen(true)} label="Governance Guide" />
         </div>
 
-        <div className="vaults-mgmt-tab-bar" role="tablist" aria-label="Vaults Management Sections">
+        <div className="vaults-mgmt-tab-bar v-subnav-bar" role="tablist" aria-label="Vaults Management Sections">
           <button
             type="button"
             role="tab"

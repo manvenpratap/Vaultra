@@ -535,22 +535,87 @@ a:hover { opacity: 0.8; }
   padding: var(--space-card-pad, 20px);
 }
 
-@media (min-width: 769px) {
+/* ══════════════════════════════════════════════════════════════════════════════
+   UNIVERSAL DYNAMIC NAVIGATION PLACEMENT & HANDLING
+   ══════════════════════════════════════════════════════════════════════════════ */
+
+/* Tier 1: Mobile (<= 768px)
+   - Primary: Fixed bottom thumb-dock (.mobile-tab-bar)
+   - Secondary: Top snap-scrolling indicator strip (.mobile-subtab-bar)
+   - In-page redundant desktop subnavs hidden to eliminate screen clutter
+*/
+@media (max-width: 768px) {
+  .v-subnav-bar {
+    display: none !important;
+  }
+}
+
+/* Tier 2: Compact Tablet & Half-Screen Windows (769px - 1100px)
+   - Primary: 72px slim icon rail
+   - Secondary: In-page sticky segmented bar (.v-subnav-bar) at top
+   - Horizontal snap-scrolling with edge fade masks to guarantee 0 overflow
+*/
+@media (min-width: 769px) and (max-width: 1100px) {
   .v-subnav-bar {
     position: sticky;
-    top: 68px;
+    top: calc(48px + var(--safe-top, 0px));
     z-index: 40;
     background: var(--glass);
     backdrop-filter: blur(var(--glass-blur, 24px)) saturate(var(--glass-saturate, 180%));
     -webkit-backdrop-filter: blur(var(--glass-blur, 24px)) saturate(var(--glass-saturate, 180%));
     border: 1px solid var(--border-color);
     box-shadow: var(--card-shadow);
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding: 6px 12px;
+    gap: 6px;
+    mask-image: linear-gradient(to right, transparent 0%, black 12px, black calc(100% - 12px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, black 12px, black calc(100% - 12px), transparent 100%);
+  }
+  .v-subnav-bar::-webkit-scrollbar {
+    display: none;
   }
 }
 
-@media (max-width: 768px) {
+/* Tier 3: Standard Desktop (1101px - 1799px)
+   - Primary: 260px expanded left sidebar
+   - Secondary: Sticky subnav bar (.v-subnav-bar) with badge counts
+*/
+@media (min-width: 1101px) {
   .v-subnav-bar {
-    position: relative;
+    position: sticky;
+    top: calc(48px + var(--safe-top, 0px));
+    z-index: 40;
+    background: var(--glass);
+    backdrop-filter: blur(var(--glass-blur, 24px)) saturate(var(--glass-saturate, 180%));
+    -webkit-backdrop-filter: blur(var(--glass-blur, 24px)) saturate(var(--glass-saturate, 180%));
+    border: 1px solid var(--border-color);
+    box-shadow: var(--card-shadow);
+    padding: 8px 16px;
+    gap: 8px;
+    border-radius: var(--radius-card, 10px);
+  }
+}
+
+/* Tier 4: Ultra-Wide & 4K (>= 1800px)
+   - Primary: 280px spacious left sidebar
+   - Secondary: Roomy sticky subnav bar with large touch targets and crisp badges
+*/
+@media (min-width: 1800px) {
+  .v-subnav-bar {
+    position: sticky;
+    top: calc(48px + var(--safe-top, 0px));
+    z-index: 40;
+    padding: 12px 22px;
+    gap: 12px;
+    border-radius: 12px;
+  }
+  .v-subnav-bar button,
+  .v-subnav-bar a {
+    padding: 8px 16px !important;
+    font-size: 13px !important;
   }
 }
 

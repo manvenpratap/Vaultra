@@ -119,46 +119,29 @@
   display: none !important;
 }
 
+@media (min-width: 769px) and (max-width: 1100px) {
+  .vaults-mgmt-tab-bar {
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+    mask-image: linear-gradient(to right, transparent 0%, black 8px, black calc(100% - 8px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, black 8px, black calc(100% - 8px), transparent 100%);
+  }
+  .vaults-mgmt-tab-bar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @media (max-width: 768px) {
   .vaults-mgmt-page-shell {
     padding: 6px 4px calc(118px + max(env(safe-area-inset-bottom, 0px), 0px)) 4px !important;
     gap: 8px !important;
   }
 
-  /* Desktop segmented bar is replaced by sticky MobileSubTabBar */
-  .vaults-mgmt-nav-header {
-    display: none !important;
-  }
-
+  /* Desktop segmented bar is replaced by sticky MobileSubTabBar at the top */
   .vaults-mgmt-tab-bar {
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    scrollbar-width: none;
-    gap: 6px !important;
-    width: 100% !important;
-    box-sizing: border-box !important;
-    padding: 4px 18px 4px 4px !important;
-    -webkit-mask-image: linear-gradient(to right, #000 90%, transparent);
-    mask-image: linear-gradient(to right, #000 90%, transparent);
-  }
-
-  .vaults-mgmt-tab-bar::-webkit-scrollbar {
-    display: none;
-  }
-
-  .vaults-mgmt-tab-btn {
-    justify-content: center !important;
-    padding: 8px 12px !important;
-    font-size: 12px !important;
-    min-height: 44px !important;
-    flex-shrink: 0;
-  }
-
-  .vaults-mgmt-tab-btn span {
-    display: inline-block;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    display: none !important;
   }
 
   /* Sticky Mobile Vaults Action Bar */

@@ -104,7 +104,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
         }
       }
     }
-    return defaultTab || 'holdings';
+    return defaultTab || 'rebalance';
   });
 
   const [isDetailedCollapsed, setIsDetailedCollapsed] = useState<boolean>(() => {
@@ -121,7 +121,7 @@ export function Portfolio({ defaultTab }: PortfolioProps = {}) {
         }
       }
     }
-    return true;
+    return false;
   });
 
   useEffect(() => {

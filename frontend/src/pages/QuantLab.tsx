@@ -194,7 +194,7 @@ export function QuantLab() {
       <div className={`quant-lab-nav-header v-subnav-bar ${viewMode === 'cockpit' ? 'cockpit-nav-bar' : ''}`}>
         <div className="quant-lab-subnav-row">
           {viewMode === 'tabs' ? (
-            <div className="quant-lab-tab-bar" role="tablist" aria-label="Quant Lab Sections">
+            <div className="quant-lab-tab-bar v-subnav-bar" role="tablist" aria-label="Quant Lab Sections">
               <button
                 type="button"
                 role="tab"
