@@ -1,6 +1,6 @@
-import { Suspense, useState } from 'react';
+import { Suspense, useState, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Users, ShieldCheck, FileText, Sliders, ShieldAlert } from 'lucide-react';
+import { Users, ShieldCheck, FileText, Sliders, ShieldAlert, KeyRound, Scale, AlertOctagon } from 'lucide-react';
 import { Accounts } from './Accounts';
 import { Settings } from './Settings';
 import { Reports } from './Reports';
@@ -8,12 +8,41 @@ import { RiskCenter } from './RiskCenter';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import { LoadingState } from '../components/common/StateView';
+import { useAccounts } from '../hooks/useAccounts';
+import { VaultsTouchDrawer } from '../components/VaultsTouchDrawer';
+import { AccountModal } from '../components/AccountModal';
+import { MobileConnectModal } from '../components/MobileConnectModal';
+import { Account } from '../types';
 import './VaultsManagement.css';
 
 export function VaultsManagement() {
   const [searchParams, setSearchParams] = useSearchParams();
   const currentTab = searchParams.get('tab') || 'vaults';
   const [isHelpOpen, setIsHelpOpen] = useState(false);
+
+  // Mobile Touch Drawer & Modal states
+  const { accounts, saveAccount } = useAccounts();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerTab, setDrawerTab] = useState<'credentials' | 'allocations' | 'killswitch'>('credentials');
+  const [accountModalOpen, setAccountModalOpen] = useState(false);
+  const [editingAccount, setEditingAccount] = useState<Account | null>(null);
+  const [pairModalOpen, setPairModalOpen] = useState(false);
+
+  const maxDriftPct = useMemo(() => {
+    let maxD = 0;
+    accounts.forEach(a => {
+      const cur = a.holdingsAllocationPct || 0;
+      const tgt = (a.allocationWeight ? (a.allocationWeight <= 1 ? a.allocationWeight * 100 : a.allocationWeight) : (accounts.length ? 100 / accounts.length : cur));
+      const diff = Math.abs(tgt - cur);
+      if (diff > maxD) maxD = diff;
+    });
+    return maxD;
+  }, [accounts]);
+
+  const handleOpenDrawer = (tab: 'credentials' | 'allocations' | 'killswitch') => {
+    setDrawerTab(tab);
+    setDrawerOpen(true);
+  };
 
   const setTab = (tab: string) => {
     setSearchParams({ tab });
@@ -106,6 +135,77 @@ export function VaultsManagement() {
         isOpen={isHelpOpen}
         onClose={() => setIsHelpOpen(false)}
         content={SECTION_HELP_DATA.vaults}
+      />
+
+      {/* ── Mobile Touch Sticky Action Dock — Visible on Touch Viewports ──── */}
+      <div className="mobile-vaults-action-bar" role="toolbar" aria-label="Quick Governance Actions">
+        <div className="mobile-vaults-bar-tabs">
+          <button
+            type="button"
+            className={`mobile-vaults-bar-btn ${drawerOpen && drawerTab === 'credentials' ? 'active' : ''}`}
+            onClick={() => handleOpenDrawer('credentials')}
+            aria-label="Open Account Credentials Drawer"
+          >
+            <KeyRound size={15} />
+            <span>Credentials</span>
+            <span className="mobile-vaults-badge mono">{accounts.length}</span>
+          </button>
+
+          <button
+            type="button"
+            className={`mobile-vaults-bar-btn ${drawerOpen && drawerTab === 'allocations' ? 'active' : ''}`}
+            onClick={() => handleOpenDrawer('allocations')}
+            aria-label="Open Capital Allocations Drawer"
+          >
+            <Scale size={15} />
+            <span>Allocations</span>
+            <span className="mobile-vaults-badge mono">{maxDriftPct > 0 ? `±${maxDriftPct.toFixed(0)}%` : '0%'}</span>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          className={`mobile-vaults-killswitch-btn ${drawerOpen && drawerTab === 'killswitch' ? 'active' : ''}`}
+          onClick={() => handleOpenDrawer('killswitch')}
+          aria-label="Open SEBI Kill-Switch Controls"
+        >
+          <AlertOctagon size={16} />
+          <span>Kill-Switch</span>
+          <span className="mobile-vaults-status-dot" />
+        </button>
+      </div>
+
+      {/* ── Vaults Touch Bottom Sheet Drawer ───────────────────────── */}
+      <VaultsTouchDrawer
+        isOpen={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        initialTab={drawerTab}
+        onOpenAccountModal={(acc) => {
+          setEditingAccount(acc || null);
+          setAccountModalOpen(true);
+        }}
+        onOpenPairModal={() => setPairModalOpen(true)}
+      />
+
+      {/* Account Add/Edit Modal */}
+      <AccountModal
+        isOpen={accountModalOpen}
+        onClose={() => {
+          setAccountModalOpen(false);
+          setEditingAccount(null);
+        }}
+        onSave={async (accData) => {
+          await saveAccount(accData);
+          setAccountModalOpen(false);
+          setEditingAccount(null);
+        }}
+        accountToEdit={editingAccount}
+      />
+
+      {/* Mobile Connect QR Modal */}
+      <MobileConnectModal
+        isOpen={pairModalOpen}
+        onClose={() => setPairModalOpen(false)}
       />
     </div>
   );
