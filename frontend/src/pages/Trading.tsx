@@ -22,6 +22,7 @@ import { formatCurrency, formatPercent } from '../utils/formatters';
 import { usePortfolioScope, filterByExecutionFilter, isPaperRecord } from '../context/PortfolioScopeContext';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
+import { MobileExecutionBottomSheet, MobileExecSheetTab } from '../components/MobileExecutionBottomSheet';
 import { 
   CheckCircle2, ShieldCheck, Target, Zap, Activity, BarChart2, 
   LayoutGrid, Eye, EyeOff, Maximize2, SplitSquareVertical,
@@ -122,6 +123,10 @@ export function Trading() {
     }
     return 'chart';
   });
+
+  // Mobile Bottom Sheet Execution Dock State
+  const [isMobileSheetOpen, setIsMobileSheetOpen] = useState(false);
+  const [mobileSheetTab, setMobileSheetTab] = useState<MobileExecSheetTab>('order');
 
   // Collapsible Surveillance Sidebar
   const [isRightPanelOpen, setIsRightPanelOpen] = useState<boolean>(() => {
@@ -2406,27 +2411,86 @@ export function Trading() {
         </div>
       )}
 
-      {/* Mobile Sticky Buy/Sell Quick Bar */}
+      {/* Mobile Sticky Quick Execution Action Bar */}
       <div className="mobile-trading-action-bar">
-        <button 
-          type="button" 
-          className="mobile-buy-btn"
-          onClick={() => {
-            handleQuickTrade(tradeSymbol, 'BUY', currentLtp);
-          }}
-        >
-          <TrendingUp size={16} /> BUY {tradeSymbol}
-        </button>
-        <button 
-          type="button" 
-          className="mobile-sell-btn"
-          onClick={() => {
-            handleQuickTrade(tradeSymbol, 'SELL', currentLtp);
-          }}
-        >
-          <TrendingDown size={16} /> SELL {tradeSymbol}
-        </button>
+        <div className="mobile-bar-quick-tabs">
+          <button
+            type="button"
+            className={`mobile-bar-tab-btn ${isMobileSheetOpen && mobileSheetTab === 'order' ? 'active' : ''}`}
+            onClick={() => {
+              setMobileSheetTab('order');
+              setIsMobileSheetOpen(true);
+            }}
+          >
+            <Zap size={13} />
+            <span>Router</span>
+          </button>
+          <button
+            type="button"
+            className={`mobile-bar-tab-btn ${isMobileSheetOpen && mobileSheetTab === 'book' ? 'active' : ''}`}
+            onClick={() => {
+              setMobileSheetTab('book');
+              setIsMobileSheetOpen(true);
+            }}
+          >
+            <BookOpen size={13} />
+            <span>Book ({activeExecutionLogs.length})</span>
+          </button>
+          <button
+            type="button"
+            className={`mobile-bar-tab-btn ${isMobileSheetOpen && mobileSheetTab === 'positions' ? 'active' : ''}`}
+            onClick={() => {
+              setMobileSheetTab('positions');
+              setIsMobileSheetOpen(true);
+            }}
+          >
+            <Layers size={13} />
+            <span>Positions ({activePositions.length})</span>
+          </button>
+        </div>
+
+        <div className="mobile-bar-trade-actions">
+          <button 
+            type="button" 
+            className="mobile-bar-buy-btn"
+            onClick={() => {
+              handleQuickTrade(tradeSymbol, 'BUY', currentLtp);
+            }}
+          >
+            <TrendingUp size={14} /> BUY
+          </button>
+          <button 
+            type="button" 
+            className="mobile-bar-sell-btn"
+            onClick={() => {
+              handleQuickTrade(tradeSymbol, 'SELL', currentLtp);
+            }}
+          >
+            <TrendingDown size={14} /> SELL
+          </button>
+        </div>
       </div>
+
+      {/* Touch-Friendly Mobile Execution Bottom Sheet */}
+      <MobileExecutionBottomSheet
+        isOpen={isMobileSheetOpen}
+        onClose={() => setIsMobileSheetOpen(false)}
+        activeTab={mobileSheetTab}
+        onTabChange={setMobileSheetTab}
+        tradeSymbol={tradeSymbol}
+        currentLtp={currentLtp}
+        availableSymbols={availableSymbols}
+        onOrderExecuted={handleNewOrderExecuted}
+        positions={positions}
+        holdings={activeHoldings}
+        executionLogs={executionLogs}
+        tradeExecutionFilter={tradeExecutionFilter}
+        setTradeExecutionFilter={setTradeExecutionFilter}
+        onSquareOffPosition={(sym, side, price) => handleQuickTrade(sym, side, price)}
+        onCancelOrder={(orderId) => handleCancelSingleOrder(orderId, accountsList[0]?.id || '', tradeSymbol)}
+        onRefreshOrders={handleRefreshOrders}
+        isRefreshingOrders={isRefreshingOrders}
+      />
 
       {/* Emergency Panic Switch Confirmation Modal */}
       {showPanicModal && typeof document !== 'undefined' && createPortal(
