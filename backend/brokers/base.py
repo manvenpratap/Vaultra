@@ -363,6 +363,11 @@ class TradeRecord:
 
 
 class BrokerClient(ABC):
+    config: Any = None
+    account_id: str = ""
+    broker_name: str = ""
+    is_authenticated: bool = False
+
     @abstractmethod
     async def authenticate(self) -> bool:
         pass

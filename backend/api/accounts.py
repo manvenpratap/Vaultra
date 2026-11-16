@@ -233,15 +233,16 @@ async def reconnect_account(account_id: str, request: Request):
     # Authenticate using stored encrypted vault credentials
     success = await token_manager.reauthenticate_account(account_id)
     auth_err = getattr(client, "_last_auth_error", "")
+    client_label = getattr(getattr(client, "config", None), "label", getattr(client, "account_id", account_id))
     msg = (
-        f"Broker session for '{client.config.label}' auto-restored via encrypted local vault credentials."
+        f"Broker session for '{client_label}' auto-restored via encrypted local vault credentials."
         if success else
-        (f"Failed to restore session for '{client.config.label}': {auth_err}" if auth_err else f"Failed to restore session for '{client.config.label}'. Token may be expired.")
+        (f"Failed to restore session for '{client_label}': {auth_err}" if auth_err else f"Failed to restore session for '{client_label}'. Token may be expired.")
     )
     return {
         "status": "success" if success else "failed",
         "account_id": account_id,
-        "label": client.config.label,
+        "label": client_label,
         "is_authenticated": success,
         "auth_error": auth_err,
         "message": msg

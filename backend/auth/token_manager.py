@@ -58,21 +58,33 @@ class TokenManager:
         return list(self.clients.values())
 
     def get_account_status(self) -> List[dict]:
-        return [
-            {
-                "account_id": client.account_id,
-                "user_id": client.config.user_id,
-                "broker": client.broker_name,
-                "label": client.config.label,
-                "is_authenticated": client.is_authenticated,
-                "allocation_weight": client.config.allocation_weight,
-                "has_password": bool(client.config.password),
-                "has_totp": bool(client.config.totp_secret),
-                "totp_masked": "Configured (Protected)" if client.config.totp_secret else "Not Configured",
-                "auth_error": getattr(client, "_last_auth_error", "")
-            }
-            for client in self.clients.values()
-        ]
+        status_list = []
+        for client in self.clients.values():
+            acc_id = getattr(client, "account_id", "")
+            cfg = getattr(client, "config", None) or self.configs.get(acc_id)
+            user_id = getattr(cfg, "user_id", "") or getattr(client, "user_id", "") or ""
+            broker = getattr(client, "broker_name", "") or getattr(cfg, "broker", "") or ""
+            label = getattr(cfg, "label", "") or getattr(client, "label", "") or acc_id
+            is_auth = getattr(client, "is_authenticated", False)
+            alloc_weight = getattr(cfg, "allocation_weight", 1.0)
+            has_pwd = bool(getattr(cfg, "password", ""))
+            has_totp = bool(getattr(cfg, "totp_secret", ""))
+            totp = getattr(cfg, "totp_secret", "")
+            auth_err = getattr(client, "_last_auth_error", "")
+
+            status_list.append({
+                "account_id": acc_id,
+                "user_id": user_id,
+                "broker": broker,
+                "label": label,
+                "is_authenticated": bool(is_auth),
+                "allocation_weight": alloc_weight,
+                "has_password": has_pwd,
+                "has_totp": has_totp,
+                "totp_masked": "Configured (Protected)" if totp else "Not Configured",
+                "auth_error": auth_err
+            })
+        return status_list
 
     _health_cache: Optional[dict] = None
     _last_health_check: float = 0.0
@@ -90,11 +102,14 @@ class TokenManager:
         active_count = 0
 
         async def _probe_client(client: BrokerClient) -> dict:
-            is_auth = client.is_authenticated
+            acc_id = getattr(client, "account_id", "")
+            cfg = getattr(client, "config", None) or self.configs.get(acc_id)
+            is_auth = getattr(client, "is_authenticated", False)
             ip_error_msg = ""
             pub_ip = ""
+            broker = getattr(client, "broker_name", "") or getattr(cfg, "broker", "") or ""
 
-            if client.broker_name == "upstox":
+            if broker == "upstox":
                 if hasattr(client, "_test_upstox_connection_sync"):
                     ok, msg = await asyncio.to_thread(client._test_upstox_connection_sync)
                     if not ok:
@@ -109,22 +124,26 @@ class TokenManager:
                         is_auth = True
                         client._is_authenticated = True
                         client._last_auth_error = ""
-            elif client.broker_name == "zerodha":
-                if not is_auth and getattr(client.config, "password", "") and getattr(client.config, "totp_secret", ""):
+            elif broker == "zerodha":
+                if not is_auth and getattr(cfg, "password", "") and getattr(cfg, "totp_secret", ""):
                     try:
                         reauth_ok = await client.authenticate()
                         if reauth_ok:
                             is_auth = True
                     except Exception as e:
-                        logger.warning(f"Zerodha health-check auto-reauth failed for {client.account_id}: {e}")
+                        logger.warning(f"Zerodha health-check auto-reauth failed for {acc_id}: {e}")
+
+            user_id = getattr(cfg, "user_id", "") or getattr(client, "user_id", "") or ""
+            label = getattr(cfg, "label", "") or getattr(client, "label", "") or acc_id
+            alloc_weight = getattr(cfg, "allocation_weight", 1.0)
 
             return {
-                "account_id": client.account_id,
-                "user_id": client.config.user_id,
-                "broker": client.broker_name,
-                "label": client.config.label,
+                "account_id": acc_id,
+                "user_id": user_id,
+                "broker": broker,
+                "label": label,
                 "is_authenticated": is_auth,
-                "allocation_weight": client.config.allocation_weight,
+                "allocation_weight": alloc_weight,
                 "ip_error": bool(ip_error_msg),
                 "ip_error_msg": ip_error_msg,
                 "auth_error": getattr(client, "_last_auth_error", ""),
@@ -201,6 +220,8 @@ class TokenManager:
             if acc_id in self.configs:
                 self.configs[acc_id].allocation_weight = float(weight)
                 if acc_id in self.clients:
-                    self.clients[acc_id].config.allocation_weight = float(weight)
+                    c = self.clients[acc_id]
+                    if hasattr(c, "config") and c.config is not None:
+                        c.config.allocation_weight = float(weight)
         save_accounts(list(self.configs.values()))
 

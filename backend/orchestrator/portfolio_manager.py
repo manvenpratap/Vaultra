@@ -1102,12 +1102,13 @@ class PortfolioManager:
                 c_total_pnl = c_stock_pnl + c_mf_pnl
                 c_total_pnl_pct = round((c_total_pnl / c_total_inv * 100), 2) if c_total_inv > 0 else 0.0
 
+                cfg = getattr(client, "config", None)
                 account_analyses.append({
-                    "account_id": client.account_id,
-                    "label": client.config.label,
-                    "broker": client.broker_name.upper(),
-                    "user_id": client.config.user_id,
-                    "allocation_weight": client.config.allocation_weight,
+                    "account_id": getattr(client, "account_id", ""),
+                    "label": getattr(cfg, "label", getattr(client, "label", getattr(client, "account_id", ""))),
+                    "broker": str(getattr(client, "broker_name", getattr(cfg, "broker", ""))).upper(),
+                    "user_id": getattr(cfg, "user_id", getattr(client, "user_id", "")),
+                    "allocation_weight": getattr(cfg, "allocation_weight", 1.0),
                     "is_authenticated": getattr(client, "is_authenticated", False),
                     "stock_holdings_count": len(c_holdings),
                     "stock_value": round(c_stock_val, 2),
