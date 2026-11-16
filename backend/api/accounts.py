@@ -73,6 +73,11 @@ async def list_accounts(request: Request):
                 acc["holdings_value"] = holdings_val
                 acc["cash_balance"] = cash_val
                 acc["total_account_value"] = total_val
+                acc["sips_count"] = b.get("sips_count", 0)
+                acc["sip_commitment"] = round(b.get("monthly_sip_commitment", b.get("sip_commitment", 0.0)), 2)
+                acc["monthly_sip_commitment"] = round(b.get("monthly_sip_commitment", b.get("sip_commitment", 0.0)), 2)
+                acc["periodic_sip_commitment"] = round(b.get("periodic_sip_commitment", 0.0), 2)
+                acc["has_weekly_sip"] = bool(b.get("has_weekly_sip", False))
 
             # Compute total holdings across accounts if total_holdings is 0
             if total_holdings <= 0:

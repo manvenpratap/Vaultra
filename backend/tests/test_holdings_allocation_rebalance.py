@@ -4517,6 +4517,105 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         self.assertIn("MultiBrokerOrchestrator", summary["core_engines"])
         self.assertIn("ECOMMERCE_194O_EL", summary["registered_sections"])
 
+    def test_weekly_sip_frequency_normalization_in_portfolio_and_vaults(self):
+        """Verify periodic SIP frequencies (especially WEEKLY) normalize to monthly run-rate."""
+        from orchestrator.portfolio_manager import to_monthly_sip, is_weekly_sip, PortfolioManager
+        from unittest.mock import MagicMock, AsyncMock
+
+        # 1. Test to_monthly_sip math
+        weekly_sip = {"installment_amount": 5000.0, "frequency": "WEEKLY", "status": "ACTIVE"}
+        monthly_equiv = to_monthly_sip(weekly_sip)
+        self.assertAlmostEqual(monthly_equiv, (5000.0 * 52.0) / 12.0, places=2)
+        self.assertAlmostEqual(monthly_equiv, 21666.67, delta=0.01)
+
+        biweekly_sip = {"installment_amount": 10000.0, "frequency": "FORTNIGHTLY", "status": "ACTIVE"}
+        self.assertAlmostEqual(to_monthly_sip(biweekly_sip), (10000.0 * 26.0) / 12.0, places=2)
+
+        quarterly_sip = {"installment_amount": 15000.0, "frequency": "QUARTERLY", "status": "ACTIVE"}
+        self.assertEqual(to_monthly_sip(quarterly_sip), 5000.0)
+
+        yearly_sip = {"installment_amount": 60000.0, "frequency": "YEARLY", "status": "ACTIVE"}
+        self.assertEqual(to_monthly_sip(yearly_sip), 5000.0)
+
+        daily_sip = {"installment_amount": 500.0, "frequency": "DAILY", "status": "ACTIVE"}
+        self.assertEqual(to_monthly_sip(daily_sip), 15000.0)
+
+        monthly_sip = {"installment_amount": 10000.0, "frequency": "MONTHLY", "status": "ACTIVE"}
+        self.assertEqual(to_monthly_sip(monthly_sip), 10000.0)
+
+        # 2. Test is_weekly_sip detection
+        self.assertTrue(is_weekly_sip(weekly_sip))
+        self.assertTrue(is_weekly_sip({"frequency": "weekly"}))
+        self.assertFalse(is_weekly_sip(biweekly_sip))
+        self.assertFalse(is_weekly_sip(monthly_sip))
+
+        # 3. Test PortfolioManager family breakdown calculations with weekly SIP
+        pm = PortfolioManager.__new__(PortfolioManager)
+        pm._cache = {}
+        pm._lock = MagicMock()
+        pm._lock.__aenter__ = AsyncMock(return_value=None)
+        pm._lock.__aexit__ = AsyncMock(return_value=None)
+        async def fake_cached_call(key, func, force_refresh=False):
+            return await func()
+        pm._cached_call = fake_cached_call
+
+        # Mock client
+        mock_client = MagicMock()
+        mock_client.account_id = "zerodha_WEEKLY"
+        mock_client.broker_name = "zerodha"
+        mock_client.is_authenticated = True
+        mock_client.config.label = "Weekly Test Vault"
+        mock_client.config.user_id = "USR_WEEKLY"
+        mock_client.config.allocation_weight = 1.0
+        mock_client.get_margins = AsyncMock(return_value=MagicMock(available_cash=50000.0))
+
+        pm._get_clients = MagicMock(return_value=[mock_client])
+        pm.get_portfolio_summary = AsyncMock(return_value={
+            "total_value": 50000.0,
+            "total_invested": 0.0,
+            "total_pnl": 0.0,
+            "total_pnl_pct": 0.0,
+            "total_stock_value": 0.0,
+            "total_mf_value": 0.0,
+            "total_cash": 50000.0
+        })
+        pm.get_consolidated_holdings = AsyncMock(return_value=[])
+        pm.get_consolidated_mf_holdings = AsyncMock(return_value=[])
+        pm.get_consolidated_sips = AsyncMock(return_value=[
+            {
+                "sip_id": "sip_wk_1",
+                "account_id": "zerodha_WEEKLY",
+                "installment_amount": 5000.0,
+                "frequency": "WEEKLY",
+                "status": "ACTIVE"
+            },
+            {
+                "sip_id": "sip_mo_2",
+                "account_id": "zerodha_WEEKLY",
+                "installment_amount": 10000.0,
+                "frequency": "MONTHLY",
+                "status": "ACTIVE"
+            }
+        ])
+
+        import asyncio
+        res = asyncio.run(pm.get_family_portfolio_analysis(force_refresh=True))
+
+        acc = res["accounts_breakdown"][0]
+        # Weekly 5000 normalized to 21666.67 + Monthly 10000 = 31666.67
+        self.assertAlmostEqual(acc["sip_commitment"], 31666.67, places=2)
+        self.assertAlmostEqual(acc["monthly_sip_commitment"], 31666.67, places=2)
+        self.assertEqual(acc["periodic_sip_commitment"], 15000.0)
+        self.assertTrue(acc["has_weekly_sip"])
+        self.assertEqual(acc["sips_count"], 2)
+        self.assertEqual(acc["active_sips_count"], 2)
+
+        # Family level aggregation
+        self.assertAlmostEqual(res["family_total_monthly_sip"], 31666.67, places=2)
+        self.assertAlmostEqual(res["monthly_sip_commitment"], 31666.67, places=2)
+        self.assertEqual(res["periodic_sip_commitment"], 15000.0)
+        self.assertTrue(res["has_weekly_sip"])
+
 
 
 

@@ -135,7 +135,9 @@ export function FamilyWealthAnalyzer({
   const healthRating = healthScore >= 75 ? 'Optimal Health' : healthScore >= 50 ? 'Moderate Drift' : 'Elevated Risk';
 
   // Accounts list metrics
-  const totalSipCommitment = accounts.reduce((sum: number, acc: any) => sum + (acc.sip_commitment || 0), 0);
+  const totalSipCommitment = analyzerData.family_total_monthly_sip ?? analyzerData.monthly_sip_commitment ?? accounts.reduce((sum: number, acc: any) => sum + (acc.monthly_sip_commitment ?? acc.sip_commitment ?? 0), 0);
+  const totalPeriodicSip = analyzerData.periodic_sip_commitment ?? accounts.reduce((sum: number, acc: any) => sum + (acc.periodic_sip_commitment ?? acc.sip_commitment ?? 0), 0);
+  const hasWeeklySip = Boolean(analyzerData.has_weekly_sip || accounts.some((acc: any) => acc.has_weekly_sip));
   const topHoldings = (analyzerData.top_holdings || []).slice(0, 8);
   const yieldStats = analyzerData.yield_by_asset_class || {};
 
@@ -197,10 +199,22 @@ export function FamilyWealthAnalyzer({
               <div className="mono fa-stat-val">{formatCurrency(totalInvested)}</div>
             </div>
             <div className="fa-stat-box">
-              <div className="fa-stat-label">MONTHLY SIP RUN-RATE</div>
+              <div className="fa-stat-label">
+                MONTHLY SIP RUN-RATE
+                {hasWeeklySip && (
+                  <span style={{ fontSize: '10px', marginLeft: '4px', color: 'var(--accent-amber)', fontWeight: 700 }} title="Normalized monthly equivalent including weekly SIP schedules">
+                    (Norm.)
+                  </span>
+                )}
+              </div>
               <div className="mono fa-stat-val" style={{ color: 'var(--color-accent, #9ba1ff)' }}>
                 {formatCurrency(totalSipCommitment)}/mo
               </div>
+              {hasWeeklySip && (
+                <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px' }} title={`Aggregated periodic installment amount: ${formatCurrency(totalPeriodicSip)}`}>
+                  Includes weekly SIPs normalized ({formatCurrency(totalPeriodicSip)} periodic)
+                </div>
+              )}
             </div>
             <div className="fa-stat-box">
               <div className="fa-stat-label">MUTUAL FUNDS YIELD</div>
@@ -637,6 +651,15 @@ export function FamilyWealthAnalyzer({
                               <span className="mono fa-matrix-cell-sub">
                                 {accMfPct}% ({acc.mf_holdings_count || 0} schemes)
                               </span>
+                              {((acc.monthly_sip_commitment || acc.sip_commitment || 0) > 0) && (
+                                <span 
+                                  className="mono" 
+                                  style={{ fontSize: '10px', color: 'var(--accent-amber)', marginTop: '2px' }}
+                                  title={acc.has_weekly_sip ? `Weekly SIP normalized: ${formatCurrency(acc.periodic_sip_commitment || 0)}/wk -> ${formatCurrency(acc.monthly_sip_commitment || acc.sip_commitment)}/mo` : 'Active Monthly SIP'}
+                                >
+                                  SIP {formatCurrency(acc.monthly_sip_commitment ?? acc.sip_commitment)}/mo{acc.has_weekly_sip ? ' (wk)' : ''}
+                                </span>
+                              )}
                             </div>
                           </td>
                           <td>
@@ -829,9 +852,18 @@ export function FamilyWealthAnalyzer({
                       <span className="fa-vault-chip">
                         <span style={{ color: 'var(--accent-cyan)', fontWeight: 700 }}>● Cash:</span> {formatCurrency(acc.cash_balance)}
                       </span>
-                      {acc.sip_commitment > 0 && (
-                        <span className="fa-vault-chip" style={{ color: 'var(--accent-amber)' }}>
-                          ● SIP: {formatCurrency(acc.sip_commitment)}/mo
+                      {((acc.monthly_sip_commitment || acc.sip_commitment || 0) > 0) && (
+                        <span 
+                          className="fa-vault-chip" 
+                          style={{ color: 'var(--accent-amber)' }}
+                          title={acc.has_weekly_sip ? `Includes weekly SIP normalized: ${formatCurrency(acc.periodic_sip_commitment || 0)}/installment (${formatCurrency(acc.monthly_sip_commitment || acc.sip_commitment)}/mo)` : 'Monthly SIP commitment'}
+                        >
+                          <span style={{ color: 'var(--accent-amber)', fontWeight: 700 }}>● SIP:</span> {formatCurrency(acc.monthly_sip_commitment ?? acc.sip_commitment)}/mo
+                          {acc.has_weekly_sip && (
+                            <span style={{ fontSize: '10.5px', marginLeft: '4px', opacity: 0.9, fontWeight: 600 }}>
+                              ({formatCurrency(acc.periodic_sip_commitment || 0)}/wk)
+                            </span>
+                          )}
                         </span>
                       )}
                     </div>

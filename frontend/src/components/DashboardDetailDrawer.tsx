@@ -10,7 +10,7 @@ import {
   fetchHoldings, fetchMFHoldings, fetchSips, fetchOpenOrders,
   fetchPositions, fetchPortfolioRiskScore
 } from '../utils/api';
-import { formatCurrency, formatPercent, getPnlClass, calculateSipCommitment } from '../utils/formatters';
+import { formatCurrency, formatPercent, getPnlClass, calculateSipCommitment, getMonthlySipEquivalent, getFrequencySuffix } from '../utils/formatters';
 import { PortfolioSummary, Holding, MFHolding, SIPItem, OpenOrder, Position, Account, MarginInfo } from '../types';
 import { BrokerLogo } from './BrokerLogo';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
@@ -482,9 +482,18 @@ function RiskGaugePanel({ analyzerData: _analyzerData }: { analyzerData: any }) 
         <div key={s.sip_id} style={{ padding: '8px 12px', background: 'rgba(157,78,221,0.06)', borderRadius: 8, marginBottom: 6, display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
           <div>
             <div style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: 11 }}>{s.fund_name || s.fundName}</div>
-            <div style={{ color: 'var(--text-muted)', fontSize: 10, marginTop: 2 }}>{s.frequency} · Next: {s.next_trigger_date || s.nextTriggerDate || '-'}</div>
+            <div style={{ color: 'var(--text-muted)', fontSize: 10, marginTop: 2 }}>
+              {s.frequency} · Next: {s.next_trigger_date || s.nextTriggerDate || '-'}
+              {(s.frequency || '').toUpperCase() === 'WEEKLY' && (
+                <span style={{ marginLeft: 4, color: 'var(--accent-amber)' }}>
+                  (~{formatCurrency(getMonthlySipEquivalent(s.installment_amount || s.installmentAmount, s.frequency))}/mo)
+                </span>
+              )}
+            </div>
           </div>
-          <div className="mono" style={{ color: 'var(--accent-violet)', fontWeight: 700 }}>{formatCurrency(s.installment_amount || s.installmentAmount)}</div>
+          <div className="mono" style={{ color: 'var(--accent-violet)', fontWeight: 700 }}>
+            {formatCurrency(s.installment_amount || s.installmentAmount)}{getFrequencySuffix(s.frequency)}
+          </div>
         </div>
       ))}
 
@@ -599,8 +608,20 @@ function AccountDetailPanel({ account, margin }: { account: Account; margin?: Ma
               <SectionHeader icon={<Calendar size={14} />} title="Active SIPs" color="var(--accent-violet)" />
               {activeSips.map(s => (
                 <div key={s.sip_id} style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 0', borderBottom: '1px solid rgba(255,255,255,0.05)', fontSize: 12 }}>
-                  <div style={{ flex: 1, paddingRight: 12 }}><span style={{ fontWeight: 600 }}>{s.fund_name || s.fundName}</span><div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 1 }}>{s.frequency}</div></div>
-                  <span className="mono" style={{ color: 'var(--accent-violet)', fontWeight: 700 }}>{formatCurrency(s.installment_amount || s.installmentAmount)}</span>
+                  <div style={{ flex: 1, paddingRight: 12 }}>
+                    <span style={{ fontWeight: 600 }}>{s.fund_name || s.fundName}</span>
+                    <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 1 }}>
+                      {s.frequency}
+                      {(s.frequency || '').toUpperCase() === 'WEEKLY' && (
+                        <span style={{ marginLeft: 4, color: 'var(--accent-amber)' }}>
+                          (~{formatCurrency(getMonthlySipEquivalent(s.installment_amount || s.installmentAmount, s.frequency))}/mo)
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <span className="mono" style={{ color: 'var(--accent-violet)', fontWeight: 700 }}>
+                    {formatCurrency(s.installment_amount || s.installmentAmount)}{getFrequencySuffix(s.frequency)}
+                  </span>
                 </div>
               ))}
             </>

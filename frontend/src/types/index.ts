@@ -7,12 +7,24 @@ export interface Account {
   user_id?: string;
   allocationWeight: number;
   stockValue?: number;
+  stock_value?: number;
   mfValue?: number;
+  mf_value?: number;
   holdingsValue?: number;
+  holdings_value?: number;
   cashBalance?: number;
+  cash_balance?: number;
   totalAccountValue?: number;
+  total_account_value?: number;
   holdingsAllocationPct?: number;
+  holdings_allocation_pct?: number;
   wealthAllocationPct?: number;
+  wealth_allocation_pct?: number;
+  sip_commitment?: number;
+  monthly_sip_commitment?: number;
+  periodic_sip_commitment?: number;
+  has_weekly_sip?: boolean;
+  sips_count?: number;
   status: 'connected' | 'disconnected' | 'error';
   auth_error?: string;
   hasPassword?: boolean;
@@ -82,6 +94,10 @@ export interface SIPItem {
   installment_amount: number;
   installmentAmount?: number;
   frequency: string;
+  monthly_equivalent?: number;
+  monthlyEquivalent?: number;
+  is_weekly?: boolean;
+  isWeekly?: boolean;
   next_trigger_date: string;
   nextTriggerDate?: string;
   status: 'ACTIVE' | 'PAUSED' | 'CANCELLED' | string;
@@ -183,6 +199,12 @@ export interface PortfolioSummary {
   active_sips_count?: number;
   monthlySipCommitment?: number;
   monthly_sip_commitment?: number;
+  periodicSipCommitment?: number;
+  periodic_sip_commitment?: number;
+  sipCommitment?: number;
+  sip_commitment?: number;
+  hasWeeklySip?: boolean;
+  has_weekly_sip?: boolean;
   openOrdersCount?: number;
   open_orders_count?: number;
 

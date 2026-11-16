@@ -2,7 +2,7 @@
 from __future__ import annotations
 import asyncio
 import logging
-from typing import List, Dict, Any, Optional, Tuple
+from typing import List, Dict, Any, Optional, Tuple, Union
 from brokers.base import BrokerClient, Holding, Position, MFHolding, SIPItem
 from .multi_broker import MultiBrokerOrchestrator
 
@@ -574,6 +574,39 @@ def resolve_mf_name_and_symbol(raw_name: str, raw_symbol: str = "") -> Tuple[str
     return name, sym
 
 
+def to_monthly_sip(sip: Union[Dict[str, Any], Any]) -> float:
+    """Normalize any periodic SIP installment (WEEKLY, FORTNIGHTLY, QUARTERLY, ANNUAL, DAILY) to true monthly run-rate."""
+    if isinstance(sip, dict):
+        amt = float(sip.get("installment_amount") or sip.get("installmentAmount") or 0.0)
+        freq = str(sip.get("frequency") or "MONTHLY").upper().strip()
+    else:
+        amt = float(getattr(sip, "installment_amount", 0.0) or 0.0)
+        freq = str(getattr(sip, "frequency", "MONTHLY") or "MONTHLY").upper().strip()
+
+    if "WEEK" in freq and "FORTNIGHT" not in freq and "BIWEEK" not in freq:
+        return (amt * 52.0) / 12.0
+    elif "FORTNIGHT" in freq or "BIWEEK" in freq:
+        return (amt * 26.0) / 12.0
+    elif "QUARTER" in freq:
+        return amt / 3.0
+    elif "HALF" in freq or "SEMI" in freq:
+        return amt / 6.0
+    elif "YEAR" in freq or "ANNUAL" in freq:
+        return amt / 12.0
+    elif "DAY" in freq or "DAILY" in freq:
+        return amt * 30.0
+    return amt
+
+
+def is_weekly_sip(sip: Union[Dict[str, Any], Any]) -> bool:
+    """Return True if SIP frequency is weekly."""
+    if isinstance(sip, dict):
+        freq = str(sip.get("frequency") or "").upper().strip()
+    else:
+        freq = str(getattr(sip, "frequency", "") or "").upper().strip()
+    return "WEEK" in freq and "FORTNIGHT" not in freq and "BIWEEK" not in freq
+
+
 class PortfolioManager:
     CACHE_TTL = 4.0  # 4 seconds in-memory cache TTL for rapid multi-tab navigation
 
@@ -791,6 +824,10 @@ class PortfolioManager:
                         "installment_amount": s.installment_amount,
                         "installmentAmount": s.installment_amount,
                         "frequency": s.frequency,
+                        "monthly_equivalent": round(to_monthly_sip(s), 2),
+                        "monthlyEquivalent": round(to_monthly_sip(s), 2),
+                        "is_weekly": is_weekly_sip(s),
+                        "isWeekly": is_weekly_sip(s),
                         "next_trigger_date": s.next_trigger_date,
                         "nextTriggerDate": s.next_trigger_date,
                         "status": s.status,
@@ -922,22 +959,11 @@ class PortfolioManager:
             mf_value = sum((m.get("current_value") or m.get("currentValue") or 0.0) for m in mf_holdings)
             mf_invested = sum((m.get("invested_amount") or m.get("investedAmount") or 0.0) for m in mf_holdings)
 
-            def _to_monthly_sip(s: dict) -> float:
-                amt = float(s.get("installment_amount") or s.get("installmentAmount") or 0.0)
-                freq = str(s.get("frequency") or "MONTHLY").upper().strip()
-                if freq == "WEEKLY":
-                    return (amt * 52.0) / 12.0
-                elif freq in ("FORTNIGHTLY", "BIWEEKLY"):
-                    return (amt * 26.0) / 12.0
-                elif freq == "QUARTERLY":
-                    return amt / 3.0
-                elif freq in ("YEARLY", "ANNUAL"):
-                    return amt / 12.0
-                return amt
-
-            active_sips_count = len([s for s in sips if s.get("status") == "ACTIVE"])
-            monthly_sip_commitment = sum(_to_monthly_sip(s) for s in sips if s.get("status") == "ACTIVE")
-            periodic_sip_commitment = sum(float(s.get("installment_amount") or s.get("installmentAmount") or 0.0) for s in sips if s.get("status") == "ACTIVE")
+            active_sips = [s for s in sips if str(s.get("status") or "").upper().strip() == "ACTIVE"]
+            active_sips_count = len(active_sips)
+            monthly_sip_commitment = sum(to_monthly_sip(s) for s in active_sips)
+            periodic_sip_commitment = sum(float(s.get("installment_amount") or s.get("installmentAmount") or 0.0) for s in active_sips)
+            has_weekly_sip = any(is_weekly_sip(s) for s in active_sips)
 
             open_orders_count = len(open_orders)
 
@@ -990,6 +1016,10 @@ class PortfolioManager:
                 "monthlySipCommitment": round(monthly_sip_commitment, 2),
                 "periodic_sip_commitment": round(periodic_sip_commitment, 2),
                 "periodicSipCommitment": round(periodic_sip_commitment, 2),
+                "sip_commitment": round(monthly_sip_commitment, 2),
+                "sipCommitment": round(monthly_sip_commitment, 2),
+                "has_weekly_sip": has_weekly_sip,
+                "hasWeeklySip": has_weekly_sip,
                 "open_orders_count": open_orders_count,
                 "openOrdersCount": open_orders_count,
 
@@ -1061,6 +1091,11 @@ class PortfolioManager:
                 c_mf_inv = sum(m.get("invested_amount") or 0.0 for m in c_mf)
                 c_mf_pnl = sum(m.get("pnl") or 0.0 for m in c_mf)
 
+                c_active_sips = [s for s in c_sips if str(s.get("status") or "").upper().strip() == "ACTIVE"]
+                c_monthly_sip = sum(to_monthly_sip(s) for s in c_active_sips)
+                c_periodic_sip = sum(float(s.get("installment_amount") or s.get("installmentAmount") or 0.0) for s in c_active_sips)
+                c_has_weekly = any(is_weekly_sip(s) for s in c_active_sips)
+
                 c_cash = getattr(c_margins, "available_cash", 0.0) if c_margins else 0.0
                 c_total_val = c_stock_val + c_mf_val + c_cash
                 c_total_inv = c_stock_inv + c_mf_inv
@@ -1083,7 +1118,11 @@ class PortfolioManager:
                     "mf_invested": round(c_mf_inv, 2),
                     "mf_pnl": round(c_mf_pnl, 2),
                     "sips_count": len(c_sips),
-                    "sip_commitment": sum((s.get("installment_amount") or 0.0) for s in c_sips if s.get("status") == "ACTIVE"),
+                    "active_sips_count": len(c_active_sips),
+                    "sip_commitment": round(c_monthly_sip, 2),
+                    "monthly_sip_commitment": round(c_monthly_sip, 2),
+                    "periodic_sip_commitment": round(c_periodic_sip, 2),
+                    "has_weekly_sip": c_has_weekly,
                     "cash_balance": round(c_cash, 2),
                     "total_account_value": round(c_total_val, 2),
                     "total_account_invested": round(c_total_inv, 2),
@@ -1155,6 +1194,10 @@ class PortfolioManager:
                 "family_total_invested": summary.get("total_invested", 0.0),
                 "family_total_pnl": summary.get("total_pnl", 0.0),
                 "family_total_pnl_pct": summary.get("total_pnl_pct", 0.0),
+                "family_total_monthly_sip": round(sum(a["monthly_sip_commitment"] for a in account_analyses), 2),
+                "monthly_sip_commitment": round(sum(a["monthly_sip_commitment"] for a in account_analyses), 2),
+                "periodic_sip_commitment": round(sum(a["periodic_sip_commitment"] for a in account_analyses), 2),
+                "has_weekly_sip": any(a["has_weekly_sip"] for a in account_analyses),
                 "asset_allocation": {
                     "stocks": round(summary.get("total_stock_value", 0.0), 2),
                     "stocks_pct": round((summary.get("total_stock_value", 0.0) / total_family_value) * 100, 2),
