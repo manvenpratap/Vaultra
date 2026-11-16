@@ -336,7 +336,8 @@ class CapitalGainsExemptionOptimizer:
         cgas_items = []
         for c in cgas_entries:
             try:
-                deadline_d = datetime.strptime(c.get("utilization_deadline")[:10], "%Y-%m-%d").date()
+                deadline_str = str(c.get("utilization_deadline") or "")[:10]
+                deadline_d = datetime.strptime(deadline_str, "%Y-%m-%d").date()
                 days_left = (deadline_d - today).days
             except Exception:
                 days_left = 0

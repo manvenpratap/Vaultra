@@ -133,7 +133,7 @@ class WealthEngine:
             diff = round(100 - total_rnd, 2)
             alloc["equity"] = round(alloc["equity"] + diff, 2)
             
-        return alloc
+        return {k: float(v) for k, v in alloc.items()}
 
     def set_custom_allocation(self, allocation: Dict[str, float], account_id: Optional[str] = None) -> Dict[str, Any]:
         total = sum(allocation.values())
@@ -539,15 +539,15 @@ class WealthEngine:
         if is_consolidated and accounts_data:
             total_holdings_val = sum((a.get("stock_value", 0.0) + a.get("mf_value", 0.0)) for a in accounts_data)
             for acc in accounts_data:
-                a_id = acc.get("account_id")
-                a_label = acc.get("label", a_id)
-                a_broker = acc.get("broker", "BROKER")
-                a_h_val = acc.get("stock_value", 0.0) + acc.get("mf_value", 0.0)
+                a_id = str(acc.get("account_id") or "")
+                a_label = str(acc.get("label") or a_id)
+                a_broker = str(acc.get("broker") or "BROKER")
+                a_h_val = float(acc.get("stock_value", 0.0)) + float(acc.get("mf_value", 0.0))
                 a_actual_pct = round((a_h_val / total_holdings_val * 100), 2) if total_holdings_val > 0 else 0.0
                 
                 # Check user-modified target rebalance allocation
                 t_val = account_targets.get(a_id) if account_targets else None
-                if t_val is not None:
+                if t_val is not None and account_targets:
                     a_target_pct = round(t_val * 100 if t_val <= 1.0 and sum(account_targets.values()) <= 1.5 else t_val, 2)
                 else:
                     a_target_pct = a_actual_pct
@@ -655,9 +655,9 @@ class WealthEngine:
     def update_schedule(
         self,
         account_id: Optional[str] = None,
-        frequency: str = None,
-        drift_threshold: float = None,
-        auto_execute: bool = None
+        frequency: Optional[str] = None,
+        drift_threshold: Optional[float] = None,
+        auto_execute: Optional[bool] = None
     ) -> Dict[str, Any]:
         acc_key = account_id or "global"
         if "schedules" not in self._state:

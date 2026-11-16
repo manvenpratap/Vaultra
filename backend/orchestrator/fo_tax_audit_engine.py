@@ -190,12 +190,16 @@ class FoTaxAuditEngine:
         - Options: Sum of absolute profit/loss + premium received on sale of options.
         - Intraday Equity: Sum of absolute profit or loss on each trade.
         """
+        active_trades: List[Dict[str, Any]]
         if trades is None:
             data = self._load_data()
-            trades = data.get("fo_trades", [])
+            raw_trades = data.get("fo_trades")
+            active_trades = list(raw_trades) if isinstance(raw_trades, list) else []
+        else:
+            active_trades = list(trades)
 
         if pan and pan != "ALL":
-            trades = [t for t in trades if t.get("taxpayer_pan") == pan]
+            active_trades = [t for t in active_trades if t.get("taxpayer_pan") == pan]
 
         futures_turnover = 0.0
         options_turnover = 0.0
@@ -207,7 +211,7 @@ class FoTaxAuditEngine:
 
         trade_breakdown = []
 
-        for t in trades:
+        for t in active_trades:
             sym = str(t.get("tradingsymbol", "")).upper()
             qty = abs(float(t.get("quantity", 0)))
             b_price = float(t.get("price", 0.0))
@@ -277,7 +281,7 @@ class FoTaxAuditEngine:
             "options_net_pnl": round(options_pnl, 2),
             "intraday_net_pnl": round(intraday_pnl, 2),
             "net_profit_margin_pct": net_profit_margin_pct,
-            "total_trades_count": len(trades),
+            "total_trades_count": len(active_trades),
             "trade_breakdown": trade_breakdown
         }
 

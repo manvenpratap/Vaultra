@@ -448,7 +448,7 @@ class UniverseBacktestManager:
         # 2. Instrument Champions (Which strategy works best for each instrument)
         instrument_champions = []
         for sym in instruments:
-            best_strat = None
+            best_strat: str = strategies[0] if strategies else ""
             best_calmar = -9999.0
             best_cagr = -9999.0
             best_metrics = {}

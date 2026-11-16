@@ -112,19 +112,21 @@ class SMCEngine:
         self.swing_lookback = swing_lookback
         self.atr_multiplier = atr_multiplier
         self.volume_multiplier = volume_multiplier
-        self._cache: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+        self._cache: Dict[str, Tuple[float, List[Dict[str, Any]]]] = {}
         self._cache_ttl = 60.0  # 60s cache for universe scans
 
     def calculate_atr(self, df: pd.DataFrame, period: int = 14) -> pd.Series:
         """Calculates Average True Range."""
-        high = df["High"]
-        low = df["Low"]
-        close = df["Close"].shift(1)
+        high = pd.Series(df["High"], dtype=float)
+        low = pd.Series(df["Low"], dtype=float)
+        close = pd.Series(df["Close"], dtype=float).shift(1)
         tr1 = high - low
         tr2 = (high - close).abs()
         tr3 = (low - close).abs()
-        tr = pd.concat([tr1, tr2, tr3], axis=1).max(axis=1)
-        return tr.rolling(window=period, min_periods=1).mean()
+        tr_df = pd.DataFrame({"tr1": tr1, "tr2": tr2, "tr3": tr3})
+        tr = pd.Series(tr_df.max(axis=1), dtype=float)
+        res = tr.rolling(window=period, min_periods=1).mean()
+        return pd.Series(res, dtype=float)
 
     def identify_swings(self, df: pd.DataFrame) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
         """Detects confirmed swing highs and swing lows based on k-bar left and right lookback."""
@@ -136,13 +138,13 @@ class SMCEngine:
         if n < (2 * k + 1):
             return highs, lows
 
-        high_vals = df["High"].values
-        low_vals = df["Low"].values
+        high_vals = np.asarray(df["High"], dtype=np.float64)
+        low_vals = np.asarray(df["Low"], dtype=np.float64)
 
         for i in range(k, n - k):
             left_highs = high_vals[i - k : i]
             right_highs = high_vals[i + 1 : i + k + 1]
-            if high_vals[i] >= np.max(left_highs) and high_vals[i] > np.max(right_highs):
+            if high_vals[i] >= float(np.max(left_highs)) and high_vals[i] > float(np.max(right_highs)):
                 ts = str(df.index[i]) if hasattr(df.index, "strftime") else str(df.iloc[i].get("timestamp", i))
                 highs.append({
                     "bar_index": i,
@@ -153,7 +155,7 @@ class SMCEngine:
 
             left_lows = low_vals[i - k : i]
             right_lows = low_vals[i + 1 : i + k + 1]
-            if low_vals[i] <= np.min(left_lows) and low_vals[i] < np.min(right_lows):
+            if low_vals[i] <= float(np.min(left_lows)) and low_vals[i] < float(np.min(right_lows)):
                 ts = str(df.index[i]) if hasattr(df.index, "strftime") else str(df.iloc[i].get("timestamp", i))
                 lows.append({
                     "bar_index": i,
@@ -237,12 +239,11 @@ class SMCEngine:
         if n < 4:
             return fvgs
 
-        highs = df["High"].values
-        lows = df["Low"].values
-        closes = df["Close"].values
-        volumes = df["Volume"].values if "Volume" in df.columns else np.ones(n)
-        vol_series = pd.Series(volumes)
-        vol_sma = vol_series.rolling(20, min_periods=1).mean().values
+        highs = np.asarray(df["High"], dtype=np.float64)
+        lows = np.asarray(df["Low"], dtype=np.float64)
+        closes = np.asarray(df["Close"], dtype=np.float64)
+        volumes: np.ndarray = np.asarray(df["Volume"], dtype=np.float64) if "Volume" in df.columns else np.ones(n, dtype=np.float64)
+        vol_sma = np.array([float(np.mean(volumes[max(0, j - 19) : j + 1])) for j in range(n)], dtype=np.float64)
 
         for i in range(2, n):
             atr_val = atr_series.iloc[i] if i < len(atr_series) and not np.isnan(atr_series.iloc[i]) else (highs[i] - lows[i])
@@ -258,8 +259,8 @@ class SMCEngine:
                 mitigated = False
                 fill_pct = 0.0
                 if i < n - 1:
-                    subsequent_lows = lows[i + 1 :]
-                    lowest_after = np.min(subsequent_lows)
+                    subsequent_lows = np.asarray(lows[i + 1 :], dtype=np.float64)
+                    lowest_after = float(np.min(subsequent_lows))
                     if lowest_after <= gap_bottom:
                         mitigated = True
                         fill_pct = 100.0
@@ -300,8 +301,8 @@ class SMCEngine:
                 mitigated = False
                 fill_pct = 0.0
                 if i < n - 1:
-                    subsequent_highs = highs[i + 1 :]
-                    highest_after = np.max(subsequent_highs)
+                    subsequent_highs = np.asarray(highs[i + 1 :], dtype=np.float64)
+                    highest_after = float(np.max(subsequent_highs))
                     if highest_after >= gap_top:
                         mitigated = True
                         fill_pct = 100.0
@@ -346,13 +347,11 @@ class SMCEngine:
             return order_blocks, structure_points
 
         opens = df["Open"].values
-        highs = df["High"].values
-        lows = df["Low"].values
-        closes = df["Close"].values
-        volumes = df["Volume"].values if "Volume" in df.columns else np.ones(n)
-
-        vol_series = pd.Series(volumes)
-        vol_sma = vol_series.rolling(20, min_periods=1).mean().values
+        highs = np.asarray(df["High"], dtype=np.float64)
+        lows = np.asarray(df["Low"], dtype=np.float64)
+        closes = np.asarray(df["Close"], dtype=np.float64)
+        volumes: np.ndarray = np.asarray(df["Volume"], dtype=np.float64) if "Volume" in df.columns else np.ones(n, dtype=np.float64)
+        vol_sma = np.array([float(np.mean(volumes[max(0, j - 19) : j + 1])) for j in range(n)], dtype=np.float64)
 
         # 1. Swings
         swing_highs, swing_lows = self.identify_swings(df)
