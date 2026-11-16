@@ -15,7 +15,7 @@ import { AlgoMarketplace } from '../components/AlgoMarketplace';
 import { ArbitrageSpreadScanner } from '../components/ArbitrageSpreadScanner';
 import { AlphaScreeners } from '../components/AlphaScreeners';
 import { SectorRotationRRG } from '../components/SectorRotationRRG';
-import { Target, Zap } from 'lucide-react';
+import { Target, Zap, Scale, AlertTriangle } from 'lucide-react';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import { LoadingState } from '../components/common/StateView';
@@ -340,6 +340,28 @@ export function QuantLab() {
               <button
                 type="button"
                 role="tab"
+                aria-selected={currentTab === 'pairs'}
+                className={`quant-lab-tab-btn ${currentTab === 'pairs' ? 'active' : ''}`}
+                onClick={() => setTab('pairs')}
+              >
+                <Scale size={14} />
+                <span>Statistical Pairs</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={currentTab === 'exhaustion'}
+                className={`quant-lab-tab-btn ${currentTab === 'exhaustion' ? 'active' : ''}`}
+                onClick={() => setTab('exhaustion')}
+              >
+                <AlertTriangle size={14} />
+                <span>Exhaustion Reversals</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
                 aria-selected={currentTab === 'rrg'}
                 className={`quant-lab-tab-btn ${currentTab === 'rrg' ? 'active' : ''}`}
                 onClick={() => setTab('rrg')}
@@ -625,6 +647,18 @@ export function QuantLab() {
               {currentTab === 'stockbee' && (
                 <AlphaScreeners 
                   initialTab="stockbee" 
+                  onOpenTrading={(sym) => navigate(`/trading?symbol=${encodeURIComponent(sym)}`)} 
+                />
+              )}
+              {currentTab === 'pairs' && (
+                <AlphaScreeners 
+                  initialTab="pairs" 
+                  onOpenTrading={(sym) => navigate(`/trading?symbol=${encodeURIComponent(sym)}`)} 
+                />
+              )}
+              {currentTab === 'exhaustion' && (
+                <AlphaScreeners 
+                  initialTab="exhaustion" 
                   onOpenTrading={(sym) => navigate(`/trading?symbol=${encodeURIComponent(sym)}`)} 
                 />
               )}

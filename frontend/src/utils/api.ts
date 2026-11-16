@@ -7663,6 +7663,90 @@ export const fetchValuationFroth = (params: { pe?: number; gsec?: number; vix?: 
   return apiFetch<any>(`/market-intel/valuation-froth${qs}`);
 };
 
+export interface PairAnalysisDetail {
+  pair_id: string;
+  stock_a: string;
+  stock_b: string;
+  symbol_a: string;
+  symbol_b: string;
+  sector: string;
+  price_a: number;
+  price_b: number;
+  hedge_ratio_beta: number;
+  correlation_pct: number;
+  is_cointegrated: boolean;
+  eg_pvalue: number;
+  eg_test_statistic: number;
+  critical_value_5pct: number;
+  half_life_days: number;
+  current_zscore: number;
+  signal: 'LONG_SPREAD' | 'SHORT_SPREAD' | 'EXIT_REVERSION' | 'STOP_LOSS' | 'NEUTRAL';
+  signal_label: string;
+  recommended_action: string;
+  lot_a: number;
+  lot_b: number;
+  optimal_contracts_a: number;
+  optimal_contracts_b: number;
+}
+
+export interface PairTradingReport {
+  as_of_date: string;
+  pairs_evaluated_count: number;
+  cointegrated_pairs_count: number;
+  active_signals_count: number;
+  pairs: PairAnalysisDetail[];
+}
+
+export const fetchPairTradingSignals = (forceRefresh = false) =>
+  apiFetch<PairTradingReport>(`/market-intel/pairs${forceRefresh ? '?force_refresh=true' : ''}`, {}, {
+    as_of_date: new Date().toISOString().split('T')[0],
+    pairs_evaluated_count: 5,
+    cointegrated_pairs_count: 4,
+    active_signals_count: 2,
+    pairs: []
+  });
+
+export interface ExhaustionSetup {
+  symbol: string;
+  ticker: string;
+  as_of_date: string;
+  pattern_type: 'CLIMAX_TOP' | 'WASHOUT_BOTTOM' | 'EARNINGS_REACTION_FAILURE';
+  pattern_label: string;
+  exhaustion_score: number;
+  current_price: number;
+  change_pct: number;
+  volume_surge_multiple: number;
+  atr_extension_multiple: number;
+  wick_percentage: number;
+  trigger_price: number;
+  stop_loss_price: number;
+  target_1: number;
+  target_1_label: string;
+  target_2: number;
+  target_2_label: string;
+  risk_reward_ratio: number;
+  action_directive: string;
+  fno_eligible: boolean;
+  notes: string[];
+}
+
+export interface ExhaustionScanReport {
+  as_of_date: string;
+  total_scanned: number;
+  climax_tops_count: number;
+  washout_bottoms_count: number;
+  candidates: ExhaustionSetup[];
+}
+
+export const fetchExhaustionReversals = (forceRefresh = false) =>
+  apiFetch<ExhaustionScanReport>(`/market-intel/exhaustion-reversals${forceRefresh ? '?force_refresh=true' : ''}`, {}, {
+    as_of_date: new Date().toISOString().split('T')[0],
+    total_scanned: 25,
+    climax_tops_count: 2,
+    washout_bottoms_count: 1,
+    candidates: []
+  });
+
 
 
 

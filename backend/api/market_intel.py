@@ -23,6 +23,8 @@ from orchestrator.risk_manager import RiskManager
 from orchestrator.sector_rotation import NSESectorRotationEngine
 from orchestrator.market_breadth import NSEMarketBreadthEngine
 from orchestrator.market_valuation import NiftyFrothValuationEngine
+from orchestrator.pair_trading import NSEPairTradingEngine
+from orchestrator.exhaustion_reversal import ExhaustionReversalEngine
 from pydantic import BaseModel, Field
 from dataclasses import asdict
 
@@ -48,6 +50,8 @@ _risk_manager: Optional[RiskManager] = None
 _sector_rotation_engine: Optional[NSESectorRotationEngine] = None
 _market_breadth_engine: Optional[NSEMarketBreadthEngine] = None
 _market_valuation_engine: Optional[NiftyFrothValuationEngine] = None
+_pair_trading_engine: Optional[NSEPairTradingEngine] = None
+_exhaustion_reversal_engine: Optional[ExhaustionReversalEngine] = None
 
 def get_regime_engine() -> NiftyRegimeEngine:
     global _regime_engine
@@ -102,6 +106,18 @@ def get_market_valuation_engine() -> NiftyFrothValuationEngine:
     if _market_valuation_engine is None:
         _market_valuation_engine = NiftyFrothValuationEngine()
     return _market_valuation_engine
+
+def get_pair_trading_engine() -> NSEPairTradingEngine:
+    global _pair_trading_engine
+    if _pair_trading_engine is None:
+        _pair_trading_engine = NSEPairTradingEngine()
+    return _pair_trading_engine
+
+def get_exhaustion_reversal_engine() -> ExhaustionReversalEngine:
+    global _exhaustion_reversal_engine
+    if _exhaustion_reversal_engine is None:
+        _exhaustion_reversal_engine = ExhaustionReversalEngine()
+    return _exhaustion_reversal_engine
 
 
 @router.get("/regime")
@@ -242,4 +258,32 @@ async def get_valuation_froth(
         return asdict(report)
     except Exception as e:
         logger.error(f"Error evaluating valuation froth: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/pairs")
+async def get_pair_trading_signals(
+    force_refresh: bool = Query(False, description="Bypass cache and recalculate cointegration spreads")
+) -> Dict[str, Any]:
+    """Return statistical cointegration, Ornstein-Uhlenbeck half-life, and live Z-score spread signals for liquid NSE pairs."""
+    try:
+        engine = get_pair_trading_engine()
+        report = await engine.evaluate_pairs(force_refresh=force_refresh)
+        return asdict(report)
+    except Exception as e:
+        logger.error(f"Error evaluating pairs: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/exhaustion-reversals")
+async def get_exhaustion_reversals(
+    force_refresh: bool = Query(False, description="Bypass cache and rescan for climax and washout pivots")
+) -> Dict[str, Any]:
+    """Return Parabolic Climax Tops and Washout Capitulation Bottoms across NSE F&O universe."""
+    try:
+        engine = get_exhaustion_reversal_engine()
+        report = await engine.scan_exhaustion_reversals(force_refresh=force_refresh)
+        return asdict(report)
+    except Exception as e:
+        logger.error(f"Error scanning exhaustion reversals: {e}")
         raise HTTPException(status_code=500, detail=str(e))

@@ -21,6 +21,7 @@ SUITES = [
     ("Minervini VCP & Stockbee Momentum Alpha Suite", "backend/tests/test_alpha_screeners.py"),
     ("Family Risk Sentinel & Exposure Coach Suite", "backend/tests/test_risk_sentinel.py"),
     ("Dalal Street Sector Rotation & Market Breadth Suite", "backend/tests/test_sector_rotation_breadth.py"),
+    ("Statistical Pairs & Climax Exhaustion Suite", "backend/tests/test_pair_trading_exhaustion.py"),
 ]
 
 def main():

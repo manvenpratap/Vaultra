@@ -2,45 +2,53 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   TrendingUp, Zap, Target, RefreshCw, Filter, 
-  ArrowUpRight, CheckCircle2
+  ArrowUpRight, CheckCircle2, AlertTriangle, Scale
 } from 'lucide-react';
 import { 
-  fetchVCPScreener, fetchStockbeeScreener, 
-  VCPCandidate, StockbeeCandidate 
+  fetchVCPScreener, fetchStockbeeScreener, fetchPairTradingSignals, fetchExhaustionReversals,
+  VCPCandidate, StockbeeCandidate, PairAnalysisDetail, ExhaustionSetup 
 } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
 import './AlphaScreeners.css';
 
 interface AlphaScreenersProps {
-  initialTab?: 'vcp' | 'stockbee';
+  initialTab?: 'vcp' | 'stockbee' | 'pairs' | 'exhaustion';
   onOpenTrading?: (symbol: string) => void;
 }
 
 export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScreenersProps) {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<'vcp' | 'stockbee'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'vcp' | 'stockbee' | 'pairs' | 'exhaustion'>(initialTab);
   
   // Data state
   const [vcpCandidates, setVcpCandidates] = useState<VCPCandidate[]>([]);
   const [stockbeeCandidates, setStockbeeCandidates] = useState<StockbeeCandidate[]>([]);
+  const [pairs, setPairs] = useState<PairAnalysisDetail[]>([]);
+  const [exhaustionCandidates, setExhaustionCandidates] = useState<ExhaustionSetup[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   
   // Filters
   const [vcpFilter, setVcpFilter] = useState<'ALL' | 'READY' | 'STAGE2'>('ALL');
   const [stockbeeFilter, setStockbeeFilter] = useState<'ALL' | 'EPISODIC_PIVOT' | 'MOMENTUM_BURST'>('ALL');
+  const [pairFilter, setPairFilter] = useState<'ALL' | 'SIGNALS_ONLY' | 'COINTEGRATED'>('ALL');
+  const [exhaustionFilter, setExhaustionFilter] = useState<'ALL' | 'CLIMAX_TOP' | 'WASHOUT_BOTTOM'>('ALL');
 
   const loadData = async (force = false) => {
     if (force) setRefreshing(true);
     else setLoading(true);
 
     try {
-      const [vcpRes, sbRes] = await Promise.all([
+      const [vcpRes, sbRes, pairsRes, exhRes] = await Promise.all([
         fetchVCPScreener(force),
-        fetchStockbeeScreener(force)
+        fetchStockbeeScreener(force),
+        fetchPairTradingSignals(force),
+        fetchExhaustionReversals(force)
       ]);
       setVcpCandidates(vcpRes.candidates || []);
       setStockbeeCandidates(sbRes.candidates || []);
+      setPairs(pairsRes.pairs || []);
+      setExhaustionCandidates(exhRes.candidates || []);
     } catch (err) {
       console.error('Failed to load alpha screeners:', err);
     } finally {
@@ -74,6 +82,18 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
     return true;
   });
 
+  const filteredPairs = pairs.filter(p => {
+    if (pairFilter === 'SIGNALS_ONLY') return p.signal !== 'NEUTRAL';
+    if (pairFilter === 'COINTEGRATED') return p.is_cointegrated;
+    return true;
+  });
+
+  const filteredExhaustion = exhaustionCandidates.filter(c => {
+    if (exhaustionFilter === 'CLIMAX_TOP') return c.pattern_type === 'CLIMAX_TOP';
+    if (exhaustionFilter === 'WASHOUT_BOTTOM') return c.pattern_type === 'WASHOUT_BOTTOM';
+    return true;
+  });
+
   return (
     <div className="alpha-screeners-container">
       {/* ── Header & Mode Switcher ────────────────────────────────────── */}
@@ -81,11 +101,11 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
         <div className="alpha-screeners-title-group">
           <div className="alpha-badge-pill">
             <TrendingUp size={14} className="text-emerald" />
-            <span>INSTITUTIONAL MOMENTUM RADAR</span>
+            <span>INSTITUTIONAL QUANTITATIVE RADAR</span>
           </div>
-          <h2 className="alpha-title">High-Probability Indian Equity Setups</h2>
+          <h2 className="alpha-title">High-Probability Indian Market Setups</h2>
           <p className="alpha-subtitle">
-            Minervini Stage 2 Volatility Contraction &amp; Stockbee Institutional Demand Shocks
+            Minervini Stage 2 VCP · Stockbee Momentum · Cointegrated Stat-Arb Pairs · Climax Exhaustion Reversals
           </p>
         </div>
 
@@ -111,6 +131,26 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
               <Zap size={14} />
               <span>Stockbee Momentum ({stockbeeCandidates.length})</span>
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'pairs'}
+              className={`alpha-tab-toggle-btn ${activeTab === 'pairs' ? 'active' : ''}`}
+              onClick={() => setActiveTab('pairs')}
+            >
+              <Scale size={14} />
+              <span>Statistical Pairs ({pairs.length})</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'exhaustion'}
+              className={`alpha-tab-toggle-btn ${activeTab === 'exhaustion' ? 'active' : ''}`}
+              onClick={() => setActiveTab('exhaustion')}
+            >
+              <AlertTriangle size={14} />
+              <span>Exhaustion Reversals ({exhaustionCandidates.length})</span>
+            </button>
           </div>
 
           <button
@@ -118,7 +158,7 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
             className="alpha-refresh-btn"
             onClick={() => loadData(true)}
             disabled={refreshing || loading}
-            title="Rescan Nifty universe"
+            title="Rescan universe"
           >
             <RefreshCw size={13} className={refreshing ? 'spin' : ''} />
             <span>{refreshing ? 'Scanning...' : 'Rescan'}</span>
@@ -128,39 +168,119 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
 
       {/* ── Telemetry Summary Strip ─────────────────────────────────── */}
       <div className="alpha-summary-strip">
-        <div className="alpha-summary-card">
-          <span className="alpha-summary-label">Active Setup Pool</span>
-          <span className="alpha-summary-val font-mono">
-            {activeTab === 'vcp' ? vcpCandidates.length : stockbeeCandidates.length} Candidates
-          </span>
-          <span className="alpha-summary-sub">Nifty 500 Liquidity Universe</span>
-        </div>
+        {activeTab === 'vcp' && (
+          <>
+            <div className="alpha-summary-card">
+              <span className="alpha-summary-label">Active Setup Pool</span>
+              <span className="alpha-summary-val font-mono">{vcpCandidates.length} Candidates</span>
+              <span className="alpha-summary-sub">Nifty 500 Liquidity Universe</span>
+            </div>
+            <div className="alpha-summary-card">
+              <span className="alpha-summary-label">Breakout Readiness</span>
+              <span className="alpha-summary-val font-mono text-emerald">
+                {vcpCandidates.filter(c => c.execution_state === 'PRE_BREAKOUT' || c.execution_state === 'BREAKING_OUT').length} At Pivot
+              </span>
+              <span className="alpha-summary-sub">Within actionable execution zone</span>
+            </div>
+            <div className="alpha-summary-card">
+              <span className="alpha-summary-label">Discipline Filter</span>
+              <span className="alpha-summary-val font-mono text-cyan">Max Risk ≤ 6%</span>
+              <span className="alpha-summary-sub">Tight structural invalidation</span>
+            </div>
+            <div className="alpha-summary-card">
+              <span className="alpha-summary-label">Execution Strategy</span>
+              <span className="alpha-summary-val font-mono">Pivot Breakout / Pullback</span>
+              <span className="alpha-summary-sub">Stop Loss strictly at pivot swing</span>
+            </div>
+          </>
+        )}
 
-        <div className="alpha-summary-card">
-          <span className="alpha-summary-label">Breakout Readiness</span>
-          <span className="alpha-summary-val font-mono text-emerald">
-            {activeTab === 'vcp' 
-              ? `${vcpCandidates.filter(c => c.execution_state === 'PRE_BREAKOUT' || c.execution_state === 'BREAKING_OUT').length} At Pivot`
-              : `${stockbeeCandidates.filter(c => c.close_range_position_pct >= 70).length} Power Closes`}
-          </span>
-          <span className="alpha-summary-sub">Within actionable execution zone</span>
-        </div>
+        {activeTab === 'stockbee' && (
+          <>
+            <div className="alpha-summary-card">
+              <span className="alpha-summary-label">Active Momentum Pool</span>
+              <span className="alpha-summary-val font-mono">{stockbeeCandidates.length} Candidates</span>
+              <span className="alpha-summary-sub">Institutional Demand Shocks</span>
+            </div>
+            <div className="alpha-summary-card">
+              <span className="alpha-summary-label">Power Closes</span>
+              <span className="alpha-summary-val font-mono text-emerald">
+                {stockbeeCandidates.filter(c => c.close_range_position_pct >= 70).length} Near Day High
+              </span>
+              <span className="alpha-summary-sub">Close in top 30% of day's range</span>
+            </div>
+            <div className="alpha-summary-card">
+              <span className="alpha-summary-label">Volume Surge Threshold</span>
+              <span className="alpha-summary-val font-mono text-cyan">Volume Surge ≥ 2.0x</span>
+              <span className="alpha-summary-sub">High relative institutional turnover</span>
+            </div>
+            <div className="alpha-summary-card">
+              <span className="alpha-summary-label">Execution Strategy</span>
+              <span className="alpha-summary-val font-mono">EP Next-Day Continuation</span>
+              <span className="alpha-summary-sub">Day low stop loss rule</span>
+            </div>
+          </>
+        )}
 
-        <div className="alpha-summary-card">
-          <span className="alpha-summary-label">Discipline Filter</span>
-          <span className="alpha-summary-val font-mono text-cyan">
-            {activeTab === 'vcp' ? 'Max Risk ≤ 6%' : 'Volume Surge ≥ 2.0x'}
-          </span>
-          <span className="alpha-summary-sub">Tight structural invalidation</span>
-        </div>
+        {activeTab === 'pairs' && (
+          <>
+            <div className="alpha-summary-card">
+              <span className="alpha-summary-label">Cointegration Verified</span>
+              <span className="alpha-summary-val font-mono text-emerald">
+                {pairs.filter(p => p.is_cointegrated).length} / {pairs.length} Pairs
+              </span>
+              <span className="alpha-summary-sub">Engle-Granger ADF Test (p &lt; 0.05)</span>
+            </div>
+            <div className="alpha-summary-card">
+              <span className="alpha-summary-label">Active Mean Reversion</span>
+              <span className="alpha-summary-val font-mono text-cyan">
+                {pairs.filter(p => p.signal !== 'NEUTRAL').length} Actionable
+              </span>
+              <span className="alpha-summary-sub">Spread |Z| ≥ 2.0σ entry triggers</span>
+            </div>
+            <div className="alpha-summary-card">
+              <span className="alpha-summary-label">Mean Reversion Half-Life</span>
+              <span className="alpha-summary-val font-mono">
+                {pairs.length > 0 ? (pairs.reduce((acc, p) => acc + p.half_life_days, 0) / pairs.length).toFixed(1) : 0} Days
+              </span>
+              <span className="alpha-summary-sub">Ornstein-Uhlenbeck Decay Speed</span>
+            </div>
+            <div className="alpha-summary-card">
+              <span className="alpha-summary-label">Hedging Standard</span>
+              <span className="alpha-summary-val font-mono text-amber">Whole F&amp;O Lots</span>
+              <span className="alpha-summary-sub">Strict stop-out at |Z| ≥ 3.5σ</span>
+            </div>
+          </>
+        )}
 
-        <div className="alpha-summary-card">
-          <span className="alpha-summary-label">Execution Strategy</span>
-          <span className="alpha-summary-val font-mono">
-            {activeTab === 'vcp' ? 'Pivot Breakout / Pullback' : 'EP Next-Day Continuation'}
-          </span>
-          <span className="alpha-summary-sub">Stop Loss strictly at pivot swing</span>
-        </div>
+        {activeTab === 'exhaustion' && (
+          <>
+            <div className="alpha-summary-card">
+              <span className="alpha-summary-label">Exhaustion Signals</span>
+              <span className="alpha-summary-val font-mono">{exhaustionCandidates.length} Active</span>
+              <span className="alpha-summary-sub">Nifty 50 &amp; F&amp;O Liquid Underlyings</span>
+            </div>
+            <div className="alpha-summary-card">
+              <span className="alpha-summary-label">Parabolic Climax Tops</span>
+              <span className="alpha-summary-val font-mono text-rose">
+                {exhaustionCandidates.filter(c => c.pattern_type === 'CLIMAX_TOP').length} Overheated
+              </span>
+              <span className="alpha-summary-sub">&gt;2.8x ATR Extension + Rejection Wick</span>
+            </div>
+            <div className="alpha-summary-card">
+              <span className="alpha-summary-label">Washout Bottoms</span>
+              <span className="alpha-summary-val font-mono text-emerald">
+                {exhaustionCandidates.filter(c => c.pattern_type === 'WASHOUT_BOTTOM').length} Capitulations
+              </span>
+              <span className="alpha-summary-sub">20-day panic low + heavy absorption wick</span>
+            </div>
+            <div className="alpha-summary-card">
+              <span className="alpha-summary-label">Risk/Reward Profile</span>
+              <span className="alpha-summary-val font-mono text-cyan">≥ 1:2.5 Asymmetric</span>
+              <span className="alpha-summary-sub">Tight structural invalidation stop</span>
+            </div>
+          </>
+        )}
       </div>
 
       {/* ── Sub-Filter Bar ─────────────────────────────────────────── */}
@@ -168,7 +288,7 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
         <div className="alpha-filter-left">
           <Filter size={13} className="text-muted" />
           <span className="alpha-filter-text">Filter:</span>
-          {activeTab === 'vcp' ? (
+          {activeTab === 'vcp' && (
             <div className="alpha-filter-pills">
               <button
                 type="button"
@@ -192,7 +312,9 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
                 Confirmed Stage 2 ({vcpCandidates.filter(c => c.stage2_passed).length})
               </button>
             </div>
-          ) : (
+          )}
+
+          {activeTab === 'stockbee' && (
             <div className="alpha-filter-pills">
               <button
                 type="button"
@@ -217,6 +339,58 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
               </button>
             </div>
           )}
+
+          {activeTab === 'pairs' && (
+            <div className="alpha-filter-pills">
+              <button
+                type="button"
+                className={`alpha-filter-pill ${pairFilter === 'ALL' ? 'active' : ''}`}
+                onClick={() => setPairFilter('ALL')}
+              >
+                All Pairs ({pairs.length})
+              </button>
+              <button
+                type="button"
+                className={`alpha-filter-pill ${pairFilter === 'SIGNALS_ONLY' ? 'active' : ''}`}
+                onClick={() => setPairFilter('SIGNALS_ONLY')}
+              >
+                Active Divergence Signals ({pairs.filter(p => p.signal !== 'NEUTRAL').length})
+              </button>
+              <button
+                type="button"
+                className={`alpha-filter-pill ${pairFilter === 'COINTEGRATED' ? 'active' : ''}`}
+                onClick={() => setPairFilter('COINTEGRATED')}
+              >
+                Cointegrated Only ({pairs.filter(p => p.is_cointegrated).length})
+              </button>
+            </div>
+          )}
+
+          {activeTab === 'exhaustion' && (
+            <div className="alpha-filter-pills">
+              <button
+                type="button"
+                className={`alpha-filter-pill ${exhaustionFilter === 'ALL' ? 'active' : ''}`}
+                onClick={() => setExhaustionFilter('ALL')}
+              >
+                All Exhaustions ({exhaustionCandidates.length})
+              </button>
+              <button
+                type="button"
+                className={`alpha-filter-pill ${exhaustionFilter === 'CLIMAX_TOP' ? 'active' : ''}`}
+                onClick={() => setExhaustionFilter('CLIMAX_TOP')}
+              >
+                Climax Tops ({exhaustionCandidates.filter(c => c.pattern_type === 'CLIMAX_TOP').length})
+              </button>
+              <button
+                type="button"
+                className={`alpha-filter-pill ${exhaustionFilter === 'WASHOUT_BOTTOM' ? 'active' : ''}`}
+                onClick={() => setExhaustionFilter('WASHOUT_BOTTOM')}
+              >
+                Washout Bottoms ({exhaustionCandidates.filter(c => c.pattern_type === 'WASHOUT_BOTTOM').length})
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -224,7 +398,7 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
       {loading ? (
         <div className="alpha-loading-box">
           <RefreshCw size={24} className="spin text-cyan" />
-          <p>Scanning Indian equity universe against momentum filters...</p>
+          <p>Scanning Indian equity and F&amp;O universe against quantitative filters...</p>
         </div>
       ) : activeTab === 'vcp' ? (
         filteredVcp.length === 0 ? (
@@ -322,7 +496,7 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
             ))}
           </div>
         )
-      ) : (
+      ) : activeTab === 'stockbee' ? (
         filteredStockbee.length === 0 ? (
           <div className="alpha-empty-state">
             <Zap size={32} className="text-muted" />
@@ -401,6 +575,214 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
                 <div className="alpha-notes-box">
                   <span className="alpha-notes-text">{c.notes}</span>
                 </div>
+
+                <div className="alpha-card-footer">
+                  <button
+                    type="button"
+                    className="alpha-trade-btn"
+                    onClick={() => handleTradeClick(c.symbol)}
+                  >
+                    <span>Quick Trade</span>
+                    <ArrowUpRight size={13} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      ) : activeTab === 'pairs' ? (
+        filteredPairs.length === 0 ? (
+          <div className="alpha-empty-state">
+            <Scale size={32} className="text-muted" />
+            <h3>No Cointegrated Pairs Found</h3>
+            <p>No pairs currently match the filter criteria. Try viewing all pairs or rescanning.</p>
+          </div>
+        ) : (
+          <div className="alpha-cards-grid">
+            {filteredPairs.map((p) => (
+              <div key={p.pair_id} className="alpha-candidate-card">
+                <div className="alpha-card-header">
+                  <div>
+                    <div className="alpha-symbol-row">
+                      <span className="alpha-symbol-name font-mono">{p.symbol_a} / {p.symbol_b}</span>
+                      <span className="alpha-sector-pill">{p.sector}</span>
+                    </div>
+                    <div className="alpha-price-row">
+                      <span className="alpha-price font-mono" style={{ fontSize: '13px' }}>
+                        {p.stock_a.replace('.NS', '')} vs {p.stock_b.replace('.NS', '')}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="alpha-score-col">
+                    <span className="alpha-score-label">SPREAD Z-SCORE</span>
+                    <span 
+                      className={`alpha-score-val font-mono ${
+                        Math.abs(p.current_zscore) >= 3.5 
+                          ? 'text-rose' 
+                          : Math.abs(p.current_zscore) >= 2.0 
+                            ? 'text-emerald' 
+                            : 'text-cyan'
+                      }`}
+                    >
+                      {p.current_zscore >= 0 ? `+${p.current_zscore.toFixed(2)}` : p.current_zscore.toFixed(2)}σ
+                    </span>
+                  </div>
+                </div>
+
+                {/* Status & Signal Tag */}
+                <div className="alpha-tag-row">
+                  <span className={`alpha-signal-pill signal-${p.signal.toLowerCase()}`}>
+                    {p.signal === 'LONG_SPREAD' && '🚀 LONG SPREAD'}
+                    {p.signal === 'SHORT_SPREAD' && '⚡ SHORT SPREAD'}
+                    {p.signal === 'EXIT_REVERSION' && '🎯 TAKE PROFIT'}
+                    {p.signal === 'STOP_LOSS' && '⚠️ STOP LOSS EXCEEDED'}
+                    {p.signal === 'NEUTRAL' && '⏳ NEUTRAL'}
+                  </span>
+                  <span className={`alpha-subtag-pill ${p.is_cointegrated ? 'text-emerald' : 'text-muted'}`}>
+                    {p.is_cointegrated ? `✓ Cointegrated (p=${p.eg_pvalue.toFixed(3)})` : `ADF p=${p.eg_pvalue.toFixed(3)}`}
+                  </span>
+                </div>
+
+                {/* Key Stat-Arb Parameters Grid */}
+                <div className="alpha-levels-grid font-mono">
+                  <div className="alpha-level-cell">
+                    <span className="alpha-lvl-label">Hedge Ratio (β)</span>
+                    <span className="alpha-lvl-val text-cyan">{p.hedge_ratio_beta.toFixed(3)}</span>
+                  </div>
+                  <div className="alpha-level-cell">
+                    <span className="alpha-lvl-label">R² Correlation</span>
+                    <span className="alpha-lvl-val text-emerald">{p.correlation_pct.toFixed(0)}%</span>
+                  </div>
+                  <div className="alpha-level-cell">
+                    <span className="alpha-lvl-label">Half-Life (τ)</span>
+                    <span className="alpha-lvl-val text-amber">{p.half_life_days.toFixed(1)} Days</span>
+                  </div>
+                </div>
+
+                {/* Pair Action & Whole F&O Contract Sizing */}
+                <div className="alpha-pair-banner">
+                  <div className="alpha-pair-action">{p.recommended_action}</div>
+                  <div className="alpha-pair-sizing">
+                    Optimal F&amp;O Lot Sizing: {p.optimal_contracts_a}x {p.stock_a.replace('.NS', '')} ({p.lot_a * p.optimal_contracts_a} Qty) vs {p.optimal_contracts_b}x {p.stock_b.replace('.NS', '')} ({p.lot_b * p.optimal_contracts_b} Qty)
+                  </div>
+                </div>
+
+                <div className="alpha-card-footer">
+                  <div className="alpha-dual-trade-btns">
+                    <button
+                      type="button"
+                      className="alpha-trade-sub-btn"
+                      onClick={() => handleTradeClick(p.stock_a)}
+                    >
+                      <span>Trade {p.stock_a.replace('.NS', '')}</span>
+                      <ArrowUpRight size={11} />
+                    </button>
+                    <button
+                      type="button"
+                      className="alpha-trade-sub-btn"
+                      onClick={() => handleTradeClick(p.stock_b)}
+                    >
+                      <span>Trade {p.stock_b.replace('.NS', '')}</span>
+                      <ArrowUpRight size={11} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      ) : (
+        /* ── activeTab === 'exhaustion' ────────────────────────── */
+        filteredExhaustion.length === 0 ? (
+          <div className="alpha-empty-state">
+            <AlertTriangle size={32} className="text-muted" />
+            <h3>No Active Exhaustion Reversals</h3>
+            <p>No symbols currently demonstrate extreme parabolic extensions or washout capitulations.</p>
+          </div>
+        ) : (
+          <div className="alpha-cards-grid">
+            {filteredExhaustion.map((c) => (
+              <div key={c.symbol} className="alpha-candidate-card">
+                <div className="alpha-card-header">
+                  <div>
+                    <div className="alpha-symbol-row">
+                      <span className="alpha-symbol-name font-mono">{c.symbol}</span>
+                      {c.fno_eligible && <span className="alpha-sector-pill">F&amp;O</span>}
+                    </div>
+                    <div className="alpha-price-row">
+                      <span className="alpha-price font-mono">{formatCurrency(c.current_price)}</span>
+                      <span className={`alpha-change font-mono ${c.change_pct >= 0 ? 'text-emerald' : 'text-rose'}`}>
+                        {c.change_pct >= 0 ? `+${c.change_pct}%` : `${c.change_pct}%`}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="alpha-score-col">
+                    <span className="alpha-score-label">EXHAUSTION</span>
+                    <span className="alpha-score-val font-mono">{c.exhaustion_score}</span>
+                  </div>
+                </div>
+
+                {/* Pattern Tag */}
+                <div className="alpha-tag-row">
+                  <span 
+                    className={`alpha-state-pill ${
+                      c.pattern_type === 'CLIMAX_TOP' 
+                        ? 'state-breaking_out' 
+                        : 'state-pre_breakout'
+                    }`}
+                    style={
+                      c.pattern_type === 'CLIMAX_TOP' 
+                        ? { background: 'rgba(244, 63, 94, 0.15)', borderColor: 'rgba(244, 63, 94, 0.4)', color: '#f43f5e' }
+                        : { background: 'rgba(16, 185, 129, 0.15)', borderColor: 'rgba(16, 185, 129, 0.4)', color: '#10b981' }
+                    }
+                  >
+                    {c.pattern_type === 'CLIMAX_TOP' && '⚡ PARABOLIC CLIMAX TOP'}
+                    {c.pattern_type === 'WASHOUT_BOTTOM' && '🛡️ WASHOUT CAPITULATION BOTTOM'}
+                    {c.pattern_type === 'EARNINGS_REACTION_FAILURE' && '📉 NEWS REACTION FAILURE'}
+                  </span>
+                  <span className="alpha-subtag-pill text-cyan">
+                    {c.volume_surge_multiple}x Vol
+                  </span>
+                  <span className="alpha-subtag-pill text-amber">
+                    {c.atr_extension_multiple}x ATR
+                  </span>
+                  <span className="alpha-subtag-pill text-emerald">
+                    {c.wick_percentage}% Wick
+                  </span>
+                </div>
+
+                {/* Key Levels: Trigger, Stop, Target 1, Target 2 */}
+                <div className="alpha-levels-grid-4 font-mono">
+                  <div className="alpha-level-cell">
+                    <span className="alpha-lvl-label">Trigger</span>
+                    <span className="alpha-lvl-val text-cyan">{formatCurrency(c.trigger_price)}</span>
+                  </div>
+                  <div className="alpha-level-cell">
+                    <span className="alpha-lvl-label">Stop Loss</span>
+                    <span className="alpha-lvl-val text-rose">{formatCurrency(c.stop_loss_price)}</span>
+                  </div>
+                  <div className="alpha-level-cell">
+                    <span className="alpha-lvl-label">Target 1</span>
+                    <span className="alpha-lvl-val text-emerald">{formatCurrency(c.target_1)}</span>
+                  </div>
+                  <div className="alpha-level-cell">
+                    <span className="alpha-lvl-label">Risk/Reward</span>
+                    <span className="alpha-lvl-val text-amber">1:{c.risk_reward_ratio.toFixed(1)}</span>
+                  </div>
+                </div>
+
+                {/* Directive & Notes */}
+                <div className="alpha-directive-box">
+                  <strong>Directive:</strong> {c.action_directive}
+                </div>
+
+                {c.notes && c.notes.length > 0 && (
+                  <div className="alpha-notes-box">
+                    <span className="alpha-notes-text">{c.notes.join(' • ')}</span>
+                  </div>
+                )}
 
                 <div className="alpha-card-footer">
                   <button

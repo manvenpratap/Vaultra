@@ -1,0 +1,138 @@
+"""
+backend/tests/test_pair_trading_exhaustion.py
+
+Unit test suite for Phase 5:
+- NSEPairTradingEngine (Engle-Granger cointegration, OU half-life, Z-scores, F&O lot sizing)
+- ExhaustionReversalEngine (Parabolic Climax Tops, Washout Capitulation Bottoms)
+- API endpoint integration
+"""
+import asyncio
+from typing import Dict, Any
+
+from orchestrator.pair_trading import (
+    NSEPairTradingEngine,
+    PairTradingReport,
+    compute_ols,
+    compute_adf_statistic,
+    compute_eg_pvalue,
+    compute_half_life,
+)
+from orchestrator.exhaustion_reversal import (
+    ExhaustionReversalEngine,
+    ExhaustionScanReport,
+    compute_atr14,
+    compute_true_range,
+)
+from api.market_intel import (
+    get_pair_trading_signals,
+    get_exhaustion_reversals,
+)
+import numpy as np
+
+
+def test_ols_and_adf_statistics():
+    print("Running test_ols_and_adf_statistics...")
+    # Perfectly linear relation y = 2.0 + 1.5 * x
+    x = np.linspace(10.0, 50.0, 50)
+    y = 2.0 + 1.5 * x
+    alpha, beta = compute_ols(x, y)
+    assert abs(alpha - 2.0) < 1e-4
+    assert abs(beta - 1.5) < 1e-4
+
+    # Stationary AR(1) mean-reverting series
+    np.random.seed(42)
+    e = np.zeros(100)
+    for t in range(1, 100):
+        e[t] = 0.5 * e[t - 1] + np.random.normal(0, 1)
+
+    t_stat, gamma = compute_adf_statistic(e)
+    # gamma = phi - 1 = 0.5 - 1 = -0.5
+    assert gamma < 0.0
+    assert t_stat < -3.0  # Strongly negative stationary t-stat
+    p_val = compute_eg_pvalue(t_stat)
+    assert p_val < 0.05  # Strongly rejected unit root
+
+    # Half life of 0.5 AR(1) is ln(2)/ln(2) = 1.0 session
+    tau = compute_half_life(e)
+    assert 0.5 <= tau <= 4.0
+    print("PASS: test_ols_and_adf_statistics")
+
+
+def test_pair_trading_engine():
+    print("Running test_pair_trading_engine...")
+    engine = NSEPairTradingEngine()
+    rep: PairTradingReport = engine._generate_synthetic_pairs_report()
+    assert rep.pairs_evaluated_count >= 5
+    assert rep.cointegrated_pairs_count >= 1
+
+    first_pair = rep.pairs[0]
+    assert first_pair.pair_id == "HDFCBANK_ICICIBANK"
+    assert first_pair.is_cointegrated is True
+    assert first_pair.half_life_days > 0.0
+    assert first_pair.optimal_contracts_a >= 1
+    assert first_pair.optimal_contracts_b >= 1
+    assert first_pair.signal in ["LONG_SPREAD", "SHORT_SPREAD", "EXIT_REVERSION", "STOP_LOSS", "NEUTRAL"]
+    print("PASS: test_pair_trading_engine")
+
+
+def test_exhaustion_reversal_detection():
+    print("Running test_exhaustion_reversal_detection...")
+    engine = ExhaustionReversalEngine()
+
+    highs = np.array([100.0, 102.0, 105.0, 104.0, 108.0, 110.0, 112.0, 115.0, 114.0, 116.0, 118.0, 120.0, 122.0, 125.0])
+    lows = np.array([96.0, 98.0, 100.0, 101.0, 103.0, 106.0, 108.0, 110.0, 111.0, 112.0, 114.0, 116.0, 118.0, 120.0])
+    closes = np.array([99.0, 101.0, 103.0, 102.0, 106.0, 109.0, 111.0, 113.0, 112.0, 115.0, 117.0, 119.0, 121.0, 124.0])
+
+    tr = compute_true_range(highs, lows, closes)
+    assert len(tr) == len(closes)
+    atr = compute_atr14(highs, lows, closes)
+    assert atr > 0.0
+
+    rep: ExhaustionScanReport = engine._generate_synthetic_setups()
+    assert len(rep.candidates) >= 2
+    assert rep.climax_tops_count >= 1
+    assert rep.washout_bottoms_count >= 1
+
+    climax = next(c for c in rep.candidates if c.pattern_type == "CLIMAX_TOP")
+    assert climax.exhaustion_score >= 65.0
+    assert climax.atr_extension_multiple >= 3.0
+    assert climax.trigger_price < climax.current_price
+    assert climax.stop_loss_price > climax.current_price
+
+    washout = next(c for c in rep.candidates if c.pattern_type == "WASHOUT_BOTTOM")
+    assert washout.exhaustion_score >= 65.0
+    assert washout.wick_percentage >= 38.0
+    assert washout.trigger_price > washout.current_price
+    assert washout.stop_loss_price < washout.current_price
+    print("PASS: test_exhaustion_reversal_detection")
+
+
+def test_api_endpoints():
+    print("Running test_api_endpoints...")
+    # Test /api/market-intel/pairs
+    pair_resp = asyncio.run(get_pair_trading_signals(force_refresh=True))
+    assert "pairs" in pair_resp
+    assert "cointegrated_pairs_count" in pair_resp
+    assert len(pair_resp["pairs"]) >= 2
+
+    # Test /api/market-intel/exhaustion-reversals
+    exh_resp = asyncio.run(get_exhaustion_reversals(force_refresh=True))
+    assert "candidates" in exh_resp
+    assert "climax_tops_count" in exh_resp
+    assert len(exh_resp["candidates"]) >= 2
+    print("PASS: test_api_endpoints")
+
+
+def main():
+    print("=======================================================")
+    print("RUNNING STATISTICAL PAIRS & EXHAUSTION REVERSAL SUITE")
+    print("=======================================================")
+    test_ols_and_adf_statistics()
+    test_pair_trading_engine()
+    test_exhaustion_reversal_detection()
+    test_api_endpoints()
+    print("ALL PHASE 5 TESTS PASSED SUCCESSFULLY!")
+
+
+if __name__ == "__main__":
+    main()
