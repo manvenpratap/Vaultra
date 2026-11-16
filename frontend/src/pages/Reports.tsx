@@ -890,14 +890,14 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                 <div style={{ padding: '10px 12px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
                   <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Buy Turnover</div>
                   <div className="mono" style={{ fontSize: '16px', fontWeight: 800, color: 'var(--text-primary)' }}>
-                    ₹{formatCurrency(buyTurnover)}
+                    {formatCurrency(buyTurnover)}
                   </div>
                 </div>
 
                 <div style={{ padding: '10px 12px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
                   <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Sell Turnover</div>
                   <div className="mono" style={{ fontSize: '16px', fontWeight: 800, color: 'var(--text-primary)' }}>
-                    ₹{formatCurrency(sellTurnover)}
+                    {formatCurrency(sellTurnover)}
                   </div>
                 </div>
 
@@ -1251,7 +1251,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                   <div className="reports-kpi-cell accent-border">
                     <span className="kpi-cell-label">Total Buy Turnover</span>
                     <div className="kpi-cell-value accent">
-                      ₹{formatCurrency(buyTurnover)}
+                      {formatCurrency(buyTurnover)}
                     </div>
                     <span className="kpi-cell-subtext">
                       {pnlTotals.buyQty.toLocaleString()} shares acquired across {closedCount} positions
@@ -1261,7 +1261,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                   <div className="reports-kpi-cell purple-border">
                     <span className="kpi-cell-label">Total Sell Turnover</span>
                     <div className="kpi-cell-value" style={{ color: 'var(--color-accent-hi)' }}>
-                      ₹{formatCurrency(sellTurnover)}
+                      {formatCurrency(sellTurnover)}
                     </div>
                     <span className="kpi-cell-subtext">
                       {pnlTotals.sellQty.toLocaleString()} shares liquidated · verified against fills
@@ -1467,9 +1467,9 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                                     </span>
                                   </td>
                                   <td style={{ textAlign: 'right' }} className="mono">{row.buy_qty?.toLocaleString()}</td>
-                                  <td style={{ textAlign: 'right' }} className="mono">₹{formatCurrency(row.buy_value)}</td>
+                                  <td style={{ textAlign: 'right' }} className="mono">{formatCurrency(row.buy_value)}</td>
                                   <td style={{ textAlign: 'right' }} className="mono">{row.sell_qty?.toLocaleString()}</td>
-                                  <td style={{ textAlign: 'right' }} className="mono">₹{formatCurrency(row.sell_value)}</td>
+                                  <td style={{ textAlign: 'right' }} className="mono">{formatCurrency(row.sell_value)}</td>
                                   <td style={{ textAlign: 'right' }} className={`mono ${row.realized_pnl >= 0 ? 'profit' : 'loss'}`}>
                                     <div style={{ fontWeight: 800, fontSize: pnlDensity === 'compact' ? '12.5px' : '13.5px' }}>
                                       {row.realized_pnl >= 0 ? '+' : ''}₹{row.realized_pnl?.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -1499,13 +1499,13 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                                 {pnlTotals.buyQty.toLocaleString()}
                               </td>
                               <td className="mono bold" style={{ textAlign: 'right' }}>
-                                ₹{formatCurrency(pnlTotals.buyValue)}
+                                {formatCurrency(pnlTotals.buyValue)}
                               </td>
                               <td className="mono bold" style={{ textAlign: 'right' }}>
                                 {pnlTotals.sellQty.toLocaleString()}
                               </td>
                               <td className="mono bold" style={{ textAlign: 'right' }}>
-                                ₹{formatCurrency(pnlTotals.sellValue)}
+                                {formatCurrency(pnlTotals.sellValue)}
                               </td>
                               <td className="mono bold" style={{ textAlign: 'right', fontSize: '13.5px' }}>
                                 <span className={pnlTotals.realizedPnl >= 0 ? 'profit' : 'loss'}>
@@ -1565,7 +1565,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                   <div className="reports-kpi-cell accent-border">
                     <span className="kpi-cell-label">Total Executed Turnover</span>
                     <div className="kpi-cell-value accent">
-                      ₹{formatCurrency(tradebookTotals.totalTurnover)}
+                      {formatCurrency(tradebookTotals.totalTurnover)}
                     </div>
                     <span className="kpi-cell-subtext">
                       {tradebookTotals.totalQty.toLocaleString()} shares across {filteredTradebookList.length} executed fills
@@ -1575,7 +1575,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                   <div className="reports-kpi-cell green-border">
                     <span className="kpi-cell-label">Buy Executions</span>
                     <div className="kpi-cell-value profit">
-                      ₹{formatCurrency(tradebookTotals.buyVal)}
+                      {formatCurrency(tradebookTotals.buyVal)}
                     </div>
                     <span className="kpi-cell-subtext">
                       {tradebookTotals.buyCount} buy orders executed
@@ -1585,7 +1585,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                   <div className="reports-kpi-cell red-border">
                     <span className="kpi-cell-label">Sell Executions</span>
                     <div className="kpi-cell-value loss">
-                      ₹{formatCurrency(tradebookTotals.sellVal)}
+                      {formatCurrency(tradebookTotals.sellVal)}
                     </div>
                     <span className="kpi-cell-subtext">
                       {tradebookTotals.sellCount} sell liquidations executed
@@ -1788,7 +1788,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                                     ₹{row.price?.toFixed(2)}
                                   </td>
                                   <td style={{ textAlign: 'right' }} className="mono bold">
-                                    ₹{formatCurrency(grossVal)}
+                                    {formatCurrency(grossVal)}
                                   </td>
                                   <td style={{ fontSize: '11.5px' }} className="mono">
                                     {row.trade_date}
@@ -1831,7 +1831,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                                 -
                               </td>
                               <td className="mono bold" style={{ textAlign: 'right', color: 'var(--accent-cyan)' }}>
-                                ₹{formatCurrency(tradebookTotals.totalTurnover)}
+                                {formatCurrency(tradebookTotals.totalTurnover)}
                               </td>
                               <td style={{ color: 'var(--text-muted)', fontSize: '11px' }} className="mono">
                                 Verified
@@ -2289,7 +2289,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                   <div className="reports-kpi-cell accent-border">
                     <span className="kpi-cell-label">Today's Executed Turnover</span>
                     <div className="kpi-cell-value accent">
-                      ₹{formatCurrency(todayTotals.turnover)}
+                      {formatCurrency(todayTotals.turnover)}
                     </div>
                     <span className="kpi-cell-subtext">
                       {todayTotals.qty.toLocaleString()} shares across {activeTodayTrades.length} fills today
@@ -2536,7 +2536,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                                   </td>
                                   <td style={{ textAlign: 'right' }} className="mono">{row.quantity?.toLocaleString()}</td>
                                   <td style={{ textAlign: 'right' }} className="mono">₹{row.average_price?.toFixed(2)}</td>
-                                  <td style={{ textAlign: 'right' }} className="mono bold">₹{formatCurrency(gross)}</td>
+                                  <td style={{ textAlign: 'right' }} className="mono bold">{formatCurrency(gross)}</td>
                                   <td>
                                     <span style={{
                                       fontSize: '11px',
@@ -2577,7 +2577,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                                 -
                               </td>
                               <td className="mono bold" style={{ textAlign: 'right', color: 'var(--accent-cyan)' }}>
-                                ₹{formatCurrency(todayTotals.turnover)}
+                                {formatCurrency(todayTotals.turnover)}
                               </td>
                               <td style={{ color: 'var(--text-muted)', fontSize: '11px' }}>
                                 All Products
@@ -4542,7 +4542,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                                   {h.quantity}
                                 </td>
                                 <td className="mono right-align" style={{ textAlign: 'right' }}>
-                                  ₹{formatCurrency(h.current_value)}
+                                  {formatCurrency(h.current_value)}
                                 </td>
                                 <td className="mono right-align" style={{ textAlign: 'right', fontWeight: 600 }}>
                                   ₹{Number(h.annual_dps || 0).toFixed(2)}
@@ -4567,7 +4567,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                                   </span>
                                 </td>
                                 <td className="mono right-align" style={{ textAlign: 'right', fontWeight: 700, color: 'var(--profit-green)' }}>
-                                  +₹{formatCurrency(h.projected_annual_income)}
+                                  +{formatCurrency(h.projected_annual_income)}
                                 </td>
                                 <td style={{ textAlign: 'center' }}>
                                   <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{h.payout_frequency}</span>
@@ -4606,7 +4606,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                                 {dividendTotals.qty.toLocaleString('en-IN')}
                               </td>
                               <td style={{ textAlign: 'right', fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--text-primary)' }}>
-                                ₹{formatCurrency(dividendTotals.holdingValue)}
+                                {formatCurrency(dividendTotals.holdingValue)}
                               </td>
                               <td style={{ textAlign: 'right', color: 'var(--text-muted)' }}>-</td>
                               <td style={{ textAlign: 'center', fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--profit-green)' }}>
@@ -4614,7 +4614,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                               </td>
                               <td style={{ textAlign: 'center', color: 'var(--text-muted)' }}>-</td>
                               <td style={{ textAlign: 'right', fontFamily: 'var(--font-mono)', fontWeight: 800, color: 'var(--profit-green)' }}>
-                                +₹{formatCurrency(dividendTotals.projectedIncome)}
+                                +{formatCurrency(dividendTotals.projectedIncome)}
                               </td>
                               <td style={{ textAlign: 'center', color: 'var(--text-muted)' }}>Annual</td>
                               <td style={{ textAlign: 'center', color: 'var(--text-muted)' }}>-</td>
@@ -4657,7 +4657,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                               </div>
                               <div className="mobile-card-right">
                                 <span className="mono bold" style={{ color: 'var(--profit-green)', fontSize: '13px' }}>
-                                  +₹{formatCurrency(h.projected_annual_income)}
+                                  +{formatCurrency(h.projected_annual_income)}
                                 </span>
                                 <span className="mono" style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
                                   YoC: {Number(h.yield_on_cost_pct || 0).toFixed(2)}%

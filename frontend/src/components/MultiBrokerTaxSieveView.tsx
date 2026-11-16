@@ -240,7 +240,7 @@ export const MultiBrokerTaxSieveView: React.FC = () => {
                 +{formatCurrency(data.summary.tax_underpayment_scrutiny_shield_inr)}
               </div>
               <div className="mbs-kpi-subtext">
-                Caught ₹{formatCurrency(data.summary.excess_illegal_exemption_caught)} illegal multi-broker exemption duplication
+                Caught {formatCurrency(data.summary.excess_illegal_exemption_caught)} illegal multi-broker exemption duplication
               </div>
             </div>
           </div>

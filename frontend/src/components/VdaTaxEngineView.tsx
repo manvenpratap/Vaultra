@@ -424,7 +424,7 @@ export const VdaTaxEngineView: React.FC = () => {
                       {t.disallowed_losses > 0 ? (
                         <div className="text-rose-400 flex items-center text-xs">
                           <AlertCircle className="w-3.5 h-3.5 mr-1" />
-                          ₹{formatCurrency(t.disallowed_losses)} loss quarantined (no set-off)
+                          {formatCurrency(t.disallowed_losses)} loss quarantined (no set-off)
                         </div>
                       ) : (
                         <div className="text-emerald-400 flex items-center text-xs">
