@@ -385,10 +385,10 @@ class RiskManager:
         cash_risk = max(0.0, min(3.0, round((10.0 - cash_pct) * 0.3, 1)))
 
         # ── Composite Score (0-100) ───────────────────────────────────────────
-        total_risk = min(100, int(round(
+        total_risk = min(100, round(
             sector_risk + stock_conc_risk + volatility_risk + leverage_risk
             + diversification_risk + mf_risk + sip_overlap_risk + cash_risk
-        )))
+        ))
 
         if total_risk <= 20:
             risk_level, risk_badge = "CONSERVATIVE", "LOW_RISK"
@@ -728,7 +728,7 @@ class RiskManager:
         margin_ratio = used_margin / max(cash_value + 1.0, 1.0)
         leverage_risk_score = min(15.0, round(margin_ratio * 10.0 + len(positions) * 2.0, 1))
 
-        total_risk_score = min(100, int(round(sector_risk_score + stock_risk_score + volatility_risk_score + leverage_risk_score)))
+        total_risk_score = min(100, round(sector_risk_score + stock_risk_score + volatility_risk_score + leverage_risk_score))
 
         if total_risk_score <= 20:
             risk_level, risk_badge = "CONSERVATIVE", "LOW_RISK"
