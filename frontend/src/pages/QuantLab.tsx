@@ -3,7 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { 
   Activity, Sparkles, Newspaper, Crosshair, Clock, Columns2, 
   LayoutGrid, Shield, BarChart2, Maximize2, Minimize2, SplitSquareVertical,
-  Filter, ArrowLeftRight, ArrowLeft, ArrowRight, Layers
+  Filter, ArrowLeftRight, ArrowLeft, ArrowRight, Layers, Compass
 } from 'lucide-react';
 import { ScopeIndicatorBanner } from '../components/ScopeIndicatorBanner';
 import { Backtest } from './Backtest';
@@ -14,6 +14,7 @@ import { MarketNewsFeed } from '../components/MarketNewsFeed';
 import { AlgoMarketplace } from '../components/AlgoMarketplace';
 import { ArbitrageSpreadScanner } from '../components/ArbitrageSpreadScanner';
 import { AlphaScreeners } from '../components/AlphaScreeners';
+import { SectorRotationRRG } from '../components/SectorRotationRRG';
 import { Target, Zap } from 'lucide-react';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
@@ -180,6 +181,13 @@ export function QuantLab() {
                 >
                   <BarChart2 size={15} /> Backtest Engine
                 </button>
+                <button
+                  type="button"
+                  className="quant-lab-btn-hero-secondary"
+                  onClick={() => setTab('rrg')}
+                >
+                  <Compass size={15} /> Sector RRG Radar
+                </button>
               </div>
 
               {/* Ambient Live Telemetry Strip */}
@@ -327,6 +335,17 @@ export function QuantLab() {
               >
                 <Zap size={14} />
                 <span>Stockbee Momentum</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={currentTab === 'rrg'}
+                className={`quant-lab-tab-btn ${currentTab === 'rrg' ? 'active' : ''}`}
+                onClick={() => setTab('rrg')}
+              >
+                <Compass size={14} />
+                <span>Sector Rotation RRG™</span>
               </button>
             </div>
           ) : (
@@ -609,6 +628,7 @@ export function QuantLab() {
                   onOpenTrading={(sym) => navigate(`/trading?symbol=${encodeURIComponent(sym)}`)} 
                 />
               )}
+              {currentTab === 'rrg' && <SectorRotationRRG />}
             </>
           )}
         </Suspense>

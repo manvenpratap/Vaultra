@@ -1,0 +1,302 @@
+/* SectorRotationRRG.css - Relative Rotation Graph & Dalal Street Macro Radar */
+
+.rrg-radar-container {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  color: var(--color-text-primary, #f1f5f9);
+}
+
+.rrg-header-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  background: var(--color-surface-elevated, #131b2e);
+  border: 1px solid var(--color-border, rgba(255, 255, 255, 0.08));
+  border-radius: 12px;
+  padding: 16px 20px;
+}
+
+.rrg-title-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rrg-main-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-text-primary, #ffffff);
+}
+
+.rrg-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(56, 189, 248, 0.15);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+}
+
+.rrg-subtitle {
+  font-size: 0.85rem;
+  color: var(--color-text-secondary, #94a3b8);
+}
+
+.rrg-controls-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rrg-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--color-border, rgba(255, 255, 255, 0.1));
+  color: var(--color-text-primary, #f8fafc);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.rrg-refresh-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Macro Telemetry Strip */
+.rrg-macro-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+.rrg-telemetry-card {
+  background: var(--color-surface-elevated, #131b2e);
+  border: 1px solid var(--color-border, rgba(255, 255, 255, 0.08));
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rrg-card-title {
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-secondary, #94a3b8);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rrg-tilt-meter-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rrg-tilt-val {
+  font-size: 1.25rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rrg-tilt-progress-bg {
+  position: relative;
+  width: 100%;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.rrg-tilt-needle {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: 6px;
+  background: #38bdf8;
+  border-radius: 2px;
+  box-shadow: 0 0 8px #38bdf8;
+  transform: translateX(-50%);
+}
+
+.rrg-card-desc {
+  font-size: 0.78rem;
+  color: var(--color-text-secondary, #94a3b8);
+  line-height: 1.35;
+}
+
+/* Main Visual Layout */
+.rrg-grid-layout {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 20px;
+}
+
+@media (max-width: 1100px) {
+  .rrg-grid-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.rrg-chart-box {
+  background: var(--color-surface-elevated, #0f172a);
+  border: 1px solid var(--color-border, rgba(255, 255, 255, 0.08));
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rrg-chart-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.rrg-filter-group {
+  display: flex;
+  gap: 6px;
+}
+
+.rrg-chip {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--color-text-secondary, #94a3b8);
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.rrg-chip.active {
+  background: rgba(56, 189, 248, 0.15);
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.3);
+}
+
+.rrg-svg-canvas {
+  width: 100%;
+  height: 520px;
+  background: #090e1a;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  user-select: none;
+}
+
+/* Sidebar Leaderboard */
+.rrg-sidebar-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rrg-quadrant-group-card {
+  background: var(--color-surface-elevated, #131b2e);
+  border: 1px solid var(--color-border, rgba(255, 255, 255, 0.08));
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rrg-group-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rrg-group-title.leading { color: #10b981; }
+.rrg-group-title.improving { color: #3b82f6; }
+.rrg-group-title.weakening { color: #f59e0b; }
+.rrg-group-title.lagging { color: #ef4444; }
+
+.rrg-sector-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  font-size: 0.78rem;
+}
+
+.rrg-sector-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* Sector Table */
+.rrg-table-wrapper {
+  background: var(--color-surface-elevated, #131b2e);
+  border: 1px solid var(--color-border, rgba(255, 255, 255, 0.08));
+  border-radius: 12px;
+  padding: 16px;
+  overflow-x: auto;
+}
+
+.rrg-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  text-align: left;
+}
+
+.rrg-table th {
+  padding: 10px 12px;
+  color: var(--color-text-secondary, #94a3b8);
+  font-weight: 600;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+
+.rrg-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  color: var(--color-text-primary, #f1f5f9);
+}
+
+.rrg-table tr:hover td {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.badge-quadrant {
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.badge-quadrant.leading { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+.badge-quadrant.improving { background: rgba(59, 130, 246, 0.15); color: #3b82f6; }
+.badge-quadrant.weakening { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
+.badge-quadrant.lagging { background: rgba(239, 68, 68, 0.15); color: #ef4444; }

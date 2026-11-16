@@ -7609,6 +7609,60 @@ export const calculatePositionSize = (params: {
     headers: { 'Content-Type': 'application/json' }
   });
 
+export interface MarketBreadthData {
+  as_of_date: string;
+  breadth_health_score: number;
+  status: string;
+  status_summary: string;
+  pct_above_20dma: number;
+  pct_above_50dma: number;
+  pct_above_200dma: number;
+  weighted_dma_participation: number;
+  advances: number;
+  declines: number;
+  mcclellan_oscillator: number;
+  mcclellan_summation_index: number;
+  new_highs_count: number;
+  new_lows_count: number;
+  zweig_breadth_thrust_active: boolean;
+  ad_divergence_detected: boolean;
+  divergence_flag: string;
+}
+
+export const fetchMarketBreadth = (forceRefresh = false) =>
+  apiFetch<MarketBreadthData>(`/market-intel/market-breadth${forceRefresh ? '?force_refresh=true' : ''}`, {}, {
+    as_of_date: new Date().toISOString().split('T')[0],
+    breadth_health_score: 68.0,
+    status: 'SELECTIVE',
+    status_summary: 'Selective Rally: Healthy advance; high-RS leaders driving gains.',
+    pct_above_20dma: 68.4,
+    pct_above_50dma: 62.1,
+    pct_above_200dma: 58.7,
+    weighted_dma_participation: 62.0,
+    advances: 1420,
+    declines: 980,
+    mcclellan_oscillator: 28.5,
+    mcclellan_summation_index: 485.0,
+    new_highs_count: 74,
+    new_lows_count: 21,
+    zweig_breadth_thrust_active: false,
+    ad_divergence_detected: false,
+    divergence_flag: 'NONE'
+  });
+
+export const fetchSectorRotation = (forceRefresh = false) =>
+  apiFetch<any>(`/market-intel/sector-rotation${forceRefresh ? '?force_refresh=true' : ''}`);
+
+export const fetchValuationFroth = (params: { pe?: number; gsec?: number; vix?: number; forceRefresh?: boolean } = {}) => {
+  const q = new URLSearchParams();
+  if (params.pe) q.set('pe', String(params.pe));
+  if (params.gsec) q.set('gsec', String(params.gsec));
+  if (params.vix) q.set('vix', String(params.vix));
+  if (params.forceRefresh) q.set('force_refresh', 'true');
+  const qs = q.toString() ? `?${q.toString()}` : '';
+  return apiFetch<any>(`/market-intel/valuation-froth${qs}`);
+};
+
 
 
 

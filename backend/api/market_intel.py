@@ -20,6 +20,9 @@ from orchestrator.vcp_screener import IndianVCPScreener
 from orchestrator.stockbee_screener import StockbeeIndianScreener
 from orchestrator.exposure_coach import VaultraExposureCoach
 from orchestrator.risk_manager import RiskManager
+from orchestrator.sector_rotation import NSESectorRotationEngine
+from orchestrator.market_breadth import NSEMarketBreadthEngine
+from orchestrator.market_valuation import NiftyFrothValuationEngine
 from pydantic import BaseModel, Field
 from dataclasses import asdict
 
@@ -42,6 +45,9 @@ _vcp_screener: Optional[IndianVCPScreener] = None
 _stockbee_screener: Optional[StockbeeIndianScreener] = None
 _exposure_coach: Optional[VaultraExposureCoach] = None
 _risk_manager: Optional[RiskManager] = None
+_sector_rotation_engine: Optional[NSESectorRotationEngine] = None
+_market_breadth_engine: Optional[NSEMarketBreadthEngine] = None
+_market_valuation_engine: Optional[NiftyFrothValuationEngine] = None
 
 def get_regime_engine() -> NiftyRegimeEngine:
     global _regime_engine
@@ -78,6 +84,24 @@ def get_risk_manager() -> RiskManager:
     if _risk_manager is None:
         _risk_manager = RiskManager()
     return _risk_manager
+
+def get_sector_rotation_engine() -> NSESectorRotationEngine:
+    global _sector_rotation_engine
+    if _sector_rotation_engine is None:
+        _sector_rotation_engine = NSESectorRotationEngine()
+    return _sector_rotation_engine
+
+def get_market_breadth_engine() -> NSEMarketBreadthEngine:
+    global _market_breadth_engine
+    if _market_breadth_engine is None:
+        _market_breadth_engine = NSEMarketBreadthEngine()
+    return _market_breadth_engine
+
+def get_market_valuation_engine() -> NiftyFrothValuationEngine:
+    global _market_valuation_engine
+    if _market_valuation_engine is None:
+        _market_valuation_engine = NiftyFrothValuationEngine()
+    return _market_valuation_engine
 
 
 @router.get("/regime")
@@ -173,4 +197,49 @@ async def calculate_position_size(req: PositionSizeRequest) -> Dict[str, Any]:
         return result
     except Exception as e:
         logger.error(f"Error calculating position size: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/sector-rotation")
+async def get_sector_rotation(
+    force_refresh: bool = Query(False, description="Bypass cache and recalculate RRG rotation")
+) -> Dict[str, Any]:
+    """Return 12 NSE sectoral & thematic indices RRG quadrants (Leading, Weakening, Lagging, Improving) and Cyclical vs Defensive tilt."""
+    try:
+        engine = get_sector_rotation_engine()
+        report = await engine.evaluate_rotation(force_refresh=force_refresh)
+        return asdict(report)
+    except Exception as e:
+        logger.error(f"Error evaluating sector rotation: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/market-breadth")
+async def get_market_breadth(
+    force_refresh: bool = Query(False, description="Bypass cache and recalculate market breadth")
+) -> Dict[str, Any]:
+    """Return multi-DMA participation (% > 20/50/200 DMA), McClellan Oscillator/Summation, Zweig thrust, and 0-100 Breadth Health Score."""
+    try:
+        engine = get_market_breadth_engine()
+        snapshot = await engine.evaluate_breadth(force_refresh=force_refresh)
+        return asdict(snapshot)
+    except Exception as e:
+        logger.error(f"Error evaluating market breadth: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/valuation-froth")
+async def get_valuation_froth(
+    pe: Optional[float] = Query(None, description="Optional custom Nifty Trailing Consolidated P/E"),
+    gsec: Optional[float] = Query(None, description="Optional custom India 10Y G-Sec yield %"),
+    vix: Optional[float] = Query(None, description="Optional custom India VIX"),
+    force_refresh: bool = Query(False, description="Bypass cache")
+) -> Dict[str, Any]:
+    """Return Nifty P/E percentile (post-March 2021 consolidated basis), Yield Gap vs 10Y G-Sec (BEER), Buffett indicator, and 0-100 Froth Score."""
+    try:
+        engine = get_market_valuation_engine()
+        report = engine.evaluate_valuation(pe=pe, gsec_yield=gsec, vix=vix, force_refresh=force_refresh)
+        return asdict(report)
+    except Exception as e:
+        logger.error(f"Error evaluating valuation froth: {e}")
         raise HTTPException(status_code=500, detail=str(e))

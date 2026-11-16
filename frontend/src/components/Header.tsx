@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useLocation, useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams, useNavigate } from 'react-router-dom';
 import { 
   Bell, 
   Zap, 
@@ -14,7 +14,14 @@ import { getRouteWayfinding } from '../navigation/navRoutes';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { useMobileNav } from '../context/MobileNavContext';
 import { useQuickTrade } from '../context/QuickTradeContext';
-import { fetchMarketRegime, fetchInstitutionalFlow, MarketRegimeData, InstitutionalFlowData } from '../utils/api';
+import { 
+  fetchMarketRegime, 
+  fetchInstitutionalFlow, 
+  fetchMarketBreadth,
+  MarketRegimeData, 
+  InstitutionalFlowData,
+  MarketBreadthData 
+} from '../utils/api';
 import './Header.css';
 
 function LiveClock() {
@@ -36,7 +43,9 @@ export function Header() {
   const [unreadCount, setUnreadCount] = useState<number>(1);
   const [regime, setRegime] = useState<MarketRegimeData | null>(null);
   const [fiiFlow, setFiiFlow] = useState<InstitutionalFlowData | null>(null);
+  const [breadth, setBreadth] = useState<MarketBreadthData | null>(null);
   const location = useLocation();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { scope, activeAccount, selectedAccountId } = usePortfolioScope();
   const { openSidebar } = useMobileNav();
@@ -46,13 +55,15 @@ export function Header() {
     let mounted = true;
     const loadIntel = async () => {
       try {
-        const [rData, fData] = await Promise.all([
+        const [rData, fData, bData] = await Promise.all([
           fetchMarketRegime('^NSEI'),
-          fetchInstitutionalFlow()
+          fetchInstitutionalFlow(),
+          fetchMarketBreadth()
         ]);
         if (mounted) {
           setRegime(rData);
           setFiiFlow(fData);
+          setBreadth(bData);
         }
       } catch (e) {
         // Fallback quiet
@@ -126,6 +137,21 @@ export function Header() {
             >
               <span className="fii-label">FII:</span>
               <span className="fii-value mono">{fiiFlow.fii_long_ratio_pct}% L</span>
+            </div>
+          )}
+
+          {/* Market Breadth Pill */}
+          {breadth && (
+            <div 
+              className="header-breadth-pill spell-haptic"
+              title={`Breadth: ${breadth.breadth_health_score}/100 • ${breadth.status} • ${breadth.pct_above_50dma}% > 50 DMA`}
+              onClick={() => navigate('/quant?tab=rrg')}
+              style={{ cursor: 'pointer' }}
+            >
+              <span className="breadth-label">BREADTH:</span>
+              <span className="breadth-value mono" style={{ color: breadth.breadth_health_score >= 60 ? '#10b981' : '#f59e0b' }}>
+                {breadth.breadth_health_score}
+              </span>
             </div>
           )}
 

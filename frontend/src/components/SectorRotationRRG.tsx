@@ -1,0 +1,539 @@
+import { useState, useEffect, useMemo } from 'react';
+import { 
+  Compass, TrendingUp, TrendingDown, RefreshCw, AlertTriangle, 
+  Activity, ShieldAlert, BarChart2
+} from 'lucide-react';
+import './SectorRotationRRG.css';
+
+interface RRGTrailPoint {
+  date: string;
+  rs_ratio: number;
+  rs_momentum: number;
+  quadrant: string;
+}
+
+interface SectorRRGDetail {
+  key: string;
+  label: string;
+  ticker: string;
+  group: string;
+  current_price: number;
+  change_pct: number;
+  rs_ratio: number;
+  rs_momentum: number;
+  quadrant: 'LEADING' | 'WEAKENING' | 'LAGGING' | 'IMPROVING';
+  dma50_distance_pct: number;
+  dma200_distance_pct: number;
+  score: number;
+  weeks_in_quadrant: number;
+  tail: RRGTrailPoint[];
+}
+
+interface SectorRotationReport {
+  as_of_date: string;
+  benchmark: string;
+  cyclical_vs_defensive_tilt: number;
+  tilt_label: string;
+  tilt_reason: string;
+  leading_sectors: string[];
+  improving_sectors: string[];
+  weakening_sectors: string[];
+  lagging_sectors: string[];
+  sectors: SectorRRGDetail[];
+}
+
+interface BreadthSnapshot {
+  as_of_date: string;
+  breadth_health_score: number;
+  status: string;
+  status_summary: string;
+  pct_above_20dma: number;
+  pct_above_50dma: number;
+  pct_above_200dma: number;
+  weighted_dma_participation: number;
+  advances: number;
+  declines: number;
+  advance_decline_ratio: number;
+  mcclellan_oscillator: number;
+  mcclellan_summation_index: number;
+  new_highs_count: number;
+  new_lows_count: number;
+  zweig_breadth_thrust_active: boolean;
+  ad_divergence_detected: boolean;
+  divergence_flag: string;
+}
+
+interface ValuationFrothReport {
+  as_of_date: string;
+  froth_score: number;
+  market_phase: string;
+  phase_label: string;
+  nifty_pe: number;
+  nifty_pe_valuation_band: string;
+  earnings_yield_pct: number;
+  gsec_10y_yield_pct: number;
+  yield_gap_beer_pct: number;
+  buffett_indicator_mcap_gdp_pct: number;
+  buffett_band: string;
+  india_vix: number;
+  vix_sentiment: string;
+  actionable_macro_posture: string;
+}
+
+export function SectorRotationRRG() {
+  const [rotationData, setRotationData] = useState<SectorRotationReport | null>(null);
+  const [breadthData, setBreadthData] = useState<BreadthSnapshot | null>(null);
+  const [valuationData, setValuationData] = useState<ValuationFrothReport | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [activeGroup, setActiveGroup] = useState<string>('ALL');
+  const [hoveredSector, setHoveredSector] = useState<SectorRRGDetail | null>(null);
+
+  const fetchData = async (forceRefresh = false) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const q = forceRefresh ? '?force_refresh=true' : '';
+      const [rotRes, breadthRes, valRes] = await Promise.all([
+        fetch(`/api/market-intel/sector-rotation${q}`),
+        fetch(`/api/market-intel/market-breadth${q}`),
+        fetch(`/api/market-intel/valuation-froth${q}`)
+      ]);
+
+      if (!rotRes.ok || !breadthRes.ok || !valRes.ok) {
+        throw new Error('Failed to fetch Dalal Street macro telemetry');
+      }
+
+      const rot = await rotRes.json();
+      const br = await breadthRes.json();
+      const val = await valRes.json();
+
+      setRotationData(rot);
+      setBreadthData(br);
+      setValuationData(val);
+    } catch (err: any) {
+      setError(err.message || 'Error loading sector rotation telemetry');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const filteredSectors = useMemo(() => {
+    if (!rotationData?.sectors) return [];
+    if (activeGroup === 'ALL') return rotationData.sectors;
+    return rotationData.sectors.filter(s => s.group.toUpperCase() === activeGroup);
+  }, [rotationData, activeGroup]);
+
+  // Chart Coordinate Mapping:
+  // X: 94 to 106 mapped to 40..660 (SVG width 700)
+  // Y: 94 to 106 mapped to 460..40 (SVG height 500, inverted)
+  const mapX = (ratio: number) => {
+    const minR = 94.0, maxR = 106.0;
+    const clamped = Math.max(minR, Math.min(maxR, ratio));
+    return 40 + ((clamped - minR) / (maxR - minR)) * 620;
+  };
+
+  const mapY = (mom: number) => {
+    const minM = 94.0, maxM = 106.0;
+    const clamped = Math.max(minM, Math.min(maxM, mom));
+    return 460 - ((clamped - minM) / (maxM - minM)) * 420;
+  };
+
+  const getQuadrantColor = (quad: string) => {
+    switch (quad) {
+      case 'LEADING': return '#10b981';
+      case 'IMPROVING': return '#3b82f6';
+      case 'WEAKENING': return '#f59e0b';
+      case 'LAGGING': return '#ef4444';
+      default: return '#94a3b8';
+    }
+  };
+
+  if (loading && !rotationData) {
+    return (
+      <div className="rrg-radar-container" style={{ padding: '60px 0', textAlign: 'center' }}>
+        <RefreshCw size={28} className="spin text-cyan" style={{ margin: '0 auto 12px' }} />
+        <p style={{ color: '#94a3b8', fontSize: '0.9rem' }}>Calculating Dalal Street Relative Rotation Graphs...</p>
+      </div>
+    );
+  }
+
+  if (error && !rotationData) {
+    return (
+      <div className="rrg-radar-container" style={{ padding: '40px', textAlign: 'center' }}>
+        <AlertTriangle size={32} className="text-amber" style={{ margin: '0 auto 12px' }} />
+        <p style={{ color: '#f87171' }}>{error}</p>
+        <button type="button" className="rrg-refresh-btn" onClick={() => fetchData(true)} style={{ marginTop: '12px' }}>
+          Retry Fetch
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rrg-radar-container">
+      {/* ── Header Bar ── */}
+      <div className="rrg-header-bar">
+        <div className="rrg-title-block">
+          <div className="rrg-main-title">
+            <Compass size={22} className="text-cyan" />
+            <span>NSE Sector Rotation Radar (RRG™)</span>
+            <span className="rrg-badge">Weekly J-Ratio vs J-Mom</span>
+          </div>
+          <div className="rrg-subtitle">
+            12 Sectoral &amp; Thematic Indices benchmarked against {rotationData?.benchmark || 'NIFTY 50'} · As of {rotationData?.as_of_date}
+          </div>
+        </div>
+
+        <div className="rrg-controls-row">
+          <button
+            type="button"
+            className="rrg-refresh-btn"
+            onClick={() => fetchData(true)}
+            disabled={loading}
+          >
+            <RefreshCw size={14} className={loading ? 'spin' : ''} />
+            <span>Recalculate RRG</span>
+          </button>
+        </div>
+      </div>
+
+      {/* ── Macro Telemetry Strip (Breadth + Tilt + Valuation Froth) ── */}
+      <div className="rrg-macro-strip">
+        {/* Card 1: Cyclical vs Defensive Tilt */}
+        <div className="rrg-telemetry-card">
+          <div className="rrg-card-title">
+            <span>Capital Flow Tilt</span>
+            <Activity size={14} className="text-cyan" />
+          </div>
+          <div className="rrg-tilt-meter-wrap">
+            <div className="rrg-tilt-val">
+              <span style={{ 
+                color: (rotationData?.cyclical_vs_defensive_tilt || 0) > 0 ? '#10b981' : (rotationData?.cyclical_vs_defensive_tilt || 0) < 0 ? '#f59e0b' : '#94a3b8' 
+              }}>
+                {rotationData?.tilt_label.replace('_', ' ')}
+              </span>
+              <span style={{ fontSize: '0.85rem', color: '#94a3b8' }}>
+                ({rotationData?.cyclical_vs_defensive_tilt && rotationData.cyclical_vs_defensive_tilt > 0 ? '+' : ''}{rotationData?.cyclical_vs_defensive_tilt})
+              </span>
+            </div>
+            <div className="rrg-tilt-progress-bg">
+              {/* Map -100..+100 to 0%..100% */}
+              <div 
+                className="rrg-tilt-needle" 
+                style={{ left: `${Math.max(5, Math.min(95, 50 + (rotationData?.cyclical_vs_defensive_tilt || 0) / 2))}%` }} 
+              />
+            </div>
+          </div>
+          <div className="rrg-card-desc">
+            {rotationData?.tilt_reason}
+          </div>
+        </div>
+
+        {/* Card 2: Market Breadth Gauge */}
+        <div className="rrg-telemetry-card">
+          <div className="rrg-card-title">
+            <span>Breadth Health Score</span>
+            <BarChart2 size={14} className="text-emerald" />
+          </div>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
+            <span style={{ fontSize: '1.4rem', fontWeight: 800, color: (breadthData?.breadth_health_score || 0) >= 60 ? '#10b981' : '#f59e0b' }}>
+              {breadthData?.breadth_health_score || 0}/100
+            </span>
+            <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#38bdf8' }}>
+              {breadthData?.status}
+            </span>
+          </div>
+          <div className="rrg-card-desc">
+            Participation: {breadthData?.pct_above_50dma}% &gt; 50 DMA · McClellan: {breadthData?.mcclellan_oscillator} · A/D Ratio: {breadthData?.advance_decline_ratio || 1.0}x
+          </div>
+        </div>
+
+        {/* Card 3: Nifty Froth & Yield Gap */}
+        <div className="rrg-telemetry-card">
+          <div className="rrg-card-title">
+            <span>Macro Valuation Froth</span>
+            <ShieldAlert size={14} className="text-amber" />
+          </div>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
+            <span style={{ fontSize: '1.4rem', fontWeight: 800, color: (valuationData?.froth_score || 0) >= 70 ? '#ef4444' : (valuationData?.froth_score || 0) >= 50 ? '#f59e0b' : '#10b981' }}>
+              {valuationData?.froth_score || 0}/100
+            </span>
+            <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8' }}>
+              {valuationData?.market_phase.replace('_', ' ')}
+            </span>
+          </div>
+          <div className="rrg-card-desc">
+            Nifty P/E: {valuationData?.nifty_pe} ({valuationData?.nifty_pe_valuation_band}) · 10Y Yield Gap: {valuationData?.yield_gap_beer_pct}% · Mcap/GDP: {valuationData?.buffett_indicator_mcap_gdp_pct}%
+          </div>
+        </div>
+      </div>
+
+      {/* ── Main Interactive RRG Canvas & Sidebar ── */}
+      <div className="rrg-grid-layout">
+        {/* Left: SVG Canvas */}
+        <div className="rrg-chart-box">
+          <div className="rrg-chart-toolbar">
+            <div className="rrg-filter-group">
+              {['ALL', 'CYCLICAL', 'DEFENSIVE', 'FINANCIAL', 'THEME'].map(grp => (
+                <button
+                  key={grp}
+                  type="button"
+                  className={`rrg-chip ${activeGroup === grp ? 'active' : ''}`}
+                  onClick={() => setActiveGroup(grp)}
+                >
+                  {grp}
+                </button>
+              ))}
+            </div>
+            <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+              Center (100, 100) = NIFTY 50 Benchmark Equivalence
+            </div>
+          </div>
+
+          <svg className="rrg-svg-canvas" viewBox="0 0 700 500">
+            {/* 4 Quadrants Background Fills */}
+            {/* Top-Right: Leading */}
+            <rect x="350" y="40" width="310" height="210" fill="rgba(16, 185, 129, 0.05)" />
+            {/* Top-Left: Improving */}
+            <rect x="40" y="40" width="310" height="210" fill="rgba(59, 130, 246, 0.05)" />
+            {/* Bottom-Left: Lagging */}
+            <rect x="40" y="250" width="310" height="210" fill="rgba(239, 68, 68, 0.05)" />
+            {/* Bottom-Right: Weakening */}
+            <rect x="350" y="250" width="310" height="210" fill="rgba(245, 158, 11, 0.05)" />
+
+            {/* Quadrant Watermark Labels */}
+            <text x="640" y="65" textAnchor="end" fill="#10b981" fontSize="13" fontWeight="700" opacity="0.6">
+              LEADING ↗
+            </text>
+            <text x="60" y="65" textAnchor="start" fill="#3b82f6" fontSize="13" fontWeight="700" opacity="0.6">
+              ↖ IMPROVING
+            </text>
+            <text x="60" y="445" textAnchor="start" fill="#ef4444" fontSize="13" fontWeight="700" opacity="0.6">
+              ↙ LAGGING
+            </text>
+            <text x="640" y="445" textAnchor="end" fill="#f59e0b" fontSize="13" fontWeight="700" opacity="0.6">
+              WEAKENING ↘
+            </text>
+
+            {/* Axes & Center Crosshairs */}
+            <line x1="40" y1="250" x2="660" y2="250" stroke="rgba(255, 255, 255, 0.2)" strokeDasharray="3 3" />
+            <line x1="350" y1="40" x2="350" y2="460" stroke="rgba(255, 255, 255, 0.2)" strokeDasharray="3 3" />
+
+            {/* Axis Tick Labels */}
+            <text x="350" y="480" textAnchor="middle" fill="#64748b" fontSize="11">
+              RS-Ratio (J-Ratio) → Relative Strength
+            </text>
+            <text x="15" y="250" textAnchor="middle" fill="#64748b" fontSize="11" transform="rotate(-90 20 250)">
+              RS-Momentum (J-Mom) → Rate of Change
+            </text>
+
+            {/* Tails & Nodes for filtered sectors */}
+            {filteredSectors.map(sec => {
+              const curX = mapX(sec.rs_ratio);
+              const curY = mapY(sec.rs_momentum);
+              const color = getQuadrantColor(sec.quadrant);
+              const isHovered = hoveredSector?.key === sec.key;
+
+              // Tail points
+              const tailCoords = sec.tail.map(tp => ({ x: mapX(tp.rs_ratio), y: mapY(tp.rs_momentum) }));
+              const pointsStr = tailCoords.map(p => `${p.x},${p.y}`).join(' ');
+
+              return (
+                <g 
+                  key={sec.key} 
+                  onMouseEnter={() => setHoveredSector(sec)}
+                  onMouseLeave={() => setHoveredSector(null)}
+                  style={{ cursor: 'pointer' }}
+                >
+                  {/* Trail Polyline */}
+                  {tailCoords.length > 1 && (
+                    <polyline
+                      points={pointsStr}
+                      fill="none"
+                      stroke={color}
+                      strokeWidth={isHovered ? 2.5 : 1.2}
+                      strokeOpacity={isHovered ? 0.9 : 0.4}
+                      strokeDasharray={isHovered ? 'none' : '2 2'}
+                    />
+                  )}
+
+                  {/* Historical trail dots */}
+                  {tailCoords.slice(0, -1).map((tp, idx) => (
+                    <circle
+                      key={idx}
+                      cx={tp.x}
+                      cy={tp.y}
+                      r={isHovered ? 3 : 2}
+                      fill={color}
+                      opacity={0.3 + (idx / tailCoords.length) * 0.4}
+                    />
+                  ))}
+
+                  {/* Current Active Head Node */}
+                  <circle
+                    cx={curX}
+                    cy={curY}
+                    r={isHovered ? 8 : 6}
+                    fill={color}
+                    stroke="#ffffff"
+                    strokeWidth={isHovered ? 2 : 1}
+                  />
+
+                  {/* Label */}
+                  <text
+                    x={curX + 8}
+                    y={curY + 4}
+                    fill={isHovered ? '#ffffff' : color}
+                    fontSize={isHovered ? '12' : '10'}
+                    fontWeight={isHovered ? '800' : '600'}
+                  >
+                    {sec.key}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+
+          {/* Hover Details Floating Strip */}
+          {hoveredSector && (
+            <div style={{
+              background: 'rgba(15, 23, 42, 0.95)',
+              border: '1px solid rgba(56, 189, 248, 0.3)',
+              borderRadius: '8px',
+              padding: '10px 14px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '12px',
+              fontSize: '0.8rem'
+            }}>
+              <div>
+                <strong style={{ color: getQuadrantColor(hoveredSector.quadrant) }}>{hoveredSector.label}</strong>
+                <span style={{ color: '#94a3b8', marginLeft: '6px' }}>({hoveredSector.group})</span>
+              </div>
+              <div>Price: ₹{hoveredSector.current_price.toLocaleString('en-IN')} ({hoveredSector.change_pct > 0 ? '+' : ''}{hoveredSector.change_pct}%)</div>
+              <div>RS-Ratio: <strong>{hoveredSector.rs_ratio}</strong> · Momentum: <strong>{hoveredSector.rs_momentum}</strong></div>
+              <div>50-DMA: {hoveredSector.dma50_distance_pct}% · 200-DMA: {hoveredSector.dma200_distance_pct}%</div>
+              <div>Quadrant: <span className={`badge-quadrant ${hoveredSector.quadrant.toLowerCase()}`}>{hoveredSector.quadrant}</span> ({hoveredSector.weeks_in_quadrant}w)</div>
+            </div>
+          )}
+        </div>
+
+        {/* Right: Quadrant Leaderboard Sidebar */}
+        <div className="rrg-sidebar-panel">
+          {/* Leading */}
+          <div className="rrg-quadrant-group-card">
+            <div className="rrg-group-title leading">
+              <TrendingUp size={14} />
+              <span>Leading ({rotationData?.leading_sectors.length || 0})</span>
+            </div>
+            {rotationData?.sectors.filter(s => s.quadrant === 'LEADING').map(s => (
+              <div key={s.key} className="rrg-sector-item">
+                <span style={{ fontWeight: 600 }}>{s.label}</span>
+                <span style={{ color: '#10b981', fontWeight: 700 }}>{s.rs_ratio}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* Improving */}
+          <div className="rrg-quadrant-group-card">
+            <div className="rrg-group-title improving">
+              <Compass size={14} />
+              <span>Improving ({rotationData?.improving_sectors.length || 0})</span>
+            </div>
+            {rotationData?.sectors.filter(s => s.quadrant === 'IMPROVING').map(s => (
+              <div key={s.key} className="rrg-sector-item">
+                <span style={{ fontWeight: 600 }}>{s.label}</span>
+                <span style={{ color: '#3b82f6', fontWeight: 700 }}>{s.rs_ratio}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* Weakening */}
+          <div className="rrg-quadrant-group-card">
+            <div className="rrg-group-title weakening">
+              <TrendingDown size={14} />
+              <span>Weakening ({rotationData?.weakening_sectors.length || 0})</span>
+            </div>
+            {rotationData?.sectors.filter(s => s.quadrant === 'WEAKENING').map(s => (
+              <div key={s.key} className="rrg-sector-item">
+                <span style={{ fontWeight: 600 }}>{s.label}</span>
+                <span style={{ color: '#f59e0b', fontWeight: 700 }}>{s.rs_ratio}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* Lagging */}
+          <div className="rrg-quadrant-group-card">
+            <div className="rrg-group-title lagging">
+              <AlertTriangle size={14} />
+              <span>Lagging ({rotationData?.lagging_sectors.length || 0})</span>
+            </div>
+            {rotationData?.sectors.filter(s => s.quadrant === 'LAGGING').map(s => (
+              <div key={s.key} className="rrg-sector-item">
+                <span style={{ fontWeight: 600 }}>{s.label}</span>
+                <span style={{ color: '#ef4444', fontWeight: 700 }}>{s.rs_ratio}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* ── Sector Rotation Quantitative Table ── */}
+      <div className="rrg-table-wrapper">
+        <table className="rrg-table">
+          <thead>
+            <tr>
+              <th>Sector Index</th>
+              <th>Group</th>
+              <th>Quadrant</th>
+              <th>LTP (₹)</th>
+              <th>1D Chg</th>
+              <th>RS-Ratio</th>
+              <th>RS-Momentum</th>
+              <th>vs 50-DMA</th>
+              <th>vs 200-DMA</th>
+              <th>Weeks Held</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rotationData?.sectors.map(sec => (
+              <tr key={sec.key}>
+                <td>
+                  <strong>{sec.label}</strong>
+                  <div style={{ fontSize: '0.7rem', color: '#64748b' }}>{sec.ticker}</div>
+                </td>
+                <td>
+                  <span style={{ textTransform: 'capitalize', color: '#94a3b8' }}>{sec.group}</span>
+                </td>
+                <td>
+                  <span className={`badge-quadrant ${sec.quadrant.toLowerCase()}`}>{sec.quadrant}</span>
+                </td>
+                <td>₹{sec.current_price.toLocaleString('en-IN')}</td>
+                <td style={{ color: sec.change_pct >= 0 ? '#10b981' : '#ef4444', fontWeight: 600 }}>
+                  {sec.change_pct >= 0 ? '+' : ''}{sec.change_pct}%
+                </td>
+                <td><strong>{sec.rs_ratio}</strong></td>
+                <td><strong>{sec.rs_momentum}</strong></td>
+                <td style={{ color: sec.dma50_distance_pct >= 0 ? '#10b981' : '#ef4444' }}>
+                  {sec.dma50_distance_pct >= 0 ? '+' : ''}{sec.dma50_distance_pct}%
+                </td>
+                <td style={{ color: sec.dma200_distance_pct >= 0 ? '#10b981' : '#ef4444' }}>
+                  {sec.dma200_distance_pct >= 0 ? '+' : ''}{sec.dma200_distance_pct}%
+                </td>
+                <td>{sec.weeks_in_quadrant} weeks</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

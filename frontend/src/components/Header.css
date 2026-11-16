@@ -378,7 +378,8 @@
 
 /* ── Market Regime & Institutional Intelligence Pills (Claude Trading Skills) ── */
 .header-regime-pill,
-.header-fii-pill {
+.header-fii-pill,
+.header-breadth-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -394,6 +395,16 @@
   flex-shrink: 0;
   cursor: default;
   transition: all var(--dur-micro) ease;
+}
+
+.header-breadth-pill:hover {
+  background: var(--bg-surface-hover, rgba(255, 255, 255, 0.08));
+  border-color: rgba(56, 189, 248, 0.4);
+}
+
+.header-breadth-pill .breadth-label {
+  color: var(--text-muted);
+  font-size: 10px;
 }
 
 .header-regime-pill .regime-dot {
