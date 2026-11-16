@@ -372,72 +372,103 @@
 .sor-depth-tables-split {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 10px;
 }
 
 .sor-depth-half {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
-.depth-col-hdr {
-  display: grid;
-  grid-template-columns: 28px 1fr 1fr;
+.sor-depth-half.bids .sor-depth-col-hdr,
+.sor-depth-half.bids .sor-depth-row {
+  display: grid !important;
+  grid-template-columns: 46px 1fr 1fr !important;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.sor-depth-half.asks .sor-depth-col-hdr,
+.sor-depth-half.asks .sor-depth-row {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr 46px !important;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.sor-depth-col-hdr {
   font-size: 9px;
   font-weight: 700;
   text-transform: uppercase;
   color: var(--text-muted, #64748b);
-  padding: 0 4px 2px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  padding: 0 6px 3px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-.depth-row {
+.sor-depth-row {
   position: relative;
-  display: grid;
-  grid-template-columns: 28px 1fr 1fr;
-  align-items: center;
-  font-size: 10px;
-  padding: 2px 4px;
+  font-size: 10.5px;
+  padding: 3px 6px;
   border-radius: 3px;
   overflow: hidden;
+  line-height: 1.4;
+  background: transparent;
+  min-height: 22px;
 }
 
-.depth-row.fill-target-level {
-  background: rgba(255, 171, 0, 0.18);
+.sor-depth-row.fill-target-level {
+  background: rgba(255, 171, 0, 0.18) !important;
   border: 1px solid rgba(255, 171, 0, 0.5);
 }
 
-.depth-fill-bar {
+.sor-depth-fill-bar {
   position: absolute;
   top: 0;
   bottom: 0;
-  opacity: 0.15;
+  opacity: 0.14;
   pointer-events: none;
+  z-index: 0;
 }
 
-.depth-fill-bar.bid-fill {
+.sor-depth-fill-bar.bid-fill {
   left: 0;
   background: #00e676;
 }
 
-.depth-fill-bar.ask-fill {
+.sor-depth-fill-bar.ask-fill {
   right: 0;
   background: #ff5252;
 }
 
-.depth-cell {
+.sor-depth-cell {
   position: relative;
   z-index: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 
-.depth-cell.orders {
-  color: var(--text-muted, #64748b);
-  font-size: 9px;
+.sor-depth-cell.orders {
+  color: var(--text-muted, #94a3b8);
+  font-size: 9.5px;
 }
 
-.depth-cell.qty {
+.sor-depth-cell.qty {
   color: #fff;
+  font-weight: 500;
+}
+
+.sor-depth-cell.price {
+  font-weight: 700;
 }
 
 .bid-text {
@@ -451,6 +482,10 @@
 .fill-marker {
   margin-left: 3px;
   font-size: 9px;
+}
+
+.text-left {
+  text-align: left;
 }
 
 .text-right {

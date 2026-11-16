@@ -77,8 +77,8 @@ export const NAV_SECTIONS: NavSectionItem[] = [
     shortLabel: 'Orders',
     defaultTab: 'order_form',
     subItems: [
-      { id: 'order_form', tabKey: 'order_form', label: 'Hamilton Multi-Vault Router', icon: Send, badge: 'Hamilton' },
-      { id: 'hedge', tabKey: 'hedge', label: 'Institutional Beta Hedge', icon: Shield, badge: 'Hedge' },
+      { id: 'order_form', tabKey: 'order_form', label: 'Multi-Vault Router', icon: Send, badge: 'Hamilton' },
+      { id: 'hedge', tabKey: 'hedge', label: 'Beta Risk Hedge', icon: Shield, badge: 'Hedge' },
       { id: 'gtt', tabKey: 'gtt', label: 'Multi-Vault GTT Replicator', icon: Repeat },
       { id: 'trailing_stop', tabKey: 'trailing_stop', label: 'Smart Trailing Stop', icon: Target },
       { id: 'market_depth', tabKey: 'market_depth', label: 'L2 Market Depth', icon: BarChart3 },

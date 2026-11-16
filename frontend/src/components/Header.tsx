@@ -105,7 +105,7 @@ export function Header() {
             <Menu size={18} />
           </button>
           <h2 className="header-page-title">
-            <span className="title-full">{hubLabel}</span>
+            <span className="title-full">{subLabel ? (shortLabel || hubLabel) : hubLabel}</span>
             <span className="title-short">{shortLabel}</span>
           </h2>
           {subLabel && (

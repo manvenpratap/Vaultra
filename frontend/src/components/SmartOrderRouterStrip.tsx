@@ -279,23 +279,23 @@ export function SmartOrderRouterStrip({
 
               <div className="sor-depth-tables-split">
                 {/* Bids */}
-                <div className="sor-depth-half">
-                  <div className="depth-col-hdr">
-                    <span>Orders</span>
-                    <span>Qty</span>
+                <div className="sor-depth-half bids">
+                  <div className="sor-depth-col-hdr bids">
+                    <span className="text-left">Orders</span>
+                    <span className="text-right">Qty</span>
                     <span className="text-right">Bid</span>
                   </div>
                   {(zDepth?.bids || []).map((b: any, idx: number) => {
                     const isTargetLevel = (transactionType === 'SELL' && idx + 1 === zMetrics?.fill_info?.target_fill_level);
                     return (
-                      <div key={idx} className={`depth-row ${isTargetLevel ? 'fill-target-level' : ''}`}>
+                      <div key={idx} className={`sor-depth-row bids ${isTargetLevel ? 'fill-target-level' : ''}`}>
                         <div 
-                          className="depth-fill-bar bid-fill" 
+                          className="sor-depth-fill-bar bid-fill" 
                           style={{ width: `${Math.min(100, (b.quantity / zMaxVol) * 100)}%` }} 
                         />
-                        <span className="depth-cell orders mono">{b.orders}</span>
-                        <span className="depth-cell qty mono">{b.quantity.toLocaleString('en-IN')}</span>
-                        <span className="depth-cell price mono bid-text text-right">
+                        <span className="sor-depth-cell orders mono text-left">{b.orders}</span>
+                        <span className="sor-depth-cell qty mono text-right">{b.quantity.toLocaleString('en-IN')}</span>
+                        <span className="sor-depth-cell price mono bid-text text-right">
                           ₹{b.price.toFixed(2)}
                           {isTargetLevel && <span className="fill-marker">🎯</span>}
                         </span>
@@ -305,26 +305,26 @@ export function SmartOrderRouterStrip({
                 </div>
 
                 {/* Asks */}
-                <div className="sor-depth-half">
-                  <div className="depth-col-hdr">
-                    <span>Ask</span>
-                    <span className="text-center">Qty</span>
+                <div className="sor-depth-half asks">
+                  <div className="sor-depth-col-hdr asks">
+                    <span className="text-left">Ask</span>
+                    <span className="text-right">Qty</span>
                     <span className="text-right">Orders</span>
                   </div>
                   {(zDepth?.asks || []).map((a: any, idx: number) => {
                     const isTargetLevel = (transactionType === 'BUY' && idx + 1 === zMetrics?.fill_info?.target_fill_level);
                     return (
-                      <div key={idx} className={`depth-row ${isTargetLevel ? 'fill-target-level' : ''}`}>
+                      <div key={idx} className={`sor-depth-row asks ${isTargetLevel ? 'fill-target-level' : ''}`}>
                         <div 
-                          className="depth-fill-bar ask-fill" 
+                          className="sor-depth-fill-bar ask-fill" 
                           style={{ width: `${Math.min(100, (a.quantity / zMaxVol) * 100)}%` }} 
                         />
-                        <span className="depth-cell price mono ask-text">
+                        <span className="sor-depth-cell price mono ask-text text-left">
                           ₹{a.price.toFixed(2)}
                           {isTargetLevel && <span className="fill-marker">🎯</span>}
                         </span>
-                        <span className="depth-cell qty mono text-center">{a.quantity.toLocaleString('en-IN')}</span>
-                        <span className="depth-cell orders mono text-right">{a.orders}</span>
+                        <span className="sor-depth-cell qty mono text-right">{a.quantity.toLocaleString('en-IN')}</span>
+                        <span className="sor-depth-cell orders mono text-right">{a.orders}</span>
                       </div>
                     );
                   })}
@@ -353,23 +353,23 @@ export function SmartOrderRouterStrip({
 
               <div className="sor-depth-tables-split">
                 {/* Bids */}
-                <div className="sor-depth-half">
-                  <div className="depth-col-hdr">
-                    <span>Orders</span>
-                    <span>Qty</span>
+                <div className="sor-depth-half bids">
+                  <div className="sor-depth-col-hdr bids">
+                    <span className="text-left">Orders</span>
+                    <span className="text-right">Qty</span>
                     <span className="text-right">Bid</span>
                   </div>
                   {(uDepth?.bids || []).map((b: any, idx: number) => {
                     const isTargetLevel = (transactionType === 'SELL' && idx + 1 === uMetrics?.fill_info?.target_fill_level);
                     return (
-                      <div key={idx} className={`depth-row ${isTargetLevel ? 'fill-target-level' : ''}`}>
+                      <div key={idx} className={`sor-depth-row bids ${isTargetLevel ? 'fill-target-level' : ''}`}>
                         <div 
-                          className="depth-fill-bar bid-fill" 
+                          className="sor-depth-fill-bar bid-fill" 
                           style={{ width: `${Math.min(100, (b.quantity / uMaxVol) * 100)}%` }} 
                         />
-                        <span className="depth-cell orders mono">{b.orders}</span>
-                        <span className="depth-cell qty mono">{b.quantity.toLocaleString('en-IN')}</span>
-                        <span className="depth-cell price mono bid-text text-right">
+                        <span className="sor-depth-cell orders mono text-left">{b.orders}</span>
+                        <span className="sor-depth-cell qty mono text-right">{b.quantity.toLocaleString('en-IN')}</span>
+                        <span className="sor-depth-cell price mono bid-text text-right">
                           ₹{b.price.toFixed(2)}
                           {isTargetLevel && <span className="fill-marker">🎯</span>}
                         </span>
@@ -379,26 +379,26 @@ export function SmartOrderRouterStrip({
                 </div>
 
                 {/* Asks */}
-                <div className="sor-depth-half">
-                  <div className="depth-col-hdr">
-                    <span>Ask</span>
-                    <span className="text-center">Qty</span>
+                <div className="sor-depth-half asks">
+                  <div className="sor-depth-col-hdr asks">
+                    <span className="text-left">Ask</span>
+                    <span className="text-right">Qty</span>
                     <span className="text-right">Orders</span>
                   </div>
                   {(uDepth?.asks || []).map((a: any, idx: number) => {
                     const isTargetLevel = (transactionType === 'BUY' && idx + 1 === uMetrics?.fill_info?.target_fill_level);
                     return (
-                      <div key={idx} className={`depth-row ${isTargetLevel ? 'fill-target-level' : ''}`}>
+                      <div key={idx} className={`sor-depth-row asks ${isTargetLevel ? 'fill-target-level' : ''}`}>
                         <div 
-                          className="depth-fill-bar ask-fill" 
+                          className="sor-depth-fill-bar ask-fill" 
                           style={{ width: `${Math.min(100, (a.quantity / uMaxVol) * 100)}%` }} 
                         />
-                        <span className="depth-cell price mono ask-text">
+                        <span className="sor-depth-cell price mono ask-text text-left">
                           ₹{a.price.toFixed(2)}
                           {isTargetLevel && <span className="fill-marker">🎯</span>}
                         </span>
-                        <span className="depth-cell qty mono text-center">{a.quantity.toLocaleString('en-IN')}</span>
-                        <span className="depth-cell orders mono text-right">{a.orders}</span>
+                        <span className="sor-depth-cell qty mono text-right">{a.quantity.toLocaleString('en-IN')}</span>
+                        <span className="sor-depth-cell orders mono text-right">{a.orders}</span>
                       </div>
                     );
                   })}
