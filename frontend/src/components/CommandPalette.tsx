@@ -59,6 +59,16 @@ const SUB_ITEM_METADATA: Record<string, { subtitle: string; badge?: string; keyw
     badge: 'HOLDINGS',
     keywords: ['stocks', 'equities', 'shares', 'positions', 'unrealized pnl', 'holdings table'],
   },
+  'mf': {
+    subtitle: 'Mutual fund schemes, AMC holdings, category breakdown & NAV telemetry',
+    badge: 'MUTUAL FUNDS',
+    keywords: ['mutual funds', 'mf', 'amc', 'schemes', 'nav', 'units'],
+  },
+  'sips': {
+    subtitle: 'Active SIP schedules, frequency, monthly outflow & systematic plans',
+    badge: 'ACTIVE SIPS',
+    keywords: ['sip', 'sips', 'systematic investment', 'monthly sip', 'schedules'],
+  },
   'funds': {
     subtitle: 'Active SIP schedules, portfolio overlap audit, NAV telemetry & AMC holdings',
     badge: 'SMART SIP',
@@ -194,6 +204,41 @@ const SUB_ITEM_METADATA: Record<string, { subtitle: string; badge?: string; keyw
     subtitle: 'AI sentiment extraction, Dalal Street breaking news & macroeconomic triggers',
     badge: 'NEWS',
     keywords: ['news', 'sentiment', 'dalal street', 'macro', 'fii dii flow', 'headlines'],
+  },
+  'vcp': {
+    subtitle: 'Minervini Volatility Contraction Pattern (VCP) stage-2 screener & pivots',
+    badge: 'VCP',
+    keywords: ['vcp', 'minervini', 'volatility contraction', 'stage 2', 'pivot', 'alpha'],
+  },
+  'stockbee': {
+    subtitle: 'Stockbee momentum bursts, episodic pivots & high-volume breakout scanner',
+    badge: 'MOMENTUM',
+    keywords: ['stockbee', 'momentum bursts', 'episodic pivot', 'breakout', 'gap up'],
+  },
+  'pairs': {
+    subtitle: 'Statistical arbitrage pairs trading, cointegration & z-score reversion',
+    badge: 'PAIRS',
+    keywords: ['pairs', 'statistical arbitrage', 'cointegration', 'z-score', 'mean reversion'],
+  },
+  'exhaustion': {
+    subtitle: 'Climax volume exhaustion reversal detector & capitulation scanner',
+    badge: 'REVERSAL',
+    keywords: ['exhaustion', 'climax volume', 'reversal', 'capitulation', 'turnaround'],
+  },
+  'rrg': {
+    subtitle: 'Relative Rotation Graph (RRG™) sector quadrant momentum & benchmark ranking',
+    badge: 'RRG',
+    keywords: ['rrg', 'relative rotation', 'sector rotation', 'leading', 'lagging', 'quadrant'],
+  },
+  'charges': {
+    subtitle: 'Dalal Street statutory costs, 2026 STT schedules & multi-broker comparison',
+    badge: 'CHARGES',
+    keywords: ['broker charges', 'stt', 'statutory charges', 'stamp duty', 'brokerage comparison'],
+  },
+  'calendar': {
+    subtitle: 'NSE/BSE corporate event calendar, F&O expiry shifts & trading holidays',
+    badge: 'CALENDAR',
+    keywords: ['calendar', 'expiry calendar', 'holidays', 'nse calendar', 'earnings'],
   },
 };
 

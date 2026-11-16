@@ -2,7 +2,6 @@ import type { LucideIcon } from 'lucide-react';
 import {
   LayoutDashboard,
   Briefcase,
-  LineChart,
   Activity,
   Users,
   PieChart,
@@ -26,7 +25,12 @@ import {
   Sliders,
   ArrowLeftRight,
   Landmark,
-  Receipt
+  Receipt,
+  Calendar,
+  Zap,
+  AlertTriangle,
+  Compass,
+  Calculator
 } from 'lucide-react';
 
 export interface SubNavItem {
@@ -60,14 +64,15 @@ export const NAV_SECTIONS: NavSectionItem[] = [
     shortLabel: 'Portfolio',
     defaultTab: 'rebalance',
     subItems: [
-      { id: 'rebalance', tabKey: 'rebalance', label: 'Target Drift & Rebalance', icon: Scale, badge: 'Rebalance' },
-      { id: 'holdings', tabKey: 'holdings', label: 'Multi-Vault Holdings', icon: PieChart },
-      { id: 'funds', tabKey: 'funds', label: 'Mutual Funds & Smart SIP', icon: Layers },
-      { id: 'risk', tabKey: 'risk', label: 'Factor Attribution & Risk', icon: ShieldAlert },
+      { id: 'rebalance', tabKey: 'rebalance', label: 'Family Rebalancing', icon: Scale, badge: 'Rebalance' },
+      { id: 'holdings', tabKey: 'holdings', label: 'Equity Holdings', icon: Layers },
+      { id: 'mf', tabKey: 'mf', label: 'Mutual Funds', icon: PieChart },
+      { id: 'sips', tabKey: 'sips', label: 'Active SIPs', icon: Calendar },
+      { id: 'analyzer', tabKey: 'analyzer', label: 'Allocation & Trajectory', icon: BarChart3 },
+      { id: 'risk', tabKey: 'risk', label: 'Institutional Risk Center', icon: ShieldAlert },
       { id: 'arbitrage', tabKey: 'arbitrage', label: 'Cross-Vault Arbitrage', icon: ArrowLeftRight, badge: 'Arbitrage' },
-      { id: 'tax', tabKey: 'tax', label: 'Tax-Loss Harvesting Studio', icon: Receipt, badge: 'Harvest' },
-      { id: 'analyzer', tabKey: 'analyzer', label: 'Compounding Studio', icon: LineChart },
-      { id: 'auctions', tabKey: 'auctions', label: 'Short-Delivery Auctions', icon: Gavel },
+      { id: 'auctions', tabKey: 'auctions', label: 'Auction Yields', icon: Gavel },
+      { id: 'tax', tabKey: 'tax', label: 'Tax-Loss Harvesting', icon: Receipt, badge: 'Harvest' },
     ],
   },
   {
@@ -77,12 +82,12 @@ export const NAV_SECTIONS: NavSectionItem[] = [
     shortLabel: 'Orders',
     defaultTab: 'order_form',
     subItems: [
-      { id: 'order_form', tabKey: 'order_form', label: 'Multi-Vault Router', icon: Send, badge: 'Hamilton' },
-      { id: 'hedge', tabKey: 'hedge', label: 'Beta Risk Hedge', icon: Shield, badge: 'Hedge' },
-      { id: 'gtt', tabKey: 'gtt', label: 'Multi-Vault GTT Replicator', icon: Repeat },
+      { id: 'order_form', tabKey: 'order_form', label: 'Order Router', icon: Send, badge: 'Hamilton' },
       { id: 'trailing_stop', tabKey: 'trailing_stop', label: 'Smart Trailing Stop', icon: Target },
+      { id: 'gtt', tabKey: 'gtt', label: 'GTT Manager', icon: Repeat },
       { id: 'market_depth', tabKey: 'market_depth', label: 'L2 Market Depth', icon: BarChart3 },
-      { id: 'audit_log', tabKey: 'audit_log', label: 'Execution Blotter & Orders', icon: BookOpen },
+      { id: 'hedge', tabKey: 'hedge', label: 'Beta Hedge', icon: Shield, badge: 'Hedge' },
+      { id: 'audit_log', tabKey: 'audit_log', label: 'Order Book & Blotter', icon: BookOpen },
     ],
   },
   {
@@ -92,10 +97,10 @@ export const NAV_SECTIONS: NavSectionItem[] = [
     shortLabel: 'Governance',
     defaultTab: 'guardrails',
     subItems: [
-      { id: 'guardrails', tabKey: 'guardrails', label: 'Execution Guardrails & Kill-Switch', icon: ShieldCheck, badge: 'Armed' },
-      { id: 'risk', tabKey: 'risk', label: 'Institutional Risk & Beta Budget', icon: ShieldAlert },
-      { id: 'vaults', tabKey: 'vaults', label: 'Connected Broker Vaults & Keys', icon: Users },
-      { id: 'accounting', tabKey: 'accounting', label: 'Statutory Tax & Accounting Ledger', icon: Landmark, badge: 'Ledger' },
+      { id: 'guardrails', tabKey: 'guardrails', label: 'Execution Guardrails', icon: ShieldCheck, badge: 'Armed' },
+      { id: 'risk', tabKey: 'risk', label: 'Risk & Hedging', icon: ShieldAlert },
+      { id: 'vaults', tabKey: 'vaults', label: 'Connected Vaults', icon: Users },
+      { id: 'accounting', tabKey: 'accounting', label: 'Statutory Tax & Accounting', icon: Landmark, badge: 'Ledger' },
       { id: 'system', tabKey: 'system', label: 'System Configuration', icon: Sliders },
     ],
   },
@@ -104,17 +109,24 @@ export const NAV_SECTIONS: NavSectionItem[] = [
     icon: Activity,
     label: 'Quant Lab & Alpha Engine',
     shortLabel: 'Quant Lab',
-    defaultTab: 'signals',
+    defaultTab: 'algos',
     subItems: [
-      { id: 'signals', tabKey: 'signals', label: 'Live Quant Alpha Signals', icon: Sparkles, badge: 'Live' },
-      { id: 'cockpit', tabKey: 'mode=cockpit', label: 'Dual Cockpit Comparison', icon: Columns2, badge: 'Dual' },
-      { id: 'algos', tabKey: 'algos', label: '12 Algos & Allocation Engine', icon: Cpu, badge: '12 Algos' },
-      { id: 'smc', tabKey: 'smc', label: 'Smart Money Concepts & OB', icon: Crosshair },
-      { id: 'options', tabKey: 'options', label: 'Radial Option Clock & Buildup', icon: Clock },
-      { id: 'backtest', tabKey: 'backtest', label: 'Institutional Strategy Backtest', icon: Activity },
-      { id: 'arbitrage', tabKey: 'arbitrage', label: 'Cash-Futures Basis & Spreads', icon: ArrowLeftRight },
-      { id: 'blotter', tabKey: 'blotter', label: 'Paper Blotter & Real-Time MTM', icon: Activity, badge: 'Paper' },
+      { id: 'algos', tabKey: 'algos', label: '12 Algos & Portfolio', icon: Cpu, badge: '12 Algos' },
+      { id: 'blotter', tabKey: 'blotter', label: 'Active Paper Blotter', icon: Activity, badge: 'Paper' },
+      { id: 'smc', tabKey: 'smc', label: 'SMC & Order Blocks', icon: Crosshair },
+      { id: 'options', tabKey: 'options', label: 'Options & Flow Matrix', icon: Clock },
+      { id: 'backtest', tabKey: 'backtest', label: 'Strategy Backtester', icon: BarChart3 },
+      { id: 'signals', tabKey: 'signals', label: 'Live Quant Signals', icon: Sparkles, badge: 'Live' },
       { id: 'news', tabKey: 'news', label: 'Market News & Sentiment', icon: Newspaper },
+      { id: 'arbitrage', tabKey: 'arbitrage', label: 'Cross-Vault Arbitrage', icon: ArrowLeftRight },
+      { id: 'vcp', tabKey: 'vcp', label: 'Minervini VCP', icon: Target },
+      { id: 'stockbee', tabKey: 'stockbee', label: 'Stockbee Momentum', icon: Zap },
+      { id: 'pairs', tabKey: 'pairs', label: 'Statistical Pairs', icon: Scale },
+      { id: 'exhaustion', tabKey: 'exhaustion', label: 'Exhaustion Reversals', icon: AlertTriangle },
+      { id: 'rrg', tabKey: 'rrg', label: 'Sector Rotation RRG™', icon: Compass },
+      { id: 'charges', tabKey: 'charges', label: 'Broker Charges (2026)', icon: Calculator },
+      { id: 'calendar', tabKey: 'calendar', label: 'Event & Expiry Calendar', icon: Calendar },
+      { id: 'cockpit', tabKey: 'mode=cockpit', label: 'Dual Cockpit Comparison', icon: Columns2, badge: 'Dual' },
     ],
   },
 ];
@@ -129,13 +141,16 @@ export const EXTRA_ROUTES: Record<string, { label: string; shortLabel: string }>
 };
 
 const EXTRA_PORTFOLIO_TABS: Record<string, string> = {
-  rebalance: 'Target Drift & Family Rebalance',
-  holdings: 'Multi-Vault Holdings',
-  mf: 'Mutual Funds & SIPs',
+  rebalance: 'Family Rebalancing',
+  holdings: 'Equity Holdings',
+  mf: 'Mutual Funds',
   sips: 'Active SIPs',
   funds: 'Mutual Funds & Smart SIP',
-  tax: 'Tax-Loss Harvesting Studio',
+  tax: 'Tax-Loss Harvesting',
   arbitrage: 'Cross-Vault Arbitrage',
+  analyzer: 'Allocation & Trajectory',
+  auctions: 'Auction Yields',
+  risk: 'Institutional Risk Center',
 };
 
 export function getRouteWayfinding(pathname: string, tabParam: string | null, taxSectionParam?: string | null) {
