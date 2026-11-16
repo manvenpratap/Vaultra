@@ -13,6 +13,8 @@ import { OptionsMatrix } from '../components/OptionsMatrix';
 import { MarketNewsFeed } from '../components/MarketNewsFeed';
 import { AlgoMarketplace } from '../components/AlgoMarketplace';
 import { ArbitrageSpreadScanner } from '../components/ArbitrageSpreadScanner';
+import { AlphaScreeners } from '../components/AlphaScreeners';
+import { Target, Zap } from 'lucide-react';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import { LoadingState } from '../components/common/StateView';
@@ -304,6 +306,28 @@ export function QuantLab() {
                 <ArrowLeftRight size={14} />
                 <span>Cross-Vault Arbitrage</span>
               </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={currentTab === 'vcp'}
+                className={`quant-lab-tab-btn ${currentTab === 'vcp' ? 'active' : ''}`}
+                onClick={() => setTab('vcp')}
+              >
+                <Target size={14} />
+                <span>Minervini VCP</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={currentTab === 'stockbee'}
+                className={`quant-lab-tab-btn ${currentTab === 'stockbee' ? 'active' : ''}`}
+                onClick={() => setTab('stockbee')}
+              >
+                <Zap size={14} />
+                <span>Stockbee Momentum</span>
+              </button>
             </div>
           ) : (
             <div className="quant-lab-cockpit-command-strip">
@@ -573,6 +597,18 @@ export function QuantLab() {
                 </div>
               )}
               {currentTab === 'arbitrage' && <ArbitrageSpreadScanner />}
+              {currentTab === 'vcp' && (
+                <AlphaScreeners 
+                  initialTab="vcp" 
+                  onOpenTrading={(sym) => navigate(`/trading?symbol=${encodeURIComponent(sym)}`)} 
+                />
+              )}
+              {currentTab === 'stockbee' && (
+                <AlphaScreeners 
+                  initialTab="stockbee" 
+                  onOpenTrading={(sym) => navigate(`/trading?symbol=${encodeURIComponent(sym)}`)} 
+                />
+              )}
             </>
           )}
         </Suspense>

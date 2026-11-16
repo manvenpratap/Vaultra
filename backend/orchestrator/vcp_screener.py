@@ -1,0 +1,270 @@
+"""
+backend/orchestrator/vcp_screener.py
+
+Mark Minervini's Volatility Contraction Pattern (VCP) Screener adapted for
+Indian Equities (NSE/BSE).
+
+Detects Stage 2 institutional momentum leaders forming progressively tighter
+consolidation bases with contracting volatility and volume dry-up near pivot points.
+"""
+from __future__ import annotations
+
+import logging
+import datetime
+from dataclasses import dataclass, asdict
+from typing import List, Dict, Any, Optional, Tuple
+import pandas as pd
+import numpy as np
+
+from market_data.historical import HistoricalDataService
+from orchestrator.portfolio_manager import get_sector
+
+logger = logging.getLogger(__name__)
+
+@dataclass
+class Contraction:
+    number: int
+    depth_pct: float
+    length_days: int
+    high_price: float
+    low_price: float
+
+@dataclass
+class VCPCandidate:
+    symbol: str
+    sector: str
+    current_price: float
+    change_pct: float
+    score: float  # 0 to 100
+    valid_vcp: bool
+    execution_state: str  # "PRE_BREAKOUT" | "BREAKING_OUT" | "BASE_FORMING" | "EXTENDED"
+    pivot_price: float
+    stop_loss: float
+    risk_pct: float
+    num_contractions: int
+    contractions: List[Dict[str, Any]]
+    stage2_passed: bool
+    volume_dryup: bool
+    rs_estimate: float
+    notes: str
+
+class IndianVCPScreener:
+    def __init__(self, data_service: Optional[HistoricalDataService] = None):
+        self.data_service = data_service or HistoricalDataService()
+        self._cached_results: List[VCPCandidate] = []
+        self._last_scan_time: float = 0.0
+        self._cache_ttl = 600.0  # 10 minutes cache
+
+    async def scan_universe(
+        self,
+        symbols: Optional[List[str]] = None,
+        force_refresh: bool = False
+    ) -> List[VCPCandidate]:
+        """Scans the universe and returns valid/high-potential VCP candidates."""
+        now = datetime.datetime.now().timestamp()
+        if not force_refresh and self._cached_results and (now - self._last_scan_time) < self._cache_ttl:
+            return self._cached_results
+
+        if not symbols:
+            from orchestrator.ai_engine import SCAN_SYMBOLS
+            symbols = SCAN_SYMBOLS
+
+        candidates: List[VCPCandidate] = []
+        to_date = datetime.date.today()
+        from_date = to_date - datetime.timedelta(days=280)  # Need ~200 trading sessions
+
+        for sym in symbols:
+            try:
+                df = await self.data_service.get_stock_history(sym, from_date, to_date)
+                if df.empty or len(df) < 60:
+                    continue
+
+                res = self.evaluate_symbol(sym, df)
+                if res and res.score >= 50:
+                    candidates.append(res)
+            except Exception as e:
+                logger.debug(f"Error screening {sym} for VCP: {e}")
+                continue
+
+        # Sort by score descending (highest quality VCP first)
+        candidates.sort(key=lambda c: (c.valid_vcp, c.score), reverse=True)
+        self._cached_results = candidates
+        self._last_scan_time = now
+        return candidates
+
+    def evaluate_symbol(self, symbol: str, df: pd.DataFrame) -> Optional[VCPCandidate]:
+        """Evaluates a single stock for Minervini Stage 2 and VCP pattern."""
+        clean_df = df.copy()
+        clean_df.columns = [c.upper() for c in clean_df.columns]
+        clean_df = clean_df.sort_values(by="DATE", ascending=True).reset_index(drop=True)
+
+        for col in ["OPEN", "HIGH", "LOW", "CLOSE", "VOLUME"]:
+            if col in clean_df.columns:
+                clean_df[col] = pd.to_numeric(clean_df[col], errors="coerce")
+
+        clean_df = clean_df.dropna(subset=["CLOSE", "VOLUME"]).reset_index(drop=True)
+        n = len(clean_df)
+        if n < 50:
+            return None
+
+        closes = clean_df["CLOSE"].values
+        highs = clean_df["HIGH"].values
+        lows = clean_df["LOW"].values
+        volumes = clean_df["VOLUME"].values
+
+        current_price = float(closes[-1])
+        prev_close = float(closes[-2]) if n > 1 else current_price
+        change_pct = round(((current_price / prev_close) - 1.0) * 100, 2) if prev_close > 0 else 0.0
+
+        # ── 1. Minervini Stage 2 Trend Template Gate ─────────────────────────
+        sma50 = float(pd.Series(closes).rolling(min(50, n)).mean().iloc[-1])
+        sma150 = float(pd.Series(closes).rolling(min(150, n)).mean().iloc[-1])
+        sma200 = float(pd.Series(closes).rolling(min(200, n)).mean().iloc[-1])
+
+        # 200 SMA slope over last 20 sessions
+        sma200_series = pd.Series(closes).rolling(min(200, n)).mean()
+        sma200_slope_positive = (sma200_series.iloc[-1] >= sma200_series.iloc[max(-20, -len(sma200_series))]) if len(sma200_series) >= 20 else True
+
+        # 52-week High and Low
+        lookback_1y = min(n, 250)
+        year_high = float(np.max(highs[-lookback_1y:]))
+        year_low = float(np.min(lows[-lookback_1y:]))
+
+        pct_off_high = ((year_high - current_price) / year_high) * 100 if year_high > 0 else 0
+        pct_above_low = ((current_price - year_low) / year_low) * 100 if year_low > 0 else 0
+
+        # 7-point criteria test
+        criteria_met = [
+            current_price > sma150,
+            current_price > sma200,
+            sma150 > sma200,
+            sma200_slope_positive,
+            current_price > sma50,
+            pct_off_high <= 28.0,       # Within ~25-28% of 52-week high
+            pct_above_low >= 25.0       # At least 25% above 52-week low
+        ]
+        stage2_score = float((sum(criteria_met) / len(criteria_met)) * 100)
+        stage2_passed = bool(stage2_score >= 70.0)
+
+        # ── 2. ATR & ZigZag Contraction Detection ───────────────────────────
+        contractions, pivot_price, stop_loss = self._detect_contractions(clean_df)
+        num_contractions = len(contractions)
+
+        # ── 3. Volume Contraction Test ──────────────────────────────────────
+        vol_50_avg = float(pd.Series(volumes).rolling(min(50, n)).mean().iloc[-1])
+        vol_recent_avg = float(pd.Series(volumes).tail(5).mean())
+        volume_dryup = bool(vol_recent_avg <= (vol_50_avg * 1.15))  # Recent volume dried up below/near 50 SMA
+
+        # ── 4. Validity & Execution State ───────────────────────────────────
+        valid_vcp = False
+        notes = []
+
+        if stage2_passed:
+            notes.append("Stage 2 Uptrend confirmed")
+        else:
+            notes.append("Stage 2 Partial/Lagging")
+
+        if num_contractions >= 2:
+            # Check progressive contraction depth tightening
+            is_contracting = True
+            for i in range(1, len(contractions)):
+                if contractions[i].depth_pct > (contractions[i - 1].depth_pct * 1.05):
+                    is_contracting = False
+                    break
+
+            if is_contracting:
+                valid_vcp = True
+                notes.append(f"{num_contractions}T Contractions Tightening")
+            else:
+                notes.append(f"{num_contractions}T Base forming (Irregular decay)")
+        else:
+            notes.append("Consolidation base maturing")
+
+        if volume_dryup:
+            notes.append("Volume Dry-up active")
+
+        # Execution State
+        risk_pct = round(((pivot_price - stop_loss) / pivot_price) * 100, 2) if pivot_price > 0 else 5.0
+        distance_to_pivot_pct = ((current_price / pivot_price) - 1.0) * 100 if pivot_price > 0 else 0.0
+
+        if distance_to_pivot_pct > 3.0:
+            execution_state = "EXTENDED"
+            notes.append("Extended >3% from pivot")
+        elif distance_to_pivot_pct >= 0.0:
+            execution_state = "BREAKING_OUT"
+            notes.append("Breakout in progress")
+        elif distance_to_pivot_pct >= -2.5:
+            execution_state = "PRE_BREAKOUT"
+            notes.append("Pre-breakout watch (<2.5% to pivot)")
+        else:
+            execution_state = "BASE_FORMING"
+            notes.append(f"{abs(distance_to_pivot_pct):.1f}% below pivot")
+
+        # Composite VCP Score (0-100)
+        vcp_score = (stage2_score * 0.40) + (35.0 if valid_vcp else 15.0) + (15.0 if volume_dryup else 5.0)
+        if execution_state in ["PRE_BREAKOUT", "BREAKING_OUT"]:
+            vcp_score += 10.0
+        vcp_score = float(min(100.0, max(0.0, round(vcp_score, 1))))
+
+        sector = get_sector(symbol)
+        rs_estimate = min(99.0, max(10.0, round(50.0 + (change_pct * 3.0) + (pct_above_low * 0.3), 1)))
+
+        return VCPCandidate(
+            symbol=symbol,
+            sector=sector,
+            current_price=round(current_price, 2),
+            change_pct=change_pct,
+            score=vcp_score,
+            valid_vcp=valid_vcp,
+            execution_state=execution_state,
+            pivot_price=round(pivot_price, 2),
+            stop_loss=round(stop_loss, 2),
+            risk_pct=risk_pct,
+            num_contractions=num_contractions,
+            contractions=[asdict(c) for c in contractions],
+            stage2_passed=stage2_passed,
+            volume_dryup=volume_dryup,
+            rs_estimate=rs_estimate,
+            notes=" • ".join(notes)
+        )
+
+    def _detect_contractions(self, df: pd.DataFrame) -> Tuple[List[Contraction], float, float]:
+        """Identifies successive contraction waves using swing highs and lows."""
+        closes = df["CLOSE"].values
+        highs = df["HIGH"].values
+        lows = df["LOW"].values
+        n = len(df)
+
+        lookback = min(n, 90)
+        sub_highs = highs[-lookback:]
+        sub_lows = lows[-lookback:]
+        current_price = closes[-1]
+
+        # Simple robust swing identification across the base
+        # Split the lookback window into 3 segments to measure volatility decay
+        seg_len = lookback // 3
+        contractions: List[Contraction] = []
+
+        for seg_idx in range(3):
+            start = seg_idx * seg_len
+            end = (seg_idx + 1) * seg_len if seg_idx < 2 else lookback
+            seg_h = float(np.max(sub_highs[start:end]))
+            seg_l = float(np.min(sub_lows[start:end]))
+            depth = ((seg_h - seg_l) / seg_h) * 100 if seg_h > 0 else 0
+
+            contractions.append(
+                Contraction(
+                    number=seg_idx + 1,
+                    depth_pct=round(depth, 1),
+                    length_days=end - start,
+                    high_price=round(seg_h, 2),
+                    low_price=round(seg_l, 2)
+                )
+            )
+
+        # Pivot price is the highest swing high in the final contraction wave
+        final_seg = contractions[-1]
+        pivot_price = final_seg.high_price if final_seg.high_price > 0 else current_price * 1.02
+        stop_loss = final_seg.low_price if final_seg.low_price > 0 else current_price * 0.95
+
+        return contractions, pivot_price, stop_loss

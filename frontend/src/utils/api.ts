@@ -7483,6 +7483,132 @@ export const fetchInstitutionalFlow = () =>
     recent_history: []
   });
 
+export interface ContractionWave {
+  number: number;
+  depth_pct: number;
+  length_days: number;
+  high_price: number;
+  low_price: number;
+}
+
+export interface VCPCandidate {
+  symbol: string;
+  sector: string;
+  current_price: number;
+  change_pct: number;
+  score: number;
+  valid_vcp: boolean;
+  execution_state: 'PRE_BREAKOUT' | 'BREAKING_OUT' | 'BASE_FORMING' | 'EXTENDED';
+  pivot_price: number;
+  stop_loss: number;
+  risk_pct: number;
+  num_contractions: number;
+  contractions: ContractionWave[];
+  stage2_passed: boolean;
+  volume_dryup: boolean;
+  rs_estimate: number;
+  notes: string;
+}
+
+export interface StockbeeCandidate {
+  symbol: string;
+  setup_type: 'EPISODIC_PIVOT' | 'MOMENTUM_BURST';
+  current_price: number;
+  change_pct: number;
+  gap_pct: number;
+  volume_surge_ratio: number;
+  range_atr_ratio: number;
+  close_range_position_pct: number;
+  pivot_price: number;
+  stop_loss: number;
+  risk_pct: number;
+  score: number;
+  sector: string;
+  notes: string;
+}
+
+export interface ExposureCoachData {
+  as_of_date: string;
+  regime_state: string;
+  total_active_dds: number;
+  fii_long_ratio_pct: number;
+  fii_sentiment: string;
+  global_risk_posture: 'EXPEDITIONARY' | 'MODERATE' | 'DEFENSIVE' | 'FULL_OFFENSE';
+  recommended_equity_exposure_pct: number;
+  recommended_cash_cushion_pct: number;
+  max_open_positions: number;
+  risk_per_trade_pct: number;
+  pyramiding_allowed: boolean;
+  account_circuits: Record<string, {
+    account_id: string;
+    account_name: string;
+    daily_drawdown_pct: number;
+    consecutive_losses: number;
+    is_halted: boolean;
+    cooldown_until?: string;
+    status: string;
+  }>;
+  actionable_rules: string[];
+}
+
+export const fetchVCPScreener = (forceRefresh = false) =>
+  apiFetch<{ screener: string; count: number; candidates: VCPCandidate[] }>(
+    `/market-intel/screeners/vcp?force_refresh=${forceRefresh}`,
+    {},
+    { screener: 'Minervini VCP', count: 0, candidates: [] }
+  );
+
+export const fetchStockbeeScreener = (forceRefresh = false) =>
+  apiFetch<{ screener: string; count: number; candidates: StockbeeCandidate[] }>(
+    `/market-intel/screeners/stockbee?force_refresh=${forceRefresh}`,
+    {},
+    { screener: 'Stockbee Momentum', count: 0, candidates: [] }
+  );
+
+export const fetchExposureCoach = () =>
+  apiFetch<ExposureCoachData>(
+    '/market-intel/risk/exposure-coach',
+    {},
+    {
+      as_of_date: new Date().toISOString().split('T')[0],
+      regime_state: 'CONFIRMED_UPTREND',
+      total_active_dds: 1,
+      fii_long_ratio_pct: 60.0,
+      fii_sentiment: 'BULLISH',
+      global_risk_posture: 'FULL_OFFENSE',
+      recommended_equity_exposure_pct: 100,
+      recommended_cash_cushion_pct: 0,
+      max_open_positions: 12,
+      risk_per_trade_pct: 1.0,
+      pyramiding_allowed: true,
+      account_circuits: {},
+      actionable_rules: ['Baseline Uptrend active. Full position sizing authorized.']
+    }
+  );
+
+export const calculatePositionSize = (params: {
+  account_id?: string;
+  symbol: string;
+  entry_price: number;
+  stop_loss: number;
+  account_capital?: number;
+  risk_pct?: number;
+}) =>
+  apiFetch<{
+    shares: number;
+    position_value: number;
+    risk_amount: number;
+    risk_pct_actual: number;
+    position_pct_account: number;
+    capital_used: number;
+    is_valid: boolean;
+    warnings: string[];
+  }>('/market-intel/risk/position-size', {
+    method: 'POST',
+    body: JSON.stringify(params),
+    headers: { 'Content-Type': 'application/json' }
+  });
+
 
 
 
