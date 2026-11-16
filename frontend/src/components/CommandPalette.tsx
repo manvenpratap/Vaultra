@@ -3,10 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { 
   Search, 
   Sparkles, 
-  LayoutDashboard, 
-  Briefcase, 
   ShieldAlert, 
-  LineChart, 
   Users, 
   FileText, 
   Activity, 
@@ -17,12 +14,14 @@ import {
   TrendingUp, 
   X, 
   CornerDownLeft,
-  Bot,
-  Scale,
-  Landmark
+  Landmark,
+  Receipt,
+  CheckCircle2,
+  AlertOctagon
 } from 'lucide-react';
 import { useCommandPalette } from '../context/CommandPaletteContext';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
+import { NAV_SECTIONS } from '../navigation/navRoutes';
 import './CommandPalette.css';
 
 interface CommandItem {
@@ -31,12 +30,181 @@ interface CommandItem {
   title: string;
   subtitle?: string;
   badge?: string;
+  keywords?: string[];
   icon: any;
   perform: () => void;
 }
 
 interface CommandPaletteProps {
   onQuickTrade?: () => void;
+}
+
+const HUB_SUBTITLES: Record<string, string> = {
+  '/': 'Multi-vault family wealth overview, consolidated trajectory & macro market status',
+  '/portfolio': 'Consolidated equity assets, dynamic rebalancing & drift control',
+  '/trading': 'Sub-second order dispatch, Hamilton router & institutional beta hedge',
+  '/vaults': 'Multi-broker credentials, execution guardrails & risk policies',
+  '/lab': 'Quantitative signals, algorithmic execution & backtesting engine',
+};
+
+const SUB_ITEM_METADATA: Record<string, { subtitle: string; badge?: string; keywords?: string[] }> = {
+  // Portfolio Hub
+  'rebalance': {
+    subtitle: 'Dynamic multi-asset rebalancing, target drift tracking & zero-tax tranches',
+    badge: 'REBALANCE',
+    keywords: ['drift', 'weights', 'allocation', 'tranches', 'target', 'portfolio rebalance'],
+  },
+  'holdings': {
+    subtitle: 'Consolidated equity holdings across all vaults with day change, P&L & sector weights',
+    badge: 'HOLDINGS',
+    keywords: ['stocks', 'equities', 'shares', 'positions', 'unrealized pnl', 'holdings table'],
+  },
+  'funds': {
+    subtitle: 'Active SIP schedules, portfolio overlap audit, NAV telemetry & AMC holdings',
+    badge: 'SMART SIP',
+    keywords: ['mutual funds', 'mf', 'sip', 'amc', 'overlap', 'nav', 'etf'],
+  },
+  'portfolio:risk': {
+    subtitle: 'Factor attribution, portfolio beta exposure, Sharpe ratio & stress testing',
+    badge: 'RISK',
+    keywords: ['factor', 'beta', 'drawdown', 'stress test', 'attribution', 'risk metrics'],
+  },
+  'portfolio:arbitrage': {
+    subtitle: 'Cross-broker price discrepancies, triangular spreads & statutory cost margins',
+    badge: 'ARBITRAGE',
+    keywords: ['arbitrage', 'inter broker', 'spread', 'statutory', 'margin', 'cross vault'],
+  },
+  'tax': {
+    subtitle: 'Budget FY25/26 STCG/LTCG tax-loss harvesting, loss pairing & replacement baskets',
+    badge: 'HARVEST',
+    keywords: ['tax', 'stcg', 'ltcg', 'loss harvesting', 'savings', 'capital gains', 'tax loss'],
+  },
+  'analyzer': {
+    subtitle: 'Long-term wealth compounding simulator, CAGR trajectory & dividend reinvestment',
+    badge: 'COMPOUNDING',
+    keywords: ['analyzer', 'compounding', 'cagr', 'projection', 'trajectory', 'wealth growth'],
+  },
+  'auctions': {
+    subtitle: 'Exchange auction market yield scanner, corporate buyback tender opportunities',
+    badge: 'AUCTIONS',
+    keywords: ['short delivery', 'auction', 'buyback', 'tender yield', 'settlement', 'exchange auctions'],
+  },
+
+  // Trading Hub
+  'order_form': {
+    subtitle: 'Hamilton pro-rata sliced execution, Smart Order Router (SOR) & best execution',
+    badge: 'HAMILTON',
+    keywords: ['place order', 'buy', 'sell', 'sor', 'smart order router', 'hamilton', 'order form'],
+  },
+  'hedge': {
+    subtitle: 'Portfolio beta hedging, NIFTY index options delta hedge & futures carry protection',
+    badge: 'BETA HEDGE',
+    keywords: ['hedge', 'beta', 'delta', 'nifty options', 'futures carry', 'downside protection'],
+  },
+  'gtt': {
+    subtitle: 'Multi-vault GTT order replicator across connected broker accounts with trigger rules',
+    badge: 'GTT',
+    keywords: ['gtt', 'good till triggered', 'replicator', 'triggers', 'oco', 'limit trigger'],
+  },
+  'trailing_stop': {
+    subtitle: 'Volatility-adjusted trailing stop-loss, ATR ratcheting & profit protection',
+    badge: 'TRAILING STOP',
+    keywords: ['trailing stop', 'tsl', 'stop loss', 'atr', 'ratchet', 'protect profit'],
+  },
+  'market_depth': {
+    subtitle: 'Multi-broker 5/10/20-level order book ladder, WAFP comparison & liquidity imbalance',
+    badge: 'L2 DEPTH',
+    keywords: ['l2', 'level 2', 'order book', 'ladder', 'depth', 'wafp', 'bids', 'asks'],
+  },
+  'audit_log': {
+    subtitle: 'Real-time trade fills, unified order book, execution blotter & panic cancel switch',
+    badge: 'BLOTTER',
+    keywords: ['blotter', 'orders', 'fills', 'tradebook', 'execution', 'audit log', 'trades'],
+  },
+
+  // Vaults Hub
+  'guardrails': {
+    subtitle: 'Capital allocation ceilings, drawdown circuit breakers & emergency panic cancel',
+    badge: 'ARMED',
+    keywords: ['circuit breaker', 'kill switch', 'limits', 'panic', 'safety', 'guardrails', 'lockout'],
+  },
+  'vaults:risk': {
+    subtitle: 'Value at Risk (VaR), portfolio beta budget, margin utilization & risk sentinel',
+    badge: 'RISK',
+    keywords: ['var', 'value at risk', 'beta budget', 'margin', 'sentinel', 'risk governance'],
+  },
+  'vaults:vaults': {
+    subtitle: 'Zerodha, Upstox, Angel One & Groww session credentials & TOTP tokens',
+    badge: 'VAULTS',
+    keywords: ['broker accounts', 'auth', 'keys', 'totp', 'login', 'credentials', 'vaults'],
+  },
+  'accounting': {
+    subtitle: '34 CA audit sieves, Schedule 112A capital gains & Advance Tax compliance ledger',
+    badge: 'LEDGER',
+    keywords: ['accounting', 'tax ledger', 'ca audit', 'sieves', 'advance tax', 'schedule 112a'],
+  },
+  'system': {
+    subtitle: 'System environment configuration, telemetry feeds, latency monitoring & alerts',
+    badge: 'CONFIG',
+    keywords: ['system', 'config', 'settings', 'environment', 'latency', 'telemetry'],
+  },
+
+  // Quant Lab Hub
+  'signals': {
+    subtitle: 'AI multi-agent quantitative alpha radar, technical scans & buy/sell signals',
+    badge: 'SIGNALS',
+    keywords: ['signals', 'alpha', 'quant', 'radar', 'momentum', 'vcp', 'technical scans'],
+  },
+  'cockpit': {
+    subtitle: 'Side-by-side strategy and portfolio performance analytics dual cockpit',
+    badge: 'DUAL COCKPIT',
+    keywords: ['cockpit', 'dual', 'comparison', 'strategy vs portfolio', 'side by side'],
+  },
+  'algos': {
+    subtitle: '12 deployable algorithmic trading models, automated capital allocation & bots',
+    badge: '12 ALGOS',
+    keywords: ['algos', 'algorithms', 'bots', 'automated trading', 'allocation engine'],
+  },
+  'smc': {
+    subtitle: 'Institutional order blocks, fair value gaps (FVG) & break of structure (BOS)',
+    badge: 'SMC',
+    keywords: ['smc', 'smart money', 'order block', 'fvg', 'fair value gap', 'bos'],
+  },
+  'options': {
+    subtitle: 'Real-time open interest (OI) buildup, Max Pain strike & radial option clock',
+    badge: 'OPTIONS',
+    keywords: ['options', 'oi', 'open interest', 'max pain', 'radial clock', 'iv', 'greeks'],
+  },
+  'backtest': {
+    subtitle: '13 institutional quantitative models, Monte Carlo bootstrap & Walk-Forward analysis',
+    badge: 'BACKTEST',
+    keywords: ['backtest', 'monte carlo', 'walk forward', 'historical', 'simulation', 'testing'],
+  },
+  'lab:arbitrage': {
+    subtitle: 'Cash-futures spread scanner, annualized basis yield & roll arbitrage engine',
+    badge: 'BASIS SPREAD',
+    keywords: ['cash futures', 'basis', 'spread', 'roll arbitrage', 'futures carry'],
+  },
+  'blotter': {
+    subtitle: 'Simulated paper execution blotter, fill telemetry & real-time MTM dashboard',
+    badge: 'PAPER MTM',
+    keywords: ['paper blotter', 'paper trading', 'virtual mtms', 'simulated fills'],
+  },
+  'news': {
+    subtitle: 'AI sentiment extraction, Dalal Street breaking news & macroeconomic triggers',
+    badge: 'NEWS',
+    keywords: ['news', 'sentiment', 'dalal street', 'macro', 'fii dii flow', 'headlines'],
+  },
+};
+
+function resolveSubItemUrl(path: string, tabKey: string): string {
+  if (tabKey.includes('?')) {
+    return `${path}${tabKey}`;
+  } else if (tabKey.includes('&') || tabKey.includes('=')) {
+    return `${path}?${tabKey}`;
+  } else {
+    return `${path}?tab=${encodeURIComponent(tabKey)}`;
+  }
 }
 
 export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
@@ -61,164 +229,154 @@ export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
   }, [isOpen]);
 
   const allItems = useMemo<CommandItem[]>(() => {
-    const items: CommandItem[] = [
-      // Canonical Hubs
-      {
-        id: 'nav-dashboard',
-        category: 'Navigation',
-        title: 'Executive Cockpit',
-        subtitle: 'Multi-vault family wealth overview & consolidated trajectory',
-        badge: 'HUB',
-        icon: LayoutDashboard,
-        perform: () => navigate('/'),
-      },
-      {
-        id: 'nav-portfolio',
-        category: 'Navigation',
-        title: 'Portfolio & Rebalancing',
-        subtitle: 'Consolidated equity assets, dynamic rebalancing & drift control',
-        badge: 'HUB',
-        icon: Briefcase,
-        perform: () => navigate('/portfolio'),
-      },
-      {
-        id: 'nav-trading',
-        category: 'Navigation',
-        title: 'Multi-Vault Order Flow (OMS)',
-        subtitle: 'Sub-second order dispatch, Hamilton router & institutional beta hedge',
-        badge: 'HUB',
-        icon: LineChart,
-        perform: () => navigate('/trading'),
-      },
-      {
-        id: 'nav-vaults',
-        category: 'Navigation',
-        title: 'Risk Governance & Vaults',
-        subtitle: 'Multi-broker credentials, execution guardrails & risk policies',
-        badge: 'HUB',
-        icon: ShieldAlert,
-        perform: () => navigate('/vaults'),
-      },
-      {
-        id: 'nav-lab',
-        category: 'Navigation',
-        title: 'Quant Lab & Alpha Engine',
-        subtitle: 'Quantitative signals, algorithmic execution & backtesting engine',
-        badge: 'HUB',
-        icon: Bot,
-        perform: () => navigate('/lab'),
-      },
+    const items: CommandItem[] = [];
 
-      // Specialized Stations & Sub-tabs
-      {
-        id: 'nav-sub-rebalance',
+    // 1. Primary Navigation Hubs (from NAV_SECTIONS)
+    for (const section of NAV_SECTIONS) {
+      items.push({
+        id: `nav-hub-${section.path.replace('/', '') || 'cockpit'}`,
         category: 'Navigation',
-        title: 'Family Rebalancing & Drift Control',
-        subtitle: 'Market-condition-driven target weights & zero-tax tranche rebalancing',
-        badge: 'PORTFOLIO',
-        icon: Scale,
-        perform: () => navigate('/portfolio?tab=rebalance'),
-      },
+        title: section.label,
+        subtitle: HUB_SUBTITLES[section.path] || `Primary Hub: ${section.label}`,
+        badge: 'HUB',
+        keywords: [section.shortLabel.toLowerCase(), section.label.toLowerCase(), 'hub'],
+        icon: section.icon,
+        perform: () => navigate(section.path),
+      });
+
+      // 2. All Sub-Menu Items under this hub
+      if (section.subItems) {
+        for (const sub of section.subItems) {
+          const metaKey = `${section.path.replace('/', '')}:${sub.id}`;
+          const meta = SUB_ITEM_METADATA[metaKey] || SUB_ITEM_METADATA[sub.id] || {};
+          const SubIcon = sub.icon;
+          const targetUrl = resolveSubItemUrl(section.path, sub.tabKey);
+
+          items.push({
+            id: `nav-sub-${section.path.replace('/', '')}-${sub.id}`,
+            category: 'Navigation',
+            title: sub.label,
+            subtitle: `${section.shortLabel} · ${meta.subtitle || sub.label}`,
+            badge: meta.badge || sub.badge || section.shortLabel.toUpperCase(),
+            keywords: [
+              section.shortLabel.toLowerCase(),
+              section.label.toLowerCase(),
+              sub.label.toLowerCase(),
+              sub.id.toLowerCase(),
+              ...(meta.keywords || []),
+            ],
+            icon: SubIcon,
+            perform: () => navigate(targetUrl),
+          });
+        }
+      }
+    }
+
+    // 3. Standalone & Specialized Routes from EXTRA_ROUTES / Reporting tools
+    items.push(
       {
-        id: 'nav-sub-tax',
+        id: 'nav-extra-reports',
         category: 'Navigation',
-        title: 'Tax-Loss Harvesting Studio',
-        subtitle: 'Budget FY25/26 STCG/LTCG harvesting & dividend income studio',
-        badge: 'PORTFOLIO',
+        title: 'Statutory Tax & Accounting Suite',
+        subtitle: 'Tax Ledger · 34 CA audit sieves, Schedule 112A capital gains & Advance Tax compliance',
+        badge: 'TAX SUITE',
+        keywords: ['tax', 'reports', 'ca audit', 'sieves', 'compliance', 'accounting', 'ledger', 'pnl'],
         icon: FileText,
-        perform: () => navigate('/portfolio?tab=tax'),
+        perform: () => navigate('/reports'),
       },
       {
-        id: 'nav-sub-accounting',
+        id: 'nav-extra-schedule112a',
         category: 'Navigation',
-        title: 'Statutory Tax Filing & CA Accounting Pack',
-        subtitle: '34 audit sieves, CA verification schedule & multi-broker P&L packs',
-        badge: 'GOVERNANCE',
+        title: 'Schedule 112A Capital Gains Exporter',
+        subtitle: 'Tax Ledger · SEBI/ITD compliant grandfathering Schedule 112A CSV/Excel exporter',
+        badge: '112A EXPORT',
+        keywords: ['112a', 'schedule 112a', 'grandfathering', 'capital gains', 'tax export'],
+        icon: Receipt,
+        perform: () => navigate('/reports?tab=schedule112a'),
+      },
+      {
+        id: 'nav-extra-ais',
+        category: 'Navigation',
+        title: 'AIS / TIS Dividend & Tax Reconciliation',
+        subtitle: 'Tax Ledger · Annual Information Statement cross-reconciliation & 26AS verification',
+        badge: 'RECONCILE',
+        keywords: ['ais', 'tis', '26as', 'reconciliation', 'dividend tax', 'tax verification'],
+        icon: CheckCircle2,
+        perform: () => navigate('/reports?tab=ais_reconciliation'),
+      },
+      {
+        id: 'nav-extra-adv-tax',
+        category: 'Navigation',
+        title: 'Advance Tax Compliance Estimator',
+        subtitle: 'Tax Ledger · Quarterly Advance Tax liability calculator under Section 234B/234C',
+        badge: 'ADVANCE TAX',
+        keywords: ['advance tax', 'challans', '234b', '234c', 'quarterly tax', 'tax liability'],
         icon: Landmark,
-        perform: () => navigate('/vaults?tab=accounting'),
+        perform: () => navigate('/reports?tab=ledger'),
       },
       {
-        id: 'nav-sub-funds',
+        id: 'nav-extra-accounts',
         category: 'Navigation',
-        title: 'Mutual Funds & SIPs Desk',
-        subtitle: 'Active SIP schedules, fund units & NAV tracking',
-        badge: 'PORTFOLIO',
-        icon: Briefcase,
-        perform: () => navigate('/portfolio?tab=funds'),
-      },
-      {
-        id: 'nav-sub-signals',
-        category: 'Navigation',
-        title: 'Quantitative AI Signals Engine',
-        subtitle: 'Real-time multi-agent quantitative signals & rebalance studio',
-        badge: 'QUANT LAB',
-        icon: Bot,
-        perform: () => navigate('/lab?tab=signals'),
-      },
-      {
-        id: 'nav-sub-algos',
-        category: 'Navigation',
-        title: 'Algorithmic Strategy Store',
-        subtitle: 'Deployable algorithmic trading strategies & live bots',
-        badge: 'QUANT LAB',
-        icon: Zap,
-        perform: () => navigate('/lab?tab=algos'),
-      },
-      {
-        id: 'nav-sub-backtest',
-        category: 'Navigation',
-        title: 'Strategy Backtest & Pattern Engine',
-        subtitle: '13 institutional models, Monte Carlo & universe sweep',
-        badge: 'QUANT LAB',
-        icon: Activity,
-        perform: () => navigate('/lab?tab=backtest'),
-      },
-      {
-        id: 'nav-sub-risk',
-        category: 'Navigation',
-        title: 'Risk & Derivatives Hedging Center',
-        subtitle: 'Portfolio beta hedging, VaR analytics & Black-Scholes Greeks',
-        badge: 'GOVERNANCE',
-        icon: ShieldAlert,
-        perform: () => navigate('/vaults?tab=risk'),
-      },
-      {
-        id: 'nav-sub-accounts',
-        category: 'Navigation',
-        title: 'Broker Vaults & Multi-Broker Auth',
-        subtitle: 'Zerodha, Upstox, Angel One & Groww session credentials',
-        badge: 'GOVERNANCE',
+        title: 'Account Vaults & Session Manager',
+        subtitle: 'Vaults · Manage connected broker vaults, API tokens & authentication health',
+        badge: 'VAULTS',
+        keywords: ['accounts', 'broker credentials', 'session health', 'tokens', 'zerodha', 'upstox'],
         icon: Users,
-        perform: () => navigate('/vaults?tab=vaults'),
+        perform: () => navigate('/accounts'),
       },
       {
-        id: 'nav-sub-guardrails',
+        id: 'nav-extra-risk',
         category: 'Navigation',
-        title: 'Execution Guardrails & Risk Limits',
-        subtitle: 'Capital allocation ceilings, kill switches & order policy controls',
-        badge: 'GOVERNANCE',
-        icon: Settings,
-        perform: () => navigate('/vaults?tab=guardrails'),
+        title: 'Risk Center & Hedging Console',
+        subtitle: 'Risk · Institutional risk monitoring, margin headroom & portfolio beta exposure',
+        badge: 'RISK',
+        keywords: ['risk', 'margin', 'beta', 'exposure coach', 'hedging console'],
+        icon: ShieldAlert,
+        perform: () => navigate('/risk'),
       },
+      {
+        id: 'nav-extra-settings',
+        category: 'Navigation',
+        title: 'Platform Execution Guardrails',
+        subtitle: 'Settings · Global trading parameters, risk threshold overrides & execution safety limits',
+        badge: 'SETTINGS',
+        keywords: ['settings', 'preferences', 'parameters', 'thresholds', 'safety'],
+        icon: Settings,
+        perform: () => navigate('/settings'),
+      }
+    );
 
-      // Tactical Actions
+    // 4. Tactical Actions
+    items.push(
       {
         id: 'action-quicktrade',
         category: 'Tactical Actions',
         title: 'Launch Quick Trade Drawer',
-        subtitle: 'Deploy pro-rata sliced basket orders across family vaults',
+        subtitle: 'Deploy pro-rata sliced basket orders across family vaults (Keyboard: Q)',
         badge: 'ACTION',
+        keywords: ['quick trade', 'fast order', 'place trade', 'basket', 'slice'],
         icon: Zap,
         perform: () => {
           if (onQuickTrade) onQuickTrade();
         },
       },
       {
+        id: 'action-panic-cancel',
+        category: 'Tactical Actions',
+        title: 'Emergency Kill Switch / Panic Cancel',
+        subtitle: 'Immediately cancel all open orders across connected broker accounts',
+        badge: 'PANIC',
+        keywords: ['panic', 'kill switch', 'cancel all', 'emergency', 'circuit breaker'],
+        icon: AlertOctagon,
+        perform: () => navigate('/vaults?tab=guardrails'),
+      },
+      {
         id: 'action-scope-consolidated',
         category: 'Tactical Actions',
         title: 'Switch Scope: Consolidated Family',
-        subtitle: 'Aggregate all linked family vaults in unified mode',
+        subtitle: 'Aggregate all linked family vaults in unified multi-broker view',
         badge: 'SCOPE',
+        keywords: ['consolidated', 'all accounts', 'family scope', 'switch view'],
         icon: Globe,
         perform: () => setConsolidatedScope(),
       },
@@ -227,7 +385,8 @@ export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
         category: 'Tactical Actions',
         title: 'Run AI Market Quantitative Scan',
         subtitle: 'Trigger multi-agent quantitative scan across 110+ liquid equities',
-        badge: 'AI',
+        badge: 'AI SCAN',
+        keywords: ['ai scan', 'quant scan', 'radar', 'signals', 'multi agent'],
         icon: Sparkles,
         perform: () => navigate('/lab?tab=signals'),
       },
@@ -237,26 +396,28 @@ export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
         title: 'Run Universe Backtest Pattern Sweep',
         subtitle: 'Launch background simulation across 13 models and 10 instruments',
         badge: 'QUANT',
+        keywords: ['universe', 'pattern sweep', 'backtest simulation', '13 models'],
         icon: Activity,
         perform: () => navigate('/lab?tab=backtest'),
-      },
+      }
+    );
 
-      // Connected Vaults
-      ...accounts.map(acc => {
-        const accId = acc.id || (acc as any).account_id || acc.userId;
-        return {
-          id: `vault-${accId}`,
-          category: 'Account Vaults' as const,
-          title: `Switch Scope: ${acc.label} (${acc.userId})`,
-          subtitle: `Isolate views to ${acc.label}'s portfolio on ${acc.broker || 'Broker'}`,
-          badge: `${acc.broker || 'VAULT'}`,
-          icon: User,
-          perform: () => setIndividualScope(accId),
-        };
-      }),
-    ];
+    // 5. Connected Account Vaults (Dynamic)
+    for (const acc of accounts) {
+      const accId = acc.id || (acc as any).account_id || acc.userId;
+      items.push({
+        id: `vault-${accId}`,
+        category: 'Account Vaults',
+        title: `Switch Scope: ${acc.label} (${acc.userId})`,
+        subtitle: `Isolate views to ${acc.label}'s portfolio on ${acc.broker || 'Broker'}`,
+        badge: `${acc.broker || 'VAULT'}`,
+        keywords: [acc.label.toLowerCase(), acc.userId.toLowerCase(), (acc.broker || '').toLowerCase(), 'switch account', 'vault'],
+        icon: User,
+        perform: () => setIndividualScope(accId),
+      });
+    }
 
-    // If query exists, add dynamic Symbol actions
+    // 6. Dynamic Symbol / Asset Actions
     const trimmed = query.trim().toUpperCase();
     if (trimmed.length >= 2) {
       items.unshift(
@@ -266,6 +427,7 @@ export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
           title: `Trade ${trimmed} in Terminal`,
           subtitle: `Open ${trimmed} with live market depth and pro-rata order form`,
           badge: 'TICKER',
+          keywords: [trimmed.toLowerCase(), 'trade', 'order form'],
           icon: TrendingUp,
           perform: () => navigate('/trading', { state: { symbol: trimmed } }),
         },
@@ -275,6 +437,7 @@ export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
           title: `Analyze ${trimmed} with AI Engine`,
           subtitle: `Run institutional valuation, regime detection, and news sentiment`,
           badge: 'AI',
+          keywords: [trimmed.toLowerCase(), 'analyze', 'signals'],
           icon: Sparkles,
           perform: () => navigate('/lab?tab=signals', { state: { symbol: trimmed } }),
         },
@@ -284,6 +447,7 @@ export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
           title: `Backtest ${trimmed} Strategies`,
           subtitle: `Benchmark 13 institutional quantitative models on ${trimmed}`,
           badge: 'BACKTEST',
+          keywords: [trimmed.toLowerCase(), 'backtest', 'models'],
           icon: Activity,
           perform: () => navigate('/lab?tab=backtest', { state: { symbol: trimmed } }),
         }
@@ -293,16 +457,17 @@ export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
     return items;
   }, [accounts, navigate, onQuickTrade, query, setConsolidatedScope, setIndividualScope]);
 
-  // Filter items matching query
+  // Multi-token intelligent filtering matching all typed tokens
   const filteredItems = useMemo(() => {
     if (!query.trim()) return allItems;
     const q = query.toLowerCase().trim();
-    return allItems.filter(item => 
-      item.title.toLowerCase().includes(q) || 
-      (item.subtitle && item.subtitle.toLowerCase().includes(q)) ||
-      (item.badge && item.badge.toLowerCase().includes(q)) ||
-      item.category.toLowerCase().includes(q)
-    );
+    const queryTokens = q.split(/\s+/).filter(Boolean);
+
+    return allItems.filter(item => {
+      const kw = item.keywords ? item.keywords.join(' ') : '';
+      const targetText = `${item.title} ${item.subtitle || ''} ${item.badge || ''} ${item.category} ${kw}`.toLowerCase();
+      return queryTokens.every(token => targetText.includes(token));
+    });
   }, [allItems, query]);
 
   // Reset selected index when filtered items change
@@ -352,7 +517,7 @@ export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
             ref={inputRef}
             type="text"
             className="command-search-input"
-            placeholder="Type a command, page, vault, or ticker (e.g. RELIANCE)..."
+            placeholder="Type a command, menu, page, vault, or ticker (e.g. Depth, GTT, Tax, RELIANCE)..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -379,7 +544,7 @@ export function CommandPalette({ onQuickTrade }: CommandPaletteProps) {
               <Sparkles size={24} className="command-empty-icon" />
               <div className="command-empty-title">No matching commands found</div>
               <div className="command-empty-desc">
-                Try searching for a page name (e.g. "Portfolio", "Terminal"), a vault name, or enter a stock ticker (e.g. "TCS").
+                Try searching for any menu item (e.g. "GTT", "Depth", "Tax", "SMC", "Hedge", "Rebalance"), a vault name, or a stock ticker (e.g. "TCS").
               </div>
             </div>
           ) : (
