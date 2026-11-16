@@ -144,7 +144,7 @@ class IndianVCPScreener:
             pct_above_low >= 25.0       # At least 25% above 52-week low
         ]
         stage2_score = float((sum(criteria_met) / len(criteria_met)) * 100)
-        stage2_passed = bool(stage2_score >= 70.0)
+        stage2_passed = stage2_score >= 70.0
 
         # ── 2. ATR & ZigZag Contraction Detection ───────────────────────────
         contractions, pivot_price, stop_loss = self._detect_contractions(clean_df)
@@ -153,7 +153,7 @@ class IndianVCPScreener:
         # ── 3. Volume Contraction Test ──────────────────────────────────────
         vol_50_avg = float(pd.Series(volumes).rolling(min(50, n)).mean().iloc[-1])
         vol_recent_avg = float(pd.Series(volumes).tail(5).mean())
-        volume_dryup = bool(vol_recent_avg <= (vol_50_avg * 1.15))  # Recent volume dried up below/near 50 SMA
+        volume_dryup = vol_recent_avg <= (vol_50_avg * 1.15)  # Recent volume dried up below/near 50 SMA
 
         # ── 4. Validity & Execution State ───────────────────────────────────
         valid_vcp = False
