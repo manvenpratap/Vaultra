@@ -42,6 +42,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { GrowthTrajectoryChart } from '../components/GrowthTrajectoryChart';
 import { CrisisStressSimulator } from '../components/CrisisStressSimulator';
+import { ExposureCoachWidget } from '../components/ExposureCoachWidget';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import './RiskCenter.css';
@@ -1153,6 +1154,13 @@ export function RiskCenter({ embedded = false }: RiskCenterProps = {}) {
           </div>
         </section>
       )}
+
+      {/* Dynamic Exposure Coach & 5-Vault Circuit Sentinel */}
+      <section style={{ maxWidth: '1400px', margin: '0 auto 24px auto', padding: '0 20px', width: '100%' }}>
+        <ExposureCoachWidget 
+          onOpenTrading={(sym, qty) => navigate(`/trading?symbol=${encodeURIComponent(sym)}${qty ? `&qty=${qty}` : ''}`)} 
+        />
+      </section>
 
       {/* Interest: Mathematically Gapless Bento Grid (36 Units) */}
       <section className="risk-bento-section">

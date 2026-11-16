@@ -17,6 +17,9 @@ SUITES = [
     ("Institutional Options & Flow Suite", "backend/tests/test_options_suite.py"),
     ("Market Mood & Sector Scope Suite", "backend/tests/test_market_mood_sector.py"),
     ("Algo Scheduler Suite", "backend/tests/test_algo_scheduler.py"),
+    ("Nifty Regime & Institutional Flow Suite", "backend/tests/test_nifty_regime.py"),
+    ("Minervini VCP & Stockbee Momentum Alpha Suite", "backend/tests/test_alpha_screeners.py"),
+    ("Family Risk Sentinel & Exposure Coach Suite", "backend/tests/test_risk_sentinel.py"),
 ]
 
 def main():

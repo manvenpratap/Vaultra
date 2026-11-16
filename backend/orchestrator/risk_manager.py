@@ -62,6 +62,15 @@ class RiskManager:
         self.max_stock_pct          = max_stock_pct
         self.large_order_threshold  = large_order_threshold
         self.state                  = RiskCircuitState.ARMED_SAFE
+        
+        # 5 Family Vaults Circuit Breakers & Cooldown Sentinel
+        self.account_circuits: Dict[str, Dict[str, Any]] = {
+            "vault_huf": {"account_id": "vault_huf", "account_name": "HUF Vault", "daily_drawdown_pct": 0.0, "consecutive_losses": 0, "is_halted": False, "cooldown_until": None, "status": "ARMED_SAFE"},
+            "vault_personal": {"account_id": "vault_personal", "account_name": "Personal Vault", "daily_drawdown_pct": 0.0, "consecutive_losses": 0, "is_halted": False, "cooldown_until": None, "status": "ARMED_SAFE"},
+            "vault_spouse": {"account_id": "vault_spouse", "account_name": "Spouse Vault", "daily_drawdown_pct": 0.0, "consecutive_losses": 0, "is_halted": False, "cooldown_until": None, "status": "ARMED_SAFE"},
+            "vault_parents": {"account_id": "vault_parents", "account_name": "Parents Vault", "daily_drawdown_pct": 0.0, "consecutive_losses": 0, "is_halted": False, "cooldown_until": None, "status": "ARMED_SAFE"},
+            "vault_children": {"account_id": "vault_children", "account_name": "Children Vault", "daily_drawdown_pct": 0.0, "consecutive_losses": 0, "is_halted": False, "cooldown_until": None, "status": "ARMED_SAFE"},
+        }
 
     @property
     def circuit_breaker_triggered(self) -> bool:
@@ -773,14 +782,147 @@ class RiskManager:
             "shield_active":          True,
         }
 
-    def verify_order(self, symbol: str, quantity: int, price: float, total_family_value: float = 0.0) -> Dict[str, Any]:
+    def get_account_circuit(self, account_id: str) -> Dict[str, Any]:
+        """Fetch or initialize account circuit breaker state."""
+        if account_id not in self.account_circuits:
+            self.account_circuits[account_id] = {
+                "account_id": account_id,
+                "account_name": account_id.replace("_", " ").title(),
+                "daily_drawdown_pct": 0.0,
+                "consecutive_losses": 0,
+                "is_halted": False,
+                "cooldown_until": None,
+                "status": "ARMED_SAFE"
+            }
+        return self.account_circuits[account_id]
+
+    def update_account_daily_pnl(self, account_id: str, daily_loss_pct: float) -> Dict[str, Any]:
+        """Update account daily PnL and enforce max daily loss circuit breaker (-2.0%)."""
+        circuit = self.get_account_circuit(account_id)
+        circuit["daily_drawdown_pct"] = round(daily_loss_pct, 2)
+
+        if daily_loss_pct <= -self.max_daily_loss_pct:
+            circuit["status"] = "CIRCUIT_BREAKER_TRIGGERED"
+            circuit["is_halted"] = True
+            logger.warning(f"Circuit Breaker TRIGGERED for {account_id}: Daily drawdown {daily_loss_pct:.2f}% <= -{self.max_daily_loss_pct}%")
+        elif circuit["status"] != "COOLDOWN_ACTIVE":
+            if daily_loss_pct <= -(self.max_daily_loss_pct * 0.75):
+                circuit["status"] = "DAILY_DRAWDOWN_WARNING"
+                circuit["is_halted"] = False
+            else:
+                circuit["status"] = "ARMED_SAFE"
+                circuit["is_halted"] = False
+
+        return circuit
+
+    def record_trade_outcome(self, account_id: str, pnl: float) -> Dict[str, Any]:
+        """Record trade result; enforce 2-consecutive-loss 24h discipline lockout."""
+        circuit = self.get_account_circuit(account_id)
+        if pnl < 0:
+            circuit["consecutive_losses"] += 1
+            if circuit["consecutive_losses"] >= 2:
+                circuit["status"] = "COOLDOWN_ACTIVE"
+                circuit["is_halted"] = True
+                circuit["cooldown_until"] = (date.today() + timedelta(days=1)).isoformat()
+                logger.warning(f"Discipline Lockout active for {account_id}: 2 consecutive losses. Cooldown until {circuit['cooldown_until']}")
+        else:
+            circuit["consecutive_losses"] = 0
+            if circuit["status"] == "COOLDOWN_ACTIVE":
+                circuit["status"] = "ARMED_SAFE"
+                circuit["is_halted"] = False
+                circuit["cooldown_until"] = None
+
+        return circuit
+
+    def calculate_position_size(
+        self,
+        symbol: str,
+        entry_price: float,
+        stop_loss: float,
+        account_id: str = "vault_personal",
+        account_capital: float = 1_000_000.0,
+        risk_pct: float = 1.0,
+        atr14: Optional[float] = None
+    ) -> Dict[str, Any]:
+        """
+        ATR-anchored Fixed Fractional Risk Position Sizing.
+        Formula: Shares = min( (Capital * Risk%) / (Entry - StopLoss), (Capital * MaxStockPct) / Entry )
+        """
+        warnings: List[str] = []
+        circuit = self.get_account_circuit(account_id)
+
+        if circuit.get("is_halted") or self.circuit_breaker_triggered:
+            warnings.append(f"Account {account_id} is halted by risk circuit breaker ({circuit.get('status')}).")
+
+        if entry_price <= 0:
+            return {"shares": 0, "position_value": 0.0, "risk_amount": 0.0, "risk_pct_actual": 0.0, "position_pct_account": 0.0, "capital_used": 0.0, "is_valid": False, "warnings": ["Invalid entry price"]}
+
+        # Risk per share
+        risk_per_share = entry_price - stop_loss
+        if risk_per_share <= 0:
+            risk_per_share = (atr14 or (entry_price * 0.02))
+            warnings.append(f"Stop loss is above or at entry price. Fallback to ATR buffer ₹{risk_per_share:.2f}.")
+
+        # Minimum stop buffer (0.5% minimum distance)
+        min_risk_buffer = entry_price * 0.005
+        if risk_per_share < min_risk_buffer:
+            risk_per_share = min_risk_buffer
+            warnings.append("Stop distance too tight (<0.5%). Clamped to minimum buffer.")
+
+        # Total capital at risk
+        target_risk_capital = account_capital * (min(max(risk_pct, 0.25), 2.5) / 100.0)
+        shares_by_risk = math.floor(target_risk_capital / risk_per_share)
+
+        # Max allocation per single stock (max_stock_pct, default 15%)
+        max_capital_for_stock = account_capital * (self.max_stock_pct / 100.0)
+        max_shares_by_cap = math.floor(max_capital_for_stock / entry_price)
+
+        shares = max(0, min(shares_by_risk, max_shares_by_cap))
+        position_value = shares * entry_price
+        actual_risk_amount = shares * risk_per_share
+        actual_risk_pct = round((actual_risk_amount / max(account_capital, 1.0)) * 100, 2)
+        pos_pct = round((position_value / max(account_capital, 1.0)) * 100, 2)
+
+        is_valid = shares > 0 and not circuit.get("is_halted") and not self.circuit_breaker_triggered
+
+        return {
+            "symbol": symbol,
+            "account_id": account_id,
+            "shares": shares,
+            "position_value": round(position_value, 2),
+            "risk_amount": round(actual_risk_amount, 2),
+            "risk_pct_actual": actual_risk_pct,
+            "position_pct_account": pos_pct,
+            "capital_used": round(position_value, 2),
+            "is_valid": is_valid,
+            "warnings": warnings
+        }
+
+    def verify_order(
+        self,
+        symbol: str,
+        quantity: int,
+        price: float,
+        total_family_value: float = 0.0,
+        account_id: Optional[str] = None
+    ) -> Dict[str, Any]:
         warnings: List[str] = []
         requires_totp = False
         approved = True
         order_val = quantity * price
 
         if self.circuit_breaker_triggered:
-            return {"approved": False, "reason": "Trading halted: Circuit Breaker triggered.", "warnings": ["Daily loss limit exceeded"], "requires_totp": False}
+            return {"approved": False, "reason": "Trading halted: Global Circuit Breaker triggered.", "warnings": ["Daily loss limit exceeded"], "requires_totp": False}
+
+        if account_id:
+            circuit = self.get_account_circuit(account_id)
+            if circuit.get("is_halted"):
+                return {
+                    "approved": False,
+                    "reason": f"Trading halted for {account_id}: {circuit.get('status')}.",
+                    "warnings": [f"Account circuit breaker active ({circuit.get('status')})"],
+                    "requires_totp": False
+                }
 
         if order_val >= self.large_order_threshold:
             requires_totp = True
