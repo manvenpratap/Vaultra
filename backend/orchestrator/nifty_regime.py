@@ -122,11 +122,11 @@ class NiftyRegimeEngine:
         if len(clean_df) < 15:
             return self._build_empty_fallback(symbol, str(clean_df["DATE"].iloc[-1]) if not clean_df.empty else "N/A")
 
-        closes = clean_df["CLOSE"].values
-        highs = clean_df["HIGH"].values
-        lows = clean_df["LOW"].values
-        volumes = clean_df["VOLUME"].values
-        dates = clean_df["DATE"].astype(str).values
+        closes = clean_df["CLOSE"].to_numpy(dtype=float)
+        highs = clean_df["HIGH"].to_numpy(dtype=float)
+        lows = clean_df["LOW"].to_numpy(dtype=float)
+        volumes = clean_df["VOLUME"].to_numpy(dtype=float)
+        dates = clean_df["DATE"].astype(str).to_numpy()
         n = len(clean_df)
 
         current_price = float(closes[-1])
@@ -163,8 +163,8 @@ class NiftyRegimeEngine:
                 inval_price = today_close * 1.05
 
                 # High since DD (excluding DD day, or including current bar up to today)
-                future_highs = highs[idx + 1: n] if idx + 1 < n else np.array([highs[idx]])
-                high_since = float(np.max(future_highs)) if len(future_highs) > 0 else float(highs[idx])
+                future_highs = highs[idx + 1: n] if idx + 1 < n else highs[idx: idx + 1]
+                high_since = float(future_highs.max()) if len(future_highs) > 0 else float(highs[idx])
 
                 is_expired = age_sessions > 25
                 is_invalidated = False
@@ -292,10 +292,10 @@ class NiftyRegimeEngine:
         if n < 10:
             return {"ftd_confirmed": False, "rally_day_count": 0, "last_ftd_date": None}
 
-        closes = df["CLOSE"].values
-        lows = df["LOW"].values
-        volumes = df["VOLUME"].values
-        dates = df["DATE"].astype(str).values
+        closes = df["CLOSE"].to_numpy(dtype=float)
+        lows = df["LOW"].to_numpy(dtype=float)
+        volumes = df["VOLUME"].to_numpy(dtype=float)
+        dates = df["DATE"].astype(str).to_numpy()
 
         # Find the lowest low in the last 40 sessions
         window = min(n, 40)

@@ -97,11 +97,11 @@ class StockbeeIndianScreener:
         if n < 20:
             return None
 
-        closes = clean_df["CLOSE"].values
-        opens = clean_df["OPEN"].values
-        highs = clean_df["HIGH"].values
-        lows = clean_df["LOW"].values
-        volumes = clean_df["VOLUME"].values
+        closes = clean_df["CLOSE"].to_numpy(dtype=float)
+        opens = clean_df["OPEN"].to_numpy(dtype=float)
+        highs = clean_df["HIGH"].to_numpy(dtype=float)
+        lows = clean_df["LOW"].to_numpy(dtype=float)
+        volumes = clean_df["VOLUME"].to_numpy(dtype=float)
 
         cur_close = float(closes[-1])
         cur_open = float(opens[-1])

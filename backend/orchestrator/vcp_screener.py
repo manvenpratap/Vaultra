@@ -107,10 +107,10 @@ class IndianVCPScreener:
         if n < 50:
             return None
 
-        closes = clean_df["CLOSE"].values
-        highs = clean_df["HIGH"].values
-        lows = clean_df["LOW"].values
-        volumes = clean_df["VOLUME"].values
+        closes = clean_df["CLOSE"].to_numpy(dtype=float)
+        highs = clean_df["HIGH"].to_numpy(dtype=float)
+        lows = clean_df["LOW"].to_numpy(dtype=float)
+        volumes = clean_df["VOLUME"].to_numpy(dtype=float)
 
         current_price = float(closes[-1])
         prev_close = float(closes[-2]) if n > 1 else current_price
@@ -230,9 +230,9 @@ class IndianVCPScreener:
 
     def _detect_contractions(self, df: pd.DataFrame) -> Tuple[List[Contraction], float, float]:
         """Identifies successive contraction waves using swing highs and lows."""
-        closes = df["CLOSE"].values
-        highs = df["HIGH"].values
-        lows = df["LOW"].values
+        closes = df["CLOSE"].to_numpy(dtype=float)
+        highs = df["HIGH"].to_numpy(dtype=float)
+        lows = df["LOW"].to_numpy(dtype=float)
         n = len(df)
 
         lookback = min(n, 90)
