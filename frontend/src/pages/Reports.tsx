@@ -335,7 +335,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
 
   const exportDividendsToCsv = (data: any[], filename = 'vaultra_dividend_income.csv') => {
     if (!data.length) return;
-    const headers = ['Symbol', 'Company', 'Vault Account', 'Shares', 'Holding Value (INR)', 'DPS (INR)', 'Yield (%)', 'YoC (%)', 'Projected Annual Income (INR)', 'Next Ex-Date', 'TDS Status'];
+    const headers = ['Symbol', 'Company', 'Vault Account', 'Shares', 'Holding Value (INR)', 'DPS (INR)', 'Yield (%)', 'YoC (%)', 'Projected Annual Income (INR)', 'Last Paid Ex-Date', 'Next Expected Ex-Date', 'TDS Status'];
     const rows = data.map((h: any) => [
       `"${h.symbol || ''}"`,
       `"${(h.company_name || '').replace(/"/g, '""')}"`,
@@ -346,7 +346,8 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
       (Number(h.dividend_yield_pct) || 0).toFixed(2),
       (Number(h.yield_on_cost_pct) || 0).toFixed(2),
       (Number(h.projected_annual_income) || 0).toFixed(2),
-      `"${h.next_expected_date || ''}"`,
+      `"${h.last_ex_date || '-'}"`,
+      `"${h.next_expected_date || '-'}"`,
       h.tds_applicable ? '10% TDS' : 'Exempt'
     ]);
     downloadCsv([headers.join(','), ...rows.map(r => r.join(','))].join('\n'), filename);
@@ -4216,38 +4217,74 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                 {/* 12-Month Inflow Distribution Schedule */}
                 {dividendData?.monthly_schedule && (
                   <div className="glass-card" style={{ padding: '24px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px', flexWrap: 'wrap', gap: '10px' }}>
                       <div>
-                        <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                          12-Month Projected Dividend Distribution Schedule
-                        </h3>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                            12-Month Projected Dividend Distribution Schedule
+                          </h3>
+                          <span className="mono" style={{ fontSize: '11px', padding: '2px 7px', background: 'rgba(255, 255, 255, 0.06)', borderRadius: '4px', border: '1px solid var(--border-subtle)', color: 'var(--accent-cyan)' }}>
+                            {dividendData?.summary?.financial_year || 'FY 2026-27'} ({dividendData?.summary?.financial_year_range || 'Apr 2026 – Mar 2027'})
+                          </span>
+                        </div>
                         <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--text-secondary)' }}>
-                          Estimated dividend payouts mapped across Indian financial year quarters (Q1-Q4) based on corporate announcement history.
+                          Estimated dividend payouts mapped across Indian financial year quarters (Q1–Q4) with historical corporate ex-dates and payment years.
                         </p>
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                        <div className="mono" style={{ fontSize: '11px', padding: '4px 10px', borderRadius: '6px', background: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.25)', color: 'var(--profit-green)' }}>
+                          <span style={{ opacity: 0.8 }}>Paid FY to Date: </span>
+                          <strong>+{formatCurrency(dividendData?.summary?.total_paid_fy_to_date || 0)}</strong>
+                        </div>
+                        <div className="mono" style={{ fontSize: '11px', padding: '4px 10px', borderRadius: '6px', background: 'rgba(6, 182, 212, 0.1)', border: '1px solid rgba(6, 182, 212, 0.25)', color: 'var(--accent-cyan)' }}>
+                          <span style={{ opacity: 0.8 }}>Projected Remaining: </span>
+                          <strong>+{formatCurrency(dividendData?.summary?.total_projected_remaining || 0)}</strong>
+                        </div>
                       </div>
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)', gap: '8px', alignItems: 'flex-end', height: '140px', padding: '10px 0' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)', gap: '8px', alignItems: 'flex-end', height: '148px', padding: '10px 0' }}>
                       {dividendData.monthly_schedule.map((m: any, idx: number) => {
                         const maxAmt = Math.max(...dividendData.monthly_schedule.map((s: any) => s.projected_amount || 1), 1000);
                         const heightPct = Math.max(8, Math.round(((m.projected_amount || 0) / maxAmt) * 100));
                         const hasAmount = m.projected_amount > 0;
+                        const isPaid = m.status === 'PAID';
+                        const isCurrent = m.status === 'CURRENT';
+
+                        const monthLabel = m.label || (m.year ? `${m.month} '${String(m.year).slice(-2)}` : m.month);
+                        const fullDateLabel = m.full_label || `${m.month} ${m.year || 2026}`;
 
                         return (
-                          <div key={idx} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%', justifyContent: 'flex-end', gap: '6px' }}>
-                            <span className="mono" style={{ fontSize: '11px', color: hasAmount ? 'var(--accent-cyan)' : 'var(--text-muted)' }}>
+                          <div key={idx} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%', justifyContent: 'flex-end', gap: '5px' }}>
+                            <span className="mono" style={{ fontSize: '10.5px', color: hasAmount ? (isPaid ? 'var(--profit-green)' : 'var(--accent-cyan)') : 'var(--text-muted)' }}>
                               {hasAmount ? `₹${Math.round(m.projected_amount / 1000)}k` : '-'}
                             </span>
                             <div style={{
                               width: '100%',
                               height: `${heightPct}%`,
-                              background: hasAmount ? 'var(--color-accent)' : 'var(--rep-surface-hover)',
+                              background: hasAmount ? (isPaid ? 'var(--profit-green)' : isCurrent ? 'var(--accent-amber)' : 'var(--color-accent)') : 'var(--rep-surface-hover)',
                               borderRadius: '4px 4px 2px 2px',
-                              border: hasAmount ? '1px solid var(--color-accent)' : '1px solid var(--border-subtle)'
-                            }} title={`${m.month}: ₹${m.projected_amount.toLocaleString('en-IN')} (${(m.contributing_stocks || []).join(', ')})`} />
-                            <span className="mono bold" style={{ fontSize: '11px', color: hasAmount ? 'var(--text-primary)' : 'var(--text-muted)' }}>
-                              {m.month}
-                            </span>
+                              border: hasAmount ? `1px solid ${isPaid ? 'rgba(16, 185, 129, 0.6)' : isCurrent ? 'rgba(245, 158, 11, 0.6)' : 'var(--color-accent)'}` : '1px solid var(--border-subtle)',
+                              opacity: hasAmount ? (isPaid ? 0.9 : 1.0) : 0.4
+                            }} title={`${fullDateLabel}: ₹${m.projected_amount.toLocaleString('en-IN')} (${isPaid ? 'Paid in ' + (m.year || '') : isCurrent ? 'Current Month ' + (m.year || '') : 'Projected ' + (m.year || '')}) • ${(m.contributing_stocks || []).join(', ')}`} />
+                            
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1px' }}>
+                              <span className="mono bold" style={{ fontSize: '10.5px', color: hasAmount ? 'var(--text-primary)' : 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                                {monthLabel}
+                              </span>
+                              {hasAmount && (
+                                <span className="mono" style={{
+                                  fontSize: '8px',
+                                  fontWeight: 700,
+                                  color: isPaid ? 'var(--profit-green)' : isCurrent ? 'var(--accent-amber)' : 'var(--text-muted)',
+                                  letterSpacing: '0.02em',
+                                  textTransform: 'uppercase'
+                                }}>
+                                  {isPaid ? 'PAID' : isCurrent ? 'CURR' : 'EST'}
+                                </span>
+                              )}
+                            </div>
                           </div>
                         );
                       })}
@@ -4481,6 +4518,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                                 </div>
                               </th>
                               <th style={{ textAlign: 'center' }}>Frequency</th>
+                              <th style={{ textAlign: 'center' }}>Last Paid (Ex-Date)</th>
                               <th style={{ textAlign: 'center' }}>Next Ex-Date</th>
                               <th style={{ textAlign: 'center' }}>TDS Status</th>
                             </tr>
@@ -4534,8 +4572,15 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                                 <td style={{ textAlign: 'center' }}>
                                   <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{h.payout_frequency}</span>
                                 </td>
+                                <td className="mono" style={{ textAlign: 'center', fontSize: '11.5px', color: h.last_ex_date && h.last_ex_date !== '-' ? 'var(--profit-green)' : 'var(--text-muted)' }}>
+                                  {h.last_ex_date && h.last_ex_date !== '-' ? (
+                                    <span title={`Dividend paid on ${h.last_ex_date}`}>
+                                      ✓ {h.last_ex_date}
+                                    </span>
+                                  ) : '-'}
+                                </td>
                                 <td className="mono" style={{ textAlign: 'center', fontSize: '11.5px', color: 'var(--accent-cyan)' }}>
-                                  {h.next_expected_date}
+                                  {h.next_expected_date && h.next_expected_date !== '-' ? h.next_expected_date : '-'}
                                 </td>
                                 <td style={{ textAlign: 'center' }}>
                                   <span className="mono" style={{
@@ -4574,6 +4619,7 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                               <td style={{ textAlign: 'center', color: 'var(--text-muted)' }}>Annual</td>
                               <td style={{ textAlign: 'center', color: 'var(--text-muted)' }}>-</td>
                               <td style={{ textAlign: 'center', color: 'var(--text-muted)' }}>-</td>
+                              <td style={{ textAlign: 'center', color: 'var(--text-muted)' }}>-</td>
                             </tr>
                           </tfoot>
                         </table>
@@ -4595,8 +4641,18 @@ export function Reports({ embedded = false, defaultTab }: ReportsProps = {}) {
                                   <span>{h.quantity} shs</span>
                                   <span className="dot-sep">·</span>
                                   <span className="mono">DPS ₹{Number(h.annual_dps || 0).toFixed(2)}</span>
-                                  <span className="dot-sep">·</span>
-                                  <span className="mono">{h.next_expected_date}</span>
+                                  {h.last_ex_date && h.last_ex_date !== '-' && (
+                                    <>
+                                      <span className="dot-sep">·</span>
+                                      <span className="mono" style={{ color: 'var(--profit-green)' }}>Paid: {h.last_ex_date}</span>
+                                    </>
+                                  )}
+                                  {h.next_expected_date && h.next_expected_date !== '-' && (
+                                    <>
+                                      <span className="dot-sep">·</span>
+                                      <span className="mono" style={{ color: 'var(--accent-cyan)' }}>Next: {h.next_expected_date}</span>
+                                    </>
+                                  )}
                                 </div>
                               </div>
                               <div className="mobile-card-right">

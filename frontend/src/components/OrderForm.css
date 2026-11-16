@@ -935,20 +935,37 @@
 .execute-btn-wrap {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding-bottom: 8px;
+  gap: 6px;
+  padding-bottom: 14px;
 }
 
 .execute-shortcut-hint {
-  text-align: right;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
   font-size: 10px;
-  color: var(--text-muted);
-  opacity: 0.55;
-  font-family: var(--font-mono, monospace);
-  letter-spacing: 0.3px;
+  color: var(--text-muted, #94a3b8);
+  opacity: 0.75;
+  letter-spacing: 0.2px;
   user-select: none;
   padding-right: 4px;
-  margin-top: 2px;
+  margin-top: 3px;
+}
+
+.execute-shortcut-hint .kbd-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono, monospace);
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 4px;
+  color: var(--text-primary, #f1f5f9);
+  line-height: 1.2;
 }
 
 .execute-order-btn.buy {

@@ -1263,7 +1263,9 @@ export function OrderForm({
             )}
           </button>
           {!loading && !spotIndexInfo && (
-            <div className="execute-shortcut-hint" aria-hidden="true">⌘↵ to execute</div>
+            <div className="execute-shortcut-hint" aria-hidden="true">
+              <kbd className="kbd-pill">⌘</kbd> + <kbd className="kbd-pill">Enter</kbd> to execute
+            </div>
           )}
         </div>
 

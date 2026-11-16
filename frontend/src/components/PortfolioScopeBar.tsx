@@ -141,7 +141,7 @@ export function PortfolioScopeBar({ isCollapsed = false }: PortfolioScopeBarProp
           aria-pressed={scope === 'consolidated'}
         >
           <Globe size={13} className="scope-btn-icon" />
-          <span className="scope-btn-label">Consolidated</span>
+          <span className="scope-btn-label">All Vaults</span>
           <span className="scope-badge-count">{accounts.length || 0}</span>
         </button>
 

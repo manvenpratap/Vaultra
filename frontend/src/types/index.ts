@@ -286,11 +286,24 @@ export interface DividendSummary {
   yield_spread_over_benchmark: number;
   total_estimated_tds: number;
   net_dividend_post_tds: number;
+  financial_year?: string;
+  financial_year_range?: string;
+  total_paid_fy_to_date?: number;
+  total_projected_remaining?: number;
 }
 
 export interface MonthlyDividendSchedule {
   month: string;
+  year?: number;
+  label?: string;
+  full_label?: string;
+  financial_year?: string;
+  status?: 'PAID' | 'CURRENT' | 'UPCOMING';
+  is_past?: boolean;
+  is_current?: boolean;
   projected_amount: number;
+  paid_amount?: number;
+  upcoming_amount?: number;
   contributing_stocks: string[];
 }
 

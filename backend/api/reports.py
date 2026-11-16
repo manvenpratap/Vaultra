@@ -4210,12 +4210,23 @@ def _get_stock_dividend_info(sym: str) -> Dict[str, Any]:
 
         rate_f = float(rate or 0.0)
         yield_f = float(y_pct or 0.0)
+        ex_raw = info.get("exDividendDate")
+        last_ex = "-"
+        if ex_raw:
+            try:
+                from datetime import datetime as dt_cls
+                if isinstance(ex_raw, (int, float)):
+                    last_ex = dt_cls.fromtimestamp(ex_raw).strftime("%Y-%m-%d")
+                elif isinstance(ex_raw, str):
+                    last_ex = ex_raw[:10]
+            except Exception:
+                pass
 
         res = {
             "annual_dps": rate_f,
             "yield_pct": yield_f,
             "freq": "Annual" if rate_f > 0 else "Nil / Growth",
-            "last_ex": "-",
+            "last_ex": last_ex,
             "next_ex": "-",
             "name": name,
             "months": ["Aug"] if rate_f > 0 else [],
@@ -4397,14 +4408,72 @@ async def get_holdings_dividend_income(
     portfolio_yoc = round((total_annual_income / total_invested_value) * 100, 2) if total_invested_value > 0 else 0.0
     monthly_run_rate = round(total_annual_income / 12, 2)
 
-    monthly_schedule = [
-        {
-            "month": m,
-            "projected_amount": round(monthly_totals[m], 2),
-            "contributing_stocks": list(set(monthly_contributors[m]))
-        }
-        for m in MONTH_NAMES
+    from datetime import datetime as dt_now
+    now = dt_now.now()
+    current_year = now.year
+    current_month_num = now.month
+
+    # Financial year in India runs April 1st to March 31st
+    if current_month_num >= 4:
+        fy_start_year = current_year
+    else:
+        fy_start_year = current_year - 1
+    fy_end_year = fy_start_year + 1
+    fy_label = f"FY {fy_start_year}-{str(fy_end_year)[-2:]}"
+    fy_range = f"Apr {fy_start_year} – Mar {fy_end_year}"
+
+    MONTH_CONFIG = [
+        {"month": "Apr", "m_num": 4, "year": fy_start_year},
+        {"month": "May", "m_num": 5, "year": fy_start_year},
+        {"month": "Jun", "m_num": 6, "year": fy_start_year},
+        {"month": "Jul", "m_num": 7, "year": fy_start_year},
+        {"month": "Aug", "m_num": 8, "year": fy_start_year},
+        {"month": "Sep", "m_num": 9, "year": fy_start_year},
+        {"month": "Oct", "m_num": 10, "year": fy_start_year},
+        {"month": "Nov", "m_num": 11, "year": fy_start_year},
+        {"month": "Dec", "m_num": 12, "year": fy_start_year},
+        {"month": "Jan", "m_num": 1, "year": fy_end_year},
+        {"month": "Feb", "m_num": 2, "year": fy_end_year},
+        {"month": "Mar", "m_num": 3, "year": fy_end_year},
     ]
+
+    total_paid_so_far = 0.0
+    total_projected_remaining = 0.0
+
+    monthly_schedule = []
+    for mc in MONTH_CONFIG:
+        m = mc["month"]
+        yr = mc["year"]
+        m_num = mc["m_num"]
+
+        is_past = (yr < current_year) or (yr == current_year and m_num < current_month_num)
+        is_current = (yr == current_year and m_num == current_month_num)
+        status = "PAID" if is_past else ("CURRENT" if is_current else "UPCOMING")
+
+        amt = round(monthly_totals.get(m, 0.0), 2)
+        if is_past:
+            total_paid_so_far += amt
+        else:
+            total_projected_remaining += amt
+
+        yr_short = str(yr)[-2:]
+        label = f"{m} '{yr_short}"
+        full_label = f"{m} {yr}"
+
+        monthly_schedule.append({
+            "month": m,
+            "year": yr,
+            "label": label,
+            "full_label": full_label,
+            "financial_year": fy_label,
+            "status": status,
+            "is_past": is_past,
+            "is_current": is_current,
+            "projected_amount": amt,
+            "paid_amount": amt if is_past else 0.0,
+            "upcoming_amount": 0.0 if is_past else amt,
+            "contributing_stocks": list(set(monthly_contributors.get(m, [])))
+        })
 
     return {
         "status": "success",
@@ -4422,6 +4491,10 @@ async def get_holdings_dividend_income(
             "yield_spread_over_benchmark": round(portfolio_yield - 1.22, 2),
             "total_estimated_tds": round(total_tds_est, 2),
             "net_dividend_post_tds": round(total_annual_income - total_tds_est, 2),
+            "financial_year": fy_label,
+            "financial_year_range": fy_range,
+            "total_paid_fy_to_date": round(total_paid_so_far, 2),
+            "total_projected_remaining": round(total_projected_remaining, 2),
         },
         "holdings": holdings_breakdown,
         "monthly_schedule": monthly_schedule,
