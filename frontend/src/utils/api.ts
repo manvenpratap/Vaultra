@@ -1883,9 +1883,154 @@ export const fetchRSIMatrix = () =>
   apiFetch<any>('/market/rsi-matrix', {}, { items: [], total_symbols: 0 });
 
 // Exchange Auction Opportunities API
+export interface AuctionCombinationOrderLeg {
+  leg: number;
+  action: 'BUY' | 'SELL';
+  market: string;
+  variety: string;
+  product: string;
+  qty: number;
+  price: number;
+  auction_number?: string;
+  vault: string;
+  broker: string;
+  order_type: string;
+  description: string;
+}
+
+export interface AuctionOpportunity {
+  symbol: string;
+  exchange: string;
+  auction_number: string;
+  market_ltp: number;
+  est_auction_price: number;
+  penalty_rate_pct: number;
+  gross_spread_per_share: number;
+  gross_yield_pct: number;
+  charges_per_share: number;
+  net_spread_per_share: number;
+  net_yield_pct: number;
+  breakeven_reinstatement_price: number;
+  safety_margin_inr: number;
+  settlement_window: string;
+  type: 'AUCTION' | 'BUYBACK_TENDER';
+  is_held_in_demat: boolean;
+  eligible_qty: number;
+  potential_yield_inr: number;
+  potential_net_yield_inr: number;
+  statutory_costs_inr: number;
+  statutory_cost_breakdown: {
+    brokerage: number;
+    stt: number;
+    exchange_charges: number;
+    stamp_duty: number;
+    sebi_charges: number;
+    dp_charges: number;
+    gst: number;
+    total_charges: number;
+  };
+  account_id: string;
+  vault_distribution: Record<string, { broker: string; qty: number }>;
+  combination_order: {
+    symbol: string;
+    exchange: string;
+    type: string;
+    eligible_qty: number;
+    recommended_qty: number;
+    is_held_in_demat: boolean;
+    reinstatement_strategy: string;
+    leg1_exit: AuctionCombinationOrderLeg;
+    leg2_reinstatement: AuctionCombinationOrderLeg;
+    cost_breakdown: any;
+    arbitrage_metrics: {
+      gross_spread_per_share: number;
+      gross_yield_pct: number;
+      charges_per_share: number;
+      net_spread_per_share: number;
+      net_yield_pct: number;
+      total_gross_profit_inr: number;
+      total_net_profit_inr: number;
+      breakeven_reinstatement_price: number;
+      safety_margin_inr: number;
+    };
+  };
+}
+
+export interface AuctionCombinationExecutePayload {
+  symbol: string;
+  qty: number;
+  auction_type?: 'AUCTION' | 'BUYBACK_TENDER';
+  auction_number?: string;
+  est_auction_price: number;
+  market_ltp: number;
+  sell_vault?: string;
+  buy_vault?: string;
+  reinstatement_mode?: 'IMMEDIATE_PARALLEL' | 'LIMIT_PROTECTED';
+  dry_run?: boolean;
+}
+
+export interface AuctionCombinationExecuteResponse {
+  status: string;
+  combination_id: string;
+  symbol: string;
+  auction_type: string;
+  qty: number;
+  reinstatement_mode: string;
+  legs?: any[];
+  executed_legs?: any[];
+  turnover?: {
+    sell_turnover: number;
+    buy_turnover: number;
+    total_turnover: number;
+  };
+  statutory_costs?: any;
+  arbitrage_summary?: {
+    gross_profit_inr: number;
+    total_charges_inr: number;
+    net_profit_inr: number;
+    net_yield_pct: number;
+    breakeven_reinstatement_price: number;
+    safety_buffer_inr: number;
+  };
+  locked_net_arbitrage_inr?: number;
+  message: string;
+}
+
 export const fetchAuctionOpportunities = (accountId?: string) => {
   const query = accountId && accountId !== 'ALL' ? `?account_id=${accountId}` : '';
-  return apiFetch<any>(`/market/auction-opportunities${query}`, {}, null);
+  return apiFetch<{
+    status: string;
+    market_session: string;
+    summary: {
+      total_auction_scrips: number;
+      held_eligible_scrips: number;
+      total_potential_auction_premium_inr: number;
+      total_potential_net_yield_inr: number;
+      total_statutory_charges_inr: number;
+      multi_broker_vaults: string[];
+    };
+    opportunities: AuctionOpportunity[];
+  }>(`/market/auction-opportunities${query}`, {}, {
+    status: 'success',
+    market_session: 'LIVE',
+    summary: {
+      total_auction_scrips: 0,
+      held_eligible_scrips: 0,
+      total_potential_auction_premium_inr: 0,
+      total_potential_net_yield_inr: 0,
+      total_statutory_charges_inr: 0,
+      multi_broker_vaults: []
+    },
+    opportunities: []
+  });
+};
+
+export const executeAuctionCombination = (payload: AuctionCombinationExecutePayload) => {
+  return apiFetch<AuctionCombinationExecuteResponse>('/market/auction-combination/execute', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
 };
 
 // Unified Multi-Broker Historical & Intraday Candlestick Feed (Upstox / Zerodha)

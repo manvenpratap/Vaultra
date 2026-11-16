@@ -181,7 +181,7 @@ class ZerodhaClient(BrokerClient):
 
         try:
             if self.kite or (self.config.user_id and getattr(self.config, "password", "")):
-                variety = "regular"
+                variety = kwargs.get("variety", "regular")
                 exchange = kwargs.get("exchange", "NSE")
                 tx = tx_type.strip().upper()
                 if tx not in ("BUY", "SELL"):
@@ -213,6 +213,10 @@ class ZerodhaClient(BrokerClient):
                     oid_str = ",".join(str(x) for x in order_id) if isinstance(order_id, (list, tuple)) else str(order_id)
                     return OrderResponse(order_id=oid_str, status=placed_status, message="Auto-sliced order submitted")
 
+                extra_kite_params: Dict[str, Any] = {}
+                if kwargs.get("auction_number"):
+                    extra_kite_params["auction_number"] = kwargs["auction_number"]
+
                 order_id = await self._execute_kite(
                     "place_order",
                     variety=variety,
@@ -223,7 +227,8 @@ class ZerodhaClient(BrokerClient):
                     product=prod,
                     order_type=ot,
                     price=order_price,
-                    trigger_price=trig_price
+                    trigger_price=trig_price,
+                    **extra_kite_params
                 )
                 return OrderResponse(order_id=str(order_id), status=placed_status, message="Order submitted successfully")
             else:

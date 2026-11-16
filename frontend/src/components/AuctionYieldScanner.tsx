@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
-import { Gavel, RefreshCw, Clock } from 'lucide-react';
-import { fetchAuctionOpportunities } from '../utils/api';
+import { Gavel, RefreshCw, Clock, Zap } from 'lucide-react';
+import { fetchAuctionOpportunities, AuctionOpportunity } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
+import { AuctionComboModal } from './AuctionComboModal';
 import './AuctionYieldScanner.css';
 
 interface AuctionYieldScannerProps {
@@ -11,6 +12,8 @@ interface AuctionYieldScannerProps {
 export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerProps) {
   const [auctionData, setAuctionData] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [selectedOpp, setSelectedOpp] = useState<AuctionOpportunity | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
 
   const loadData = async () => {
     setLoading(true);
@@ -29,7 +32,14 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
   }, [accountId]);
 
   const heldCount = auctionData?.summary?.held_eligible_scrips ?? 0;
-  const totalYield = auctionData?.summary?.total_potential_auction_premium_inr ?? 0;
+  const totalGrossYield = auctionData?.summary?.total_potential_auction_premium_inr ?? 0;
+  const totalNetYield = auctionData?.summary?.total_potential_net_yield_inr ?? 0;
+  const totalStatutory = auctionData?.summary?.total_statutory_charges_inr ?? 0;
+
+  const handleOpenCombo = (opp: AuctionOpportunity) => {
+    setSelectedOpp(opp);
+    setIsModalOpen(true);
+  };
 
   return (
     <div className="auction-scanner-card">
@@ -54,7 +64,12 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
             <div className="asc-eligible-badge mono">
               <div className="asc-green-dot" />
               <span>{heldCount} Demat Holdings Eligible</span>
-              <span className="asc-yield-val">+{formatCurrency(totalYield)} Potential Yield</span>
+              <span className="asc-yield-val">
+                +{formatCurrency(totalNetYield)} Net Yield
+              </span>
+              <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
+                (Gross +{formatCurrency(totalGrossYield)} · -{formatCurrency(totalStatutory)} costs)
+              </span>
             </div>
           )}
           <button 
@@ -80,13 +95,19 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
               <th style={{ textAlign: 'right' }}>Est. Tender / Auction Price</th>
               <th style={{ textAlign: 'center' }}>Arbitrage Premium</th>
               <th style={{ textAlign: 'right' }}>Multi-Vault Demat Status</th>
-              <th style={{ textAlign: 'right' }}>Potential Tender Yield</th>
+              <th style={{ textAlign: 'right' }}>Net Potential Yield</th>
+              <th style={{ textAlign: 'center' }}>Combination Order</th>
             </tr>
           </thead>
           <tbody>
-            {(auctionData?.opportunities || []).map((item: any, idx: number) => {
+            {(auctionData?.opportunities || []).map((item: AuctionOpportunity, idx: number) => {
               const isHeld = item.is_held_in_demat;
               const vaultEntries = Object.entries(item.vault_distribution || {});
+              const netYieldPct = item.net_yield_pct ?? 0;
+              const grossYieldPct = item.gross_yield_pct ?? item.penalty_rate_pct ?? 0;
+              const netYieldInr = item.potential_net_yield_inr ?? 0;
+              const grossYieldInr = item.potential_yield_inr ?? 0;
+              const costsInr = item.statutory_costs_inr ?? 0;
 
               return (
                 <tr key={idx} className={isHeld ? 'held-row' : ''}>
@@ -114,9 +135,14 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
                     {formatCurrency(item.est_auction_price)}
                   </td>
                   <td style={{ textAlign: 'center' }}>
-                    <span className="mono asc-premium-badge">
-                      +{item.penalty_rate_pct}%
-                    </span>
+                    <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: '1px' }}>
+                      <span className="mono asc-premium-badge">
+                        +{netYieldPct.toFixed(2)}% net
+                      </span>
+                      <span className="mono" style={{ fontSize: '9.5px', color: 'var(--text-muted)' }}>
+                        +{grossYieldPct.toFixed(2)}% gross
+                      </span>
+                    </div>
                   </td>
                   <td style={{ textAlign: 'right' }}>
                     {isHeld ? (
@@ -136,8 +162,30 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
                       </span>
                     )}
                   </td>
-                  <td className="mono bold" style={{ textAlign: 'right', color: isHeld ? 'var(--profit-green)' : 'var(--text-muted)' }}>
-                    {isHeld ? `+${formatCurrency(item.potential_yield_inr)}` : '-'}
+                  <td className="mono bold" style={{ textAlign: 'right' }}>
+                    {isHeld ? (
+                      <div>
+                        <span style={{ color: 'var(--profit-green)' }}>
+                          +{formatCurrency(netYieldInr)}
+                        </span>
+                        <span className="asc-net-yield-sub mono">
+                          Gross +{formatCurrency(grossYieldInr)} · -{formatCurrency(costsInr)}
+                        </span>
+                      </div>
+                    ) : (
+                      <span style={{ color: 'var(--text-muted)' }}>-</span>
+                    )}
+                  </td>
+                  <td style={{ textAlign: 'center' }}>
+                    <button
+                      type="button"
+                      className={`asc-combo-btn ${isHeld ? 'held-action' : ''}`}
+                      onClick={() => handleOpenCombo(item)}
+                      title="Open Combination Order modal to capture arbitrage and re-instate position"
+                    >
+                      <Zap size={12} />
+                      <span>{isHeld ? 'Re-instate Combo' : 'Simulate Combo'}</span>
+                    </button>
                   </td>
                 </tr>
               );
@@ -145,6 +193,14 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
           </tbody>
         </table>
       </div>
+
+      {/* Combination Order Modal */}
+      <AuctionComboModal
+        opportunity={selectedOpp}
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onExecuted={() => loadData()}
+      />
     </div>
   );
 }

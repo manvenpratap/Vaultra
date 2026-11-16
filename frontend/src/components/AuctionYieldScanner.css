@@ -208,6 +208,47 @@
   opacity: 0.85;
 }
 
+.asc-combo-btn {
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  color: var(--accent-amber, #f59e0b);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.asc-combo-btn:hover {
+  background: var(--accent-amber, #f59e0b);
+  color: #000;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
+}
+
+.asc-combo-btn.held-action {
+  background: rgba(16, 185, 129, 0.15);
+  border-color: rgba(16, 185, 129, 0.35);
+  color: var(--profit-green, #10b981);
+}
+
+.asc-combo-btn.held-action:hover {
+  background: var(--profit-green, #10b981);
+  color: #000;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+}
+
+.asc-net-yield-sub {
+  font-size: 10px;
+  color: var(--text-muted);
+  display: block;
+  margin-top: 2px;
+}
+
 @media (max-width: 768px) {
   .auction-scanner-card {
     padding: 14px 10px !important;
@@ -262,7 +303,8 @@
   .asc-table td:nth-child(4)::before { content: "Est. Auction"; }
   .asc-table td:nth-child(5)::before { content: "Penalty"; }
   .asc-table td:nth-child(6)::before { content: "Demat"; }
-  .asc-table td:nth-child(7)::before { content: "Yield"; }
+  .asc-table td:nth-child(7)::before { content: "Net Yield"; }
+  .asc-table td:nth-child(8)::before { content: "Action"; }
 }
 
 

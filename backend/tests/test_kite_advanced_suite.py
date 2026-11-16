@@ -604,6 +604,54 @@ def test_phase7_auction_scanner():
         assert tcs["vault_distribution"]["zerodha_123"]["qty"] == 100
         assert tcs["vault_distribution"]["upstox_456"]["qty"] == 150
         assert tcs["potential_yield_inr"] > 0
+        # Verify statutory cost deduction & net yield calculation
+        assert tcs["statutory_costs_inr"] > 0
+        assert tcs["potential_net_yield_inr"] > 0
+        assert tcs["potential_net_yield_inr"] < tcs["potential_yield_inr"]
+        assert tcs["breakeven_reinstatement_price"] > 0
+        assert "combination_order" in tcs
+        combo = tcs["combination_order"]
+        assert combo["leg1_exit"]["action"] == "SELL"
+        assert combo["leg2_reinstatement"]["action"] == "BUY"
+        assert combo["reinstatement_strategy"] == "IMMEDIATE_PARALLEL"
+
+        # Test execute_auction_combination endpoint
+        from api.market import execute_auction_combination, AuctionCombinationExecuteRequest
+        req_dry = AuctionCombinationExecuteRequest(
+            symbol="TCS",
+            qty=50,
+            auction_type="BUYBACK_TENDER",
+            auction_number="TENDER-TCS-2026",
+            est_auction_price=4150.0,
+            market_ltp=3550.0,
+            sell_vault="zerodha_123",
+            buy_vault="zerodha_123",
+            dry_run=True
+        )
+        res_dry = await execute_auction_combination(dummy_request, req_dry)
+        assert res_dry["status"] == "dry_run_success"
+        assert len(res_dry["legs"]) == 2
+        assert res_dry["arbitrage_summary"]["gross_profit_inr"] == 50 * (4150.0 - 3550.0)
+        assert res_dry["arbitrage_summary"]["net_profit_inr"] > 0
+        assert res_dry["arbitrage_summary"]["net_profit_inr"] < res_dry["arbitrage_summary"]["gross_profit_inr"]
+        assert res_dry["statutory_costs"]["total_charges"] > 0
+
+        # Test live dispatch simulation
+        req_live = AuctionCombinationExecuteRequest(
+            symbol="TCS",
+            qty=25,
+            auction_type="BUYBACK_TENDER",
+            auction_number="TENDER-TCS-2026",
+            est_auction_price=4150.0,
+            market_ltp=3550.0,
+            sell_vault="zerodha_123",
+            buy_vault="zerodha_123",
+            dry_run=False
+        )
+        res_live = await execute_auction_combination(dummy_request, req_live)
+        assert res_live["status"] == "success"
+        assert len(res_live["executed_legs"]) == 2
+        assert res_live["locked_net_arbitrage_inr"] > 0
 
     asyncio.run(_test_multi_broker_matching())
     print("✓ Phase 7: Auction tender yield matching verified")
