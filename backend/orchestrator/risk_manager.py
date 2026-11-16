@@ -253,7 +253,7 @@ class RiskManager:
         self,
         stock_holdings: List[Dict[str, Any]],
         mf_holdings: List[Dict[str, Any]],
-    ) -> Dict[str, float]:
+    ) -> Dict[str, Any]:
         """
         Approximate max drawdown as the worst single-holding loss relative to portfolio.
         True drawdown requires historical data; this is the cost-basis-based version.
