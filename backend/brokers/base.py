@@ -396,10 +396,10 @@ class BrokerClient(ABC):
     async def get_order_book(self) -> List[Order]:
         pass
 
-    async def cancel_order(self, order_id: str, **kwargs) -> bool:
+    async def cancel_order(self, order_id: str, **kwargs: Any) -> bool:
         return True
 
-    async def modify_order(self, order_id: str, **kwargs) -> str:
+    async def modify_order(self, order_id: str, **kwargs: Any) -> str:
         return order_id
 
     async def get_sips(self) -> List[SIPItem]:

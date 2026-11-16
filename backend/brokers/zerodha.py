@@ -237,8 +237,16 @@ class ZerodhaClient(BrokerClient):
             logger.error(f"Error placing Zerodha order for {self.account_id}: {e}")
             return OrderResponse(order_id="", status="REJECTED", message=str(e))
 
-    async def cancel_order(self, order_id: str, variety: str = "regular", parent_order_id: Optional[str] = None) -> bool:
+    async def cancel_order(
+        self,
+        order_id: str,
+        variety: str = "regular",
+        parent_order_id: Optional[str] = None,
+        **kwargs: Any,
+    ) -> bool:
         try:
+            variety = kwargs.get("variety", variety)
+            parent_order_id = kwargs.get("parent_order_id", parent_order_id)
             if not getattr(self.config, 'dev_mode', False):
                 res = await self._execute_kite("cancel_order", variety=variety, order_id=order_id, parent_order_id=parent_order_id)
                 return bool(res)
@@ -258,20 +266,22 @@ class ZerodhaClient(BrokerClient):
         trigger_price: Optional[float] = None,
         validity: Optional[str] = None,
         parent_order_id: Optional[str] = None,
+        **kwargs: Any,
     ) -> str:
         try:
             if not getattr(self.config, 'dev_mode', False):
-                kwargs = {
-                    "variety": variety,
+                kite_kwargs = {
+                    "variety": kwargs.get("variety", variety),
                     "order_id": order_id,
-                    "quantity": quantity,
-                    "price": price,
-                    "order_type": order_type,
-                    "trigger_price": trigger_price,
-                    "validity": validity,
-                    "parent_order_id": parent_order_id
+                    "quantity": kwargs.get("quantity", quantity),
+                    "price": kwargs.get("price", price),
+                    "order_type": kwargs.get("order_type", order_type),
+                    "trigger_price": kwargs.get("trigger_price", trigger_price),
+                    "validity": kwargs.get("validity", validity),
+                    "parent_order_id": kwargs.get("parent_order_id", parent_order_id),
+                    "disclosed_quantity": kwargs.get("disclosed_quantity"),
                 }
-                filtered_kwargs = {k: v for k, v in kwargs.items() if v is not None}
+                filtered_kwargs = {k: v for k, v in kite_kwargs.items() if v is not None}
                 res = await self._execute_kite("modify_order", **filtered_kwargs)
                 return str(res)
             logger.info(f"[DEV MODE] Modified Zerodha order {order_id} on {self.account_id}")
@@ -887,7 +897,7 @@ class ZerodhaClient(BrokerClient):
 
 
     async def get_ledger(
-        self, from_date: str, to_date: str, segment: str = "EQ"
+        self, from_date: str, to_date: str, segment: Optional[str] = "EQ", **kwargs: Any
     ) -> List[Dict[str, Any]]:
         """Fetch account ledger from Zerodha Console. Requires Console session."""
         console = self._ensure_console()

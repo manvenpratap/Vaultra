@@ -1307,7 +1307,7 @@ class UpstoxClient(BrokerClient):
             logger.warning(f"Error toggling Upstox kill switch: {e}")
             return {"status": "error", "message": str(e)}
 
-    async def exit_positions(self, segment: Optional[str] = None, tag: Optional[str] = None) -> Dict[str, Any]:
+    async def exit_positions(self, segment: Optional[str] = None, tag: Optional[str] = None, **kwargs: Any) -> Dict[str, Any]:
         """Square off open positions using Upstox POST /order/positions/exit."""
         token = self.clean_token
         if not token or token == "mock_upstox_token":
