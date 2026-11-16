@@ -134,7 +134,7 @@ class StockbeeIndianScreener:
         close_pos_pct = round(((cur_close - cur_low) / max(day_range, 0.01)) * 100, 1)
 
         # 50-day average volume
-        vol_50 = float(pd.Series(volumes).rolling(min(50, n)).mean().iloc[-1])
+        vol_50 = float(np.mean(volumes[-min(50, n):]))
         volume_surge = round(cur_vol / max(vol_50, 1.0), 2)
 
         sector = get_sector(symbol)

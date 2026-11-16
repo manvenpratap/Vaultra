@@ -117,13 +117,17 @@ class IndianVCPScreener:
         change_pct = round(((current_price / prev_close) - 1.0) * 100, 2) if prev_close > 0 else 0.0
 
         # ── 1. Minervini Stage 2 Trend Template Gate ─────────────────────────
-        sma50 = float(pd.Series(closes).rolling(min(50, n)).mean().iloc[-1])
-        sma150 = float(pd.Series(closes).rolling(min(150, n)).mean().iloc[-1])
-        sma200 = float(pd.Series(closes).rolling(min(200, n)).mean().iloc[-1])
+        sma50 = float(np.mean(closes[-min(50, n):]))
+        sma150 = float(np.mean(closes[-min(150, n):]))
+        sma200 = float(np.mean(closes[-min(200, n):]))
 
         # 200 SMA slope over last 20 sessions
-        sma200_series = pd.Series(closes).rolling(min(200, n)).mean()
-        sma200_slope_positive = (sma200_series.iloc[-1] >= sma200_series.iloc[max(-20, -len(sma200_series))]) if len(sma200_series) >= 20 else True
+        if n >= 40:
+            past_closes = closes[:-20]
+            sma200_past = float(np.mean(past_closes[-min(200, len(past_closes)):]))
+            sma200_slope_positive = sma200 >= sma200_past
+        else:
+            sma200_slope_positive = True
 
         # 52-week High and Low
         lookback_1y = min(n, 250)
@@ -151,8 +155,8 @@ class IndianVCPScreener:
         num_contractions = len(contractions)
 
         # ── 3. Volume Contraction Test ──────────────────────────────────────
-        vol_50_avg = float(pd.Series(volumes).rolling(min(50, n)).mean().iloc[-1])
-        vol_recent_avg = float(pd.Series(volumes).tail(5).mean())
+        vol_50_avg = float(np.mean(volumes[-min(50, n):]))
+        vol_recent_avg = float(np.mean(volumes[-min(5, n):]))
         volume_dryup = vol_recent_avg <= (vol_50_avg * 1.15)  # Recent volume dried up below/near 50 SMA
 
         # ── 4. Validity & Execution State ───────────────────────────────────

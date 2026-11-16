@@ -134,9 +134,9 @@ class NiftyRegimeEngine:
         change_pct = ((current_price / prev_close) - 1.0) * 100 if prev_close > 0 else 0.0
 
         # Moving Averages
-        sma21 = float(pd.Series(closes).rolling(min(21, n)).mean().iloc[-1])
-        sma50 = float(pd.Series(closes).rolling(min(50, n)).mean().iloc[-1])
-        sma200 = float(pd.Series(closes).rolling(min(200, n)).mean().iloc[-1]) if n >= 50 else sma50
+        sma21 = float(np.mean(closes[-min(21, n):]))
+        sma50 = float(np.mean(closes[-min(50, n):]))
+        sma200 = float(np.mean(closes[-min(200, n):])) if n >= 50 else sma50
 
         # ── 1. Distribution Day Detection & Invalidation ─────────────────────
         # We examine the past 60 sessions backwards from current session (index n-1)
