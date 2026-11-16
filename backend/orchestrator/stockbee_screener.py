@@ -186,7 +186,7 @@ class StockbeeIndianScreener:
         if prior_window >= 3:
             prior_highs = highs[-(prior_window + 1):-1]
             prior_lows = lows[-(prior_window + 1):-1]
-            prior_range = np.max(prior_highs) - np.min(prior_lows)
+            prior_range = float(prior_highs.max()) - float(prior_lows.min())
             is_coiled = prior_range <= (2.5 * atr14)
         else:
             is_coiled = True
@@ -201,7 +201,8 @@ class StockbeeIndianScreener:
         if is_mb:
             pivot_price = round(cur_high, 2)
             # Stop loss is low of today or low of recent consolidation
-            stop_loss = round(min(cur_low, float(np.min(lows[-3:]))) * 0.995, 2)
+            recent_low = float(lows[-3:].min()) if len(lows) >= 3 else cur_low
+            stop_loss = round(min(cur_low, recent_low) * 0.995, 2)
             risk_pct = round(((cur_close - stop_loss) / cur_close) * 100, 2) if cur_close > 0 else 4.0
 
             mb_score = min(100.0, 45.0 + (min(volume_surge, 5.0) * 6.0) + (min(change_pct, 12.0) * 1.5) + (close_pos_pct * 0.1))

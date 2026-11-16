@@ -127,8 +127,8 @@ class IndianVCPScreener:
 
         # 52-week High and Low
         lookback_1y = min(n, 250)
-        year_high = float(np.max(highs[-lookback_1y:]))
-        year_low = float(np.min(lows[-lookback_1y:]))
+        year_high = float(highs[-lookback_1y:].max())
+        year_low = float(lows[-lookback_1y:].min())
 
         pct_off_high = ((year_high - current_price) / year_high) * 100 if year_high > 0 else 0
         pct_above_low = ((current_price - year_low) / year_low) * 100 if year_low > 0 else 0
@@ -248,8 +248,8 @@ class IndianVCPScreener:
         for seg_idx in range(3):
             start = seg_idx * seg_len
             end = (seg_idx + 1) * seg_len if seg_idx < 2 else lookback
-            seg_h = float(np.max(sub_highs[start:end]))
-            seg_l = float(np.min(sub_lows[start:end]))
+            seg_h = float(sub_highs[start:end].max())
+            seg_l = float(sub_lows[start:end].min())
             depth = ((seg_h - seg_l) / seg_h) * 100 if seg_h > 0 else 0
 
             contractions.append(
