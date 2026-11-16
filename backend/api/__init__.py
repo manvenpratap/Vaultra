@@ -18,6 +18,7 @@ from .wealth import router as wealth_router
 from .derivatives import router as derivatives_router
 from .smc import router as smc_router
 from .algo_portfolio import router as algo_portfolio_router
+from .market_intel import router as market_intel_router
 
 api_router = APIRouter()
 api_router.include_router(accounts_router)
@@ -36,3 +37,4 @@ api_router.include_router(wealth_router)
 api_router.include_router(derivatives_router)
 api_router.include_router(smc_router)
 api_router.include_router(algo_portfolio_router)
+api_router.include_router(market_intel_router)

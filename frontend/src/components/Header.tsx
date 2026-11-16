@@ -14,6 +14,7 @@ import { getRouteWayfinding } from '../navigation/navRoutes';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 import { useMobileNav } from '../context/MobileNavContext';
 import { useQuickTrade } from '../context/QuickTradeContext';
+import { fetchMarketRegime, fetchInstitutionalFlow, MarketRegimeData, InstitutionalFlowData } from '../utils/api';
 import './Header.css';
 
 function LiveClock() {
@@ -33,11 +34,37 @@ export function Header() {
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isMobileModalOpen, setIsMobileModalOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState<number>(1);
+  const [regime, setRegime] = useState<MarketRegimeData | null>(null);
+  const [fiiFlow, setFiiFlow] = useState<InstitutionalFlowData | null>(null);
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const { scope, activeAccount, selectedAccountId } = usePortfolioScope();
   const { openSidebar } = useMobileNav();
   const { openQuickTrade } = useQuickTrade();
+
+  useEffect(() => {
+    let mounted = true;
+    const loadIntel = async () => {
+      try {
+        const [rData, fData] = await Promise.all([
+          fetchMarketRegime('^NSEI'),
+          fetchInstitutionalFlow()
+        ]);
+        if (mounted) {
+          setRegime(rData);
+          setFiiFlow(fData);
+        }
+      } catch (e) {
+        // Fallback quiet
+      }
+    };
+    loadIntel();
+    const interval = setInterval(loadIntel, 60000);
+    return () => {
+      mounted = false;
+      clearInterval(interval);
+    };
+  }, []);
 
   const { hubLabel, shortLabel, subLabel } = getRouteWayfinding(
     location.pathname,
@@ -77,6 +104,31 @@ export function Header() {
 
         {/* Right Section: Curated Controls & Actions (Telemetry moved to Sidebar bottom station) */}
         <div className="header-right">
+          {/* Market Regime Pill */}
+          {regime && (
+            <div 
+              className={`header-regime-pill regime-${regime.regime_state.toLowerCase()} spell-haptic`}
+              title={`${regime.posture_label} • Exposure Ceiling: ${regime.exposure_ceiling_pct}%`}
+            >
+              <span className="regime-dot" />
+              <span className="regime-text">
+                NIFTY: {regime.regime_state === 'CONFIRMED_UPTREND' ? 'UPTREND' : regime.regime_state === 'UPTREND_UNDER_PRESSURE' ? 'PRESSURE' : regime.regime_state === 'RALLY_ATTEMPT' ? 'RALLY' : 'CORRECTION'} 
+                <span className="regime-sub"> ({regime.d25_count} DD)</span>
+              </span>
+            </div>
+          )}
+
+          {/* FII Sentiment Pill */}
+          {fiiFlow && (
+            <div 
+              className={`header-fii-pill sentiment-${fiiFlow.sentiment_category.toLowerCase()} spell-haptic`}
+              title={`${fiiFlow.summary_text} • 5D Net: ₹${fiiFlow.fii_cash_5d_net_cr >= 0 ? '+' : ''}${fiiFlow.fii_cash_5d_net_cr.toLocaleString()} Cr`}
+            >
+              <span className="fii-label">FII:</span>
+              <span className="fii-value mono">{fiiFlow.fii_long_ratio_pct}% L</span>
+            </div>
+          )}
+
           {/* Live Clock */}
           <LiveClock />
 

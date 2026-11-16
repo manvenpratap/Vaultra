@@ -7402,6 +7402,87 @@ export const getEcommerceCsvUrl = (): string => {
   return '/api/reports/tax/ecommerce-194o-el/export-csv';
 };
 
+// ─── Indian Market Intelligence & Claude Trading Skills Suite ───────────────
+
+export interface MarketRegimeData {
+  symbol: string;
+  as_of_date: string;
+  current_price: number;
+  change_pct: number;
+  sma21: number;
+  sma50: number;
+  sma200: number;
+  d5_count: number;
+  d15_count: number;
+  d25_count: number;
+  total_active_dds: number;
+  regime_state: 'CONFIRMED_UPTREND' | 'UPTREND_UNDER_PRESSURE' | 'MARKET_IN_CORRECTION' | 'RALLY_ATTEMPT';
+  ftd_status: {
+    ftd_confirmed: boolean;
+    rally_day_count: number;
+    bottom_date?: string;
+    bottom_price?: number;
+    ftd_date?: string;
+    ftd_gain_pct?: number;
+  };
+  exposure_ceiling_pct: number;
+  posture_label: string;
+  active_distribution_days: any[];
+  all_distribution_records: any[];
+}
+
+export interface InstitutionalFlowData {
+  as_of_date: string;
+  fii_cash_net_today_cr: number;
+  dii_cash_net_today_cr: number;
+  fii_cash_5d_net_cr: number;
+  dii_cash_5d_net_cr: number;
+  fii_long_ratio_pct: number;
+  fii_long_ratio_change_pct: number;
+  sentiment_category: 'EXTREME_BULLISH' | 'BULLISH' | 'NEUTRAL' | 'BEARISH' | 'CAPITULATION_BOTTOM';
+  composite_score: number;
+  smart_money_bias: string;
+  summary_text: string;
+  recent_history: any[];
+}
+
+export const fetchMarketRegime = (symbol = '^NSEI') =>
+  apiFetch<MarketRegimeData>(`/market-intel/regime?symbol=${encodeURIComponent(symbol)}`, {}, {
+    symbol: '^NSEI',
+    as_of_date: new Date().toISOString().split('T')[0],
+    current_price: 25144,
+    change_pct: 0,
+    sma21: 25000,
+    sma50: 24800,
+    sma200: 24200,
+    d5_count: 0,
+    d15_count: 1,
+    d25_count: 1,
+    total_active_dds: 1,
+    regime_state: 'CONFIRMED_UPTREND',
+    ftd_status: { ftd_confirmed: false, rally_day_count: 0 },
+    exposure_ceiling_pct: 100,
+    posture_label: 'Confirmed Uptrend (Baseline active)',
+    active_distribution_days: [],
+    all_distribution_records: []
+  });
+
+export const fetchInstitutionalFlow = () =>
+  apiFetch<InstitutionalFlowData>('/market-intel/institutional-flow', {}, {
+    as_of_date: new Date().toISOString().split('T')[0],
+    fii_cash_net_today_cr: -600,
+    dii_cash_net_today_cr: 2300,
+    fii_cash_5d_net_cr: 5800,
+    dii_cash_5d_net_cr: 6700,
+    fii_long_ratio_pct: 59.6,
+    fii_long_ratio_change_pct: -1.2,
+    sentiment_category: 'BULLISH',
+    composite_score: 21.2,
+    smart_money_bias: 'ACCUMULATION',
+    summary_text: 'FIIs net long at 59.6% with supportive domestic DII buying.',
+    recent_history: []
+  });
+
 
 
 

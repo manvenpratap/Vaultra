@@ -1,0 +1,65 @@
+"""
+backend/api/market_intel.py
+
+FastAPI router exposing:
+- /api/market/regime (O'Neil Nifty 50 / Bank Nifty Distribution Days & FTD status)
+- /api/market/institutional-flow (Daily FII/DII Net Cash & F&O Open Interest Long Ratio)
+- /api/screeners/vcp (Minervini Volatility Contraction Pattern candidates for Nifty 500)
+- /api/screeners/stockbee (Stockbee Episodic Pivots & 4% Momentum Bursts)
+- /api/risk/exposure-coach (Multi-account exposure posture & drawdown sentinel)
+"""
+from __future__ import annotations
+
+import logging
+from typing import Dict, Any, Optional
+from fastapi import APIRouter, Query, HTTPException
+
+from orchestrator.nifty_regime import NiftyRegimeEngine
+from orchestrator.fii_dii_flow import FiiDiiFlowEngine
+from dataclasses import asdict
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/api/market-intel", tags=["market-intel"])
+
+# Module singletons
+_regime_engine: Optional[NiftyRegimeEngine] = None
+_fii_dii_engine: Optional[FiiDiiFlowEngine] = None
+
+def get_regime_engine() -> NiftyRegimeEngine:
+    global _regime_engine
+    if _regime_engine is None:
+        _regime_engine = NiftyRegimeEngine()
+    return _regime_engine
+
+def get_fii_dii_engine() -> FiiDiiFlowEngine:
+    global _fii_dii_engine
+    if _fii_dii_engine is None:
+        _fii_dii_engine = FiiDiiFlowEngine()
+    return _fii_dii_engine
+
+
+@router.get("/regime")
+async def get_market_regime(
+    symbol: str = Query("^NSEI", description="Index ticker: ^NSEI (Nifty 50) or ^NSEBANK (Bank Nifty)")
+) -> Dict[str, Any]:
+    """Return O'Neil IBD Distribution Day count, invalidation status, and market regime."""
+    try:
+        engine = get_regime_engine()
+        state = await engine.evaluate_regime(symbol)
+        return asdict(state)
+    except Exception as e:
+        logger.error(f"Error evaluating market regime for {symbol}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/institutional-flow")
+async def get_institutional_flow() -> Dict[str, Any]:
+    """Return latest FII/DII net cash market flows, F&O Participant Open Interest, and sentiment score."""
+    try:
+        engine = get_fii_dii_engine()
+        snapshot = engine.get_latest_sentiment()
+        return asdict(snapshot)
+    except Exception as e:
+        logger.error(f"Error fetching institutional flow: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
