@@ -41,6 +41,8 @@ def test_phase1_contract_note():
 
 
 # ── Phase 2: Live MTM WebSocket Broadcaster ──────────────────────────────────
+from typing import cast
+from fastapi import WebSocket
 from market_data.websocket_proxy import MarketDataBroadcaster
 
 class MockWebSocket:
@@ -67,7 +69,7 @@ async def test_phase2_live_mtm():
     pm = MockPortfolioManager()
     broadcaster.set_services(pm, None)
 
-    ws = MockWebSocket()
+    ws = cast(WebSocket, MockWebSocket())
     await broadcaster.connect(ws)
     assert ws in broadcaster.active_connections
 
