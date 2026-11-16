@@ -20,6 +20,7 @@ import { TickerAutocomplete } from './TickerAutocomplete';
 import { BrokerLogo } from './BrokerLogo';
 import { SmartOrderRouterStrip } from './SmartOrderRouterStrip';
 import { SORAuditLogDrawer } from './SORAuditLogDrawer';
+import { BrokerChargesComparison } from './BrokerChargesComparison';
 import './OrderForm.css';
 
 export interface OrderFormProps {
@@ -69,6 +70,7 @@ export function OrderForm({
   const [marginSource, setMarginSource] = useState<string>('local_engine');
   const [chargesNote, setChargesNote] = useState<any | null>(null);
   const [showChargesModal, setShowChargesModal] = useState(false);
+  const [chargesModalTab, setChargesModalTab] = useState<'note' | 'compare'>('note');
   const [marginLoading, setMarginLoading] = useState(false);
   const [isVaultsExpanded, setIsVaultsExpanded] = useState(false);
   const [autoSlice, setAutoSlice] = useState(false);
@@ -1281,72 +1283,129 @@ export function OrderForm({
                 </div>
                 <div>
                   <h3 id="charges-dialog-title" className="cmh-title">Virtual Contract Note</h3>
-                  <span className="cmh-subtitle">Statutory levy & exchange fee schedule</span>
+                  <span className="cmh-subtitle">April 2026 Statutory levies &amp; 5-Broker fee schedule</span>
                 </div>
               </div>
-              <button 
-                type="button"
-                className="charges-modal-close" 
-                onClick={() => setShowChargesModal(false)}
-                aria-label="Close charges breakdown"
-              >
-                <X size={16} />
-              </button>
+
+              <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                <div style={{ display: 'flex', background: 'rgba(255,255,255,0.05)', borderRadius: '6px', padding: '2px' }}>
+                  <button
+                    type="button"
+                    style={{
+                      padding: '4px 8px',
+                      fontSize: '11px',
+                      fontWeight: 600,
+                      borderRadius: '4px',
+                      border: 'none',
+                      background: chargesModalTab === 'note' ? 'var(--bg-card)' : 'transparent',
+                      color: chargesModalTab === 'note' ? 'var(--text-main)' : 'var(--text-muted)',
+                      cursor: 'pointer'
+                    }}
+                    onClick={() => setChargesModalTab('note')}
+                  >
+                    Itemized Note
+                  </button>
+                  <button
+                    type="button"
+                    style={{
+                      padding: '4px 8px',
+                      fontSize: '11px',
+                      fontWeight: 600,
+                      borderRadius: '4px',
+                      border: 'none',
+                      background: chargesModalTab === 'compare' ? 'var(--bg-card)' : 'transparent',
+                      color: chargesModalTab === 'compare' ? 'var(--accent-cyan)' : 'var(--text-muted)',
+                      cursor: 'pointer'
+                    }}
+                    onClick={() => setChargesModalTab('compare')}
+                  >
+                    5-Broker Comparison
+                  </button>
+                </div>
+
+                <button 
+                  type="button"
+                  className="charges-modal-close" 
+                  onClick={() => setShowChargesModal(false)}
+                  aria-label="Close charges breakdown"
+                >
+                  <X size={16} />
+                </button>
+              </div>
             </div>
 
-            <div className="charges-modal-body">
-              {/* Summary Band */}
-              <div className="charges-summary-band">
-                <div className="csb-col">
-                  <span className="csb-label">Instrument</span>
-                  <span className="csb-val mono">{activeNote.tradingsymbol} · {activeNote.transaction_type}</span>
-                </div>
-                <div className="csb-col right">
-                  <span className="csb-label">Estimated turnover</span>
-                  <span className="csb-val mono">{formatCurrency(activeNote.turnover)}</span>
-                </div>
-              </div>
+            <div className="charges-modal-body" style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+              {chargesModalTab === 'compare' ? (
+                <BrokerChargesComparison
+                  initialSegment={
+                    product === 'CNC' 
+                      ? 'delivery' 
+                      : product === 'MIS' 
+                        ? 'intraday' 
+                        : (symbol.toUpperCase().includes('CE') || symbol.toUpperCase().includes('PE')) 
+                          ? 'options' 
+                          : 'futures'
+                  }
+                  initialBuyPrice={effectivePrice || 100}
+                  initialSellPrice={(effectivePrice || 100) * 1.01}
+                  initialQty={qty || 1}
+                />
+              ) : (
+                <>
+                  {/* Summary Band */}
+                  <div className="charges-summary-band">
+                    <div className="csb-col">
+                      <span className="csb-label">Instrument</span>
+                      <span className="csb-val mono">{activeNote.tradingsymbol} · {activeNote.transaction_type}</span>
+                    </div>
+                    <div className="csb-col right">
+                      <span className="csb-label">Estimated turnover</span>
+                      <span className="csb-val mono">{formatCurrency(activeNote.turnover)}</span>
+                    </div>
+                  </div>
 
-              {/* Itemized charges table */}
-              <div className="charges-table">
-                <div className="charge-row">
-                  <span className="charge-name">Brokerage</span>
-                  <span className="charge-value mono">{formatCurrency(activeNote.charges?.brokerage ?? 0)}</span>
-                </div>
-                <div className="charge-row">
-                  <span className="charge-name">Securities Transaction Tax (STT)</span>
-                  <span className="charge-value mono">{formatCurrency(activeNote.charges?.stt ?? 0)}</span>
-                </div>
-                <div className="charge-row">
-                  <span className="charge-name">Exchange Turnover Charge</span>
-                  <span className="charge-value mono">{formatCurrency(activeNote.charges?.exchange_turnover_charge ?? 0)}</span>
-                </div>
-                <div className="charge-row">
-                  <span className="charge-name">Stamp Duty</span>
-                  <span className="charge-value mono">{formatCurrency(activeNote.charges?.stamp_duty ?? 0)}</span>
-                </div>
-                <div className="charge-row">
-                  <span className="charge-name">SEBI Turnover Fee</span>
-                  <span className="charge-value mono">{formatCurrency(activeNote.charges?.sebi_turnover_charge ?? 0)}</span>
-                </div>
-                <div className="charge-row">
-                  <span className="charge-name">GST (18% on Statutory Services)</span>
-                  <span className="charge-value mono">{formatCurrency(activeNote.charges?.gst ?? 0)}</span>
-                </div>
+                  {/* Itemized charges table */}
+                  <div className="charges-table">
+                    <div className="charge-row">
+                      <span className="charge-name">Brokerage</span>
+                      <span className="charge-value mono">{formatCurrency(activeNote.charges?.brokerage ?? 0)}</span>
+                    </div>
+                    <div className="charge-row">
+                      <span className="charge-name">Securities Transaction Tax (STT - 2026)</span>
+                      <span className="charge-value mono">{formatCurrency(activeNote.charges?.stt ?? 0)}</span>
+                    </div>
+                    <div className="charge-row">
+                      <span className="charge-name">Exchange Turnover Charge</span>
+                      <span className="charge-value mono">{formatCurrency(activeNote.charges?.exchange_turnover_charge ?? 0)}</span>
+                    </div>
+                    <div className="charge-row">
+                      <span className="charge-name">Stamp Duty</span>
+                      <span className="charge-value mono">{formatCurrency(activeNote.charges?.stamp_duty ?? 0)}</span>
+                    </div>
+                    <div className="charge-row">
+                      <span className="charge-name">SEBI Turnover Fee</span>
+                      <span className="charge-value mono">{formatCurrency(activeNote.charges?.sebi_turnover_charge ?? 0)}</span>
+                    </div>
+                    <div className="charge-row">
+                      <span className="charge-name">GST (18% on Statutory Services)</span>
+                      <span className="charge-value mono">{formatCurrency(activeNote.charges?.gst ?? 0)}</span>
+                    </div>
 
-                <div className="charges-table-divider" />
+                    <div className="charges-table-divider" />
 
-                <div className="charge-row total">
-                  <span className="charge-name">Total estimated charges</span>
-                  <span className="charge-value mono">{formatCurrency(activeNote.charges?.total ?? 0)}</span>
-                </div>
-              </div>
+                    <div className="charge-row total">
+                      <span className="charge-name">Total estimated charges</span>
+                      <span className="charge-value mono">{formatCurrency(activeNote.charges?.total ?? 0)}</span>
+                    </div>
+                  </div>
 
-              {activeNote.breakeven_points > 0 && (
-                <div className="charges-breakeven-pill">
-                  <span className="cb-bullet">●</span>
-                  <span>Instrument price must advance <strong>+₹{activeNote.breakeven_points}</strong> to achieve net breakeven.</span>
-                </div>
+                  {activeNote.breakeven_points > 0 && (
+                    <div className="charges-breakeven-pill">
+                      <span className="cb-bullet">●</span>
+                      <span>Instrument price must advance <strong>+₹{activeNote.breakeven_points}</strong> to achieve net breakeven.</span>
+                    </div>
+                  )}
+                </>
               )}
             </div>
 

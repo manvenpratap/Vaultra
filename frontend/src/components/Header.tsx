@@ -5,7 +5,8 @@ import {
   Zap, 
   Menu,
   ChevronRight,
-  QrCode
+  QrCode,
+  AlertTriangle
 } from 'lucide-react';
 import { NotificationDrawer } from './NotificationDrawer';
 import { MobileConnectModal } from './MobileConnectModal';
@@ -18,9 +19,11 @@ import {
   fetchMarketRegime, 
   fetchInstitutionalFlow, 
   fetchMarketBreadth,
+  fetchEventCalendar,
   MarketRegimeData, 
   InstitutionalFlowData,
-  MarketBreadthData 
+  MarketBreadthData,
+  EventCalendarReport
 } from '../utils/api';
 import './Header.css';
 
@@ -44,6 +47,7 @@ export function Header() {
   const [regime, setRegime] = useState<MarketRegimeData | null>(null);
   const [fiiFlow, setFiiFlow] = useState<InstitutionalFlowData | null>(null);
   const [breadth, setBreadth] = useState<MarketBreadthData | null>(null);
+  const [calendar, setCalendar] = useState<EventCalendarReport | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -55,15 +59,17 @@ export function Header() {
     let mounted = true;
     const loadIntel = async () => {
       try {
-        const [rData, fData, bData] = await Promise.all([
+        const [rData, fData, bData, cData] = await Promise.all([
           fetchMarketRegime('^NSEI'),
           fetchInstitutionalFlow(),
-          fetchMarketBreadth()
+          fetchMarketBreadth(),
+          fetchEventCalendar(14)
         ]);
         if (mounted) {
           setRegime(rData);
           setFiiFlow(fData);
           setBreadth(bData);
+          setCalendar(cData);
         }
       } catch (e) {
         // Fallback quiet
@@ -151,6 +157,22 @@ export function Header() {
               <span className="breadth-label">BREADTH:</span>
               <span className="breadth-value mono" style={{ color: breadth.breadth_health_score >= 60 ? '#10b981' : '#f59e0b' }}>
                 {breadth.breadth_health_score}
+              </span>
+            </div>
+          )}
+
+          {/* Active Holiday Expiry Shift Pill */}
+          {calendar && calendar.active_expiry_shifts && calendar.active_expiry_shifts.length > 0 && (
+            <div 
+              className="header-expiry-pill spell-haptic"
+              title={calendar.active_expiry_shifts.map(s => s.warning).join(' | ')}
+              onClick={() => navigate('/quant?tab=calendar')}
+              style={{ cursor: 'pointer' }}
+            >
+              <AlertTriangle size={12} className="text-amber" />
+              <span className="expiry-label">SHIFT:</span>
+              <span className="expiry-value mono text-amber">
+                {calendar.active_expiry_shifts[0].affected_index.split(' ')[0]} ➔ {calendar.active_expiry_shifts[0].shifted_to_date.slice(5)}
               </span>
             </div>
           )}
