@@ -138,6 +138,12 @@ export function Trading() {
   const [searchParams, setSearchParams] = useSearchParams();
   const urlTab = searchParams.get('tab') as DockTab | null;
   const urlSymbol = searchParams.get('symbol');
+  const rawSide = (searchParams.get('side') || '').toUpperCase();
+  const urlSide: 'BUY' | 'SELL' | undefined = rawSide === 'BUY' || rawSide === 'SELL' ? rawSide : undefined;
+  const urlTriggerPrice = searchParams.get('trigger_price') ? parseFloat(searchParams.get('trigger_price')!) : undefined;
+  const urlStopLoss = searchParams.get('stop_loss') ? parseFloat(searchParams.get('stop_loss')!) : undefined;
+  const urlTarget1 = searchParams.get('target_1') ? parseFloat(searchParams.get('target_1')!) : undefined;
+  const urlPattern = searchParams.get('pattern') || undefined;
 
   // Dock Active Tab
   const [activeDockTab, setActiveDockTab] = useState<DockTab>(() => {
@@ -700,6 +706,11 @@ export function Trading() {
             initialSymbol={tradeSymbol} 
             initialPrice={currentLtp}
             availableSymbols={availableSymbols}
+            initialSide={urlSide}
+            initialTriggerPrice={urlTriggerPrice}
+            initialStopLoss={urlStopLoss}
+            initialTarget={urlTarget1}
+            setupPattern={urlPattern}
             onOrderExecuted={handleNewOrderExecuted}
           />
         );
@@ -2347,6 +2358,11 @@ export function Trading() {
                   initialSymbol={tradeSymbol} 
                   initialPrice={currentLtp}
                   availableSymbols={availableSymbols}
+                  initialSide={urlSide}
+                  initialTriggerPrice={urlTriggerPrice}
+                  initialStopLoss={urlStopLoss}
+                  initialTarget={urlTarget1}
+                  setupPattern={urlPattern}
                   onOrderExecuted={handleNewOrderExecuted}
                 />
               </div>
@@ -2400,6 +2416,11 @@ export function Trading() {
                   initialSymbol={tradeSymbol} 
                   initialPrice={currentLtp}
                   availableSymbols={availableSymbols}
+                  initialSide={urlSide}
+                  initialTriggerPrice={urlTriggerPrice}
+                  initialStopLoss={urlStopLoss}
+                  initialTarget={urlTarget1}
+                  setupPattern={urlPattern}
                   onOrderExecuted={handleNewOrderExecuted}
                 />
               </div>

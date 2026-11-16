@@ -104,7 +104,7 @@ class MultiBrokerOrchestrator:
                     authenticated_clients = [
                         c for c in authenticated_clients
                         if c.account_id.lower() in target_set
-                        or str(getattr(c.config, "user_id", "")).lower() in target_set
+                        or str(getattr(getattr(c, "config", None), "user_id", "")).lower() in target_set
                     ]
             if not authenticated_clients:
                 raise ValueError("No matching authenticated brokers available")
@@ -112,7 +112,7 @@ class MultiBrokerOrchestrator:
             if len(authenticated_clients) == 1:
                 qtys = [total_qty]
             else:
-                weights = [max(0.0, float(getattr(c.config, "allocation_weight", 0.0) or 0.0)) for c in authenticated_clients]
+                weights = [max(0.0, float(getattr(getattr(c, "config", None), "allocation_weight", 0.0) or 0.0)) for c in authenticated_clients]
                 qtys = apportion_units(total_qty, weights)
 
             tasks = []
@@ -209,12 +209,13 @@ class MultiBrokerOrchestrator:
         seen_ids = set()
 
         for res in results:
-            if isinstance(res, Exception):
+            if isinstance(res, BaseException):
                 logger.error(f"Error fetching order book from broker: {res}")
                 continue
-            for o in (res or []):
-                seen_ids.add(o.order_id)
-                consolidated.append(o)
+            if isinstance(res, list):
+                for o in res:
+                    seen_ids.add(o.order_id)
+                    consolidated.append(o)
 
         # Merge session orders not yet returned by broker API or dev-mode orders
         for so in self.session_orders:
@@ -241,10 +242,11 @@ class MultiBrokerOrchestrator:
     async def get_consolidated_mf_holdings(self) -> List[MFHolding]:
         tasks = [client.get_mf_holdings() for client in self.clients if client.is_authenticated]
         results = await asyncio.gather(*tasks, return_exceptions=True)
-        consolidated = []
+        consolidated: List[MFHolding] = []
         for res in results:
-            if isinstance(res, Exception):
+            if isinstance(res, BaseException):
                 logger.error(f"Error fetching MF holdings from broker: {res}")
                 continue
-            consolidated.extend(res or [])
+            if isinstance(res, list):
+                consolidated.extend(res)
         return consolidated

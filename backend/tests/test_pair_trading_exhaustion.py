@@ -26,6 +26,8 @@ from orchestrator.exhaustion_reversal import (
 from api.market_intel import (
     get_pair_trading_signals,
     get_exhaustion_reversals,
+    PairBasketExecuteRequest,
+    execute_pair_basket,
 )
 import numpy as np
 
@@ -120,6 +122,30 @@ def test_api_endpoints():
     assert "candidates" in exh_resp
     assert "climax_tops_count" in exh_resp
     assert len(exh_resp["candidates"]) >= 2
+
+    # Test /api/market-intel/pairs/execute
+    from unittest.mock import MagicMock, AsyncMock
+    mock_req = MagicMock()
+    mock_orch = MagicMock()
+    mock_orch.execute_order_basket = AsyncMock(return_value=[MagicMock(order_id="TEST_123")])
+    mock_req.app.state.orchestrator = mock_orch
+    mock_req.app.state.portfolio_manager = MagicMock()
+
+    basket_req = PairBasketExecuteRequest(
+        pair_id="HDFCBANK_ICICIBANK",
+        symbol_a="HDFCBANK",
+        symbol_b="ICICIBANK",
+        action_a="BUY",
+        action_b="SELL",
+        qty_a=550,
+        qty_b=700,
+        product="NRML"
+    )
+    b_resp = asyncio.run(execute_pair_basket(basket_req, mock_req))
+    assert b_resp["status"] == "success"
+    assert len(b_resp["legs"]) == 2
+    assert b_resp["legs"][0]["symbol"] == "HDFCBANK"
+    assert b_resp["legs"][1]["symbol"] == "ICICIBANK"
     print("PASS: test_api_endpoints")
 
 

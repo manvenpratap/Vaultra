@@ -253,36 +253,36 @@ class AIEngine:
                 "message": f"Insufficient data for {sym_clean} (need ≥60 trading days)"
             }
 
-        close = df["CLOSE"].astype(float)
-        high = df["HIGH"].astype(float)
-        low = df["LOW"].astype(float)
-        volume = df["VOLUME"].astype(float)
+        close = pd.Series(df["CLOSE"].astype(float).values, dtype=float)
+        high = pd.Series(df["HIGH"].astype(float).values, dtype=float)
+        low = pd.Series(df["LOW"].astype(float).values, dtype=float)
+        volume = pd.Series(df["VOLUME"].astype(float).values, dtype=float)
         n = len(df)
         cmp = float(close.iloc[-1])
         if math.isnan(cmp) or cmp <= 0:
             cmp = float(close.dropna().iloc[-1]) if not close.dropna().empty else 100.0
 
         # ─── 1. Moving Averages ──────────────────────────────────────────
-        sma20 = float(close.rolling(20).mean().iloc[-1])
-        sma50 = float(close.rolling(50).mean().iloc[-1]) if n >= 50 else sma20
-        sma100 = float(close.rolling(100).mean().iloc[-1]) if n >= 100 else sma50
-        sma200 = float(close.rolling(200).mean().iloc[-1]) if n >= 200 else sma100
+        sma20 = float(pd.Series(close.rolling(20).mean()).iloc[-1])
+        sma50 = float(pd.Series(close.rolling(50).mean()).iloc[-1]) if n >= 50 else sma20
+        sma100 = float(pd.Series(close.rolling(100).mean()).iloc[-1]) if n >= 100 else sma50
+        sma200 = float(pd.Series(close.rolling(200).mean()).iloc[-1]) if n >= 200 else sma100
 
         # ─── 2. RSI (14-period) ──────────────────────────────────────────
         delta = close.diff()
-        gain = delta.where(delta > 0, 0.0).rolling(14).mean()
-        loss = (-delta.where(delta < 0, 0.0)).rolling(14).mean()
+        gain = pd.Series(delta.where(delta > 0, 0.0)).rolling(14).mean()
+        loss = pd.Series((-delta.where(delta < 0, 0.0))).rolling(14).mean()
         rs = gain / (loss + 1e-9)
-        rsi_series = 100 - (100 / (1 + rs))
+        rsi_series = pd.Series(100.0 - (100.0 / (1.0 + rs)))
         rsi = float(rsi_series.iloc[-1])
         rsi_prev = float(rsi_series.iloc[-5]) if n >= 5 else rsi
 
         # ─── 3. MACD with histogram momentum ────────────────────────────
         ema12 = close.ewm(span=12, adjust=False).mean()
         ema26 = close.ewm(span=26, adjust=False).mean()
-        macd_line = ema12 - ema26
-        signal_line = macd_line.ewm(span=9, adjust=False).mean()
-        histogram = macd_line - signal_line
+        macd_line = pd.Series(ema12 - ema26)
+        signal_line = pd.Series(macd_line.ewm(span=9, adjust=False).mean())
+        histogram = pd.Series(macd_line - signal_line)
         macd_val = float(macd_line.iloc[-1])
         sig_val = float(signal_line.iloc[-1])
         hist_now = float(histogram.iloc[-1])
@@ -290,25 +290,25 @@ class AIEngine:
         macd_momentum = "ACCELERATING" if abs(hist_now) > abs(hist_prev) and (hist_now * hist_prev > 0) else "DECELERATING"
 
         # ─── 4. ATR (Average True Range, 14-period) ─────────────────────
-        tr_series = pd.DataFrame({
+        tr_series = pd.Series(pd.DataFrame({
             "hl": high - low,
             "hc": (high - close.shift(1)).abs(),
             "lc": (low - close.shift(1)).abs()
-        }).max(axis=1)
-        atr = float(tr_series.rolling(14).mean().iloc[-1])
+        }).max(axis=1))
+        atr = float(pd.Series(tr_series.rolling(14).mean()).iloc[-1])
         atr_pct = round(atr / cmp * 100, 2)
 
         # ─── 5. Bollinger Bands ──────────────────────────────────────────
-        bb_mid = close.rolling(20).mean()
-        bb_std = close.rolling(20).std()
-        bb_upper = float((bb_mid + 2 * bb_std).iloc[-1])
-        bb_lower = float((bb_mid - 2 * bb_std).iloc[-1])
+        bb_mid = pd.Series(close.rolling(20).mean())
+        bb_std = pd.Series(close.rolling(20).std())
+        bb_upper = float(pd.Series(bb_mid + 2 * bb_std).iloc[-1])
+        bb_lower = float(pd.Series(bb_mid - 2 * bb_std).iloc[-1])
         bb_width = round((bb_upper - bb_lower) / cmp * 100, 2)
         bb_position = round((cmp - bb_lower) / (bb_upper - bb_lower + 1e-9) * 100, 1)
 
         # ─── 6. Volume Analysis ──────────────────────────────────────────
-        avg_vol_20 = float(volume.rolling(20).mean().iloc[-1])
-        avg_vol_50 = float(volume.rolling(50).mean().iloc[-1]) if n >= 50 else avg_vol_20
+        avg_vol_20 = float(pd.Series(volume.rolling(20).mean()).iloc[-1])
+        avg_vol_50 = float(pd.Series(volume.rolling(50).mean()).iloc[-1]) if n >= 50 else avg_vol_20
         recent_vol = float(volume.iloc[-5:].mean())
         vol_ratio = round(recent_vol / (avg_vol_50 + 1e-9), 2)
         # OBV trend (last 20 days direction)
@@ -325,13 +325,13 @@ class AIEngine:
         range_position = round((cmp - low_52w) / (range_52w + 1e-9) * 100, 1)
 
         # ─── 8. ADX Approximation (Trend Strength) ──────────────────────
-        plus_dm = high.diff().clip(lower=0)
-        minus_dm = (-low.diff()).clip(lower=0)
-        atr_14 = tr_series.rolling(14).mean()
-        plus_di = 100 * (plus_dm.rolling(14).mean() / (atr_14 + 1e-9))
-        minus_di = 100 * (minus_dm.rolling(14).mean() / (atr_14 + 1e-9))
-        dx = 100 * ((plus_di - minus_di).abs() / (plus_di + minus_di + 1e-9))
-        adx = float(dx.rolling(14).mean().iloc[-1]) if n >= 28 else 25.0
+        plus_dm = pd.Series(high.diff().clip(lower=0))
+        minus_dm = pd.Series((-low.diff()).clip(lower=0))
+        atr_14 = pd.Series(tr_series.rolling(14).mean())
+        plus_di = pd.Series(100.0 * (plus_dm.rolling(14).mean() / (atr_14 + 1e-9)))
+        minus_di = pd.Series(100.0 * (minus_dm.rolling(14).mean() / (atr_14 + 1e-9)))
+        dx = pd.Series(100.0 * (np.abs(plus_di - minus_di) / (plus_di + minus_di + 1e-9)))
+        adx = float(pd.Series(dx.rolling(14).mean()).iloc[-1]) if n >= 28 else 25.0
 
         # ─── 9. Max Drawdown (last 6 months) ────────────────────────────
         lookback_dd = min(n, 126)

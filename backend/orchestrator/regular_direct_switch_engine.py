@@ -142,7 +142,8 @@ class RegularToDirectSwitchEngine:
             invested = float(h.get("invested_amount") or h.get("investedAmount") or (cur_val * 0.85))
             units = float(h.get("quantity") or h.get("qty") or h.get("units") or 0.0)
             nav = float(h.get("last_nav") or h.get("lastNav") or h.get("nav") or (cur_val / units if units > 0 else 100.0))
-            pnl = float(h.get("pnl") if h.get("pnl") is not None else (cur_val - invested))
+            raw_pnl = h.get("pnl")
+            pnl = float(raw_pnl) if raw_pnl is not None else float(cur_val - invested)
             isin = str(h.get("isin") or h.get("symbol") or "")
             account_id = str(h.get("account_id") or h.get("accountId") or "external_cas")
             broker = str(h.get("broker") or "EXTERNAL_CAS")
@@ -610,7 +611,9 @@ class RegularToDirectSwitchEngine:
 
         for h in equity_holdings:
             sym = str(h.get("symbol") or h.get("tradingsymbol") or "").strip().upper()
-            pnl = float(h.get("pnl") if h.get("pnl") is not None else h.get("total_pnl", 0.0))
+            raw_pnl = h.get("pnl")
+            raw_tot_pnl = h.get("total_pnl")
+            pnl = float(raw_pnl if raw_pnl is not None else (raw_tot_pnl if raw_tot_pnl is not None else 0.0))
             qty = int(h.get("qty") or h.get("quantity") or h.get("total_qty", 0))
             avg_price = float(h.get("avg_price") or h.get("avgPrice") or h.get("average_price", 0.0))
             cur_price = float(h.get("current_price") or h.get("currentPrice") or h.get("last_price", 0.0))

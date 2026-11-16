@@ -9,6 +9,7 @@ import {
   VCPCandidate, StockbeeCandidate, PairAnalysisDetail, ExhaustionSetup 
 } from '../utils/api';
 import { formatCurrency } from '../utils/formatters';
+import { PairBasketModal } from './PairBasketModal';
 import './AlphaScreeners.css';
 
 interface AlphaScreenersProps {
@@ -33,6 +34,9 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
   const [stockbeeFilter, setStockbeeFilter] = useState<'ALL' | 'EPISODIC_PIVOT' | 'MOMENTUM_BURST'>('ALL');
   const [pairFilter, setPairFilter] = useState<'ALL' | 'SIGNALS_ONLY' | 'COINTEGRATED'>('ALL');
   const [exhaustionFilter, setExhaustionFilter] = useState<'ALL' | 'CLIMAX_TOP' | 'WASHOUT_BOTTOM'>('ALL');
+
+  // Interactive Pair Basket Modal
+  const [selectedPairForBasket, setSelectedPairForBasket] = useState<PairAnalysisDetail | null>(null);
 
   const loadData = async (force = false) => {
     if (force) setRefreshing(true);
@@ -67,6 +71,21 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
     } else {
       navigate(`/trading?symbol=${encodeURIComponent(symbol)}`);
     }
+  };
+
+  const handleExhaustionTradeClick = (c: ExhaustionSetup) => {
+    const side = c.pattern_type === 'CLIMAX_TOP' ? 'SELL' : 'BUY';
+    const params = new URLSearchParams({
+      symbol: c.symbol,
+      tab: 'order_form',
+      side,
+      trigger_price: String(c.trigger_price),
+      stop_loss: String(c.stop_loss_price),
+      target_1: String(c.target_1),
+      target_2: String(c.target_2),
+      pattern: c.pattern_type
+    });
+    navigate(`/trading?${params.toString()}`);
   };
 
   // Filtered lists
@@ -672,18 +691,28 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
                   <div className="alpha-dual-trade-btns">
                     <button
                       type="button"
+                      className="alpha-trade-btn pair-basket-launch-btn"
+                      onClick={() => setSelectedPairForBasket(p)}
+                    >
+                      <Zap size={13} className="text-cyan" />
+                      <span>Execute Pair Basket</span>
+                    </button>
+                    <button
+                      type="button"
                       className="alpha-trade-sub-btn"
                       onClick={() => handleTradeClick(p.stock_a)}
+                      title={`Trade Leg A: ${p.stock_a.replace('.NS', '')}`}
                     >
-                      <span>Trade {p.stock_a.replace('.NS', '')}</span>
+                      <span>{p.stock_a.replace('.NS', '')}</span>
                       <ArrowUpRight size={11} />
                     </button>
                     <button
                       type="button"
                       className="alpha-trade-sub-btn"
                       onClick={() => handleTradeClick(p.stock_b)}
+                      title={`Trade Leg B: ${p.stock_b.replace('.NS', '')}`}
                     >
-                      <span>Trade {p.stock_b.replace('.NS', '')}</span>
+                      <span>{p.stock_b.replace('.NS', '')}</span>
                       <ArrowUpRight size={11} />
                     </button>
                   </div>
@@ -788,9 +817,9 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
                   <button
                     type="button"
                     className="alpha-trade-btn"
-                    onClick={() => handleTradeClick(c.symbol)}
+                    onClick={() => handleExhaustionTradeClick(c)}
                   >
-                    <span>Quick Trade</span>
+                    <span>Trade {c.pattern_type.replace(/_/g, ' ')}</span>
                     <ArrowUpRight size={13} />
                   </button>
                 </div>
@@ -799,6 +828,13 @@ export function AlphaScreeners({ initialTab = 'vcp', onOpenTrading }: AlphaScree
           </div>
         )
       )}
+
+      {/* Statistical Arbitrage Pair Basket Execution Modal */}
+      <PairBasketModal
+        pair={selectedPairForBasket}
+        isOpen={!!selectedPairForBasket}
+        onClose={() => setSelectedPairForBasket(null)}
+      />
     </div>
   );
 }

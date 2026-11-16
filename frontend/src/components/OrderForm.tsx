@@ -27,6 +27,11 @@ export interface OrderFormProps {
   initialSymbol?: string;
   initialPrice?: number;
   availableSymbols?: string[];
+  initialSide?: 'BUY' | 'SELL';
+  initialTriggerPrice?: number;
+  initialStopLoss?: number;
+  initialTarget?: number;
+  setupPattern?: string;
   onOrderExecuted?: (orderRecord: any) => void;
 }
 
@@ -36,6 +41,11 @@ export function OrderForm({
   initialSymbol, 
   initialPrice,
   availableSymbols = DEFAULT_POPULAR_CHIPS,
+  initialSide,
+  initialTriggerPrice,
+  initialStopLoss,
+  initialTarget,
+  setupPattern,
   onOrderExecuted 
 }: OrderFormProps) {
   const { accounts, margins } = useAccounts();
@@ -48,15 +58,30 @@ export function OrderForm({
 
   const [symbol, setSymbol] = useState(initialSymbol || TRADABLE_DEFAULT_SYMBOL);
   const [qty, setQty] = useState<number>(50);
-  const [txType, setTxType] = useState<'BUY' | 'SELL'>('BUY');
-  const [orderType, setOrderType] = useState<'MARKET' | 'LIMIT' | 'SL' | 'SL-M'>('MARKET');
+  const [txType, setTxType] = useState<'BUY' | 'SELL'>(initialSide || 'BUY');
+  const [orderType, setOrderType] = useState<'MARKET' | 'LIMIT' | 'SL' | 'SL-M'>(
+    initialTriggerPrice && initialTriggerPrice > 0 ? 'LIMIT' : 'MARKET'
+  );
   const [product, setProduct] = useState<'CNC' | 'MIS' | 'NRML'>('CNC');
   const [price, setPrice] = useState<number>(
-    initialPrice && initialPrice > 0 
-      ? initialPrice 
-      : ((initialSymbol || TRADABLE_DEFAULT_SYMBOL).toUpperCase().startsWith('NIFTY') ? 25044.65 : 2473.40)
+    initialTriggerPrice && initialTriggerPrice > 0
+      ? initialTriggerPrice
+      : (initialPrice && initialPrice > 0 
+          ? initialPrice 
+          : ((initialSymbol || TRADABLE_DEFAULT_SYMBOL).toUpperCase().startsWith('NIFTY') ? 25044.65 : 2473.40))
   );
-  const [triggerPrice, setTriggerPrice] = useState<number | ''>('');
+  const [triggerPrice, setTriggerPrice] = useState<number | ''>(
+    initialTriggerPrice && initialTriggerPrice > 0 ? initialTriggerPrice : ''
+  );
+
+  useEffect(() => {
+    if (initialSide) setTxType(initialSide);
+    if (initialTriggerPrice && initialTriggerPrice > 0) {
+      setPrice(initialTriggerPrice);
+      setTriggerPrice(initialTriggerPrice);
+      setOrderType('LIMIT');
+    }
+  }, [initialSide, initialTriggerPrice]);
   
   const spotIndexInfo = useMemo(() => getSpotIndexMapping(symbol), [symbol]);
   
@@ -638,6 +663,21 @@ export function OrderForm({
           </div>
         </div>
       </div>
+
+      {/* ── Inbound Exhaustion Reversal / Algo Setup Alert ── */}
+      {setupPattern && (
+        <div className="inbound-setup-banner">
+          <div className="inbound-setup-badge">
+            <Zap size={13} className="text-cyan" />
+            <span>ALGO SETUP: {setupPattern.replace(/_/g, ' ')}</span>
+          </div>
+          <div className="inbound-setup-levels mono">
+            {initialTriggerPrice && <span>Trigger: ₹{initialTriggerPrice}</span>}
+            {initialStopLoss && <span className="text-rose">• Invalidation SL: ₹{initialStopLoss}</span>}
+            {initialTarget && <span className="text-emerald">• Target: ₹{initialTarget}</span>}
+          </div>
+        </div>
+      )}
 
       {/* ── Quick Symbol Suggestion Chips (Equities & Derivatives) ── */}
       <div className="symbol-chips-strip">

@@ -33,8 +33,6 @@ def sanitize_json_values(obj: Any) -> Any:
             return 0.0
         return float(obj)
     elif isinstance(obj, (int, np.integer)):
-        if isinstance(obj, (np.int64, np.int32)):
-            return int(obj)
         return int(obj)
     elif isinstance(obj, dict):
         return {str(k): sanitize_json_values(v) for k, v in obj.items()}
@@ -132,11 +130,16 @@ class BacktestEngine:
         # 8. Generate Monthly Returns Heatmap Matrix
         monthly_matrix = self._calculate_monthly_returns(equity_curve)
 
-        price_df = df[["DATE", "CLOSE", "OPEN", "HIGH", "LOW", "signal"]].copy()
-        price_df["OPEN"] = price_df["OPEN"].fillna(price_df["CLOSE"])
-        price_df["HIGH"] = price_df["HIGH"].fillna(price_df["CLOSE"])
-        price_df["LOW"] = price_df["LOW"].fillna(price_df["CLOSE"])
-        price_df["signal"] = price_df["signal"].fillna(0).astype(int)
+        price_df = pd.DataFrame(df[["DATE", "CLOSE", "OPEN", "HIGH", "LOW", "signal"]].copy())
+        open_s = pd.Series(price_df["OPEN"])
+        high_s = pd.Series(price_df["HIGH"])
+        low_s = pd.Series(price_df["LOW"])
+        close_s = pd.Series(price_df["CLOSE"])
+        sig_s = pd.Series(price_df["signal"])
+        price_df["OPEN"] = open_s.fillna(close_s)
+        price_df["HIGH"] = high_s.fillna(close_s)
+        price_df["LOW"] = low_s.fillna(close_s)
+        price_df["signal"] = sig_s.fillna(0).astype(int)
 
         res = {
             "status": "success",
@@ -153,7 +156,7 @@ class BacktestEngine:
             "monte_carlo": monte_carlo,
             "walk_forward": walk_forward,
             "monthly_matrix": monthly_matrix,
-            "price_history": price_df.to_dict(orient="records")
+            "price_history": price_df.to_dict("records")  # type: ignore
         }
         return sanitize_json_values(res)
 
@@ -303,9 +306,9 @@ class BacktestEngine:
             df["mom"] = mom
 
             # Squeeze is on when BB is inside KC
-            squeeze_on = (bb_upper < kc_upper) & (bb_lower > kc_lower)
+            squeeze_on = pd.Series((bb_upper < kc_upper) & (bb_lower > kc_lower), index=df.index)
             # Squeeze fires when BB expands outside KC
-            squeeze_fire = (bb_upper >= kc_upper) | (bb_lower <= kc_lower)
+            squeeze_fire = pd.Series((bb_upper >= kc_upper) | (bb_lower <= kc_lower), index=df.index)
             
             buy_cond = (squeeze_on.shift(1).fillna(False)) & squeeze_fire & (mom > 0) & (mom > mom.shift(1))
             sell_cond = (mom < 0) | (mom < mom.shift(1))

@@ -11,8 +11,8 @@ FastAPI router exposing:
 from __future__ import annotations
 
 import logging
-from typing import Dict, Any, Optional
-from fastapi import APIRouter, Query, HTTPException
+from typing import Dict, Any, Optional, List, Union
+from fastapi import APIRouter, Query, HTTPException, Request
 
 from orchestrator.nifty_regime import NiftyRegimeEngine
 from orchestrator.fii_dii_flow import FiiDiiFlowEngine
@@ -289,6 +289,93 @@ async def get_pair_trading_signals(
     except Exception as e:
         logger.error(f"Error evaluating pairs: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+class PairBasketExecuteRequest(BaseModel):
+    pair_id: str
+    symbol_a: str
+    symbol_b: str
+    action_a: str = "BUY"
+    action_b: str = "SELL"
+    qty_a: int = Field(..., gt=0)
+    qty_b: int = Field(..., gt=0)
+    product: str = "NRML"
+    order_type: str = "MARKET"
+    accounts: Union[List[str], str] = "ALL"
+    autoslice: bool = False
+
+
+@router.post("/pairs/execute")
+async def execute_pair_basket(req: PairBasketExecuteRequest, request: Request) -> Dict[str, Any]:
+    """
+    Executes a 2-leg statistical arbitrage pairs trading basket simultaneously.
+    Validates legs and dispatches atomic orders via orchestrator basket.
+    """
+    orchestrator = getattr(request.app.state, "orchestrator", None)
+    if not orchestrator:
+        raise HTTPException(status_code=503, detail="Broker orchestrator not initialized")
+
+    sym_a = req.symbol_a.replace(".NS", "").strip().upper()
+    sym_b = req.symbol_b.replace(".NS", "").strip().upper()
+    act_a = req.action_a.strip().upper()
+    act_b = req.action_b.strip().upper()
+
+    if act_a not in ("BUY", "SELL") or act_b not in ("BUY", "SELL"):
+        raise HTTPException(status_code=400, detail="Invalid transaction action for pair legs")
+
+    results = []
+    try:
+        # Leg A
+        resp_a = await orchestrator.execute_order_basket(
+            symbol=sym_a,
+            total_qty=req.qty_a,
+            tx_type=act_a,
+            order_type=req.order_type,
+            product=req.product,
+            accounts=req.accounts,
+            autoslice=req.autoslice
+        )
+        results.append({
+            "leg": "A",
+            "symbol": sym_a,
+            "action": act_a,
+            "quantity": req.qty_a,
+            "orders": [r.__dict__ if hasattr(r, "__dict__") else r for r in resp_a]
+        })
+
+        # Leg B
+        resp_b = await orchestrator.execute_order_basket(
+            symbol=sym_b,
+            total_qty=req.qty_b,
+            tx_type=act_b,
+            order_type=req.order_type,
+            product=req.product,
+            accounts=req.accounts,
+            autoslice=req.autoslice
+        )
+        results.append({
+            "leg": "B",
+            "symbol": sym_b,
+            "action": act_b,
+            "quantity": req.qty_b,
+            "orders": [r.__dict__ if hasattr(r, "__dict__") else r for r in resp_b]
+        })
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except Exception as e:
+        logger.error(f"Error executing pair basket: {e}")
+        raise HTTPException(status_code=500, detail=f"Pair execution failure: {e}")
+
+    pm = getattr(request.app.state, "portfolio_manager", None)
+    if pm:
+        pm.invalidate_cache()
+
+    return {
+        "status": "success",
+        "pair_id": req.pair_id,
+        "legs": results,
+        "message": f"Pair basket for {sym_a} ({act_a} {req.qty_a}) & {sym_b} ({act_b} {req.qty_b}) executed successfully."
+    }
 
 
 @router.get("/exhaustion-reversals")

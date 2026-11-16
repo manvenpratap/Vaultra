@@ -111,7 +111,7 @@ class NewsAggregator:
   def analyze_holding_impact(
     self,
     stock_holdings: List[Dict[str, Any]],
-    mf_holdings: List[Dict[str, Any]] = None
+    mf_holdings: Optional[List[Dict[str, Any]]] = None
   ) -> Dict[str, Any]:
     """
     Correlates market news against user's specific stock & mutual fund holdings.

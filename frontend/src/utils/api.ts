@@ -7706,6 +7706,39 @@ export const fetchPairTradingSignals = (forceRefresh = false) =>
     pairs: []
   });
 
+export interface PairBasketExecutePayload {
+  pair_id: string;
+  symbol_a: string;
+  symbol_b: string;
+  action_a: 'BUY' | 'SELL';
+  action_b: 'BUY' | 'SELL';
+  qty_a: number;
+  qty_b: number;
+  product?: string;
+  order_type?: string;
+  accounts?: string | string[];
+  autoslice?: boolean;
+}
+
+export interface PairBasketExecuteResponse {
+  status: string;
+  pair_id: string;
+  legs: Array<{
+    leg: string;
+    symbol: string;
+    action: string;
+    quantity: number;
+    orders: any[];
+  }>;
+  message: string;
+}
+
+export const executePairBasket = (payload: PairBasketExecutePayload) =>
+  apiFetch<PairBasketExecuteResponse>('/market-intel/pairs/execute', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  });
+
 export interface ExhaustionSetup {
   symbol: string;
   ticker: string;

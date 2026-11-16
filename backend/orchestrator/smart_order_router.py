@@ -382,8 +382,8 @@ class SmartOrderRouter:
             u_venue = next((v for v in upstox_venues if v["is_authenticated"]), None) or (upstox_venues[0] if upstox_venues else None)
 
         # Baseline comparisons
-        z_price = z_venue["best_ask"] if tx_upper == "BUY" else z_venue["best_bid"] if z_venue else est_price
-        u_price = u_venue["best_ask"] if tx_upper == "BUY" else u_venue["best_bid"] if u_venue else est_price
+        z_price = (z_venue["best_ask"] if tx_upper == "BUY" else z_venue["best_bid"]) if z_venue else est_price
+        u_price = (u_venue["best_ask"] if tx_upper == "BUY" else u_venue["best_bid"]) if u_venue else est_price
 
         # Price improvement calculation
         if tx_upper == "BUY":
@@ -446,10 +446,10 @@ class SmartOrderRouter:
         rationale_reasons = []
 
         # Check authentication states
-        z_auth = z_venue and z_venue["is_authenticated"]
-        u_auth = u_venue and u_venue["is_authenticated"]
+        z_auth = bool(z_venue and z_venue.get("is_authenticated"))
+        u_auth = bool(u_venue and u_venue.get("is_authenticated"))
 
-        if z_auth and not u_auth:
+        if z_auth and not u_auth and z_venue:
             recommended_broker = "ZERODHA"
             recommended_account_id = z_venue["account_id"]
             recommended_account_label = z_venue["label"]
@@ -457,13 +457,13 @@ class SmartOrderRouter:
             rationale_reasons.append("Upstox session unauthenticated/expired; Zerodha Kite vault selected with active session.")
             if prod_upper == "CNC":
                 rationale_reasons.append("Zerodha offers ₹0 delivery brokerage (saving statutory fees).")
-        elif u_auth and not z_auth:
+        elif u_auth and not z_auth and u_venue:
             recommended_broker = "UPSTOX"
             recommended_account_id = u_venue["account_id"]
             recommended_account_label = u_venue["label"]
             strategy_used = "ACTIVE_SESSION_OPTIMAL"
             rationale_reasons.append("Zerodha session offline; Upstox vault selected with active session.")
-        elif z_auth and u_auth:
+        elif z_auth and u_auth and z_venue and u_venue:
             # Both venues authenticated: run full SOR decision matrix
             z_margin_ok = z_venue["margin_ok"]
             u_margin_ok = u_venue["margin_ok"]
