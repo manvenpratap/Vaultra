@@ -1593,7 +1593,7 @@ async def get_cas_holdings():
 
 
 @router.delete("/cas/folio/{folio_number}")
-async def delete_cas_folio(folio_number: str, symbol: Optional[str] = Query(None), request: Request = None):
+async def delete_cas_folio(request: Request, folio_number: str, symbol: Optional[str] = Query(None)):
     """
     Remove an imported external folio from storage.
     """
@@ -1620,9 +1620,9 @@ class ExecuteRegularDirectSIPSweepRequest(BaseModel):
 
 @router.get("/regular-direct/scan")
 async def scan_regular_direct_plans(
+    request: Request,
     account_id: Optional[str] = Query("ALL"),
-    ltcg_exemption_utilized: float = Query(0.0),
-    request: Request = None
+    ltcg_exemption_utilized: float = Query(0.0)
 ):
     """
     Scans mutual fund holdings for Regular plans, projects commission drag,
@@ -1656,9 +1656,9 @@ async def execute_regular_direct_switch(
 
 @router.get("/regular-direct/sips/scan")
 async def scan_regular_direct_sips(
+    request: Request,
     account_id: Optional[str] = Query("ALL"),
-    expected_cagr_pct: float = Query(12.0),
-    request: Request = None
+    expected_cagr_pct: float = Query(12.0)
 ):
     """
     Scans active mutual fund SIP mandates, identifies regular plans,
@@ -1699,9 +1699,9 @@ class ExecutePairedDirectSwitchRequest(BaseModel):
 
 @router.get("/regular-direct/tax-pairing")
 async def get_regular_direct_tax_pairing(
+    request: Request,
     account_id: Optional[str] = Query("ALL"),
-    ltcg_exemption_utilized: float = Query(0.0),
-    request: Request = None
+    ltcg_exemption_utilized: float = Query(0.0)
 ):
     """
     Pairs Tranche 3 regular mutual funds with available equity tax-loss harvesting positions
@@ -1755,8 +1755,8 @@ class VerifySwitchBatchRequest(BaseModel):
 
 @router.get("/regular-direct/reconciliation")
 async def get_regular_direct_reconciliation_scorecard(
-    account_id: Optional[str] = Query("ALL"),
-    request: Request = None
+    request: Request,
+    account_id: Optional[str] = Query("ALL")
 ):
     """
     Returns audit ledger of all regular-to-direct switches and SIP sweeps,
@@ -1780,7 +1780,7 @@ async def get_regular_direct_reconciliation_scorecard(
 @router.post("/regular-direct/reconciliation/verify")
 async def verify_regular_direct_batch_settlement(
     req: VerifySwitchBatchRequest,
-    request: Request = None
+    request: Request
 ):
     """
     Forces live on-demand settlement verification of a switch batch against registrar / AMC records.

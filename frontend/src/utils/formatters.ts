@@ -1,10 +1,13 @@
-export const formatCurrency = (value: number | undefined | null, maximumFractionDigits: number = 2): string => {
-  const num = typeof value === 'number' && !isNaN(value) ? value : 0;
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
+export const formatCurrency = (value: number | string | undefined | null, maximumFractionDigits: number = 2): string => {
+  const num = typeof value === 'number' && !isNaN(value)
+    ? value
+    : (typeof value === 'string' ? parseFloat(value.replace(/[^0-9.-]/g, '')) || 0 : 0);
+  const sign = num < 0 ? '-' : '';
+  const formattedNumber = new Intl.NumberFormat('en-IN', {
+    minimumFractionDigits: maximumFractionDigits === 0 ? 0 : 2,
     maximumFractionDigits,
-  }).format(num);
+  }).format(Math.abs(num));
+  return (`${sign}₹${formattedNumber}`).replace(/₹\s*₹+/g, '₹');
 };
 
 export const formatCompactCurrency = (value: number | undefined | null): string => {

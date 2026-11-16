@@ -85,9 +85,9 @@ def test_ftd_bottom_confirmation():
     # 20 sessions sequence
     dates = [f"2026-09-{i:02d}" for i in range(1, 21)]
     # Declining trend creating bottom at session 10
-    closes = [25000 - i * 100 for i in range(10)] + [24100, 24200, 24250, 24600] + [24650] * 6
-    highs = [c + 50 for c in closes]
-    lows = [c - 50 for c in closes]
+    closes: list[float] = [float(25000 - i * 100) for i in range(10)] + [24100.0, 24200.0, 24250.0, 24600.0] + [24650.0] * 6
+    highs: list[float] = [c + 50.0 for c in closes]
+    lows: list[float] = [c - 50.0 for c in closes]
     volumes = [100000] * 20
 
     # Day 14 is rally Day 4: +1.5% on volume 250,000 > 100,000 -> FTD!

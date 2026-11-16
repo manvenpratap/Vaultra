@@ -201,6 +201,7 @@ class TestAlgoScheduler(unittest.TestCase):
         republic_day = datetime.date(2026, 1, 26)
         hol = sched.is_trading_holiday(republic_day)
         self.assertIsNotNone(hol)
+        assert hol is not None
         self.assertEqual(hol["description"], "Republic Day")
 
         # Regular trading day 2026-01-28 is not a holiday

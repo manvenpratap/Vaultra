@@ -2,6 +2,7 @@
 import sys
 import os
 import asyncio
+from typing import Any
 
 # Add backend directory to path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
@@ -121,12 +122,13 @@ def test_risk_and_broker_security_invariants():
     z_cfg = AccountConfig(
         account_id="zerodha_AB1234", user_id="AB1234", password="pw", totp_secret="BASE32SECRET3232", broker="zerodha", label="Z1"
     )
-    z_client = ZerodhaClient(z_cfg)
+    z_client: Any = ZerodhaClient(z_cfg)
     z_client._authenticated = True
     mock_kite = MockKite()
     z_client.kite = mock_kite
     z_resp = asyncio.run(z_client.place_order("RELIANCE", 2, "BUY", "SL", "NRML", price=2500.0, trigger_price=2490.0))
     assert z_resp.status == "OPEN"
+    assert mock_kite.last_kwargs is not None
     assert mock_kite.last_kwargs["order_type"] == "SL"
     assert mock_kite.last_kwargs["product"] == "NRML"
 

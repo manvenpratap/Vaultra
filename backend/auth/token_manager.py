@@ -112,8 +112,10 @@ class TokenManager:
             broker = getattr(client, "broker_name", "") or getattr(cfg, "broker", "") or ""
 
             if broker == "upstox":
-                if hasattr(client, "_test_upstox_connection_sync"):
-                    ok, msg = await asyncio.to_thread(client._test_upstox_connection_sync)
+                test_fn: Any = getattr(client, "_test_upstox_connection_sync", None)
+                if callable(test_fn):
+                    res: Any = await asyncio.to_thread(test_fn)
+                    ok, msg = bool(res[0]), str(res[1])
                     if not ok:
                         is_auth = False
                         client._is_authenticated = False

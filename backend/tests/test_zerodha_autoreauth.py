@@ -4,6 +4,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 import asyncio
 import unittest
+from typing import Any
 from kite_ext.exceptions import TokenException
 from brokers.zerodha import ZerodhaClient
 from config import AccountConfig
@@ -18,7 +19,7 @@ class TestZerodhaAutoReauth(unittest.TestCase):
             broker="zerodha",
             label="Test"
         )
-        client = ZerodhaClient(config)
+        client: Any = ZerodhaClient(config)
 
         class MockKite:
             def __init__(self):

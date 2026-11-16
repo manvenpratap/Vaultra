@@ -5,6 +5,7 @@ Zero external test framework required; runs directly with standard python.
 import sys
 import os
 import asyncio
+from typing import Any
 
 # Ensure backend root is on sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
@@ -105,7 +106,7 @@ def test_watchlist_engine():
         try:
             class DummyApp:
                 state = type("State", (), {"portfolio_manager": None})()
-            dummy_req = type("Req", (), {"app": DummyApp()})()
+            dummy_req: Any = type("Req", (), {"app": DummyApp()})()
 
             all_wl = asyncio.run(get_all_watchlists(dummy_req))
             assert all_wl["status"] == "success"

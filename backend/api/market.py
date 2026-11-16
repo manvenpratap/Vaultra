@@ -458,6 +458,17 @@ def _safe_float(val: Any, round_digits: int = 2) -> Optional[float]:
     except (ValueError, TypeError):
         return None
 
+def _safe_int(val: Any, default: int = 0) -> int:
+    if val is None:
+        return default
+    try:
+        f = float(val)
+        if math.isnan(f) or math.isinf(f):
+            return default
+        return int(f)
+    except (ValueError, TypeError):
+        return default
+
 @router.get("/depth/{symbol}")
 async def get_market_depth(symbol: str, request: Request, levels: int = Query(20, ge=5, le=20)):
     """
@@ -714,7 +725,7 @@ def _sync_compute_instrument_analytics(symbol: str, clean_sym: str) -> dict:
             df["EMA50"] = df["Close"].ewm(span=50, adjust=False).mean()
             df["EMA200"] = df["Close"].ewm(span=200, adjust=False).mean() if len(df) >= 200 else df["EMA50"]
 
-            df["RSI"] = calculate_rsi_series(df["Close"], period=14)
+            df["RSI"] = calculate_rsi_series(pd.Series(df["Close"]), period=14)
 
             last_row = df.iloc[-1]
             ltp = _safe_float(last_row["Close"]) or 0.0
@@ -722,7 +733,7 @@ def _sync_compute_instrument_analytics(symbol: str, clean_sym: str) -> dict:
             prev_close = _safe_float(prev_close_raw) or ltp
             change_pct = _safe_float(((ltp - prev_close) / prev_close * 100)) if prev_close > 0 else 0.0
 
-            rsi_val = _safe_float(last_row["RSI"]) if not pd.isna(last_row["RSI"]) else 50.0
+            rsi_val = _safe_float(last_row["RSI"]) or 50.0
             sma20_val = _safe_float(last_row["SMA20"]) or ltp
             sma50_val = _safe_float(last_row["SMA50"]) or ltp
             sma100_val = _safe_float(last_row["SMA100"]) or ltp
@@ -787,12 +798,12 @@ def _sync_compute_instrument_analytics(symbol: str, clean_sym: str) -> dict:
 
             # Format full OHLC history for charts (up to 252 daily candles)
             for idx, row in df.iterrows():
-                dt_str = idx.strftime("%Y-%m-%d") if hasattr(idx, 'strftime') else str(idx)[:10]
+                dt_str = str(idx.strftime("%Y-%m-%d")) if isinstance(idx, (datetime.datetime, pd.Timestamp)) else str(idx)[:10]
                 c_val = _safe_float(row["Close"]) or 0.0
                 o_val = _safe_float(row["Open"]) or c_val
                 h_val = _safe_float(row["High"]) or c_val
                 l_val = _safe_float(row["Low"]) or c_val
-                v_val = int(row["Volume"]) if not pd.isna(row["Volume"]) else 0
+                v_val = _safe_int(row["Volume"])
                 ohlc_history.append({
                     "date": dt_str,
                     "open": o_val,
@@ -1027,11 +1038,11 @@ async def get_symbol_candles(
         for _, row in df.iterrows():
             records.append({
                 "date": str(row["DATE"]),
-                "open": float(row["OPEN"]),
-                "high": float(row["HIGH"]),
-                "low": float(row["LOW"]),
-                "close": float(row["CLOSE"]),
-                "volume": int(row["VOLUME"]),
+                "open": _safe_float(row["OPEN"]) or 0.0,
+                "high": _safe_float(row["HIGH"]) or 0.0,
+                "low": _safe_float(row["LOW"]) or 0.0,
+                "close": _safe_float(row["CLOSE"]) or 0.0,
+                "volume": _safe_int(row["VOLUME"]),
                 "oi": 0
             })
         return {
@@ -1324,23 +1335,24 @@ async def kite_today_trades(request: Request, account_id: Optional[str] = None):
         if valid_brokers:
             results = await asyncio.gather(*(b.get_trades() for b in valid_brokers), return_exceptions=True)
             for b, trades in zip(valid_brokers, results):
-                if isinstance(trades, Exception):
+                if isinstance(trades, BaseException):
                     logger.warning(f"Trade fetch error for broker {getattr(b, 'account_id', 'unknown')}: {trades}")
                     continue
-                for t in (trades or []):
-                    all_trades.append({
-                        "trade_id":      getattr(t, "trade_id", ""),
-                        "order_id":      getattr(t, "order_id", ""),
-                        "symbol":        getattr(t, "symbol", ""),
-                        "exchange":      getattr(t, "exchange", "NSE"),
-                        "tx_type":       getattr(t, "tx_type", "BUY"),
-                        "quantity":      getattr(t, "quantity", 0),
-                        "price":         getattr(t, "price", 0.0),
-                        "product":       getattr(t, "product", "CNC"),
-                        "fill_timestamp": getattr(t, "fill_timestamp", ""),
-                        "broker":        getattr(t, "broker", "zerodha"),
-                        "account_id":    getattr(t, "account_id", ""),
-                    })
+                if isinstance(trades, (list, tuple)):
+                    for t in trades:
+                        all_trades.append({
+                            "trade_id":      getattr(t, "trade_id", ""),
+                            "order_id":      getattr(t, "order_id", ""),
+                            "symbol":        getattr(t, "symbol", ""),
+                            "exchange":      getattr(t, "exchange", "NSE"),
+                            "tx_type":       getattr(t, "tx_type", "BUY"),
+                            "quantity":      getattr(t, "quantity", 0),
+                            "price":         getattr(t, "price", 0.0),
+                            "product":       getattr(t, "product", "CNC"),
+                            "fill_timestamp": getattr(t, "fill_timestamp", ""),
+                            "broker":        getattr(t, "broker", "zerodha"),
+                            "account_id":    getattr(t, "account_id", ""),
+                        })
 
         return {"status": "success", "count": len(all_trades), "data": all_trades}
     except Exception as e:
@@ -1457,10 +1469,11 @@ async def get_auction_opportunities(request: Request, account_id: Optional[str] 
 
     held_by_symbol: Dict[str, Dict[str, Any]] = {}
     for h in holdings:
-        sym = (h.get("symbol") or h.get("tradingsymbol") if isinstance(h, dict) else getattr(h, "symbol", "") or "").upper()
+        sym_raw = (h.get("symbol") or h.get("tradingsymbol") or "") if isinstance(h, dict) else (getattr(h, "symbol", "") or "")
+        sym = str(sym_raw).upper()
         if not sym:
             continue
-        qty = int(h.get("qty") or h.get("total_qty") if isinstance(h, dict) else getattr(h, "qty", 0) or 0)
+        qty = _safe_int((h.get("qty") or h.get("total_qty")) if isinstance(h, dict) else getattr(h, "qty", 0))
         acct = (h.get("account_id") if isinstance(h, dict) else getattr(h, "account_id", "")) or "default"
         broker_name = (h.get("broker") if isinstance(h, dict) else getattr(h, "broker", "broker")) or "broker"
 
@@ -2022,47 +2035,50 @@ def _fetch_live_market_macro() -> Dict[str, Any]:
                 progress=False,
                 auto_adjust=False,
             )
-            has_multi = isinstance(df.columns, pd.MultiIndex)
-            top_cols = set(df.columns.get_level_values(0)) if has_multi else set()
+            if df is not None and not df.empty:
+                has_multi = isinstance(df.columns, pd.MultiIndex)
+                top_cols = set(df.columns.get_level_values(0)) if has_multi else set()
 
-            for sym in all_symbols:
-                try:
-                    sub = df[sym] if (has_multi and sym in top_cols) else (df if not has_multi else None)
-                    if sub is None or sub.empty or "Close" not in sub.columns:
-                        continue
-                    sub = sub.dropna(subset=["Close"])
-                    if sub.empty:
-                        continue
+                for sym in all_symbols:
+                    try:
+                        sub = df[sym] if (has_multi and sym in top_cols) else (df if not has_multi else None)
+                        if sub is None or not isinstance(sub, pd.DataFrame) or sub.empty or "Close" not in sub.columns:
+                            continue
+                        close_col = sub["Close"]
+                        if hasattr(close_col, "dropna"):
+                            sub = sub.dropna(subset=["Close"])
+                        if sub.empty:
+                            continue
 
-                    ltp = float(sub["Close"].iloc[-1])
-                    if len(sub) >= 2:
-                        pc = float(sub["Close"].iloc[-2])
-                    else:
-                        pc = float(sub["Open"].iloc[-1]) if "Open" in sub.columns and pd.notna(sub["Open"].iloc[-1]) else ltp
-                    if pc <= 0:
-                        pc = ltp or 1.0
+                        ltp = float(sub["Close"].iloc[-1])
+                        if len(sub) >= 2:
+                            pc = float(sub["Close"].iloc[-2])
+                        else:
+                            pc = float(sub["Open"].iloc[-1]) if "Open" in sub.columns and pd.notna(sub["Open"].iloc[-1]) else ltp
+                        if pc <= 0:
+                            pc = ltp or 1.0
 
-                    chg_pct = round(((ltp - pc) / pc) * 100, 2) if pc > 0 else 0.0
-                    chg_abs = round(ltp - pc, 2)
+                        chg_pct = round(((ltp - pc) / pc) * 100, 2) if pc > 0 else 0.0
+                        chg_abs = round(ltp - pc, 2)
 
-                    vol = 0
-                    avg_10d_vol = 0
-                    if "Volume" in sub.columns:
-                        last_v = sub["Volume"].iloc[-1]
-                        vol = int(last_v) if pd.notna(last_v) else 0
-                        hist_vols = sub["Volume"].iloc[-11:-1].dropna()
-                        avg_10d_vol = int(hist_vols.mean()) if len(hist_vols) > 0 else vol
+                        vol = 0
+                        avg_10d_vol = 0
+                        if "Volume" in sub.columns:
+                            last_v = sub["Volume"].iloc[-1]
+                            vol = int(last_v) if pd.notna(last_v) else 0
+                            hist_vols = sub["Volume"].iloc[-11:-1].dropna()
+                            avg_10d_vol = int(hist_vols.mean()) if len(hist_vols) > 0 else vol
 
-                    raw_quotes[sym] = {
-                        "ltp": round(ltp, 2),
-                        "previous_close": round(pc, 2),
-                        "change": chg_abs,
-                        "change_pct": chg_pct,
-                        "volume": vol,
-                        "avg_10d_vol": avg_10d_vol,
-                    }
-                except Exception as ex:
-                    logger.debug(f"Could not parse macro quote for {sym}: {ex}")
+                        raw_quotes[sym] = {
+                            "ltp": round(ltp, 2),
+                            "previous_close": round(pc, 2),
+                            "change": chg_abs,
+                            "change_pct": chg_pct,
+                            "volume": vol,
+                            "avg_10d_vol": avg_10d_vol,
+                        }
+                    except Exception as ex:
+                        logger.debug(f"Could not parse macro quote for {sym}: {ex}")
         except Exception as e:
             logger.warning(f"Error fetching live market macro batch: {e}")
 
@@ -2400,7 +2416,7 @@ def _fetch_nse_fii_dii_locked(now: float) -> Dict[str, Any]:
                 upstox_client = cl
                 break
         if upstox_client:
-            headers = {"Accept": "application/json", "Authorization": f"Bearer {upstox_client.clean_token}"}
+            headers = {"Accept": "application/json", "Authorization": f"Bearer {getattr(upstox_client, 'clean_token', '')}"}
             proxy = getattr(upstox_client, 'proxy_url', None)
             u_fii = f"{UPSTOX_BASE_URL}/market/fii?data_type=NSE_EQ|CASH,NSE_FO|INDEX_FUTURES&interval=1D"
             with _make_upstox_request(u_fii, headers, proxy_url=proxy, timeout=6) as rf:
@@ -2568,7 +2584,8 @@ def calculate_rsi_series(series: pd.Series, period: int = 14) -> pd.Series:
     gain = (delta.where(delta > 0, 0)).rolling(window=period).mean()
     loss = (-delta.where(delta < 0, 0)).rolling(window=period).mean()
     rs = gain / (loss + 1e-9)
-    return 100 - (100 / (1 + rs))
+    rsi_val = 100 - (100 / (1 + rs))
+    return pd.Series(rsi_val, index=series.index)
 
 
 # ─── Multi-Timeframe RSI Confluence Matrix ─────────────────────────────────────
@@ -2725,10 +2742,11 @@ async def _scan_cross_vault_arbitrage(
 
     demat_by_symbol: Dict[str, Dict[str, Any]] = {}
     for h in user_holdings:
-        sym = (h.get("symbol") or h.get("tradingsymbol") if isinstance(h, dict) else getattr(h, "symbol", "") or "").upper()
+        sym_raw = (h.get("symbol") or h.get("tradingsymbol") or "") if isinstance(h, dict) else (getattr(h, "symbol", "") or "")
+        sym = str(sym_raw).upper()
         if not sym:
             continue
-        qty = int(h.get("qty") or h.get("total_qty") if isinstance(h, dict) else getattr(h, "qty", 0) or 0)
+        qty = _safe_int((h.get("qty") or h.get("total_qty")) if isinstance(h, dict) else getattr(h, "qty", 0))
         acct = (h.get("account_id") if isinstance(h, dict) else getattr(h, "account_id", "")) or "default"
         broker_name = (h.get("broker") if isinstance(h, dict) else getattr(h, "broker", "broker")) or "broker"
         if qty > 0:
@@ -2896,7 +2914,8 @@ async def get_cross_vault_arbitrage(
     # Build universe: default liquid scrips + any holdings the user holds
     universe = list(ARBITRAGE_DEFAULT_UNIVERSE)
     for h in user_holdings:
-        sym = (h.get("symbol") or h.get("tradingsymbol") if isinstance(h, dict) else getattr(h, "symbol", "") or "").upper()
+        sym_raw = (h.get("symbol") or h.get("tradingsymbol") or "") if isinstance(h, dict) else (getattr(h, "symbol", "") or "")
+        sym = str(sym_raw).upper()
         if sym and sym not in universe:
             universe.append(sym)
 

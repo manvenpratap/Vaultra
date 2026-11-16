@@ -69,7 +69,7 @@ async def _fetch_symbol_ohlcv(symbol: str, timeframe: str = "15m") -> pd.DataFra
             df = df.reset_index()
             dt_col = "Datetime" if "Datetime" in df.columns else "Date"
             df["timestamp"] = df[dt_col].astype(str)
-            return df[["timestamp", "Open", "High", "Low", "Close", "Volume"]].dropna().copy()
+            return pd.DataFrame(df[["timestamp", "Open", "High", "Low", "Close", "Volume"]].dropna().copy())
         except Exception as e:
             logger.debug(f"Error fetching OHLCV for {symbol} ({tick}): {e}")
             return pd.DataFrame()

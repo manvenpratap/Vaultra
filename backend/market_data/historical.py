@@ -5,7 +5,7 @@ import time
 import pandas as pd
 import datetime
 import logging
-from typing import Dict, Tuple, Any
+from typing import Dict, Tuple, Any, cast
 import yfinance as yf
 
 from .symbols import SYMBOL_MAP, clean_symbol
@@ -71,7 +71,7 @@ class HistoricalDataService:
             df["LOW"] = df["LOW"].fillna(df["CLOSE"])
             df["VOLUME"] = df["VOLUME"].fillna(0)
             df["DATE"] = df["DATE"].dt.strftime("%Y-%m-%d")
-            return df[["DATE", "OPEN", "HIGH", "LOW", "CLOSE", "VOLUME"]].copy()
+            return cast(pd.DataFrame, df[["DATE", "OPEN", "HIGH", "LOW", "CLOSE", "VOLUME"]].copy())
         except Exception as e:
             logger.warning(f"Error in _sync_fetch_history for {yf_sym}: {e}, trying Upstox fallback")
             clean_name = yf_sym.replace(".NS", "").replace("^", "")

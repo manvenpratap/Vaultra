@@ -1,9 +1,12 @@
 """Orders API supporting basket order execution and active open orders."""
 from __future__ import annotations
 import asyncio
+import logging
 from fastapi import APIRouter, Request, HTTPException
 from pydantic import BaseModel, Field
 from typing import List, Union, Optional
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/orders", tags=["Orders"])
 
@@ -34,8 +37,8 @@ class OrderRequest(BaseModel):
     product: str = "CNC"
     accounts: Union[List[str], str] = "ALL"
     autoslice: Optional[bool] = False
-    price: Optional[float] = Field(0.0, ge=0.0)
-    trigger_price: Optional[float] = Field(0.0, ge=0.0)
+    price: Optional[float] = Field(default=0.0, ge=0.0)
+    trigger_price: Optional[float] = Field(default=0.0, ge=0.0)
     smart_route: Optional[bool] = False
     strategy_preference: Optional[str] = "BEST_EXECUTION"
 
@@ -218,7 +221,7 @@ class OrderModifyRequest(BaseModel):
 def _serialize_order(o) -> dict:
     d = dict(o.__dict__) if hasattr(o, "__dict__") else dict(o)
     ts = d.get("timestamp")
-    if hasattr(ts, "isoformat"):
+    if ts is not None and hasattr(ts, "isoformat"):
         d["timestamp"] = ts.isoformat()
     order_id = str(d.get("order_id", ""))
     product = str(d.get("product", ""))

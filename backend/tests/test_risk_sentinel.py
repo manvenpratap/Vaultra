@@ -4,6 +4,7 @@ backend/tests/test_risk_sentinel.py
 Unit tests for VaultraExposureCoach, Multi-Account Circuit Breaker, and Position Sizing.
 """
 import asyncio
+from typing import Any, cast
 from orchestrator.exposure_coach import VaultraExposureCoach
 from orchestrator.risk_manager import RiskManager
 from orchestrator.nifty_regime import NiftyRegimeEngine, MarketRegimeState
@@ -58,8 +59,8 @@ class MockFiiDiiEngine:
 def test_exposure_coach_postures():
     # 1. Full Offense: Confirmed uptrend, low DDs, strong FII long
     coach1 = VaultraExposureCoach(
-        regime_engine=MockRegimeEngine(state="CONFIRMED_UPTREND", dds=1),
-        fii_dii_engine=MockFiiDiiEngine(fii_long_pct=62.0)
+        regime_engine=cast(Any, MockRegimeEngine(state="CONFIRMED_UPTREND", dds=1)),
+        fii_dii_engine=cast(Any, MockFiiDiiEngine(fii_long_pct=62.0))
     )
     p1 = asyncio.run(coach1.evaluate_posture("^NSEI"))
     assert p1.global_risk_posture == "FULL_OFFENSE"
@@ -70,8 +71,8 @@ def test_exposure_coach_postures():
 
     # 2. Moderate: Uptrend Under Pressure (4 DDs)
     coach2 = VaultraExposureCoach(
-        regime_engine=MockRegimeEngine(state="UPTREND_UNDER_PRESSURE", dds=4),
-        fii_dii_engine=MockFiiDiiEngine(fii_long_pct=48.0)
+        regime_engine=cast(Any, MockRegimeEngine(state="UPTREND_UNDER_PRESSURE", dds=4)),
+        fii_dii_engine=cast(Any, MockFiiDiiEngine(fii_long_pct=48.0))
     )
     p2 = asyncio.run(coach2.evaluate_posture("^NSEI"))
     assert p2.global_risk_posture == "MODERATE"
@@ -81,8 +82,8 @@ def test_exposure_coach_postures():
 
     # 3. Defensive: Market in Correction
     coach3 = VaultraExposureCoach(
-        regime_engine=MockRegimeEngine(state="MARKET_IN_CORRECTION", dds=5),
-        fii_dii_engine=MockFiiDiiEngine(fii_long_pct=35.0)
+        regime_engine=cast(Any, MockRegimeEngine(state="MARKET_IN_CORRECTION", dds=5)),
+        fii_dii_engine=cast(Any, MockFiiDiiEngine(fii_long_pct=35.0))
     )
     p3 = asyncio.run(coach3.evaluate_posture("^NSEI"))
     assert p3.global_risk_posture == "DEFENSIVE"

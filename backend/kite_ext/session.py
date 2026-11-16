@@ -257,11 +257,11 @@ class VaultraKiteSession:
 
     def load_session(self, path: str) -> None:
         """Load a previously saved session cookie jar from JSON on disk."""
-        import requests.utils
+        import requests.cookies
         with open(path, "r") as fp:
             payload = json.load(fp)
         cookies = payload.get("cookies", {}) if isinstance(payload, dict) else {}
-        self.reqsession.cookies = requests.utils.cookiejar_from_dict(cookies)
+        self.reqsession.cookies = requests.cookies.cookiejar_from_dict(cookies)
         self.enc_token = payload.get("enc_token") or self.reqsession.cookies.get("enctoken")
         self.user_id = payload.get("user_id") or self.reqsession.cookies.get("user_id")
         log.info(f"Session loaded from {path} (user_id={self.user_id})")

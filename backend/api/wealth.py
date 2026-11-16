@@ -198,7 +198,7 @@ async def generate_rebalance_plan(
     summary = gathered[2] if not isinstance(gathered[2], Exception) else {}
     
     accounts_data = None
-    if is_all and len(gathered) > 3 and not isinstance(gathered[3], Exception):
+    if is_all and len(gathered) > 3 and isinstance(gathered[3], dict):
         accounts_data = gathered[3].get("accounts_breakdown") or gathered[3].get("account_breakdown", [])
 
     target_alloc = we.get_target_allocation(target_acc)

@@ -5711,7 +5711,7 @@ async def get_orchestrator_catalog():
                 "sections": meta.get("sections", []),
                 "description": meta.get("description"),
                 "has_singleton": meta.get("singleton") is not None,
-                "engine_class": meta.get("engine_class").__name__ if meta.get("engine_class") else None,
+                "engine_class": getattr(meta.get("engine_class"), "__name__", None),
             }
         return {
             "status": "success",

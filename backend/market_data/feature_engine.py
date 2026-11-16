@@ -6,7 +6,7 @@ import logging
 logger = logging.getLogger(__name__)
 
 try:
-    import pandas_ta as ta  # noqa: F401
+    import pandas_ta as ta  # type: ignore # noqa: F401
     HAS_PANDAS_TA = True
 except ImportError:
     HAS_PANDAS_TA = False

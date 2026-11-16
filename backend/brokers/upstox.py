@@ -847,7 +847,7 @@ class UpstoxClient(BrokerClient):
             logger.error(f"Error modifying Upstox order {order_id}: {e}")
             return False
 
-    async def modify_order(self, order_id: str, **kwargs) -> bool:
+    async def modify_order(self, order_id: str, **kwargs: Any) -> Any:
         return await asyncio.to_thread(self._modify_upstox_order_sync, order_id, **kwargs)
 
     def _fetch_upstox_mf_holdings_sync(self) -> List[MFHolding]:
@@ -1134,7 +1134,7 @@ class UpstoxClient(BrokerClient):
                 quotes_res = {}
                 for k, item in q_dict.items():
                     raw_token = item.get("instrument_token", "")
-                    sym = token_to_sym.get(raw_token, k.split(":")[-1])
+                    sym = str(token_to_sym.get(raw_token) or k.split(":")[-1] or "")
                     ohlc = item.get("ohlc", {}) or {}
                     ltp = float(item.get("last_price", 0.0) or 0.0)
                     close = float(ohlc.get("close", ltp) or ltp)
@@ -1186,7 +1186,7 @@ class UpstoxClient(BrokerClient):
                 res = {}
                 for k, item in q_dict.items():
                     raw_token = item.get("instrument_token", "")
-                    sym = token_to_sym.get(raw_token, k.split(":")[-1])
+                    sym = str(token_to_sym.get(raw_token) or k.split(":")[-1] or "")
                     res[sym] = float(item.get("last_price", 0.0) or 0.0)
                 return res
         except Exception as e:
@@ -1220,54 +1220,6 @@ class UpstoxClient(BrokerClient):
     async def get_market_feed_ws_url(self) -> Optional[str]:
         """Returns single-use authorized wss:// redirect URI for Upstox Market Data Feed."""
         return await asyncio.to_thread(self._fetch_upstox_feed_ws_url_sync)
-
-    async def get_virtual_contract_note(self, orders: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        """Compute pre-trade brokerage & statutory charge breakdown using Upstox /charges/brokerage."""
-        token = self.clean_token
-        if not token or token == "mock_upstox_token":
-            return []
-
-        headers = {"Accept": "application/json", "Authorization": f"Bearer {token}"}
-        results = []
-
-        for ord_item in orders:
-            sym = ord_item.get("tradingsymbol") or ord_item.get("symbol") or "NIFTY"
-            qty = max(1, int(ord_item.get("quantity") or ord_item.get("qty") or 1))
-            px = float(ord_item.get("price") or 0.0)
-            if px <= 0:
-                px = 100.0  # sensible baseline for market orders
-            tx_type = str(ord_item.get("transaction_type") or ord_item.get("tx_type") or "BUY").upper()
-            prod_raw = str(ord_item.get("product") or "CNC").upper()
-            prod = "I" if prod_raw in ("MIS", "INTRADAY") else "D"
-
-            inst_token = _UPSTOX_INSTRUMENT_CACHE.get(sym) or f"NSE_EQ|{sym}"
-            url = f"{UPSTOX_BASE_URL}/charges/brokerage?instrument_token={urllib.parse.quote(inst_token)}&quantity={qty}&product={prod}&transaction_type={tx_type}&price={px}"
-
-            try:
-                def _fetch():
-                    with _make_upstox_request(url, headers, proxy_url=self.proxy_url, timeout=6) as r:
-                        return json.loads(r.read().decode("utf-8"))
-                payload = await asyncio.to_thread(_fetch)
-                c_data = payload.get("data", {}).get("charges", {})
-                if c_data:
-                    taxes = c_data.get("taxes", {})
-                    other = c_data.get("other_charges", {}) or c_data.get("otherTaxes", {})
-                    results.append({
-                        "tradingsymbol": sym,
-                        "charges": {
-                            "brokerage": float(c_data.get("brokerage", 0.0)),
-                            "stt": float(taxes.get("stt", 0.0)),
-                            "exchange_turnover_charge": float(other.get("transaction", 0.0)),
-                            "stamp_duty": float(taxes.get("stamp_duty", 0.0)),
-                            "sebi_turnover_fee": float(other.get("sebi_turnover", 0.0)),
-                            "gst": {"total": float(taxes.get("gst", 0.0))},
-                            "total": float(c_data.get("total", 0.0)),
-                        }
-                    })
-            except Exception as e:
-                logger.debug(f"Upstox brokerage calculation notice for {sym}: {e}")
-
-        return results
 
     async def get_kill_switch(self) -> List[Dict[str, Any]]:
         """Retrieve SEBI Kill Switch status for all segments from Upstox."""

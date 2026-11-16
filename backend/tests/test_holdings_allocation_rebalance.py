@@ -1,6 +1,7 @@
 import sys
 import os
 import unittest
+from typing import Any
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 from orchestrator.wealth_engine import WealthEngine
@@ -63,6 +64,7 @@ class TestHoldingsAllocationRebalance(unittest.TestCase):
         self.assertGreaterEqual(len(acc_actions), 2)
         alpha_action = next((a for a in acc_actions if a["account_id"] == "vault_alpha"), None)
         self.assertIsNotNone(alpha_action)
+        assert alpha_action is not None
         self.assertIn("Vault Alpha holds", alpha_action["rationale"])
 
         # Check plan statutory charges field is populated
@@ -630,6 +632,7 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
             # Test retrieval
             pack = vault.get_archived_pack(entry["archive_id"])
             self.assertIsNotNone(pack)
+            assert pack is not None
             meta, data = pack
             self.assertEqual(data, dummy_zip)
 
@@ -641,6 +644,7 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
             # Test sign-off
             signed = vault.sign_off_pack(entry["archive_id"], note="Verified by Senior Partner CA", signed_by="M. P. Singh & Co.")
             self.assertIsNotNone(signed)
+            assert signed is not None
             self.assertEqual(signed["sign_off_note"], "Verified by Senior Partner CA")
             self.assertEqual(signed["sign_off_by"], "M. P. Singh & Co.")
             self.assertTrue(signed["is_signed_off"])
@@ -4550,7 +4554,7 @@ Mirae Asset Large & Midcap Fund - Regular Plan - Growth,98432104/11,INF769K01EY8
         self.assertFalse(is_weekly_sip(monthly_sip))
 
         # 3. Test PortfolioManager family breakdown calculations with weekly SIP
-        pm = PortfolioManager.__new__(PortfolioManager)
+        pm: Any = PortfolioManager.__new__(PortfolioManager)
         pm._cache = {}
         pm._lock = MagicMock()
         pm._lock.__aenter__ = AsyncMock(return_value=None)

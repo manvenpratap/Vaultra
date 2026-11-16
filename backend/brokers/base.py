@@ -364,8 +364,6 @@ class TradeRecord:
 
 class BrokerClient(ABC):
     config: Any = None
-    account_id: str = ""
-    broker_name: str = ""
     _is_authenticated: bool = False
     _last_auth_error: str = ""
 
@@ -400,7 +398,7 @@ class BrokerClient(ABC):
     async def cancel_order(self, order_id: str, **kwargs: Any) -> bool:
         return True
 
-    async def modify_order(self, order_id: str, **kwargs: Any) -> str:
+    async def modify_order(self, order_id: str, **kwargs: Any) -> Any:
         return order_id
 
     async def get_sips(self) -> List[SIPItem]:

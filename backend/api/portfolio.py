@@ -209,9 +209,9 @@ async def get_margins(request: Request, account_id: Optional[str] = None):
     results = await asyncio.gather(*(c.get_margins() for c in auth_clients), return_exceptions=True)
     margins_list = []
     for m in results:
-        if isinstance(m, Exception) or m is None:
+        if isinstance(m, BaseException) or m is None:
             continue
-        m_dict = m.__dict__.copy() if hasattr(m, "__dict__") else dict(m).copy()
+        m_dict: Dict[str, Any] = dict(m.__dict__) if hasattr(m, "__dict__") else (dict(m) if isinstance(m, dict) else {})
         cash = float(m_dict.get("available_cash", 0.0) or 0.0)
         used = float(m_dict.get("used_margin", 0.0) or 0.0)
         collateral = float(m_dict.get("total_collateral", 0.0) or 0.0)

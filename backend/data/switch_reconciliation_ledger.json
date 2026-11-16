@@ -1,5 +1,503 @@
 [
   {
+    "batch_id": "BATCH-20261117-59559F",
+    "batch_type": "FOLIO_SWITCH",
+    "created_at": "2026-11-17T00:38:39.543601",
+    "target_settlement_date": "2026-11-19",
+    "status": "SETTLED_VERIFIED",
+    "items_count": 1,
+    "total_value": 150000.0,
+    "annual_commission_saved": 1275.0,
+    "ten_year_compounded_savings": 18487.5,
+    "items": [
+      {
+        "scheme_name": "Mirae Asset Large Cap Fund - Regular Plan",
+        "direct_scheme_name": "Mirae Asset Large Cap Fund - Direct Plan - Growth",
+        "direct_isin": "INF769K01EZ5",
+        "quantity": 1250.5,
+        "current_value": 150000.0,
+        "annual_commission_savings": 1275.0
+      }
+    ],
+    "verification_details": {
+      "verified_units": 1250.5,
+      "verified_schemes_count": 1,
+      "pending_schemes_count": 0,
+      "last_checked_at": "2026-11-17T00:38:39.552363",
+      "all_matched": true
+    }
+  },
+  {
+    "batch_id": "BATCH-20261117-D22941",
+    "batch_type": "FOLIO_SWITCH",
+    "created_at": "2026-11-17T00:38:39.533568",
+    "target_settlement_date": "2026-11-19",
+    "status": "T+1_NAV_LOCKED",
+    "items_count": 1,
+    "total_value": 200000.0,
+    "annual_commission_saved": 1700.0,
+    "ten_year_compounded_savings": 24650.0,
+    "items": [
+      {
+        "folio_number": "FOLIO-101",
+        "current_scheme_name": "Parag Parikh Flexi Cap Fund - Regular Growth",
+        "direct_scheme_name": "Parag Parikh Flexi Cap Fund - Direct Growth",
+        "current_isin": "",
+        "direct_isin": "INF579M01AN2",
+        "units": 2000.0,
+        "nav": 100.0,
+        "invested_amount": 160000.0,
+        "current_value": 200000.0,
+        "pnl": 40000.0,
+        "pnl_pct": 25.0,
+        "holding_days": 450,
+        "gain_type": "LTCG",
+        "tax_rate_pct": 12.5,
+        "taxable_gain": 0.0,
+        "exemption_used": 40000.0,
+        "estimated_tax": 0.0,
+        "exit_load_pct": 0.0,
+        "exit_load_amount": 0.0,
+        "total_switch_friction": 0.0,
+        "annual_commission_savings": 1700.0,
+        "ten_year_compounded_savings": 45564.5,
+        "tranche": 1,
+        "tranche_name": "Tranche 1: Immediate Zero-Tax Switch",
+        "tranche_badge": "ZERO_TAX_ZERO_LOAD",
+        "recommendation": "Switch immediately. 0% exit load and 100% tax-free under Section 112A.",
+        "account_id": "external_cas",
+        "broker": "EXTERNAL_CAS"
+      }
+    ],
+    "verification_details": {
+      "verified_units": 0.0,
+      "verified_schemes_count": 0,
+      "pending_schemes_count": 1,
+      "last_checked_at": "2026-11-17T00:38:39.533568",
+      "all_matched": false
+    }
+  },
+  {
+    "batch_id": "BATCH-20261117-CA603B",
+    "batch_type": "FOLIO_SWITCH",
+    "created_at": "2026-11-17T00:38:39.529014",
+    "target_settlement_date": "2026-11-19",
+    "status": "T+1_NAV_LOCKED",
+    "items_count": 1,
+    "total_value": 500000.0,
+    "annual_commission_saved": 4250.0,
+    "ten_year_compounded_savings": 61625.0,
+    "items": [
+      {
+        "folio_number": "FOLIO-TR3-01",
+        "current_scheme_name": "SBI Bluechip Fund - Regular Plan - Growth",
+        "direct_scheme_name": "SBI Bluechip Fund - Direct Plan - Growth",
+        "current_value": 500000.0,
+        "invested_amount": 325000.0,
+        "gross_gain": 175000.0,
+        "section_112a_exemption_used": 125000.0,
+        "unrealized_excess_gain": 50000.0,
+        "equity_loss_offset_applied": 50000.0,
+        "remaining_taxable_gain": 0.0,
+        "baseline_tax_liability": 6250.0,
+        "post_pairing_tax_liability": 0.0,
+        "tax_saved": 6250.0,
+        "annual_commission_savings": 4250.0,
+        "can_switch_zero_tax": true,
+        "status": "ZERO_TAX_PAIRING_ENABLED",
+        "matched_loss_lots": [
+          {
+            "symbol": "HDFCBANK",
+            "qty": 50,
+            "account_id": "zerodha_LV5439",
+            "broker": "zerodha",
+            "offset_amount": 50000.0,
+            "total_lot_loss": 50000.0,
+            "paired_proxy": "ICICIBANK",
+            "paired_proxy_reason": "Tier-1 private banking peer with 0.86 beta correlation; preserves banking weighting without wash-sale drag."
+          }
+        ],
+        "account_id": "zerodha_LV5439",
+        "broker": "EXTERNAL_CAS"
+      }
+    ],
+    "verification_details": {
+      "verified_units": 0.0,
+      "verified_schemes_count": 0,
+      "pending_schemes_count": 1,
+      "last_checked_at": "2026-11-17T00:38:39.529014",
+      "all_matched": false
+    }
+  },
+  {
+    "batch_id": "BATCH-20261117-202BAF",
+    "batch_type": "SIP_SWEEP",
+    "created_at": "2026-11-17T00:38:39.524073",
+    "target_settlement_date": "2026-11-19",
+    "status": "T+1_NAV_LOCKED",
+    "items_count": 1,
+    "total_value": 120000.0,
+    "annual_commission_saved": 1020.0,
+    "ten_year_compounded_savings": 114091.73,
+    "items": [
+      {
+        "source_sip_id": "sip_reg_001",
+        "new_direct_sip_id": "sip_dir_1794856119_1",
+        "current_scheme_name": "Axis Small Cap Fund - Regular Plan - Growth",
+        "direct_scheme_name": "Axis Small Cap Fund - Direct Plan - Growth",
+        "direct_isin": "Axis Small Cap Fund",
+        "installment_amount": 10000.0,
+        "frequency": "MONTHLY",
+        "installment_day": 15,
+        "next_trigger_date": "2026-11-15",
+        "account_id": "zerodha_LV5439",
+        "broker": "ZERODHA",
+        "status": "MIGRATED_TO_DIRECT",
+        "zero_duplicate_guarantee": true,
+        "broker_dispatched": false
+      }
+    ],
+    "verification_details": {
+      "verified_units": 0.0,
+      "verified_schemes_count": 0,
+      "pending_schemes_count": 1,
+      "last_checked_at": "2026-11-17T00:38:39.524073",
+      "all_matched": false
+    }
+  },
+  {
+    "batch_id": "BATCH-20261117-CAF7AD",
+    "batch_type": "FOLIO_SWITCH",
+    "created_at": "2026-11-17T00:29:47.352813",
+    "target_settlement_date": "2026-11-19",
+    "status": "SETTLED_VERIFIED",
+    "items_count": 1,
+    "total_value": 150000.0,
+    "annual_commission_saved": 1275.0,
+    "ten_year_compounded_savings": 18487.5,
+    "items": [
+      {
+        "scheme_name": "Mirae Asset Large Cap Fund - Regular Plan",
+        "direct_scheme_name": "Mirae Asset Large Cap Fund - Direct Plan - Growth",
+        "direct_isin": "INF769K01EZ5",
+        "quantity": 1250.5,
+        "current_value": 150000.0,
+        "annual_commission_savings": 1275.0
+      }
+    ],
+    "verification_details": {
+      "verified_units": 1250.5,
+      "verified_schemes_count": 1,
+      "pending_schemes_count": 0,
+      "last_checked_at": "2026-11-17T00:29:47.363506",
+      "all_matched": true
+    }
+  },
+  {
+    "batch_id": "BATCH-20261117-2B3710",
+    "batch_type": "FOLIO_SWITCH",
+    "created_at": "2026-11-17T00:29:47.342142",
+    "target_settlement_date": "2026-11-19",
+    "status": "T+1_NAV_LOCKED",
+    "items_count": 1,
+    "total_value": 200000.0,
+    "annual_commission_saved": 1700.0,
+    "ten_year_compounded_savings": 24650.0,
+    "items": [
+      {
+        "folio_number": "FOLIO-101",
+        "current_scheme_name": "Parag Parikh Flexi Cap Fund - Regular Growth",
+        "direct_scheme_name": "Parag Parikh Flexi Cap Fund - Direct Growth",
+        "current_isin": "",
+        "direct_isin": "INF579M01AN2",
+        "units": 2000.0,
+        "nav": 100.0,
+        "invested_amount": 160000.0,
+        "current_value": 200000.0,
+        "pnl": 40000.0,
+        "pnl_pct": 25.0,
+        "holding_days": 450,
+        "gain_type": "LTCG",
+        "tax_rate_pct": 12.5,
+        "taxable_gain": 0.0,
+        "exemption_used": 40000.0,
+        "estimated_tax": 0.0,
+        "exit_load_pct": 0.0,
+        "exit_load_amount": 0.0,
+        "total_switch_friction": 0.0,
+        "annual_commission_savings": 1700.0,
+        "ten_year_compounded_savings": 45564.5,
+        "tranche": 1,
+        "tranche_name": "Tranche 1: Immediate Zero-Tax Switch",
+        "tranche_badge": "ZERO_TAX_ZERO_LOAD",
+        "recommendation": "Switch immediately. 0% exit load and 100% tax-free under Section 112A.",
+        "account_id": "external_cas",
+        "broker": "EXTERNAL_CAS"
+      }
+    ],
+    "verification_details": {
+      "verified_units": 0.0,
+      "verified_schemes_count": 0,
+      "pending_schemes_count": 1,
+      "last_checked_at": "2026-11-17T00:29:47.342142",
+      "all_matched": false
+    }
+  },
+  {
+    "batch_id": "BATCH-20261117-90D087",
+    "batch_type": "FOLIO_SWITCH",
+    "created_at": "2026-11-17T00:29:47.337697",
+    "target_settlement_date": "2026-11-19",
+    "status": "T+1_NAV_LOCKED",
+    "items_count": 1,
+    "total_value": 500000.0,
+    "annual_commission_saved": 4250.0,
+    "ten_year_compounded_savings": 61625.0,
+    "items": [
+      {
+        "folio_number": "FOLIO-TR3-01",
+        "current_scheme_name": "SBI Bluechip Fund - Regular Plan - Growth",
+        "direct_scheme_name": "SBI Bluechip Fund - Direct Plan - Growth",
+        "current_value": 500000.0,
+        "invested_amount": 325000.0,
+        "gross_gain": 175000.0,
+        "section_112a_exemption_used": 125000.0,
+        "unrealized_excess_gain": 50000.0,
+        "equity_loss_offset_applied": 50000.0,
+        "remaining_taxable_gain": 0.0,
+        "baseline_tax_liability": 6250.0,
+        "post_pairing_tax_liability": 0.0,
+        "tax_saved": 6250.0,
+        "annual_commission_savings": 4250.0,
+        "can_switch_zero_tax": true,
+        "status": "ZERO_TAX_PAIRING_ENABLED",
+        "matched_loss_lots": [
+          {
+            "symbol": "HDFCBANK",
+            "qty": 50,
+            "account_id": "zerodha_LV5439",
+            "broker": "zerodha",
+            "offset_amount": 50000.0,
+            "total_lot_loss": 50000.0,
+            "paired_proxy": "ICICIBANK",
+            "paired_proxy_reason": "Tier-1 private banking peer with 0.86 beta correlation; preserves banking weighting without wash-sale drag."
+          }
+        ],
+        "account_id": "zerodha_LV5439",
+        "broker": "EXTERNAL_CAS"
+      }
+    ],
+    "verification_details": {
+      "verified_units": 0.0,
+      "verified_schemes_count": 0,
+      "pending_schemes_count": 1,
+      "last_checked_at": "2026-11-17T00:29:47.337697",
+      "all_matched": false
+    }
+  },
+  {
+    "batch_id": "BATCH-20261117-E9D639",
+    "batch_type": "SIP_SWEEP",
+    "created_at": "2026-11-17T00:29:47.332852",
+    "target_settlement_date": "2026-11-19",
+    "status": "T+1_NAV_LOCKED",
+    "items_count": 1,
+    "total_value": 120000.0,
+    "annual_commission_saved": 1020.0,
+    "ten_year_compounded_savings": 114091.73,
+    "items": [
+      {
+        "source_sip_id": "sip_reg_001",
+        "new_direct_sip_id": "sip_dir_1794855587_1",
+        "current_scheme_name": "Axis Small Cap Fund - Regular Plan - Growth",
+        "direct_scheme_name": "Axis Small Cap Fund - Direct Plan - Growth",
+        "direct_isin": "Axis Small Cap Fund",
+        "installment_amount": 10000.0,
+        "frequency": "MONTHLY",
+        "installment_day": 15,
+        "next_trigger_date": "2026-11-15",
+        "account_id": "zerodha_LV5439",
+        "broker": "ZERODHA",
+        "status": "MIGRATED_TO_DIRECT",
+        "zero_duplicate_guarantee": true,
+        "broker_dispatched": false
+      }
+    ],
+    "verification_details": {
+      "verified_units": 0.0,
+      "verified_schemes_count": 0,
+      "pending_schemes_count": 1,
+      "last_checked_at": "2026-11-17T00:29:47.332852",
+      "all_matched": false
+    }
+  },
+  {
+    "batch_id": "BATCH-20261117-23FB24",
+    "batch_type": "FOLIO_SWITCH",
+    "created_at": "2026-11-17T00:28:29.226783",
+    "target_settlement_date": "2026-11-19",
+    "status": "SETTLED_VERIFIED",
+    "items_count": 1,
+    "total_value": 150000.0,
+    "annual_commission_saved": 1275.0,
+    "ten_year_compounded_savings": 18487.5,
+    "items": [
+      {
+        "scheme_name": "Mirae Asset Large Cap Fund - Regular Plan",
+        "direct_scheme_name": "Mirae Asset Large Cap Fund - Direct Plan - Growth",
+        "direct_isin": "INF769K01EZ5",
+        "quantity": 1250.5,
+        "current_value": 150000.0,
+        "annual_commission_savings": 1275.0
+      }
+    ],
+    "verification_details": {
+      "verified_units": 1250.5,
+      "verified_schemes_count": 1,
+      "pending_schemes_count": 0,
+      "last_checked_at": "2026-11-17T00:28:29.235341",
+      "all_matched": true
+    }
+  },
+  {
+    "batch_id": "BATCH-20261117-BEDCE0",
+    "batch_type": "FOLIO_SWITCH",
+    "created_at": "2026-11-17T00:28:29.217132",
+    "target_settlement_date": "2026-11-19",
+    "status": "T+1_NAV_LOCKED",
+    "items_count": 1,
+    "total_value": 200000.0,
+    "annual_commission_saved": 1700.0,
+    "ten_year_compounded_savings": 24650.0,
+    "items": [
+      {
+        "folio_number": "FOLIO-101",
+        "current_scheme_name": "Parag Parikh Flexi Cap Fund - Regular Growth",
+        "direct_scheme_name": "Parag Parikh Flexi Cap Fund - Direct Growth",
+        "current_isin": "",
+        "direct_isin": "INF579M01AN2",
+        "units": 2000.0,
+        "nav": 100.0,
+        "invested_amount": 160000.0,
+        "current_value": 200000.0,
+        "pnl": 40000.0,
+        "pnl_pct": 25.0,
+        "holding_days": 450,
+        "gain_type": "LTCG",
+        "tax_rate_pct": 12.5,
+        "taxable_gain": 0.0,
+        "exemption_used": 40000.0,
+        "estimated_tax": 0.0,
+        "exit_load_pct": 0.0,
+        "exit_load_amount": 0.0,
+        "total_switch_friction": 0.0,
+        "annual_commission_savings": 1700.0,
+        "ten_year_compounded_savings": 45564.5,
+        "tranche": 1,
+        "tranche_name": "Tranche 1: Immediate Zero-Tax Switch",
+        "tranche_badge": "ZERO_TAX_ZERO_LOAD",
+        "recommendation": "Switch immediately. 0% exit load and 100% tax-free under Section 112A.",
+        "account_id": "external_cas",
+        "broker": "EXTERNAL_CAS"
+      }
+    ],
+    "verification_details": {
+      "verified_units": 0.0,
+      "verified_schemes_count": 0,
+      "pending_schemes_count": 1,
+      "last_checked_at": "2026-11-17T00:28:29.217132",
+      "all_matched": false
+    }
+  },
+  {
+    "batch_id": "BATCH-20261117-6D785D",
+    "batch_type": "FOLIO_SWITCH",
+    "created_at": "2026-11-17T00:28:29.212169",
+    "target_settlement_date": "2026-11-19",
+    "status": "T+1_NAV_LOCKED",
+    "items_count": 1,
+    "total_value": 500000.0,
+    "annual_commission_saved": 4250.0,
+    "ten_year_compounded_savings": 61625.0,
+    "items": [
+      {
+        "folio_number": "FOLIO-TR3-01",
+        "current_scheme_name": "SBI Bluechip Fund - Regular Plan - Growth",
+        "direct_scheme_name": "SBI Bluechip Fund - Direct Plan - Growth",
+        "current_value": 500000.0,
+        "invested_amount": 325000.0,
+        "gross_gain": 175000.0,
+        "section_112a_exemption_used": 125000.0,
+        "unrealized_excess_gain": 50000.0,
+        "equity_loss_offset_applied": 50000.0,
+        "remaining_taxable_gain": 0.0,
+        "baseline_tax_liability": 6250.0,
+        "post_pairing_tax_liability": 0.0,
+        "tax_saved": 6250.0,
+        "annual_commission_savings": 4250.0,
+        "can_switch_zero_tax": true,
+        "status": "ZERO_TAX_PAIRING_ENABLED",
+        "matched_loss_lots": [
+          {
+            "symbol": "HDFCBANK",
+            "qty": 50,
+            "account_id": "zerodha_LV5439",
+            "broker": "zerodha",
+            "offset_amount": 50000.0,
+            "total_lot_loss": 50000.0,
+            "paired_proxy": "ICICIBANK",
+            "paired_proxy_reason": "Tier-1 private banking peer with 0.86 beta correlation; preserves banking weighting without wash-sale drag."
+          }
+        ],
+        "account_id": "zerodha_LV5439",
+        "broker": "EXTERNAL_CAS"
+      }
+    ],
+    "verification_details": {
+      "verified_units": 0.0,
+      "verified_schemes_count": 0,
+      "pending_schemes_count": 1,
+      "last_checked_at": "2026-11-17T00:28:29.212169",
+      "all_matched": false
+    }
+  },
+  {
+    "batch_id": "BATCH-20261117-A5D395",
+    "batch_type": "SIP_SWEEP",
+    "created_at": "2026-11-17T00:28:29.206907",
+    "target_settlement_date": "2026-11-19",
+    "status": "T+1_NAV_LOCKED",
+    "items_count": 1,
+    "total_value": 120000.0,
+    "annual_commission_saved": 1020.0,
+    "ten_year_compounded_savings": 114091.73,
+    "items": [
+      {
+        "source_sip_id": "sip_reg_001",
+        "new_direct_sip_id": "sip_dir_1794855509_1",
+        "current_scheme_name": "Axis Small Cap Fund - Regular Plan - Growth",
+        "direct_scheme_name": "Axis Small Cap Fund - Direct Plan - Growth",
+        "direct_isin": "Axis Small Cap Fund",
+        "installment_amount": 10000.0,
+        "frequency": "MONTHLY",
+        "installment_day": 15,
+        "next_trigger_date": "2026-11-15",
+        "account_id": "zerodha_LV5439",
+        "broker": "ZERODHA",
+        "status": "MIGRATED_TO_DIRECT",
+        "zero_duplicate_guarantee": true,
+        "broker_dispatched": false
+      }
+    ],
+    "verification_details": {
+      "verified_units": 0.0,
+      "verified_schemes_count": 0,
+      "pending_schemes_count": 1,
+      "last_checked_at": "2026-11-17T00:28:29.206907",
+      "all_matched": false
+    }
+  },
+  {
     "batch_id": "BATCH-20261116-71A8D5",
     "batch_type": "FOLIO_SWITCH",
     "created_at": "2026-11-16T19:10:29.777781",

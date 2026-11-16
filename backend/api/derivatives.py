@@ -914,7 +914,7 @@ async def get_option_clock(
             # Filter rows within window
             window_bars = []
             for dt, row in df.iterrows():
-                t_str = dt.strftime("%H:%M") if hasattr(dt, "strftime") else str(dt)[11:16]
+                t_str = str(dt.strftime("%H:%M")) if isinstance(dt, (datetime.datetime, pd.Timestamp)) else str(dt)[11:16]
                 if w["start"] <= t_str <= w["end"]:
                     window_bars.append(row)
 
@@ -1016,10 +1016,10 @@ async def get_option_apex(
         # Take the most recent session's bars (up to 25 bars)
         recent_bars = hist_df.tail(25)
         for idx, (dt, row) in enumerate(recent_bars.iterrows()):
-            t_str = dt.strftime("%H:%M") if hasattr(dt, "strftime") else str(dt)[11:16]
-            c_price = float(row.get("Close", spot_price))
-            o_price = float(row.get("Open", c_price))
-            bar_vol = int(row.get("Volume", 10000))
+            t_str = str(dt.strftime("%H:%M")) if isinstance(dt, (datetime.datetime, pd.Timestamp)) else str(dt)[11:16]
+            c_price = float(row.get("Close") or spot_price)
+            o_price = float(row.get("Open") or c_price)
+            bar_vol = int(row.get("Volume") or 10000)
 
             price_chg = round(((c_price - o_price) / o_price) * 100, 2) if o_price > 0 else 0.0
             delta_oi = int(bar_vol * (0.28 if price_chg >= 0 else -0.22))
@@ -1139,21 +1139,24 @@ async def get_futures_carry_screener() -> Dict[str, Any]:
         res = {}
         try:
             df = yf.download(tickers=ticks, period="2d", interval="1d", group_by="ticker", threads=True, progress=False, auto_adjust=False)
-            has_multi = isinstance(df.columns, pd.MultiIndex)
-            top_cols = set(df.columns.get_level_values(0)) if has_multi else set()
-            for sym, tick, _ in fno_symbols:
-                try:
-                    sub = df[tick] if (has_multi and tick in top_cols) else (df if not has_multi else None)
-                    if sub is not None and not sub.empty and "Close" in sub.columns:
-                        closes = sub["Close"].dropna()
-                        if not closes.empty:
-                            p = float(closes.iloc[-1])
-                            if np.isfinite(p) and p > 0:
-                                res[sym] = round(p, 2)
-                                continue
-                except Exception:
-                    pass
-                res[sym] = 1000.0
+            if df is not None and not df.empty:
+                has_multi = isinstance(df.columns, pd.MultiIndex)
+                top_cols = set(df.columns.get_level_values(0)) if has_multi else set()
+                for sym, tick, _ in fno_symbols:
+                    try:
+                        sub = df[tick] if (has_multi and tick in top_cols) else (df if not has_multi else None)
+                        if sub is not None and isinstance(sub, pd.DataFrame) and not sub.empty and "Close" in sub.columns:
+                            close_series = sub["Close"]
+                            if hasattr(close_series, "dropna"):
+                                closes = close_series.dropna()
+                                if not closes.empty:
+                                    p = float(closes.iloc[-1])
+                                    if np.isfinite(p) and p > 0:
+                                        res[sym] = round(p, 2)
+                                        continue
+                    except Exception:
+                        pass
+                    res[sym] = 1000.0
         except Exception:
             for sym, _, _ in fno_symbols:
                 res[sym] = 1000.0
