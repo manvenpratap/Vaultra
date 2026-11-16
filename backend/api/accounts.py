@@ -230,10 +230,12 @@ async def reconnect_account(account_id: str, request: Request):
     if not client:
         raise HTTPException(status_code=404, detail="Account not found")
     
-    # Authenticate using stored encrypted vault credentials
+    # Authenticate using stored encrypted vault credentials (respecting retry limit)
     success = await token_manager.reauthenticate_account(account_id)
     auth_err = getattr(client, "_last_auth_error", "")
     client_label = getattr(getattr(client, "config", None), "label", getattr(client, "account_id", account_id))
+    attempts = getattr(token_manager, "_reauth_attempts", {}).get(account_id, 0)
+    max_retries = getattr(token_manager, "MAX_REAUTH_ATTEMPTS", 3)
     msg = (
         f"Broker session for '{client_label}' auto-restored via encrypted local vault credentials."
         if success else
@@ -245,6 +247,8 @@ async def reconnect_account(account_id: str, request: Request):
         "label": client_label,
         "is_authenticated": success,
         "auth_error": auth_err,
+        "reauth_attempts": attempts,
+        "max_retries_reached": attempts >= max_retries,
         "message": msg
     }
 
@@ -255,18 +259,31 @@ async def reconnect_all_accounts(request: Request):
     results = await token_manager.reauthenticate_all()
     all_success = all(results.values()) if results else True
     failed = [acc_id for acc_id, ok in results.items() if not ok]
-    msg = (
-        "All broker sessions auto-restored using locally saved encrypted credentials."
-        if all_success else
-        f"Restored {len(results) - len(failed)} of {len(results)} sessions. {len(failed)} session(s) failed authentication (tokens may have expired)."
-    )
+    attempts_map = getattr(token_manager, "_reauth_attempts", {})
+    max_retries = getattr(token_manager, "MAX_REAUTH_ATTEMPTS", 3)
+    any_limit_reached = any(attempts_map.get(acc_id, 0) >= max_retries for acc_id in failed)
+    
+    if all_success:
+        msg = "All broker sessions auto-restored using locally saved encrypted credentials."
+    elif any_limit_reached:
+        msg = f"Reconnection stopped: Retry limit reached ({max_retries}/{max_retries}) for disconnected accounts. Token expired - manual renewal required in Vaults."
+    else:
+        msg = f"Restored {len(results) - len(failed)} of {len(results)} sessions. {len(failed)} session(s) failed authentication (tokens may have expired)."
+
     return {
         "status": "success" if all_success else ("failed" if not any(results.values()) else "partial"),
         "reauthenticated_results": results,
         "failed_accounts": failed,
         "accounts": token_manager.get_account_status(),
+        "max_retries_reached": any_limit_reached,
         "message": msg
     }
+
+@router.post("/reset-reconnect-attempts")
+async def reset_reconnect_attempts(request: Request):
+    token_manager = request.app.state.token_manager
+    token_manager.reset_reauth_attempts()
+    return {"status": "success", "message": "Reconnection retry attempts reset."}
 
 @router.post("/weights")
 async def update_weights(payload: WeightsUpdateRequest, request: Request):

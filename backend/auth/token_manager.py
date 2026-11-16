@@ -88,6 +88,8 @@ class TokenManager:
 
     _health_cache: Optional[dict] = None
     _last_health_check: float = 0.0
+    MAX_REAUTH_ATTEMPTS: int = 3
+    _reauth_attempts: Dict[str, int] = {}
 
     async def check_session_health(self) -> dict:
         """Verifies session health for all broker accounts and returns lost session / IP mismatch alerts."""
@@ -148,7 +150,9 @@ class TokenManager:
                 "ip_error_msg": ip_error_msg,
                 "auth_error": getattr(client, "_last_auth_error", ""),
                 "public_ip": pub_ip,
-                "developer_url": "https://upstox.com/developer/apps"
+                "developer_url": "https://upstox.com/developer/apps",
+                "reauth_attempts": self._reauth_attempts.get(acc_id, 0),
+                "max_reauth_attempts": self.MAX_REAUTH_ATTEMPTS
             }
 
         account_statuses = await asyncio.gather(*(_probe_client(c) for c in self.clients.values()))
@@ -168,17 +172,26 @@ class TokenManager:
             "has_ip_error": len(ip_error_sessions) > 0,
             "ip_error_sessions": ip_error_sessions,
             "lost_sessions": lost_sessions,
-            "accounts": account_statuses
+            "accounts": account_statuses,
+            "max_reconnect_retries": self.MAX_REAUTH_ATTEMPTS,
+            "any_max_retries_exceeded": any(self._reauth_attempts.get(s["account_id"], 0) >= self.MAX_REAUTH_ATTEMPTS for s in lost_sessions)
         }
         self._health_cache = res
         self._last_health_check = time.time()
         return res
 
-
+    def reset_reauth_attempts(self, account_id: Optional[str] = None):
+        """Resets the re-authentication attempt counter for an account or all accounts."""
+        if account_id:
+            self._reauth_attempts[account_id] = 0
+        else:
+            self._reauth_attempts.clear()
+        self._health_cache = None
 
     async def add_or_update_account(self, config: AccountConfig) -> bool:
         """Adds or updates an account configuration, encrypts & saves, and connects."""
         self._health_cache = None
+        self.reset_reauth_attempts(config.account_id)
         self._register_client(config)
         save_accounts(list(self.configs.values()))
         # Authenticate newly registered client
@@ -186,22 +199,33 @@ class TokenManager:
         return await client.authenticate()
 
     async def reauthenticate_account(self, account_id: str) -> bool:
-        """Re-authenticates a single account using its locally saved encrypted credentials."""
+        """Re-authenticates a single account using its locally saved encrypted credentials with retry limits."""
         self._health_cache = None
         client = self.clients.get(account_id)
         if not client:
             return False
-        logger.info(f"Triggering auto-reauthentication for account {account_id} using saved encrypted vault credentials...")
-        return await client.authenticate()
+
+        attempts = self._reauth_attempts.get(account_id, 0)
+        if attempts >= self.MAX_REAUTH_ATTEMPTS:
+            msg = f"Maximum reconnection attempts ({self.MAX_REAUTH_ATTEMPTS}/{self.MAX_REAUTH_ATTEMPTS}) reached for {account_id}. Token is expired or revoked. Update in Vaults."
+            logger.warning(msg)
+            client._last_auth_error = msg
+            return False
+
+        logger.info(f"Triggering auto-reauthentication for account {account_id} (attempt {attempts + 1}/{self.MAX_REAUTH_ATTEMPTS}) using saved encrypted vault credentials...")
+        res = await client.authenticate()
+        if res:
+            self._reauth_attempts[account_id] = 0
+        else:
+            self._reauth_attempts[account_id] = attempts + 1
+        return res
 
     async def reauthenticate_all(self) -> Dict[str, Any]:
         """Re-authenticates all registered accounts using saved encrypted vault credentials."""
         self._health_cache = None
         results = {}
-        for acc_id, client in self.clients.items():
-            logger.info(f"Auto-restoring broker session for {acc_id}...")
-            res = await client.authenticate()
-            results[acc_id] = res
+        for acc_id in list(self.clients.keys()):
+            results[acc_id] = await self.reauthenticate_account(acc_id)
         return results
 
     def delete_account(self, account_id: str) -> bool:

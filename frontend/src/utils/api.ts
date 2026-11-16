@@ -298,6 +298,8 @@ export const fetchSessionHealth = () =>
     ip_error_sessions?: any[];
     lost_sessions: any[];
     accounts: any[];
+    max_reconnect_retries?: number;
+    any_max_retries_exceeded?: boolean;
   }>('/accounts/health', {}, {
     total_accounts: 0,
     active_sessions: 0,
@@ -306,7 +308,9 @@ export const fetchSessionHealth = () =>
     has_ip_error: false,
     ip_error_sessions: [],
     lost_sessions: [],
-    accounts: []
+    accounts: [],
+    max_reconnect_retries: 3,
+    any_max_retries_exceeded: false
   });
 
 export const reconnectAccount = (accountId: string) =>
@@ -314,6 +318,9 @@ export const reconnectAccount = (accountId: string) =>
 
 export const reconnectAllAccounts = () =>
   apiFetch<any>('/accounts/reconnect-all', { method: 'POST' });
+
+export const resetReconnectAttempts = () =>
+  apiFetch<any>('/accounts/reset-reconnect-attempts', { method: 'POST' });
 
 
 export const fetchHoldings = async (accountId?: string): Promise<Holding[]> => {
