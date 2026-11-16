@@ -7747,6 +7747,116 @@ export const fetchExhaustionReversals = (forceRefresh = false) =>
     candidates: []
   });
 
+// ── Phase 6: 2026 Dalal Street Trading Costs & Event Calendar ──────────────
+export interface BrokerCostDetail {
+  broker_id: string;
+  broker_name: string;
+  segment: string;
+  qty: number;
+  buy_price: number;
+  sell_price: number;
+  buy_turnover: number;
+  sell_turnover: number;
+  total_turnover: number;
+  gross_pnl: number;
+  brokerage: number;
+  stt: number;
+  exchange_charges: number;
+  stamp_duty: number;
+  sebi_charges: number;
+  dp_charges: number;
+  gst: number;
+  total_charges: number;
+  breakeven_points: number;
+  net_pnl: number;
+}
+
+export interface BrokerChargesComparisonResponse {
+  segment: string;
+  buy_price: number;
+  sell_price: number;
+  qty: number;
+  brokers: Record<string, BrokerCostDetail>;
+  cheapest_broker: string;
+  cheapest_broker_name: string;
+  highest_net_pnl_broker: string;
+  savings_vs_most_expensive: number;
+}
+
+export interface CalendarEvent {
+  date: string;
+  title: string;
+  category: string;
+  impact: 'HIGH' | 'MEDIUM' | 'LOW';
+  days_remaining: number;
+  directive: string;
+}
+
+export interface ExpiryShift {
+  holiday_date: string;
+  holiday_name: string;
+  affected_index: string;
+  nominal_date: string;
+  shifted_to_date: string;
+  warning: string;
+}
+
+export interface WeeklyExpiryDetail {
+  index: string;
+  nominal_weekday: number;
+  nominal_date: string;
+  effective_date: string;
+  is_shifted: boolean;
+  shift_reason: string | null;
+  days_to_expiry: number;
+}
+
+export interface EventCalendarReport {
+  as_of_date: string;
+  risk_level: 'NORMAL' | 'CAUTION' | 'HIGH_VOLATILITY';
+  posture_directive: string;
+  imminent_high_impact_count: number;
+  active_expiry_shifts_count: number;
+  active_expiry_shifts: ExpiryShift[];
+  upcoming_events: CalendarEvent[];
+  weekly_expiries: WeeklyExpiryDetail[];
+}
+
+export const calculateBrokerCharges = (payload: {
+  segment: 'delivery' | 'intraday' | 'futures' | 'options';
+  buy_price: number;
+  sell_price: number;
+  qty: number;
+  broker?: string;
+}) =>
+  apiFetch<BrokerChargesComparisonResponse>('/market-intel/calculator/charges', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  }, {
+    segment: payload.segment,
+    buy_price: payload.buy_price,
+    sell_price: payload.sell_price,
+    qty: payload.qty,
+    brokers: {},
+    cheapest_broker: 'zerodha',
+    cheapest_broker_name: 'Zerodha',
+    highest_net_pnl_broker: 'zerodha',
+    savings_vs_most_expensive: 0
+  });
+
+export const fetchEventCalendar = (horizonDays = 30) =>
+  apiFetch<EventCalendarReport>(`/market-intel/event-calendar?horizon_days=${horizonDays}`, {}, {
+    as_of_date: new Date().toISOString().split('T')[0],
+    risk_level: 'NORMAL',
+    posture_directive: 'Normal strategy execution permitted.',
+    imminent_high_impact_count: 0,
+    active_expiry_shifts_count: 0,
+    active_expiry_shifts: [],
+    upcoming_events: [],
+    weekly_expiries: []
+  });
+
+
 
 
 

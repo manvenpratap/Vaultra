@@ -22,6 +22,7 @@ SUITES = [
     ("Family Risk Sentinel & Exposure Coach Suite", "backend/tests/test_risk_sentinel.py"),
     ("Dalal Street Sector Rotation & Market Breadth Suite", "backend/tests/test_sector_rotation_breadth.py"),
     ("Statistical Pairs & Climax Exhaustion Suite", "backend/tests/test_pair_trading_exhaustion.py"),
+    ("2026 Dalal Street Trading Costs & Event Calendar", "backend/tests/test_charges_events_2026.py"),
 ]
 
 def main():

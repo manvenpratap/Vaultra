@@ -25,6 +25,8 @@ from orchestrator.market_breadth import NSEMarketBreadthEngine
 from orchestrator.market_valuation import NiftyFrothValuationEngine
 from orchestrator.pair_trading import NSEPairTradingEngine
 from orchestrator.exhaustion_reversal import ExhaustionReversalEngine
+from orchestrator.statutory_costs import DalalStreetChargesEngine
+from orchestrator.event_calendar import NSEEventCalendarEngine
 from pydantic import BaseModel, Field
 from dataclasses import asdict
 
@@ -40,6 +42,13 @@ class PositionSizeRequest(BaseModel):
     account_capital: float = 1_000_000.0
     risk_pct: float = Field(default=1.0, ge=0.1, le=5.0)
 
+class BrokerChargesRequest(BaseModel):
+    segment: str = Field(..., description="'delivery' | 'intraday' | 'futures' | 'options'")
+    buy_price: float = Field(..., gt=0, description="Purchase price per share / unit")
+    sell_price: float = Field(..., gt=0, description="Sale price per share / unit")
+    qty: int = Field(..., gt=0, description="Quantity / Lot shares")
+    broker: Optional[str] = Field("all", description="Broker ID ('zerodha', 'groww', 'angelone', 'upstox', 'dhan', 'all')")
+
 # Module singletons
 _regime_engine: Optional[NiftyRegimeEngine] = None
 _fii_dii_engine: Optional[FiiDiiFlowEngine] = None
@@ -52,6 +61,7 @@ _market_breadth_engine: Optional[NSEMarketBreadthEngine] = None
 _market_valuation_engine: Optional[NiftyFrothValuationEngine] = None
 _pair_trading_engine: Optional[NSEPairTradingEngine] = None
 _exhaustion_reversal_engine: Optional[ExhaustionReversalEngine] = None
+_calendar_engine: Optional[NSEEventCalendarEngine] = None
 
 def get_regime_engine() -> NiftyRegimeEngine:
     global _regime_engine
@@ -118,6 +128,12 @@ def get_exhaustion_reversal_engine() -> ExhaustionReversalEngine:
     if _exhaustion_reversal_engine is None:
         _exhaustion_reversal_engine = ExhaustionReversalEngine()
     return _exhaustion_reversal_engine
+
+def get_calendar_engine() -> NSEEventCalendarEngine:
+    global _calendar_engine
+    if _calendar_engine is None:
+        _calendar_engine = NSEEventCalendarEngine()
+    return _calendar_engine
 
 
 @router.get("/regime")
@@ -287,3 +303,42 @@ async def get_exhaustion_reversals(
     except Exception as e:
         logger.error(f"Error scanning exhaustion reversals: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/calculator/charges")
+async def calculate_broker_charges(req: BrokerChargesRequest) -> Dict[str, Any]:
+    """Calculate exact roundtrip April 2026 statutory charges, taxes, breakeven, and 5-broker comparison."""
+    try:
+        if req.broker and req.broker.lower() != "all":
+            result = DalalStreetChargesEngine.calculate_roundtrip(
+                segment=req.segment,
+                buy_price=req.buy_price,
+                sell_price=req.sell_price,
+                qty=req.qty,
+                broker_id=req.broker
+            )
+            return {"broker": result}
+        else:
+            return DalalStreetChargesEngine.compare_all_brokers(
+                segment=req.segment,
+                buy_price=req.buy_price,
+                sell_price=req.sell_price,
+                qty=req.qty
+            )
+    except Exception as e:
+        logger.error(f"Error calculating broker charges: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/event-calendar")
+async def get_event_calendar(
+    horizon_days: int = Query(30, description="Horizon in days to look ahead for events")
+) -> Dict[str, Any]:
+    """Return Dalal Street statutory trading holidays, Tuesday/Thursday expiry holiday shifts, RBI MPC, and FOMC macro risks."""
+    try:
+        engine = get_calendar_engine()
+        return engine.generate_calendar_report()
+    except Exception as e:
+        logger.error(f"Error generating event calendar: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+

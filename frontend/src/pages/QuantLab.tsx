@@ -15,7 +15,9 @@ import { AlgoMarketplace } from '../components/AlgoMarketplace';
 import { ArbitrageSpreadScanner } from '../components/ArbitrageSpreadScanner';
 import { AlphaScreeners } from '../components/AlphaScreeners';
 import { SectorRotationRRG } from '../components/SectorRotationRRG';
-import { Target, Zap, Scale, AlertTriangle } from 'lucide-react';
+import { BrokerChargesComparison } from '../components/BrokerChargesComparison';
+import { EventCalendarWidget } from '../components/EventCalendarWidget';
+import { Target, Zap, Scale, AlertTriangle, Calculator, Calendar } from 'lucide-react';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import { LoadingState } from '../components/common/StateView';
@@ -369,6 +371,28 @@ export function QuantLab() {
                 <Compass size={14} />
                 <span>Sector Rotation RRG™</span>
               </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={currentTab === 'charges'}
+                className={`quant-lab-tab-btn ${currentTab === 'charges' ? 'active' : ''}`}
+                onClick={() => setTab('charges')}
+              >
+                <Calculator size={14} />
+                <span>Broker Charges (2026)</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={currentTab === 'calendar'}
+                className={`quant-lab-tab-btn ${currentTab === 'calendar' ? 'active' : ''}`}
+                onClick={() => setTab('calendar')}
+              >
+                <Calendar size={14} />
+                <span>Event &amp; Expiry Calendar</span>
+              </button>
             </div>
           ) : (
             <div className="quant-lab-cockpit-command-strip">
@@ -663,6 +687,8 @@ export function QuantLab() {
                 />
               )}
               {currentTab === 'rrg' && <SectorRotationRRG />}
+              {currentTab === 'charges' && <BrokerChargesComparison />}
+              {currentTab === 'calendar' && <EventCalendarWidget />}
             </>
           )}
         </Suspense>
