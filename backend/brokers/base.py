@@ -366,7 +366,8 @@ class BrokerClient(ABC):
     config: Any = None
     account_id: str = ""
     broker_name: str = ""
-    is_authenticated: bool = False
+    _is_authenticated: bool = False
+    _last_auth_error: str = ""
 
     @abstractmethod
     async def authenticate(self) -> bool:
