@@ -41,7 +41,7 @@ def test_phase1_contract_note():
 
 
 # ── Phase 2: Live MTM WebSocket Broadcaster ──────────────────────────────────
-from typing import cast
+from typing import cast, Any, Dict
 from fastapi import WebSocket
 from market_data.websocket_proxy import MarketDataBroadcaster
 
@@ -735,10 +735,10 @@ def test_phase9_cross_vault_arbitrage():
         qty=100,
         dry_run=True
     )
-    exec_res = asyncio.run(execute_cross_vault_arbitrage(dummy_req, exec_req))
+    exec_res: Dict[str, Any] = asyncio.run(execute_cross_vault_arbitrage(dummy_req, exec_req))
     assert exec_res["status"] == "dry_run_success"
     assert len(exec_res["legs"]) == 2
-    assert float(exec_res["estimated_turnover"]) > 0
+    assert exec_res["estimated_turnover"] > 0
     print("✓ Phase 9: Cross-vault arbitrage & basis spread engine verified")
 
 

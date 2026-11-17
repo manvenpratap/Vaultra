@@ -2970,7 +2970,7 @@ class ArbitrageExecuteRequest(BaseModel):
 
 
 @router.post("/cross-vault-arbitrage/execute")
-async def execute_cross_vault_arbitrage(request: Request, payload: ArbitrageExecuteRequest):
+async def execute_cross_vault_arbitrage(request: Request, payload: ArbitrageExecuteRequest) -> Dict[str, Any]:
     """Execute or dry-run coordinated multi-vault arbitrage legs."""
     sym = payload.symbol.upper()
     pm = getattr(request.app.state, "portfolio_manager", None)
