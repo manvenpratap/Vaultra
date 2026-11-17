@@ -46,7 +46,7 @@ class ZerodhaClient(BrokerClient):
 
     @property
     def is_authenticated(self) -> bool:
-        return self.state == ZerodhaAuthState.AUTHENTICATED or bool(self._authenticated)
+        return self.state == ZerodhaAuthState.AUTHENTICATED or self._authenticated
 
     async def authenticate(self) -> bool:
         """Authenticate using kite_ext VaultraKiteSession (enctoken / TOTP login) with guarded FSM transitions."""
