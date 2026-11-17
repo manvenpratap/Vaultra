@@ -270,31 +270,32 @@ async def execute_rebalance_plan(request: Request, payload: ExecutePlanRequest):
                     r_dict["charges"] = costs
                     results.append(r_dict)
             except Exception as e:
-                logger.warning(f"Live order basket dispatch failed for {sym}: {e}, using simulated rebalance fill")
-                sim_res = {
-                    "order_id": f"REBAL-SIM-{abs(hash(sym + str(qty) + tx)) % 1000000:06d}",
+                logger.warning(f"Live order basket dispatch failed for {sym}: {e}")
+                err_res = {
+                    "order_id": "",
                     "symbol": sym,
                     "quantity": qty,
                     "price": price,
                     "tx_type": tx,
-                    "status": "SIMULATED_FILLED",
+                    "status": "FAILED",
                     "account_id": acc or "ALL",
                     "charges": costs,
-                    "message": f"Simulated paper rebalance fill ({e})"
+                    "message": f"Broker order failed: {e}"
                 }
-                results.append(sim_res)
+                results.append(err_res)
         else:
-            sim_res = {
-                "order_id": f"REBAL-SIM-{abs(hash(sym + str(qty) + tx)) % 1000000:06d}",
+            err_res = {
+                "order_id": "",
                 "symbol": sym,
                 "quantity": qty,
                 "price": price,
                 "tx_type": tx,
-                "status": "SIMULATED_FILLED",
+                "status": "FAILED",
                 "account_id": acc or "ALL",
-                "charges": costs
+                "charges": costs,
+                "message": "No active broker client available"
             }
-            results.append(sim_res)
+            results.append(err_res)
 
     # Acknowledge capital realignments, MF consolidations, and SIP adjustments
     other_actions = [a for a in payload.actions if a not in order_actions]

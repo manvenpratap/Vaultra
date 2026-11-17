@@ -27,30 +27,8 @@ router = APIRouter(prefix="/api/smc", tags=["Smart Money Concepts & Order Blocks
 hist_service = HistoricalDataService()
 
 
-def _generate_fallback_ohlcv(symbol: str) -> pd.DataFrame:
-    """Generate deterministic baseline OHLCV bars when external feed is rate-limited/offline."""
-    now = datetime.datetime.now()
-    records = []
-    base_price = 1350.0 if "RELIANCE" in symbol.upper() else 1000.0
-    for i in range(40):
-        t = now - datetime.timedelta(minutes=(40 - i) * 15)
-        o = round(base_price + (i % 5) * 1.5 - (i % 3) * 0.8, 2)
-        h = round(o + 2.5, 2)
-        l = round(o - 2.5, 2)
-        c = round(o + 0.5, 2)
-        records.append({
-            "timestamp": t.strftime("%Y-%m-%d %H:%M:%S"),
-            "Open": o,
-            "High": h,
-            "Low": l,
-            "Close": c,
-            "Volume": 10000 + i * 200
-        })
-    return pd.DataFrame(records)
-
-
 async def _fetch_symbol_ohlcv(symbol: str, timeframe: str = "15m") -> pd.DataFrame:
-    """Fetches authentic OHLCV market history for symbol across requested timeframe with offline fallback."""
+    """Fetches authentic OHLCV market history for symbol across requested timeframe."""
     from market_data.symbols import clean_symbol
     sym_upper = symbol.upper().strip()
     tick = clean_symbol(sym_upper)
@@ -75,8 +53,6 @@ async def _fetch_symbol_ohlcv(symbol: str, timeframe: str = "15m") -> pd.DataFra
             return pd.DataFrame()
 
     res_df = await asyncio.to_thread(_fetch)
-    if res_df.empty:
-        return _generate_fallback_ohlcv(symbol)
     return res_df
 
 

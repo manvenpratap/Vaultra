@@ -135,53 +135,8 @@ DEFAULT_BUYBACK_OFFERS = [
     }
 ]
 
-# Default Mock Holding Positions for Scanning
-DEFAULT_SAMPLE_HOLDINGS = [
-    {
-        "symbol": "TCS",
-        "qty": 45,
-        "avg_price": 3150.0,
-        "current_price": 3520.0,
-        "account_id": "zerodha_LV5439",
-        "broker": "ZERODHA",
-        "holding_days": 420,
-        "taxpayer_pan": "ABCDE1234F",
-        "taxpayer_name": "Manvendra Pratap Singh"
-    },
-    {
-        "symbol": "WIPRO",
-        "qty": 350,
-        "avg_price": 380.0,
-        "current_price": 390.0,
-        "account_id": "zerodha_LV5439",
-        "broker": "ZERODHA",
-        "holding_days": 180,
-        "taxpayer_pan": "ABCDE1234F",
-        "taxpayer_name": "Manvendra Pratap Singh"
-    },
-    {
-        "symbol": "ANANDRATHI",
-        "qty": 40,
-        "avg_price": 3400.0,
-        "current_price": 3800.0,
-        "account_id": "zerodha_LV5439",
-        "broker": "ZERODHA",
-        "holding_days": 95,
-        "taxpayer_pan": "ABCDE1234F",
-        "taxpayer_name": "Manvendra Pratap Singh"
-    },
-    {
-        "symbol": "INFY",
-        "qty": 110,
-        "avg_price": 1420.0,
-        "current_price": 1540.0,
-        "account_id": "zerodha_LV5439",
-        "broker": "ZERODHA",
-        "holding_days": 510,
-        "taxpayer_pan": "ABCDE1234F",
-        "taxpayer_name": "Manvendra Pratap Singh"
-    }
-]
+# Holdings Positions for Scanning
+DEFAULT_SAMPLE_HOLDINGS: List[Dict[str, Any]] = []
 
 
 class BuybackArbitrageEngine:
@@ -248,7 +203,7 @@ class BuybackArbitrageEngine:
         and computes post-tax arbitrage returns under Union Budget 2024 rules.
         """
         if holdings is None:
-            holdings = DEFAULT_SAMPLE_HOLDINGS
+            holdings = []
 
         if account_id and account_id != "ALL":
             holdings = [h for h in holdings if h.get("account_id") == account_id]

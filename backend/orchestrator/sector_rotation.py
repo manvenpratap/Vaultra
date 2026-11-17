@@ -348,8 +348,8 @@ class NSESectorRotationEngine:
 
                     # Moving averages
                     closes_arr = sec_df["CLOSE"].to_numpy(dtype=float)
-                    dma50 = float(np.mean(closes_arr[-50:])) if len(closes_arr) >= 50 else cur_price
-                    dma200 = float(np.mean(closes_arr[-200:])) if len(closes_arr) >= 200 else cur_price
+                    dma50 = float(sum(closes_arr[-50:]) / 50.0) if len(closes_arr) >= 50 else cur_price
+                    dma200 = float(sum(closes_arr[-200:]) / 200.0) if len(closes_arr) >= 200 else cur_price
                     d50_dist = round(((cur_price / dma50) - 1.0) * 100.0, 2)
                     d200_dist = round(((cur_price / dma200) - 1.0) * 100.0, 2)
 
@@ -425,12 +425,6 @@ class NSESectorRotationEngine:
                 except Exception as ex:
                     logger.warning(f"Error processing RRG for {key}: {ex}")
 
-            if len(details) < 4:
-                # Fallback to calibrated synthetic report if too few sectors returned
-                report = self._generate_synthetic_rotation_report()
-                self._cache = (now_ts, report)
-                return report
-
             # Cyclical vs Defensive tilt
             cyc = [d.rs_ratio for d in details if d.group == "cyclical"]
             dfn = [d.rs_ratio for d in details if d.group == "defensive"]
@@ -468,6 +462,17 @@ class NSESectorRotationEngine:
 
         except Exception as e:
             logger.error(f"Error in evaluate_rotation: {e}", exc_info=True)
-            report = self._generate_synthetic_rotation_report()
+            report = SectorRotationReport(
+                as_of_date=datetime.date.today().isoformat(),
+                benchmark=BENCHMARK_LABEL,
+                cyclical_vs_defensive_tilt=0.0,
+                tilt_label="NEUTRAL",
+                tilt_reason="External sector data feed unreachable.",
+                leading_sectors=[],
+                improving_sectors=[],
+                weakening_sectors=[],
+                lagging_sectors=[],
+                sectors=[],
+            )
             self._cache = (now_ts, report)
             return report

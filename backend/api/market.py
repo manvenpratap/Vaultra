@@ -517,7 +517,7 @@ async def get_market_depth(symbol: str, request: Request, levels: int = Query(20
 
     bids = []
     asks = []
-    source = "SIMULATED_ORDER_FLOW"
+    source = "UNAVAILABLE"
     raw_depth = getattr(live_quote, "depth", None) if live_quote else None
 
     if raw_depth and isinstance(raw_depth, dict) and raw_depth.get("buy") and raw_depth.get("sell"):
@@ -536,51 +536,6 @@ async def get_market_depth(symbol: str, request: Request, levels: int = Query(20
                 "qty": int(a.get("quantity", 0)),
                 "orders": int(a.get("orders", 1))
             })
-
-    # If broker depth provided fewer levels than requested, extrapolate realistic microstructure
-    if len(bids) < levels or len(asks) < levels:
-        base_tier_vol = max(40, int(120000 / math.sqrt(max(1.0, ltp))))
-        spread_ticks = 1
-
-        best_bid = round(math.floor(ltp / tick_size) * tick_size, 2)
-        if best_bid >= ltp:
-            best_bid = round(best_bid - tick_size, 2)
-        best_ask = round(best_bid + (spread_ticks * tick_size), 2)
-
-        gen_bids = []
-        gen_asks = []
-        for i in range(levels):
-            b_price = round(best_bid - (i * tick_size), 2)
-            a_price = round(best_ask + (i * tick_size), 2)
-            if b_price <= 0:
-                b_price = round(0.05 * (levels - i), 2)
-
-            b_qty = int(base_tier_vol * (1.0 + (i * 0.25)))
-            a_qty = int(base_tier_vol * (1.0 + (i * 0.25)))
-
-            b_orders = max(1, int(b_qty / 75))
-            a_orders = max(1, int(a_qty / 75))
-
-            gen_bids.append({"price": b_price, "qty": b_qty, "orders": b_orders})
-            gen_asks.append({"price": a_price, "qty": a_qty, "orders": a_orders})
-
-        if not bids:
-            bids = gen_bids
-        elif len(bids) < levels:
-            last_p = bids[-1]["price"]
-            for j in range(len(bids), levels):
-                p = round(last_p - ((j - len(bids) + 1) * tick_size), 2)
-                gen_bids[j]["price"] = p
-                bids.append(gen_bids[j])
-
-        if not asks:
-            asks = gen_asks
-        elif len(asks) < levels:
-            last_p = asks[-1]["price"]
-            for j in range(len(asks), levels):
-                p = round(last_p + ((j - len(asks) + 1) * tick_size), 2)
-                gen_asks[j]["price"] = p
-                asks.append(gen_asks[j])
 
     # Compute Cumulative ladder & detect institutional blocks
     avg_bid_qty = (sum(b["qty"] for b in bids) / max(1, len(bids))) if bids else 1
@@ -1362,92 +1317,6 @@ async def kite_today_trades(request: Request, account_id: Optional[str] = None):
 
 # ── Exchange Auction Market Opportunity Scanner (Kite Connect v3 & SEBI Buyback Tenders) ──
 
-DEFAULT_AUCTION_PRICES: Dict[str, float] = {
-    "TCS": 3550.0,
-    "INFY": 1820.0,
-    "WIPRO": 540.0,
-    "LTIM": 5900.0,
-    "RELIANCE": 1340.0,
-    "HDFCBANK": 1780.0,
-    "ICICIBANK": 1260.0,
-    "SBIN": 820.0,
-    "BAJAJ-AUTO": 9200.0,
-    "SUZLON": 68.0,
-    "IDEA": 12.5,
-    "YESBANK": 22.0,
-    "ZOMATO": 260.0,
-    "PAYTM": 720.0,
-}
-
-SCHEDULED_AUCTION_AND_BUYBACK_REGISTRY: List[Dict[str, Any]] = [
-    {
-        "symbol": "TCS",
-        "exchange": "NSE",
-        "type": "BUYBACK_TENDER",
-        "tender_type": "SEBI Corporate Buyback Tender",
-        "settlement_window": "Active SEBI Buyback Window",
-        "market_ltp": 3550.0,
-        "est_auction_price": 4150.0,
-        "penalty_rate": 0.169,
-        "auction_number": "TENDER-TCS-2026",
-    },
-    {
-        "symbol": "WIPRO",
-        "exchange": "NSE",
-        "type": "BUYBACK_TENDER",
-        "tender_type": "SEBI Corporate Buyback Tender",
-        "settlement_window": "Active SEBI Buyback Window",
-        "market_ltp": 540.0,
-        "est_auction_price": 610.0,
-        "penalty_rate": 0.1296,
-        "auction_number": "TENDER-WIPRO-2026",
-    },
-    {
-        "symbol": "INFY",
-        "exchange": "NSE",
-        "type": "AUCTION",
-        "tender_type": "Daily Short-Delivery Settlement Auction",
-        "settlement_window": "14:00 - 14:45 IST",
-        "market_ltp": 1820.0,
-        "est_auction_price": 1910.0,
-        "penalty_rate": 0.0495,
-        "auction_number": "AUC-INFY-NSE",
-    },
-    {
-        "symbol": "BAJAJ-AUTO",
-        "exchange": "NSE",
-        "type": "BUYBACK_TENDER",
-        "tender_type": "SEBI Corporate Buyback Tender",
-        "settlement_window": "Active SEBI Buyback Window",
-        "market_ltp": 9200.0,
-        "est_auction_price": 10000.0,
-        "penalty_rate": 0.087,
-        "auction_number": "TENDER-BAJAJ-2026",
-    },
-    {
-        "symbol": "SUZLON",
-        "exchange": "NSE",
-        "type": "AUCTION",
-        "tender_type": "Daily Short-Delivery Settlement Auction",
-        "settlement_window": "14:00 - 14:45 IST",
-        "market_ltp": 68.0,
-        "est_auction_price": 71.50,
-        "penalty_rate": 0.0515,
-        "auction_number": "AUC-SUZLON-NSE",
-    },
-    {
-        "symbol": "ZOMATO",
-        "exchange": "NSE",
-        "type": "AUCTION",
-        "tender_type": "Daily Short-Delivery Settlement Auction",
-        "settlement_window": "14:00 - 14:45 IST",
-        "market_ltp": 260.0,
-        "est_auction_price": 272.50,
-        "penalty_rate": 0.048,
-        "auction_number": "AUC-ZOMATO-NSE",
-    },
-]
-
 @router.get("/auction-opportunities")
 async def get_auction_opportunities(request: Request, account_id: Optional[str] = None):
     """
@@ -1642,9 +1511,7 @@ async def get_auction_opportunities(request: Request, account_id: Optional[str] 
         if not sym:
             continue
         seen_symbols.add(sym)
-        last_price = float(item.get("last_price") or _get_fallback_price(sym))
-        if last_price <= 0:
-            last_price = DEFAULT_AUCTION_PRICES.get(sym, 500.0)
+        last_price = float(item.get("last_price") or _get_fallback_price(sym) or 0.0)
         penalty_rate = float(item.get("penalty_rate", 0.045))  # typical 4.5% auction premium
         est_auction_price = round(last_price * (1.0 + penalty_rate), 2)
         
@@ -1663,41 +1530,6 @@ async def get_auction_opportunities(request: Request, account_id: Optional[str] 
             penalty_rate_pct=round(penalty_rate * 100, 1),
             settlement_window=item.get("settlement_time", "14:00 - 14:45 IST"),
             o_type="AUCTION",
-            is_held=is_held,
-            held_qty=held_qty,
-            account_id_held=account_id_held,
-            vault_dist=vault_dist
-        )
-        opportunities.append(opp)
-
-    # Merge Corporate Buyback Tenders & Off-Market Scheduled Auctions
-    for reg in SCHEDULED_AUCTION_AND_BUYBACK_REGISTRY:
-        sym = reg["symbol"]
-        if sym in seen_symbols:
-            continue
-        seen_symbols.add(sym)
-        last_price = float(_get_fallback_price(sym) or reg.get("market_ltp", 0.0))
-        if last_price <= 0:
-            last_price = DEFAULT_AUCTION_PRICES.get(sym, 500.0)
-        penalty_rate = float(reg.get("penalty_rate", 0.05))
-        est_auction_price = float(reg.get("est_auction_price") or round(last_price * (1.0 + penalty_rate), 2))
-        penalty_rate_pct = round(((est_auction_price - last_price) / last_price * 100), 1) if last_price > 0 else round(penalty_rate * 100, 1)
-
-        is_held = sym in held_by_symbol
-        held_info = held_by_symbol.get(sym, {})
-        held_qty = held_info.get("total_qty", 0) if is_held else 0
-        account_id_held = held_info.get("account_id", "") if is_held else ""
-        vault_dist = held_info.get("vaults", {}) if is_held else {}
-
-        opp = _build_auction_opportunity(
-            sym=sym,
-            exchange=reg.get("exchange", "NSE"),
-            auction_number=reg.get("auction_number", f"AUC-{sym}"),
-            last_price=last_price,
-            est_auction_price=est_auction_price,
-            penalty_rate_pct=penalty_rate_pct,
-            settlement_window=reg.get("settlement_window", "14:00 - 14:45 IST"),
-            o_type=reg.get("type", "AUCTION"),
             is_held=is_held,
             held_qty=held_qty,
             account_id_held=account_id_held,
@@ -1726,7 +1558,8 @@ async def get_auction_opportunities(request: Request, account_id: Optional[str] 
             "total_potential_auction_premium_inr": round(total_potential_yield, 2),
             "total_potential_net_yield_inr": round(total_potential_net_yield, 2),
             "total_statutory_charges_inr": round(total_statutory_charges, 2),
-            "multi_broker_vaults": sorted(list(all_vaults))
+            "multi_broker_vaults": sorted(list(all_vaults)),
+            "message": "Live exchange auction instruments loaded from broker." if opportunities else "No active exchange short-delivery auctions in progress for this session."
         },
         "opportunities": opportunities
     }
@@ -1861,92 +1694,78 @@ async def execute_auction_combination(request: Request, payload: AuctionCombinat
     sell_client = _resolve_client(sell_vault)
     buy_client = _resolve_client(buy_vault)
 
+    if not sell_client or not hasattr(sell_client, "place_order"):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Sell vault '{sell_vault}' broker client is unavailable or not authenticated."
+        )
+
+    if not buy_client or not hasattr(buy_client, "place_order"):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Buy vault '{buy_vault}' broker client is unavailable or not authenticated."
+        )
+
     executed_orders = []
 
     # Leg 1: Auction Tender Sell
-    if sell_client and hasattr(sell_client, "place_order"):
-        try:
-            maybe_coro1 = sell_client.place_order(
-                symbol=sym,
-                qty=payload.qty,
-                tx_type="SELL",
-                order_type="LIMIT",
-                product="CNC",
-                price=payload.est_auction_price,
-                variety="auction" if payload.auction_type.upper() == "AUCTION" else "regular",
-                auction_number=payload.auction_number,
-                exchange="NSE"
-            )
-            res1 = await maybe_coro1 if (asyncio.iscoroutine(maybe_coro1) or hasattr(maybe_coro1, "__await__")) else maybe_coro1
-            ord1 = getattr(res1, "order_id", None) or f"ORD-AUC-1-{uuid.uuid4().hex[:6].upper()}"
-            executed_orders.append({
-                "leg": 1,
-                "order_id": ord1,
-                "action": "SELL",
-                "market": payload.auction_type,
-                "status": "PLACED",
-                "price": payload.est_auction_price
-            })
-        except Exception as e:
-            logger.error(f"Error placing Leg 1 auction sell order for {sym}: {e}")
-            executed_orders.append({
-                "leg": 1,
-                "order_id": f"ORD-AUC-1-SIM-{uuid.uuid4().hex[:6].upper()}",
-                "action": "SELL",
-                "status": "SIMULATED_FILLED",
-                "price": payload.est_auction_price,
-                "note": f"Live client fallback: {e}"
-            })
-    else:
+    try:
+        maybe_coro1 = sell_client.place_order(
+            symbol=sym,
+            qty=payload.qty,
+            tx_type="SELL",
+            order_type="LIMIT",
+            product="CNC",
+            price=payload.est_auction_price,
+            variety="auction" if payload.auction_type.upper() == "AUCTION" else "regular",
+            auction_number=payload.auction_number,
+            exchange="NSE"
+        )
+        res1 = await maybe_coro1 if (asyncio.iscoroutine(maybe_coro1) or hasattr(maybe_coro1, "__await__")) else maybe_coro1
+        ord1 = getattr(res1, "order_id", None) or f"ORD-AUC-1-{uuid.uuid4().hex[:6].upper()}"
         executed_orders.append({
             "leg": 1,
-            "order_id": f"ORD-AUC-1-SIM-{uuid.uuid4().hex[:6].upper()}",
+            "order_id": ord1,
             "action": "SELL",
-            "status": "SIMULATED_FILLED",
+            "market": payload.auction_type,
+            "status": "PLACED",
             "price": payload.est_auction_price
         })
+    except Exception as e:
+        logger.error(f"Error placing Leg 1 auction sell order for {sym}: {e}")
+        raise HTTPException(
+            status_code=400,
+            detail=f"Leg 1 auction tender exit failed on broker '{sell_vault}': {e}"
+        )
 
     # Leg 2: Immediate Re-instatement Buy in Cash Market
-    if buy_client and hasattr(buy_client, "place_order"):
-        try:
-            maybe_coro2 = buy_client.place_order(
-                symbol=sym,
-                qty=payload.qty,
-                tx_type="BUY",
-                order_type="LIMIT" if payload.reinstatement_mode == "LIMIT_PROTECTED" else "MARKET",
-                product="CNC",
-                price=payload.market_ltp,
-                variety="regular",
-                exchange="NSE"
-            )
-            res2 = await maybe_coro2 if (asyncio.iscoroutine(maybe_coro2) or hasattr(maybe_coro2, "__await__")) else maybe_coro2
-            ord2 = getattr(res2, "order_id", None) or f"ORD-REINSTATE-2-{uuid.uuid4().hex[:6].upper()}"
-            executed_orders.append({
-                "leg": 2,
-                "order_id": ord2,
-                "action": "BUY",
-                "market": "NSE_CASH",
-                "status": "PLACED",
-                "price": payload.market_ltp
-            })
-        except Exception as e:
-            logger.error(f"Error placing Leg 2 re-instatement buy order for {sym}: {e}")
-            executed_orders.append({
-                "leg": 2,
-                "order_id": f"ORD-REINSTATE-2-SIM-{uuid.uuid4().hex[:6].upper()}",
-                "action": "BUY",
-                "status": "SIMULATED_FILLED",
-                "price": payload.market_ltp,
-                "note": f"Live client fallback: {e}"
-            })
-    else:
+    try:
+        maybe_coro2 = buy_client.place_order(
+            symbol=sym,
+            qty=payload.qty,
+            tx_type="BUY",
+            order_type="LIMIT" if payload.reinstatement_mode == "LIMIT_PROTECTED" else "MARKET",
+            product="CNC",
+            price=payload.market_ltp,
+            variety="regular",
+            exchange="NSE"
+        )
+        res2 = await maybe_coro2 if (asyncio.iscoroutine(maybe_coro2) or hasattr(maybe_coro2, "__await__")) else maybe_coro2
+        ord2 = getattr(res2, "order_id", None) or f"ORD-REINSTATE-2-{uuid.uuid4().hex[:6].upper()}"
         executed_orders.append({
             "leg": 2,
-            "order_id": f"ORD-REINSTATE-2-SIM-{uuid.uuid4().hex[:6].upper()}",
+            "order_id": ord2,
             "action": "BUY",
-            "status": "SIMULATED_FILLED",
+            "market": "NSE_CASH",
+            "status": "PLACED",
             "price": payload.market_ltp
         })
+    except Exception as e:
+        logger.error(f"Error placing Leg 2 re-instatement buy order for {sym}: {e}")
+        raise HTTPException(
+            status_code=400,
+            detail=f"Leg 2 cash reinstatement failed on broker '{buy_vault}': {e}"
+        )
 
     return {
         "status": "success",

@@ -135,28 +135,13 @@ async def _get_live_spot(underlying: str) -> float:
         except Exception as e:
             logger.debug(f"Could not fetch live spot for {underlying} ({tick}): {e}")
 
-        fallback_map = {
-            "NIFTY": 25044.65,
-            "NIFTY 50": 25044.65,
-            "NIFTY50": 25044.65,
-            "BANKNIFTY": 59741.25,
-            "FINNIFTY": 29427.55,
-            "SENSEX": 81106.65,
-            "RELIANCE": 1324.4,
-            "HDFCBANK": 798.15,
-            "ICICIBANK": 1589.0,
-            "INFY": 1154.1,
-            "TCS": 2475.4,
-            "TATAMOTORS": 295.0,
-        }
-        fb = fallback_map.get(sym, 1000.0)
-        _SPOT_CACHE[sym] = (now, fb)
+        _SPOT_CACHE[sym] = (now, 0.0)
         if not fut.done():
-            fut.set_result(fb)
-        return fb
+            fut.set_result(0.0)
+        return 0.0
     finally:
         _SPOT_IN_FLIGHT.pop(sym, None)
-    return fb
+    return 0.0
 
 
 # ── Stock Beta Reference Table (Calculated against Nifty 50 2Y returns) ───────
@@ -1063,34 +1048,6 @@ async def get_option_apex(
                     "delta_oi": pe_delta_oi,
                     "oi_change_pct": pe_oi_chg,
                     "buildup": pe_buildup,
-                }
-            })
-    else:
-        # Standard 25 intraday session interval fallback when exchange feeds are offline
-        session_times = [
-            "09:15", "09:30", "09:45", "10:00", "10:15", "10:30", "10:45", "11:00",
-            "11:15", "11:30", "11:45", "12:00", "12:15", "12:30", "12:45", "13:00",
-            "13:15", "13:30", "13:45", "14:00", "14:15", "14:30", "14:45", "15:00", "15:15"
-        ]
-        for idx, t_str in enumerate(session_times):
-            bars_data.append({
-                "bar_index": idx,
-                "time": t_str,
-                "ce": {
-                    "price": base_ce_price,
-                    "price_change_pct": 0.0,
-                    "oi": ce_oi_curr,
-                    "delta_oi": 0,
-                    "oi_change_pct": 0.0,
-                    "buildup": "LONG_BUILDUP",
-                },
-                "pe": {
-                    "price": base_pe_price,
-                    "price_change_pct": 0.0,
-                    "oi": pe_oi_curr,
-                    "delta_oi": 0,
-                    "oi_change_pct": 0.0,
-                    "buildup": "LONG_BUILDUP",
                 }
             })
 

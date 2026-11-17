@@ -494,11 +494,6 @@ class NSEPairTradingEngine:
                 except Exception as ex:
                     logger.warning(f"Error processing pair {pair_id}: {ex}")
 
-            if len(details) < 2:
-                report = self._generate_synthetic_pairs_report()
-                self._cache = (now_ts, report)
-                return report
-
             active_cnt = sum(1 for p in details if p.signal in ["LONG_SPREAD", "SHORT_SPREAD"])
             coint_cnt = sum(1 for p in details if p.is_cointegrated)
 
@@ -514,6 +509,12 @@ class NSEPairTradingEngine:
 
         except Exception as e:
             logger.error(f"Error evaluating pairs: {e}", exc_info=True)
-            report = self._generate_synthetic_pairs_report()
+            report = PairTradingReport(
+                as_of_date=datetime.date.today().isoformat(),
+                pairs_evaluated_count=0,
+                cointegrated_pairs_count=0,
+                active_signals_count=0,
+                pairs=[],
+            )
             self._cache = (now_ts, report)
             return report

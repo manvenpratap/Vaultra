@@ -568,7 +568,7 @@ def test_phase6_derivatives_hedging():
 
 
 # ── Phase 7: Exchange Auction Scanner ────────────────────────────────────────
-from api.market import get_auction_opportunities, SCHEDULED_AUCTION_AND_BUYBACK_REGISTRY
+from api.market import get_auction_opportunities
 from unittest.mock import AsyncMock, MagicMock
 
 def test_phase7_auction_scanner():
@@ -579,7 +579,7 @@ def test_phase7_auction_scanner():
     yield_inr = held_qty * (auction_price - market_price)  # 2000.0
     assert yield_inr == 2000.0
 
-    # Test multi-broker holdings aggregation and buyback tender matching
+    # Test multi-broker holdings aggregation and live auction matching
     async def _test_multi_broker_matching():
         dummy_request = MagicMock()
         pm_mock = MagicMock()
@@ -588,19 +588,40 @@ def test_phase7_auction_scanner():
             {"symbol": "TCS", "qty": 150, "account_id": "upstox_456", "broker": "upstox"},
             {"symbol": "INFY", "qty": 50, "account_id": "zerodha_123", "broker": "zerodha"}
         ])
-        pm_mock.get_all_brokers = MagicMock(return_value=[])
+        mock_broker = MagicMock()
+        mock_broker.broker_name = "zerodha"
+        mock_broker.is_authenticated = True
+        mock_broker.get_auction_instruments = AsyncMock(return_value=[
+            {
+                "tradingsymbol": "TCS",
+                "exchange": "NSE",
+                "auction_number": "AUC-TCS-001",
+                "last_price": 3550.0,
+                "penalty_rate": 0.169,
+                "settlement_time": "14:00 - 14:45 IST"
+            },
+            {
+                "tradingsymbol": "INFY",
+                "exchange": "NSE",
+                "auction_number": "AUC-INFY-001",
+                "last_price": 1820.0,
+                "penalty_rate": 0.0495,
+                "settlement_time": "14:00 - 14:45 IST"
+            }
+        ])
+        pm_mock.get_all_brokers = MagicMock(return_value=[mock_broker])
         dummy_request.app.state.portfolio_manager = pm_mock
         dummy_request.app.state.orchestrator = None
 
         res = await get_auction_opportunities(dummy_request, account_id="ALL")
         assert res["status"] == "success"
-        assert res["summary"]["held_eligible_scrips"] >= 2
+        assert res["summary"]["held_eligible_scrips"] == 2
         opps = {o["symbol"]: o for o in res["opportunities"]}
         assert "TCS" in opps
         tcs = opps["TCS"]
         assert tcs["is_held_in_demat"] is True
         assert tcs["eligible_qty"] == 250  # 100 from Zerodha + 150 from Upstox
-        assert tcs["type"] == "BUYBACK_TENDER"
+        assert tcs["type"] == "AUCTION"
         assert "zerodha_123" in tcs["vault_distribution"]
         assert "upstox_456" in tcs["vault_distribution"]
         assert tcs["vault_distribution"]["zerodha_123"]["qty"] == 100

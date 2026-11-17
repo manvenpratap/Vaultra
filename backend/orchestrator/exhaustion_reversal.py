@@ -33,7 +33,7 @@ UNIVERSE_TICKERS = [
 ]
 
 
-def compute_true_range(highs: np.ndarray, lows: np.ndarray, closes: np.ndarray) -> np.ndarray:
+def compute_true_range(highs: Any, lows: Any, closes: Any) -> Any:
     """Calculates True Range series."""
     n = len(closes)
     tr = np.zeros(n, dtype=float)
@@ -47,12 +47,12 @@ def compute_true_range(highs: np.ndarray, lows: np.ndarray, closes: np.ndarray) 
     return tr
 
 
-def compute_atr14(highs: np.ndarray, lows: np.ndarray, closes: np.ndarray) -> float:
+def compute_atr14(highs: Any, lows: Any, closes: Any) -> float:
     """Calculates 14-period Average True Range."""
     tr = compute_true_range(highs, lows, closes)
     if len(tr) < 14:
-        return float(np.mean(tr)) if len(tr) > 0 else 1.0
-    return float(np.mean(tr[-14:]))
+        return float(sum(tr) / len(tr)) if len(tr) > 0 else 1.0
+    return float(sum(tr[-14:]) / 14.0)
 
 
 @dataclass
@@ -239,12 +239,13 @@ class ExhaustionReversalEngine:
 
                     chg_pct = round(((cur_c / prev_c) - 1.0) * 100.0, 2)
                     atr14 = compute_atr14(highs, lows, closes)
-                    vol50_avg = float(np.mean(volumes[-min(50, len(volumes)):]))
+                    vol_slice = volumes[-min(50, len(volumes)):]
+                    vol50_avg = float(sum(vol_slice) / max(1, len(vol_slice)))
                     vol_mult = round(cur_v / max(vol50_avg, 1.0), 2)
 
                     # 20 EMA
                     k = 2.0 / 21.0
-                    ema20 = float(np.mean(closes[:20]))
+                    ema20 = float(sum(closes[:20]) / 20.0)
                     for p in closes[20:]:
                         ema20 = p * k + ema20 * (1.0 - k)
 
@@ -259,7 +260,8 @@ class ExhaustionReversalEngine:
                         trigger = round(cur_l - 0.05, 2)
                         stop = round(cur_h + (0.002 * cur_h), 2)
                         t1 = round(ema20, 2)
-                        t2 = round(float(np.mean(closes[-min(50, len(closes)):])), 2)
+                        c50 = closes[-min(50, len(closes)):]
+                        t2 = round(float(sum(c50) / max(1, len(c50))), 2)
                         r_risk = max(stop - trigger, 0.05)
                         rr = round((trigger - t1) / r_risk, 1) if t1 < trigger else 1.0
 
@@ -295,13 +297,15 @@ class ExhaustionReversalEngine:
 
                     # Pattern 2: Washout Capitulation Bottom
                     # 20-day low, Volume >= 2.0x 50-DMA, Lower shadow >= 38%, close in upper half
-                    lowest_20 = float(np.min(lows[-min(20, len(lows)):]))
+                    l20 = lows[-min(20, len(lows)):]
+                    lowest_20 = float(min(l20))
                     if cur_l <= lowest_20 and vol_mult >= 2.0 and lower_wick >= 38.0 and cur_c >= (cur_l + 0.45 * day_range):
                         score = min(100.0, 50.0 + (vol_mult * 8.0) + (lower_wick * 0.4))
                         trigger = round(cur_h + 0.05, 2)
                         stop = round(cur_l - (0.002 * cur_l), 2)
                         t1 = round(ema20, 2)
-                        t2 = round(float(np.mean(closes[-min(50, len(closes)):])), 2)
+                        c50 = closes[-min(50, len(closes)):]
+                        t2 = round(float(sum(c50) / max(1, len(c50))), 2)
                         r_risk = max(trigger - stop, 0.05)
                         rr = round((t1 - trigger) / r_risk, 1) if t1 > trigger else 1.5
 
@@ -338,11 +342,6 @@ class ExhaustionReversalEngine:
                 except Exception as ex:
                     logger.debug(f"Error checking exhaustion for {ticker}: {ex}")
 
-            if len(candidates) < 2:
-                report = self._generate_synthetic_setups()
-                self._cache = (now_ts, report)
-                return report
-
             climax_c = sum(1 for c in candidates if c.pattern_type in ["CLIMAX_TOP", "EARNINGS_REACTION_FAILURE"])
             washout_c = sum(1 for c in candidates if c.pattern_type == "WASHOUT_BOTTOM")
 
@@ -358,6 +357,12 @@ class ExhaustionReversalEngine:
 
         except Exception as e:
             logger.error(f"Error scanning exhaustion reversals: {e}", exc_info=True)
-            report = self._generate_synthetic_setups()
+            report = ExhaustionScanReport(
+                as_of_date=datetime.date.today().isoformat(),
+                total_scanned=len(UNIVERSE_TICKERS),
+                climax_tops_count=0,
+                washout_bottoms_count=0,
+                candidates=[],
+            )
             self._cache = (now_ts, report)
             return report

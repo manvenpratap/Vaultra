@@ -871,31 +871,32 @@ async def resolve_direct_conflict(req: ResolveDirectConflictRequest, request: Re
                     r_dict["charges"] = costs
                     order_res.append(r_dict)
             except Exception as e:
-                logger.warning(f"Live broker order basket failed for {sym}: {e}, using simulated execution")
-                sim_res = {
-                    "order_id": f"DEDUP-{abs(hash(sym + str(qty))) % 1000000:06d}",
+                logger.warning(f"Live broker order basket failed for {sym}: {e}")
+                err_res = {
+                    "order_id": "",
                     "symbol": sym,
                     "quantity": qty,
                     "price": price,
                     "tx_type": "SELL",
-                    "status": "SIMULATED_FILLED",
+                    "status": "FAILED",
                     "account_id": req.account_id or "ALL",
                     "charges": costs,
-                    "message": f"Simulated paper conflict trim ({e})"
+                    "message": f"Broker order failed: {e}"
                 }
-                order_res.append(sim_res)
+                order_res.append(err_res)
         else:
-            sim_res = {
-                "order_id": f"DEDUP-{abs(hash(sym + str(qty))) % 1000000:06d}",
+            err_res = {
+                "order_id": "",
                 "symbol": sym,
                 "quantity": qty,
                 "price": price,
                 "tx_type": "SELL",
-                "status": "SIMULATED_FILLED",
+                "status": "FAILED",
                 "account_id": req.account_id or "ALL",
-                "charges": costs
+                "charges": costs,
+                "message": "No active broker client available"
             }
-            order_res.append(sim_res)
+            order_res.append(err_res)
 
         if pm:
             pm.invalidate_cache()
@@ -1060,31 +1061,6 @@ async def simulate_transition_tax(req: SimulateTransitionTaxRequest, request: Re
                 "current_value": round(qty * cur_price, 2) if cur_price > 0 else 0.0,
                 "account_id": h.get("account_id", "default")
             })
-
-    if not loss_candidates:
-        # Realistic fallback loss candidate for demonstration & test resilience
-        loss_candidates = [
-            {
-                "symbol": "PAYTM",
-                "quantity": 40,
-                "current_price": 680.0,
-                "avg_price": 920.0,
-                "unrealized_loss": 9600.0,
-                "current_value": 27200.0,
-                "account_id": "default",
-                "is_simulated": True
-            },
-            {
-                "symbol": "TATACHEM",
-                "quantity": 50,
-                "current_price": 980.0,
-                "avg_price": 1090.0,
-                "unrealized_loss": 5500.0,
-                "current_value": 49000.0,
-                "account_id": "default",
-                "is_simulated": True
-            }
-        ]
 
     loss_candidates.sort(key=lambda x: x["unrealized_loss"], reverse=True)
     total_available_loss = round(sum(float(str(c.get("unrealized_loss", 0))) for c in loss_candidates), 2)

@@ -100,7 +100,22 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
             </tr>
           </thead>
           <tbody>
-            {(auctionData?.opportunities || []).map((item: AuctionOpportunity, idx: number) => {
+            {(!auctionData?.opportunities || auctionData.opportunities.length === 0) ? (
+              <tr>
+                <td colSpan={8} style={{ textAlign: 'center', padding: '40px 16px', color: 'var(--text-muted)' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+                    <Gavel size={24} style={{ opacity: 0.35 }} />
+                    <span style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                      No Active Exchange Auctions or Corporate Buybacks
+                    </span>
+                    <span style={{ fontSize: '11px', maxWidth: '520px', lineHeight: '1.5', color: 'var(--text-muted)' }}>
+                      Exchange settlement auctions for short delivery are conducted by NSE/BSE strictly on T+1 trading days between <strong>14:00 and 14:45 IST</strong>. Your connected broker accounts report no active auction instruments at this time.
+                    </span>
+                  </div>
+                </td>
+              </tr>
+            ) : (
+              (auctionData?.opportunities || []).map((item: AuctionOpportunity, idx: number) => {
               const isHeld = item.is_held_in_demat;
               const vaultEntries = Object.entries(item.vault_distribution || {});
               const netYieldPct = item.net_yield_pct ?? 0;
@@ -189,7 +204,7 @@ export function AuctionYieldScanner({ accountId = 'ALL' }: AuctionYieldScannerPr
                   </td>
                 </tr>
               );
-            })}
+            }))}
           </tbody>
         </table>
       </div>
