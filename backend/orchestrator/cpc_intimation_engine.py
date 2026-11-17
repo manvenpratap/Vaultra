@@ -41,67 +41,13 @@ class CpcIntimationEngine:
         self._ensure_storage()
 
     def _ensure_storage(self) -> None:
-        """Initializes storage file with realistic default CPC intimation notice if missing."""
+        """Initializes storage file with empty intimations if missing."""
         if not os.path.exists(self.data_path):
             os.makedirs(os.path.dirname(self.data_path), exist_ok=True)
             initial_data = {
                 "version": "1.0",
                 "last_updated": datetime.now().isoformat(),
-                "intimations": [
-                    {
-                        "intimation_id": "CPC-1431-2026-001",
-                        "din": "DIN-2026-1431-8910248231",
-                        "pan": "ABCDE1234F",
-                        "assessment_year": "2026-27",
-                        "financial_year": "2025-26",
-                        "intimation_date": "2026-09-18",
-                        "notice_type": "PRIMA_FACIE_ADJUSTMENT_DEMAND",
-                        "communication_status": "DEMAND_PAYABLE",
-                        "total_demand_amount": 42800.0,
-                        "refund_amount": 0.0,
-                        "taxpayer_filed": {
-                            "gross_total_income": 1285000.0,
-                            "chapter_via_deductions": 231500.0,
-                            "net_taxable_income": 1053500.0,
-                            "ltcg_112a": 205000.0,
-                            "exempt_ltcg_112a": 125000.0,
-                            "taxable_ltcg_112a": 80000.0,
-                            "stcg_111a": 55000.0,
-                            "vda_gains_115bbh": 670000.0,
-                            "fno_business_income": 30000.0,
-                            "gross_tax_liability": 230880.0,
-                            "interest_234a": 0.0,
-                            "interest_234b": 0.0,
-                            "interest_234c": 2100.0,
-                            "total_tax_and_interest": 232980.0,
-                            "advance_tax_paid": 45000.0,
-                            "tds_credits_claimed": 34900.0,
-                            "total_prepaid_taxes": 79900.0,
-                            "net_tax_payable": 153080.0
-                        },
-                        "cpc_computed": {
-                            "gross_total_income": 1285000.0,
-                            "chapter_via_deductions": 231500.0,
-                            "net_taxable_income": 1053500.0,
-                            "ltcg_112a": 205000.0,
-                            "exempt_ltcg_112a": 125000.0,
-                            "taxable_ltcg_112a": 80000.0,
-                            "stcg_111a": 55000.0,
-                            "vda_gains_115bbh": 670000.0,
-                            "fno_business_income": 30000.0,
-                            "gross_tax_liability": 230880.0,
-                            "interest_234a": 0.0,
-                            "interest_234b": 3500.0,
-                            "interest_234c": 6400.0,
-                            "total_tax_and_interest": 240780.0,
-                            "advance_tax_paid": 45000.0,
-                            "tds_credits_claimed": 0.0,   # CPC omitted VDA Section 194S TDS credit due to 26AS timing mismatch
-                            "total_prepaid_taxes": 45000.0,
-                            "net_tax_payable": 195780.0
-                        },
-                        "notes": "CPC raised a prima facie adjustment demand of ₹42,700 (net ₹1,95,780 vs ₹1,53,080 filed) primarily by omitting Section 194S VDA TDS credit (₹34,900) and levying excess Section 234B/234C interest."
-                    }
-                ]
+                "intimations": []
             }
             self._write_data(initial_data)
 
@@ -140,7 +86,7 @@ class CpcIntimationEngine:
         new_entry = {
             "intimation_id": intimation_id,
             "din": payload.get("din", f"DIN-{datetime.now().strftime('%Y%m%d%H%M')}"),
-            "pan": str(payload.get("pan", "ABCDE1234F")).upper(),
+            "pan": str(payload.get("pan", "")).upper(),
             "assessment_year": payload.get("assessment_year", "2026-27"),
             "financial_year": payload.get("financial_year", "2025-26"),
             "intimation_date": payload.get("intimation_date", datetime.now().strftime("%Y-%m-%d")),

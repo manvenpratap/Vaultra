@@ -74,7 +74,7 @@ STATUTORY_QUARTERS = [
 class AdvanceTaxTracker:
     """Manages ITNS 280 challan records and computes Section 234C & 234B interest compliance."""
 
-    def __init__(self, data_file: str = CHALLAN_FILE_PATH, seed_defaults: bool = True):
+    def __init__(self, data_file: str = CHALLAN_FILE_PATH, seed_defaults: bool = False):
         self.data_file = data_file
         self.seed_defaults = seed_defaults
         self._ensure_file()
@@ -82,10 +82,7 @@ class AdvanceTaxTracker:
     def _ensure_file(self) -> None:
         os.makedirs(os.path.dirname(self.data_file), exist_ok=True)
         if not os.path.exists(self.data_file):
-            if self.seed_defaults:
-                self.seed_default_challans()
-            else:
-                self._save_challans([])
+            self._save_challans([])
 
     def _load_challans(self) -> List[Dict[str, Any]]:
         try:
@@ -116,7 +113,7 @@ class AdvanceTaxTracker:
             "challan_id": challan_id,
             "financial_year": fy,
             "assessment_year": data.get("assessment_year") or f"20{int(fy[-2:]) + 1}-{int(fy[-2:]) + 2}",
-            "taxpayer_pan": str(data.get("taxpayer_pan") or "ABCDE1234F").upper(),
+            "taxpayer_pan": str(data.get("taxpayer_pan") or "").upper(),
             "taxpayer_name": str(data.get("taxpayer_name") or "Manvendra Pratap Singh"),
             "minor_head": str(data.get("minor_head") or "100 - Advance Tax"),
             "bsr_code": str(data.get("bsr_code") or "0002345").strip(),
@@ -359,7 +356,7 @@ class AdvanceTaxTracker:
                 "challan_id": "CHAL-202425-HDFC-Q1",
                 "financial_year": "2024-25",
                 "assessment_year": "2025-26",
-                "taxpayer_pan": "ABCDE1234F",
+                "taxpayer_pan": "",
                 "taxpayer_name": "Manvendra Pratap Singh",
                 "minor_head": "100 - Advance Tax",
                 "bsr_code": "0510012",
@@ -375,7 +372,7 @@ class AdvanceTaxTracker:
                 "challan_id": "CHAL-202425-ICICI-Q2",
                 "financial_year": "2024-25",
                 "assessment_year": "2025-26",
-                "taxpayer_pan": "ABCDE1234F",
+                "taxpayer_pan": "",
                 "taxpayer_name": "Manvendra Pratap Singh",
                 "minor_head": "100 - Advance Tax",
                 "bsr_code": "0229871",

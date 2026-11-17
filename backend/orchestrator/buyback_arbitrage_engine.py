@@ -22,118 +22,7 @@ BUYBACKS_FILE = os.path.join(DATA_DIR, "corporate_actions_buybacks.json")
 SEBI_RETAIL_CATEGORY_MAX_VALUE = 200000.0  # ₹2,00,000 holding value on Record Date
 
 # Curated Indian Corporate Share Buybacks (Active & Benchmark Trackers)
-DEFAULT_BUYBACK_OFFERS = [
-    {
-        "buyback_id": "BB-TCS-2024",
-        "symbol": "TCS",
-        "company_name": "Tata Consultancy Services Ltd",
-        "isin": "INE467B01029",
-        "buyback_type": "TENDER_OFFER",
-        "issue_size_cr": 17000.0,
-        "shares_to_buyback": 40963855,
-        "buyback_price": 4150.0,
-        "current_market_price": 3520.0,
-        "spread_pct": 17.9,
-        "record_date": "2024-11-25",
-        "tender_start_date": "2024-12-01",
-        "tender_end_date": "2024-12-15",
-        "status": "ACTIVE_OPEN",
-        "estimated_retail_acceptance_ratio_pct": 65.0,
-        "estimated_general_acceptance_ratio_pct": 12.5,
-        "retail_reserve_pct": 15.0,
-        "post_oct2024_tax_regime": True,
-        "settlement_date": "2024-12-20",
-        "rationale": "High spread premium (17.9%) with strong historical retail acceptance (~65-70%) due to unparticipating retail base."
-    },
-    {
-        "buyback_id": "BB-BAJAJ-2024",
-        "symbol": "BAJAJ-AUTO",
-        "company_name": "Bajaj Auto Ltd",
-        "isin": "INE917I01012",
-        "buyback_type": "TENDER_OFFER",
-        "issue_size_cr": 4000.0,
-        "shares_to_buyback": 4000000,
-        "buyback_price": 10000.0,
-        "current_market_price": 8650.0,
-        "spread_pct": 15.6,
-        "record_date": "2024-02-29",
-        "tender_start_date": "2024-03-06",
-        "tender_end_date": "2024-03-13",
-        "status": "COMPLETED_SETTLED",
-        "estimated_retail_acceptance_ratio_pct": 55.0,
-        "estimated_general_acceptance_ratio_pct": 14.0,
-        "retail_reserve_pct": 15.0,
-        "post_oct2024_tax_regime": False,
-        "settlement_date": "2024-03-20",
-        "rationale": "Pre-October 2024 buyback settled 100% tax-free under Section 10(34A)."
-    },
-    {
-        "buyback_id": "BB-ANAND-2024",
-        "symbol": "ANANDRATHI",
-        "company_name": "Anand Rathi Wealth Ltd",
-        "isin": "INE463V01026",
-        "buyback_type": "TENDER_OFFER",
-        "issue_size_cr": 164.65,
-        "shares_to_buyback": 370000,
-        "buyback_price": 4450.0,
-        "current_market_price": 3800.0,
-        "spread_pct": 17.1,
-        "record_date": "2024-10-18",
-        "tender_start_date": "2024-10-24",
-        "tender_end_date": "2024-10-31",
-        "status": "COMPLETED_SETTLED",
-        "estimated_retail_acceptance_ratio_pct": 75.0,
-        "estimated_general_acceptance_ratio_pct": 18.0,
-        "retail_reserve_pct": 15.0,
-        "post_oct2024_tax_regime": True,
-        "settlement_date": "2024-11-08",
-        "rationale": "First major wealth management buyback under post-Oct 2024 deemed dividend tax rules."
-    },
-    {
-        "buyback_id": "BB-WIPRO-2024",
-        "symbol": "WIPRO",
-        "company_name": "Wipro Ltd",
-        "isin": "INE075A01022",
-        "buyback_type": "TENDER_OFFER",
-        "issue_size_cr": 12000.0,
-        "shares_to_buyback": 269662921,
-        "buyback_price": 445.0,
-        "current_market_price": 390.0,
-        "spread_pct": 14.1,
-        "record_date": "2024-06-16",
-        "tender_start_date": "2024-06-22",
-        "tender_end_date": "2024-06-30",
-        "status": "COMPLETED_SETTLED",
-        "estimated_retail_acceptance_ratio_pct": 82.0,
-        "estimated_general_acceptance_ratio_pct": 22.0,
-        "retail_reserve_pct": 15.0,
-        "post_oct2024_tax_regime": False,
-        "settlement_date": "2024-07-08",
-        "rationale": "Massive retail acceptance ratio (82%) generating consistent low-risk arbitrage yields."
-    },
-    {
-        "buyback_id": "BB-INFY-2024",
-        "symbol": "INFY",
-        "company_name": "Infosys Ltd",
-        "isin": "INE009A01021",
-        "buyback_type": "TENDER_OFFER",
-        "issue_size_cr": 9300.0,
-        "shares_to_buyback": 50270270,
-        "buyback_price": 1850.0,
-        "current_market_price": 1540.0,
-        "spread_pct": 20.1,
-        "record_date": "2024-12-10",
-        "tender_start_date": "2024-12-18",
-        "tender_end_date": "2024-12-28",
-        "status": "UPCOMING_ANNOUNCED",
-        "estimated_retail_acceptance_ratio_pct": 70.0,
-        "estimated_general_acceptance_ratio_pct": 15.0,
-        "retail_reserve_pct": 15.0,
-        "post_oct2024_tax_regime": True,
-        "settlement_date": "2025-01-05",
-        "rationale": "High 20.1% spread premium with post-Budget deemed dividend & capital loss tax shielding."
-    }
-]
+DEFAULT_BUYBACK_OFFERS: List[Dict[str, Any]] = []
 
 # Holdings Positions for Scanning
 DEFAULT_SAMPLE_HOLDINGS: List[Dict[str, Any]] = []
@@ -146,7 +35,7 @@ class BuybackArbitrageEngine:
     and models Union Budget 2024 Section 115QA post-tax outcomes.
     """
 
-    def __init__(self, data_file: Optional[str] = None, seed_defaults: bool = True):
+    def __init__(self, data_file: Optional[str] = None, seed_defaults: bool = False):
         self.data_file = data_file or BUYBACKS_FILE
         self.seed_defaults = seed_defaults
         self._ensure_storage()
@@ -155,7 +44,7 @@ class BuybackArbitrageEngine:
         os.makedirs(os.path.dirname(self.data_file), exist_ok=True)
         if not os.path.exists(self.data_file):
             initial_data = {
-                "buyback_offers": DEFAULT_BUYBACK_OFFERS if self.seed_defaults else [],
+                "buyback_offers": [],
                 "tenders_ledger": []
             }
             try:
@@ -331,7 +220,7 @@ class BuybackArbitrageEngine:
                 "pan_optimization_recommended": pan_optimization_recommended,
                 "pan_split_advice": pan_split_advice,
                 "account_id": str(h.get("account_id", "")),
-                "taxpayer_pan": str(h.get("taxpayer_pan", "ABCDE1234F")),
+                "taxpayer_pan": str(h.get("taxpayer_pan", "")),
                 "taxpayer_name": str(h.get("taxpayer_name", "Manvendra Pratap Singh"))
             })
 
@@ -362,7 +251,7 @@ class BuybackArbitrageEngine:
             "status": str(tender_data.get("status", "TENDERED_PENDING_SETTLEMENT")),
             "notes": str(tender_data.get("notes", "")),
             "account_id": str(tender_data.get("account_id", "")),
-            "taxpayer_pan": str(tender_data.get("taxpayer_pan", "ABCDE1234F")),
+            "taxpayer_pan": str(tender_data.get("taxpayer_pan", "")),
             "created_at": datetime.now().isoformat()
         }
 

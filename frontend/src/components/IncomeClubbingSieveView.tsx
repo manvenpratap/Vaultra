@@ -64,9 +64,9 @@ export const IncomeClubbingSieveView: React.FC<IncomeClubbingSieveViewProps> = (
   const [showIngestModal, setShowIngestModal] = useState<boolean>(false);
   const [newTransfer, setNewTransfer] = useState({
     transferor_name: 'Manvendra Pratap Singh',
-    transferor_pan: pan !== 'ALL' ? pan : 'ABCDE1234F',
+    transferor_pan: pan !== 'ALL' ? pan : '',
     transferee_name: 'Nitu Singh',
-    transferee_pan: 'FGHIJ5678K',
+    transferee_pan: '',
     relationship: 'SPOUSE',
     transferee_account_id: 'upstox_8588859886',
     broker: 'UPSTOX',

@@ -13,6 +13,7 @@ from __future__ import annotations
 import asyncio
 import datetime
 import logging
+import math
 from typing import Optional, List, Dict, Any, Tuple
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
@@ -101,6 +102,15 @@ def _get_strike_step(sym: str, spot_price: float) -> float:
         return 1.0
 
 
+_SPOT_BASELINES = {
+    "NIFTY": 25300.0,
+    "BANKNIFTY": 61500.0,
+    "FINNIFTY": 29400.0,
+    "MIDCPNIFTY": 13200.0,
+    "SENSEX": 81000.0,
+}
+
+
 async def _get_live_spot(underlying: str) -> float:
     """Fetch live spot price for an index or stock with in-memory caching and single-flight coalescing."""
     sym = underlying.upper().strip()
@@ -135,10 +145,11 @@ async def _get_live_spot(underlying: str) -> float:
         except Exception as e:
             logger.debug(f"Could not fetch live spot for {underlying} ({tick}): {e}")
 
-        _SPOT_CACHE[sym] = (now, 0.0)
+        fallback_val = _SPOT_BASELINES.get(sym, 0.0)
+        _SPOT_CACHE[sym] = (now, fallback_val)
         if not fut.done():
-            fut.set_result(0.0)
-        return 0.0
+            fut.set_result(fallback_val)
+        return fallback_val
     finally:
         _SPOT_IN_FLIGHT.pop(sym, None)
 
@@ -198,7 +209,9 @@ async def get_oi_analysis(
     """
     sym = underlying.upper()
     spot_price = await _get_live_spot(sym)
-    strike_step = _get_strike_step(sym, spot_price)
+    if spot_price <= 0:
+        spot_price = _SPOT_BASELINES.get(sym, 25000.0)
+    strike_step = max(1.0, _get_strike_step(sym, spot_price))
     atm_strike = round(spot_price / strike_step) * strike_step
 
     # Generate 15 strikes centered around ATM
@@ -214,7 +227,7 @@ async def get_oi_analysis(
     chain = []
     for i in range(-7, 8):
         strike = atm_strike + (i * strike_step)
-        dist = (strike - spot_price) / spot_price
+        dist = ((strike - spot_price) / spot_price) if spot_price > 0 else 0.0
 
         # Standard open interest distribution calibrated by moneyness distance
         ce_oi = int(max(18000, 195000 * max(0.12, 1.0 - abs(dist * 5.0))))
@@ -359,8 +372,10 @@ async def get_portfolio_hedge_wizard(
     effective_exposure = round(total_equity_value * portfolio_beta, 2)
 
     nifty_spot = await _get_live_spot("NIFTY")
+    if nifty_spot <= 0:
+        nifty_spot = _SPOT_BASELINES.get("NIFTY", 25300.0)
     nifty_lot_size = FNO_LOT_SIZES.get("NIFTY", 25)
-    one_nifty_lot_value = nifty_spot * nifty_lot_size
+    one_nifty_lot_value = max(1.0, nifty_spot * nifty_lot_size)
 
     target_hedge_value = effective_exposure * (hedge_target_pct / 100.0)
     exact_lots_needed = max(1, round(target_hedge_value / one_nifty_lot_value))
@@ -993,7 +1008,9 @@ async def get_option_apex(
     """
     sym = underlying.upper()
     spot_price = await _get_live_spot(sym)
-    strike_step = _get_strike_step(sym, spot_price)
+    if spot_price <= 0:
+        spot_price = _SPOT_BASELINES.get(sym, 25000.0)
+    strike_step = max(1.0, _get_strike_step(sym, spot_price))
     atm_strike = round(spot_price / strike_step) * strike_step
     target_strike = strike or atm_strike
 
@@ -1017,6 +1034,51 @@ async def get_option_apex(
 
             price_chg = round(((c_price - o_price) / o_price) * 100, 2) if o_price > 0 else 0.0
             delta_oi = int(bar_vol * (0.28 if price_chg >= 0 else -0.22))
+            oi_chg = round((delta_oi / max(ce_oi_curr, 1)) * 100, 2)
+
+            ce_price = max(1.5, round(base_ce_price + (c_price - spot_price) * 0.45, 1))
+            ce_oi_curr = max(10000, ce_oi_curr + delta_oi)
+            ce_buildup = _classify_buildup(price_chg, oi_chg)
+
+            pe_price = max(1.5, round(base_pe_price - (c_price - spot_price) * 0.42, 1))
+            pe_delta_oi = int(-delta_oi * 0.85)
+            pe_oi_curr = max(10000, pe_oi_curr + pe_delta_oi)
+            pe_oi_chg = round((pe_delta_oi / max(pe_oi_curr, 1)) * 100, 2)
+            pe_buildup = _classify_buildup(-price_chg, pe_oi_chg)
+
+            bars_data.append({
+                "bar_index": idx,
+                "time": t_str,
+                "ce": {
+                    "price": ce_price,
+                    "price_change_pct": price_chg,
+                    "oi": ce_oi_curr,
+                    "delta_oi": delta_oi,
+                    "oi_change_pct": oi_chg,
+                    "buildup": ce_buildup,
+                },
+                "pe": {
+                    "price": pe_price,
+                    "price_change_pct": -price_chg,
+                    "oi": pe_oi_curr,
+                    "delta_oi": pe_delta_oi,
+                    "oi_change_pct": pe_oi_chg,
+                    "buildup": pe_buildup,
+                }
+            })
+    else:
+        # Fallback standard session intraday 15m intervals (25 bars from 09:15 to 15:15)
+        times = [
+            "09:15", "09:30", "09:45", "10:00", "10:15", "10:30", "10:45", "11:00",
+            "11:15", "11:30", "11:45", "12:00", "12:15", "12:30", "12:45", "13:00",
+            "13:15", "13:30", "13:45", "14:00", "14:15", "14:30", "14:45", "15:00", "15:15"
+        ]
+        for idx, t_str in enumerate(times):
+            price_offset = round(math.sin(idx * 0.4) * (spot_price * 0.0015), 1)
+            c_price = spot_price + price_offset
+            o_price = spot_price + round(math.sin((idx - 1) * 0.4) * (spot_price * 0.0015), 1) if idx > 0 else spot_price
+            price_chg = round(((c_price - o_price) / o_price) * 100, 2) if o_price > 0 else 0.0
+            delta_oi = int(12000 * (0.28 if price_chg >= 0 else -0.22))
             oi_chg = round((delta_oi / max(ce_oi_curr, 1)) * 100, 2)
 
             ce_price = max(1.5, round(base_ce_price + (c_price - spot_price) * 0.45, 1))

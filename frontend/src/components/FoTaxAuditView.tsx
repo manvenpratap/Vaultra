@@ -83,7 +83,7 @@ export const FoTaxAuditView: React.FC<FoTaxAuditViewProps> = ({
         original_loss_amount: orig,
         set_off_in_prior_years: setOff,
         acknowledgement_no: modalAck.trim(),
-        taxpayer_pan: pan !== 'ALL' ? pan : 'ABCDE1234F',
+        taxpayer_pan: pan !== 'ALL' ? pan : '',
         taxpayer_name: 'Manvendra Pratap Singh'
       });
       setIsModalOpen(false);

@@ -116,13 +116,13 @@ class Ecommerce194OEqualisationSieve:
             os.makedirs(os.path.dirname(self.ledger_path), exist_ok=True)
             default_data = {
                 "assessee_profile": {
-                    "assessee_name": "Vaultra MultiTrader Family Trust",
-                    "pan": "AAATV1234F",
-                    "tan": "BLRV12345A",
+                    "assessee_name": "",
+                    "pan": "",
+                    "tan": "",
                     "financial_year": "2024-25",
                     "assessment_year": "2025-26",
                     "entity_type": "DOMESTIC_OPERATOR_AND_PARTICIPANT",
-                    "turnover_prev_fy_inr": 245000000.0
+                    "turnover_prev_fy_inr": 0.0
                 },
                 "platforms": {},
                 "participants": {},

@@ -76,7 +76,7 @@ export const LrsTcs206c1gSieveView: React.FC<LrsTcs206c1gSieveViewProps> = ({ pa
   const [showIngestModal, setShowIngestModal] = useState<boolean>(false);
   const [newRecord, setNewRecord] = useState({
     taxpayer_name: 'Manvendra Pratap Singh',
-    taxpayer_pan: pan !== 'ALL' ? pan : 'ABCDE1234F',
+    taxpayer_pan: pan !== 'ALL' ? pan : '',
     financial_year: '2024-25',
     remittance_date: new Date().toISOString().split('T')[0],
     bank_name: 'HDFC BANK LIMITED',

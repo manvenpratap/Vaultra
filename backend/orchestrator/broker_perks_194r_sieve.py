@@ -112,9 +112,9 @@ class BrokerPerks194RSieve:
             default_payload = {
                 "assessment_year": "2025-26",
                 "financial_year": "2024-25",
-                "assessee_name": "MultiTrader Algorithmic Technologies Pvt Ltd",
-                "assessee_pan": "AABCM9283K",
-                "audit_status": "AUDIT_UNDER_SECTION_44AB_APPLICABLE",
+                "assessee_name": "",
+                "assessee_pan": "",
+                "audit_status": "NOT_APPLICABLE",
                 "deductor_brokers": [],
                 "perks": []
             }

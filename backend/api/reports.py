@@ -779,7 +779,7 @@ async def get_fo_tax_audit_evaluation(
     return {
         "status": "success",
         "financial_year": fy,
-        "taxpayer_pan": pan or "ABCDE1234F",
+        "taxpayer_pan": pan or "",
         "turnover_summary": turnover_summary,
         "audit_evaluation": audit_eval,
         "loss_ledger": loss_ledger
@@ -1264,7 +1264,7 @@ async def export_multi_broker_tax_csv():
 
 @router.get("/tax/itr-json/generate")
 async def generate_official_itr_json(
-    pan: str = Query("ABCDE1234F", description="Taxpayer or HUF PAN"),
+    pan: str = Query("", description="Taxpayer or HUF PAN"),
     ay: str = Query("2026-27", description="Assessment Year"),
     fy: str = Query("2025-26", description="Financial Year"),
     is_huf: bool = Query(False, description="Set True for HUF entity filing"),
@@ -1292,7 +1292,7 @@ async def generate_official_itr_json(
 
 @router.get("/tax/itr-json/download")
 async def download_official_itr_json(
-    pan: str = Query("ABCDE1234F", description="Taxpayer PAN"),
+    pan: str = Query("", description="Taxpayer PAN"),
     ay: str = Query("2026-27", description="Assessment Year"),
     fy: str = Query("2025-26", description="Financial Year"),
     is_huf: bool = Query(False, description="Set True for HUF filing"),
@@ -1318,7 +1318,7 @@ async def download_official_itr_json(
 
 @router.get("/tax/itr-json/validate")
 async def validate_itr_json_schema(
-    pan: str = Query("ABCDE1234F"),
+    pan: str = Query(""),
     ay: str = Query("2026-27"),
     fy: str = Query("2025-26")
 ):
@@ -1415,7 +1415,7 @@ async def export_cpc_intimation_csv(intimation_id: str):
 
 @router.get("/tax/ais-feedback/records")
 async def get_ais_feedback_records(
-    pan: Optional[str] = Query("ABCDE1234F"),
+    pan: Optional[str] = Query(None),
     ay: Optional[str] = Query("2026-27"),
     sft_code: Optional[str] = Query("ALL"),
     status: Optional[str] = Query("ALL")
@@ -1448,7 +1448,7 @@ async def get_ais_feedback_records(
 
 @router.post("/tax/ais-feedback/auto-audit")
 async def auto_audit_ais_feedback(
-    pan: str = Query("ABCDE1234F"),
+    pan: str = Query(""),
     ay: str = Query("2026-27")
 ):
     """Executes automated SFT error detection algorithms on AIS transaction lines."""
@@ -1518,7 +1518,7 @@ async def delete_ais_feedback_record(txn_id: str):
 
 @router.get("/tax/ais-feedback/portal-json")
 async def get_ais_portal_feedback_json(
-    pan: str = Query("ABCDE1234F"),
+    pan: str = Query(""),
     ay: str = Query("2026-27")
 ):
     """Generates official schema JSON ready for upload to Income Tax Department AIS Portal."""
@@ -1531,7 +1531,7 @@ async def get_ais_portal_feedback_json(
 
 @router.get("/tax/ais-feedback/export-csv")
 async def export_ais_feedback_csv(
-    pan: str = Query("ABCDE1234F"),
+    pan: str = Query(""),
     ay: str = Query("2026-27")
 ):
     """Exports CA-audited AIS feedback and SFT variance matrix in RFC-4180 CSV format."""
@@ -1691,7 +1691,7 @@ async def export_peak_margin_csv(
 
 @router.get("/tax/banking-compliance/list")
 async def get_banking_compliance_records(
-    pan: Optional[str] = Query("ABCDE1234F"),
+    pan: Optional[str] = Query(None),
     fy: Optional[str] = Query("2025-26"),
     txn_type: Optional[str] = Query("ALL"),
     status: Optional[str] = Query("ALL")
@@ -1716,7 +1716,7 @@ async def get_banking_compliance_records(
 
 @router.post("/tax/banking-compliance/auto-audit")
 async def auto_audit_banking_compliance(
-    pan: Optional[str] = Query("ABCDE1234F"),
+    pan: Optional[str] = Query(None),
     fy: Optional[str] = Query("2025-26")
 ):
     """Executes automated Section 269ST and SFT threshold verification audit."""
@@ -1732,7 +1732,7 @@ async def auto_audit_banking_compliance(
 
 @router.get("/tax/banking-compliance/dossier")
 async def get_banking_compliance_dossier(
-    pan: str = Query("ABCDE1234F"),
+    pan: str = Query(""),
     fy: str = Query("2025-26")
 ):
     """Generates official CA-ready Section 269ST & SFT Source of Funds Reconciliation Dossier."""
@@ -1811,7 +1811,7 @@ async def delete_banking_compliance_record(txn_id: str):
 
 @router.get("/tax/banking-compliance/export-csv")
 async def export_banking_compliance_csv(
-    pan: Optional[str] = Query("ABCDE1234F"),
+    pan: Optional[str] = Query(None),
     fy: Optional[str] = Query("2025-26")
 ):
     """Exports CA-audited Section 269ST & SFT banking compliance matrix in RFC-4180 CSV format."""

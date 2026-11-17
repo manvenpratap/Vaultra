@@ -29,7 +29,7 @@ interface CpcIntimationDiffViewProps {
 }
 
 export const CpcIntimationDiffView: React.FC<CpcIntimationDiffViewProps> = ({
-  pan = 'ABCDE1234F',
+  pan = '',
   ay = '2026-27'
 }) => {
   const [loading, setLoading] = useState<boolean>(true);

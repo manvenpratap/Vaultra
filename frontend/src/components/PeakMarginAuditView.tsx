@@ -169,7 +169,7 @@ export const PeakMarginAuditView: React.FC<PeakMarginAuditViewProps> = ({
           account_id: ingestAccountId,
           broker: ingestBroker,
           taxpayer_name: 'Manvendra Pratap Singh',
-          pan: 'ABCDE1234F',
+          pan: '',
           trade_date: ingestTradeDate,
           debit_date: ingestDebitDate,
           exchange: ingestExchange,

@@ -57,7 +57,7 @@ export const BankingComplianceSieveView: React.FC<BankingComplianceSieveViewProp
   // Ingest Modal
   const [showIngestModal, setShowIngestModal] = useState<boolean>(false);
   const [newTxn, setNewTxn] = useState({
-    pan: pan !== 'ALL' ? pan : 'ABCDE1234F',
+    pan: pan !== 'ALL' ? pan : '',
     taxpayer_name: 'Manvendra Pratap Singh',
     financial_year: fy,
     bank_name: 'HDFC BANK LIMITED',

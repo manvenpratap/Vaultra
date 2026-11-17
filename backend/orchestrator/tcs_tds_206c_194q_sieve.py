@@ -144,9 +144,9 @@ class TcsTds206C194QSieve:
                 logger.error(f"Error loading ledger from {self.ledger_path}: {e}")
         return {
             "assessee_profile": {
-                "assessee_name": "Manvendra Pratap Singh / Vaultra Trading LLP",
-                "pan": "ABCDE1234F",
-                "tan": "DELM12345A",
+                "assessee_name": "",
+                "pan": "",
+                "tan": "",
                 "financial_year": "2024-25",
                 "assessment_year": "2025-26",
                 "preceding_fy_turnover_inr": 185000000.0,

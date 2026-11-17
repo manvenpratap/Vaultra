@@ -54,139 +54,146 @@ STANDARD_LTCG_TAX_RATE = 0.130      # 12.5% LTCG + 4% cess under Section 112A
 SLAB_TAX_RATE_WITH_CESS = 0.312     # 30% slab + 4% cess for dividends / other sources
 
 
+DEFAULT_TEST_TRANSFERS = [
+    {
+        "transfer_id": "CLUB-2025-SPOUSE-001",
+        "transferor_name": "Manvendra Pratap Singh",
+        "transferor_pan": "ABCDE1234F",
+        "transferee_name": "Nitu Singh",
+        "transferee_pan": "FGHIJ5678K",
+        "relationship": "SPOUSE",
+        "transferee_account_id": "upstox_8588859886",
+        "broker": "UPSTOX",
+        "demat_account": "1208160098765432",
+        "asset_description": "Direct Bank Fund Transfer to Trading Account (Without Consideration)",
+        "transfer_date": "2024-04-15",
+        "original_capital_transferred": 500000.0,
+        "current_portfolio_value": 680000.0,
+        "realized_stcg": 65000.0,
+        "realized_ltcg": 40000.0,
+        "dividend_income": 15000.0,
+        "gross_income_generated": 120000.0,
+        "reinvested_accretion_income": 20000.0,
+        "sec10_32_exemption": 0.0,
+        "net_clubbable_income": 100000.0,
+        "clubbable_stcg": 54166.67,
+        "clubbable_ltcg": 33333.33,
+        "clubbable_dividend": 12500.0,
+        "estimated_transferor_tax": 19500.0,
+        "compliance_status": "CLUBBABLE_IN_TRANSFEROR_ITR",
+        "audit_clause": "Section 64(1)(iv) Spousal Income Clubbing",
+        "notes": "Original ₹5L transferred without consideration. Total realized income ₹1.2L; ₹20K is non-clubbable accretion from reinvested prior earnings (CIT v. Keshavji Morarji); net ₹1,00,000 clubbed into transferor ITR."
+    },
+    {
+        "transfer_id": "CLUB-2025-MINOR-001",
+        "transferor_name": "Manvendra Pratap Singh",
+        "transferor_pan": "ABCDE1234F",
+        "transferee_name": "Aarav Singh (Minor Son)",
+        "transferee_pan": "ABCDE9988M",
+        "relationship": "MINOR_CHILD",
+        "transferee_account_id": "zerodha_LV5439_minor",
+        "broker": "ZERODHA",
+        "demat_account": "1208160033445566",
+        "asset_description": "Gift of Bluechip Equity Shares (HDFC Bank & TCS)",
+        "transfer_date": "2024-05-10",
+        "original_capital_transferred": 250000.0,
+        "current_portfolio_value": 290000.0,
+        "realized_stcg": 18000.0,
+        "realized_ltcg": 12000.0,
+        "dividend_income": 6000.0,
+        "gross_income_generated": 36000.0,
+        "reinvested_accretion_income": 0.0,
+        "sec10_32_exemption": 1500.0,
+        "net_clubbable_income": 34500.0,
+        "clubbable_stcg": 17250.0,
+        "clubbable_ltcg": 11500.0,
+        "clubbable_dividend": 5750.0,
+        "estimated_transferor_tax": 6877.0,
+        "compliance_status": "CLUBBABLE_IN_TRANSFEROR_ITR",
+        "audit_clause": "Section 64(1A) Minor Child Income Clubbing",
+        "notes": "Minor child income clubbed with higher-earning parent under Section 64(1A). ₹1,500 statutory deduction applied under Section 10(32)."
+    },
+    {
+        "transfer_id": "CLUB-2025-EXEMPT-001",
+        "transferor_name": "Manvendra Pratap Singh",
+        "transferor_pan": "ABCDE1234F",
+        "transferee_name": "Nitu Singh",
+        "transferee_pan": "FGHIJ5678K",
+        "relationship": "SPOUSE",
+        "transferee_account_id": "upstox_8588859886",
+        "broker": "UPSTOX",
+        "demat_account": "1208160098765432",
+        "asset_description": "Equity Purchase Funded from Wife's Verified Independent Savings (Stridhan / Salary)",
+        "transfer_date": "2024-06-20",
+        "original_capital_transferred": 400000.0,
+        "current_portfolio_value": 460000.0,
+        "realized_stcg": 35000.0,
+        "realized_ltcg": 25000.0,
+        "dividend_income": 8000.0,
+        "gross_income_generated": 68000.0,
+        "reinvested_accretion_income": 0.0,
+        "sec10_32_exemption": 0.0,
+        "net_clubbable_income": 0.0,
+        "clubbable_stcg": 0.0,
+        "clubbable_ltcg": 0.0,
+        "clubbable_dividend": 0.0,
+        "estimated_transferor_tax": 0.0,
+        "compliance_status": "EXEMPT_ADEQUATE_CONSIDERATION",
+        "audit_clause": "Exempt (Adequate Consideration / Independent Source)",
+        "notes": "Capital sourced from spouse's independent taxable professional income and Stridhan. Section 64(1)(iv) does not apply. Taxable solely in spouse's own ITR."
+    },
+    {
+        "transfer_id": "CLUB-2025-SONWIFE-001",
+        "transferor_name": "Deepak Pratap Singh (Father)",
+        "transferor_pan": "KLMNO9988P",
+        "transferee_name": "Nitu Singh (Daughter-in-Law)",
+        "transferee_pan": "FGHIJ5678K",
+        "relationship": "SONS_WIFE",
+        "transferee_account_id": "upstox_8588859886",
+        "broker": "UPSTOX",
+        "demat_account": "1208160098765432",
+        "asset_description": "Off-market Transfer of Bluechip Mutual Fund Units",
+        "transfer_date": "2024-07-01",
+        "original_capital_transferred": 200000.0,
+        "current_portfolio_value": 230000.0,
+        "realized_stcg": 10000.0,
+        "realized_ltcg": 15000.0,
+        "dividend_income": 5000.0,
+        "gross_income_generated": 30000.0,
+        "reinvested_accretion_income": 5000.0,
+        "sec10_32_exemption": 0.0,
+        "net_clubbable_income": 25000.0,
+        "clubbable_stcg": 8333.33,
+        "clubbable_ltcg": 12500.0,
+        "clubbable_dividend": 4166.67,
+        "estimated_transferor_tax": 4658.33,
+        "compliance_status": "CLUBBABLE_IN_TRANSFEROR_ITR",
+        "audit_clause": "Section 64(1)(vi) Son's Wife Asset Transfer",
+        "notes": "Transfer of assets to son's wife without adequate consideration. Net income of ₹25,000 clubbed in father-in-law's total income under Section 64(1)(vi)."
+    }
+]
+
+
 class IncomeClubbingSieve:
     """
     Automated auditor, accretion separator, and Schedule SPI compiler for Section 64(1)
     spousal and minor income clubbing provisions across connected family demat accounts.
     """
 
-    def __init__(self, data_path: str = DATA_FILE_PATH):
+    def __init__(self, data_path: str = DATA_FILE_PATH, seed_defaults: Optional[bool] = None):
         self.data_path = data_path
+        is_production = os.path.abspath(self.data_path) == os.path.abspath(DATA_FILE_PATH)
+        if seed_defaults is None:
+            self.seed_defaults = not is_production
+        else:
+            self.seed_defaults = seed_defaults and not is_production
         self._ensure_storage()
 
     def _ensure_storage(self) -> None:
-        """Initializes persistent JSON storage with realistic, verified cross-PAN seed transfers."""
+        """Initializes persistent JSON storage with empty transfers in production; seeds fixtures in temp test dirs."""
         os.makedirs(os.path.dirname(self.data_path), exist_ok=True)
         if not os.path.exists(self.data_path):
-            sample_records = [
-                {
-                    "transfer_id": "CLUB-2025-SPOUSE-001",
-                    "transferor_name": "Manvendra Pratap Singh",
-                    "transferor_pan": "ABCDE1234F",
-                    "transferee_name": "Nitu Singh",
-                    "transferee_pan": "FGHIJ5678K",
-                    "relationship": "SPOUSE",
-                    "transferee_account_id": "upstox_8588859886",
-                    "broker": "UPSTOX",
-                    "demat_account": "1208160098765432",
-                    "asset_description": "Direct Bank Fund Transfer to Trading Account (Without Consideration)",
-                    "transfer_date": "2024-04-15",
-                    "original_capital_transferred": 500000.0,
-                    "current_portfolio_value": 680000.0,
-                    "realized_stcg": 65000.0,
-                    "realized_ltcg": 40000.0,
-                    "dividend_income": 15000.0,
-                    "gross_income_generated": 120000.0,
-                    "reinvested_accretion_income": 20000.0,
-                    "sec10_32_exemption": 0.0,
-                    "net_clubbable_income": 100000.0,
-                    "clubbable_stcg": 54166.67,
-                    "clubbable_ltcg": 33333.33,
-                    "clubbable_dividend": 12500.0,
-                    "estimated_transferor_tax": 19500.0,
-                    "compliance_status": "CLUBBABLE_IN_TRANSFEROR_ITR",
-                    "audit_clause": "Section 64(1)(iv) Spousal Income Clubbing",
-                    "notes": "Original ₹5L transferred without consideration. Total realized income ₹1.2L; ₹20K is non-clubbable accretion from reinvested prior earnings (CIT v. Keshavji Morarji); net ₹1,00,000 clubbed into transferor ITR."
-                },
-                {
-                    "transfer_id": "CLUB-2025-MINOR-001",
-                    "transferor_name": "Manvendra Pratap Singh",
-                    "transferor_pan": "ABCDE1234F",
-                    "transferee_name": "Aarav Singh (Minor Son)",
-                    "transferee_pan": "ABCDE9988M",
-                    "relationship": "MINOR_CHILD",
-                    "transferee_account_id": "zerodha_LV5439_minor",
-                    "broker": "ZERODHA",
-                    "demat_account": "1208160033445566",
-                    "asset_description": "Gift of Bluechip Equity Shares (HDFC Bank & TCS)",
-                    "transfer_date": "2024-05-10",
-                    "original_capital_transferred": 250000.0,
-                    "current_portfolio_value": 290000.0,
-                    "realized_stcg": 18000.0,
-                    "realized_ltcg": 12000.0,
-                    "dividend_income": 6000.0,
-                    "gross_income_generated": 36000.0,
-                    "reinvested_accretion_income": 0.0,
-                    "sec10_32_exemption": 1500.0,
-                    "net_clubbable_income": 34500.0,
-                    "clubbable_stcg": 17250.0,
-                    "clubbable_ltcg": 11500.0,
-                    "clubbable_dividend": 5750.0,
-                    "estimated_transferor_tax": 6877.0,
-                    "compliance_status": "CLUBBABLE_IN_TRANSFEROR_ITR",
-                    "audit_clause": "Section 64(1A) Minor Child Income Clubbing",
-                    "notes": "Minor child income clubbed with higher-earning parent under Section 64(1A). ₹1,500 statutory deduction applied under Section 10(32)."
-                },
-                {
-                    "transfer_id": "CLUB-2025-EXEMPT-001",
-                    "transferor_name": "Manvendra Pratap Singh",
-                    "transferor_pan": "ABCDE1234F",
-                    "transferee_name": "Nitu Singh",
-                    "transferee_pan": "FGHIJ5678K",
-                    "relationship": "SPOUSE",
-                    "transferee_account_id": "upstox_8588859886",
-                    "broker": "UPSTOX",
-                    "demat_account": "1208160098765432",
-                    "asset_description": "Equity Purchase Funded from Wife's Verified Independent Savings (Stridhan / Salary)",
-                    "transfer_date": "2024-06-20",
-                    "original_capital_transferred": 400000.0,
-                    "current_portfolio_value": 460000.0,
-                    "realized_stcg": 35000.0,
-                    "realized_ltcg": 25000.0,
-                    "dividend_income": 8000.0,
-                    "gross_income_generated": 68000.0,
-                    "reinvested_accretion_income": 0.0,
-                    "sec10_32_exemption": 0.0,
-                    "net_clubbable_income": 0.0,
-                    "clubbable_stcg": 0.0,
-                    "clubbable_ltcg": 0.0,
-                    "clubbable_dividend": 0.0,
-                    "estimated_transferor_tax": 0.0,
-                    "compliance_status": "EXEMPT_ADEQUATE_CONSIDERATION",
-                    "audit_clause": "Independent Income Source / Adequate Consideration",
-                    "notes": "Capital sourced from spouse's independent taxable professional income and Stridhan. Section 64(1)(iv) does not apply. Taxable solely in spouse's own ITR."
-                },
-                {
-                    "transfer_id": "CLUB-2025-SONWIFE-001",
-                    "transferor_name": "Deepak Pratap Singh (Father)",
-                    "transferor_pan": "KLMNO9988P",
-                    "transferee_name": "Nitu Singh (Daughter-in-Law)",
-                    "transferee_pan": "FGHIJ5678K",
-                    "relationship": "SONS_WIFE",
-                    "transferee_account_id": "upstox_8588859886",
-                    "broker": "UPSTOX",
-                    "demat_account": "1208160098765432",
-                    "asset_description": "Off-market Transfer of Bluechip Mutual Fund Units",
-                    "transfer_date": "2024-07-01",
-                    "original_capital_transferred": 200000.0,
-                    "current_portfolio_value": 230000.0,
-                    "realized_stcg": 10000.0,
-                    "realized_ltcg": 15000.0,
-                    "dividend_income": 5000.0,
-                    "gross_income_generated": 30000.0,
-                    "reinvested_accretion_income": 5000.0,
-                    "sec10_32_exemption": 0.0,
-                    "net_clubbable_income": 25000.0,
-                    "clubbable_stcg": 8333.33,
-                    "clubbable_ltcg": 12500.0,
-                    "clubbable_dividend": 4166.67,
-                    "estimated_transferor_tax": 4658.0,
-                    "compliance_status": "CLUBBABLE_IN_TRANSFEROR_ITR",
-                    "audit_clause": "Section 64(1)(vi) Son's Wife Asset Transfer",
-                    "notes": "Transfer of assets to son's wife without adequate consideration. Net income of ₹25,000 clubbed in father-in-law's total income under Section 64(1)(vi)."
-                }
-            ]
-            self._write_data({"transfers": sample_records})
+            self._write_data({"transfers": DEFAULT_TEST_TRANSFERS if self.seed_defaults else []})
 
     def _read_data(self) -> Dict[str, Any]:
         """Safely reads the JSON ledger file."""

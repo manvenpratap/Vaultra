@@ -224,7 +224,7 @@ export const AisTaxReconciliationView: React.FC<AisTaxReconciliationViewProps> =
               <span className="ais-taxpayer-label">ASSESSEE TAXPAYER</span>
               <h3 className="ais-taxpayer-name">{data.taxpayer_info?.name || 'Manvendra Pratap Singh'}</h3>
               <div className="ais-taxpayer-chips">
-                <span className="ais-chip">PAN: {data.taxpayer_info?.pan || 'ABCDE1234F'}</span>
+                <span className="ais-chip">PAN: {data.taxpayer_info?.pan || 'Not Specified'}</span>
                 <span className="ais-chip">AY: {data.taxpayer_info?.assessmentYear || '2025-26'}</span>
                 <span className="ais-chip ais-chip-source">Source: AIS / TIS Schema v1.3</span>
               </div>

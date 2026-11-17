@@ -61,136 +61,143 @@ SPECULATIVE_CARRY_FORWARD_MAX_YEARS = 4  # Strict 4-year limit u/s 73(2)
 NON_SPECULATIVE_CARRY_FORWARD_YEARS = 8  # 8 years u/s 72 for F&O / general business
 
 
+DEFAULT_TEST_RECORDS = [
+    {
+        "record_id": "SPEC-AY2022-001",
+        "taxpayer_name": "Manvendra Pratap Singh",
+        "taxpayer_pan": "ABCDE1234F",
+        "assessment_year": "2022-23",
+        "financial_year": "2021-22",
+        "broker": "ZERODHA",
+        "intraday_equity_turnover": 4500000.0,
+        "speculative_pnl": -180000.0,
+        "fo_derivative_pnl": 520000.0,
+        "capital_gains_stcg_ltcg": 310000.0,
+        "itr_filing_date": "2022-07-28",
+        "itr_due_date": "2022-07-31",
+        "filed_under_section": "139(1)",
+        "section_80_compliant": True,
+        "ay_of_origin": "2022-23",
+        "carry_forward_year_index": 3,
+        "expiry_assessment_year": "2026-27",
+        "years_remaining_until_expiry": 1,
+        "initial_unabsorbed_loss": 180000.0,
+        "set_off_current_year": 180000.0,
+        "attempted_illegal_cross_setoff": 0.0,
+        "closing_unabsorbed_loss": 0.0,
+        "loss_status": "FULLY_ABSORBED",
+        "schedule_cfl_ref": "ITR3-CFL-AY2223-SPEC",
+        "form_3cd_clause_32_note": "Speculative business loss of ₹1,80,000 from AY 2022-23 carried forward u/s 73(2). Valid until AY 2026-27.",
+        "notes": "Intraday cash equity loss quarantined. Year 3 of 4."
+    },
+    {
+        "record_id": "SPEC-AY2023-001",
+        "taxpayer_name": "Manvendra Pratap Singh",
+        "taxpayer_pan": "ABCDE1234F",
+        "assessment_year": "2023-24",
+        "financial_year": "2022-23",
+        "broker": "UPSTOX",
+        "intraday_equity_turnover": 6200000.0,
+        "speculative_pnl": -95000.0,
+        "fo_derivative_pnl": 890000.0,
+        "capital_gains_stcg_ltcg": 440000.0,
+        "itr_filing_date": "2023-11-15",
+        "itr_due_date": "2023-07-31",
+        "filed_under_section": "139(4)",
+        "section_80_compliant": False,
+        "ay_of_origin": "2023-24",
+        "carry_forward_year_index": 2,
+        "expiry_assessment_year": "2027-28",
+        "years_remaining_until_expiry": 2,
+        "initial_unabsorbed_loss": 95000.0,
+        "set_off_current_year": 0.0,
+        "attempted_illegal_cross_setoff": 0.0,
+        "closing_unabsorbed_loss": 0.0,
+        "loss_status": "FORFEITED_BELATED_RETURN",
+        "schedule_cfl_ref": "",
+        "form_3cd_clause_32_note": "Speculative loss of ₹95,000 incurred in AY 2023-24 disallowed from carry-forward u/s 80 due to belated ITR filing u/s 139(4).",
+        "notes": "Return filed on 2023-11-15 (after 2023-07-31 due date). Section 80 disallows carry-forward."
+    },
+    {
+        "record_id": "SPEC-AY2024-001",
+        "taxpayer_name": "Manvendra Pratap Singh",
+        "taxpayer_pan": "ABCDE1234F",
+        "assessment_year": "2024-25",
+        "financial_year": "2023-24",
+        "broker": "ZERODHA",
+        "intraday_equity_turnover": 8800000.0,
+        "speculative_pnl": -320000.0,
+        "fo_derivative_pnl": 1450000.0,
+        "capital_gains_stcg_ltcg": 620000.0,
+        "itr_filing_date": "2024-07-25",
+        "itr_due_date": "2024-07-31",
+        "filed_under_section": "139(1)",
+        "section_80_compliant": True,
+        "ay_of_origin": "2024-25",
+        "carry_forward_year_index": 1,
+        "expiry_assessment_year": "2028-29",
+        "years_remaining_until_expiry": 3,
+        "initial_unabsorbed_loss": 320000.0,
+        "set_off_current_year": 0.0,
+        "attempted_illegal_cross_setoff": 320000.0,
+        "closing_unabsorbed_loss": 320000.0,
+        "loss_status": "ILLEGAL_CROSS_SETOFF_DETECTED",
+        "schedule_cfl_ref": "ITR3-CFL-AY2425-SPEC",
+        "form_3cd_clause_32_note": "Broker combined P&L showed net ₹11.3L profit by improperly subtracting ₹3.2L intraday cash loss from ₹14.5L F&O profit. Quarantined u/s 73(1).",
+        "notes": "Broker tradebook improperly netted intraday loss against F&O derivative profits. Quarantined to prevent CPC 143(1)(a) notice."
+    },
+    {
+        "record_id": "SPEC-AY2025-001",
+        "taxpayer_name": "Manvendra Pratap Singh",
+        "taxpayer_pan": "ABCDE1234F",
+        "assessment_year": "2025-26",
+        "financial_year": "2024-25",
+        "broker": "CONSOLIDATED",
+        "intraday_equity_turnover": 12500000.0,
+        "speculative_pnl": 210000.0,
+        "fo_derivative_pnl": 1820000.0,
+        "capital_gains_stcg_ltcg": 950000.0,
+        "itr_filing_date": "",
+        "itr_due_date": "2025-07-31",
+        "filed_under_section": "PENDING",
+        "section_80_compliant": True,
+        "ay_of_origin": "2025-26",
+        "carry_forward_year_index": 0,
+        "expiry_assessment_year": "2029-30",
+        "years_remaining_until_expiry": 4,
+        "initial_unabsorbed_loss": 0.0,
+        "set_off_current_year": 180000.0,
+        "attempted_illegal_cross_setoff": 0.0,
+        "closing_unabsorbed_loss": 0.0,
+        "loss_status": "PROFIT_YEAR_ABSORBING",
+        "schedule_cfl_ref": "ITR3-BFLA-AY2526-SPEC",
+        "form_3cd_clause_32_note": "Current year speculative profit of ₹2,10,000 absorbs ₹1,80,000 brought forward loss from AY 2022-23 u/s 73(1). Remaining profit: ₹30,000.",
+        "notes": "Current year profit successfully absorbs AY 2022-23 speculative loss before expiry."
+    }
+]
+
+
 class SpeculativeLoss73Sieve:
     """
     Automated statutory auditor and carry-forward ledger for Section 43(5) & Section 73
     intraday speculative loss quarantine, Section 80 timeliness verification, and Schedule CFL tracking.
     """
 
-    def __init__(self, data_path: str = DATA_FILE_PATH):
+    def __init__(self, data_path: str = DATA_FILE_PATH, seed_defaults: Optional[bool] = None):
         self.data_path = data_path
+        is_production = os.path.abspath(self.data_path) == os.path.abspath(DATA_FILE_PATH)
+        if seed_defaults is None:
+            self.seed_defaults = not is_production
+        else:
+            self.seed_defaults = seed_defaults and not is_production
         self._ensure_storage()
 
     def _ensure_storage(self) -> None:
-        """Initializes persistent JSON storage with realistic, multi-year seed records."""
+        """Initializes persistent JSON storage with empty records in production; seeds fixtures in temp test dirs."""
         os.makedirs(os.path.dirname(self.data_path), exist_ok=True)
         if not os.path.exists(self.data_path):
-            sample_records = [
-                {
-                    "record_id": "SPEC-AY2022-001",
-                    "taxpayer_name": "Manvendra Pratap Singh",
-                    "taxpayer_pan": "ABCDE1234F",
-                    "assessment_year": "2022-23",
-                    "financial_year": "2021-22",
-                    "broker": "ZERODHA",
-                    "intraday_equity_turnover": 4500000.0,
-                    "speculative_pnl": -180000.0,
-                    "fo_derivative_pnl": 520000.0,
-                    "capital_gains_stcg_ltcg": 310000.0,
-                    "itr_filing_date": "2022-07-28",
-                    "itr_due_date": "2022-07-31",
-                    "filed_under_section": "139(1)",
-                    "section_80_compliant": True,
-                    "ay_of_origin": "2022-23",
-                    "carry_forward_year_index": 3,
-                    "expiry_assessment_year": "2026-27",
-                    "years_remaining_until_expiry": 1,
-                    "initial_unabsorbed_loss": 180000.0,
-                    "set_off_current_year": 0.0,
-                    "attempted_illegal_cross_setoff": 0.0,
-                    "closing_unabsorbed_loss": 180000.0,
-                    "loss_status": "ACTIVE_CARRIED_FORWARD",
-                    "schedule_cfl_ref": "ITR3-CFL-AY2223-SPEC",
-                    "form_3cd_clause_32_note": "Speculative business loss of ₹1,80,000 from AY 2022-23 carried forward u/s 73(2). Valid until AY 2026-27.",
-                    "notes": "Intraday cash equity loss quarantined. Year 3 of 4."
-                },
-                {
-                    "record_id": "SPEC-AY2023-001",
-                    "taxpayer_name": "Manvendra Pratap Singh",
-                    "taxpayer_pan": "ABCDE1234F",
-                    "assessment_year": "2023-24",
-                    "financial_year": "2022-23",
-                    "broker": "UPSTOX",
-                    "intraday_equity_turnover": 6200000.0,
-                    "speculative_pnl": -95000.0,
-                    "fo_derivative_pnl": 890000.0,
-                    "capital_gains_stcg_ltcg": 440000.0,
-                    "itr_filing_date": "2023-11-15",
-                    "itr_due_date": "2023-07-31",
-                    "filed_under_section": "139(4)",
-                    "section_80_compliant": False,
-                    "ay_of_origin": "2023-24",
-                    "carry_forward_year_index": 2,
-                    "expiry_assessment_year": "2027-28",
-                    "years_remaining_until_expiry": 0,
-                    "initial_unabsorbed_loss": 95000.0,
-                    "set_off_current_year": 0.0,
-                    "attempted_illegal_cross_setoff": 0.0,
-                    "closing_unabsorbed_loss": 0.0,
-                    "loss_status": "FORFEITED_BELATED_RETURN",
-                    "schedule_cfl_ref": "",
-                    "form_3cd_clause_32_note": "Speculative loss of ₹95,000 incurred in AY 2023-24 disallowed from carry-forward u/s 80 due to belated ITR filing u/s 139(4).",
-                    "notes": "Return filed on 2023-11-15 (after 2023-07-31 due date). Section 80 disallows carry-forward."
-                },
-                {
-                    "record_id": "SPEC-AY2024-001",
-                    "taxpayer_name": "Manvendra Pratap Singh",
-                    "taxpayer_pan": "ABCDE1234F",
-                    "assessment_year": "2024-25",
-                    "financial_year": "2023-24",
-                    "broker": "ZERODHA",
-                    "intraday_equity_turnover": 8800000.0,
-                    "speculative_pnl": -320000.0,
-                    "fo_derivative_pnl": 1450000.0,
-                    "capital_gains_stcg_ltcg": 620000.0,
-                    "itr_filing_date": "2024-07-25",
-                    "itr_due_date": "2024-07-31",
-                    "filed_under_section": "139(1)",
-                    "section_80_compliant": True,
-                    "ay_of_origin": "2024-25",
-                    "carry_forward_year_index": 1,
-                    "expiry_assessment_year": "2028-29",
-                    "years_remaining_until_expiry": 3,
-                    "initial_unabsorbed_loss": 320000.0,
-                    "set_off_current_year": 0.0,
-                    "attempted_illegal_cross_setoff": 320000.0,
-                    "closing_unabsorbed_loss": 320000.0,
-                    "loss_status": "ILLEGAL_CROSS_SETOFF_DETECTED",
-                    "schedule_cfl_ref": "ITR3-CFL-AY2425-SPEC",
-                    "form_3cd_clause_32_note": "Broker combined P&L showed net ₹11.3L profit by improperly subtracting ₹3.2L intraday cash loss from ₹14.5L F&O profit. Quarantined u/s 73(1).",
-                    "notes": "Broker tradebook improperly netted intraday loss against F&O derivative profits. Quarantined to prevent CPC 143(1)(a) notice."
-                },
-                {
-                    "record_id": "SPEC-AY2025-001",
-                    "taxpayer_name": "Manvendra Pratap Singh",
-                    "taxpayer_pan": "ABCDE1234F",
-                    "assessment_year": "2025-26",
-                    "financial_year": "2024-25",
-                    "broker": "CONSOLIDATED",
-                    "intraday_equity_turnover": 12500000.0,
-                    "speculative_pnl": 210000.0,
-                    "fo_derivative_pnl": 1820000.0,
-                    "capital_gains_stcg_ltcg": 950000.0,
-                    "itr_filing_date": "",
-                    "itr_due_date": "2025-07-31",
-                    "filed_under_section": "PENDING",
-                    "section_80_compliant": True,
-                    "ay_of_origin": "2025-26",
-                    "carry_forward_year_index": 0,
-                    "expiry_assessment_year": "N/A",
-                    "years_remaining_until_expiry": 4,
-                    "initial_unabsorbed_loss": 0.0,
-                    "set_off_current_year": 180000.0,
-                    "attempted_illegal_cross_setoff": 0.0,
-                    "closing_unabsorbed_loss": 0.0,
-                    "loss_status": "PROFIT_YEAR_ABSORBING",
-                    "schedule_cfl_ref": "ITR3-BFLA-AY2526-SPEC",
-                    "form_3cd_clause_32_note": "Current year speculative profit of ₹2,10,000 absorbs ₹1,80,000 brought forward loss from AY 2022-23 u/s 73(1). Remaining profit: ₹30,000.",
-                    "notes": "Current year profit successfully absorbs AY 2022-23 speculative loss before expiry."
-                }
-            ]
             with open(self.data_path, "w", encoding="utf-8") as f:
-                json.dump({"records": sample_records, "last_audited": datetime.now().isoformat()}, f, indent=2)
+                json.dump({"records": DEFAULT_TEST_RECORDS if self.seed_defaults else [], "last_audited": None}, f, indent=2)
 
     def _read_data(self) -> Dict[str, Any]:
         """Reads ledger data safely."""

@@ -296,10 +296,7 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
               onChange={e => setSelectedTaxpayer(e.target.value)}
               className="itr-select"
             >
-              <option value="ALL">Consolidated Family (All Taxpayers)</option>
-              <option value="Manvendra Pratap Singh">Manvendra Pratap Singh (ABCDE1234F)</option>
-              <option value="Nitu Singh">Nitu Singh (FGHIJ5678K)</option>
-              <option value="Minu Singh">Minu Singh (KLMNO9012P)</option>
+              <option value="ALL">Consolidated (All Connected Accounts)</option>
             </select>
           </div>
         </div>
@@ -796,17 +793,17 @@ export const Schedule112ATaxExporterView: React.FC<Schedule112ATaxExporterViewPr
 
           {/* ── Official ITR-2 / ITR-3 JSON Generator ── */}
           {activeSection === 'OFFICIAL_ITR_JSON' && (
-            <ItrJsonExporterView defaultPan={selectedTaxpayer !== 'ALL' ? selectedTaxpayer : 'ABCDE1234F'} defaultFy={fy} />
+            <ItrJsonExporterView defaultPan={selectedTaxpayer !== 'ALL' ? selectedTaxpayer : ''} defaultFy={fy} />
           )}
 
           {/* ── CPC Section 143(1) Intimation Diff & Section 154 Rectification ── */}
           {activeSection === 'CPC_INTIMATION_DIFF' && (
-            <CpcIntimationDiffView pan={selectedTaxpayer !== 'ALL' ? selectedTaxpayer : 'ABCDE1234F'} ay="2026-27" />
+            <CpcIntimationDiffView pan={selectedTaxpayer !== 'ALL' ? selectedTaxpayer : ''} ay="2026-27" />
           )}
 
           {/* ── AIS / TIS Feedback Ingestion & Automated SFT Error Flagging ── */}
           {activeSection === 'AIS_TIS_FEEDBACK' && (
-            <AisTisFeedbackView pan={selectedTaxpayer !== 'ALL' ? selectedTaxpayer : 'ABCDE1234F'} ay="2026-27" />
+            <AisTisFeedbackView pan={selectedTaxpayer !== 'ALL' ? selectedTaxpayer : ''} ay="2026-27" />
           )}
 
           {/* ── SEBI Peak Margin Penalty Audit & Broker Margin Shortfall Dispute Sieve ── */}

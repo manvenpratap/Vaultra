@@ -46,116 +46,123 @@ SFT_CREDIT_CARD_CASH_LIMIT = 100000.0  # ₹1 Lakh credit card cash payment
 SFT_SAVINGS_CASH_LIMIT = 1000000.0  # ₹10 Lakhs savings cash deposit
 SFT_TIME_DEPOSIT_LIMIT = 1000000.0  # ₹10 Lakhs fixed deposits
 
+DEFAULT_TRANSACTIONS: List[Dict[str, Any]] = [
+    {
+        "txn_id": "BNK-2025-CC-001",
+        "pan": "ABCDE1234F",
+        "taxpayer_name": "Manvendra Pratap Singh",
+        "financial_year": "2025-26",
+        "bank_name": "HDFC BANK LIMITED",
+        "account_number": "XXXX-4812",
+        "txn_date": "2025-08-20",
+        "txn_type": "CREDIT_CARD_PAYMENT",
+        "amount": 450000.0,
+        "payment_mode": "ELECTRONIC_NEFT_RTGS_UPI",
+        "sft_category": "SFT_003_CREDIT_CARD",
+        "source_of_funds": "Realized F&O Derivatives Trading Profits (Zerodha)",
+        "sec269st_violation": False,
+        "sec269ss_violation": False,
+        "compliance_status": "COMPLIANT",
+        "discrepancy_remarks": "Electronic settlement funded directly from primary trading bank account linked to Kite broker ledger.",
+        "audit_dossier_ref": "DOS-2025-CC-01"
+    },
+    {
+        "txn_id": "BNK-2025-CC-002",
+        "pan": "ABCDE1234F",
+        "taxpayer_name": "Manvendra Pratap Singh",
+        "financial_year": "2025-26",
+        "bank_name": "ICICI BANK LIMITED",
+        "account_number": "XXXX-9901",
+        "txn_date": "2025-11-15",
+        "txn_type": "CREDIT_CARD_PAYMENT",
+        "amount": 380000.0,
+        "payment_mode": "ELECTRONIC_NEFT_RTGS_UPI",
+        "sft_category": "SFT_003_CREDIT_CARD",
+        "source_of_funds": "Realized Short-Term Capital Gains Schedule 111A",
+        "sec269st_violation": False,
+        "sec269ss_violation": False,
+        "compliance_status": "COMPLIANT",
+        "discrepancy_remarks": "Funded from verified Upstox equity sales payout. Clean banking audit trail.",
+        "audit_dossier_ref": "DOS-2025-CC-02"
+    },
+    {
+        "txn_id": "BNK-2025-FD-001",
+        "pan": "ABCDE1234F",
+        "taxpayer_name": "Manvendra Pratap Singh",
+        "financial_year": "2025-26",
+        "bank_name": "STATE BANK OF INDIA",
+        "account_number": "XXXX-3341",
+        "txn_date": "2025-10-10",
+        "txn_type": "TIME_DEPOSIT_FD",
+        "amount": 800000.0,
+        "payment_mode": "ELECTRONIC_NEFT_RTGS_UPI",
+        "sft_category": "SFT_006_TIME_DEPOSIT",
+        "source_of_funds": "Long-Term Capital Gains (Section 112A) Payout",
+        "sec269st_violation": False,
+        "sec269ss_violation": False,
+        "compliance_status": "NEARING_SFT_THRESHOLD",
+        "discrepancy_remarks": "Cumulative time deposits at ₹8,00,000 (80% of ₹10,00,000 SFT-006 threshold). Fully verified against capital gains harvest.",
+        "audit_dossier_ref": "DOS-2025-FD-01"
+    },
+    {
+        "txn_id": "BNK-2025-CSH-001",
+        "pan": "ABCDE1234F",
+        "taxpayer_name": "Manvendra Pratap Singh",
+        "financial_year": "2025-26",
+        "bank_name": "HDFC BANK LIMITED",
+        "account_number": "XXXX-4812",
+        "txn_date": "2025-12-05",
+        "txn_type": "CASH_DEPOSIT",
+        "amount": 220000.0,
+        "payment_mode": "CASH",
+        "sft_category": "SFT_005_SAVINGS_CASH",
+        "source_of_funds": "Sale of agricultural produce / family gift",
+        "sec269st_violation": True,
+        "sec269ss_violation": False,
+        "compliance_status": "POTENTIAL_VIOLATION",
+        "discrepancy_remarks": "Cash receipt of ₹2,20,000 in a single day breaches Section 269ST ₹2,00,000 limit. Section 271DA 100% penalty risk unless supported by Section 269ST(iii) exempt notification.",
+        "audit_dossier_ref": "DOS-2025-WARN-01"
+    },
+    {
+        "txn_id": "BNK-2025-DIV-001",
+        "pan": "FGHIJ5678K",
+        "taxpayer_name": "Nitu Singh",
+        "financial_year": "2025-26",
+        "bank_name": "HDFC BANK LIMITED",
+        "account_number": "XXXX-7722",
+        "txn_date": "2025-09-12",
+        "txn_type": "HIGH_VALUE_TRANSFER",
+        "amount": 550000.0,
+        "payment_mode": "ELECTRONIC_NEFT_RTGS_UPI",
+        "sft_category": "NON_SFT_ELECTRONIC",
+        "source_of_funds": "Dividend income (Section 194) and mutual fund switch proceeds",
+        "sec269st_violation": False,
+        "sec269ss_violation": False,
+        "compliance_status": "COMPLIANT",
+        "discrepancy_remarks": "Inward electronic transfer matching Form 26AS Part A dividend entries 100%.",
+        "audit_dossier_ref": "DOS-2025-DIV-01"
+    }
+]
+
 
 class BankingComplianceSieve:
-    def __init__(self, data_path: str = DATA_FILE_PATH):
+    def __init__(self, data_path: str = DATA_FILE_PATH, seed_defaults: Optional[bool] = None):
         self.data_path = data_path
+        is_production = os.path.abspath(self.data_path) == os.path.abspath(DATA_FILE_PATH)
+        if seed_defaults is None:
+            self.seed_defaults = not is_production
+        else:
+            self.seed_defaults = seed_defaults and not is_production
         self._ensure_storage()
 
     def _ensure_storage(self) -> None:
-        """Initializes storage file with realistic default banking and credit card transaction data if missing."""
+        """Initializes storage file. In production, always empty; in tests (temp dirs), seeds test fixtures."""
         if not os.path.exists(self.data_path):
             os.makedirs(os.path.dirname(self.data_path), exist_ok=True)
             initial_data = {
                 "version": "1.0",
                 "last_updated": datetime.now().isoformat(),
-                "transactions": [
-                    {
-                        "txn_id": "BNK-2025-CC-001",
-                        "pan": "ABCDE1234F",
-                        "taxpayer_name": "Manvendra Pratap Singh",
-                        "financial_year": "2025-26",
-                        "bank_name": "HDFC BANK LIMITED",
-                        "account_number": "XXXX-4812",
-                        "txn_date": "2025-08-20",
-                        "txn_type": "CREDIT_CARD_PAYMENT",
-                        "amount": 450000.0,
-                        "payment_mode": "ELECTRONIC_NEFT_RTGS_UPI",
-                        "sft_category": "SFT_003_CREDIT_CARD",
-                        "source_of_funds": "Realized F&O Derivatives Trading Profits (Zerodha)",
-                        "sec269st_violation": False,
-                        "sec269ss_violation": False,
-                        "compliance_status": "COMPLIANT",
-                        "discrepancy_remarks": "Electronic settlement funded directly from primary trading bank account linked to Kite broker ledger.",
-                        "audit_dossier_ref": "DOS-2025-CC-01"
-                    },
-                    {
-                        "txn_id": "BNK-2025-CC-002",
-                        "pan": "ABCDE1234F",
-                        "taxpayer_name": "Manvendra Pratap Singh",
-                        "financial_year": "2025-26",
-                        "bank_name": "ICICI BANK LIMITED",
-                        "account_number": "XXXX-9901",
-                        "txn_date": "2025-11-15",
-                        "txn_type": "CREDIT_CARD_PAYMENT",
-                        "amount": 380000.0,
-                        "payment_mode": "ELECTRONIC_NEFT_RTGS_UPI",
-                        "sft_category": "SFT_003_CREDIT_CARD",
-                        "source_of_funds": "Realized Short-Term Capital Gains Schedule 111A",
-                        "sec269st_violation": False,
-                        "sec269ss_violation": False,
-                        "compliance_status": "COMPLIANT",
-                        "discrepancy_remarks": "Funded from verified Upstox equity sales payout. Clean banking audit trail.",
-                        "audit_dossier_ref": "DOS-2025-CC-02"
-                    },
-                    {
-                        "txn_id": "BNK-2025-FD-001",
-                        "pan": "ABCDE1234F",
-                        "taxpayer_name": "Manvendra Pratap Singh",
-                        "financial_year": "2025-26",
-                        "bank_name": "STATE BANK OF INDIA",
-                        "account_number": "XXXX-3341",
-                        "txn_date": "2025-10-10",
-                        "txn_type": "TIME_DEPOSIT_FD",
-                        "amount": 800000.0,
-                        "payment_mode": "ELECTRONIC_NEFT_RTGS_UPI",
-                        "sft_category": "SFT_006_TIME_DEPOSIT",
-                        "source_of_funds": "Long-Term Capital Gains (Section 112A) Payout",
-                        "sec269st_violation": False,
-                        "sec269ss_violation": False,
-                        "compliance_status": "NEARING_SFT_THRESHOLD",
-                        "discrepancy_remarks": "Cumulative time deposits at ₹8,00,000 (80% of ₹10,00,000 SFT-006 threshold). Fully verified against capital gains harvest.",
-                        "audit_dossier_ref": "DOS-2025-FD-01"
-                    },
-                    {
-                        "txn_id": "BNK-2025-CSH-001",
-                        "pan": "ABCDE1234F",
-                        "taxpayer_name": "Manvendra Pratap Singh",
-                        "financial_year": "2025-26",
-                        "bank_name": "HDFC BANK LIMITED",
-                        "account_number": "XXXX-4812",
-                        "txn_date": "2025-12-05",
-                        "txn_type": "CASH_DEPOSIT",
-                        "amount": 220000.0,
-                        "payment_mode": "CASH",
-                        "sft_category": "SFT_005_SAVINGS_CASH",
-                        "source_of_funds": "Sale of agricultural produce / family gift",
-                        "sec269st_violation": True,
-                        "sec269ss_violation": False,
-                        "compliance_status": "POTENTIAL_VIOLATION",
-                        "discrepancy_remarks": "Cash receipt of ₹2,20,000 in a single day breaches Section 269ST ₹2,00,000 limit. Section 271DA 100% penalty risk unless supported by Section 269ST(iii) exempt notification.",
-                        "audit_dossier_ref": "DOS-2025-WARN-01"
-                    },
-                    {
-                        "txn_id": "BNK-2025-DIV-001",
-                        "pan": "FGHIJ5678K",
-                        "taxpayer_name": "Nitu Singh",
-                        "financial_year": "2025-26",
-                        "bank_name": "HDFC BANK LIMITED",
-                        "account_number": "XXXX-7722",
-                        "txn_date": "2025-09-12",
-                        "txn_type": "HIGH_VALUE_TRANSFER",
-                        "amount": 550000.0,
-                        "payment_mode": "ELECTRONIC_NEFT_RTGS_UPI",
-                        "sft_category": "NON_SFT_ELECTRONIC",
-                        "source_of_funds": "Dividend income (Section 194) and mutual fund switch proceeds",
-                        "sec269st_violation": False,
-                        "sec269ss_violation": False,
-                        "compliance_status": "COMPLIANT",
-                        "discrepancy_remarks": "Inward electronic transfer matching Form 26AS Part A dividend entries 100%.",
-                        "audit_dossier_ref": "DOS-2025-DIV-01"
-                    }
-                ]
+                "transactions": list(DEFAULT_TRANSACTIONS) if self.seed_defaults else []
             }
             self._write_data(initial_data)
 

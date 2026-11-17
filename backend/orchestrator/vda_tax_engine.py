@@ -40,92 +40,19 @@ class VdaTaxEngine:
         self._ensure_storage()
 
     def _ensure_storage(self) -> None:
-        """Initializes storage file with realistic default crypto/VDA transactions if missing."""
+        """Initializes storage file with empty transactions if missing."""
         if not os.path.exists(self.data_path):
             os.makedirs(os.path.dirname(self.data_path), exist_ok=True)
             initial_data = {
                 "version": "1.0",
                 "last_updated": datetime.now().isoformat(),
                 "taxpayer_profile": {
-                    "pan": "ABCDE1234F",
+                    "pan": "",
                     "assessment_year": "2026-27",
                     "financial_year": "2025-26",
                     "status": "RESIDENT_INDIVIDUAL"
                 },
-                "transactions": [
-                    {
-                        "entry_id": "VDA-TX-001",
-                        "symbol": "BTC",
-                        "token_name": "Bitcoin",
-                        "acquisition_date": "2024-05-10",
-                        "transfer_date": "2025-06-15",
-                        "exchange": "CoinDCX",
-                        "wallet_or_tx_ref": "CDX-ORD-9841029",
-                        "quantity": 0.25,
-                        "cost_of_acquisition": 1250000.0,
-                        "gross_consideration": 1750000.0,
-                        "gain_or_loss": 500000.0,
-                        "is_profit": True,
-                        "tds_194s_deducted": 17500.0,
-                        "tds_form26as_ref": "26AS-Q1-CDX-17500",
-                        "head_of_income": "CAPITAL_GAINS",
-                        "notes": "Spot trade on CoinDCX; 1% TDS credited in Form 26AS."
-                    },
-                    {
-                        "entry_id": "VDA-TX-002",
-                        "symbol": "ETH",
-                        "token_name": "Ethereum",
-                        "acquisition_date": "2024-08-20",
-                        "transfer_date": "2025-09-10",
-                        "exchange": "WazirX",
-                        "wallet_or_tx_ref": "WZX-TX-4910284",
-                        "quantity": 3.5,
-                        "cost_of_acquisition": 850000.0,
-                        "gross_consideration": 650000.0,
-                        "gain_or_loss": -200000.0,
-                        "is_profit": False,
-                        "tds_194s_deducted": 6500.0,
-                        "tds_form26as_ref": "26AS-Q2-WZX-6500",
-                        "head_of_income": "CAPITAL_GAINS",
-                        "notes": "Loss trade. Per Section 115BBH(2)(b), this ₹2L loss CANNOT offset BTC gain."
-                    },
-                    {
-                        "entry_id": "VDA-TX-003",
-                        "symbol": "SOL",
-                        "token_name": "Solana",
-                        "acquisition_date": "2024-11-05",
-                        "transfer_date": "2025-11-28",
-                        "exchange": "CoinSwitch",
-                        "wallet_or_tx_ref": "CSW-ORD-8812903",
-                        "quantity": 40.0,
-                        "cost_of_acquisition": 350000.0,
-                        "gross_consideration": 520000.0,
-                        "gain_or_loss": 170000.0,
-                        "is_profit": True,
-                        "tds_194s_deducted": 5200.0,
-                        "tds_form26as_ref": "26AS-Q3-CSW-5200",
-                        "head_of_income": "CAPITAL_GAINS",
-                        "notes": "Profitable swing trade; subject to flat 31.2% tax."
-                    },
-                    {
-                        "entry_id": "VDA-TX-004",
-                        "symbol": "MATIC",
-                        "token_name": "Polygon",
-                        "acquisition_date": "2024-04-12",
-                        "transfer_date": "2025-12-05",
-                        "exchange": "Binance P2P",
-                        "wallet_or_tx_ref": "BIN-P2P-1092841",
-                        "quantity": 5000.0,
-                        "cost_of_acquisition": 300000.0,
-                        "gross_consideration": 220000.0,
-                        "gain_or_loss": -80000.0,
-                        "is_profit": False,
-                        "tds_194s_deducted": 2200.0,
-                        "tds_form26as_ref": "SELF-TDS-CHALLAN-280",
-                        "head_of_income": "CAPITAL_GAINS",
-                        "notes": "Foreign P2P sale; buyer TDS deducted or deposited via Form 26QB."
-                    }
-                ]
+                "transactions": []
             }
             self._write_data(initial_data)
 

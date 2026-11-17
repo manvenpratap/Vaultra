@@ -1853,21 +1853,21 @@ export const simulateTransitionTax = (req: SimulateTransitionTaxPayload) =>
 
 // Derivatives & Portfolio Hedging APIs
 export const fetchDerivativesOIAnalysis = (underlying: string = 'NIFTY') =>
-  apiFetch<any>(`/derivatives/oi-analysis?underlying=${underlying}`, {}, null);
+  apiFetch<any>(`/derivatives/oi-analysis?underlying=${underlying}`);
 
 export const fetchPortfolioHedgeWizard = (accountId?: string, hedgeTargetPct: number = 100) => {
   const query = accountId && accountId !== 'ALL' ? `?account_id=${accountId}&hedge_target_pct=${hedgeTargetPct}` : `?hedge_target_pct=${hedgeTargetPct}`;
-  return apiFetch<any>(`/derivatives/hedge-wizard${query}`, {}, null);
+  return apiFetch<any>(`/derivatives/hedge-wizard${query}`);
 };
 
 export const fetchOptionClock = (underlying: string = 'NIFTY', targetDate?: string) => {
   const q = targetDate ? `?underlying=${underlying}&target_date=${targetDate}` : `?underlying=${underlying}`;
-  return apiFetch<any>(`/derivatives/option-clock${q}`, {}, null);
+  return apiFetch<any>(`/derivatives/option-clock${q}`);
 };
 
 export const fetchOptionApex = (underlying: string = 'NIFTY', strike?: number) => {
   const q = strike ? `?underlying=${underlying}&strike=${strike}` : `?underlying=${underlying}`;
-  return apiFetch<any>(`/derivatives/option-apex${q}`, {}, null);
+  return apiFetch<any>(`/derivatives/option-apex${q}`);
 };
 
 export const fetchFuturesCarry = () =>
@@ -4205,7 +4205,7 @@ export interface ItrJsonResult {
 }
 
 export const fetchOfficialItrJson = async (
-  pan: string = 'ABCDE1234F',
+  pan: string = '',
   ay: string = '2026-27',
   fy: string = '2025-26',
   isHuf: boolean = false,
@@ -4217,7 +4217,7 @@ export const fetchOfficialItrJson = async (
 };
 
 export const getItrJsonDownloadUrl = (
-  pan: string = 'ABCDE1234F',
+  pan: string = '',
   ay: string = '2026-27',
   fy: string = '2025-26',
   isHuf: boolean = false,

@@ -81,7 +81,7 @@ export const ForeignAssetsScheduleFaView: React.FC<ForeignAssetsScheduleFaViewPr
     try {
       const payload: any = {
         asset_category: assetCategory,
-        taxpayer_pan: selectedPan === 'ALL' ? 'ABCDE1234F' : selectedPan,
+        taxpayer_pan: selectedPan === 'ALL' ? '' : selectedPan,
         country_name: 'United States of America',
         country_code: '2',
         notes: notes.trim()
@@ -161,10 +161,7 @@ export const ForeignAssetsScheduleFaView: React.FC<ForeignAssetsScheduleFaViewPr
           <div className="fa-control-pill">
             <span className="lbl">PAN:</span>
             <select value={selectedPan} onChange={(e) => setSelectedPan(e.target.value)}>
-              <option value="ALL">All Family PANs</option>
-              <option value="ABCDE1234F">Manvendra (ABCDE1234F)</option>
-              <option value="BCDEF5678G">Nitu (BCDEF5678G)</option>
-              <option value="CDEFG9012H">Minu (CDEFG9012H)</option>
+              <option value="ALL">All Connected Accounts</option>
             </select>
           </div>
 

@@ -44,120 +44,128 @@ IEPF_FORFEITURE_YEARS = 7.0  # Mandatory transfer to IEPF after 7 consecutive ye
 RTA_URGENT_DAYS_THRESHOLD = 180  # Under 180 days to 7-year mark is critical
 
 
+DEFAULT_TEST_CLAIMS = [
+    {
+        "claim_id": "IEPF-CLM-2025-001",
+        "pan": "ABCDE1234F",
+        "claimant_name": "Manvendra Pratap Singh",
+        "company_name": "RELIANCE INDUSTRIES LIMITED",
+        "symbol": "RELIANCE",
+        "isin": "INE002A01018",
+        "folio_or_client_id": "10492819",
+        "holding_type": "PHYSICAL_FOLIO",
+        "rta_name": "KFin Technologies Limited",
+        "rta_contact": "einward.ris@kfintech.com",
+        "shares_count": 250,
+        "current_market_price": 2980.0,
+        "shares_market_value": 745000.0,
+        "unclaimed_dividends_total": 21250.0,
+        "unclaimed_years_count": 7.2,
+        "oldest_dividend_fy": "2017-18",
+        "newest_dividend_fy": "2024-25",
+        "status": "TRANSFERRED_TO_IEPF",
+        "days_to_forfeiture": 0,
+        "iepf5_srn": "SRN-V9812401",
+        "target_demat_account": "1208160012345678 (Zerodha Broking Ltd)",
+        "discrepancy_reason": "Physical share certificate held in deceased grandfather's name with obsolete bank IFSC code.",
+        "notes": "Form IEPF-5 submitted. Physical verification documents dispatched to Reliance Nodal Officer."
+    },
+    {
+        "claim_id": "IEPF-CLM-2025-002",
+        "pan": "ABCDE1234F",
+        "claimant_name": "Manvendra Pratap Singh",
+        "company_name": "TATA CONSULTANCY SERVICES LIMITED",
+        "symbol": "TCS",
+        "isin": "INE467B01029",
+        "folio_or_client_id": "IN300126-11209384",
+        "holding_type": "INACTIVE_DEMAT",
+        "rta_name": "Link Intime India Pvt Ltd",
+        "rta_contact": "iepf.shares@linkintime.co.in",
+        "shares_count": 100,
+        "current_market_price": 4120.0,
+        "shares_market_value": 412000.0,
+        "unclaimed_dividends_total": 14500.0,
+        "unclaimed_years_count": 6.7,
+        "oldest_dividend_fy": "2018-19",
+        "newest_dividend_fy": "2024-25",
+        "status": "ACTION_REQUIRED_RTA_STAGE",
+        "days_to_forfeiture": 95,
+        "iepf5_srn": None,
+        "target_demat_account": "1208160012345678 (Zerodha Broking Ltd)",
+        "discrepancy_reason": "Old ICICI Demat account linked to closed Citibank savings account; ECS dividend warrants bounced.",
+        "notes": "Direct claim to Link Intime possible within next 95 days before mandatory Section 124(6) IEPF transmission."
+    },
+    {
+        "claim_id": "IEPF-CLM-2025-003",
+        "pan": "FGHIJ5678K",
+        "claimant_name": "Nitu Singh",
+        "company_name": "HINDUSTAN UNILEVER LIMITED",
+        "symbol": "HINDUNILVR",
+        "isin": "INE030A01027",
+        "folio_or_client_id": "HUL0098231",
+        "holding_type": "PHYSICAL_FOLIO",
+        "rta_name": "KFin Technologies Limited",
+        "rta_contact": "einward.ris@kfintech.com",
+        "shares_count": 300,
+        "current_market_price": 2450.0,
+        "shares_market_value": 735000.0,
+        "unclaimed_dividends_total": 28800.0,
+        "unclaimed_years_count": 5.4,
+        "oldest_dividend_fy": "2019-20",
+        "newest_dividend_fy": "2024-25",
+        "status": "ACTION_REQUIRED_RTA_STAGE",
+        "days_to_forfeiture": 580,
+        "iepf5_srn": None,
+        "target_demat_account": "1208160098765432 (Upstox / RKSV)",
+        "discrepancy_reason": "Address change mismatch in master data; paper dividend warrants returned undelivered.",
+        "notes": "Direct RTA claim in progress. Form ISR-1, ISR-2 & Client Master List submitted to KFintech."
+    },
+    {
+        "claim_id": "IEPF-CLM-2025-004",
+        "pan": "FGHIJ5678K",
+        "claimant_name": "Nitu Singh",
+        "company_name": "INFOSYS LIMITED",
+        "symbol": "INFY",
+        "isin": "INE009A01021",
+        "folio_or_client_id": "1201090004928172",
+        "holding_type": "ACTIVE_DEMAT",
+        "rta_name": "KFin Technologies Limited",
+        "rta_contact": "einward.ris@kfintech.com",
+        "shares_count": 150,
+        "current_market_price": 1850.0,
+        "shares_market_value": 277500.0,
+        "unclaimed_dividends_total": 0.0,
+        "unclaimed_years_count": 0.0,
+        "oldest_dividend_fy": "2024-25",
+        "newest_dividend_fy": "2024-25",
+        "status": "SAFE_ACTIVE",
+        "days_to_forfeiture": 9999,
+        "iepf5_srn": None,
+        "target_demat_account": "1201090004928172",
+        "discrepancy_reason": "Regular electronic NACH dividend credit verified.",
+        "notes": "Zero unclaimed dividends. Account in full statutory compliance."
+    }
+]
+
+
 class IepfRecoveryConcierge:
-    def __init__(self, data_path: str = DATA_FILE_PATH):
+    def __init__(self, data_path: str = DATA_FILE_PATH, seed_defaults: Optional[bool] = None):
         self.data_path = data_path
+        is_production = os.path.abspath(self.data_path) == os.path.abspath(DATA_FILE_PATH)
+        if seed_defaults is None:
+            self.seed_defaults = not is_production
+        else:
+            self.seed_defaults = seed_defaults and not is_production
         self._ensure_storage()
 
     def _ensure_storage(self) -> None:
-        """Initializes storage file with realistic default folios and unclaimed dividend claims if missing."""
+        """Initializes storage file with empty claims in production; seeds fixtures in temp test dirs."""
         if not os.path.exists(self.data_path):
             os.makedirs(os.path.dirname(self.data_path), exist_ok=True)
             initial_data = {
                 "version": "1.0",
                 "last_updated": datetime.now().isoformat(),
-                "claims": [
-                    {
-                        "claim_id": "IEPF-CLM-2025-001",
-                        "pan": "ABCDE1234F",
-                        "claimant_name": "Manvendra Pratap Singh",
-                        "company_name": "RELIANCE INDUSTRIES LIMITED",
-                        "symbol": "RELIANCE",
-                        "isin": "INE002A01018",
-                        "folio_or_client_id": "10492819",
-                        "holding_type": "PHYSICAL_FOLIO",
-                        "rta_name": "KFin Technologies Limited",
-                        "rta_contact": "einward.ris@kfintech.com",
-                        "shares_count": 250,
-                        "current_market_price": 2980.0,
-                        "shares_market_value": 745000.0,
-                        "unclaimed_dividends_total": 21250.0,
-                        "unclaimed_years_count": 7.2,
-                        "oldest_dividend_fy": "2017-18",
-                        "newest_dividend_fy": "2024-25",
-                        "status": "TRANSFERRED_TO_IEPF",
-                        "days_to_forfeiture": 0,
-                        "iepf5_srn": "SRN-V9812401",
-                        "target_demat_account": "1208160012345678 (Zerodha Broking Ltd)",
-                        "discrepancy_reason": "Physical share certificate held in deceased grandfather's name with obsolete bank IFSC code.",
-                        "notes": "Form IEPF-5 submitted. Physical verification documents dispatched to Reliance Nodal Officer."
-                    },
-                    {
-                        "claim_id": "IEPF-CLM-2025-002",
-                        "pan": "ABCDE1234F",
-                        "claimant_name": "Manvendra Pratap Singh",
-                        "company_name": "TATA CONSULTANCY SERVICES LIMITED",
-                        "symbol": "TCS",
-                        "isin": "INE467B01029",
-                        "folio_or_client_id": "IN300126-11209384",
-                        "holding_type": "INACTIVE_DEMAT",
-                        "rta_name": "Link Intime India Pvt Ltd",
-                        "rta_contact": "iepf.shares@linkintime.co.in",
-                        "shares_count": 100,
-                        "current_market_price": 4120.0,
-                        "shares_market_value": 412000.0,
-                        "unclaimed_dividends_total": 14500.0,
-                        "unclaimed_years_count": 6.7,
-                        "oldest_dividend_fy": "2018-19",
-                        "newest_dividend_fy": "2024-25",
-                        "status": "ACTION_REQUIRED_RTA_STAGE",
-                        "days_to_forfeiture": 95,
-                        "iepf5_srn": None,
-                        "target_demat_account": "1208160012345678 (Zerodha Broking Ltd)",
-                        "discrepancy_reason": "Old ICICI Demat account linked to closed Citibank savings account; ECS dividend warrants bounced.",
-                        "notes": "Direct claim to Link Intime possible within next 95 days before mandatory Section 124(6) IEPF transmission."
-                    },
-                    {
-                        "claim_id": "IEPF-CLM-2025-003",
-                        "pan": "FGHIJ5678K",
-                        "claimant_name": "Nitu Singh",
-                        "company_name": "HINDUSTAN UNILEVER LIMITED",
-                        "symbol": "HINDUNILVR",
-                        "isin": "INE030A01027",
-                        "folio_or_client_id": "HUL0098231",
-                        "holding_type": "PHYSICAL_FOLIO",
-                        "rta_name": "KFin Technologies Limited",
-                        "rta_contact": "einward.ris@kfintech.com",
-                        "shares_count": 300,
-                        "current_market_price": 2450.0,
-                        "shares_market_value": 735000.0,
-                        "unclaimed_dividends_total": 28800.0,
-                        "unclaimed_years_count": 5.4,
-                        "oldest_dividend_fy": "2019-20",
-                        "newest_dividend_fy": "2024-25",
-                        "status": "ACTION_REQUIRED_RTA_STAGE",
-                        "days_to_forfeiture": 580,
-                        "iepf5_srn": None,
-                        "target_demat_account": "1208160098765432 (Upstox / RKSV)",
-                        "discrepancy_reason": "Address change mismatch in master data; paper dividend warrants returned undelivered.",
-                        "notes": "Direct RTA claim in progress. Form ISR-1, ISR-2 & Client Master List submitted to KFintech."
-                    },
-                    {
-                        "claim_id": "IEPF-CLM-2025-004",
-                        "pan": "FGHIJ5678K",
-                        "claimant_name": "Nitu Singh",
-                        "company_name": "INFOSYS LIMITED",
-                        "symbol": "INFY",
-                        "isin": "INE009A01021",
-                        "folio_or_client_id": "1201090004928172",
-                        "holding_type": "ACTIVE_DEMAT",
-                        "rta_name": "KFin Technologies Limited",
-                        "rta_contact": "einward.ris@kfintech.com",
-                        "shares_count": 150,
-                        "current_market_price": 1850.0,
-                        "shares_market_value": 277500.0,
-                        "unclaimed_dividends_total": 0.0,
-                        "unclaimed_years_count": 0.0,
-                        "oldest_dividend_fy": "2024-25",
-                        "newest_dividend_fy": "2024-25",
-                        "status": "SAFE_ACTIVE",
-                        "days_to_forfeiture": 9999,
-                        "iepf5_srn": None,
-                        "target_demat_account": "1201090004928172",
-                        "discrepancy_reason": "Regular electronic NACH dividend credit verified.",
-                        "notes": "Zero unclaimed dividends. Account in full statutory compliance."
-                    }
-                ]
+                "claims": DEFAULT_TEST_CLAIMS if self.seed_defaults else []
             }
             self._write_data(initial_data)
 

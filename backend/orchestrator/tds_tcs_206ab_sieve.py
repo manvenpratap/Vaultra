@@ -52,131 +52,138 @@ DATA_FILE_PATH = os.path.join(
 SEC_206AB_THRESHOLD_TDS_TCS = 50000.0
 
 
+DEFAULT_TEST_RECORDS = [
+    {
+        "record_id": "206AB-2025-DIV-001",
+        "taxpayer_name": "Manvendra Pratap Singh",
+        "taxpayer_pan": "ABCDE1234F",
+        "relevant_ay": "2024-25",
+        "itr_filed": True,
+        "itr_filing_date": "2024-07-28",
+        "itr_ack_number": "281920391823901",
+        "itr_form": "ITR-3",
+        "itr_section": "139(1)",
+        "prior_year_tds_tcs_aggregate": 145000.0,
+        "is_specified_person": False,
+        "deductor_name": "RELIANCE INDUSTRIES LIMITED (KFintech RTA)",
+        "deductor_tan": "MUMR01234F",
+        "section_code": "194",
+        "income_nature": "Dividend on Equity Shares",
+        "gross_amount": 100000.0,
+        "normal_rate_pct": 10.0,
+        "actual_rate_deducted_pct": 20.0,
+        "normal_tds_amount": 10000.0,
+        "actual_tds_deducted": 20000.0,
+        "excess_tds_deducted": 10000.0,
+        "compliance_status": "EXCESS_TDS_REFUND_CLAIMABLE",
+        "declaration_reference": "DECL-206AB-2025-RIL-01",
+        "audit_clause": "Wrongful Higher Rate Applied (20.0% vs 10.0%)",
+        "notes": "ITR filed on 28-07-2024 under Section 139(1) (Ack: 281920391823901). Taxpayer is NOT a specified person. Deductor wrongfully deducted 20% instead of 10%. Excess ₹10,000 claimable."
+    },
+    {
+        "record_id": "206AB-2025-TCS-001",
+        "taxpayer_name": "Manvendra Pratap Singh",
+        "taxpayer_pan": "ABCDE1234F",
+        "relevant_ay": "2024-25",
+        "itr_filed": True,
+        "itr_filing_date": "2024-07-28",
+        "itr_ack_number": "281920391823901",
+        "itr_form": "ITR-3",
+        "itr_section": "139(1)",
+        "prior_year_tds_tcs_aggregate": 145000.0,
+        "is_specified_person": False,
+        "deductor_name": "ZERODHA BROKING LIMITED",
+        "deductor_tan": "BLRZ00123G",
+        "section_code": "206C(1H)",
+        "income_nature": "Off-market Sale of Securities / TCS",
+        "gross_amount": 6000000.0,
+        "normal_rate_pct": 0.1,
+        "actual_rate_deducted_pct": 0.1,
+        "normal_tds_amount": 6000.0,
+        "actual_tds_deducted": 6000.0,
+        "excess_tds_deducted": 0.0,
+        "compliance_status": "COMPLIANT_NORMAL_RATE",
+        "declaration_reference": "DECL-206CCA-2025-ZD-01",
+        "audit_clause": "Compliant Base Rate Verified",
+        "notes": "Zerodha verified non-specified person status via Income Tax Compliance API. Normal base TCS rate of 0.1% applied."
+    },
+    {
+        "record_id": "206AB-2025-DIV-002",
+        "taxpayer_name": "Nitu Singh",
+        "taxpayer_pan": "FGHIJ5678K",
+        "relevant_ay": "2024-25",
+        "itr_filed": True,
+        "itr_filing_date": "2024-07-30",
+        "itr_ack_number": "192830192830192",
+        "itr_form": "ITR-2",
+        "itr_section": "139(1)",
+        "prior_year_tds_tcs_aggregate": 32000.0,
+        "is_specified_person": False,
+        "deductor_name": "TATA CONSULTANCY SERVICES LIMITED",
+        "deductor_tan": "MUMT00456H",
+        "section_code": "194",
+        "income_nature": "Dividend on Equity Shares",
+        "gross_amount": 45000.0,
+        "normal_rate_pct": 10.0,
+        "actual_rate_deducted_pct": 10.0,
+        "normal_tds_amount": 4500.0,
+        "actual_tds_deducted": 4500.0,
+        "excess_tds_deducted": 0.0,
+        "compliance_status": "COMPLIANT_NORMAL_RATE",
+        "declaration_reference": "DECL-206AB-2025-TCS-01",
+        "audit_clause": "Compliant Base Rate Verified",
+        "notes": "Both conditions negated: ITR filed and prior-year TDS < ₹50,000. Standard 10% rate verified."
+    },
+    {
+        "record_id": "206AB-2025-WARN-001",
+        "taxpayer_name": "Rohit Verma (Counterparty Vendor / Share Seller)",
+        "taxpayer_pan": "PQRST4433Z",
+        "relevant_ay": "2024-25",
+        "itr_filed": False,
+        "itr_filing_date": "",
+        "itr_ack_number": "",
+        "itr_form": "",
+        "itr_section": "",
+        "prior_year_tds_tcs_aggregate": 85000.0,
+        "is_specified_person": True,
+        "deductor_name": "Manvendra Pratap Singh",
+        "deductor_tan": "BLRM99887A",
+        "section_code": "194Q",
+        "income_nature": "Off-market Purchase of Shares Exceeding ₹50L",
+        "gross_amount": 5500000.0,
+        "normal_rate_pct": 0.1,
+        "actual_rate_deducted_pct": 5.0,
+        "normal_tds_amount": 5500.0,
+        "actual_tds_deducted": 275000.0,
+        "excess_tds_deducted": 269500.0,
+        "compliance_status": "SPECIFIED_PERSON_HIGHER_RATE",
+        "declaration_reference": "AUDIT-206AB-PQRST4433Z",
+        "audit_clause": "Mandatory Higher Rate (5.0%) under Section 206AB/206CCA",
+        "notes": "Counterparty failed to file ITR for AY 2024-25 and aggregate prior TDS exceeded ₹50,000. Mandatory higher rate of 5% applied under Section 206AB."
+    }
+]
+
+
 class TdsTcs206AbSieve:
     """
     Automated auditor and declaration generator for Section 206AB & Section 206CCA
     TDS/TCS non-filer compliance verification and excess deduction recovery.
     """
 
-    def __init__(self, data_path: str = DATA_FILE_PATH):
+    def __init__(self, data_path: str = DATA_FILE_PATH, seed_defaults: Optional[bool] = None):
         self.data_path = data_path
+        is_production = os.path.abspath(self.data_path) == os.path.abspath(DATA_FILE_PATH)
+        if seed_defaults is None:
+            self.seed_defaults = not is_production
+        else:
+            self.seed_defaults = seed_defaults and not is_production
         self._ensure_storage()
 
     def _ensure_storage(self) -> None:
-        """Initializes persistent JSON storage with realistic, verified seed records."""
+        """Initializes persistent JSON storage with empty records in production; seeds fixtures in temp test dirs."""
         os.makedirs(os.path.dirname(self.data_path), exist_ok=True)
         if not os.path.exists(self.data_path):
-            sample_records = [
-                {
-                    "record_id": "206AB-2025-DIV-001",
-                    "taxpayer_name": "Manvendra Pratap Singh",
-                    "taxpayer_pan": "ABCDE1234F",
-                    "relevant_ay": "2024-25",
-                    "itr_filed": True,
-                    "itr_filing_date": "2024-07-28",
-                    "itr_ack_number": "281920391823901",
-                    "itr_form": "ITR-3",
-                    "itr_section": "139(1)",
-                    "prior_year_tds_tcs_aggregate": 145000.0,
-                    "is_specified_person": False,
-                    "deductor_name": "RELIANCE INDUSTRIES LIMITED (KFintech RTA)",
-                    "deductor_tan": "MUMR01234F",
-                    "section_code": "194",
-                    "income_nature": "Dividend on Equity Shares",
-                    "gross_amount": 100000.0,
-                    "normal_rate_pct": 10.0,
-                    "actual_rate_deducted_pct": 20.0,
-                    "normal_tds_amount": 10000.0,
-                    "actual_tds_deducted": 20000.0,
-                    "excess_tds_deducted": 10000.0,
-                    "compliance_status": "EXCESS_TDS_REFUND_CLAIMABLE",
-                    "declaration_reference": "DECL-206AB-2025-RIL-01",
-                    "audit_clause": "Wrongful Higher Rate Section 206AB Applied",
-                    "notes": "ITR filed on 28-07-2024 under Section 139(1) (Ack: 281920391823901). Taxpayer is NOT a specified person. Deductor wrongfully deducted 20% instead of 10%. Excess ₹10,000 claimable."
-                },
-                {
-                    "record_id": "206AB-2025-TCS-001",
-                    "taxpayer_name": "Manvendra Pratap Singh",
-                    "taxpayer_pan": "ABCDE1234F",
-                    "relevant_ay": "2024-25",
-                    "itr_filed": True,
-                    "itr_filing_date": "2024-07-28",
-                    "itr_ack_number": "281920391823901",
-                    "itr_form": "ITR-3",
-                    "itr_section": "139(1)",
-                    "prior_year_tds_tcs_aggregate": 145000.0,
-                    "is_specified_person": False,
-                    "deductor_name": "ZERODHA BROKING LIMITED",
-                    "deductor_tan": "BLRZ00123G",
-                    "section_code": "206C(1H)",
-                    "income_nature": "Off-market Sale of Securities / TCS",
-                    "gross_amount": 6000000.0,
-                    "normal_rate_pct": 0.1,
-                    "actual_rate_deducted_pct": 0.1,
-                    "normal_tds_amount": 6000.0,
-                    "actual_tds_deducted": 6000.0,
-                    "excess_tds_deducted": 0.0,
-                    "compliance_status": "COMPLIANT_NORMAL_RATE",
-                    "declaration_reference": "DECL-206CCA-2025-ZD-01",
-                    "audit_clause": "Correct Base Rate Applied",
-                    "notes": "Zerodha verified non-specified person status via Income Tax Compliance API. Normal base TCS rate of 0.1% applied."
-                },
-                {
-                    "record_id": "206AB-2025-DIV-002",
-                    "taxpayer_name": "Nitu Singh",
-                    "taxpayer_pan": "FGHIJ5678K",
-                    "relevant_ay": "2024-25",
-                    "itr_filed": True,
-                    "itr_filing_date": "2024-07-30",
-                    "itr_ack_number": "192830192830192",
-                    "itr_form": "ITR-2",
-                    "itr_section": "139(1)",
-                    "prior_year_tds_tcs_aggregate": 32000.0,
-                    "is_specified_person": False,
-                    "deductor_name": "TATA CONSULTANCY SERVICES LIMITED",
-                    "deductor_tan": "MUMT00456H",
-                    "section_code": "194",
-                    "income_nature": "Dividend on Equity Shares",
-                    "gross_amount": 45000.0,
-                    "normal_rate_pct": 10.0,
-                    "actual_rate_deducted_pct": 10.0,
-                    "normal_tds_amount": 4500.0,
-                    "actual_tds_deducted": 4500.0,
-                    "excess_tds_deducted": 0.0,
-                    "compliance_status": "COMPLIANT_NORMAL_RATE",
-                    "declaration_reference": "DECL-206AB-2025-TCS-01",
-                    "audit_clause": "Prior Year TDS < ₹50,000 & ITR Filed",
-                    "notes": "Both conditions negated: ITR filed and prior-year TDS < ₹50,000. Standard 10% rate verified."
-                },
-                {
-                    "record_id": "206AB-2025-WARN-001",
-                    "taxpayer_name": "Rohit Verma (Counterparty Vendor / Share Seller)",
-                    "taxpayer_pan": "PQRST4433Z",
-                    "relevant_ay": "2024-25",
-                    "itr_filed": False,
-                    "itr_filing_date": "",
-                    "itr_ack_number": "",
-                    "itr_form": "",
-                    "itr_section": "",
-                    "prior_year_tds_tcs_aggregate": 85000.0,
-                    "is_specified_person": True,
-                    "deductor_name": "Manvendra Pratap Singh",
-                    "deductor_tan": "BLRM99887A",
-                    "section_code": "194Q",
-                    "income_nature": "Off-market Purchase of Shares Exceeding ₹50L",
-                    "gross_amount": 5500000.0,
-                    "normal_rate_pct": 0.1,
-                    "actual_rate_deducted_pct": 5.0,
-                    "normal_tds_amount": 5500.0,
-                    "actual_tds_deducted": 275000.0,
-                    "excess_tds_deducted": 269500.0,
-                    "compliance_status": "SPECIFIED_PERSON_HIGHER_RATE",
-                    "declaration_reference": "AUDIT-206AB-PQRST4433Z",
-                    "audit_clause": "Mandatory 5% TDS under Section 206AB",
-                    "notes": "Counterparty failed to file ITR for AY 2024-25 and aggregate prior TDS exceeded ₹50,000. Mandatory higher rate of 5% applied under Section 206AB."
-                }
-            ]
-            self._write_data({"records": sample_records})
+            self._write_data({"records": DEFAULT_TEST_RECORDS if self.seed_defaults else []})
 
     def _read_data(self) -> Dict[str, Any]:
         """Safely reads the JSON ledger file."""

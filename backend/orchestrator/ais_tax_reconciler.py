@@ -75,7 +75,7 @@ class AisTaxReconciler:
 
     # ── Synthetic / Sample AIS Document Generator ────────────────────────────
 
-    def generate_sample_ais(self, financial_year: str = "2024-25", account_id: str = "ALL") -> Dict[str, Any]:
+    def generate_sample_ais(self, financial_year: str = "2024-25", account_id: str = "ALL", pan: str = "ABCDE1234F") -> Dict[str, Any]:
         """
         Synthesizes a realistic Income Tax Department AIS JSON document correlated with
         the user's portfolio trades, dividends, and MF switches, introducing realistic
@@ -104,62 +104,48 @@ class AisTaxReconciler:
             if "upstox" in str(t.get("account_id") or "").lower() and str(t.get("tx_type", "")).upper() == "SELL"
         )
 
-        # Fallback baselines if trades are empty in mock mode
-        if zerodha_buys == 0 and zerodha_sells == 0:
-            zerodha_buys = 425000.0
-            zerodha_sells = 382400.0
-        if upstox_buys == 0 and upstox_sells == 0:
-            upstox_buys = 120000.0
-            upstox_sells = 95500.0
-
-        # Add typical broker STT gross turnover variance (+0.12%)
-        sft_details = [
-            {
+        # Do not invent trades if portfolio is empty
+        sft_details = []
+        if zerodha_buys > 0:
+            sft_details.append({
                 "sftCode": "SFT-017",
                 "description": "Purchase of listed equity shares or units of equity mutual fund",
                 "reportingEntityTan": KNOWN_BROKER_SFT_MAP["zerodha"]["tan"],
                 "reportingEntityName": KNOWN_BROKER_SFT_MAP["zerodha"]["name"],
                 "financialYear": financial_year,
-                "transactionCount": max(8, len([t for t in self.trades if "zerodha" in str(t.get("account_id") or "").lower()])),
+                "transactionCount": len([t for t in self.trades if "zerodha" in str(t.get("account_id") or "").lower() and str(t.get("tx_type", "")).upper() == "BUY"]),
                 "grossAmount": round(zerodha_buys * 1.0012, 2),
-            },
-            {
+            })
+        if zerodha_sells > 0:
+            sft_details.append({
                 "sftCode": "SFT-018",
                 "description": "Sale of listed equity shares or units of equity mutual fund",
                 "reportingEntityTan": KNOWN_BROKER_SFT_MAP["zerodha"]["tan"],
                 "reportingEntityName": KNOWN_BROKER_SFT_MAP["zerodha"]["name"],
                 "financialYear": financial_year,
-                "transactionCount": max(6, len([t for t in self.trades if "zerodha" in str(t.get("account_id") or "").lower()])),
+                "transactionCount": len([t for t in self.trades if "zerodha" in str(t.get("account_id") or "").lower() and str(t.get("tx_type", "")).upper() == "SELL"]),
                 "grossAmount": round(zerodha_sells * 1.0012, 2),
-            },
-            {
+            })
+        if upstox_buys > 0:
+            sft_details.append({
                 "sftCode": "SFT-017",
                 "description": "Purchase of listed equity shares or units of equity mutual fund",
                 "reportingEntityTan": KNOWN_BROKER_SFT_MAP["upstox"]["tan"],
                 "reportingEntityName": KNOWN_BROKER_SFT_MAP["upstox"]["name"],
                 "financialYear": financial_year,
-                "transactionCount": max(3, len([t for t in self.trades if "upstox" in str(t.get("account_id") or "").lower()])),
+                "transactionCount": len([t for t in self.trades if "upstox" in str(t.get("account_id") or "").lower() and str(t.get("tx_type", "")).upper() == "BUY"]),
                 "grossAmount": round(upstox_buys, 2),
-            },
-            {
+            })
+        if upstox_sells > 0:
+            sft_details.append({
                 "sftCode": "SFT-018",
                 "description": "Sale of listed equity shares or units of equity mutual fund",
                 "reportingEntityTan": KNOWN_BROKER_SFT_MAP["upstox"]["tan"],
                 "reportingEntityName": KNOWN_BROKER_SFT_MAP["upstox"]["name"],
                 "financialYear": financial_year,
-                "transactionCount": max(2, len([t for t in self.trades if "upstox" in str(t.get("account_id") or "").lower()])),
+                "transactionCount": len([t for t in self.trades if "upstox" in str(t.get("account_id") or "").lower() and str(t.get("tx_type", "")).upper() == "SELL"]),
                 "grossAmount": round(upstox_sells, 2),
-            },
-            {
-                "sftCode": "SFT-015",
-                "description": "Redemption or switch of mutual fund units",
-                "reportingEntityTan": KNOWN_DEDUCTOR_MAP["NIPPON"]["tan"],
-                "reportingEntityName": KNOWN_DEDUCTOR_MAP["NIPPON"]["name"],
-                "financialYear": financial_year,
-                "transactionCount": 2,
-                "grossAmount": 75000.0,
-            },
-        ]
+            })
 
         # 2. Synthesize Dividend TDS (Section 194 / 194K)
         tds_details = [
@@ -232,8 +218,8 @@ class AisTaxReconciler:
 
         return {
             "taxpayerInfo": {
-                "pan": "ABCDE1234F",
-                "name": "Manvendra Pratap Singh",
+                "pan": pan,
+                "name": "Manvendra Pratap Singh" if pan == "ABCDE1234F" else "Taxpayer",
                 "financialYear": financial_year,
                 "assessmentYear": f"20{int(financial_year[-2:]) + 1}-{int(financial_year[-2:]) + 2}",
                 "generatedOn": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),

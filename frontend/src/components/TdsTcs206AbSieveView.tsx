@@ -72,7 +72,7 @@ export const TdsTcs206AbSieveView: React.FC<TdsTcs206AbSieveViewProps> = ({ pan 
   const [showIngestModal, setShowIngestModal] = useState<boolean>(false);
   const [newRecord, setNewRecord] = useState({
     taxpayer_name: 'Manvendra Pratap Singh',
-    taxpayer_pan: pan !== 'ALL' ? pan : 'ABCDE1234F',
+    taxpayer_pan: pan !== 'ALL' ? pan : '',
     relevant_ay: '2024-25',
     itr_filed: true,
     itr_filing_date: '2024-07-28',

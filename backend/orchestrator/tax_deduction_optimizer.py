@@ -72,146 +72,11 @@ CURATED_ELSS_SCHEMES: List[Dict[str, Any]] = [
     }
 ]
 
-# Sample ELSS Investment Lots for FY Lock-in Calendar
-DEFAULT_ELSS_LOTS = [
-    {
-        "lot_id": "ELSS-LOT-001",
-        "scheme_name": "Mirae Asset ELSS Tax Saver Fund - Direct Plan - Growth",
-        "isin": "INF767K01037",
-        "folio_number": "1049281/01",
-        "purchase_date": "2022-03-15",
-        "purchase_nav": 31.40,
-        "units": 1592.35,
-        "invested_amount": 50000.0,
-        "current_nav": 48.65,
-        "account_id": "zerodha_LV5439",
-        "taxpayer_pan": "ABCDE1234F",
-        "taxpayer_name": "Manvendra Pratap Singh"
-    },
-    {
-        "lot_id": "ELSS-LOT-002",
-        "scheme_name": "Parag Parikh ELSS Tax Saver Fund - Direct Plan - Growth",
-        "isin": "INF579M01AO0",
-        "folio_number": "2094812/02",
-        "purchase_date": "2023-01-20",
-        "purchase_nav": 22.10,
-        "units": 1809.95,
-        "invested_amount": 40000.0,
-        "current_nav": 31.85,
-        "account_id": "zerodha_LV5439",
-        "taxpayer_pan": "ABCDE1234F",
-        "taxpayer_name": "Manvendra Pratap Singh"
-    },
-    {
-        "lot_id": "ELSS-LOT-003",
-        "scheme_name": "Mirae Asset ELSS Tax Saver Fund - Direct Plan - Growth",
-        "isin": "INF767K01037",
-        "folio_number": "1049281/01",
-        "purchase_date": "2024-03-28",
-        "purchase_nav": 42.50,
-        "units": 823.53,
-        "invested_amount": 35000.0,
-        "current_nav": 48.65,
-        "account_id": "zerodha_LV5439",
-        "taxpayer_pan": "ABCDE1234F",
-        "taxpayer_name": "Manvendra Pratap Singh"
-    },
-    {
-        "lot_id": "ELSS-LOT-004",
-        "scheme_name": "Quant ELSS Tax Saver Fund - Direct Plan - Growth",
-        "isin": "INF966L01018",
-        "folio_number": "3194810/01",
-        "purchase_date": "2024-10-15",
-        "purchase_nav": 375.20,
-        "units": 66.63,
-        "invested_amount": 25000.0,
-        "current_nav": 412.30,
-        "account_id": "zerodha_LV5439",
-        "taxpayer_pan": "ABCDE1234F",
-        "taxpayer_name": "Manvendra Pratap Singh"
-    }
-]
+# Default ELSS Investment Lots
+DEFAULT_ELSS_LOTS: list = []
 
 # Default Non-ELSS Deduction Receipts
-DEFAULT_DEDUCTIONS = [
-    {
-        "entry_id": "DED-001",
-        "financial_year": "2024-25",
-        "section": "80C",
-        "category": "EPF",
-        "description": "Statutory Employees' Provident Fund (Employee Contribution)",
-        "amount": 48000.0,
-        "institution": "EPFO India / Employer",
-        "receipt_ref": "EPF-SAL-2024",
-        "taxpayer_pan": "ABCDE1234F"
-    },
-    {
-        "entry_id": "DED-002",
-        "financial_year": "2024-25",
-        "section": "80C",
-        "category": "PPF",
-        "description": "Public Provident Fund Annual Contribution",
-        "amount": 25000.0,
-        "institution": "State Bank of India (PPF A/C)",
-        "receipt_ref": "PPF-SBI-09182",
-        "taxpayer_pan": "ABCDE1234F"
-    },
-    {
-        "entry_id": "DED-003",
-        "financial_year": "2024-25",
-        "section": "80C",
-        "category": "LIFE_INSURANCE",
-        "description": "Term Life Insurance Policy Premium (Sum Assured ₹2 Cr)",
-        "amount": 16500.0,
-        "institution": "HDFC Life Insurance Co Ltd",
-        "receipt_ref": "POL-HDFC-991823",
-        "taxpayer_pan": "ABCDE1234F"
-    },
-    {
-        "entry_id": "DED-004",
-        "financial_year": "2024-25",
-        "section": "80CCD_1B",
-        "category": "NPS_TIER_1",
-        "description": "Voluntary NPS Tier-1 Contribution under Section 80CCD(1B)",
-        "amount": 50000.0,
-        "institution": "NSDL e-Governance / Protean",
-        "receipt_ref": "PRAN-1100928192",
-        "taxpayer_pan": "ABCDE1234F"
-    },
-    {
-        "entry_id": "DED-005",
-        "financial_year": "2024-25",
-        "section": "80D",
-        "category": "HEALTH_INSURANCE_SELF",
-        "description": "Family Floater Health Insurance Policy (₹15L Base + ₹50L Super Top-up)",
-        "amount": 22400.0,
-        "institution": "Care Health Insurance Ltd",
-        "receipt_ref": "CARE-HI-771829",
-        "taxpayer_pan": "ABCDE1234F"
-    },
-    {
-        "entry_id": "DED-006",
-        "financial_year": "2024-25",
-        "section": "80D",
-        "category": "HEALTH_INSURANCE_PARENTS",
-        "description": "Senior Citizen Parents Comprehensive Health Insurance (Age 64 & 62)",
-        "amount": 42000.0,
-        "institution": "Star Health & Allied Insurance",
-        "receipt_ref": "STAR-SR-881923",
-        "taxpayer_pan": "ABCDE1234F"
-    },
-    {
-        "entry_id": "DED-007",
-        "financial_year": "2024-25",
-        "section": "80D",
-        "category": "PREVENTIVE_CHECKUP",
-        "description": "Annual Preventive Health Checkup Package",
-        "amount": 5000.0,
-        "institution": "Apollo Diagnostics",
-        "receipt_ref": "APL-CHK-91823",
-        "taxpayer_pan": "ABCDE1234F"
-    }
-]
+DEFAULT_DEDUCTIONS: list = []
 
 
 import uuid
@@ -222,7 +87,7 @@ class TaxDeductionOptimizer:
     maturity dates, and advises on Old vs New Tax Regime optimization.
     """
 
-    def __init__(self, data_path: Optional[str] = None, seed_defaults: bool = True):
+    def __init__(self, data_path: Optional[str] = None, seed_defaults: bool = False):
         self.data_path = data_path or DEDUCTIONS_FILE
         self.seed_defaults = seed_defaults
         self._ensure_storage()
@@ -231,8 +96,8 @@ class TaxDeductionOptimizer:
         os.makedirs(os.path.dirname(self.data_path), exist_ok=True)
         if not os.path.exists(self.data_path):
             initial_data = {
-                "deductions": DEFAULT_DEDUCTIONS if self.seed_defaults else [],
-                "elss_lots": DEFAULT_ELSS_LOTS if self.seed_defaults else []
+                "deductions": [],
+                "elss_lots": []
             }
             try:
                 with open(self.data_path, "w", encoding="utf-8") as f:
@@ -252,8 +117,8 @@ class TaxDeductionOptimizer:
         except Exception as e:
             logger.error(f"Error loading tax deductions ledger: {e}")
         return {
-            "deductions": DEFAULT_DEDUCTIONS if self.seed_defaults else [],
-            "elss_lots": DEFAULT_ELSS_LOTS if self.seed_defaults else []
+            "deductions": [],
+            "elss_lots": []
         }
 
     def _save_data(self, data: Dict[str, Any]) -> None:
@@ -511,7 +376,7 @@ class TaxDeductionOptimizer:
         return {
             "status": "SUCCESS",
             "financial_year": financial_year,
-            "taxpayer_pan": taxpayer_pan or "ABCDE1234F",
+            "taxpayer_pan": taxpayer_pan or "",
             "annual_gross_income": annual_gross_income,
             "section_80c": {
                 "max_limit": LIMIT_80C,
@@ -582,7 +447,7 @@ class TaxDeductionOptimizer:
             "amount": float(entry.get("amount", 0.0)),
             "institution": str(entry.get("institution", "")),
             "receipt_ref": str(entry.get("receipt_ref", "")),
-            "taxpayer_pan": str(entry.get("taxpayer_pan", "ABCDE1234F")),
+            "taxpayer_pan": str(entry.get("taxpayer_pan", "")),
             "created_at": datetime.now().isoformat()
         }
 

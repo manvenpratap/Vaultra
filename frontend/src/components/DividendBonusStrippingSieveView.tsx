@@ -61,7 +61,7 @@ export const DividendBonusStrippingSieveView: React.FC<DividendBonusStrippingSie
   const [showIngestModal, setShowIngestModal] = useState<boolean>(false);
   const [newTxn, setNewTxn] = useState({
     taxpayer_name: 'Manvendra Pratap Singh',
-    taxpayer_pan: pan !== 'ALL' ? pan : 'ABCDE1234F',
+    taxpayer_pan: pan !== 'ALL' ? pan : '',
     account_id: 'zerodha_LV5439',
     broker: 'ZERODHA',
     demat_account: '1208160012345678',

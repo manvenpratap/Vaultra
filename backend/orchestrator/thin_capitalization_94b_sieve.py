@@ -126,9 +126,9 @@ class ThinCapitalization94BSieve:
                 logger.error(f"Error loading ledger from {self.ledger_path}: {e}")
         return {
             "assessee_profile": {
-                "assessee_name": "Vaultra Quant Technologies India Pvt Ltd",
-                "pan": "AABCV7788P",
-                "tan": "DELV11223A",
+                "assessee_name": "",
+                "pan": "",
+                "tan": "",
                 "financial_year": "2024-25",
                 "assessment_year": "2025-26",
                 "entity_type": "INDIAN_COMPANY",

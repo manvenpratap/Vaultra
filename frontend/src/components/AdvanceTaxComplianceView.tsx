@@ -79,7 +79,7 @@ export const AdvanceTaxComplianceView: React.FC<AdvanceTaxComplianceViewProps> =
         challan_no: formChallanNo.trim(),
         bank_name: formBank.trim(),
         notes: formNotes.trim(),
-        taxpayer_pan: 'ABCDE1234F',
+        taxpayer_pan: '',
         taxpayer_name: 'Manvendra Pratap Singh',
       });
       setIsModalOpen(false);

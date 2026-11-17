@@ -38,8 +38,8 @@ export const CapitalGainsExemptionView: React.FC<CapitalGainsExemptionViewProps>
   const [error, setError] = useState<string | null>(null);
 
   // Simulation inputs
-  const [ltcgInput, setLtcgInput] = useState<string>('8500000');
-  const [netSalesInput, setNetSalesInput] = useState<string>('24000000');
+  const [ltcgInput, setLtcgInput] = useState<string>('0');
+  const [netSalesInput, setNetSalesInput] = useState<string>('0');
   const [selectedPan, setSelectedPan] = useState<string>(pan || 'ALL');
 
   // Sub-tabs
@@ -48,7 +48,7 @@ export const CapitalGainsExemptionView: React.FC<CapitalGainsExemptionViewProps>
   // Modal
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [modalSection, setModalSection] = useState<'54EC' | '54F' | 'CGAS_1988'>('54EC');
-  const [amount, setAmount] = useState<string>('1500000');
+  const [amount, setAmount] = useState<string>('');
   const [invDate, setInvDate] = useState<string>(new Date().toISOString().substring(0, 10));
   const [issuerCode, setIssuerCode] = useState<string>('REC');
   const [propertyTitle, setPropertyTitle] = useState<string>('');
@@ -95,7 +95,7 @@ export const CapitalGainsExemptionView: React.FC<CapitalGainsExemptionViewProps>
     try {
       const payload: Partial<ExemptionEntry> = {
         section: modalSection,
-        taxpayer_pan: selectedPan === 'ALL' ? 'ABCDE1234F' : selectedPan,
+        taxpayer_pan: selectedPan === 'ALL' ? '' : selectedPan,
         investment_amount: amt,
         deposit_amount: amt,
         investment_date: invDate,
@@ -213,10 +213,7 @@ export const CapitalGainsExemptionView: React.FC<CapitalGainsExemptionViewProps>
         <div className="cg-sim-field">
           <label>Taxpayer PAN:</label>
           <select value={selectedPan} onChange={(e) => setSelectedPan(e.target.value)}>
-            <option value="ALL">All Family PANs</option>
-            <option value="ABCDE1234F">Manvendra (ABCDE1234F)</option>
-            <option value="BCDEF5678G">Nitu (BCDEF5678G)</option>
-            <option value="CDEFG9012H">Minu (CDEFG9012H)</option>
+            <option value="ALL">All Connected Accounts</option>
           </select>
         </div>
 

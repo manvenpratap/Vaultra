@@ -174,68 +174,30 @@ class NSEMarketBreadthEngine:
 
         return False, "NONE", None
 
-    def _generate_synthetic_breadth_snapshot(self) -> BreadthSnapshot:
-        """Realistic calibrated mock snapshot for Indian markets."""
+    def _generate_synthetic_breadth_snapshot(self, reason: str = "Insufficient live market data") -> BreadthSnapshot:
+        """Neutral fallback snapshot when live market feeds are unavailable."""
         today_str = datetime.date.today().isoformat()
-        pct20 = 68.4
-        pct50 = 62.1
-        pct200 = 58.7
-        weighted_part = round(0.2 * pct20 + 0.4 * pct50 + 0.4 * pct200, 1)
-
-        adv = 1420
-        dec = 980
-        unch = 90
-        ad_ratio = round(float(adv) / float(dec), 2)
-        mcc_osc = 28.5
-        mcc_sum = 485.0
-        nh = 74
-        nl = 21
-
-        # Score calculation:
-        # Multi-DMA: 35%, A/D: 25%, McClellan: 20%, Highs/Lows: 20%
-        part_score = max(0.0, min(100.0, weighted_part))
-        ad_score = max(0.0, min(100.0, 50.0 + (ad_ratio - 1.0) * 35.0))
-        mcc_score = max(0.0, min(100.0, 50.0 + (mcc_osc / 2.0)))
-        hl_score = max(0.0, min(100.0, (float(nh) / float(nh + nl)) * 100.0 if (nh + nl) else 50.0))
-
-        composite_score = round(
-            0.35 * part_score + 0.25 * ad_score + 0.20 * mcc_score + 0.20 * hl_score, 1
-        )
-
-        if composite_score >= 75.0:
-            status = "EXPANSIVE"
-            summary = "Broad Participation: Institutional accumulation across mid and large caps. Risk-on posture favorable."
-        elif composite_score >= 50.0:
-            status = "SELECTIVE"
-            summary = "Selective Rally: Healthy advance, but concentrated in high-RS sector leaders. Stick to Stage 2 stocks."
-        elif composite_score >= 30.0:
-            status = "NARROW"
-            summary = "Narrow Rally: Mega-cap heavyweights masking internal breadth breakdown. Exercise caution on swing longs."
-        else:
-            status = "DETERIORATING"
-            summary = "Severe Breadth Deterioration: Widespread distribution across Dalal Street. Capital preservation prioritized."
-
         return BreadthSnapshot(
             as_of_date=today_str,
-            breadth_health_score=composite_score,
-            status=status,
-            status_summary=summary,
-            pct_above_20dma=pct20,
-            pct_above_50dma=pct50,
-            pct_above_200dma=pct200,
-            weighted_dma_participation=weighted_part,
-            advances=adv,
-            declines=dec,
-            unchanged=unch,
-            advance_decline_ratio=ad_ratio,
-            ad_line_cumulative=18450.0,
-            mcclellan_oscillator=mcc_osc,
-            mcclellan_summation_index=mcc_sum,
-            new_highs_count=nh,
-            new_lows_count=nl,
-            highs_lows_10d_sum=420,
+            breadth_health_score=50.0,
+            status="NEUTRAL",
+            status_summary=f"Live Breadth Feed Offline: {reason}",
+            pct_above_20dma=0.0,
+            pct_above_50dma=0.0,
+            pct_above_200dma=0.0,
+            weighted_dma_participation=0.0,
+            advances=0,
+            declines=0,
+            unchanged=0,
+            advance_decline_ratio=1.0,
+            ad_line_cumulative=0.0,
+            mcclellan_oscillator=0.0,
+            mcclellan_summation_index=0.0,
+            new_highs_count=0,
+            new_lows_count=0,
+            highs_lows_10d_sum=0,
             zweig_breadth_thrust_active=False,
-            zweig_thrust_details="Neutral: 10-day EMA at 0.542",
+            zweig_thrust_details=reason,
             ad_divergence_detected=False,
             divergence_flag="NONE",
             divergence_warning=None,

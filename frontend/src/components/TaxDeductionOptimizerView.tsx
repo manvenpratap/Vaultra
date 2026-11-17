@@ -85,7 +85,7 @@ export const TaxDeductionOptimizerView: React.FC<TaxDeductionOptimizerViewProps>
         amount: amt,
         institution: modalInstitution.trim(),
         receipt_ref: modalReceiptRef.trim(),
-        taxpayer_pan: pan !== 'ALL' ? pan : 'ABCDE1234F'
+        taxpayer_pan: pan !== 'ALL' ? pan : ''
       });
       setIsModalOpen(false);
       setModalAmount('');

@@ -119,23 +119,33 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
 
   // Derive Wall strikes for Chain view
   const chainWalls = useMemo(() => {
-    if (!chainData?.chain) return { callWall: 0, putWall: 0 };
+    if (!chainData?.chain || !Array.isArray(chainData.chain)) return { callWall: 0, putWall: 0 };
     let maxCeOi = 0;
     let callWall = 0;
     let maxPeOi = 0;
     let putWall = 0;
     chainData.chain.forEach((row: any) => {
-      if (row.ce.oi > maxCeOi) {
-        maxCeOi = row.ce.oi;
+      const ceOi = Number(row?.ce?.oi ?? 0);
+      const peOi = Number(row?.pe?.oi ?? 0);
+      if (ceOi > maxCeOi) {
+        maxCeOi = ceOi;
         callWall = row.strike;
       }
-      if (row.pe.oi > maxPeOi) {
-        maxPeOi = row.pe.oi;
+      if (peOi > maxPeOi) {
+        maxPeOi = peOi;
         putWall = row.strike;
       }
     });
     return { callWall, putWall };
   }, [chainData]);
+
+  const isCurrentViewLoading = loading && (
+    (activeView === 'clock' && !clockData) ||
+    (activeView === 'apex' && !apexData) ||
+    (activeView === 'chain' && !chainData) ||
+    (activeView === 'carry' && !carryData) ||
+    (activeView === 'rsi' && !rsiData)
+  );
 
   return (
     <div className={`options-matrix-shell ${isCockpit ? 'is-cockpit' : ''}`}>
@@ -288,7 +298,7 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
       )}
 
       {/* Loading State */}
-      {loading && !clockData && !apexData && !chainData && !carryData && (
+      {isCurrentViewLoading && (
         <div className="om-loading-state">
           <RefreshCw size={24} className="spinning" />
           <p>Synthesizing institutional option Greeks and order flow delta...</p>
@@ -296,7 +306,18 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
       )}
 
       {/* SUB-VIEW 1: OPTION CLOCK */}
-      {activeView === 'clock' && clockData && (() => {
+      {activeView === 'clock' && !isCurrentViewLoading && (!clockData || !clockData.windows?.length) && (
+        <div className="om-empty-state">
+          <Clock size={36} className="text-muted" />
+          <h4 style={{ fontWeight: 600, fontSize: 16 }}>Option Clock Telemetry Unavailable</h4>
+          <p style={{ maxWidth: 440, fontSize: 13, color: '#94a3b8' }}>Live session order flow telemetry could not be loaded for {underlying}.</p>
+          <button className="om-retry-btn" onClick={loadViewData}>
+            <RefreshCw size={14} /> Refresh Data
+          </button>
+        </div>
+      )}
+
+      {activeView === 'clock' && !isCurrentViewLoading && clockData && clockData.windows?.length > 0 && (() => {
         const selectedWindow = clockData.windows.find(
           (w: any) => w.window_id?.toUpperCase() === selectedClockWindowId?.toUpperCase()
         ) || clockData.windows[0];
@@ -612,7 +633,18 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
       })()}
 
       {/* SUB-VIEW 2: OPTION APEX */}
-      {activeView === 'apex' && apexData && (
+      {activeView === 'apex' && !isCurrentViewLoading && (!apexData || !apexData.bars?.length) && (
+        <div className="om-empty-state">
+          <Activity size={36} className="text-muted" />
+          <h4 style={{ fontWeight: 600, fontSize: 16 }}>Option Apex Buildup Unavailable</h4>
+          <p style={{ maxWidth: 440, fontSize: 13, color: '#94a3b8' }}>Candle-by-candle open interest telemetry is currently unavailable for {underlying}.</p>
+          <button className="om-retry-btn" onClick={loadViewData}>
+            <RefreshCw size={14} /> Refresh Data
+          </button>
+        </div>
+      )}
+
+      {activeView === 'apex' && !isCurrentViewLoading && apexData && apexData.bars?.length > 0 && (
         <div className="om-view-content">
           <div className="om-apex-control-bar">
             <div className="om-apex-title-area">
@@ -624,19 +656,19 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
               <div className="om-apex-profile-card">
                 <span className="om-profile-title text-rose">CALL (CE) BUILDUPS</span>
                 <div className="om-profile-pills">
-                  <span>Long: {apexData.ce_profile.long_buildup_bars}</span>
-                  <span>Short: {apexData.ce_profile.short_buildup_bars}</span>
-                  <span>Covering: {apexData.ce_profile.short_covering_bars}</span>
-                  <span>Unwind: {apexData.ce_profile.long_unwinding_bars}</span>
+                  <span>Long: {apexData.ce_profile?.long_buildup_bars ?? 0}</span>
+                  <span>Short: {apexData.ce_profile?.short_buildup_bars ?? 0}</span>
+                  <span>Covering: {apexData.ce_profile?.short_covering_bars ?? 0}</span>
+                  <span>Unwind: {apexData.ce_profile?.long_unwinding_bars ?? 0}</span>
                 </div>
               </div>
               <div className="om-apex-profile-card">
                 <span className="om-profile-title text-emerald">PUT (PE) BUILDUPS</span>
                 <div className="om-profile-pills">
-                  <span>Long: {apexData.pe_profile.long_buildup_bars}</span>
-                  <span>Short: {apexData.pe_profile.short_buildup_bars}</span>
-                  <span>Covering: {apexData.pe_profile.short_covering_bars}</span>
-                  <span>Unwind: {apexData.pe_profile.long_unwinding_bars}</span>
+                  <span>Long: {apexData.pe_profile?.long_buildup_bars ?? 0}</span>
+                  <span>Short: {apexData.pe_profile?.short_buildup_bars ?? 0}</span>
+                  <span>Covering: {apexData.pe_profile?.short_covering_bars ?? 0}</span>
+                  <span>Unwind: {apexData.pe_profile?.long_unwinding_bars ?? 0}</span>
                 </div>
               </div>
             </div>
@@ -703,7 +735,18 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
       )}
 
       {/* SUB-VIEW 3: LIVE OPTION CHAIN & WALLS */}
-      {activeView === 'chain' && chainData && (
+      {activeView === 'chain' && !isCurrentViewLoading && (!chainData || !chainData.chain?.length) && (
+        <div className="om-empty-state">
+          <Layers size={36} className="text-muted" />
+          <h4 style={{ fontWeight: 600, fontSize: 16 }}>Live Option Chain Unavailable</h4>
+          <p style={{ maxWidth: 440, fontSize: 13, color: '#94a3b8' }}>Option chain strike wall telemetry could not be loaded for {underlying}.</p>
+          <button className="om-retry-btn" onClick={loadViewData}>
+            <RefreshCw size={14} /> Refresh Data
+          </button>
+        </div>
+      )}
+
+      {activeView === 'chain' && !isCurrentViewLoading && chainData && chainData.chain?.length > 0 && (
         <div className="om-view-content">
           <div className="om-walls-banner">
             <div className="om-wall-item max-pain">
@@ -805,7 +848,18 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
       )}
 
       {/* SUB-VIEW 4: FUTURES BASIS & CARRY */}
-      {activeView === 'carry' && carryData && (
+      {activeView === 'carry' && !isCurrentViewLoading && (!carryData || !carryData.contracts?.length) && (
+        <div className="om-empty-state">
+          <TrendingUp size={36} className="text-muted" />
+          <h4 style={{ fontWeight: 600, fontSize: 16 }}>Futures Carry Screener Unavailable</h4>
+          <p style={{ maxWidth: 440, fontSize: 13, color: '#94a3b8' }}>Futures basis and rollover screener data is currently unavailable.</p>
+          <button className="om-retry-btn" onClick={loadViewData}>
+            <RefreshCw size={14} /> Refresh Data
+          </button>
+        </div>
+      )}
+
+      {activeView === 'carry' && !isCurrentViewLoading && carryData && carryData.contracts?.length > 0 && (
         <div className="om-view-content">
           <div className="om-carry-overview-card">
             <div className="om-overview-item">
@@ -880,7 +934,18 @@ export function OptionsMatrix({ isCockpit = false, sharedUnderlying, onUnderlyin
       )}
 
       {/* SUB-VIEW 5: MULTI-TIMEFRAME RSI CONFLUENCE RADAR */}
-      {activeView === 'rsi' && rsiData && (
+      {activeView === 'rsi' && !isCurrentViewLoading && (!rsiData || !rsiData.items?.length) && (
+        <div className="om-empty-state">
+          <Gauge size={36} className="text-muted" />
+          <h4 style={{ fontWeight: 600, fontSize: 16 }}>RSI Radar Telemetry Unavailable</h4>
+          <p style={{ maxWidth: 440, fontSize: 13, color: '#94a3b8' }}>Multi-timeframe RSI confluence telemetry is currently unavailable.</p>
+          <button className="om-retry-btn" onClick={loadViewData}>
+            <RefreshCw size={14} /> Refresh Data
+          </button>
+        </div>
+      )}
+
+      {activeView === 'rsi' && !isCurrentViewLoading && rsiData && rsiData.items?.length > 0 && (
         <div className="om-view-content">
           <div className="om-clock-overview-card">
             <div className="om-overview-item">

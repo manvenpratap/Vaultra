@@ -125,17 +125,10 @@ class TransferPricing92ESieve:
             default_payload = {
                 "assessment_year": "2025-26",
                 "financial_year": "2024-25",
-                "assessee_name": "MultiTrader Algorithmic Technologies Pvt Ltd",
-                "assessee_pan": "AABCM9283K",
-                "audit_status": "FORM_3CEB_MANDATORY",
-                "accountant_details": {
-                    "ca_firm_name": "K. S. Narayanan & Co., Chartered Accountants",
-                    "ca_partner_name": "K. S. Narayanan, FCA",
-                    "ca_membership_no": "042918",
-                    "firm_registration_no": "002819S",
-                    "udin": "25042918BKTM829104",
-                    "certificate_date": "2025-10-24"
-                },
+                "assessee_name": "",
+                "assessee_pan": "",
+                "audit_status": "NOT_APPLICABLE",
+                "accountant_details": {},
                 "associated_enterprises": [],
                 "transactions": []
             }

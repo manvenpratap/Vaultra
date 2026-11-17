@@ -26,7 +26,7 @@ interface ItrJsonExporterViewProps {
 }
 
 export const ItrJsonExporterView: React.FC<ItrJsonExporterViewProps> = ({
-  defaultPan = 'ABCDE1234F',
+  defaultPan = '',
   defaultFy = '2025-26'
 }) => {
   const [loading, setLoading] = useState<boolean>(true);

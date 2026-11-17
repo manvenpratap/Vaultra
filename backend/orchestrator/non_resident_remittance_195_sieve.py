@@ -121,18 +121,11 @@ class NonResidentRemittance195Sieve:
             default_payload = {
                 "assessment_year": "2025-26",
                 "financial_year": "2024-25",
-                "assessee_name": "MultiTrader Algorithmic Technologies Pvt Ltd",
-                "assessee_pan": "AABCM9283K",
-                "remitter_tan": "BLRM08291F",
-                "audit_status": "FORM_15CB_MANDATORY_CHARGEABLE",
-                "accountant_details": {
-                    "ca_firm_name": "K. S. Narayanan & Co., Chartered Accountants",
-                    "ca_partner_name": "K. S. Narayanan, FCA",
-                    "ca_membership_no": "042918",
-                    "firm_registration_no": "002819S",
-                    "udin": "25042918CBTM918234",
-                    "certificate_date": "2025-10-25"
-                },
+                "assessee_name": "",
+                "assessee_pan": "",
+                "remitter_tan": "",
+                "audit_status": "NOT_APPLICABLE",
+                "accountant_details": {},
                 "foreign_beneficiaries": [],
                 "remittances": []
             }

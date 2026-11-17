@@ -76,7 +76,7 @@ export const VdaTds194sSieveView: React.FC<VdaTds194sSieveViewProps> = ({ pan = 
   const [showIngestModal, setShowIngestModal] = useState<boolean>(false);
   const [newRecord, setNewRecord] = useState({
     taxpayer_name: 'Manvendra Pratap Singh',
-    taxpayer_pan: pan !== 'ALL' ? pan : 'ABCDE1234F',
+    taxpayer_pan: pan !== 'ALL' ? pan : '',
     financial_year: '2024-25',
     assessment_year: '2025-26',
     platform_or_counterparty: 'CoinDCX (Neblio Technologies Pvt Ltd)',

@@ -72,16 +72,24 @@ class CashLoan269ss269tSieve:
     and Tax Audit Form 3CD Clause 31 compliance schedules.
     """
 
-    def __init__(self, data_path: str = DATA_FILE_PATH):
+    def __init__(self, data_path: str = DATA_FILE_PATH, seed_defaults: Optional[bool] = None):
         self.data_path = data_path
+        is_production = os.path.abspath(self.data_path) == os.path.abspath(DATA_FILE_PATH)
+        if seed_defaults is None:
+            self.seed_defaults = not is_production
+        else:
+            self.seed_defaults = seed_defaults and not is_production
         self._ensure_storage()
 
     def _ensure_storage(self) -> None:
-        """Initializes persistent JSON storage with realistic, multi-scenario seed records."""
+        """Initializes persistent JSON storage. Empty in production; seeded in tests."""
         os.makedirs(os.path.dirname(self.data_path), exist_ok=True)
         if not os.path.exists(self.data_path):
-            seed_data = self._generate_seed_records()
-            self._save_raw_data(seed_data)
+            if self.seed_defaults:
+                seed_data = self._generate_seed_records()
+                self._save_raw_data(seed_data)
+            else:
+                self._save_raw_data({"transactions": [], "taxpayer_meta": {}, "audit_findings": []})
 
     def _load_raw_data(self) -> Dict[str, Any]:
         """Loads raw JSON payload from disk."""

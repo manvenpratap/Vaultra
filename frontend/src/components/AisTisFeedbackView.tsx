@@ -33,7 +33,7 @@ interface AisTisFeedbackViewProps {
 }
 
 export const AisTisFeedbackView: React.FC<AisTisFeedbackViewProps> = ({
-  pan = 'ABCDE1234F',
+  pan = '',
   ay = '2026-27'
 }) => {
   const [data, setData] = useState<AisFeedbackResponse | null>(null);

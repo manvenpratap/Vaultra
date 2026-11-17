@@ -24,116 +24,11 @@ PRESUMPTIVE_PROFIT_RATE_DIGITAL = 0.06  # 6% presumptive profit under Section 44
 BASIC_EXEMPTION_LIMIT_OLD = 250000.0    # ₹2.5 Lakh basic exemption under Old Regime
 BASIC_EXEMPTION_LIMIT_NEW = 300000.0    # ₹3.0 Lakh basic exemption under New Regime
 
-# Default Sample Loss Carry-Forward Ledger Records
-DEFAULT_LOSS_LEDGER = [
-    {
-        "loss_id": "LOSS-AY2324-001",
-        "assessment_year": "AY 2023-24",
-        "financial_year": "FY 2022-23",
-        "loss_type": "FO_NON_SPECULATIVE_BUSINESS",
-        "description": "F&O Derivatives Trading Net Loss (Index Options & Futures)",
-        "original_loss_amount": 185000.0,
-        "set_off_in_prior_years": 45000.0,
-        "unabsorbed_loss_balance": 140000.0,
-        "expiry_assessment_year": "AY 2031-32",
-        "years_remaining_to_expire": 6,
-        "can_set_off_against": "Business Income (Speculative or Non-Speculative)",
-        "itr_filed_on_time": True,
-        "acknowledgement_no": "992182910293812",
-        "taxpayer_pan": "ABCDE1234F",
-        "taxpayer_name": "Manvendra Pratap Singh"
-    },
-    {
-        "loss_id": "LOSS-AY2425-002",
-        "assessment_year": "AY 2024-25",
-        "financial_year": "FY 2023-24",
-        "loss_type": "SHORT_TERM_CAPITAL_LOSS",
-        "description": "Short-Term Capital Loss under Section 111A (Equity delivery trades)",
-        "original_loss_amount": 75000.0,
-        "set_off_in_prior_years": 0.0,
-        "unabsorbed_loss_balance": 75000.0,
-        "expiry_assessment_year": "AY 2032-33",
-        "years_remaining_to_expire": 7,
-        "can_set_off_against": "Capital Gains (STCG or LTCG)",
-        "itr_filed_on_time": True,
-        "acknowledgement_no": "119283910294819",
-        "taxpayer_pan": "ABCDE1234F",
-        "taxpayer_name": "Manvendra Pratap Singh"
-    },
-    {
-        "loss_id": "LOSS-AY2223-003",
-        "assessment_year": "AY 2022-23",
-        "financial_year": "FY 2021-22",
-        "loss_type": "INTRADAY_SPECULATIVE_LOSS",
-        "description": "Intraday Equity Speculative Loss under Section 43(5)",
-        "original_loss_amount": 32000.0,
-        "set_off_in_prior_years": 12000.0,
-        "unabsorbed_loss_balance": 20000.0,
-        "expiry_assessment_year": "AY 2026-27",
-        "years_remaining_to_expire": 1,
-        "can_set_off_against": "Speculative Business Profits Only",
-        "itr_filed_on_time": True,
-        "acknowledgement_no": "882910293819201",
-        "taxpayer_pan": "ABCDE1234F",
-        "taxpayer_name": "Manvendra Pratap Singh"
-    }
-]
+# Default Loss Carry-Forward Ledger Records
+DEFAULT_LOSS_LEDGER: List[Dict[str, Any]] = []
 
-# Sample Synthetic F&O Trades for Seed / Verification
-DEFAULT_FO_TRADES = [
-    {
-        "trade_id": "FO-TRD-01",
-        "tradingsymbol": "NIFTY24DEC24500CE",
-        "instrument_type": "OPTIDX",
-        "segment": "NFO",
-        "tx_type": "BUY",
-        "quantity": 150,
-        "price": 120.0,
-        "trade_date": "2024-11-05",
-        "sell_price": 185.0,
-        "account_id": "zerodha_LV5439",
-        "taxpayer_pan": "ABCDE1234F"
-    },
-    {
-        "trade_id": "FO-TRD-02",
-        "tradingsymbol": "BANKNIFTY24DECFUT",
-        "instrument_type": "FUTIDX",
-        "segment": "NFO",
-        "tx_type": "BUY",
-        "quantity": 60,
-        "price": 51200.0,
-        "trade_date": "2024-11-08",
-        "sell_price": 50850.0,
-        "account_id": "zerodha_LV5439",
-        "taxpayer_pan": "ABCDE1234F"
-    },
-    {
-        "trade_id": "FO-TRD-03",
-        "tradingsymbol": "NIFTY24NOV24000PE",
-        "instrument_type": "OPTIDX",
-        "segment": "NFO",
-        "tx_type": "SELL",
-        "quantity": 225,
-        "price": 85.0,
-        "trade_date": "2024-11-12",
-        "sell_price": 40.0,
-        "account_id": "zerodha_LV5439",
-        "taxpayer_pan": "ABCDE1234F"
-    },
-    {
-        "trade_id": "FO-TRD-04",
-        "tradingsymbol": "RELIANCE24DECFUT",
-        "instrument_type": "FUTSTK",
-        "segment": "NFO",
-        "tx_type": "BUY",
-        "quantity": 250,
-        "price": 1280.0,
-        "trade_date": "2024-11-14",
-        "sell_price": 1315.0,
-        "account_id": "zerodha_LV5439",
-        "taxpayer_pan": "ABCDE1234F"
-    }
-]
+# Default F&O Trades
+DEFAULT_FO_TRADES: List[Dict[str, Any]] = []
 
 
 class FoTaxAuditEngine:
@@ -142,7 +37,7 @@ class FoTaxAuditEngine:
     and 8-Year Loss Carry-Forward Engine.
     """
 
-    def __init__(self, data_file: Optional[str] = None, seed_defaults: bool = True):
+    def __init__(self, data_file: Optional[str] = None, seed_defaults: bool = False):
         self.data_file = data_file or FO_AUDIT_LEDGER_FILE
         self.seed_defaults = seed_defaults
         self._ensure_storage()
@@ -464,7 +359,7 @@ class FoTaxAuditEngine:
             "can_set_off_against": str(entry.get("can_set_off_against", "Business Income")),
             "itr_filed_on_time": bool(entry.get("itr_filed_on_time", True)),
             "acknowledgement_no": str(entry.get("acknowledgement_no", "")),
-            "taxpayer_pan": str(entry.get("taxpayer_pan", "ABCDE1234F")),
+            "taxpayer_pan": str(entry.get("taxpayer_pan", "")),
             "taxpayer_name": str(entry.get("taxpayer_name", "Manvendra Pratap Singh"))
         }
 

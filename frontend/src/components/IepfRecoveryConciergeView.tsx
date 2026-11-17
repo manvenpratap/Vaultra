@@ -62,7 +62,7 @@ export const IepfRecoveryConciergeView: React.FC<IepfRecoveryConciergeViewProps>
   // Ingest Modal
   const [showIngestModal, setShowIngestModal] = useState<boolean>(false);
   const [newClaim, setNewClaim] = useState({
-    pan: pan !== 'ALL' ? pan : 'ABCDE1234F',
+    pan: pan !== 'ALL' ? pan : '',
     claimant_name: 'Manvendra Pratap Singh',
     company_name: 'ITC LIMITED',
     symbol: 'ITC',

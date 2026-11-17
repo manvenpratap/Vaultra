@@ -67,168 +67,177 @@ NON_FILER_TIER2_RATE = 5.0                 # 5% on excess over ₹1 Crore
 SECTION_269ST_DAILY_LIMIT = 200000.0       # ₹2,00,000 daily threshold
 
 
+DEFAULT_RECORDS: List[Dict[str, Any]] = [
+    {
+        "withdrawal_id": "CW-2025-HDFC-001",
+        "taxpayer_name": "Manvendra Pratap Singh",
+        "taxpayer_pan": "ABCDE1234F",
+        "financial_year": "2024-25",
+        "transaction_date": "2024-05-10",
+        "bank_name": "HDFC BANK LIMITED",
+        "bank_branch": "Koramangala, Bangalore",
+        "account_number": "50200012345678",
+        "account_type": "CURRENT_ACCOUNT",
+        "deductor_tan": "BLRH01928F",
+        "withdrawal_amount": 3000000.0,
+        "cumulative_fy_bank_withdrawals": 3000000.0,
+        "withdrawal_purpose": "TRADING_FLOOR_OPERATIONS",
+        "purpose_description": "Trading desk operational liquidity and cash collateral disbursement",
+        "is_regular_filer": True,
+        "itr_v_history": [
+            {"ay": "2023-24", "ack_no": "992817263541", "filed_date": "2023-07-28", "section": "139(1)"},
+            {"ay": "2022-23", "ack_no": "881726354129", "filed_date": "2022-07-25", "section": "139(1)"},
+            {"ay": "2021-22", "ack_no": "771625341908", "filed_date": "2021-09-15", "section": "139(1)"}
+        ],
+        "exemption_category": "NONE",
+        "statutory_tds_rate_pct": 0.0,
+        "actual_tds_rate_pct": 2.0,
+        "statutory_tds_amount": 0.0,
+        "actual_tds_deducted": 20000.0,
+        "excess_tds_deducted": 20000.0,
+        "tds_deposited_26as": 20000.0,
+        "tds_uncredited_amount": 0.0,
+        "challan_bsr_code": "0510012",
+        "challan_serial_no": "00281",
+        "form_26as_ref": "26AS-194N-HDFC-20000",
+        "section_269st_risk": True,
+        "clause_31_form_3cd_note": "Single withdrawal of ₹30,00,000 on 2024-05-10 from own current account audited under Section 269ST. Disclosed in Form 3CD Clause 31(ba) as permissible self-withdrawal.",
+        "compliance_status": "WRONGFUL_NON_FILER_HIGHER_RATE",
+        "notes": "Bank erroneously classified compliant regular filer as non-filer and charged 2% on excess over ₹20L."
+    },
+    {
+        "withdrawal_id": "CW-2025-ICICI-001",
+        "taxpayer_name": "Manvendra Pratap Singh",
+        "taxpayer_pan": "ABCDE1234F",
+        "financial_year": "2024-25",
+        "transaction_date": "2024-08-20",
+        "bank_name": "ICICI BANK LIMITED",
+        "bank_branch": "Indiranagar, Bangalore",
+        "account_number": "000405012345",
+        "account_type": "CURRENT_ACCOUNT",
+        "deductor_tan": "BLRI01827E",
+        "withdrawal_amount": 12000000.0,
+        "cumulative_fy_bank_withdrawals": 12000000.0,
+        "withdrawal_purpose": "MARGIN_FUNDING_SETTLEMENT",
+        "purpose_description": "High-volume institutional settlement funding",
+        "is_regular_filer": True,
+        "itr_v_history": [
+            {"ay": "2023-24", "ack_no": "992817263541", "filed_date": "2023-07-28", "section": "139(1)"},
+            {"ay": "2022-23", "ack_no": "881726354129", "filed_date": "2022-07-25", "section": "139(1)"},
+            {"ay": "2021-22", "ack_no": "771625341908", "filed_date": "2021-09-15", "section": "139(1)"}
+        ],
+        "exemption_category": "NONE",
+        "statutory_tds_rate_pct": 2.0,
+        "actual_tds_rate_pct": 2.0,
+        "statutory_tds_amount": 40000.0,
+        "actual_tds_deducted": 40000.0,
+        "excess_tds_deducted": 0.0,
+        "tds_deposited_26as": 0.0,
+        "tds_uncredited_amount": 40000.0,
+        "challan_bsr_code": "0510025",
+        "challan_serial_no": "00492",
+        "form_26as_ref": "",
+        "section_269st_risk": True,
+        "clause_31_form_3cd_note": "Single cash withdrawal of ₹1,20,00,000 on 2024-08-20 audited under Section 269ST. Disclosed in Form 3CD Clause 31(ba).",
+        "compliance_status": "UNCREDITED_TDS_26AS_MISMATCH",
+        "notes": "TDS deducted accurately at 2% on ₹20L excess above ₹1Cr, but bank failed to upload Q2 Form 26Q credit to 26AS."
+    },
+    {
+        "withdrawal_id": "CW-2025-SBI-001",
+        "taxpayer_name": "Manvendra Pratap Singh",
+        "taxpayer_pan": "ABCDE1234F",
+        "financial_year": "2024-25",
+        "transaction_date": "2024-10-05",
+        "bank_name": "STATE BANK OF INDIA",
+        "bank_branch": "MG Road, Bangalore",
+        "account_number": "30987654321",
+        "account_type": "CURRENT_ACCOUNT",
+        "deductor_tan": "BLRS02938D",
+        "withdrawal_amount": 5000000.0,
+        "cumulative_fy_bank_withdrawals": 5000000.0,
+        "withdrawal_purpose": "EXEMPT_BROKER_SETTLEMENT",
+        "purpose_description": "Broker client physical share delivery & auction tender cash settlement per CBDT Notif 70/2019",
+        "is_regular_filer": True,
+        "itr_v_history": [
+            {"ay": "2023-24", "ack_no": "992817263541", "filed_date": "2023-07-28", "section": "139(1)"}
+        ],
+        "exemption_category": "EXEMPT_STOCK_BROKER_SETTLEMENT",
+        "statutory_tds_rate_pct": 0.0,
+        "actual_tds_rate_pct": 0.0,
+        "statutory_tds_amount": 0.0,
+        "actual_tds_deducted": 0.0,
+        "excess_tds_deducted": 0.0,
+        "tds_deposited_26as": 0.0,
+        "tds_uncredited_amount": 0.0,
+        "challan_bsr_code": "",
+        "challan_serial_no": "",
+        "form_26as_ref": "",
+        "section_269st_risk": True,
+        "clause_31_form_3cd_note": "Withdrawal of ₹50,00,000 on 2024-10-05 covered by CBDT Notification No. 70/2019 exemption for authorized broker settlements.",
+        "compliance_status": "COMPLIANT_MATCHED",
+        "notes": "Statutory broker exemption successfully accepted by SBI with nil deduction."
+    },
+    {
+        "withdrawal_id": "CW-2025-AXIS-001",
+        "taxpayer_name": "Manvendra Pratap Singh",
+        "taxpayer_pan": "ABCDE1234F",
+        "financial_year": "2024-25",
+        "transaction_date": "2024-11-12",
+        "bank_name": "AXIS BANK LIMITED",
+        "bank_branch": "HSR Layout, Bangalore",
+        "account_number": "918020034567890",
+        "account_type": "SAVINGS_ACCOUNT",
+        "deductor_tan": "BLRA03847C",
+        "withdrawal_amount": 450000.0,
+        "cumulative_fy_bank_withdrawals": 450000.0,
+        "withdrawal_purpose": "PERSONAL_TRADING_CAPITAL",
+        "purpose_description": "Proprietary partner distribution payout",
+        "is_regular_filer": True,
+        "itr_v_history": [
+            {"ay": "2023-24", "ack_no": "992817263541", "filed_date": "2023-07-28", "section": "139(1)"}
+        ],
+        "exemption_category": "NONE",
+        "statutory_tds_rate_pct": 0.0,
+        "actual_tds_rate_pct": 0.0,
+        "statutory_tds_amount": 0.0,
+        "actual_tds_deducted": 0.0,
+        "excess_tds_deducted": 0.0,
+        "tds_deposited_26as": 0.0,
+        "tds_uncredited_amount": 0.0,
+        "challan_bsr_code": "",
+        "challan_serial_no": "",
+        "form_26as_ref": "",
+        "section_269st_risk": True,
+        "clause_31_form_3cd_note": "Single cash withdrawal of ₹4,50,000 on 2024-11-12 audited under Section 269ST. Disclosed in Form 3CD Clause 31(ba).",
+        "compliance_status": "SECTION_269ST_AUDITED",
+        "notes": "Transaction is below ₹1Cr threshold (Nil TDS), audited for Form 3CD Clause 31 compliance."
+    }
+]
+
+
 class CashWithdrawal194nSieve:
     """
     Automated statutory auditor and declaration generator for Section 194N cash withdrawal banking TDS,
     regular filer acknowledgment verification, Form 26AS Part A reconciliation, and Section 269ST audit tracking.
     """
 
-    def __init__(self, data_path: str = DATA_FILE_PATH):
+    def __init__(self, data_path: str = DATA_FILE_PATH, seed_defaults: Optional[bool] = None):
         self.data_path = data_path
+        is_production = os.path.abspath(self.data_path) == os.path.abspath(DATA_FILE_PATH)
+        if seed_defaults is None:
+            self.seed_defaults = not is_production
+        else:
+            self.seed_defaults = seed_defaults and not is_production
         self._ensure_storage()
 
     def _ensure_storage(self) -> None:
-        """Initializes persistent JSON storage with realistic, verified seed records."""
+        """Initializes persistent JSON storage. In production, always empty; in tests, seeds test fixtures."""
         os.makedirs(os.path.dirname(self.data_path), exist_ok=True)
         if not os.path.exists(self.data_path):
-            sample_records = [
-                {
-                    "withdrawal_id": "CW-2025-HDFC-001",
-                    "taxpayer_name": "Manvendra Pratap Singh",
-                    "taxpayer_pan": "ABCDE1234F",
-                    "financial_year": "2024-25",
-                    "transaction_date": "2024-05-10",
-                    "bank_name": "HDFC BANK LIMITED",
-                    "bank_branch": "Koramangala, Bangalore",
-                    "account_number": "50200012345678",
-                    "account_type": "CURRENT_ACCOUNT",
-                    "deductor_tan": "BLRH01928F",
-                    "withdrawal_amount": 3000000.0,
-                    "cumulative_fy_bank_withdrawals": 3000000.0,
-                    "withdrawal_purpose": "TRADING_FLOOR_OPERATIONS",
-                    "purpose_description": "Trading desk operational liquidity and cash collateral disbursement",
-                    "is_regular_filer": True,
-                    "itr_v_history": [
-                        {"ay": "2023-24", "ack_no": "992817263541", "filed_date": "2023-07-28", "section": "139(1)"},
-                        {"ay": "2022-23", "ack_no": "881726354129", "filed_date": "2022-07-25", "section": "139(1)"},
-                        {"ay": "2021-22", "ack_no": "771625341908", "filed_date": "2021-09-15", "section": "139(1)"}
-                    ],
-                    "exemption_category": "NONE",
-                    "statutory_tds_rate_pct": 0.0,
-                    "actual_tds_rate_pct": 2.0,
-                    "statutory_tds_amount": 0.0,
-                    "actual_tds_deducted": 20000.0,
-                    "excess_tds_deducted": 20000.0,
-                    "tds_deposited_26as": 20000.0,
-                    "tds_uncredited_amount": 0.0,
-                    "challan_bsr_code": "0510012",
-                    "challan_serial_no": "00281",
-                    "form_26as_ref": "26AS-194N-HDFC-20000",
-                    "section_269st_risk": True,
-                    "clause_31_form_3cd_note": "Single withdrawal of ₹30,00,000 on 2024-05-10 from own current account audited under Section 269ST. Disclosed in Form 3CD Clause 31(ba) as permissible self-withdrawal.",
-                    "compliance_status": "WRONGFUL_NON_FILER_HIGHER_RATE",
-                    "notes": "Bank erroneously classified compliant regular filer as non-filer and charged 2% on excess over ₹20L."
-                },
-                {
-                    "withdrawal_id": "CW-2025-ICICI-001",
-                    "taxpayer_name": "Manvendra Pratap Singh",
-                    "taxpayer_pan": "ABCDE1234F",
-                    "financial_year": "2024-25",
-                    "transaction_date": "2024-08-20",
-                    "bank_name": "ICICI BANK LIMITED",
-                    "bank_branch": "Indiranagar, Bangalore",
-                    "account_number": "000405012345",
-                    "account_type": "CURRENT_ACCOUNT",
-                    "deductor_tan": "BLRI01827E",
-                    "withdrawal_amount": 12000000.0,
-                    "cumulative_fy_bank_withdrawals": 12000000.0,
-                    "withdrawal_purpose": "MARGIN_FUNDING_SETTLEMENT",
-                    "purpose_description": "High-volume institutional settlement funding",
-                    "is_regular_filer": True,
-                    "itr_v_history": [
-                        {"ay": "2023-24", "ack_no": "992817263541", "filed_date": "2023-07-28", "section": "139(1)"},
-                        {"ay": "2022-23", "ack_no": "881726354129", "filed_date": "2022-07-25", "section": "139(1)"},
-                        {"ay": "2021-22", "ack_no": "771625341908", "filed_date": "2021-09-15", "section": "139(1)"}
-                    ],
-                    "exemption_category": "NONE",
-                    "statutory_tds_rate_pct": 2.0,
-                    "actual_tds_rate_pct": 2.0,
-                    "statutory_tds_amount": 40000.0,
-                    "actual_tds_deducted": 40000.0,
-                    "excess_tds_deducted": 0.0,
-                    "tds_deposited_26as": 0.0,
-                    "tds_uncredited_amount": 40000.0,
-                    "challan_bsr_code": "0290045",
-                    "challan_serial_no": "00593",
-                    "form_26as_ref": "",
-                    "section_269st_risk": True,
-                    "clause_31_form_3cd_note": "Single withdrawal of ₹1,20,00,000 on 2024-08-20 audited under Section 269ST. Disclosed in Form 3CD Clause 31(ba).",
-                    "compliance_status": "UNCREDITED_TDS_26AS_MISMATCH",
-                    "notes": "TDS deducted accurately at 2% on ₹20L excess above ₹1Cr, but bank failed to upload Q2 Form 26Q credit to 26AS."
-                },
-                {
-                    "withdrawal_id": "CW-2025-SBI-001",
-                    "taxpayer_name": "Manvendra Pratap Singh",
-                    "taxpayer_pan": "ABCDE1234F",
-                    "financial_year": "2024-25",
-                    "transaction_date": "2024-10-05",
-                    "bank_name": "STATE BANK OF INDIA",
-                    "bank_branch": "MG Road, Bangalore",
-                    "account_number": "30987654321",
-                    "account_type": "CURRENT_ACCOUNT",
-                    "deductor_tan": "BLRS02938D",
-                    "withdrawal_amount": 5000000.0,
-                    "cumulative_fy_bank_withdrawals": 5000000.0,
-                    "withdrawal_purpose": "EXEMPT_BROKER_SETTLEMENT",
-                    "purpose_description": "Broker client physical share delivery & auction tender cash settlement per CBDT Notif 70/2019",
-                    "is_regular_filer": True,
-                    "itr_v_history": [
-                        {"ay": "2023-24", "ack_no": "992817263541", "filed_date": "2023-07-28", "section": "139(1)"}
-                    ],
-                    "exemption_category": "EXEMPT_STOCK_BROKER_SETTLEMENT",
-                    "statutory_tds_rate_pct": 0.0,
-                    "actual_tds_rate_pct": 0.0,
-                    "statutory_tds_amount": 0.0,
-                    "actual_tds_deducted": 0.0,
-                    "excess_tds_deducted": 0.0,
-                    "tds_deposited_26as": 0.0,
-                    "tds_uncredited_amount": 0.0,
-                    "challan_bsr_code": "",
-                    "challan_serial_no": "",
-                    "form_26as_ref": "",
-                    "section_269st_risk": True,
-                    "clause_31_form_3cd_note": "Withdrawal of ₹50,00,000 on 2024-10-05 covered by CBDT Notification No. 70/2019 exemption for authorized broker settlements.",
-                    "compliance_status": "COMPLIANT_MATCHED",
-                    "notes": "Statutory broker exemption successfully accepted by SBI with nil deduction."
-                },
-                {
-                    "withdrawal_id": "CW-2025-AXIS-001",
-                    "taxpayer_name": "Manvendra Pratap Singh",
-                    "taxpayer_pan": "ABCDE1234F",
-                    "financial_year": "2024-25",
-                    "transaction_date": "2024-11-12",
-                    "bank_name": "AXIS BANK LIMITED",
-                    "bank_branch": "HSR Layout, Bangalore",
-                    "account_number": "918020034567890",
-                    "account_type": "SAVINGS_ACCOUNT",
-                    "deductor_tan": "BLRA03847C",
-                    "withdrawal_amount": 450000.0,
-                    "cumulative_fy_bank_withdrawals": 450000.0,
-                    "withdrawal_purpose": "PERSONAL_TRADING_CAPITAL",
-                    "purpose_description": "Proprietary partner distribution payout",
-                    "is_regular_filer": True,
-                    "itr_v_history": [
-                        {"ay": "2023-24", "ack_no": "992817263541", "filed_date": "2023-07-28", "section": "139(1)"}
-                    ],
-                    "exemption_category": "NONE",
-                    "statutory_tds_rate_pct": 0.0,
-                    "actual_tds_rate_pct": 0.0,
-                    "statutory_tds_amount": 0.0,
-                    "actual_tds_deducted": 0.0,
-                    "excess_tds_deducted": 0.0,
-                    "tds_deposited_26as": 0.0,
-                    "tds_uncredited_amount": 0.0,
-                    "challan_bsr_code": "",
-                    "challan_serial_no": "",
-                    "form_26as_ref": "",
-                    "section_269st_risk": True,
-                    "clause_31_form_3cd_note": "Single cash withdrawal of ₹4,50,000 on 2024-11-12 audited under Section 269ST. Disclosed in Form 3CD Clause 31(ba).",
-                    "compliance_status": "SECTION_269ST_AUDITED",
-                    "notes": "Transaction is below ₹1Cr threshold (Nil TDS), audited for Form 3CD Clause 31 compliance."
-                }
-            ]
+            records = list(DEFAULT_RECORDS) if self.seed_defaults else []
+            last_audited = datetime.now().isoformat() if self.seed_defaults else None
             with open(self.data_path, "w", encoding="utf-8") as f:
-                json.dump({"records": sample_records, "last_audited": datetime.now().isoformat()}, f, indent=2)
+                json.dump({"records": records, "last_audited": last_audited}, f, indent=2)
 
     def _read_data(self) -> Dict[str, Any]:
         """Reads ledger data safely."""

@@ -75,7 +75,7 @@ export const SpeculativeLoss73SieveView: React.FC<SpeculativeLoss73SieveViewProp
   const [showIngestModal, setShowIngestModal] = useState<boolean>(false);
   const [newRecord, setNewRecord] = useState({
     taxpayer_name: 'Manvendra Pratap Singh',
-    taxpayer_pan: pan !== 'ALL' ? pan : 'ABCDE1234F',
+    taxpayer_pan: pan !== 'ALL' ? pan : '',
     assessment_year: '2025-26',
     financial_year: '2024-25',
     broker: 'ZERODHA',

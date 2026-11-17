@@ -60,128 +60,136 @@ RECOGNIZED_RELATIVES = {
 }
 
 
+DEFAULT_TEST_TRANSFERS = [
+    {
+        "transfer_id": "OFFMKT-2025-GIFT-001",
+        "transfer_date": "2025-07-15",
+        "depository": "CDSL",
+        "slip_reference": "DIS-8812903",
+        "donor_name": "Manvendra Pratap Singh",
+        "donor_pan": "ABCDE1234F",
+        "donor_demat": "1208160012345678 (Zerodha)",
+        "donee_name": "Nitu Singh",
+        "donee_pan": "FGHIJ5678K",
+        "donee_demat": "1208160098765432 (Upstox)",
+        "relationship": "SPOUSE",
+        "is_relative": True,
+        "company_name": "RELIANCE INDUSTRIES LIMITED",
+        "symbol": "RELIANCE",
+        "isin": "INE002A01018",
+        "quantity": 100,
+        "consideration_paid": 0.0,
+        "rule11ua_fmv_per_share": 2980.0,
+        "total_fmv": 298000.0,
+        "fmv_difference": 298000.0,
+        "compliance_status": "EXEMPT_RELATIVE_GIFT",
+        "taxable_deemed_gift": 0.0,
+        "estimated_tax_exposure": 0.0,
+        "deed_reference": "GIFT-DEED-2025-REL-01",
+        "notes": "Off-market gift transfer from husband to wife. 100% exempt under Section 56(2)(x) proviso."
+    },
+    {
+        "transfer_id": "OFFMKT-2025-GIFT-002",
+        "transfer_date": "2025-10-10",
+        "depository": "NSDL",
+        "slip_reference": "EASI-TXN-55129",
+        "donor_name": "Deepak Pratap Singh",
+        "donor_pan": "KLMNO9988P",
+        "donor_demat": "IN300126-10293847",
+        "donee_name": "Manvendra Pratap Singh",
+        "donee_pan": "ABCDE1234F",
+        "donee_demat": "1208160012345678 (Zerodha)",
+        "relationship": "LINEAL_ASCENDANT",
+        "is_relative": True,
+        "company_name": "TATA CONSULTANCY SERVICES LIMITED",
+        "symbol": "TCS",
+        "isin": "INE467B01029",
+        "quantity": 50,
+        "consideration_paid": 0.0,
+        "rule11ua_fmv_per_share": 4120.0,
+        "total_fmv": 206000.0,
+        "fmv_difference": 206000.0,
+        "compliance_status": "EXEMPT_RELATIVE_GIFT",
+        "taxable_deemed_gift": 0.0,
+        "estimated_tax_exposure": 0.0,
+        "deed_reference": "GIFT-DEED-2025-TCS-01",
+        "notes": "Gift transfer from father to son. 100% exempt under Section 56(2)(x) proviso."
+    },
+    {
+        "transfer_id": "OFFMKT-2025-WARN-001",
+        "transfer_date": "2025-11-20",
+        "depository": "CDSL",
+        "slip_reference": "DIS-7729104",
+        "donor_name": "Rohit Verma (Friend / Business Partner)",
+        "donor_pan": "PQRST4433Z",
+        "donor_demat": "1208160055443322",
+        "donee_name": "Manvendra Pratap Singh",
+        "donee_pan": "ABCDE1234F",
+        "donee_demat": "1208160012345678 (Zerodha)",
+        "relationship": "NON_RELATIVE",
+        "is_relative": False,
+        "company_name": "INFOSYS LIMITED",
+        "symbol": "INFY",
+        "isin": "INE009A01021",
+        "quantity": 100,
+        "consideration_paid": 50000.0,
+        "rule11ua_fmv_per_share": 1850.0,
+        "total_fmv": 185000.0,
+        "fmv_difference": 135000.0,
+        "compliance_status": "DEEMED_GIFT_TAXABLE",
+        "taxable_deemed_gift": 135000.0,
+        "estimated_tax_exposure": 42120.0,
+        "deed_reference": "VAL-CERT-INFY-2025",
+        "notes": "Off-market acquisition from non-relative at below Rule 11UA FMV. Difference exceeds ₹50,000 threshold; taxable under Section 56(2)(x)(c)."
+    },
+    {
+        "transfer_id": "OFFMKT-2025-SAFE-001",
+        "transfer_date": "2025-12-05",
+        "depository": "CDSL",
+        "slip_reference": "DIS-9912048",
+        "donor_name": "Amit Sharma (Acquaintance)",
+        "donor_pan": "UVWXY1122K",
+        "donor_demat": "1208160088997766",
+        "donee_name": "Manvendra Pratap Singh",
+        "donee_pan": "ABCDE1234F",
+        "donee_demat": "1208160012345678 (Zerodha)",
+        "relationship": "NON_RELATIVE",
+        "is_relative": False,
+        "company_name": "TATA MOTORS LIMITED",
+        "symbol": "TATAMOTORS",
+        "isin": "INE155A01022",
+        "quantity": 30,
+        "consideration_paid": 0.0,
+        "rule11ua_fmv_per_share": 980.0,
+        "total_fmv": 29400.0,
+        "fmv_difference": 29400.0,
+        "compliance_status": "EXEMPT_DE_MINIMIS",
+        "taxable_deemed_gift": 0.0,
+        "estimated_tax_exposure": 0.0,
+        "deed_reference": "GIFT-DEED-TATA-2025",
+        "notes": "Gift from non-relative is <= ₹50,000 statutory de minimis limit under Section 56(2)(x). Non-taxable."
+    }
+]
+
+
 class GiftTaxSieve:
-    def __init__(self, data_path: str = DATA_FILE_PATH):
+    def __init__(self, data_path: str = DATA_FILE_PATH, seed_defaults: Optional[bool] = None):
         self.data_path = data_path
+        is_production = os.path.abspath(self.data_path) == os.path.abspath(DATA_FILE_PATH)
+        if seed_defaults is None:
+            self.seed_defaults = not is_production
+        else:
+            self.seed_defaults = seed_defaults and not is_production
         self._ensure_storage()
 
     def _ensure_storage(self) -> None:
-        """Initializes storage with realistic default off-market transfer records if missing."""
+        """Initializes persistent storage for off-market gift transactions."""
         if not os.path.exists(self.data_path):
             os.makedirs(os.path.dirname(self.data_path), exist_ok=True)
             initial_data = {
                 "version": "1.0",
                 "last_updated": datetime.now().isoformat(),
-                "transfers": [
-                    {
-                        "transfer_id": "OFFMKT-2025-GIFT-001",
-                        "transfer_date": "2025-07-15",
-                        "depository": "CDSL",
-                        "slip_reference": "DIS-8812903",
-                        "donor_name": "Manvendra Pratap Singh",
-                        "donor_pan": "ABCDE1234F",
-                        "donor_demat": "1208160012345678 (Zerodha)",
-                        "donee_name": "Nitu Singh",
-                        "donee_pan": "FGHIJ5678K",
-                        "donee_demat": "1208160098765432 (Upstox)",
-                        "relationship": "SPOUSE",
-                        "is_relative": True,
-                        "company_name": "RELIANCE INDUSTRIES LIMITED",
-                        "symbol": "RELIANCE",
-                        "isin": "INE002A01018",
-                        "quantity": 100,
-                        "consideration_paid": 0.0,
-                        "rule11ua_fmv_per_share": 2980.0,
-                        "total_fmv": 298000.0,
-                        "fmv_difference": 298000.0,
-                        "compliance_status": "EXEMPT_RELATIVE_GIFT",
-                        "taxable_deemed_gift": 0.0,
-                        "estimated_tax_exposure": 0.0,
-                        "deed_reference": "GIFT-DEED-2025-REL-01",
-                        "notes": "Off-market gift transfer from husband to wife. 100% exempt under Section 56(2)(x) proviso."
-                    },
-                    {
-                        "transfer_id": "OFFMKT-2025-GIFT-002",
-                        "transfer_date": "2025-10-10",
-                        "depository": "NSDL",
-                        "slip_reference": "EASI-TXN-55129",
-                        "donor_name": "Deepak Pratap Singh",
-                        "donor_pan": "KLMNO9988P",
-                        "donor_demat": "IN300126-10293847",
-                        "donee_name": "Manvendra Pratap Singh",
-                        "donee_pan": "ABCDE1234F",
-                        "donee_demat": "1208160012345678 (Zerodha)",
-                        "relationship": "LINEAL_ASCENDANT",
-                        "is_relative": True,
-                        "company_name": "TATA CONSULTANCY SERVICES LIMITED",
-                        "symbol": "TCS",
-                        "isin": "INE467B01029",
-                        "quantity": 50,
-                        "consideration_paid": 0.0,
-                        "rule11ua_fmv_per_share": 4120.0,
-                        "total_fmv": 206000.0,
-                        "fmv_difference": 206000.0,
-                        "compliance_status": "EXEMPT_RELATIVE_GIFT",
-                        "taxable_deemed_gift": 0.0,
-                        "estimated_tax_exposure": 0.0,
-                        "deed_reference": "GIFT-DEED-2025-TCS-01",
-                        "notes": "Gift transfer from father to son. 100% exempt under Section 56(2)(x) proviso."
-                    },
-                    {
-                        "transfer_id": "OFFMKT-2025-WARN-001",
-                        "transfer_date": "2025-11-20",
-                        "depository": "CDSL",
-                        "slip_reference": "DIS-7729104",
-                        "donor_name": "Rohit Verma (Friend / Business Partner)",
-                        "donor_pan": "PQRST4433Z",
-                        "donor_demat": "1208160055443322",
-                        "donee_name": "Manvendra Pratap Singh",
-                        "donee_pan": "ABCDE1234F",
-                        "donee_demat": "1208160012345678 (Zerodha)",
-                        "relationship": "NON_RELATIVE",
-                        "is_relative": False,
-                        "company_name": "INFOSYS LIMITED",
-                        "symbol": "INFY",
-                        "isin": "INE009A01021",
-                        "quantity": 100,
-                        "consideration_paid": 50000.0,
-                        "rule11ua_fmv_per_share": 1850.0,
-                        "total_fmv": 185000.0,
-                        "fmv_difference": 135000.0,
-                        "compliance_status": "DEEMED_GIFT_TAXABLE",
-                        "taxable_deemed_gift": 135000.0,
-                        "estimated_tax_exposure": 42120.0,
-                        "deed_reference": "VAL-CERT-INFY-2025",
-                        "notes": "Off-market acquisition from non-relative at below Rule 11UA FMV. Difference exceeds ₹50,000 threshold; taxable under Section 56(2)(x)(c)."
-                    },
-                    {
-                        "transfer_id": "OFFMKT-2025-SAFE-001",
-                        "transfer_date": "2025-12-05",
-                        "depository": "CDSL",
-                        "slip_reference": "DIS-9912048",
-                        "donor_name": "Amit Sharma (Acquaintance)",
-                        "donor_pan": "UVWXY1122K",
-                        "donor_demat": "1208160088997766",
-                        "donee_name": "Manvendra Pratap Singh",
-                        "donee_pan": "ABCDE1234F",
-                        "donee_demat": "1208160012345678 (Zerodha)",
-                        "relationship": "NON_RELATIVE",
-                        "is_relative": False,
-                        "company_name": "TATA MOTORS LIMITED",
-                        "symbol": "TATAMOTORS",
-                        "isin": "INE155A01022",
-                        "quantity": 30,
-                        "consideration_paid": 0.0,
-                        "rule11ua_fmv_per_share": 980.0,
-                        "total_fmv": 29400.0,
-                        "fmv_difference": 29400.0,
-                        "compliance_status": "EXEMPT_DE_MINIMIS",
-                        "taxable_deemed_gift": 0.0,
-                        "estimated_tax_exposure": 0.0,
-                        "deed_reference": "GIFT-DEED-TATA-2025",
-                        "notes": "Gift from non-relative is <= ₹50,000 statutory de minimis limit under Section 56(2)(x). Non-taxable."
-                    }
-                ]
+                "transfers": DEFAULT_TEST_TRANSFERS if self.seed_defaults else []
             }
             self._write_data(initial_data)
 
