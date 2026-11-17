@@ -306,7 +306,7 @@ def test_phase5_smart_sip():
     assert boost_res["status"] == "success"
     assert boost_res["boosted_amount"] == 6750.0
     assert boost_res["capital_boost"] == 1750.0
-    assert _SMART_SIP_RULES[rule_id]["current_month_invested"] >= 6750.0
+    assert float(_SMART_SIP_RULES[rule_id]["current_month_invested"]) >= 6750.0
 
     # Enhanced Overlapping Fund Pairs Active SIP Validation
     engine = MFOverlapEngine()
@@ -738,7 +738,7 @@ def test_phase9_cross_vault_arbitrage():
     exec_res = asyncio.run(execute_cross_vault_arbitrage(dummy_req, exec_req))
     assert exec_res["status"] == "dry_run_success"
     assert len(exec_res["legs"]) == 2
-    assert exec_res["estimated_turnover"] > 0
+    assert float(exec_res["estimated_turnover"]) > 0
     print("✓ Phase 9: Cross-vault arbitrage & basis spread engine verified")
 
 

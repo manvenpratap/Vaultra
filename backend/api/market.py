@@ -798,7 +798,7 @@ def _sync_compute_instrument_analytics(symbol: str, clean_sym: str) -> dict:
 
             # Format full OHLC history for charts (up to 252 daily candles)
             for idx, row in df.iterrows():
-                dt_str = str(idx.strftime("%Y-%m-%d")) if isinstance(idx, (datetime.datetime, pd.Timestamp)) else str(idx)[:10]
+                dt_str = idx.strftime("%Y-%m-%d") if isinstance(idx, (datetime.datetime, pd.Timestamp)) else str(idx)[:10]
                 c_val = _safe_float(row["Close"]) or 0.0
                 o_val = _safe_float(row["Open"]) or c_val
                 h_val = _safe_float(row["High"]) or c_val
@@ -1000,7 +1000,7 @@ async def get_symbol_candles(
             if not getattr(b, "is_authenticated", False):
                 continue
             # Zerodha historical API requires numerical integer tokens
-            if getattr(b, "broker_name", "") == "zerodha" and not str(symbol).isdigit():
+            if getattr(b, "broker_name", "") == "zerodha" and not symbol.isdigit():
                 continue
             try:
                 candles = await b.get_historical_data(
@@ -2136,9 +2136,9 @@ async def get_sector_scope() -> Dict[str, Any]:
             "relative_strength_score": score,
         })
 
-    total_turnover = sum(s["turnover_cr"] for s in sectors) or 1.0
+    total_turnover = sum(float(s["turnover_cr"]) for s in sectors) or 1.0
     for s in sectors:
-        s["volume_participation_pct"] = round((s["turnover_cr"] / total_turnover) * 100, 1)
+        s["volume_participation_pct"] = round((float(s["turnover_cr"]) / total_turnover) * 100, 1)
 
     sectors.sort(key=lambda x: x["change_pct"], reverse=True)
 
@@ -2155,17 +2155,17 @@ async def get_sector_scope() -> Dict[str, Any]:
         {"symbol": "ZEEL", "sector": "NIFTY MEDIA", "yf": "ZEEL.NS"},
     ]
 
-    sector_chg_map = {s["sector"]: s["change_pct"] for s in sectors}
+    sector_chg_map = {s["sector"]: float(s["change_pct"]) for s in sectors}
     r_factor_list = []
 
     for cs in candidate_map:
         sq = quotes.get(cs["yf"], {})
-        stock_ltp = sq.get("ltp", 0.0)
-        stock_chg = sq.get("change_pct", 0.0)
-        s_chg = sector_chg_map.get(cs["sector"], 0.0)
+        stock_ltp = float(sq.get("ltp", 0.0))
+        stock_chg = float(sq.get("change_pct", 0.0))
+        s_chg = float(sector_chg_map.get(cs["sector"], 0.0))
 
         # R-Factor: Stock change - (beta_sector * sector_chg) - (beta_nifty * nifty_chg)
-        r_factor = round(stock_chg - (0.8 * s_chg) - (0.5 * nifty_chg), 2)
+        r_factor = round(stock_chg - (0.8 * s_chg) - (0.5 * float(nifty_chg)), 2)
         r_factor_list.append({
             "symbol": cs["symbol"],
             "sector": cs["sector"],
@@ -2873,8 +2873,8 @@ async def _scan_cross_vault_arbitrage(
 
     actionable_count = sum(1 for o in opportunities if o["status"] == "ACTIONABLE")
     covered_count = sum(1 for o in opportunities if o["is_covered_demat"])
-    highest_yield = max((o["net_annualized_yield_pct"] for o in opportunities), default=0.0)
-    avg_spread = round(sum(o["inter_broker_spread_pct"] for o in opportunities) / len(opportunities), 3) if opportunities else 0.0
+    highest_yield = max((float(o["net_annualized_yield_pct"]) for o in opportunities), default=0.0)
+    avg_spread = round(sum(float(o["inter_broker_spread_pct"]) for o in opportunities) / len(opportunities), 3) if opportunities else 0.0
 
     return {
         "status": "success",
@@ -3060,8 +3060,8 @@ async def execute_cross_vault_arbitrage(request: Request, payload: ArbitrageExec
             "broker": "upstox"
         })
 
-    turnover = sum(l["price"] * l["qty"] for l in legs)
-    projected_gross_spread = round(abs(legs[1]["price"] - legs[0]["price"]) * payload.qty, 2)
+    turnover = sum(float(l["price"]) * int(l["qty"]) for l in legs)
+    projected_gross_spread = round(abs(float(legs[1]["price"]) - float(legs[0]["price"])) * payload.qty, 2)
     charges = round(turnover * 0.0016, 2)
     projected_net_profit = round(max(0.0, projected_gross_spread - charges), 2)
 

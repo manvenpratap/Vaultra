@@ -34,7 +34,7 @@ class TokenManager:
 
     def get_client(self, account_id: Optional[str] = None) -> Optional[BrokerClient]:
         """Authoritative broker client lookup supporting exact account_id, user_id, or broker-stripped exact aliases."""
-        if not account_id or str(account_id).upper() == "ALL":
+        if not account_id or account_id.upper() == "ALL":
             # Prefer authenticated client
             for c in self.clients.values():
                 if getattr(c, "is_authenticated", False):
@@ -44,7 +44,7 @@ class TokenManager:
         if account_id in self.clients:
             return self.clients[account_id]
 
-        req_lower = str(account_id).strip().lower()
+        req_lower = account_id.strip().lower()
         clean_id = req_lower.removeprefix("zerodha_").removeprefix("upstox_")
         for client in self.clients.values():
             c_acc = str(getattr(client, "account_id", "")).strip().lower()
