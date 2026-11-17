@@ -1087,7 +1087,7 @@ async def simulate_transition_tax(req: SimulateTransitionTaxRequest, request: Re
         ]
 
     loss_candidates.sort(key=lambda x: x["unrealized_loss"], reverse=True)
-    total_available_loss = round(sum(c["unrealized_loss"] for c in loss_candidates), 2)
+    total_available_loss = round(sum(float(str(c.get("unrealized_loss", 0))) for c in loss_candidates), 2)
 
     if taxable_gain > 0 and total_available_loss > 0:
         offset_applied = round(min(taxable_gain, total_available_loss), 2)
@@ -1330,13 +1330,17 @@ async def optimize_swp_schedule(req: SWPPlanRequest, request: Request):
     for s in schemes:
         if remaining_w <= 0.01:
             break
+        s_cur_val = float(str(s.get("current_value", 0.0)))
+        s_gain_ratio = float(str(s.get("gain_ratio", 0.0)))
+        s_exit_load_pct = float(str(s.get("exit_load_pct", 0.0)))
+
         # Take up to 50% of the scheme or the remaining withdrawal amount
-        max_alloc = min(s["current_value"] * 0.25, remaining_w)
+        max_alloc = min(s_cur_val * 0.25, remaining_w)
         if max_alloc <= 0:
             continue
 
         alloc_amount = round(max_alloc, 2)
-        gain_slice = round(alloc_amount * s["gain_ratio"], 2)
+        gain_slice = round(alloc_amount * s_gain_ratio, 2)
 
         # Apply Section 112A annual exemption
         if s["holding_term"] == "LTCG":
@@ -1353,7 +1357,7 @@ async def optimize_swp_schedule(req: SWPPlanRequest, request: Request):
             tax_drag = round(taxable_gain * 0.20, 2)
             tax_status = "STCG @ 20.0% (Under 365 Days)"
 
-        exit_load_fee = round(alloc_amount * (s["exit_load_pct"] / 100.0), 2)
+        exit_load_fee = round(alloc_amount * (s_exit_load_pct / 100.0), 2)
         net_cash = round(alloc_amount - tax_drag - exit_load_fee, 2)
 
         smart_tax_total += tax_drag
@@ -1367,7 +1371,7 @@ async def optimize_swp_schedule(req: SWPPlanRequest, request: Request):
             "allocated_withdrawal": alloc_amount,
             "pct_of_target": round((alloc_amount / target_w) * 100.0, 1),
             "holding_days": s["holding_days"],
-            "exit_load_pct": s["exit_load_pct"],
+            "exit_load_pct": s_exit_load_pct,
             "exit_load_fee": exit_load_fee,
             "gain_slice": gain_slice,
             "exemption_utilized": exempt_used,
@@ -1383,9 +1387,10 @@ async def optimize_swp_schedule(req: SWPPlanRequest, request: Request):
 
     # If remaining target could not be met due to 25% allocation cap, top-up primary scheme
     if remaining_w > 0.5 and allocations:
-        allocations[0]["allocated_withdrawal"] += round(remaining_w, 2)
-        allocations[0]["net_cashflow"] += round(remaining_w, 2)
-        smart_net_total += round(remaining_w, 2)
+        top_up = round(remaining_w, 2)
+        allocations[0]["allocated_withdrawal"] = round(float(str(allocations[0]["allocated_withdrawal"])) + top_up, 2)
+        allocations[0]["net_cashflow"] = round(float(str(allocations[0]["net_cashflow"])) + top_up, 2)
+        smart_net_total += top_up
 
     # Compute Naive Comparison (Pro-rata across all schemes with no tax filtering)
     naive_exit_load = round(target_w * 0.0035, 2)  # ~₹175 on 50k
@@ -1717,8 +1722,8 @@ async def get_regular_direct_tax_pairing(
             pm.get_consolidated_holdings(target_acc),
             return_exceptions=True
         )
-        mf_holdings = res_mf if not isinstance(res_mf, Exception) else []
-        equity_holdings = res_eq if not isinstance(res_eq, Exception) else []
+        mf_holdings = res_mf if isinstance(res_mf, list) else []
+        equity_holdings = res_eq if isinstance(res_eq, list) else []
 
     from orchestrator.regular_direct_switch_engine import RegularToDirectSwitchEngine
     engine = RegularToDirectSwitchEngine(pm)

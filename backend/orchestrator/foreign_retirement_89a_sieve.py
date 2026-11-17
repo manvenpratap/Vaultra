@@ -523,7 +523,7 @@ class ForeignRetirement89ASieve:
         exercised_accounts = [a for a in accounts if a.get("form_10ee_status") == "EXERCISED"]
         pending_accounts = [a for a in accounts if a.get("form_10ee_status") != "EXERCISED"]
 
-        memo = []
+        memo: List[str] = []
         memo.append("=" * 88)
         memo.append("FORM 10-EE STATUTORY EXERCISE MEMORANDUM & SECTION 89A AUDIT DOCKET")
         memo.append("Rule 21AAA of Income Tax Rules, 1962 | CBDT Notification No. 24/2022")
@@ -616,7 +616,7 @@ class ForeignRetirement89ASieve:
 
         dist_accounts = [a for a in accounts if a.get("current_year_distribution_foreign", 0.0) > 0]
 
-        memo = []
+        memo: List[str] = []
         memo.append("=" * 90)
         memo.append("FORM 67 STATUTORY FOREIGN TAX CREDIT (FTC) DOCKET & DTAA RELIEF SCHEDULE")
         memo.append("Rule 128 of Income Tax Rules, 1962 | Section 90, 90A & 91 of Income Tax Act, 1961")

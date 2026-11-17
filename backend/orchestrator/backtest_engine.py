@@ -382,7 +382,7 @@ class BacktestEngine:
             elif s_arr[i] and in_pos:
                 signals[i] = -1
                 in_pos = False
-        return pd.Series(signals, index=buy_series.index)
+        return pd.Series(list(signals), index=buy_series.index)
 
     # ── Zero Look-Ahead Bias Trading Simulator ────────────────────────────────
 
@@ -922,10 +922,11 @@ class BacktestEngine:
         for dt, ret in monthly_returns.items():
             if pd.isna(ret):
                 continue
+            dt_ts = pd.Timestamp(str(dt))
             records.append({
-                "year": dt.year,
-                "month": dt.strftime("%b"),
-                "month_num": dt.month,
+                "year": int(dt_ts.year),
+                "month": dt_ts.strftime("%b"),
+                "month_num": int(dt_ts.month),
                 "return_pct": round(float(ret), 2)
             })
 

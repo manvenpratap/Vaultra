@@ -70,8 +70,10 @@ class NewsAggregator:
       news_items: List[Dict[str, Any]] = []
       for feed in VERIFIED_NEWS_FEEDS:
         try:
+          feed_url = str(feed["url"])
+          feed_source = str(feed["source"])
           req = urllib.request.Request(
-            feed["url"],
+            feed_url,
             headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"}
           )
           with urllib.request.urlopen(req, timeout=2.0) as response:
@@ -89,7 +91,7 @@ class NewsAggregator:
 
               if clean_title:
                 news_items.append({
-                  "id": f"rss_{feed['source'].lower().replace(' ', '_')}_{idx}",
+                  "id": f"rss_{feed_source.lower().replace(' ', '_')}_{idx}",
                   "title": clean_title,
                   "summary": clean_summary[:280] if clean_summary else clean_title,
                   "source": feed["source"],

@@ -449,7 +449,7 @@ class CashLoan269ss269tSieve:
         else:
             selected_txns = txns
 
-        memo = []
+        memo: List[str] = []
         memo.append("=" * 92)
         memo.append("FORM 3CD CLAUSE 31 AUDIT DOCKET & SECTION 271D/271E JCIT PENALTY DEFENCE MEMORANDUM")
         memo.append("Section 269SS & Section 269T read with Section 273B of the Income Tax Act, 1961")

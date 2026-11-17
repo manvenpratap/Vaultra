@@ -223,8 +223,10 @@ def ingest():
             client_records.append(r)
         elif r["series"] in ("CE", "PE"):
             # Select near-month options for major indices
-            underlying = r["name"].split()[0].upper()
-            if underlying in key_underlyings and r["expiry"] and r["expiry"] <= near_threshold:
+            name_parts = str(r.get("name", "")).split()
+            underlying = name_parts[0].upper() if name_parts else ""
+            expiry_val = str(r.get("expiry", ""))
+            if underlying in key_underlyings and expiry_val and expiry_val <= near_threshold:
                 # Include near-month index options
                 client_records.append(r)
 

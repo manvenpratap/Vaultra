@@ -1019,7 +1019,9 @@ class MFOverlapEngine:
 
         mcap_blueprint = None
         if small_cap_item and small_cap_item["status"] in ("VOLATILITY_HAZARD", "OVERWEIGHT") and combined_portfolio_total > 50000:
-            excess_small_pct = max(0.0, small_cap_item["combined_weight_pct"] - small_cap_item["target_weight_pct"])
+            comb_w = float(str(small_cap_item.get("combined_weight_pct", 0.0)))
+            tgt_w = float(str(small_cap_item.get("target_weight_pct", 0.0)))
+            excess_small_pct = max(0.0, comb_w - tgt_w)
             suggested_shift = round((excess_small_pct / 100.0) * combined_portfolio_total, 2)
             suggested_monthly_sip = round(max(2500.0, suggested_shift / 6.0), -2)
             mcap_blueprint = {

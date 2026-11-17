@@ -4442,9 +4442,9 @@ async def get_holdings_dividend_income(
 
     monthly_schedule = []
     for mc in MONTH_CONFIG:
-        m = mc["month"]
-        yr = mc["year"]
-        m_num = mc["m_num"]
+        m = str(mc["month"])
+        yr = int(mc["year"])
+        m_num = int(mc["m_num"])
 
         is_past = (yr < current_year) or (yr == current_year and m_num < current_month_num)
         is_current = (yr == current_year and m_num == current_month_num)

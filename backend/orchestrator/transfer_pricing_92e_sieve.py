@@ -352,7 +352,9 @@ class TransferPricing92ESieve:
                 "tp_adjustment_inr": t["tp_adjustment_inr"],
                 "form_3ceb_status": t["form_3ceb_status"]
             }
-            clauses_map[clause_key]["items"].append(item)
+            c_items = clauses_map[clause_key]["items"]
+            if isinstance(c_items, list):
+                c_items.append(item)
 
         ca_certificate_text = (
             f"FORM NO. 3CEB\n"

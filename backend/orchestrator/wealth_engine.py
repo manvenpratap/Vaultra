@@ -94,7 +94,7 @@ class WealthEngine:
         if goal not in ALLOCATION_PRESETS:
             goal = "WEALTH_CREATION"
             
-        alloc = dict(ALLOCATION_PRESETS[goal])
+        alloc: Dict[str, float] = {k: float(v) for k, v in ALLOCATION_PRESETS[goal].items()}
         
         horizon = profile.get("horizon", "5-10 YEARS")
         if horizon == "1-3 YEARS":
@@ -345,8 +345,8 @@ class WealthEngine:
             if bucket == "equity" and drift > 1.0:
                 # Sort stock holdings by single-stock concentration weight descending
                 sorted_by_weight = sorted(
-                    stock_values.items(),
-                    key=lambda x: x[1]["value"],
+                    list(stock_values.items()),
+                    key=lambda x: float(str(x[1].get("value", 0.0))) if isinstance(x[1], dict) else 0.0,
                     reverse=True
                 )
                 
@@ -354,19 +354,21 @@ class WealthEngine:
                 for sym, info in sorted_by_weight:
                     if remaining_to_trim <= 0:
                         break
-                    val = info["value"]
+                    val = float(str(info.get("value", 0.0)))
                     if val <= 0:
                         continue
                     weight_pct = (val / total_value) * 100.0
-                    price = info["price"]
-                    qty = info["qty"]
+                    price = float(str(info.get("price", 0.0)))
+                    qty = int(str(info.get("qty", 0)))
                     
                     # If position is overweight (>15% cap) or equity is heavily overweight
                     trim_value = min(val * 0.35, remaining_to_trim)
                     trim_qty = max(int(trim_value / price), 1) if price > 0 else 0
                     trim_actual_val = trim_qty * price
                     
-                    pnl_pct = info["holding"].get("pnl_pct") or info["holding"].get("pnlPct") or 0.0
+                    holding_raw = info.get("holding") if isinstance(info, dict) else None
+                    holding_obj: Dict[str, Any] = holding_raw if isinstance(holding_raw, dict) else {}
+                    pnl_pct = float(str(holding_obj.get("pnl_pct") or holding_obj.get("pnlPct") or 0.0))
                     tax_tag = "LTCG_TAX_EFFICIENT" if pnl_pct > 0 else "TAX_LOSS_HARVEST"
                     
                     rationale = f"Risk Concentration Trim: {sym} comprises {weight_pct:.1f}% of this vault. Trimming {trim_qty} shares brings position closer to safe risk threshold."
@@ -385,7 +387,7 @@ class WealthEngine:
                         "price": round(price, 2),
                         "tax": tax_tag,
                         "rationale": rationale,
-                        "account_id": info["holding"].get("account_id") or (None if account_id == "ALL" else account_id) or "Primary",
+                        "account_id": holding_obj.get("account_id") or (None if account_id == "ALL" else account_id) or "Primary",
                         "factor": "CONCENTRATION_RISK_CAP"
                     })
                     remaining_to_trim -= trim_actual_val
@@ -593,7 +595,9 @@ class WealthEngine:
 
         from orchestrator.statutory_costs import calculate_indian_statutory_costs
         for a in actions:
-            val = a.get("estimated_value", 0.0) or (a.get("quantity", 0) * a.get("price", 0.0))
+            qty = float(str(a.get("quantity", 0)))
+            prc = float(str(a.get("price", 0.0)))
+            val = float(str(a.get("estimated_value", 0.0))) or (qty * prc)
             is_sell = a.get("action") in ("SELL", "TRIM", "REDEEM_MF")
             is_equity = a.get("bucket") == "Equity"
             if is_equity and val > 0:
@@ -609,8 +613,14 @@ class WealthEngine:
                     "sebi": 0.0, "stamp_duty": 0.0, "gst": 0.0, "total": 0.0
                 }
 
-        total_rebalance_val = round(sum(a["estimated_value"] for a in actions), 2)
-        total_statutory = round(sum(a.get("charges", {}).get("total", 0.0) for a in actions), 2)
+        total_rebalance_val = round(sum(float(str(a.get("estimated_value", 0.0))) for a in actions), 2)
+        statutory_costs: List[float] = []
+        for a in actions:
+            if isinstance(a, dict):
+                ch = a.get("charges")
+                if isinstance(ch, dict):
+                    statutory_costs.append(float(str(ch.get("total", 0.0))))
+        total_statutory = round(sum(statutory_costs), 2)
 
         plan = {
             "plan_id": plan_id,

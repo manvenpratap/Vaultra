@@ -279,14 +279,16 @@ async def get_oi_analysis(
     max_pain_strike = atm_strike
     min_total_loss = float('inf')
 
-    for hypothetical_expiry in [c["strike"] for c in chain]:
+    for hypothetical_expiry in [float(str(c.get("strike", 0))) for c in chain]:
         total_loss = 0.0
         for c in chain:
-            s = c["strike"]
+            s = float(str(c.get("strike", 0)))
+            ce_oi = float(c["ce"]["oi"]) if isinstance(c.get("ce"), dict) else 0.0
+            pe_oi = float(c["pe"]["oi"]) if isinstance(c.get("pe"), dict) else 0.0
             if hypothetical_expiry > s:
-                total_loss += (hypothetical_expiry - s) * c["ce"]["oi"]
+                total_loss += (hypothetical_expiry - s) * ce_oi
             if hypothetical_expiry < s:
-                total_loss += (s - hypothetical_expiry) * c["pe"]["oi"]
+                total_loss += (s - hypothetical_expiry) * pe_oi
         
         if total_loss < min_total_loss:
             min_total_loss = total_loss
@@ -434,9 +436,9 @@ async def get_portfolio_hedge_wizard(
         "value": 250000.0,
         "lot_size": 250
     }
-    p_sym = primary_stock["symbol"]
-    p_price = primary_stock["current_price"]
-    p_lot = primary_stock["lot_size"]
+    p_sym = str(primary_stock["symbol"])
+    p_price = float(primary_stock["current_price"])
+    p_lot = int(primary_stock.get("lot_size", 250))
 
     # Collar strikes on primary stock
     collar_put_strike = round((p_price * 0.95) / 10) * 10
@@ -621,7 +623,7 @@ async def get_portfolio_hedge_wizard(
     # ── Category 2: Gain Maximization Strategies (Yield & Alpha Engine) ───────
     total_potential_monthly_yield = 0.0
     for h in parsed_holdings[:5]:
-        total_potential_monthly_yield += round(h["value"] * 0.0022, 2)
+        total_potential_monthly_yield += round(float(h["value"]) * 0.0022, 2)
 
     gain_maximization_strategies = [
         {
@@ -748,10 +750,10 @@ async def get_portfolio_hedge_wizard(
 
     # Map stock holdings
     for h in parsed_holdings:
-        sym = h["symbol"]
-        val = h["value"]
-        cur = h["current_price"]
-        lot = h["lot_size"]
+        sym = str(h["symbol"])
+        val = float(h["value"])
+        cur = float(h["current_price"])
+        lot = int(h["lot_size"])
 
         # Recommend tailored protection strategy
         collar_pe = round(cur * 0.95 / 5) * 5
@@ -847,6 +849,14 @@ async def get_portfolio_hedge_wizard(
             }
         })
 
+    first_strat = capital_protection_strategies[0] if capital_protection_strategies else {}
+    first_legs = first_strat.get("legs", []) if isinstance(first_strat, dict) else []
+    atm_put = first_legs[0] if isinstance(first_legs, list) and len(first_legs) > 0 else {}
+
+    third_strat = capital_protection_strategies[2] if len(capital_protection_strategies) > 2 else {}
+    third_legs = third_strat.get("legs", []) if isinstance(third_strat, dict) else []
+    otm_put = third_legs[0] if isinstance(third_legs, list) and len(third_legs) > 0 else {}
+
     return sanitize_json_values({
         "status": "success",
         "portfolio_telemetry": {
@@ -866,8 +876,8 @@ async def get_portfolio_hedge_wizard(
             "target_hedged_value": round(target_hedge_value, 2),
             "recommended_futures_short_lots": exact_lots_needed,
             "options_put_hedge": {
-                "atm_protective_put": capital_protection_strategies[0]["legs"][0] if capital_protection_strategies else {},
-                "otm_tail_risk_put": capital_protection_strategies[2]["legs"][0] if len(capital_protection_strategies) > 2 else {}
+                "atm_protective_put": atm_put,
+                "otm_tail_risk_put": otm_put
             }
         },
         # Enhanced institutional suites
@@ -915,7 +925,7 @@ async def get_option_clock(
             window_bars = []
             for dt, row in df.iterrows():
                 t_str = str(dt.strftime("%H:%M")) if isinstance(dt, (datetime.datetime, pd.Timestamp)) else str(dt)[11:16]
-                if w["start"] <= t_str <= w["end"]:
+                if str(w["start"]) <= t_str <= str(w["end"]):
                     window_bars.append(row)
 
             if window_bars:
@@ -926,7 +936,7 @@ async def get_option_clock(
 
         if w_vol <= 0:
             # Baseline volume proportion
-            w_vol = int(120000 * (w["expected_vol_pct"] / 20.0))
+            w_vol = int(120000 * (float(w["expected_vol_pct"]) / 20.0))
 
         # Delta OI changes (contracts) derived from authentic window price momentum
         flow_factor = w_pnl_pct if abs(w_pnl_pct) > 0.01 else ((idx - 2) * 0.08)
@@ -1085,8 +1095,8 @@ async def get_option_apex(
             })
 
     # Summary counts
-    ce_buildups = [b["ce"]["buildup"] for b in bars_data]
-    pe_buildups = [b["pe"]["buildup"] for b in bars_data]
+    ce_buildups = [b["ce"]["buildup"] for b in bars_data if isinstance(b, dict) and isinstance(b.get("ce"), dict)]
+    pe_buildups = [b["pe"]["buildup"] for b in bars_data if isinstance(b, dict) and isinstance(b.get("pe"), dict)]
 
     return sanitize_json_values({
         "status": "success",
@@ -1204,7 +1214,7 @@ async def get_futures_carry_screener() -> Dict[str, Any]:
         "status": "success",
         "total_contracts": len(results),
         "days_to_expiry": days_to_expiry,
-        "average_carry_pct": round(sum(r["annualized_carry_pct"] for r in results) / len(results), 2),
+        "average_carry_pct": round(sum(float(r["annualized_carry_pct"]) for r in results) / len(results), 2),
         "contracts": results,
         "timestamp": datetime.datetime.now().isoformat(),
     }

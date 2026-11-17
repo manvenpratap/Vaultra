@@ -229,7 +229,8 @@ class PortfolioStressEngine:
             if tier_name in mcap_weights:
                 mcap_weights[tier_name] = (t.get("combined_weight_pct", 0.0)) / 100.0
 
-        mcap_multipliers = active_scenario_meta.get("mcap_multipliers", {"LARGE_CAP": 1.0, "MID_CAP": 1.2, "SMALL_CAP": 1.4})
+        mcap_raw = active_scenario_meta.get("mcap_multipliers")
+        mcap_multipliers: Dict[str, float] = mcap_raw if isinstance(mcap_raw, dict) else {"LARGE_CAP": 1.0, "MID_CAP": 1.2, "SMALL_CAP": 1.4}
         composite_mcap_scalar = sum(
             mcap_weights.get(tier, 0.33) * mcap_multipliers.get(tier, 1.0)
             for tier in ["LARGE_CAP", "MID_CAP", "SMALL_CAP"]
@@ -243,7 +244,8 @@ class PortfolioStressEngine:
         direct_simulated_loss = 0.0
         mf_simulated_loss = 0.0
 
-        base_shocks = active_scenario_meta.get("sector_shocks", {})
+        shocks_raw = active_scenario_meta.get("sector_shocks")
+        base_shocks: Dict[str, float] = shocks_raw if isinstance(shocks_raw, dict) else {}
 
         for s in unified_sectors:
             sec_name = s.get("sector", "Other / Diversified")
@@ -255,10 +257,12 @@ class PortfolioStressEngine:
                 continue
 
             # Base historical sector shock
-            raw_shock = base_shocks.get(sec_name)
-            if raw_shock is None:
+            raw_shock_val = base_shocks.get(sec_name)
+            if raw_shock_val is None:
                 # Fallback to general market shock
-                raw_shock = active_scenario_meta.get("broad_market_shock_pct", -30.0)
+                raw_shock = float(str(active_scenario_meta.get("broad_market_shock_pct", -30.0)))
+            else:
+                raw_shock = float(str(raw_shock_val))
 
             # Apply multiplier and market-cap scaling
             # Scale formula: raw_shock * mult * (0.75 + 0.25 * composite_mcap_scalar)

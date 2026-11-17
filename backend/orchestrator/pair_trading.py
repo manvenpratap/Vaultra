@@ -376,12 +376,12 @@ class NSEPairTradingEngine:
             details: List[PairAnalysisDetail] = []
 
             for item in NSE_BENCHMARK_PAIRS:
-                pair_id = item["pair_id"]
-                stock_a = item["stock_a"]
-                stock_b = item["stock_b"]
-                sym_a = item["symbol_a"]
-                sym_b = item["symbol_b"]
-                sector = item["sector"]
+                pair_id = str(item["pair_id"])
+                stock_a = str(item["stock_a"])
+                stock_b = str(item["stock_b"])
+                sym_a = str(item["symbol_a"])
+                sym_b = str(item["symbol_b"])
+                sector = str(item["sector"])
                 lot_a = int(item["lot_a"])
                 lot_b = int(item["lot_b"])
 
@@ -404,7 +404,8 @@ class NSEPairTradingEngine:
                     cur_p_b = float(closes_b[-1])
 
                     # 1. Pearson Correlation
-                    corr = float(np.corrcoef(closes_a, closes_b)[0, 1])
+                    corr_mat = np.corrcoef(list(closes_a), list(closes_b))
+                    corr = float(corr_mat[0, 1])
                     corr_pct = round(corr * 100.0, 1)
 
                     # 2. Log Prices & OLS

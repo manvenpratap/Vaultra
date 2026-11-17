@@ -453,13 +453,13 @@ def _plan_de_leveraging(
 
         # Rank candidates: prioritize bleeding/loss-making positions first to cap drawdown,
         # then largest relief to minimize number of square-off orders
-        candidates.sort(key=lambda x: (x["pnl"], -x["estimated_margin_relief"]))
+        candidates.sort(key=lambda x: (float(str(x.get("pnl", 0.0))), -float(str(x.get("estimated_margin_relief", 0.0)))))
 
         selected_candidates = []
         accumulated_relief = 0.0
         for cand in candidates:
             selected_candidates.append(cand)
-            accumulated_relief += cand["estimated_margin_relief"]
+            accumulated_relief += float(str(cand.get("estimated_margin_relief", 0.0)))
             if accumulated_relief >= required_reduction:
                 break
 
@@ -480,8 +480,8 @@ def _plan_de_leveraging(
             "eligible_leveraged_positions_count": len(candidates)
         })
 
-    total_positions_to_close = sum(len(p["positions_to_close"]) for p in plans)
-    total_relief = round(sum(p["estimated_relief_amount"] for p in plans), 2)
+    total_positions_to_close = sum(len(p["positions_to_close"]) if isinstance(p.get("positions_to_close"), list) else 0 for p in plans)
+    total_relief = round(sum(float(str(p.get("estimated_relief_amount", 0.0))) for p in plans), 2)
 
     return {
         "status": "success",

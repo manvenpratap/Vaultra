@@ -1195,9 +1195,9 @@ class PortfolioManager:
                 "family_total_invested": summary.get("total_invested", 0.0),
                 "family_total_pnl": summary.get("total_pnl", 0.0),
                 "family_total_pnl_pct": summary.get("total_pnl_pct", 0.0),
-                "family_total_monthly_sip": round(sum(a["monthly_sip_commitment"] for a in account_analyses), 2),
-                "monthly_sip_commitment": round(sum(a["monthly_sip_commitment"] for a in account_analyses), 2),
-                "periodic_sip_commitment": round(sum(a["periodic_sip_commitment"] for a in account_analyses), 2),
+                "family_total_monthly_sip": round(sum(float(str(a.get("monthly_sip_commitment", 0.0))) for a in account_analyses), 2),
+                "monthly_sip_commitment": round(sum(float(str(a.get("monthly_sip_commitment", 0.0))) for a in account_analyses), 2),
+                "periodic_sip_commitment": round(sum(float(str(a.get("periodic_sip_commitment", 0.0))) for a in account_analyses), 2),
                 "has_weekly_sip": any(a["has_weekly_sip"] for a in account_analyses),
                 "asset_allocation": {
                     "stocks": round(summary.get("total_stock_value", 0.0), 2),

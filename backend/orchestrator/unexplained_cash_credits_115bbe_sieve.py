@@ -490,7 +490,7 @@ class UnexplainedCashCredits115BbeSieve:
         else:
             selected_credits = credits
 
-        memo = []
+        memo: List[str] = []
         memo.append("=" * 90)
         memo.append("LEGAL SUBSTANTIATION DOSSIER & SECTION 115BBE PENAL TAX DEFENCE MEMORANDUM")
         memo.append("Under Section 68, 69 & 69A read with Section 115BBE of the Income Tax Act, 1961")

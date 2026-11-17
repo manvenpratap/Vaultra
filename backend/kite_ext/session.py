@@ -333,7 +333,7 @@ class VaultraKiteSession:
         Returns:
             order_id (str) on success.
         """
-        params = {
+        params: Dict[str, Any] = {
             "exchange":         exchange,
             "tradingsymbol":    tradingsymbol,
             "transaction_type": transaction_type,

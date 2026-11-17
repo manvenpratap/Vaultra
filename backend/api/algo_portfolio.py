@@ -306,9 +306,9 @@ async def get_connected_family_accounts(request: Request) -> List[Dict[str, Any]
         ]
 
     # Normalize weights so sum is 1.0
-    sum_w = sum(a["weight"] for a in accounts) or 1.0
+    sum_w = sum(float(str(a.get("weight", 0.0))) for a in accounts) or 1.0
     for a in accounts:
-        a["weight"] = round(a["weight"] / sum_w, 4)
+        a["weight"] = round(float(str(a.get("weight", 0.0))) / sum_w, 4)
 
     return accounts
 

@@ -307,7 +307,9 @@ class BrokerPerks194RSieve:
                     "EXCLUDED" if p["tds_deductible_inr"] == 0 else "DEFAULT_SHORTFALL"
                 )
             }
-            quarters[qkey]["perks"].append(item)
+            q_perks = quarters[qkey]["perks"]
+            if isinstance(q_perks, list):
+                q_perks.append(item)
             quarters[qkey]["gross_val"] += p["gross_fair_market_value"]
             quarters[qkey]["tds_deductible"] += p["tds_deductible_inr"]
             quarters[qkey]["tds_deducted"] += p["tds_actually_deducted_inr"]

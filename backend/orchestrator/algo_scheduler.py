@@ -456,12 +456,12 @@ class AlgoScheduler:
                 vault_distributions = apportion_lots(total_lots, family_allocations)
 
             for vd in vault_distributions:
-                lots = vd.get("lots", 0)
+                lots = int(str(vd.get("lots", 0)))
                 if lots <= 0:
                     continue
 
                 lot_size = 25 if index_name == "NIFTY" else 10
-                total_qty = lots * lot_size
+                total_qty = int(lots * lot_size)
                 is_bullish = "Bullish" in s.get("direction", "Bullish") or "Buying" in s.get("type", "")
                 strat_type = s.get("type", "Option Buying")
 
