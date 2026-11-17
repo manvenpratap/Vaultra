@@ -464,14 +464,16 @@ async def clone_watchlist(wl_id: str, req: Optional[CloneWatchlistRequest] = Non
         raise HTTPException(status_code=404, detail="Source watchlist not found")
 
     clone_name = (req.new_name.strip() if req and req.new_name else f"{source_wl['name']} (Copy)")
+    raw_symbols = source_wl.get("symbols", [])
+    raw_pinned = source_wl.get("pinned_symbols", [])
     cloned_wl = {
         "id": f"wl_{uuid.uuid4().hex[:8]}",
         "name": clone_name,
         "category": "custom",
         "is_auto": False,
         "description": f"Cloned from {source_wl['name']}",
-        "symbols": list(source_wl.get("symbols", [])),
-        "pinned_symbols": list(source_wl.get("pinned_symbols", []))
+        "symbols": [str(s) for s in raw_symbols] if isinstance(raw_symbols, list) else [],
+        "pinned_symbols": [str(s) for s in raw_pinned] if isinstance(raw_pinned, list) else []
     }
     custom.append(cloned_wl)
     save_custom_watchlists(custom)
@@ -506,8 +508,10 @@ async def export_watchlist(wl_id: str):
     if not target_wl:
         raise HTTPException(status_code=404, detail="Watchlist not found")
 
+    target_symbols = target_wl.get("symbols", [])
+    symbols_list = [str(s) for s in target_symbols] if isinstance(target_symbols, list) else []
     return {
         "status": "success",
         "watchlist": target_wl,
-        "symbols_csv": ", ".join(target_wl.get("symbols", []))
+        "symbols_csv": ", ".join(symbols_list)
     }

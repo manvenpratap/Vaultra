@@ -172,14 +172,17 @@ def test_margin_alerts_and_deficit_guard():
 
     # 1. Test get_margins
     res = asyncio.run(get_margins(dummy_req))
-    assert len(res["margins"]) == 2
-    summary = res["summary"]
+    margins_list = res.get("margins", [])
+    assert isinstance(margins_list, list)
+    assert len(margins_list) == 2
+    summary = res.get("summary", {})
+    assert isinstance(summary, dict)
     assert summary["at_risk_vaults_count"] == 2
     assert summary["overall_status"] == "CRITICAL"
     assert summary["total_deficit"] == 5000.0
     assert summary["sebi_peak_penalty_active"] is True
 
-    m_map = {m["account_id"]: m for m in res["margins"]}
+    m_map = {m["account_id"]: m for m in margins_list if isinstance(m, dict)}
     assert m_map["zerodha_AB1234"]["status"] == "HIGH_UTILIZATION"
     assert m_map["zerodha_AB1234"]["utilization_pct"] == 85.0
     assert m_map["upstox_998877"]["status"] == "DEFICIT"
@@ -326,9 +329,11 @@ def test_de_leverage_firewall_and_squareoff():
     live_req = DeLeverageRequest(account_id="zerodha_AB1234", target_utilization_pct=75.0, dry_run=False)
     exec_res = asyncio.run(execute_de_leverage(req, live_req))
     assert exec_res["status"] == "success"
-    assert exec_res["executed_count"] >= 1
-    assert exec_res["executed_orders"][0]["order_id"] == "ZORD-998811"
-    assert exec_res["executed_orders"][0]["tx_type"] == "SELL"
+    executed_orders = exec_res.get("executed_orders", [])
+    assert isinstance(executed_orders, list)
+    assert len(executed_orders) >= 1
+    assert executed_orders[0]["order_id"] == "ZORD-998811"
+    assert executed_orders[0]["tx_type"] == "SELL"
 
     # 5. Invariant check: CNC square-off attempt is blocked
     cnc_attempt_req = DeLeverageRequest(
@@ -338,7 +343,9 @@ def test_de_leverage_firewall_and_squareoff():
     )
     cnc_res = asyncio.run(execute_de_leverage(req, cnc_attempt_req))
     assert cnc_res["failed_count"] == 1
-    assert "strictly protected" in cnc_res["failed_orders"][0]["error"]
+    failed_orders = cnc_res.get("failed_orders", [])
+    assert isinstance(failed_orders, list)
+    assert "strictly protected" in failed_orders[0]["error"]
 
 
 if __name__ == "__main__":

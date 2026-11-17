@@ -178,7 +178,7 @@ async def get_analyzer(request: Request, refresh: bool = False):
     return await pm.get_family_portfolio_analysis(force_refresh=refresh)
 
 @router.get("/margins")
-async def get_margins(request: Request, account_id: Optional[str] = None):
+async def get_margins(request: Request, account_id: Optional[str] = None) -> Dict[str, Any]:
     """
     Retrieve consolidated or per-account margin utilization across all active broker vaults (Zerodha & Upstox).
     Calculates intraday margin utilization %, SEBI peak margin deficit hazard, and buffer to penalty thresholds.
@@ -286,7 +286,7 @@ async def get_margins(request: Request, account_id: Optional[str] = None):
 
 
 @router.get("/margins/alerts")
-async def get_margin_alerts(request: Request, account_id: Optional[str] = None):
+async def get_margin_alerts(request: Request, account_id: Optional[str] = None) -> Dict[str, Any]:
     """Real-time margin utilization alerts and peak deficit detection across all broker vaults."""
     data = await get_margins(request, account_id=account_id)
     summary = data.get("summary", {})
@@ -519,7 +519,7 @@ async def preview_de_leverage(
     )
 
 @router.post("/margins/de-leverage")
-async def execute_de_leverage(request: Request, payload: DeLeverageRequest):
+async def execute_de_leverage(request: Request, payload: DeLeverageRequest) -> Dict[str, Any]:
     """Execute coordinated emergency de-leveraging across broker accounts by squaring off leveraged positions."""
     pm = getattr(request.app.state, "portfolio_manager", None)
     orchestrator = getattr(request.app.state, "orchestrator", None)
