@@ -151,7 +151,7 @@ export function Header() {
             <div 
               className="header-breadth-pill spell-haptic"
               title={`Breadth: ${breadth.breadth_health_score}/100 • ${breadth.status} • ${breadth.pct_above_50dma}% > 50 DMA`}
-              onClick={() => navigate('/quant?tab=rrg')}
+              onClick={() => navigate('/lab?tab=rrg')}
               style={{ cursor: 'pointer' }}
             >
               <span className="breadth-label">BREADTH:</span>
@@ -166,7 +166,7 @@ export function Header() {
             <div 
               className="header-expiry-pill spell-haptic"
               title={calendar.active_expiry_shifts.map(s => s.warning).join(' | ')}
-              onClick={() => navigate('/quant?tab=calendar')}
+              onClick={() => navigate('/lab?tab=calendar')}
               style={{ cursor: 'pointer' }}
             >
               <AlertTriangle size={12} className="text-amber" />

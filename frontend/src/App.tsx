@@ -59,6 +59,7 @@ function AppInner() {
                 <Route path="/portfolio" element={<Portfolio />} />
                 <Route path="/trading" element={<Trading />} />
                 <Route path="/lab" element={<QuantLab />} />
+                <Route path="/quant" element={<QuantLab />} />
                 <Route path="/vaults" element={<VaultsManagement />} />
                 <Route path="/reports" element={<Portfolio defaultTab="tax" />} />
 
@@ -70,6 +71,9 @@ function AppInner() {
                 <Route path="/risk" element={<Navigate to="/vaults?tab=risk" replace />} />
                 <Route path="/algos" element={<Navigate to="/lab?tab=algos" replace />} />
                 <Route path="/marketplace" element={<Navigate to="/lab?tab=algos" replace />} />
+
+                {/* ── Wildcard Catch-All ── */}
+                <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </Suspense>
           </ErrorBoundary>
