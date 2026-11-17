@@ -141,7 +141,6 @@ async def _get_live_spot(underlying: str) -> float:
         return 0.0
     finally:
         _SPOT_IN_FLIGHT.pop(sym, None)
-    return 0.0
 
 
 # ── Stock Beta Reference Table (Calculated against Nifty 50 2Y returns) ───────
@@ -909,7 +908,7 @@ async def get_option_clock(
             # Filter rows within window
             window_bars = []
             for dt, row in df.iterrows():
-                t_str = str(dt.strftime("%H:%M")) if isinstance(dt, (datetime.datetime, pd.Timestamp)) else str(dt)[11:16]
+                t_str = dt.strftime("%H:%M") if isinstance(dt, (datetime.datetime, pd.Timestamp)) else str(dt)[11:16]
                 if str(w["start"]) <= t_str <= str(w["end"]):
                     window_bars.append(row)
 
@@ -1011,7 +1010,7 @@ async def get_option_apex(
         # Take the most recent session's bars (up to 25 bars)
         recent_bars = hist_df.tail(25)
         for idx, (dt, row) in enumerate(recent_bars.iterrows()):
-            t_str = str(dt.strftime("%H:%M")) if isinstance(dt, (datetime.datetime, pd.Timestamp)) else str(dt)[11:16]
+            t_str = dt.strftime("%H:%M") if isinstance(dt, (datetime.datetime, pd.Timestamp)) else str(dt)[11:16]
             c_price = float(row.get("Close") or spot_price)
             o_price = float(row.get("Open") or c_price)
             bar_vol = int(row.get("Volume") or 10000)
