@@ -5,7 +5,7 @@ Zero external test framework required; runs directly with standard python.
 import sys
 import os
 import asyncio
-from typing import Any
+from typing import Any, Dict
 
 # Ensure backend root is on sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
@@ -114,28 +114,30 @@ def test_watchlist_engine():
             assert len(all_wl["categories"]) == 5
 
             # Test saving custom list
-            new_wl = asyncio.run(save_watchlist(WatchlistSaveRequest(
+            new_wl: Dict[str, Any] = asyncio.run(save_watchlist(WatchlistSaveRequest(
                 name="Test Quant Radar",
                 symbols=["RELIANCE", "TCS", "INFY"],
                 pinned_symbols=["RELIANCE"]
             )))
             assert new_wl["status"] == "success"
-            wl_id = new_wl["watchlist"]["id"]
+            assert new_wl.get("watchlist") is not None
+            wl_id: str = str(new_wl["watchlist"]["id"])
 
             # Test batch add
-            batch_res = asyncio.run(add_symbols_batch(wl_id, BatchSymbolsRequest(symbols=["HDFCBANK", "ICICIBANK"])))
+            batch_res: Dict[str, Any] = asyncio.run(add_symbols_batch(wl_id, BatchSymbolsRequest(symbols=["HDFCBANK", "ICICIBANK"])))
             assert batch_res["status"] == "success"
             assert "HDFCBANK" in batch_res["watchlist"]["symbols"]
 
             # Test pin
-            pin_res = asyncio.run(toggle_pin_symbol(wl_id, PinSymbolRequest(symbol="HDFCBANK", pinned=True)))
+            pin_res: Dict[str, Any] = asyncio.run(toggle_pin_symbol(wl_id, PinSymbolRequest(symbol="HDFCBANK", pinned=True)))
             assert pin_res["status"] == "success"
             assert "HDFCBANK" in pin_res["pinned_symbols"]
 
             # Test clone
-            clone_res = asyncio.run(clone_watchlist(wl_id, CloneWatchlistRequest(new_name="Test Quant Cloned")))
+            clone_res: Dict[str, Any] = asyncio.run(clone_watchlist(wl_id, CloneWatchlistRequest(new_name="Test Quant Cloned")))
             assert clone_res["status"] == "success"
-            clone_id = clone_res["watchlist"]["id"]
+            assert clone_res.get("watchlist") is not None
+            clone_id: str = str(clone_res["watchlist"]["id"])
 
             # Test export
             exp_res = asyncio.run(export_watchlist(clone_id))

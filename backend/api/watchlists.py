@@ -262,7 +262,7 @@ async def get_all_watchlists(request: Request):
 
 @router.post("/")
 @router.post("/save")
-async def save_watchlist(req: WatchlistSaveRequest):
+async def save_watchlist(req: WatchlistSaveRequest) -> Dict[str, Any]:
     """Create or update a custom watchlist."""
     custom = load_custom_watchlists([])
     wl_id = req.id or f"wl_{uuid.uuid4().hex[:8]}"
@@ -323,7 +323,7 @@ async def add_symbol(wl_id: str, req: AddSymbolRequest):
 
 
 @router.post("/{wl_id}/symbols/batch")
-async def add_symbols_batch(wl_id: str, req: BatchSymbolsRequest):
+async def add_symbols_batch(wl_id: str, req: BatchSymbolsRequest) -> Dict[str, Any]:
     """Add multiple symbols at once to a custom watchlist."""
     symbols = [s.upper().strip() for s in req.symbols if s.strip()]
     if not symbols:
@@ -392,7 +392,7 @@ async def reorder_symbols(wl_id: str, req: ReorderSymbolsRequest):
 
 
 @router.post("/{wl_id}/pin")
-async def toggle_pin_symbol(wl_id: str, req: PinSymbolRequest):
+async def toggle_pin_symbol(wl_id: str, req: PinSymbolRequest) -> Dict[str, Any]:
     """Pin or unpin a symbol within a custom watchlist."""
     sym = req.symbol.upper().strip()
     custom = load_custom_watchlists([])
@@ -444,7 +444,7 @@ async def rename_watchlist(wl_id: str, req: RenameWatchlistRequest):
 
 
 @router.post("/{wl_id}/clone")
-async def clone_watchlist(wl_id: str, req: Optional[CloneWatchlistRequest] = None):
+async def clone_watchlist(wl_id: str, req: Optional[CloneWatchlistRequest] = None) -> Dict[str, Any]:
     """Clone an existing preset or custom watchlist into a new custom watchlist."""
     custom = load_custom_watchlists([])
 
@@ -480,7 +480,7 @@ async def clone_watchlist(wl_id: str, req: Optional[CloneWatchlistRequest] = Non
 
 
 @router.delete("/{wl_id}")
-async def delete_watchlist(wl_id: str):
+async def delete_watchlist(wl_id: str) -> Dict[str, Any]:
     """Delete an entire custom watchlist."""
     custom = load_custom_watchlists([])
     custom = [wl for wl in custom if wl["id"] != wl_id]
