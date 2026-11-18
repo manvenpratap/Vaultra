@@ -679,9 +679,9 @@
 /* ── Secondary Intelligence Grid ── */
 .risk-secondary-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  gap: 24px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: stretch;
   width: 100%;
 }
 
@@ -693,7 +693,7 @@
 .risk-side-cards-col {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 10px;
 }
 
 @media (max-width: 1100px) {
@@ -705,7 +705,7 @@
 .charts-row {
   display: grid;
   grid-template-columns: 2fr 1fr;
-  gap: 24px;
+  gap: 14px;
 }
 
 @media (max-width: 1100px) {
@@ -718,31 +718,63 @@
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: 12px;
-  padding: 20px;
+  padding: 14px 16px;
 }
 
 .chart-card h3, .alerts-card h3, .sectors-card h3, .sip-table-card h3 {
   margin-top: 0;
-  margin-bottom: 16px;
-  font-size: 16px;
-  font-weight: 600;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 700;
   color: var(--text-primary);
+}
+
+.alerts-card-header,
+.sip-table-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.alerts-card-header h3,
+.sip-table-header h3 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.alerts-count-badge,
+.sip-count-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1.5px 6px;
+  border-radius: 999px;
+  background: var(--color-shade, rgba(255, 255, 255, 0.06));
+  color: var(--text-muted);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
 }
 
 .alerts-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 6px;
 }
 
 .alert-item {
   display: flex;
-  gap: 12px;
-  padding: 10px 0;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 0;
   border-radius: 0;
   background: transparent;
   border: none;
   border-bottom: 1px solid var(--border-subtle);
+}
+
+.alert-item:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
 }
 
 .alert-high { border-bottom-color: color-mix(in srgb, var(--loss-red) 30%, transparent); background: transparent; }
@@ -750,7 +782,8 @@
 .alert-low { border-bottom-color: color-mix(in srgb, var(--accent-amber) 25%, transparent); background: transparent; }
 
 .alert-icon {
-  margin-top: 2px;
+  margin-top: 1px;
+  flex-shrink: 0;
 }
 
 .alert-high .alert-icon { color: #ef4444; }
@@ -758,15 +791,17 @@
 .alert-low .alert-icon { color: #eab308; }
 
 .alert-content h4 {
-  margin: 0 0 4px 0;
-  font-size: 14px;
+  margin: 0 0 2px 0;
+  font-size: 12px;
+  font-weight: 700;
   color: var(--text-primary);
 }
 
 .alert-content p {
   margin: 0;
-  font-size: 12px;
+  font-size: 11px;
   color: var(--text-secondary);
+  line-height: 1.35;
   text-wrap: pretty;
 }
 
@@ -775,7 +810,7 @@
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-card);
-  padding: 24px;
+  padding: 14px 16px;
   box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
@@ -785,8 +820,8 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 16px;
-  margin-bottom: 18px;
+  gap: 12px;
+  margin-bottom: 8px;
 }
 
 .sectors-card-title-group {
@@ -795,16 +830,17 @@
 }
 
 .sectors-radar-tag {
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 10px;
+  font-weight: 700;
   color: var(--color-accent);
-  margin-bottom: 4px;
-  letter-spacing: 0.02em;
+  margin-bottom: 2px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .sectors-card-title {
-  margin: 0 0 4px 0;
-  font-size: 18px;
+  margin: 0 0 2px 0;
+  font-size: 15px;
   font-weight: 700;
   color: var(--text-primary);
   font-family: var(--font-display);
@@ -813,7 +849,7 @@
 
 .sectors-card-subtitle {
   margin: 0;
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--text-muted);
   font-family: var(--font-body);
   text-wrap: pretty;
@@ -822,13 +858,13 @@
 .sectors-inspect-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
+  gap: 5px;
+  padding: 4px 9px;
   border-radius: var(--radius-pill);
   background: oklch(77% 0.10 274 / 0.12);
   border: 1px solid oklch(77% 0.10 274 / 0.28);
   color: var(--color-accent);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   cursor: pointer;
   transition: background-color var(--dur-micro) var(--ease-standard), border-color var(--dur-micro) var(--ease-standard), color var(--dur-micro) var(--ease-standard);
@@ -848,12 +884,12 @@
 /* Allocation Spectrum Bar */
 .sectors-spectrum-bar {
   display: flex;
-  height: 6px;
+  height: 5px;
   border-radius: var(--radius-pill);
   overflow: hidden;
   background: var(--color-shade);
   gap: 2px;
-  margin-bottom: 18px;
+  margin-bottom: 8px;
   border: 1px solid var(--border-subtle);
 }
 
@@ -878,21 +914,25 @@
 .sectors-ranked-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-bottom: 16px;
+  gap: 4px;
+  margin-bottom: 8px;
 }
 
 .sector-ranked-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  padding: 9px 0;
+  gap: 8px;
+  padding: 5px 0;
   background: transparent;
   border: none;
   border-bottom: 1px solid var(--color-rule-subtle);
   border-radius: 0;
   transition: background-color var(--dur-micro) var(--ease-standard);
+}
+
+.sector-ranked-row:last-child {
+  border-bottom: none;
 }
 
 .sector-ranked-row:hover {
@@ -902,23 +942,23 @@
 .sector-row-left {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex: 1;
   min-width: 0;
 }
 
 .sector-rank-index {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   color: var(--color-muted);
-  min-width: 18px;
+  min-width: 16px;
 }
 
 .sector-info-stack {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   flex: 1;
   min-width: 0;
 }
@@ -926,11 +966,11 @@
 .sector-name-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .sector-name-label {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-primary);
   white-space: nowrap;
@@ -939,10 +979,10 @@
 }
 
 .sector-stocks-pill {
-  font-size: 11px;
+  font-size: 10px;
   color: var(--text-muted);
   background: var(--color-shade);
-  padding: 1px 6px;
+  padding: 0.5px 5px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-subtle);
   white-space: nowrap;
@@ -950,9 +990,9 @@
 
 .sector-progress-track {
   position: relative;
-  height: 4px;
+  height: 3.5px;
   width: 100%;
-  max-width: 160px;
+  max-width: 150px;
   background: var(--color-shade);
   border-radius: 2px;
   overflow: hidden;
@@ -988,32 +1028,32 @@
 .sector-row-right {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
 }
 
 .sector-val-stack {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 2px;
+  gap: 1px;
 }
 
 .sector-val-inr {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--text-primary);
 }
 
 .sector-weight-pct {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
   color: var(--color-accent);
 }
 
 .sector-risk-badge {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
-  padding: 2px 7px;
+  padding: 1.5px 5px;
   border-radius: 4px;
   white-space: nowrap;
 }
@@ -1040,10 +1080,10 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  padding-top: 12px;
+  gap: 10px;
+  padding-top: 8px;
   border-top: 1px solid var(--border-subtle);
-  font-size: 12px;
+  font-size: 11px;
 }
 
 .sectors-footer-summary {
@@ -1702,6 +1742,12 @@
   }
 }
 
+.sip-table-wrapper {
+  max-height: 200px;
+  overflow-y: auto;
+  border-radius: 6px;
+}
+
 .sip-table {
   width: 100%;
   border-collapse: separate !important;
@@ -1709,10 +1755,10 @@
 }
 
 .sip-table th, .sip-table td {
-  padding: 12px 14px;
+  padding: 6px 10px;
   text-align: left;
   border-bottom: 1px solid var(--border-color);
-  font-size: 12.5px;
+  font-size: 11.5px;
   white-space: nowrap;
 }
 

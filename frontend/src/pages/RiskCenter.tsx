@@ -1470,92 +1470,34 @@ export function RiskCenter({ embedded = false }: RiskCenterProps = {}) {
       {/* Desire: Interactive Workspace Section */}
       <section id="risk-cockpit-workspace" className="risk-workspace-section">
         <div className="risk-center">
-          {/* Hero Section */}
-          <div className="risk-hero">
-        <div 
-          className="risk-score-card clickable-risk-card glass-card"
-          onClick={() => setActiveDrawer({ type: 'score_detail', title: 'Institutional Risk Score Breakdown', data: rawProfileData })}
-        >
-          <div className="gauge-container" style={{ borderColor: riskProfile.level === 'HIGH_RISK' ? 'var(--loss-red)' : riskProfile.level === 'MODERATE' ? 'var(--accent-amber)' : 'var(--profit-green)' }}>
-            <span className="gauge-score">{riskProfile.score}</span>
-            <div style={{ position: 'absolute', bottom: '24px', fontSize: '11px', fontWeight: 700, letterSpacing: '1px', color: 'var(--text-muted)' }}>
-              {riskProfile.score < 30 ? 'LOW' : riskProfile.score < 60 ? 'MEDIUM' : riskProfile.score < 80 ? 'HIGH' : 'EXTREME'}
+          {/* 8 Subscores Grid */}
+          <div className="subscores-section-wrap">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <h3 style={{ fontSize: 15, margin: 0, fontWeight: 700, color: 'var(--text-primary)' }}>8-Factor Institutional Sub-scores</h3>
+              <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>Click any sub-score for mathematical breakdown</span>
             </div>
-          </div>
-          <span className={`risk-badge ${getBadgeClass(riskProfile.level)}`}>
-            {riskProfile.level} RISK
-          </span>
-        </div>
-
-        <div className="hero-metrics">
-          <div 
-            className="hero-metric-card clickable-risk-card"
-            onClick={() => setActiveDrawer({ type: 'hhi_detail', title: 'HHI Concentration Analysis', data: rawProfileData })}
-          >
-            <span className="metric-label">HHI Index (Concentration)</span>
-            <span className="metric-value">{riskProfile.hhi}</span>
-            <span style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>Lower is better (&lt;1500 = Diversified)</span>
-          </div>
-
-          <div 
-            className="hero-metric-card clickable-risk-card"
-            onClick={() => setActiveDrawer({ type: 'cagr_detail', title: 'Portfolio CAGR & Yield Analysis', data: rawProfileData })}
-          >
-            <span className="metric-label">Portfolio CAGR</span>
-            <span className="metric-value" style={{ color: 'var(--profit-green)' }}>{riskProfile.cagr}%</span>
-            <span style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>Equity: {riskProfile.eqCagr}% · MF: {riskProfile.mfCagr}%</span>
-          </div>
-
-          <div 
-            className="hero-metric-card clickable-risk-card"
-            onClick={() => setActiveDrawer({ type: 'drawdown_detail', title: 'Drawdown & Loss Analysis', data: rawProfileData })}
-          >
-            <span className="metric-label">Max Drawdown / Return</span>
-            <span className="metric-value" style={{ color: riskProfile.maxDrawdown >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
-              {riskProfile.maxDrawdown >= 0 ? '+' : ''}{riskProfile.maxDrawdown}%
-            </span>
-            <span style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>Worst Single: {riskProfile.worstSymbol || 'None'}</span>
-          </div>
-
-          <div 
-            className="hero-metric-card clickable-risk-card"
-            onClick={() => setActiveDrawer({ type: 'cash_detail', title: 'Cash Buffer & Liquidity Breakdown', data: rawProfileData })}
-          >
-            <span className="metric-label">Cash Component</span>
-            <span className="metric-value">{riskProfile.cashPercent}%</span>
-            <span style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>Liquid margin across linked vaults</span>
-          </div>
-        </div>
-      </div>
-
-      {/* 8 Subscores Grid */}
-      <div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-          <h3 style={{ fontSize: 16, margin: 0, color: 'var(--text-primary)' }}>8-Factor Institutional Sub-scores</h3>
-          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Click any sub-score for mathematical breakdown</span>
-        </div>
-        <div className="subscores-grid">
-          {riskProfile.subScores.map((score: SubScore) => (
-            <div 
-              key={score.id} 
-              className="subscore-card clickable-risk-card"
-              onClick={() => setActiveDrawer({ type: 'subscore_detail', title: score.name, data: { score, profile: rawProfileData } })}
-            >
-              <div className="subscore-header">
-                <span>{score.name}</span>
-                <span style={{ color: score.color, fontWeight: 'bold' }}>{score.score}/{score.max}</span>
-              </div>
-              <div className="progress-bg">
+            <div className="subscores-grid">
+              {riskProfile.subScores.map((score: SubScore) => (
                 <div 
-                  className="progress-fill" 
-                  style={{ width: `${(score.score / score.max) * 100}%`, backgroundColor: score.color }}
-                />
-              </div>
-              <div className="subscore-desc">{score.description}</div>
+                  key={score.id} 
+                  className="subscore-card clickable-risk-card"
+                  onClick={() => setActiveDrawer({ type: 'subscore_detail', title: score.name, data: { score, profile: rawProfileData } })}
+                >
+                  <div className="subscore-header">
+                    <span>{score.name}</span>
+                    <span style={{ color: score.color, fontWeight: 'bold' }}>{score.score}/{score.max}</span>
+                  </div>
+                  <div className="progress-bg">
+                    <div 
+                      className="progress-fill" 
+                      style={{ width: `${(score.score / score.max) * 100}%`, backgroundColor: score.color }}
+                    />
+                  </div>
+                  <div className="subscore-desc">{score.description}</div>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      </div>
+          </div>
 
       {/* Full-Width Growth Trajectory & Multi-Horizon Asset Valuation */}
       <div className="trajectory-fullwidth-row">
@@ -1678,14 +1620,17 @@ export function RiskCenter({ embedded = false }: RiskCenterProps = {}) {
             className="alerts-card clickable-risk-card"
             onClick={() => setActiveDrawer({ type: 'alerts_detail', title: 'Live Priority Risk Warnings & Action Log', data: rawProfileData })}
           >
-            <h3>Live Risk Alerts</h3>
+            <div className="alerts-card-header">
+              <h3>Live Risk Alerts</h3>
+              <span className="alerts-count-badge">{riskProfile.alerts.length} Active</span>
+            </div>
             <div className="alerts-list">
               {riskProfile.alerts.map((alert: Alert) => (
                 <div key={alert.id} className={`alert-item alert-${alert.priority}`}>
                   <div className="alert-icon">
-                    {alert.priority === 'high' ? <AlertTriangle size={18} /> : 
-                     alert.priority === 'medium' ? <AlertCircle size={18} /> : 
-                     <Info size={18} />}
+                    {alert.priority === 'high' ? <AlertTriangle size={15} /> : 
+                     alert.priority === 'medium' ? <AlertCircle size={15} /> : 
+                     <Info size={15} />}
                   </div>
                   <div className="alert-content">
                     <h4>{alert.title}</h4>
@@ -1700,24 +1645,27 @@ export function RiskCenter({ embedded = false }: RiskCenterProps = {}) {
             className="sip-table-card clickable-risk-card"
             onClick={() => setActiveDrawer({ type: 'sip_detail', title: 'SIP Future Value & Trajectory Projection', data: rawTrajectoryData })}
           >
-            <h3>12-Month SIP Projection</h3>
-            <div className="table-responsive">
+            <div className="sip-table-header">
+              <h3>12-Month SIP Projection</h3>
+              <span className="sip-count-badge mono">{riskProfile.sipProjections.length} Schemes</span>
+            </div>
+            <div className="table-responsive sip-table-wrapper">
               <table className="sip-table">
                 <thead>
                   <tr>
                     <th>Instrument</th>
                     <th>Monthly SIP</th>
                     <th>Proj. 12M Corpus</th>
-                    <th>Assumed CAGR</th>
+                    <th>CAGR</th>
                   </tr>
                 </thead>
                 <tbody>
                   {riskProfile.sipProjections.map((sip: SipProjection) => (
                     <tr key={sip.name}>
-                      <td>{sip.name}</td>
-                      <td>₹{sip.monthlySip.toLocaleString('en-IN')}</td>
-                      <td>₹{sip.projectedCorpus.toLocaleString('en-IN')}</td>
-                      <td style={{ color: 'var(--profit-green)' }}>{sip.cagr}%</td>
+                      <td className="mono bold">{sip.name}</td>
+                      <td className="mono">₹{sip.monthlySip.toLocaleString('en-IN')}</td>
+                      <td className="mono">₹{sip.projectedCorpus.toLocaleString('en-IN')}</td>
+                      <td className="mono" style={{ color: 'var(--profit-green)', fontWeight: 700 }}>{sip.cagr}%</td>
                     </tr>
                   ))}
                 </tbody>

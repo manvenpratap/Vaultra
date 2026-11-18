@@ -187,9 +187,8 @@ export function SessionMonitorBanner() {
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: '12px',
-            position: 'sticky',
-            top: 0,
-            zIndex: 1100,
+            position: 'relative',
+            zIndex: 10,
             boxShadow: '0 2px 10px rgba(255, 159, 28, 0.2)',
             animation: 'fadeIn 0.2s ease-in-out',
             minHeight: '34px'
@@ -282,9 +281,8 @@ export function SessionMonitorBanner() {
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: '16px',
-        position: 'sticky',
-        top: 0,
-        zIndex: 1100,
+        position: 'relative',
+        zIndex: 10,
         boxShadow: '0 4px 20px rgba(255, 159, 28, 0.25)',
         animation: 'fadeIn 0.3s ease-in-out'
       }}>
@@ -463,9 +461,8 @@ export function SessionMonitorBanner() {
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: '12px',
-          position: 'sticky',
-          top: 0,
-          zIndex: 1100,
+          position: 'relative',
+          zIndex: 10,
           boxShadow: '0 2px 10px rgba(255, 23, 68, 0.2)',
           animation: 'fadeIn 0.2s ease-in-out',
           minHeight: '34px'
@@ -573,9 +570,8 @@ export function SessionMonitorBanner() {
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: '16px',
-      position: 'sticky',
-      top: 0,
-      zIndex: 1100,
+      position: 'relative',
+      zIndex: 10,
       boxShadow: '0 4px 20px rgba(255, 23, 68, 0.25)',
       animation: 'fadeIn 0.3s ease-in-out'
     }}>
