@@ -319,25 +319,104 @@
 /* Light Mode Overrides */
 [data-theme="light"] .sidebar-telemetry-card {
   background: #f8fafc;
-  border-color: rgba(0, 0, 0, 0.08);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px 10px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
 }
 
 [data-theme="light"] .telemetry-top-glow {
-  background: linear-gradient(90deg, transparent 0%, #10b981 35%, #0284c7 65%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, #059669 35%, #2563eb 65%, transparent 100%);
+  opacity: 0.5;
 }
 
-[data-theme="light"] .telemetry-online-title,
+[data-theme="light"] .telemetry-online-title {
+  color: #0f172a;
+  font-weight: 700;
+}
+
 [data-theme="light"] .telemetry-val {
   color: #0f172a;
+  font-weight: 700;
+}
+
+[data-theme="light"] .telemetry-label {
+  color: #475569;
+  font-weight: 600;
 }
 
 [data-theme="light"] .telemetry-grid {
-  border-top-color: rgba(0, 0, 0, 0.06);
+  border-top-color: #e2e8f0;
 }
 
 [data-theme="light"] .telemetry-mode-pill {
-  background: #f1f5f9;
-  border-color: rgba(0, 0, 0, 0.1);
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
   color: #334155;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
 }
+
+[data-theme="light"] .telemetry-mode-pill.mode-auto {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+}
+
+[data-theme="light"] .telemetry-mode-pill.mode-auto:hover {
+  background: #dbeafe;
+  border-color: #93c5fd;
+  color: #1e40af;
+}
+
+[data-theme="light"] .telemetry-mode-pill.mode-force_on {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #047857;
+}
+
+[data-theme="light"] .telemetry-mode-pill.mode-force_on:hover {
+  background: #d1fae5;
+  border-color: #6ee7b7;
+  color: #065f46;
+}
+
+[data-theme="light"] .telemetry-mode-pill.mode-paused {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #b45309;
+}
+
+[data-theme="light"] .telemetry-mode-pill.mode-paused:hover {
+  background: #fef3c7;
+  border-color: #fcd34d;
+  color: #92400e;
+}
+
+[data-theme="light"] .telemetry-pnl-chip.positive {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+
+[data-theme="light"] .telemetry-pnl-chip.negative {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+[data-theme="light"] .telemetry-shield-badge {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #047857;
+}
+
+[data-theme="light"] .telemetry-shield-badge:hover {
+  background: #d1fae5;
+  border-color: #6ee7b7;
+  color: #065f46;
+}
+
+[data-theme="light"] .collapsed-stat-item:hover {
+  background: #f1f5f9;
+}
+
