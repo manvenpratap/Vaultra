@@ -2913,6 +2913,111 @@ table[data-density="comfortable"] td {
 [data-theme="swiss"] .density-btn.active { border-color: var(--swiss-black); color: var(--swiss-white); background: var(--swiss-black); }
 [data-theme="swiss"] .click-hint-badge { background: var(--swiss-paper); color: var(--swiss-black); border: 1px solid var(--swiss-rule); border-radius: 0; }
 
+/* Swiss Sub-Nav Bars & Tab Bars */
+[data-theme="swiss"] .v-subnav-bar {
+  background: var(--swiss-white, #FFFFFF) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  border-top: 2px solid var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+[data-theme="swiss"] .portfolio-tab-btn {
+  color: var(--swiss-text, #4B5563) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  transition: all 200ms ease !important;
+}
+
+[data-theme="swiss"] .portfolio-tab-btn:hover {
+  color: var(--swiss-black, #000000) !important;
+  background: var(--swiss-paper, #F5F1E8) !important;
+}
+
+[data-theme="swiss"] .portfolio-tab-btn.active {
+  color: var(--swiss-black, #000000) !important;
+  background: var(--swiss-paper, #F5F1E8) !important;
+  border: 1px solid var(--swiss-black, #000000) !important;
+  border-top: 2px solid var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+  font-weight: 700 !important;
+}
+
+[data-theme="swiss"] .portfolio-tab-btn.portfolio-execution-pill {
+  border: 1px solid var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+  color: var(--swiss-black, #000000) !important;
+  background: transparent !important;
+  font-weight: 700 !important;
+}
+
+[data-theme="swiss"] .portfolio-tab-btn.portfolio-execution-pill:hover {
+  background: var(--swiss-black, #000000) !important;
+  color: var(--swiss-white, #FFFFFF) !important;
+}
+
+[data-theme="swiss"] .portfolio-tab-count-pill {
+  background: var(--swiss-white, #FFFFFF) !important;
+  color: var(--swiss-black, #000000) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  border-radius: 0 !important;
+}
+
+[data-theme="swiss"] .portfolio-tab-btn.active .portfolio-tab-count-pill {
+  background: var(--swiss-black, #000000) !important;
+  color: var(--swiss-white, #FFFFFF) !important;
+  border-color: var(--swiss-black, #000000) !important;
+}
+
+/* Swiss Badges & Status Indicators */
+[data-theme="swiss"] .badge-success,
+[data-theme="swiss"] .badge-emerald {
+  background: var(--swiss-white, #FFFFFF) !important;
+  color: #15803d !important;
+  border: 1px solid #15803d !important;
+  border-radius: 0 !important;
+}
+
+[data-theme="swiss"] .badge-danger,
+[data-theme="swiss"] .badge-rose {
+  background: var(--swiss-white, #FFFFFF) !important;
+  color: #b91c1c !important;
+  border: 1px solid #b91c1c !important;
+  border-radius: 0 !important;
+}
+
+[data-theme="swiss"] .badge-warning,
+[data-theme="swiss"] .badge-amber {
+  background: var(--swiss-white, #FFFFFF) !important;
+  color: var(--swiss-tan, #B38B6D) !important;
+  border: 1px solid var(--swiss-tan, #B38B6D) !important;
+  border-radius: 0 !important;
+}
+
+[data-theme="swiss"] .badge-info,
+[data-theme="swiss"] .badge-blue,
+[data-theme="swiss"] .badge-cyan {
+  background: var(--swiss-paper, #F5F1E8) !important;
+  color: var(--swiss-black, #000000) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  border-radius: 0 !important;
+}
+
+/* Swiss Modals & Drawers */
+[data-theme="swiss"] .modal-box,
+[data-theme="swiss"] .drawer-content,
+[data-theme="swiss"] .popover-content,
+[data-theme="swiss"] .antigravity-drawer {
+  background: var(--swiss-white, #FFFFFF) !important;
+  border: 1px solid var(--swiss-black, #000000) !important;
+  border-top: 2px solid var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12) !important;
+  color: var(--swiss-black, #000000) !important;
+}
+
+
 [data-theme="financial"] .app-ambient-grid {
   display: none !important;
 }

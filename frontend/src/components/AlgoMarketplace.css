@@ -1982,6 +1982,32 @@
   color: #f87171;
 }
 
+.paper-kpi-value-contracts {
+  color: #38bdf8;
+}
+
+.paper-kpi-value-capital {
+  color: #e2e8f0;
+}
+
+.paper-kpi-value-window {
+  color: #fbbf24;
+}
+
+.paper-kpi-sub-text {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.paper-monitor-note {
+  margin-top: 12px;
+  font-size: 11px;
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .paper-positions-table-wrap {
   overflow-x: auto;
   border-radius: 6px;
@@ -2203,6 +2229,376 @@
   gap: 20px;
   width: 100%;
 }
+
+/* ── Swiss Style (International Typographic Style) Adaptations ───────────── */
+[data-theme="swiss"] .algo-marketplace-container {
+  color: var(--swiss-black, #000000) !important;
+}
+
+[data-theme="swiss"] .algo-hero-banner {
+  background: var(--swiss-white, #FFFFFF) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  border-top: 2px solid var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+[data-theme="swiss"] .algo-hero-title {
+  color: var(--swiss-black, #000000) !important;
+  font-weight: 300 !important;
+}
+
+[data-theme="swiss"] .algo-hero-desc {
+  color: var(--swiss-text, #4B5563) !important;
+}
+
+[data-theme="swiss"] .algo-hero-stat-card {
+  background: var(--swiss-paper, #F5F1E8) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  border-radius: 0 !important;
+}
+
+[data-theme="swiss"] .stat-label {
+  color: var(--swiss-text, #4B5563) !important;
+}
+
+[data-theme="swiss"] .stat-value {
+  color: var(--swiss-black, #000000) !important;
+}
+
+[data-theme="swiss"] .stat-sub {
+  color: var(--swiss-text, #4B5563) !important;
+}
+
+[data-theme="swiss"] .algo-badge-primary {
+  background: var(--swiss-paper, #F5F1E8) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  color: var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+}
+
+[data-theme="swiss"] .algo-badge-secondary {
+  background: var(--swiss-paper, #F5F1E8) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  color: var(--swiss-text, #4B5563) !important;
+  border-radius: 0 !important;
+}
+
+[data-theme="swiss"] .algo-badge-accent {
+  background: var(--swiss-white, #FFFFFF) !important;
+  border: 1px solid #15803d !important;
+  color: #15803d !important;
+  border-radius: 0 !important;
+}
+
+[data-theme="swiss"] .algo-section-tabs-wrapper {
+  border-bottom: 1px solid var(--swiss-rule, #E5E7EB) !important;
+}
+
+[data-theme="swiss"] .algo-tab-btn {
+  color: var(--swiss-text, #4B5563) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  font-weight: 600 !important;
+  transition: all 200ms ease !important;
+}
+
+[data-theme="swiss"] .algo-tab-btn:hover {
+  color: var(--swiss-black, #000000) !important;
+  background: var(--swiss-paper, #F5F1E8) !important;
+}
+
+[data-theme="swiss"] .algo-tab-btn.active {
+  color: var(--swiss-black, #000000) !important;
+  background: var(--swiss-paper, #F5F1E8) !important;
+  border-bottom: 2px solid var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+  font-weight: 700 !important;
+}
+
+[data-theme="swiss"] .algo-protocol-trigger-btn {
+  background: transparent !important;
+  border: 1px solid var(--swiss-black, #000000) !important;
+  color: var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+  transition: all 200ms ease !important;
+}
+
+[data-theme="swiss"] .algo-protocol-trigger-btn:hover {
+  background: var(--swiss-black, #000000) !important;
+  color: var(--swiss-white, #FFFFFF) !important;
+  transform: none !important;
+}
+
+[data-theme="swiss"] .blotter-active-count-badge {
+  background: var(--swiss-black, #000000) !important;
+  border: 1px solid var(--swiss-black, #000000) !important;
+  color: var(--swiss-white, #FFFFFF) !important;
+  border-radius: 0 !important;
+}
+
+[data-theme="swiss"] .blotter-active-count-badge.idle {
+  background: var(--swiss-paper, #F5F1E8) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  color: var(--swiss-text, #4B5563) !important;
+  border-radius: 0 !important;
+}
+
+/* Paper Monitor Card */
+[data-theme="swiss"] .paper-monitor-card {
+  background: var(--swiss-white, #FFFFFF) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  border-top: 2px solid var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: var(--swiss-black, #000000) !important;
+}
+
+[data-theme="swiss"] .paper-monitor-title {
+  color: var(--swiss-black, #000000) !important;
+}
+
+[data-theme="swiss"] .scheduler-mode-badge {
+  background: var(--swiss-paper, #F5F1E8) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  color: var(--swiss-text, #4B5563) !important;
+  border-radius: 0 !important;
+}
+
+[data-theme="swiss"] .scheduler-mode-badge.paper {
+  background: var(--swiss-black, #000000) !important;
+  border-color: var(--swiss-black, #000000) !important;
+  color: var(--swiss-white, #FFFFFF) !important;
+}
+
+[data-theme="swiss"] .btn-paper-refresh {
+  background: transparent !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  color: var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+  font-weight: 700 !important;
+  transition: all 200ms ease !important;
+}
+
+[data-theme="swiss"] .btn-paper-refresh:hover {
+  background: var(--swiss-paper, #F5F1E8) !important;
+  border-color: var(--swiss-black, #000000) !important;
+}
+
+[data-theme="swiss"] .btn-paper-squareoff {
+  background: #b91c1c !important;
+  border: 1px solid #b91c1c !important;
+  color: #FFFFFF !important;
+  border-radius: 0 !important;
+}
+
+[data-theme="swiss"] .scheduler-btn-trigger {
+  background: transparent !important;
+  border: 1px solid var(--swiss-black, #000000) !important;
+  color: var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+  transition: all 200ms ease !important;
+}
+
+[data-theme="swiss"] .scheduler-btn-trigger:hover {
+  background: var(--swiss-black, #000000) !important;
+  color: var(--swiss-white, #FFFFFF) !important;
+}
+
+[data-theme="swiss"] .paper-kpi-cell {
+  background: var(--swiss-paper, #F5F1E8) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  border-radius: 0 !important;
+}
+
+[data-theme="swiss"] .paper-kpi-label {
+  color: var(--swiss-text, #4B5563) !important;
+  font-weight: 700 !important;
+}
+
+[data-theme="swiss"] .paper-kpi-value {
+  color: var(--swiss-black, #000000) !important;
+}
+
+[data-theme="swiss"] .paper-kpi-value.pnl-green {
+  color: #15803d !important;
+}
+
+[data-theme="swiss"] .paper-kpi-value.pnl-red {
+  color: #b91c1c !important;
+}
+
+[data-theme="swiss"] .paper-kpi-value-contracts,
+[data-theme="swiss"] .paper-kpi-value-capital,
+[data-theme="swiss"] .paper-kpi-value-window {
+  color: var(--swiss-black, #000000) !important;
+}
+
+[data-theme="swiss"] .paper-kpi-sub-text,
+[data-theme="swiss"] .paper-kpi-value span {
+  color: var(--swiss-text, #4B5563) !important;
+}
+
+[data-theme="swiss"] .paper-empty-blotter {
+  background: var(--swiss-paper, #F5F1E8) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  border-radius: 0 !important;
+}
+
+[data-theme="swiss"] .paper-empty-icon-wrap {
+  background: var(--swiss-white, #FFFFFF) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  color: var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+}
+
+[data-theme="swiss"] .paper-empty-title {
+  color: var(--swiss-black, #000000) !important;
+}
+
+[data-theme="swiss"] .paper-empty-desc {
+  color: var(--swiss-text, #4B5563) !important;
+}
+
+[data-theme="swiss"] .btn-paper-primary {
+  background: var(--swiss-black, #000000) !important;
+  border: 1px solid var(--swiss-black, #000000) !important;
+  color: var(--swiss-white, #FFFFFF) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.1em !important;
+  transition: background-color 200ms ease, color 200ms ease !important;
+  transform: none !important;
+}
+
+[data-theme="swiss"] .btn-paper-primary:hover {
+  background: #1F2937 !important;
+  color: var(--swiss-white, #FFFFFF) !important;
+  transform: none !important;
+}
+
+[data-theme="swiss"] .btn-paper-secondary {
+  background: transparent !important;
+  border: 1px solid var(--swiss-black, #000000) !important;
+  color: var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.1em !important;
+  transition: background-color 200ms ease, color 200ms ease !important;
+  transform: none !important;
+}
+
+[data-theme="swiss"] .btn-paper-secondary:hover:not(:disabled) {
+  background: var(--swiss-black, #000000) !important;
+  color: var(--swiss-white, #FFFFFF) !important;
+  transform: none !important;
+}
+
+[data-theme="swiss"] .paper-monitor-note {
+  color: var(--swiss-text, #4B5563) !important;
+}
+
+[data-theme="swiss"] .paper-monitor-note strong {
+  color: var(--swiss-black, #000000) !important;
+}
+
+[data-theme="swiss"] .paper-monitor-note .text-cyan {
+  color: var(--swiss-black, #000000) !important;
+}
+
+[data-theme="swiss"] .paper-positions-table-wrap {
+  background: var(--swiss-white, #FFFFFF) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  border-radius: 0 !important;
+}
+
+[data-theme="swiss"] .paper-positions-table th {
+  background: var(--swiss-paper, #F5F1E8) !important;
+  color: var(--swiss-black, #000000) !important;
+  border-bottom: 1px solid var(--swiss-rule, #E5E7EB) !important;
+}
+
+[data-theme="swiss"] .paper-positions-table td {
+  border-bottom: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  color: var(--swiss-black, #000000) !important;
+}
+
+[data-theme="swiss"] .paper-positions-table tr:hover {
+  background: var(--swiss-paper, #F5F1E8) !important;
+}
+
+/* Engine Controls & Cards */
+[data-theme="swiss"] .algo-engine-controls-card {
+  background: var(--swiss-white, #FFFFFF) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  border-top: 2px solid var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+[data-theme="swiss"] .algo-control-label {
+  color: var(--swiss-text, #4B5563) !important;
+}
+
+[data-theme="swiss"] .algo-control-value {
+  color: var(--swiss-black, #000000) !important;
+}
+
+[data-theme="swiss"] .algo-pill-btn {
+  background: var(--swiss-paper, #F5F1E8) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  color: var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+}
+
+[data-theme="swiss"] .algo-pill-btn:hover {
+  background: var(--swiss-black, #000000) !important;
+  color: var(--swiss-white, #FFFFFF) !important;
+}
+
+[data-theme="swiss"] .algo-pill-btn.active {
+  background: var(--swiss-black, #000000) !important;
+  border-color: var(--swiss-black, #000000) !important;
+  color: var(--swiss-white, #FFFFFF) !important;
+}
+
+[data-theme="swiss"] .algo-style-btn {
+  background: var(--swiss-paper, #F5F1E8) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  color: var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+}
+
+[data-theme="swiss"] .algo-style-btn.active {
+  background: var(--swiss-black, #000000) !important;
+  color: var(--swiss-white, #FFFFFF) !important;
+  border-color: var(--swiss-black, #000000) !important;
+}
+
+[data-theme="swiss"] .algo-card {
+  background: var(--swiss-white, #FFFFFF) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  border-top: 2px solid var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: var(--swiss-text, #4B5563) !important;
+  transition: border-color 200ms ease !important;
+}
+
+[data-theme="swiss"] .algo-card:hover {
+  border-top-color: var(--swiss-tan, #B38B6D) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
 
 
 

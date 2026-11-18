@@ -733,3 +733,105 @@
   background: rgba(255, 255, 255, 0.05) !important;
   border: 1px solid rgba(255, 255, 255, 0.1) !important;
 }
+
+/* ── Swiss Style (International Typographic Style) Adaptations ───────────── */
+[data-theme="swiss"] .header {
+  background: var(--swiss-white, #FFFFFF) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  border-top: 2px solid var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+[data-theme="swiss"] .header-page-title {
+  color: var(--swiss-black, #000000) !important;
+  font-weight: 700 !important;
+}
+
+[data-theme="swiss"] .breadcrumb-crumb {
+  color: var(--swiss-text, #4B5563) !important;
+}
+
+[data-theme="swiss"] .breadcrumb-crumb.active {
+  color: var(--swiss-black, #000000) !important;
+  font-weight: 700 !important;
+}
+
+[data-theme="swiss"] .breadcrumb-separator {
+  color: var(--swiss-grey, #808080) !important;
+}
+
+[data-theme="swiss"] .header-pulse-capsule {
+  background: var(--swiss-paper, #F5F1E8) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  border-radius: 0 !important;
+  color: var(--swiss-black, #000000) !important;
+  box-shadow: none !important;
+  transition: border-color 200ms ease !important;
+}
+
+[data-theme="swiss"] .header-pulse-capsule:hover {
+  border-color: var(--swiss-black, #000000) !important;
+}
+
+[data-theme="swiss"] .header-utility-btn {
+  background: var(--swiss-white, #FFFFFF) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  border-radius: 0 !important;
+  color: var(--swiss-black, #000000) !important;
+  box-shadow: none !important;
+  transition: all 200ms ease !important;
+}
+
+[data-theme="swiss"] .header-utility-btn:hover {
+  background: var(--swiss-paper, #F5F1E8) !important;
+  border-color: var(--swiss-black, #000000) !important;
+}
+
+[data-theme="swiss"] .header-quick-trade-btn,
+[data-theme="swiss"] .btn-quick-trade {
+  background: var(--swiss-black, #000000) !important;
+  color: var(--swiss-white, #FFFFFF) !important;
+  border: 1px solid var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.1em !important;
+  transition: background-color 200ms ease !important;
+}
+
+[data-theme="swiss"] .header-quick-trade-btn:hover,
+[data-theme="swiss"] .btn-quick-trade:hover {
+  background: #1F2937 !important;
+}
+
+[data-theme="swiss"] .market-pulse-popover,
+[data-theme="swiss"] .header-popover {
+  background: var(--swiss-white, #FFFFFF) !important;
+  border: 1px solid var(--swiss-black, #000000) !important;
+  border-top: 2px solid var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1) !important;
+}
+
+[data-theme="swiss"] .pulse-card {
+  background: var(--swiss-paper, #F5F1E8) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  border-radius: 0 !important;
+}
+
+[data-theme="swiss"] .mobile-hamburger-btn {
+  background: var(--swiss-paper, #F5F1E8) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  color: var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+}
+
+[data-theme="swiss"] .theme-select,
+[data-theme="swiss"] .header-dropdown-btn {
+  background: var(--swiss-white, #FFFFFF) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  color: var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+}
+

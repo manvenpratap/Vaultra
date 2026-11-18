@@ -867,4 +867,121 @@
   }
 }
 
+/* ── Swiss Style (International Typographic Style) Adaptations ───────────── */
+[data-theme="swiss"] .quant-lab-nav-header {
+  background: var(--swiss-white, #FFFFFF) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  border-top: 2px solid var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+[data-theme="swiss"] .quant-lab-tab-bar {
+  background: var(--swiss-paper, #F5F1E8) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  border-radius: 0 !important;
+}
+
+[data-theme="swiss"] .quant-lab-tab-btn {
+  color: var(--swiss-text, #4B5563) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  font-weight: 600 !important;
+  transition: all 200ms ease !important;
+}
+
+[data-theme="swiss"] .quant-lab-tab-btn:hover {
+  color: var(--swiss-black, #000000) !important;
+  background: var(--swiss-white, #FFFFFF) !important;
+}
+
+[data-theme="swiss"] .quant-lab-tab-btn.active {
+  background: var(--swiss-white, #FFFFFF) !important;
+  color: var(--swiss-black, #000000) !important;
+  border: 1px solid var(--swiss-black, #000000) !important;
+  border-top: 2px solid var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  font-weight: 700 !important;
+}
+
+[data-theme="swiss"] .quant-lab-mode-switch {
+  background: var(--swiss-paper, #F5F1E8) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  border-radius: 0 !important;
+}
+
+[data-theme="swiss"] .quant-mode-btn {
+  color: var(--swiss-text, #4B5563) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  font-weight: 600 !important;
+  transition: all 200ms ease !important;
+}
+
+[data-theme="swiss"] .quant-mode-btn:hover {
+  color: var(--swiss-black, #000000) !important;
+  background: var(--swiss-white, #FFFFFF) !important;
+}
+
+[data-theme="swiss"] .quant-mode-btn.active {
+  background: var(--swiss-black, #000000) !important;
+  color: var(--swiss-white, #FFFFFF) !important;
+  border: 1px solid var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+[data-theme="swiss"] .quant-lab-hero-section {
+  background: var(--swiss-white, #FFFFFF) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  border-top: 2px solid var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+[data-theme="swiss"] .quant-lab-hero-title {
+  color: var(--swiss-black, #000000) !important;
+  font-weight: 300 !important;
+}
+
+[data-theme="swiss"] .quant-lab-hero-subtitle {
+  color: var(--swiss-text, #4B5563) !important;
+}
+
+[data-theme="swiss"] .quant-lab-hero-telemetry-bar {
+  background: var(--swiss-paper, #F5F1E8) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  border-radius: 0 !important;
+}
+
+[data-theme="swiss"] .quant-lab-telemetry-label {
+  color: var(--swiss-text, #4B5563) !important;
+}
+
+[data-theme="swiss"] .quant-lab-telemetry-value {
+  color: var(--swiss-black, #000000) !important;
+}
+
+[data-theme="swiss"] .cockpit-nav-bar {
+  background: var(--swiss-white, #FFFFFF) !important;
+  border-bottom: 1px solid var(--swiss-rule, #E5E7EB) !important;
+}
+
+[data-theme="swiss"] .cockpit-pane {
+  background: var(--swiss-white, #FFFFFF) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  border-top: 2px solid var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+[data-theme="swiss"] .quant-lab-cockpit-command-strip {
+  background: var(--swiss-paper, #F5F1E8) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  border-radius: 0 !important;
+}
+
+
 

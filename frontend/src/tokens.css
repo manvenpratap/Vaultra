@@ -194,6 +194,7 @@
   --text-muted:          #4B5563;
 
   /* Accents & Focus */
+  --accent:              #000000;
   --color-accent:        #000000;
   --color-accent-ink:    #FFFFFF;
   --color-accent-hi:     #1F2937;

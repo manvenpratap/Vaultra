@@ -420,3 +420,88 @@
   background: #f1f5f9;
 }
 
+/* ── Swiss Style Telemetry Card Adaptations ────────────────────────────── */
+[data-theme="swiss"] .sidebar-telemetry-card {
+  background: var(--swiss-paper, #F5F1E8) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  border-top: 2px solid var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+  padding: 8px 10px !important;
+  box-shadow: none !important;
+}
+
+[data-theme="swiss"] .telemetry-top-glow {
+  display: none !important;
+}
+
+[data-theme="swiss"] .telemetry-online-title {
+  color: var(--swiss-black, #000000) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.05em !important;
+  text-transform: uppercase !important;
+}
+
+[data-theme="swiss"] .telemetry-val {
+  color: var(--swiss-black, #000000) !important;
+  font-weight: 700 !important;
+}
+
+[data-theme="swiss"] .telemetry-label {
+  color: var(--swiss-text, #4B5563) !important;
+  font-weight: 600 !important;
+}
+
+[data-theme="swiss"] .telemetry-grid {
+  border-top: 1px solid var(--swiss-rule, #E5E7EB) !important;
+}
+
+[data-theme="swiss"] .telemetry-mode-pill {
+  background: var(--swiss-white, #FFFFFF) !important;
+  border: 1px solid var(--swiss-black, #000000) !important;
+  color: var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+}
+
+[data-theme="swiss"] .telemetry-mode-pill:hover {
+  background: var(--swiss-black, #000000) !important;
+  color: var(--swiss-white, #FFFFFF) !important;
+}
+
+[data-theme="swiss"] .telemetry-pnl-chip.positive {
+  background: var(--swiss-white, #FFFFFF) !important;
+  color: #15803d !important;
+  border: 1px solid #15803d !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+[data-theme="swiss"] .telemetry-pnl-chip.negative {
+  background: var(--swiss-white, #FFFFFF) !important;
+  color: #b91c1c !important;
+  border: 1px solid #b91c1c !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+[data-theme="swiss"] .telemetry-shield-badge {
+  background: var(--swiss-white, #FFFFFF) !important;
+  border: 1px solid var(--swiss-black, #000000) !important;
+  color: var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+[data-theme="swiss"] .telemetry-shield-badge:hover {
+  background: var(--swiss-black, #000000) !important;
+  color: var(--swiss-white, #FFFFFF) !important;
+}
+
+[data-theme="swiss"] .collapsed-stat-item:hover {
+  background: var(--swiss-paper, #F5F1E8) !important;
+}
+
+

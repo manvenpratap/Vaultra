@@ -637,22 +637,22 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
 
           <div className="paper-kpi-cell">
             <span className="paper-kpi-label">Active Contracts</span>
-            <span className="paper-kpi-value mono" style={{ color: '#38bdf8' }}>
-              {openCount} Open <span style={{ fontSize: '12px', color: '#94a3b8' }}>/ {totalCount} Total</span>
+            <span className="paper-kpi-value paper-kpi-value-contracts mono">
+              {openCount} Open <span className="paper-kpi-sub-text">/ {totalCount} Total</span>
             </span>
           </div>
 
           <div className="paper-kpi-cell">
             <span className="paper-kpi-label">Paper Capital Employed</span>
-            <span className="paper-kpi-value mono" style={{ color: '#e2e8f0' }}>
+            <span className="paper-kpi-value paper-kpi-value-capital mono">
               ₹{Math.abs(totalInvested).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
             </span>
           </div>
 
           <div className="paper-kpi-cell">
             <span className="paper-kpi-label">Square-Off Window</span>
-            <span className="paper-kpi-value mono" style={{ color: '#fbbf24' }}>
-              15:15 IST <span style={{ fontSize: '11px', color: '#94a3b8' }}>({openCount > 0 ? 'Mandatory' : 'Standby'})</span>
+            <span className="paper-kpi-value paper-kpi-value-window mono">
+              15:15 IST <span className="paper-kpi-sub-text">({openCount > 0 ? 'Mandatory' : 'Standby'})</span>
             </span>
           </div>
         </div>
@@ -763,7 +763,7 @@ export function AlgoMarketplace({ initialSection, embedded = false }: AlgoMarket
           </div>
         )}
 
-        <div style={{ marginTop: '12px', fontSize: '11px', color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div className="paper-monitor-note">
           <Shield size={12} className="text-cyan flex-shrink-0" />
           <span>
             Paper trades execute synthetically without exchange margin locks. All executed paper orders are also recorded into the session ledger and visible in the <strong>Execution Terminal (/trading) Order Blotter</strong>.

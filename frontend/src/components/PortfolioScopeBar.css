@@ -386,3 +386,104 @@
   color: #1e293b;
   font-weight: 700;
 }
+
+/* ── Swiss Style Adaptations (International Typographic Style) ─────────── */
+[data-theme="swiss"] .scope-pill-switch {
+  background: var(--swiss-paper, #F5F1E8) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+[data-theme="swiss"] .scope-pill-switch:hover {
+  border-color: var(--swiss-black, #000000) !important;
+}
+
+[data-theme="swiss"] .scope-btn {
+  color: var(--swiss-text, #4B5563) !important;
+  font-weight: 600 !important;
+  border-radius: 0 !important;
+  transition: all 200ms ease !important;
+}
+
+[data-theme="swiss"] .scope-btn:hover {
+  color: var(--swiss-black, #000000) !important;
+  background: rgba(0, 0, 0, 0.05) !important;
+}
+
+[data-theme="swiss"] .scope-btn.active.consolidated,
+[data-theme="swiss"] .scope-btn.active.individual {
+  background: var(--swiss-black, #000000) !important;
+  color: var(--swiss-white, #FFFFFF) !important;
+  border: 1px solid var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+[data-theme="swiss"] .scope-badge-count {
+  background: var(--swiss-white, #FFFFFF) !important;
+  color: var(--swiss-black, #000000) !important;
+  border: 1px solid var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+}
+
+[data-theme="swiss"] .scope-btn.active .scope-badge-count {
+  background: var(--swiss-white, #FFFFFF) !important;
+  color: var(--swiss-black, #000000) !important;
+  border-color: var(--swiss-white, #FFFFFF) !important;
+}
+
+[data-theme="swiss"] .scope-btn.mini::after {
+  background: var(--swiss-white, #FFFFFF) !important;
+  color: var(--swiss-black, #000000) !important;
+  border: 1px solid var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+[data-theme="swiss"] .account-dropdown-menu {
+  background: var(--swiss-white, #FFFFFF) !important;
+  border: 1px solid var(--swiss-black, #000000) !important;
+  border-top: 2px solid var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1) !important;
+}
+
+[data-theme="swiss"] .account-dropdown-header {
+  border-bottom: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  color: var(--swiss-black, #000000) !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+}
+
+[data-theme="swiss"] .account-option-item {
+  border-radius: 0 !important;
+  border-bottom: 1px solid var(--swiss-rule, #E5E7EB) !important;
+}
+
+[data-theme="swiss"] .account-option-item:hover {
+  background: var(--swiss-paper, #F5F1E8) !important;
+}
+
+[data-theme="swiss"] .account-option-item.selected {
+  background: var(--swiss-paper, #F5F1E8) !important;
+  border-left: 2px solid var(--swiss-black, #000000) !important;
+}
+
+[data-theme="swiss"] .account-option-name {
+  color: var(--swiss-black, #000000) !important;
+  font-weight: 700 !important;
+}
+
+[data-theme="swiss"] .account-option-sub {
+  color: var(--swiss-text, #4B5563) !important;
+}
+
+[data-theme="swiss"] .account-weight-tag {
+  color: var(--swiss-black, #000000) !important;
+  font-weight: 700 !important;
+  background: var(--swiss-white, #FFFFFF) !important;
+  border: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  border-radius: 0 !important;
+}
