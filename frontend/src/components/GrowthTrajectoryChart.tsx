@@ -539,7 +539,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
   }, [viewMode, scenarioMode, historyPoints, sampledData, currentAssets, isLight]);
 
   const chartOptions: any = useMemo(() => {
-    const gridColor = isLight ? 'rgba(15, 23, 42, 0.07)' : isBloomberg ? 'rgba(255, 183, 3, 0.12)' : isZen ? 'rgba(99, 102, 241, 0.1)' : 'rgba(255, 255, 255, 0.04)';
+    const gridColor = isLight ? 'rgba(15, 23, 42, 0.07)' : isBloomberg ? 'rgba(255, 183, 3, 0.12)' : isZen ? 'rgba(10, 132, 255, 0.12)' : 'rgba(255, 255, 255, 0.04)';
     const tickColor = isLight ? '#475569' : '#94a3b8';
     const tooltipBg = isLight ? 'rgba(255, 255, 255, 0.98)' : 'rgba(10, 15, 30, 0.95)';
 

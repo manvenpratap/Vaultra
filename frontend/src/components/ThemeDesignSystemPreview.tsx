@@ -1,12 +1,12 @@
 import { 
   Terminal, 
   Shield, 
-  ShieldCheck, 
   LayoutGrid, 
   Command, 
   ArrowUpRight, 
   Zap, 
-  TrendingUp
+  TrendingUp,
+  Apple
 } from 'lucide-react';
 import { ThemeMode } from '../context/ThemeContext';
 import './ThemeDesignSystemPreview.css';
@@ -126,42 +126,43 @@ export function ThemeDesignSystemPreview({ themeKey, compact = false }: ThemeDes
         <div className={`sys-preview-wrap sys-preview-zen ${compact ? 'compact' : ''}`} aria-hidden="true">
           <div className="zen-specular-sheen" />
           
-          {/* Nordic Wealth Vault Top Bar */}
+          {/* Apple Cupertino Vault Top Bar */}
           <div className="zen-chrome-bar">
-            <div className="zen-os-pill">
-              <ShieldCheck size={compact ? 9 : 11} />
-              <span>Vault Governance</span>
+            <div className="zen-traffic-lights">
+              <span className="zen-traffic-dot close" />
+              <span className="zen-traffic-dot minimize" />
+              <span className="zen-traffic-dot zoom" />
             </div>
-            <div className="zen-status-dots">
-              <span className="zen-dot" />
-              <span className="zen-dot active" />
+            <div className="zen-os-pill">
+              <Apple size={compact ? 9 : 11} />
+              <span>Cupertino Vault</span>
             </div>
           </div>
 
           {/* Instrument & Wealth Metric */}
           <div className="zen-metric-box">
-            <div className="zen-metric-caption">HDFCBANK · Private Vault</div>
+            <div className="zen-metric-caption">HDFCBANK · Apple Private Vault</div>
             <div className="zen-metric-split">
               <span className="zen-metric-amt">₹1,742.10</span>
               <span className="zen-pill-gain">+1.8% Today</span>
             </div>
           </div>
 
-          {/* Nordic Bronze Gold Precision Curve */}
+          {/* Apple System Blue Precision Curve */}
           <div className="zen-sparkline-wrap">
             <svg viewBox="0 0 160 28" className="sys-spark-svg" preserveAspectRatio="none">
               <defs>
-                <linearGradient id="zen-grad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#d4af37" stopOpacity="0.35" />
-                  <stop offset="100%" stopColor="#d4af37" stopOpacity="0.0" />
+                <linearGradient id="zen-apple-grad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#0a84ff" stopOpacity="0.45" />
+                  <stop offset="100%" stopColor="#0a84ff" stopOpacity="0.0" />
                 </linearGradient>
               </defs>
-              <path d="M 0 22 C 35 24, 60 14, 90 15 C 120 16, 135 6, 160 4 L 160 28 L 0 28 Z" fill="url(#zen-grad)" />
-              <path d="M 0 22 C 35 24, 60 14, 90 15 C 120 16, 135 6, 160 4" fill="none" stroke="#d4af37" strokeWidth="2" strokeLinecap="round" />
+              <path d="M 0 22 C 35 24, 60 14, 90 15 C 120 16, 135 6, 160 4 L 160 28 L 0 28 Z" fill="url(#zen-apple-grad)" />
+              <path d="M 0 22 C 35 24, 60 14, 90 15 C 120 16, 135 6, 160 4" fill="none" stroke="#0a84ff" strokeWidth="2.2" strokeLinecap="round" />
             </svg>
           </div>
 
-          {/* Segmented Horizon Control */}
+          {/* Liquid Glass Segmented Horizon Control */}
           {!compact && (
             <div className="zen-segmented-control">
               <span className="zen-seg-item active">1D</span>
@@ -172,7 +173,7 @@ export function ThemeDesignSystemPreview({ themeKey, compact = false }: ThemeDes
             </div>
           )}
 
-          {/* Restrained Action Buttons */}
+          {/* Apple Pill Action Buttons */}
           <div className="zen-actions-row">
             <span className="zen-apple-btn primary">Allocate</span>
             <span className="zen-apple-btn secondary">Audit</span>

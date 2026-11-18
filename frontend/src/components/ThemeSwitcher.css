@@ -37,24 +37,24 @@
   --thm-bloomberg-card-bg: #020408;
   --thm-bloomberg-border-solid: #ffb703;
 
-  --thm-zen-bg: #080e18;
-  --thm-zen-surface: #0d1726;
-  --thm-zen-border: rgba(255, 255, 255, 0.12);
-  --thm-zen-border-hover: rgba(212, 175, 55, 0.40);
-  --thm-zen-border-active: #d4af37;
-  --thm-zen-accent: #d4af37;
-  --thm-zen-accent-deep: #b08d24;
-  --thm-zen-profit: #10b981;
-  --thm-zen-loss: #f43f5e;
-  --thm-zen-text: #f7fafc;
-  --thm-zen-shadow: 0 4px 20px rgba(0, 0, 0, 0.40);
-  --thm-zen-shadow-active: 0 8px 28px rgba(0, 0, 0, 0.55);
-  --thm-zen-btn-shadow: 0 2px 10px rgba(212, 175, 55, 0.3);
-  --thm-zen-dna-border: rgba(255, 255, 255, 0.10);
-  --thm-zen-card-bg: #080e18;
-  --thm-zen-border-solid: rgba(255, 255, 255, 0.12);
-  --thm-zen-border-hover-solid: rgba(212, 175, 55, 0.40);
-  --thm-zen-accent-solid: #d4af37;
+  --thm-zen-bg: #000000;
+  --thm-zen-surface: #141416;
+  --thm-zen-border: rgba(255, 255, 255, 0.14);
+  --thm-zen-border-hover: rgba(10, 132, 255, 0.45);
+  --thm-zen-border-active: #0a84ff;
+  --thm-zen-accent: #0a84ff;
+  --thm-zen-accent-deep: #0062cc;
+  --thm-zen-profit: #30d158;
+  --thm-zen-loss: #ff453a;
+  --thm-zen-text: #f5f5f7;
+  --thm-zen-shadow: 0 4px 24px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --thm-zen-shadow-active: 0 8px 32px rgba(10, 132, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  --thm-zen-btn-shadow: 0 2px 10px rgba(10, 132, 255, 0.35);
+  --thm-zen-dna-border: rgba(255, 255, 255, 0.12);
+  --thm-zen-card-bg: rgba(28, 28, 30, 0.75);
+  --thm-zen-border-solid: rgba(255, 255, 255, 0.14);
+  --thm-zen-border-hover-solid: rgba(10, 132, 255, 0.45);
+  --thm-zen-accent-solid: #0a84ff;
 
   --thm-swiss-bg: #08090b;
   --thm-swiss-surface: #121316;
@@ -95,7 +95,7 @@
 
   --thm-card-radius-dusk: 8px;
   --thm-card-radius-bloomberg: 0px;
-  --thm-card-radius-zen: 10px;
+  --thm-card-radius-zen: 16px;
   --thm-card-radius-swiss: 2px;
   --thm-card-radius-light: 12px;
 
@@ -168,7 +168,7 @@
   --thm-shell-radius-dusk: 14px;
   --thm-shell-radius-bloomberg: 0px;
   --thm-shell-radius-swiss: 6px;
-  --thm-shell-radius-zen: 16px;
+  --thm-shell-radius-zen: 20px;
   --thm-shell-radius-light: 18px;
 
   --thm-shell-bg: rgba(255, 255, 255, 0.02);
@@ -177,7 +177,7 @@
   --thm-shell-border-active-dusk: rgba(99, 102, 241, 0.45);
   --thm-shell-border-active-bloomberg: rgba(255, 183, 3, 0.50);
   --thm-shell-border-active-swiss: rgba(220, 38, 38, 0.45);
-  --thm-shell-border-active-zen: rgba(212, 175, 55, 0.45);
+  --thm-shell-border-active-zen: rgba(10, 132, 255, 0.55);
   --thm-shell-border-active-light: rgba(29, 78, 216, 0.45);
 
   --thm-ambient-orb-1: radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.12) 0%, rgba(99, 102, 241, 0) 70%);
@@ -194,7 +194,7 @@
   --thm-font-mono: var(--font-mono, "JetBrains Mono", monospace);
   --thm-font-terminal: 'IBM Plex Mono', monospace;
   --thm-font-swiss: 'Space Grotesk', -apple-system, sans-serif;
-  --thm-font-zen: 'Outfit', -apple-system, sans-serif;
+  --thm-font-zen: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
   --thm-font-editorial: 'Wix Madefor Display', Georgia, serif;
 }
 
@@ -675,62 +675,78 @@
   font-weight: 800 !important;
 }
 
-/* 3. Nordic Wealth Vault */
+/* 3. Apple Cupertino Vault */
 .theme-card-zen {
   background: var(--thm-zen-card-bg) !important;
+  backdrop-filter: blur(24px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
   border: 1px solid var(--thm-zen-border-solid) !important;
   border-radius: var(--thm-card-radius-zen) !important;
   color: var(--thm-zen-text) !important;
-  box-shadow: var(--thm-zen-shadow) !important;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(255, 255, 255, 0.15) !important;
   font-family: var(--thm-font-zen) !important;
+  transition: transform 0.2s cubic-bezier(0.25, 1, 0.5, 1), border-color 0.2s ease, box-shadow 0.2s ease !important;
 }
 
 .theme-card-zen:hover {
   border-color: var(--thm-zen-border-hover-solid) !important;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
+}
+
+.theme-card-zen:active {
+  transform: scale(0.98) !important;
 }
 
 .theme-card-zen.active {
   border-color: var(--thm-zen-accent-solid) !important;
-  box-shadow: var(--thm-zen-shadow-active) !important;
+  box-shadow: 0 8px 32px rgba(10, 132, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
 }
 
 .theme-card-zen .theme-name {
   color: var(--thm-zen-text) !important;
   font-family: var(--thm-font-zen) !important;
+  letter-spacing: -0.02em !important;
 }
 
 .theme-card-zen .theme-system-label {
   color: var(--thm-zen-accent-solid) !important;
+  letter-spacing: 0.04em !important;
 }
 
 .theme-card-zen .theme-archetype-badge,
 .theme-card-zen .theme-spec-pill,
 .theme-card-zen .theme-principle-chip,
 .theme-card-zen .theme-unselected-indicator {
-  border-radius: 6px !important;
+  border-radius: 980px !important;
   border: 1px solid var(--thm-zen-dna-border) !important;
   background: var(--thm-zen-surface) !important;
   color: var(--thm-zen-text) !important;
 }
 
 .theme-card-zen .theme-card-footer .theme-action-btn {
-  border-radius: 6px !important;
+  border-radius: 980px !important;
   background: var(--thm-zen-surface) !important;
   border: 1px solid var(--thm-zen-dna-border) !important;
   color: var(--thm-zen-accent-solid) !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   box-shadow: var(--thm-zen-btn-shadow) !important;
+  transition: transform 0.1s ease-out, background 0.2s ease !important;
+}
+
+.theme-card-zen .theme-card-footer .theme-action-btn:active {
+  transform: scale(0.96) !important;
 }
 
 .theme-card-zen:hover .theme-card-footer .btn-activate {
   background: var(--thm-zen-accent-solid) !important;
-  color: var(--thm-zen-card-bg) !important;
+  color: #ffffff !important;
 }
 
 .theme-card-zen.active .theme-card-footer .btn-active {
-  background: linear-gradient(135deg, var(--thm-zen-accent-solid) 0%, var(--thm-zen-accent-deep) 100%) !important;
-  color: var(--thm-zen-card-bg) !important;
+  background: linear-gradient(180deg, #0a84ff 0%, #0062cc 100%) !important;
+  color: #ffffff !important;
   border: none !important;
+  box-shadow: 0 2px 12px rgba(10, 132, 255, 0.45) !important;
 }
 
 /* 4. Swiss International Style */

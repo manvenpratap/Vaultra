@@ -308,83 +308,83 @@
   --transition-slow:     0s;
 }
 
-/* ── 4. NORDIC WEALTH VAULT [data-theme="zen"] ───────────────────────────── */
+/* ── 4. APPLE CUPERTINO VAULT [data-theme="zen"] ─────────────────────────── */
 [data-theme="zen"] {
-  --bg-primary:          #080e18;
-  --bg-section:          #0d1726;
-  --bg-secondary:        #101c30;
-  --bg-card:             rgba(16, 28, 48, 0.90);
-  --bg-card-hover:       #182844;
-  --bg-surface:          rgba(255, 255, 255, 0.04);
-  --glass:               rgba(16, 28, 48, 0.88);
-  --glass-opaque:        #101c30;
-  --sidebar-bg:          linear-gradient(180deg, rgba(13, 23, 38, 0.95) 0%, rgba(8, 14, 24, 0.98) 100%);
+  --bg-primary:          #000000;
+  --bg-section:          #0a0a0c;
+  --bg-secondary:        #121215;
+  --bg-card:             rgba(28, 28, 30, 0.72);
+  --bg-card-hover:       rgba(44, 44, 46, 0.82);
+  --bg-surface:          rgba(255, 255, 255, 0.06);
+  --glass:               rgba(30, 30, 34, 0.75);
+  --glass-opaque:        #1c1c1e;
+  --sidebar-bg:          linear-gradient(180deg, rgba(20, 20, 24, 0.96) 0%, rgba(10, 10, 12, 0.98) 100%);
   --track-bg:            rgba(255, 255, 255, 0.08);
-  --skeleton-base:       rgba(255, 255, 255, 0.05);
+  --skeleton-base:       rgba(255, 255, 255, 0.06);
 
-  --border-subtle:       rgba(255, 255, 255, 0.07);
-  --border-color:        rgba(255, 255, 255, 0.11);
-  --border-strong:       rgba(255, 255, 255, 0.22);
-  --glass-border:        rgba(255, 255, 255, 0.11);
-  --glass-border-bright: rgba(212, 175, 55, 0.35);
+  --border-subtle:       rgba(255, 255, 255, 0.08);
+  --border-color:        rgba(255, 255, 255, 0.14);
+  --border-strong:       rgba(255, 255, 255, 0.28);
+  --glass-border:        rgba(255, 255, 255, 0.14);
+  --glass-border-bright: rgba(255, 255, 255, 0.32);
 
-  --text-primary:        #f8fafc;
-  --text-secondary:      #cbd5e1;
-  --text-muted:          #94a3b8;
+  --text-primary:        #f5f5f7;
+  --text-secondary:      #a1a1a6;
+  --text-muted:          #86868b;
 
-  /* Nordic Bronze Gold & Arctic Ocean Accents */
-  --color-accent:        #d4af37;
-  --color-accent-ink:    #080e18;
-  --color-accent-hi:     #f3d062;
-  --color-accent-soft:   rgba(212, 175, 55, 0.14);
-  --color-accent-deep:   #b08d24;
-  --color-accent-2:      #0284c7;
-  --color-accent-2-soft: rgba(2, 132, 199, 0.14);
-  --color-focus:         #f3d062;
+  /* Apple System Blue & VisionOS Ambient Accents */
+  --color-accent:        #0a84ff;
+  --color-accent-ink:    #ffffff;
+  --color-accent-hi:     #409cff;
+  --color-accent-soft:   rgba(10, 132, 255, 0.15);
+  --color-accent-deep:   #0062cc;
+  --color-accent-2:      #64d2ff;
+  --color-accent-2-soft: rgba(100, 210, 255, 0.15);
+  --color-focus:         #409cff;
 
-  --accent-cyan:         #0284c7;
-  --accent-amber:        #d4af37;
-  --accent-lime:         #10b981;
-  --accent-violet:       #38bdf8;
-  --accent-blue:         #0284c7;
-  --accent-rose:         #f43f5e;
-  --accent-emerald:      #10b981;
+  --accent-cyan:         #64d2ff;
+  --accent-amber:        #ffd60a;
+  --accent-lime:         #30d158;
+  --accent-violet:       #bf5af2;
+  --accent-blue:         #0a84ff;
+  --accent-rose:         #ff453a;
+  --accent-emerald:      #30d158;
 
-  --profit-green:        #10b981;
-  --profit-glow:         rgba(16, 185, 129, 0.25);
-  --loss-red:            #f43f5e;
-  --loss-glow:           rgba(244, 63, 94, 0.25);
+  --profit-green:        #30d158;
+  --profit-glow:         rgba(48, 209, 88, 0.25);
+  --loss-red:            #ff453a;
+  --loss-glow:           rgba(255, 69, 58, 0.25);
 
-  --color-paper-3:       #182844;
-  --color-shade:         #04070d;
+  --color-paper-3:       #1c1c1e;
+  --color-shade:         #000000;
 
-  --glass-blur:          20px;
-  --glass-saturate:      170%;
-  --shadow-card:         0 4px 20px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --glass-blur:          24px;
+  --glass-saturate:      190%;
+  --shadow-card:         0 4px 24px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(255, 255, 255, 0.14);
   --card-shadow:         var(--shadow-card);
-  --card-shadow-hover:   0 10px 28px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(212, 175, 55, 0.20);
+  --card-shadow-hover:   0 12px 36px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.25);
   --bg-pattern:          none;
   --bg-pattern-size:     100% 100%;
 
-  --btn-primary-bg:      linear-gradient(135deg, #d4af37 0%, #b08d24 100%);
-  --btn-primary-border:  1px solid rgba(255, 255, 255, 0.2);
-  --btn-primary-shadow:  0 2px 10px rgba(212, 175, 55, 0.30);
+  --btn-primary-bg:      linear-gradient(180deg, #0a84ff 0%, #0062cc 100%);
+  --btn-primary-border:  1px solid rgba(255, 255, 255, 0.25);
+  --btn-primary-shadow:  0 2px 12px rgba(10, 132, 255, 0.35);
 
-  --font-display:        "Outfit", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
-  --font-body:           "Outfit", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
-  --font-mono:           "JetBrains Mono", monospace;
+  --font-display:        -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro", "Helvetica Neue", sans-serif;
+  --font-body:           -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", "Helvetica Neue", sans-serif;
+  --font-mono:           "SF Mono", "JetBrains Mono", Menlo, monospace;
 
-  --radius-card:         10px;
-  --card-radius:         10px;
-  --radius-inner:        8px;
+  --radius-card:         16px;
+  --card-radius:         16px;
+  --radius-inner:        12px;
   --radius-pill:         999px;
-  --control-height:      34px;
-  --control-radius:      6px;
-  --button-radius:       6px;
+  --control-height:      36px;
+  --control-radius:      10px;
+  --button-radius:       980px;
 
-  --transition-fast:     0.15s cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-normal:   0.24s cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-slow:     0.36s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-fast:     0.18s cubic-bezier(0.25, 1, 0.5, 1);
+  --transition-normal:   0.28s cubic-bezier(0.25, 1, 0.5, 1);
+  --transition-slow:     0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* ── 5. STRIPE EDITORIAL [data-theme="light"] ────────────────────────────── */

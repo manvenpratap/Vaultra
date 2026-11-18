@@ -220,7 +220,7 @@ export function PnLChart({ data = [], labels = [], history = [], summary, onOpen
   }, [activePt, filteredPoints]);
 
   // Theme-aware palette colors
-  const primaryColor = isLight ? '#2563eb' : isBloomberg ? '#ffb703' : isZen ? '#6366f1' : '#9ba1ff';
+  const primaryColor = isLight ? '#2563eb' : isBloomberg ? '#ffb703' : isZen ? '#0a84ff' : '#9ba1ff';
   const secondaryColor = isLight ? '#059669' : '#10b981'; // Direct Equities
   const benchmarkColor = isLight ? '#94a3b8' : '#64748b'; // Cost Basis
 

@@ -1843,15 +1843,21 @@
 }
 
 [data-theme="zen"] .btn-dock-action {
-  background: rgba(255, 255, 255, 0.04);
-  border-color: rgba(255, 255, 255, 0.08);
-  color: #a1a1aa;
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #a1a1a6;
+  border-radius: 980px;
+  transition: transform 0.1s ease-out, background 0.15s ease, color 0.15s ease;
 }
 
 [data-theme="zen"] .btn-dock-action:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #fafafa;
-  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.12);
+  color: #f5f5f7;
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+[data-theme="zen"] .btn-dock-action:active {
+  transform: scale(0.96);
 }
 
 [data-theme="swiss"] .btn-dock-action {

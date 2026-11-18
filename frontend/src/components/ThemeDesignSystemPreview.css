@@ -38,27 +38,27 @@
   --prev-bbg-loss: #ff3333;
   --prev-bbg-key-border: rgba(255, 183, 3, 0.4);
 
-  --prev-zen-bg: #080e18;
-  --prev-zen-surface: #0d1726;
-  --prev-zen-border: rgba(255, 255, 255, 0.12);
-  --prev-zen-accent: #d4af37;
-  --prev-zen-accent-hi: #f3d062;
-  --prev-zen-accent-deep: #b08d24;
-  --prev-zen-accent-bg: rgba(212, 175, 55, 0.12);
-  --prev-zen-accent-border: rgba(212, 175, 55, 0.25);
-  --prev-zen-secondary: #0284c7;
-  --prev-zen-text: #f7f9fd;
-  --prev-zen-gain: #10b981;
-  --prev-zen-gain-bg: rgba(16, 185, 129, 0.14);
-  --prev-zen-muted: #94a3b8;
-  --prev-zen-btn-bg: #101c30;
-  --prev-zen-btn-border: rgba(255, 255, 255, 0.12);
-  --prev-zen-btn-text: #cbd5e1;
-  --prev-shadow-zen: 0 4px 16px rgba(0, 0, 0, 0.45);
-  --prev-zen-sheen: linear-gradient(90deg, transparent 0%, rgba(212, 175, 55, 0.4) 50%, transparent 100%);
-  --prev-zen-glow: 0 0 6px rgba(16, 185, 129, 0.4);
-  --prev-zen-seg-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-  --prev-zen-btn-shadow: 0 2px 8px rgba(212, 175, 55, 0.3);
+  --prev-zen-bg: #000000;
+  --prev-zen-surface: #141416;
+  --prev-zen-border: rgba(255, 255, 255, 0.14);
+  --prev-zen-accent: #0a84ff;
+  --prev-zen-accent-hi: #409cff;
+  --prev-zen-accent-deep: #0062cc;
+  --prev-zen-accent-bg: rgba(10, 132, 255, 0.14);
+  --prev-zen-accent-border: rgba(10, 132, 255, 0.35);
+  --prev-zen-secondary: #64d2ff;
+  --prev-zen-text: #f5f5f7;
+  --prev-zen-gain: #30d158;
+  --prev-zen-gain-bg: rgba(48, 209, 88, 0.16);
+  --prev-zen-muted: #86868b;
+  --prev-zen-btn-bg: rgba(255, 255, 255, 0.08);
+  --prev-zen-btn-border: rgba(255, 255, 255, 0.14);
+  --prev-zen-btn-text: #f5f5f7;
+  --prev-shadow-zen: 0 4px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --prev-zen-sheen: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.5) 50%, transparent 100%);
+  --prev-zen-glow: 0 0 8px rgba(48, 209, 88, 0.45);
+  --prev-zen-seg-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  --prev-zen-btn-shadow: 0 2px 10px rgba(10, 132, 255, 0.4);
 
   --prev-swiss-bg: #08090b;
   --prev-swiss-surface: #121316;
@@ -96,7 +96,7 @@
   --prev-font-mono: var(--font-mono, "JetBrains Mono", monospace);
   --prev-font-terminal: 'IBM Plex Mono', monospace;
   --prev-font-swiss: 'Space Grotesk', -apple-system, sans-serif;
-  --prev-font-zen: 'Outfit', -apple-system, sans-serif;
+  --prev-font-zen: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -414,12 +414,14 @@
 }
 
 /* ==========================================================================
-   3. NORDIC WEALTH VAULT (ZEN) - Private Wealth & Asset Governance
+   3. APPLE CUPERTINO VAULT (ZEN) - Human Interface & Liquid Glass System
    ========================================================================== */
 .sys-preview-zen {
   background: var(--prev-zen-bg) !important;
+  backdrop-filter: blur(20px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(190%) !important;
   border: 1px solid var(--prev-zen-border) !important;
-  border-radius: 8px !important;
+  border-radius: 16px !important;
   box-shadow: var(--prev-shadow-zen) !important;
   color: var(--prev-zen-text) !important;
   font-family: var(--prev-font-zen) !important;
@@ -430,7 +432,7 @@
   top: 0;
   left: 0;
   right: 0;
-  height: 2px;
+  height: 1.5px;
   background: var(--prev-zen-sheen);
   pointer-events: none;
 }
@@ -441,17 +443,42 @@
   justify-content: space-between;
 }
 
+.zen-traffic-lights {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.zen-traffic-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.zen-traffic-dot.close {
+  background: #ff5f56;
+}
+
+.zen-traffic-dot.minimize {
+  background: #ffbd2e;
+}
+
+.zen-traffic-dot.zoom {
+  background: #27c93f;
+}
+
 .zen-os-pill {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 10px;
-  font-weight: 600;
+  font-size: 9.5px;
+  font-weight: 500;
   color: var(--prev-zen-accent);
   background: var(--prev-zen-accent-bg);
   border: 1px solid var(--prev-zen-accent-border);
-  padding: 4px 8px;
-  border-radius: 4px;
+  padding: 3px 8px;
+  border-radius: 980px;
 }
 
 .zen-status-dots {
@@ -476,6 +503,7 @@
   font-size: 9.5px;
   color: var(--prev-zen-muted);
   font-weight: 500;
+  letter-spacing: -0.01em;
 }
 
 .zen-metric-split {
@@ -487,25 +515,25 @@
 .zen-metric-amt {
   font-size: 17px;
   font-weight: 700;
-  color: var(--prev-swiss-text);
-  letter-spacing: -0.02em;
+  color: var(--prev-zen-text);
+  letter-spacing: -0.03em;
 }
 
 .zen-pill-gain {
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 600;
   color: var(--prev-zen-gain);
   background: var(--prev-zen-gain-bg);
-  padding: 4px 8px;
-  border-radius: 4px;
+  padding: 3px 8px;
+  border-radius: 980px;
 }
 
 .zen-segmented-control {
   display: flex;
   align-items: center;
-  background: var(--prev-zen-surface);
-  border: 1px solid var(--prev-zen-border);
-  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 980px;
   padding: 2px;
 }
 
@@ -516,12 +544,13 @@
   font-weight: 600;
   color: var(--prev-zen-muted);
   padding: 4px 0;
-  border-radius: 2px;
+  border-radius: 980px;
+  transition: all 0.15s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 .zen-seg-item.active {
-  background: var(--prev-zen-accent-bg);
-  color: var(--prev-zen-accent-hi);
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
   box-shadow: var(--prev-zen-seg-shadow);
 }
 
@@ -535,14 +564,20 @@
   text-align: center;
   font-size: 10.5px;
   font-weight: 600;
-  padding: 4px 8px;
-  border-radius: 4px;
+  padding: 5px 8px;
+  border-radius: 980px;
   border: none;
+  cursor: pointer;
+  transition: transform 0.1s ease-out, opacity 0.15s ease;
+}
+
+.zen-apple-btn:active {
+  transform: scale(0.96);
 }
 
 .zen-apple-btn.primary {
-  background: linear-gradient(135deg, var(--prev-zen-accent) 0%, var(--prev-zen-accent-deep) 100%);
-  color: var(--prev-zen-bg);
+  background: linear-gradient(180deg, var(--prev-zen-accent) 0%, var(--prev-zen-accent-deep) 100%);
+  color: #ffffff;
   box-shadow: var(--prev-zen-btn-shadow);
 }
 
@@ -550,6 +585,7 @@
   background: var(--prev-zen-btn-bg);
   color: var(--prev-zen-btn-text);
   border: 1px solid var(--prev-zen-btn-border);
+  backdrop-filter: blur(8px);
 }
 
 /* ==========================================================================

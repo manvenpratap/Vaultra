@@ -24,7 +24,7 @@
   --hdr-chip-text: #94a3b8;
   --hdr-muted-text: #627288;
   --hdr-specimen-bloomberg: #ffb703;
-  --hdr-specimen-zen: #d4af37;
+  --hdr-specimen-zen: #0a84ff;
   --hdr-specimen-swiss: #e63946;
   --hdr-specimen-light: #2563eb;
   --hdr-light-popover-bg: #fdfefe;
@@ -48,11 +48,11 @@
   --hdr-specimen-bloomberg-pill-bg: #0a0e17;
   --hdr-specimen-bloomberg-pill-border: rgba(255, 183, 3, 0.3);
 
-  --hdr-specimen-zen-bg: #080e18;
-  --hdr-specimen-zen-border: rgba(255, 255, 255, 0.12);
-  --hdr-specimen-zen-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
-  --hdr-specimen-zen-active: #d4af37;
-  --hdr-specimen-zen-active-shadow: 0 0 16px rgba(212, 175, 55, 0.3);
+  --hdr-specimen-zen-bg: #000000;
+  --hdr-specimen-zen-border: rgba(255, 255, 255, 0.14);
+  --hdr-specimen-zen-shadow: 0 4px 20px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --hdr-specimen-zen-active: #0a84ff;
+  --hdr-specimen-zen-active-shadow: 0 0 18px rgba(10, 132, 255, 0.45);
 
   --hdr-specimen-swiss-bg: #08090b;
   --hdr-specimen-swiss-surface: #121316;
@@ -288,10 +288,11 @@
 }
 
 .theme-specimen-zen {
-  border-radius: 10px !important;
+  border-radius: 14px !important;
   background: var(--hdr-specimen-zen-bg) !important;
   border: 1px solid var(--hdr-specimen-zen-border) !important;
   box-shadow: var(--hdr-specimen-zen-shadow) !important;
+  backdrop-filter: blur(16px) !important;
 }
 
 .theme-specimen-zen.selected {
@@ -303,7 +304,7 @@
 .theme-specimen-zen .principle-chip,
 .theme-specimen-zen .card-theme-badge,
 .theme-specimen-zen .font-pairing-badge {
-  border-radius: 4px !important;
+  border-radius: 980px !important;
 }
 
 .theme-specimen-swiss {

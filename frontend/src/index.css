@@ -2874,7 +2874,7 @@ table[data-density="comfortable"] td {
 }
 
 [data-theme="zen"] .app-ambient-grid {
-  background-image: radial-gradient(rgba(139, 92, 246, 0.12) 1.5px, transparent 1.5px);
+  background-image: radial-gradient(rgba(10, 132, 255, 0.10) 1.5px, transparent 1.5px);
   background-size: 32px 32px;
 }
 

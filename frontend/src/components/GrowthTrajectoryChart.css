@@ -519,12 +519,14 @@
   color: #ffb703;
 }
 
-/* ── Zen Theme Overrides ───────────────────────────────────────────────────── */
+/* ── Apple Cupertino Vault (Zen) Theme Overrides ─────────────────────────── */
 [data-theme="zen"] .trajectory-container {
-  background: #101c36;
-  border: 1px solid rgba(99, 102, 241, 0.15);
-  border-radius: 20px;
-  box-shadow: 0 10px 30px rgba(4, 7, 16, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  background: rgba(28, 28, 30, 0.72);
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 18px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 /* ── Light Theme Overrides ─────────────────────────────────────────────────── */
