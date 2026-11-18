@@ -2936,12 +2936,12 @@ table[data-density="comfortable"] td {
    WCAG 2.2 AA ACCESSIBILITY
    ========================================================================== */
 
-button:focus-visible,
-a:focus-visible,
+button:focus-visible:not(.nav-item):not(.sub-nav-item):not(.nav-chevron-btn),
+a:focus-visible:not(.nav-item):not(.sub-nav-item),
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
-[tabindex]:focus-visible {
+[tabindex]:focus-visible:not(.nav-item):not(.sub-nav-item) {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }

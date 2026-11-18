@@ -379,26 +379,36 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px;
-  border-radius: 6px;
+  padding: 8px 12px;
+  border-radius: var(--control-radius, 8px);
   color: var(--text-secondary, #94a3b8);
   text-decoration: none;
   font-weight: 500;
   font-size: 12.5px;
   transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-  border-left: 3px solid transparent;
+  border: 1px solid transparent;
   cursor: pointer;
   position: relative;
   white-space: nowrap;
   overflow: hidden;
+  outline: none !important;
+  outline-offset: 0 !important;
+}
+
+.nav-item:focus {
+  outline: none !important;
+}
+
+.nav-item:focus-visible {
+  outline: none !important;
+  box-shadow: 0 0 0 2px var(--color-focus, #0a84ff) !important;
 }
 
 .sidebar.collapsed .nav-item {
   padding: 10px;
   justify-content: center;
   border-radius: 8px;
-  border-left: none;
-  border-bottom: 2px solid transparent;
+  border: 1px solid transparent;
   overflow: visible;
 }
 
@@ -421,58 +431,94 @@
   transition: transform 0.2s ease, color 0.2s ease;
 }
 
-/* Active Glowing Dot (Pip) */
+/* Active Glowing Dot (Pip) for Leaf Items */
 .nav-active-pip {
   display: none;
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--color-accent, #9ba1ff);
+  background: var(--color-accent, #0a84ff);
   flex-shrink: 0;
   margin-left: 6px;
+  box-shadow: 0 0 6px var(--color-accent, #0a84ff);
 }
 
 /* ── Hover ───────────────────────────────────────────────────────────────── */
 .nav-item:hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(255, 255, 255, 0.05);
   color: var(--text-primary, #ffffff);
-  transform: translateX(3px);
 }
 
 .nav-item:hover .nav-icon {
   color: var(--text-primary, #ffffff);
-  transform: scale(1.08);
+  transform: scale(1.05);
 }
 
 .sidebar.collapsed .nav-item:hover {
   transform: none;
 }
 
-/* ── Active ──────────────────────────────────────────────────────────────── */
-.nav-item.active {
-  background: color-mix(in srgb, var(--color-accent, #9ba1ff) 16%, transparent);
+/* ── Active: Leaf Item (No Sub-items, e.g. Dashboard) ────────────────────── */
+.nav-item.active:not(.has-subitems) {
+  background: color-mix(in srgb, var(--color-accent, #0a84ff) 14%, transparent);
   color: #ffffff;
-  border-left-color: var(--color-accent, #9ba1ff);
-  font-weight: 700;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent, #9ba1ff) 20%, transparent);
+  font-weight: 600;
+  border: 1px solid color-mix(in srgb, var(--color-accent, #0a84ff) 26%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
-.sidebar.collapsed .nav-item.active {
-  background: color-mix(in srgb, var(--color-accent, #9ba1ff) 12%, transparent);
-  border-left: none;
-  border-bottom-color: var(--color-accent, #9ba1ff);
+.nav-item.active:not(.has-subitems)::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 18px;
+  border-radius: 980px;
+  background: var(--color-accent, #0a84ff);
+  box-shadow: 0 0 8px var(--color-accent, #0a84ff);
 }
 
-.nav-item.active .nav-icon {
-  color: var(--color-accent, #9ba1ff);
+.nav-item.active:not(.has-subitems) .nav-icon {
+  color: var(--color-accent, #0a84ff);
 }
 
-.nav-item.active .nav-active-pip {
+.nav-item.active:not(.has-subitems) .nav-active-pip {
   display: block;
 }
 
+/* ── Active: Parent Hub Item (Has Sub-items Accordion) ───────────────────── */
+.nav-item.active.has-subitems,
+.nav-item-wrap.parent-active .nav-item {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-primary, #ffffff);
+  font-weight: 600;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+}
+
+.nav-item.active.has-subitems .nav-icon,
+.nav-item-wrap.parent-active .nav-item .nav-icon {
+  color: var(--color-accent, #0a84ff);
+}
+
+.nav-item.active.has-subitems .nav-active-pip,
+.nav-item-wrap.parent-active .nav-item .nav-active-pip {
+  display: none !important;
+}
+
+.sidebar.collapsed .nav-item.active {
+  background: color-mix(in srgb, var(--color-accent, #0a84ff) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-accent, #0a84ff) 30%, transparent);
+  border-radius: 10px;
+}
+
+.sidebar.collapsed .nav-item.active .nav-icon {
+  color: var(--color-accent, #0a84ff);
+}
+
 .sidebar.collapsed .nav-item.active .nav-active-pip {
-  display: none;
+  display: none !important;
 }
 
 /* ── Floating Tooltip in Collapsed Mode ──────────────────────────────────── */
@@ -617,6 +663,12 @@
   cursor: pointer;
   transition: transform 0.2s ease, color 0.2s ease, background 0.2s ease;
   z-index: 2;
+  outline: none !important;
+  outline-offset: 0 !important;
+}
+
+.nav-chevron-btn:focus {
+  outline: none !important;
 }
 
 .nav-chevron-btn:hover {
@@ -626,15 +678,19 @@
 
 .nav-chevron-btn.expanded {
   transform: translateY(-50%) rotate(180deg);
-  color: var(--accent-cyan, #00f5d4);
+  color: var(--color-accent, #0a84ff);
+}
+
+.nav-chevron-btn.expanded.parent-active {
+  color: var(--color-accent, #0a84ff);
 }
 
 .sidebar-sub-nav-list {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 4px 0 8px 14px;
-  margin-left: 14px;
+  padding: 4px 0 8px 10px;
+  margin-left: 12px;
   border-left: 1px solid rgba(255, 255, 255, 0.1);
   max-height: 420px;
   overflow-y: auto;
@@ -647,9 +703,9 @@
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
-  border-radius: 5px;
+  border-radius: 6px;
   background: transparent;
-  border: none;
+  border: 1px solid transparent;
   color: var(--text-muted, #94a3b8);
   font-size: 11.5px;
   font-weight: 500;
@@ -659,27 +715,38 @@
   width: 100%;
   position: relative;
   font-family: inherit;
+  outline: none !important;
+  outline-offset: 0 !important;
+}
+
+.sub-nav-item:focus {
+  outline: none !important;
+}
+
+.sub-nav-item:focus-visible {
+  outline: none !important;
+  box-shadow: 0 0 0 2px var(--color-focus, #0a84ff) !important;
 }
 
 .sub-nav-item:hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(255, 255, 255, 0.05);
   color: var(--text-primary, #ffffff);
-  transform: translateX(2px);
 }
 
 .sub-nav-item.active {
-  background: rgba(14, 165, 233, 0.12);
-  color: var(--accent, #38bdf8);
-  font-weight: 700;
+  background: color-mix(in srgb, var(--color-accent, #0a84ff) 14%, transparent);
+  color: #ffffff;
+  font-weight: 600;
+  border-color: color-mix(in srgb, var(--color-accent, #0a84ff) 24%, transparent);
 }
 
 .sub-nav-pip {
-  width: 4px;
-  height: 4px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.2);
   flex-shrink: 0;
-  transition: background 0.16s ease, transform 0.16s ease;
+  transition: all 0.16s ease;
 }
 
 .sub-nav-item:hover .sub-nav-pip {
@@ -687,9 +754,9 @@
 }
 
 .sub-nav-item.active .sub-nav-pip {
-  background: var(--accent, #38bdf8);
-  box-shadow: 0 0 6px rgba(56, 189, 248, 0.8);
-  transform: scale(1.25);
+  background: var(--color-accent, #0a84ff);
+  box-shadow: 0 0 8px var(--color-accent, #0a84ff);
+  transform: scale(1.2);
 }
 
 .sub-nav-icon {
@@ -699,7 +766,7 @@
 
 .sub-nav-item.active .sub-nav-icon {
   opacity: 1;
-  color: var(--accent, #38bdf8);
+  color: var(--color-accent, #0a84ff);
 }
 
 .sub-nav-label {
@@ -710,15 +777,21 @@
 }
 
 .sub-nav-badge {
-  font-size: 8.5px;
-  font-weight: 800;
+  font-size: 8px;
+  font-weight: 700;
   letter-spacing: 0.04em;
-  padding: 1px 4px;
-  border-radius: 3px;
-  background: rgba(14, 165, 233, 0.2);
-  color: #38bdf8;
-  border: 1px solid rgba(14, 165, 233, 0.35);
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-accent, #0a84ff) 16%, transparent);
+  color: var(--color-accent, #0a84ff);
+  border: 1px solid color-mix(in srgb, var(--color-accent, #0a84ff) 30%, transparent);
   line-height: 1.2;
+}
+
+.sub-nav-item.active .sub-nav-badge {
+  background: var(--color-accent, #0a84ff);
+  color: #ffffff;
+  border-color: var(--color-accent, #0a84ff);
 }
 
 /* ── Collapsed Mode Flyout Popover ───────────────────────────────────────── */
@@ -917,5 +990,58 @@
     padding: 6px 8px 8px;
   }
 }
+
+/* ── 9. Apple Cupertino Vault Sidebar Theme ───────────────────────────────── */
+[data-theme="zen"] .sidebar {
+  background: rgba(18, 18, 20, 0.78);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+[data-theme="zen"] .nav-item {
+  border-radius: 10px;
+}
+
+[data-theme="zen"] .nav-item.active:not(.has-subitems) {
+  background: rgba(10, 132, 255, 0.16) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 0 1px rgba(10, 132, 255, 0.35) !important;
+  color: #ffffff !important;
+}
+
+[data-theme="zen"] .nav-item.active.has-subitems,
+[data-theme="zen"] .nav-item-wrap.parent-active .nav-item {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  color: #ffffff !important;
+}
+
+[data-theme="zen"] .nav-item.active.has-subitems .nav-icon,
+[data-theme="zen"] .nav-item-wrap.parent-active .nav-item .nav-icon {
+  color: #0a84ff !important;
+}
+
+[data-theme="zen"] .sub-nav-item.active {
+  background: rgba(10, 132, 255, 0.18) !important;
+  color: #ffffff !important;
+  border-radius: 8px !important;
+  box-shadow: inset 0 0 0 1px rgba(10, 132, 255, 0.35) !important;
+}
+
+[data-theme="zen"] .sub-nav-item.active .sub-nav-pip {
+  background: #0a84ff !important;
+  box-shadow: 0 0 8px rgba(10, 132, 255, 0.9) !important;
+}
+
+[data-theme="zen"] .sub-nav-item.active .sub-nav-icon {
+  color: #0a84ff !important;
+}
+
+[data-theme="zen"] .sub-nav-item.active .sub-nav-badge {
+  background: #0a84ff !important;
+  color: #ffffff !important;
+}
+
 
 

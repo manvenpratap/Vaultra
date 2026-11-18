@@ -258,7 +258,7 @@ export function Sidebar() {
                     <NavLink
                       to={defaultTab ? `${path}?tab=${defaultTab}` : path}
                       viewTransition
-                      className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+                      className={({ isActive }) => `nav-item ${isActive ? 'active' : ''} ${hasSubItems ? 'has-subitems' : ''}`}
                       data-tooltip={label}
                       onClick={() => {
                         if (!isExpanded && hasSubItems) {
@@ -269,13 +269,13 @@ export function Sidebar() {
                     >
                       <Icon size={17} className="nav-icon" />
                       <span className="nav-label">{label}</span>
-                      <span className="nav-active-pip" />
+                      {!hasSubItems && <span className="nav-active-pip" />}
                     </NavLink>
 
                     {hasSubItems && !isCollapsed && (
                       <button
                         type="button"
-                        className={`nav-chevron-btn ${isExpanded ? 'expanded' : ''}`}
+                        className={`nav-chevron-btn ${isExpanded ? 'expanded' : ''} ${isParentActive ? 'parent-active' : ''}`}
                         onClick={(e) => toggleSection(path, e)}
                         title={isExpanded ? `Collapse ${label} sub-navigation` : `Expand ${label} sub-navigation`}
                         aria-label={isExpanded ? `Collapse ${label} sub-navigation` : `Expand ${label} sub-navigation`}
