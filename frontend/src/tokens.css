@@ -562,6 +562,106 @@
   --transition-slow:     0.4s ease;
 }
 
+/* ── 6. FINANCIAL DASHBOARD & STATEMENT [data-theme="financial"] ────────── */
+/* Purpose-built for financial data with proper accounting number formatting,
+   tabular monospace figures, budget variance tracking, and cash-flow waterfall visualizations.
+   Colors: primary #FFFFFF, #1F2937, #059669; secondary #DC2626, #2563EB, #F59E0B, #E5E7EB. */
+[data-theme="financial"] {
+  /* Canonical Financial Palette */
+  --fin-white:           #FFFFFF;
+  --fin-ink:             #1F2937;
+  --fin-green:           #059669;
+  --fin-red:             #DC2626;
+  --fin-blue:            #2563EB;
+  --fin-amber:           #F59E0B;
+  --fin-rule:            #E5E7EB;
+  --fin-tint:            #F9FAFB;
+  --fin-subtotal:        #F3F4F6;
+  --fin-text-sec:        #4B5563;
+  --fin-text-muted:      #6B7280;
+
+  /* Surfaces & Backgrounds */
+  --bg-primary:          #FFFFFF;
+  --bg-section:          #F9FAFB;
+  --bg-secondary:        #FFFFFF;
+  --bg-card:             #FFFFFF;
+  --bg-card-hover:       #F9FAFB;
+  --bg-surface:          #F9FAFB;
+  --glass:               #FFFFFF;
+  --glass-opaque:        #FFFFFF;
+  --sidebar-bg:          #FFFFFF;
+  --track-bg:            #E5E7EB;
+  --skeleton-base:       #F3F4F6;
+
+  /* Accounting Hairlines & Grid Rules */
+  --border-subtle:       #E5E7EB;
+  --border-color:        #E5E7EB;
+  --border-strong:       #9CA3AF;
+  --glass-border:        #E5E7EB;
+  --glass-border-bright: #1F2937;
+
+  /* High-Contrast WCAG AA Typography (#1F2937 on #FFFFFF = 7.0:1 AAA) */
+  --text-primary:        #1F2937;
+  --text-secondary:      #4B5563;
+  --text-muted:          #6B7280;
+
+  /* Accents & Focus */
+  --color-accent:        #059669;
+  --color-accent-ink:    #FFFFFF;
+  --color-accent-hi:     #047857;
+  --color-accent-soft:   rgba(5, 150, 105, 0.10);
+  --color-accent-deep:   #065F46;
+  --color-accent-2:      #2563EB;
+  --color-accent-2-soft: rgba(37, 99, 235, 0.10);
+  --color-focus:         #1F2937;
+
+  --accent-cyan:         #2563EB;
+  --accent-amber:        #F59E0B;
+  --accent-lime:         #059669;
+  --accent-violet:       #4F46E5;
+  --accent-blue:         #2563EB;
+  --accent-rose:         #DC2626;
+  --accent-emerald:      #059669;
+
+  /* Financial Indicators (Accounting Emerald & Red >= 4.5:1 AA) */
+  --profit-green:        #059669;
+  --profit-glow:         transparent;
+  --loss-red:            #DC2626;
+  --loss-glow:           transparent;
+
+  --color-paper:         #FFFFFF;
+  --color-paper-2:       #F9FAFB;
+  --color-paper-3:       #E5E7EB;
+  --color-shade:         rgba(31, 41, 55, 0.04);
+  --color-ink:           #1F2937;
+  --color-ink-2:         #4B5563;
+  --color-muted:         #6B7280;
+  --color-rule:          #E5E7EB;
+
+  /* Geometry & Shadows: 4px crisp ledger profile */
+  --glass-blur:          0px;
+  --card-shadow:         0 1px 3px rgba(0, 0, 0, 0.05), 0 0 0 1px #E5E7EB;
+  --card-shadow-hover:   0 2px 6px rgba(0, 0, 0, 0.07), 0 0 0 1px #D1D5DB;
+  --shadow-dropdown:     0 10px 25px -5px rgba(0, 0, 0, 0.10), 0 0 0 1px #E5E7EB;
+  --bg-pattern:          none;
+
+  /* Accounting Monospace & Tabular Numerics */
+  --font-display:        -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-body:           -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono:           "JetBrains Mono", "SF Mono", monospace;
+
+  --radius-card:         4px;
+  --card-radius:         4px;
+  --radius-inner:        3px;
+  --radius-pill:         4px;
+  --control-radius:      4px;
+  --button-radius:       4px;
+
+  --transition-fast:     150ms ease;
+  --transition-normal:   200ms ease;
+  --transition-slow:     300ms ease;
+}
+
 /* ── Mobile Spacing Rhythm (<= 768px) ──────────────────────────────────────── */
 @media (max-width: 768px) {
   :root {
@@ -596,6 +696,7 @@
   [data-theme="dusk"],
   [data-theme="swiss"],
   [data-theme="bloomberg"],
+  [data-theme="financial"],
   [data-theme="zen"],
   [data-theme="light"] {
     --glass-blur: 0px;
@@ -616,6 +717,14 @@
     --glass-border: rgba(255, 255, 255, 0.42);
     --glass-border-bright: rgba(255, 255, 255, 0.72);
     --text-muted: #cbd5e1;
+  }
+  [data-theme="financial"] {
+    --border-subtle: rgba(31, 41, 55, 0.25);
+    --border-color: rgba(31, 41, 55, 0.50);
+    --border-strong: #1F2937;
+    --glass-border: rgba(31, 41, 55, 0.50);
+    --glass-border-bright: #1F2937;
+    --text-muted: #1F2937;
   }
   [data-theme="swiss"] {
     --border-subtle: rgba(0, 0, 0, 0.35);
@@ -824,3 +933,145 @@
     transition: none !important;
   }
 }
+
+/* ──────────────────────────────────────────────────────────────────────────
+   FINANCIAL DASHBOARD & STATEMENT DESIGN ARCHITECTURE
+   ────────────────────────────────────────────────────────────────────────── */
+[data-theme="financial"] {
+  background: var(--fin-white, #FFFFFF) !important;
+  color: var(--fin-ink, #1F2937) !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-theme="financial"] body {
+  background: var(--fin-white, #FFFFFF) !important;
+  color: var(--fin-ink, #1F2937) !important;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+
+/* Headings */
+[data-theme="financial"] h1,
+[data-theme="financial"] h2,
+[data-theme="financial"] h3,
+[data-theme="financial"] h4 {
+  font-weight: 600 !important;
+  color: var(--fin-ink, #1F2937) !important;
+  letter-spacing: -0.01em;
+}
+
+/* Crisp 4px Accounting Cards & Panes */
+[data-theme="financial"] .card,
+[data-theme="financial"] .glass-card,
+[data-theme="financial"] .bento-interactive-card,
+[data-theme="financial"] .valuation-growth-card,
+[data-theme="financial"] .risk-gauge-container,
+[data-theme="financial"] .dashboard-hero-section,
+[data-theme="financial"] .dashboard-action-launchpad,
+[data-theme="financial"] .dashboard-vault-row-card {
+  border: 1px solid var(--fin-rule, #E5E7EB) !important;
+  border-radius: 4px !important;
+  background: var(--fin-white, #FFFFFF) !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+  color: var(--fin-text-sec, #4B5563);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+  transform: none !important;
+}
+
+[data-theme="financial"] .card:hover,
+[data-theme="financial"] .glass-card:hover,
+[data-theme="financial"] .bento-interactive-card:hover,
+[data-theme="financial"] .valuation-growth-card:hover,
+[data-theme="financial"] .risk-gauge-container:hover,
+[data-theme="financial"] .dashboard-vault-row-card:hover {
+  border-color: #CBD5E1 !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important;
+  transform: none !important;
+}
+
+/* Disable all decorative ambient glow, shimmers & beams in Financial Theme */
+[data-theme="financial"] .glass-card::before,
+[data-theme="financial"] .dashboard-hero-ambient-glow,
+[data-theme="financial"] .dashboard-hero-ambient-beam,
+[data-theme="financial"] .bento-interactive-card::before,
+[data-theme="financial"] [class*="-ambient-glow"],
+[data-theme="financial"] [class*="-ambient-beam"],
+[data-theme="financial"] [class*="-card"]::before {
+  display: none !important;
+}
+
+/* Financial Buttons */
+[data-theme="financial"] .button,
+[data-theme="financial"] .btn-primary,
+[data-theme="financial"] [class*="-btn-hero-primary"] {
+  padding: 0.625rem 1.25rem;
+  border: 1px solid #047857 !important;
+  border-radius: 4px !important;
+  background: var(--fin-green, #059669) !important;
+  color: #FFFFFF !important;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  box-shadow: 0 1px 2px rgba(5, 150, 105, 0.2) !important;
+  transition: background-color 150ms ease, border-color 150ms ease;
+  transform: none !important;
+}
+
+[data-theme="financial"] .button:hover,
+[data-theme="financial"] .btn-primary:hover,
+[data-theme="financial"] [class*="-btn-hero-primary"]:hover {
+  background: #047857 !important;
+  border-color: #065F46 !important;
+  color: #FFFFFF !important;
+  transform: none !important;
+}
+
+[data-theme="financial"] .button--outline,
+[data-theme="financial"] .btn-secondary,
+[data-theme="financial"] [class*="-btn-hero-secondary"] {
+  padding: 0.625rem 1.25rem;
+  border: 1px solid #D1D5DB !important;
+  border-radius: 4px !important;
+  background: #FFFFFF !important;
+  color: var(--fin-ink, #1F2937) !important;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+  transition: background-color 150ms ease, border-color 150ms ease;
+  transform: none !important;
+}
+
+[data-theme="financial"] .button--outline:hover,
+[data-theme="financial"] .btn-secondary:hover,
+[data-theme="financial"] [class*="-btn-hero-secondary"]:hover {
+  background: #F9FAFB !important;
+  border-color: #9CA3AF !important;
+  color: #111827 !important;
+  transform: none !important;
+}
+
+/* Accessible Focus States */
+[data-theme="financial"] a:focus-visible,
+[data-theme="financial"] button:focus-visible,
+[data-theme="financial"] .button:focus-visible,
+[data-theme="financial"] input:focus-visible,
+[data-theme="financial"] select:focus-visible,
+[data-theme="financial"] textarea:focus-visible {
+  outline: 2px solid var(--fin-ink, #1F2937) !important;
+  outline-offset: 2px !important;
+}
+
+/* Reduced Motion Override */
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="financial"] .card,
+  [data-theme="financial"] .glass-card,
+  [data-theme="financial"] .bento-interactive-card,
+  [data-theme="financial"] .button,
+  [data-theme="financial"] .btn-primary,
+  [data-theme="financial"] .btn-secondary {
+    transition: none !important;
+  }
+}
+

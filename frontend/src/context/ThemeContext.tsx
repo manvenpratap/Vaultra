@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
-export type ThemeMode = 'dusk' | 'swiss' | 'bloomberg' | 'zen' | 'light';
+export type ThemeMode = 'dusk' | 'swiss' | 'bloomberg' | 'zen' | 'light' | 'financial';
 
 export interface ThemeOption {
   id: ThemeMode;
@@ -166,6 +166,32 @@ export const THEME_DETAILS: Record<ThemeMode, ThemeOption> = {
       loss: '#b91c1c'
     },
     sampleText: '₹54.49L +18.4%'
+  },
+  financial: {
+    id: 'financial',
+    name: 'Financial Statement & CFO',
+    designSystem: 'Financial Dashboard & Statement System',
+    principles: ['Accounting Standards', 'Tabular Monospace Numerics', 'Budget Variance & Waterfall'],
+    tag: 'FINANCIAL',
+    badge: 'CFO DESK',
+    description: 'Purpose-built for financial data with accounting number formatting, tabular figures, budget variance, and cash-flow waterfall visualizations.',
+    primaryAccent: '#059669',
+    fontDisplay: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+    fontBody: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+    fontMono: '"JetBrains Mono", "SF Mono", monospace',
+    fontPairing: 'System Sans + Tabular Monospace',
+    geometry: '4px Crisp Ledger Radius',
+    borderStyle: '1px Accounting Grid #E5E7EB',
+    sparkline: [22, 28, 25, 34, 32, 45, 40, 52, 60],
+    palette: {
+      bg: '#FFFFFF',
+      surface: '#FFFFFF',
+      accent: '#059669',
+      accent2: '#2563EB',
+      profit: '#059669',
+      loss: '#DC2626'
+    },
+    sampleText: '₹54,49,000 (₹12,400) 2.4% F'
   }
 };
 
@@ -182,7 +208,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   });
 
   const syncColorScheme = (themeMode: ThemeMode) => {
-    const scheme = themeMode === 'light' || themeMode === 'swiss' ? 'light' : 'dark';
+    const scheme = themeMode === 'light' || themeMode === 'swiss' || themeMode === 'financial' ? 'light' : 'dark';
     const meta = document.querySelector('meta[name="color-scheme"]');
     if (meta) {
       meta.setAttribute('content', scheme);

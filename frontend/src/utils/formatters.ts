@@ -152,3 +152,90 @@ export const calculateSipCommitment = (sips: Array<{ installment_amount?: number
   };
 };
 
+/**
+ * Formats a number in strict accounting format (parenthesised negatives, e.g. (₹12,400.00)).
+ */
+export const formatAccountingCurrency = (
+  value: number | string | undefined | null,
+  currency: string = 'INR',
+  maximumFractionDigits: number = 2
+): string => {
+  const num = typeof value === 'number' && !isNaN(value)
+    ? value
+    : (typeof value === 'string' ? parseFloat(value.replace(/[^0-9.-]/g, '')) || 0 : 0);
+
+  try {
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency,
+      currencySign: 'accounting',
+      minimumFractionDigits: maximumFractionDigits === 0 ? 0 : 2,
+      maximumFractionDigits,
+    }).format(num);
+  } catch {
+    const isNeg = num < 0;
+    const abs = Math.abs(num);
+    const formatted = new Intl.NumberFormat('en-IN', {
+      minimumFractionDigits: maximumFractionDigits === 0 ? 0 : 2,
+      maximumFractionDigits,
+    }).format(abs);
+    return isNeg ? `(₹${formatted})` : `₹${formatted}`;
+  }
+};
+
+/**
+ * Formats a plain numeric value with accounting parenthesised negatives if negative.
+ */
+export const formatAccountingNumber = (
+  value: number | undefined | null,
+  maximumFractionDigits: number = 2
+): string => {
+  const num = typeof value === 'number' && !isNaN(value) ? value : 0;
+  try {
+    return new Intl.NumberFormat('en-IN', {
+      style: 'decimal',
+      currencySign: 'accounting',
+      minimumFractionDigits: maximumFractionDigits === 0 ? 0 : 2,
+      maximumFractionDigits,
+    }).format(num);
+  } catch {
+    return num < 0 ? `(${Math.abs(num).toLocaleString('en-IN')})` : num.toLocaleString('en-IN');
+  }
+};
+
+export interface VarianceResult {
+  diff: number;
+  pct: number;
+  isFavorable: boolean;
+  fuLabel: 'F' | 'U';
+  formattedDiff: string;
+  formattedPct: string;
+  color: string;
+}
+
+/**
+ * Computes financial variance (Actual - Budget).
+ * When isCost is true, higher actual cost is Unfavorable (U, red).
+ */
+export const formatVariance = (
+  actual: number,
+  budget: number,
+  isCost: boolean = false
+): VarianceResult => {
+  const diff = actual - budget;
+  const pct = budget !== 0 ? (diff / Math.abs(budget)) * 100 : 0;
+  const isFavorable = isCost ? diff <= 0 : diff >= 0;
+  const fuLabel: 'F' | 'U' = isFavorable ? 'F' : 'U';
+  const color = isFavorable ? '#059669' : '#DC2626';
+
+  return {
+    diff,
+    pct,
+    isFavorable,
+    fuLabel,
+    formattedDiff: formatAccountingCurrency(diff),
+    formattedPct: `${pct > 0 ? '+' : ''}${pct.toFixed(1)}%`,
+    color,
+  };
+};
+

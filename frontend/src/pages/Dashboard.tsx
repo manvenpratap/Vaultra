@@ -29,11 +29,13 @@ import { useAccounts } from '../hooks/useAccounts';
 import { useMarketData } from '../hooks/useMarketData';
 import { useAnimatedCounter } from '../hooks/useAnimatedCounter';
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
+import { useTheme } from '../context/ThemeContext';
 import { fetchPortfolioSummary, fetchPortfolioAnalyzer, fetchRiskTrajectory } from '../utils/api';
 import { PortfolioSummary, Account } from '../types';
-import { formatCurrency, formatPercent, getPnlClass } from '../utils/formatters';
+import { formatCurrency, formatAccountingCurrency, formatPercent, getPnlClass } from '../utils/formatters';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
+import { FinancialStatementDashboard } from '../components/FinancialStatementDashboard';
 import './Dashboard.css';
 
 interface ClickableCardProps {
@@ -181,14 +183,19 @@ function PanoramicVaultRow({
 
 function AnimatedCurrency({ value, prefix = '' }: { value?: number; prefix?: string }) {
   const animVal = useAnimatedCounter(value);
+  const { theme } = useTheme();
   if (value === undefined || value === null) {
     return <span style={{ opacity: 0.3 }}>---</span>;
+  }
+  if (theme === 'financial') {
+    return <>{formatAccountingCurrency(animVal)}</>;
   }
   return <>{prefix}{formatCurrency(animVal)}</>;
 }
 
 export function Dashboard() {
   const navigate = useNavigate();
+  const { theme } = useTheme();
   const { accounts, margins } = useAccounts();
   const { selectedAccountId } = usePortfolioScope();
   const [summary, setSummary] = useState<PortfolioSummary | null>(null);
@@ -341,6 +348,20 @@ export function Dashboard() {
           </div>
         </div>
       </section>
+
+      {/* ──────────────────────────────────────────────────────────────────
+          FINANCIAL DASHBOARD: STATUTORY STATEMENT TABLE & WATERFALL
+          Centerpiece of the Financial Dashboard & Managerial Accounting theme
+          ────────────────────────────────────────────────────────────────── */}
+      {theme === 'financial' && (
+        <FinancialStatementDashboard
+          summary={summary}
+          accounts={accounts}
+          margins={margins}
+          analyzerData={analyzerData}
+          onOpenDrawer={openDrawer}
+        />
+      )}
 
       {/* ──────────────────────────────────────────────────────────────────
           CAPITAL TRAJECTORY & TELEMETRY

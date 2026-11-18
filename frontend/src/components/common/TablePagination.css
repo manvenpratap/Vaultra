@@ -333,6 +333,60 @@
   box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25) !important;
 }
 
+/* Financial Dashboard Theme Pagination Overrides */
+[data-theme="financial"] .table-pagination-bar {
+  background: #FFFFFF !important;
+  border-color: #E5E7EB !important;
+  border-radius: 4px !important;
+}
+
+[data-theme="financial"] .pagination-range-info {
+  color: #4B5563 !important;
+}
+
+[data-theme="financial"] .pagination-range-info strong {
+  color: #1F2937 !important;
+}
+
+[data-theme="financial"] .pagination-size-select {
+  background: #FFFFFF !important;
+  border-color: #E5E7EB !important;
+  color: #1F2937 !important;
+  border-radius: 4px !important;
+}
+
+[data-theme="financial"] .pagination-nav-btn {
+  background: #FFFFFF !important;
+  border-color: #E5E7EB !important;
+  color: #1F2937 !important;
+  border-radius: 4px !important;
+}
+
+[data-theme="financial"] .pagination-nav-btn:hover:not(:disabled) {
+  background: #F9FAFB !important;
+  border-color: #CBD5E1 !important;
+  color: #111827 !important;
+}
+
+[data-theme="financial"] .pagination-page-pill {
+  color: #4B5563 !important;
+  border-radius: 4px !important;
+  font-family: var(--font-mono, monospace) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+[data-theme="financial"] .pagination-page-pill:hover:not(.active) {
+  background: #F9FAFB !important;
+  color: #1F2937 !important;
+}
+
+[data-theme="financial"] .pagination-page-pill.active {
+  background: #059669 !important;
+  color: #FFFFFF !important;
+  border-color: #059669 !important;
+  box-shadow: 0 1px 3px rgba(5, 150, 105, 0.2) !important;
+}
+
 /* Responsive collapse on narrow screens */
 @media (max-width: 640px) {
   .table-pagination-bar {

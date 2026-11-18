@@ -398,6 +398,50 @@
   color: var(--hdr-specimen-light-dim) !important;
 }
 
+.theme-specimen-financial {
+  border-radius: 4px !important;
+  background: #FFFFFF !important;
+  border: 1px solid #E5E7EB !important;
+  color: #1F2937 !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+}
+
+.theme-specimen-financial:hover {
+  border-color: #059669 !important;
+}
+
+.theme-specimen-financial.selected {
+  border-color: #059669 !important;
+  box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.25) !important;
+}
+
+.theme-specimen-financial .card-theme-name {
+  color: #1F2937 !important;
+  font-weight: 600 !important;
+}
+
+.theme-specimen-financial .card-design-system-tag {
+  color: #059669 !important;
+}
+
+.theme-specimen-financial .card-desc-text {
+  color: #4B5563 !important;
+}
+
+.theme-specimen-financial .card-spec-pill,
+.theme-specimen-financial .principle-chip,
+.theme-specimen-financial .card-theme-badge,
+.theme-specimen-financial .font-pairing-badge {
+  background: #F9FAFB !important;
+  border: 1px solid #E5E7EB !important;
+  color: #1F2937 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+.theme-specimen-financial .preview-section-label {
+  color: #6B7280 !important;
+}
+
 /* Card Header */
 .card-header-row {
   display: flex;

@@ -6,7 +6,8 @@ import {
   ArrowUpRight, 
   Zap, 
   TrendingUp,
-  Apple
+  Apple,
+  FileSpreadsheet
 } from 'lucide-react';
 import { ThemeMode } from '../context/ThemeContext';
 import './ThemeDesignSystemPreview.css';
@@ -284,6 +285,61 @@ export function ThemeDesignSystemPreview({ themeKey, compact = false }: ThemeDes
           <div className="light-actions-row">
             <span className="light-btn-primary">Allocate Capital</span>
             <span className="light-btn-secondary">Export</span>
+          </div>
+        </div>
+      );
+
+    case 'financial':
+      return (
+        <div className={`sys-preview-wrap sys-preview-financial ${compact ? 'compact' : ''}`} aria-hidden="true">
+          {/* CFO Statement Bar */}
+          <div className="financial-chrome-bar">
+            <span className="financial-pub-title">
+              <FileSpreadsheet size={compact ? 9 : 11} style={{ color: '#059669' }} />
+              <span>P&amp;L STATEMENT // FY27</span>
+            </span>
+            <span className="financial-audit-badge">STATUTORY</span>
+          </div>
+
+          {/* Statement Line with Variance and F/U tag */}
+          <div className="financial-statement-box">
+            <div className="financial-line-row">
+              <span className="financial-line-name">NET PORTFOLIO SURPLUS</span>
+              <span className="financial-actual-val">₹54,49,200.00</span>
+            </div>
+            <div className="financial-variance-row">
+              <span className="financial-budget-ref">BUDGET: ₹50,00,000.00</span>
+              <span className="financial-variance-pill favorable">
+                +₹4,49,200.00 (+9.0%) F
+              </span>
+            </div>
+          </div>
+
+          {/* Mini Signed Waterfall Graphic */}
+          <div className="financial-waterfall-preview">
+            <svg viewBox="0 0 160 22" className="sys-spark-svg" preserveAspectRatio="none">
+              {/* Step 1: Base Invested Capital */}
+              <rect x="5" y="10" width="24" height="12" fill="#1F2937" rx="1" />
+              {/* Step 2: Realized Yield Inflow (Green) */}
+              <rect x="35" y="4" width="24" height="8" fill="#059669" rx="1" />
+              {/* Step 3: Margin Draw (Red) */}
+              <rect x="65" y="6" width="24" height="4" fill="#DC2626" rx="1" />
+              {/* Step 4: Alpha Dividend Inflow (Green) */}
+              <rect x="95" y="2" width="24" height="6" fill="#059669" rx="1" />
+              {/* Step 5: Ending Net Asset Value */}
+              <rect x="125" y="2" width="28" height="20" fill="#2563EB" rx="1" />
+              {/* Connector hairlines */}
+              <line x1="29" y1="10" x2="35" y2="10" stroke="#9CA3AF" strokeWidth="1" strokeDasharray="2,2" />
+              <line x1="59" y1="6" x2="65" y2="6" stroke="#9CA3AF" strokeWidth="1" strokeDasharray="2,2" />
+              <line x1="89" y1="6" x2="95" y2="6" stroke="#9CA3AF" strokeWidth="1" strokeDasharray="2,2" />
+              <line x1="119" y1="2" x2="125" y2="2" stroke="#9CA3AF" strokeWidth="1" strokeDasharray="2,2" />
+            </svg>
+          </div>
+
+          {/* Statement Action Controls */}
+          <div className="financial-actions-row">
+            <span className="financial-btn-primary">DRILL STATEMENT</span>
+            {!compact && <span className="financial-btn-secondary">AUDIT EXPORT</span>}
           </div>
         </div>
       );

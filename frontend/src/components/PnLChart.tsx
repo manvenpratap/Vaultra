@@ -61,6 +61,7 @@ export function PnLChart({ data = [], labels = [], history = [], summary, onOpen
   const isBloomberg = theme === 'bloomberg';
   const isZen = theme === 'zen';
   const isSwiss = theme === 'swiss';
+  const isFinancial = theme === 'financial';
 
   const [timeframe, setTimeframe] = useState<PnLTimeframe>('1Y');
   const [viewMode, setViewMode] = useState<PnLViewMode>('total');
@@ -221,9 +222,9 @@ export function PnLChart({ data = [], labels = [], history = [], summary, onOpen
   }, [activePt, filteredPoints]);
 
   // Theme-aware palette colors
-  const primaryColor = isSwiss ? '#000000' : isLight ? '#2563eb' : isBloomberg ? '#ffb703' : isZen ? '#0a84ff' : '#9ba1ff';
-  const secondaryColor = isSwiss ? '#B38B6D' : isLight ? '#059669' : '#10b981'; // Direct Equities
-  const benchmarkColor = isSwiss ? '#808080' : isLight ? '#94a3b8' : '#64748b'; // Cost Basis
+  const primaryColor = isSwiss ? '#000000' : isFinancial ? '#059669' : isLight ? '#2563eb' : isBloomberg ? '#ffb703' : isZen ? '#0a84ff' : '#9ba1ff';
+  const secondaryColor = isSwiss ? '#B38B6D' : isFinancial ? '#2563EB' : isLight ? '#059669' : '#10b981'; // Direct Equities
+  const benchmarkColor = isSwiss ? '#808080' : isFinancial ? '#9CA3AF' : isLight ? '#94a3b8' : '#64748b'; // Cost Basis
 
   // Chart Labels
   const chartLabels = useMemo(() => {
@@ -389,12 +390,12 @@ export function PnLChart({ data = [], labels = [], history = [], summary, onOpen
       tooltip: {
         mode: 'index' as const,
         intersect: false,
-        backgroundColor: isSwiss ? '#FFFFFF' : isLight ? 'rgba(255, 255, 255, 0.98)' : 'rgba(15, 18, 26, 0.96)',
-        titleColor: isSwiss ? '#000000' : isLight ? '#0f172a' : '#cbd5e1',
+        backgroundColor: (isSwiss || isFinancial) ? '#FFFFFF' : isLight ? 'rgba(255, 255, 255, 0.98)' : 'rgba(15, 18, 26, 0.96)',
+        titleColor: isSwiss ? '#000000' : isFinancial ? '#1F2937' : isLight ? '#0f172a' : '#cbd5e1',
         titleFont: { family: isSwiss ? '"Helvetica Neue", Helvetica, Arial, sans-serif' : 'JetBrains Mono, monospace', size: 11, weight: 'bold' as const },
-        bodyColor: isSwiss ? '#4B5563' : isLight ? '#334155' : '#f1f5f9',
+        bodyColor: (isSwiss || isFinancial) ? '#4B5563' : isLight ? '#334155' : '#f1f5f9',
         bodyFont: { family: isSwiss ? '"Helvetica Neue", Helvetica, Arial, sans-serif' : 'JetBrains Mono, monospace', size: 11 },
-        borderColor: isSwiss ? '#000000' : isLight ? 'rgba(37, 99, 235, 0.25)' : 'rgba(255, 255, 255, 0.12)',
+        borderColor: isSwiss ? '#000000' : isFinancial ? '#E5E7EB' : isLight ? 'rgba(37, 99, 235, 0.25)' : 'rgba(255, 255, 255, 0.12)',
         borderWidth: isSwiss ? 2 : 1,
         padding: 12,
         boxPadding: 6,
@@ -431,18 +432,18 @@ export function PnLChart({ data = [], labels = [], history = [], summary, onOpen
           drawBorder: false
         },
         ticks: {
-          color: (isLight || isSwiss) ? '#4B5563' : '#8f9ba8',
+          color: (isLight || isSwiss || isFinancial) ? '#4B5563' : '#8f9ba8',
           font: { family: isSwiss ? '"Helvetica Neue", Helvetica, Arial, sans-serif' : isBloomberg ? 'IBM Plex Mono, monospace' : 'JetBrains Mono, monospace', size: 11 },
           maxTicksLimit: 7
         }
       },
       y: {
         grid: {
-          color: (isLight || isSwiss) ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.05)',
+          color: (isLight || isSwiss || isFinancial) ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.05)',
           drawBorder: false
         },
         ticks: {
-          color: (isLight || isSwiss) ? '#4B5563' : '#8f9ba8',
+          color: (isLight || isSwiss || isFinancial) ? '#4B5563' : '#8f9ba8',
           font: { family: isSwiss ? '"Helvetica Neue", Helvetica, Arial, sans-serif' : 'JetBrains Mono, monospace', size: 11 },
           callback: function(value: any) {
             const num = Number(value);

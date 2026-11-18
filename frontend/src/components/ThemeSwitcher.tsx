@@ -10,7 +10,8 @@ import {
   ArrowUpRight, 
   Sparkles, 
   Activity, 
-  Apple 
+  Apple,
+  FileSpreadsheet
 } from 'lucide-react';
 import { gsap } from 'gsap';
 import { useGSAP } from '@gsap/react';
@@ -21,8 +22,9 @@ gsap.registerPlugin(useGSAP);
 
 const THEME_ICONS: Record<ThemeMode, React.ReactNode> = {
   dusk: <Layers size={18} strokeWidth={1.75} />,
-  swiss: <LayoutGrid size={18} strokeWidth={1.75} />,
   bloomberg: <Terminal size={18} strokeWidth={1.75} />,
+  swiss: <LayoutGrid size={18} strokeWidth={1.75} />,
+  financial: <FileSpreadsheet size={18} strokeWidth={1.75} />,
   zen: <Apple size={18} strokeWidth={1.75} />,
   light: <Sun size={18} strokeWidth={1.75} />
 };
@@ -31,11 +33,12 @@ const PHILOSOPHY_STREAM = [
   { id: 'dusk', tag: 'LINEAR QUANT', role: 'Systematic Algo Desk', focus: 'Hairline 8px Micro-Radii & Pro-Rata Apportionment' },
   { id: 'bloomberg', tag: 'BLOOMBERG', role: 'Floor Execution Terminal', focus: 'Strict 0px CRT Scanlines & Phosphor Amber Monospace' },
   { id: 'swiss', tag: 'SWISS STYLE', role: 'International Typographic Style', focus: 'Mathematical 12-Col Grid, Helvetica Sans & Generous White Space' },
+  { id: 'financial', tag: 'FINANCIAL DASHBOARD', role: 'CFO & Investor Reporting', focus: 'Accounting Parentheses, Budget Variance & Cash Flow Waterfall' },
   { id: 'zen', tag: 'APPLE HIG', role: 'Cupertino Design System', focus: 'Liquid Specular Glass, SF Pro Optical Typography & Continuous Squircles' },
   { id: 'light', tag: 'EDITORIAL', role: 'Statutory Audit Committee', focus: 'Crisp Bond Paper, Deep Navy Ink & Fiscal Daylight Review' }
 ];
 
-const THEME_ORDER: ThemeMode[] = ['dusk', 'bloomberg', 'swiss', 'zen', 'light'];
+const THEME_ORDER: ThemeMode[] = ['dusk', 'bloomberg', 'swiss', 'financial', 'zen', 'light'];
 
 export function ThemeSwitcher() {
   const { theme, setTheme } = useTheme();
@@ -83,7 +86,7 @@ export function ThemeSwitcher() {
         <div className="theme-nav-pill-right">
           <div className="theme-engine-chip">
             <Sparkles size={13} strokeWidth={1.75} />
-            <span>5 Institutional Philosophies</span>
+            <span>6 Institutional Philosophies</span>
           </div>
           <div className="theme-telemetry-chip">
             <span>Sub-millisecond Cascade</span>
@@ -97,7 +100,7 @@ export function ThemeSwitcher() {
           Visual Workspace Engine
           <span className="theme-hero-inline-badge">
             <Palette size={13} strokeWidth={1.75} />
-            Five Institutional Philosophies
+            Six Institutional Philosophies
           </span>
         </h2>
         <p className="theme-hero-subtitle">

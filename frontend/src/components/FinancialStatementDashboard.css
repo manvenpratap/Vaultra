@@ -1,0 +1,497 @@
+/* Financial Statement Dashboard Component Styles
+   Adheres to strict Financial Dashboard & Managerial Accounting Design */
+
+.financial-statement-container {
+  width: 100%;
+  margin-bottom: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ── Statement Header Bar ── */
+.statement-header-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 18px 20px;
+  background: var(--bg-card, #FFFFFF);
+  border: 1px solid var(--border-color, #E5E7EB);
+  border-radius: 4px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.statement-header-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.statement-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-accent, #059669);
+  background: rgba(5, 150, 105, 0.08);
+  padding: 3px 8px;
+  border-radius: 3px;
+  width: fit-content;
+}
+
+.statement-heading {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary, #1F2937);
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.statement-subheading {
+  font-size: 0.8125rem;
+  color: var(--text-secondary, #4B5563);
+  margin: 0;
+}
+
+/* ── View Switcher Tabs ── */
+.statement-tab-group {
+  display: inline-flex;
+  background: var(--bg-surface, #F3F4F6);
+  padding: 3px;
+  border-radius: 4px;
+  border: 1px solid var(--border-color, #E5E7EB);
+  gap: 2px;
+}
+
+.statement-tab-btn {
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary, #4B5563);
+  background: transparent;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.statement-tab-btn:hover {
+  color: var(--text-primary, #1F2937);
+}
+
+.statement-tab-btn.active {
+  background: #FFFFFF;
+  color: var(--text-primary, #1F2937);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+/* ── Statement Table (Centerpiece) ── */
+.statement-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  background: #FFFFFF;
+  border: 1px solid var(--border-color, #E5E7EB);
+  border-radius: 4px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.statement-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.statement-table th {
+  background: #F9FAFB;
+  padding: 10px 14px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #4B5563;
+  border-bottom: 2px solid #E5E7EB;
+  white-space: nowrap;
+}
+
+.statement-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #F3F4F6;
+  color: #1F2937;
+  vertical-align: middle;
+}
+
+/* Right alignment down numeric columns with tabular figures */
+.statement-table .col-num {
+  text-align: right;
+  font-family: var(--font-mono, "JetBrains Mono", monospace);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.statement-table .col-status {
+  text-align: right;
+  width: 130px;
+  white-space: nowrap;
+}
+
+.col-code {
+  width: 100px;
+}
+
+.ledger-code {
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  color: #6B7280;
+  background: #F9FAFB;
+  padding: 2px 6px;
+  border-radius: 3px;
+  border: 1px solid #E5E7EB;
+}
+
+/* Section Header Rows */
+.row-section-header td {
+  background: #F9FAFB !important;
+  border-top: 1px solid #E5E7EB;
+  border-bottom: 1px solid #E5E7EB;
+  padding: 10px 14px;
+}
+
+.section-header-title {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #1F2937;
+}
+
+/* Sub-account Indentation */
+.indent-parent {
+  padding-left: 20px !important;
+}
+
+.indent-sub-account {
+  padding-left: 36px !important;
+}
+
+.account-cell-flex {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sub-account-bullet {
+  color: #9CA3AF;
+  font-family: monospace;
+  font-size: 12px;
+}
+
+.account-title-text {
+  font-weight: 500;
+  color: #1F2937;
+}
+
+.drill-icon {
+  color: #2563EB;
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.7;
+  transition: opacity 150ms ease;
+}
+
+.row-clickable {
+  cursor: pointer;
+}
+
+.row-clickable:hover td {
+  background: #F9FAFB;
+}
+
+.row-clickable:hover .drill-icon {
+  opacity: 1;
+}
+
+/* Subtotal Rows */
+.row-subtotal td {
+  background: #F3F4F6 !important;
+  font-weight: 700;
+  border-top: 1px solid #D1D5DB;
+  border-bottom: 1px solid #D1D5DB;
+  color: #111827 !important;
+}
+
+/* Grand Total Row */
+.row-grand-total td {
+  background: #F3F4F6 !important;
+  font-weight: 800;
+  font-size: 0.9375rem;
+  border-top: 2px solid #1F2937;
+  border-bottom: 3px double #1F2937;
+  color: #111827 !important;
+}
+
+/* Numeric & Variance formatting */
+.numeric-figure {
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.variance-figure {
+  font-weight: 700;
+}
+
+/* Favorable / Unfavorable indicator badge */
+.fu-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 3px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.fu-badge.favorable {
+  color: #059669;
+  background: rgba(5, 150, 105, 0.10);
+  border: 1px solid rgba(5, 150, 105, 0.25);
+}
+
+.fu-badge.unfavorable {
+  color: #DC2626;
+  background: rgba(220, 38, 38, 0.10);
+  border: 1px solid rgba(220, 38, 38, 0.25);
+}
+
+/* ── Telemetry Grid: Waterfall & Ratios ── */
+.statement-telemetry-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 16px;
+  width: 100%;
+}
+
+@media (max-width: 992px) {
+  .statement-telemetry-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Waterfall Card */
+.waterfall-card {
+  background: #FFFFFF;
+  border: 1px solid var(--border-color, #E5E7EB);
+  border-radius: 4px;
+  padding: 18px 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+}
+
+.waterfall-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.waterfall-title-flex {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.waterfall-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #1F2937;
+  margin: 0;
+}
+
+.waterfall-period-badge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #4B5563;
+  background: #F3F4F6;
+  padding: 2px 6px;
+  border-radius: 3px;
+  border: 1px solid #E5E7EB;
+}
+
+.waterfall-description {
+  font-size: 0.8125rem;
+  color: #6B7280;
+  margin: 0 0 16px 0;
+}
+
+.waterfall-bars-container {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  height: 160px;
+  padding-top: 10px;
+  border-bottom: 1px solid #E5E7EB;
+  margin-bottom: 8px;
+}
+
+.waterfall-column {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  justify-content: flex-end;
+}
+
+.waterfall-value-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #1F2937;
+  font-family: var(--font-mono, monospace);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.waterfall-bar-track {
+  width: 100%;
+  max-width: 44px;
+  height: 105px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.waterfall-bar-fill {
+  width: 100%;
+  border-radius: 2px 2px 0 0;
+  transition: height 250ms ease;
+  min-height: 4px;
+}
+
+.waterfall-step-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #374151;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.waterfall-type-tag {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 1px 4px;
+  border-radius: 2px;
+}
+
+.waterfall-type-tag.inflow {
+  color: #059669;
+  background: rgba(5, 150, 105, 0.08);
+}
+
+.waterfall-type-tag.outflow {
+  color: #DC2626;
+  background: rgba(220, 38, 38, 0.08);
+}
+
+.waterfall-type-tag.start,
+.waterfall-type-tag.total {
+  color: #1F2937;
+  background: #F3F4F6;
+}
+
+/* Ratios Card */
+.ratios-card {
+  background: #FFFFFF;
+  border: 1px solid var(--border-color, #E5E7EB);
+  border-radius: 4px;
+  padding: 18px 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+}
+
+.ratios-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.ratios-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #1F2937;
+  margin: 0;
+}
+
+.ratios-audit-chip {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #059669;
+  background: rgba(5, 150, 105, 0.08);
+  padding: 2px 6px;
+  border-radius: 3px;
+  border: 1px solid rgba(5, 150, 105, 0.2);
+}
+
+.ratios-bento-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.ratio-tile {
+  background: #F9FAFB;
+  border: 1px solid #E5E7EB;
+  border-radius: 4px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ratio-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #6B7280;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.ratio-value {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #1F2937;
+  font-family: var(--font-mono, monospace);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.ratio-sub {
+  font-size: 10.5px;
+  color: #4B5563;
+}
+
+/* Reduced Motion Override */
+@media (prefers-reduced-motion: reduce) {
+  .waterfall-bar-fill,
+  .statement-tab-btn,
+  .row-clickable td {
+    transition: none !important;
+  }
+}
