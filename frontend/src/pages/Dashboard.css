@@ -238,12 +238,13 @@
   }
 
   .bento-cell-chart {
-    min-height: 290px !important;
-    height: 300px !important;
+    min-height: 480px !important;
+    height: auto !important;
   }
 
   .bento-cell-gauge {
     min-height: 280px !important;
+    height: auto !important;
   }
 
   .dashboard-view-mode-switch {
@@ -348,11 +349,14 @@
 @media (max-width: 1024px) {
   .bento-cell-chart {
     grid-column: span 12;
+    min-height: 440px;
+    height: auto;
   }
 
   .bento-cell-gauge {
     grid-column: span 12;
     min-height: auto;
+    height: auto;
   }
 
   .bento-cell-metric-1,

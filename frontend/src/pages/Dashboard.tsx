@@ -361,6 +361,7 @@ export function Dashboard() {
                 borderRadius: 16,
                 position: 'relative',
                 height: '100%',
+                flex: 1,
                 display: 'flex',
                 flexDirection: 'column',
                 boxSizing: 'border-box'
@@ -379,7 +380,7 @@ export function Dashboard() {
 
           {/* Cell 2: Portfolio Risk Engine (4 cols x 2 rows = 8 units) */}
           <div className="bento-cell-gauge">
-            <div style={{ height: '100%', display: 'flex', flexDirection: 'column', boxSizing: 'border-box' }}>
+            <div style={{ height: '100%', flex: 1, display: 'flex', flexDirection: 'column', boxSizing: 'border-box' }}>
               <RiskGauge onOpenDetails={() => openDrawer('risk_gauge')} />
             </div>
           </div>

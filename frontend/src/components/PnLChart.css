@@ -387,10 +387,12 @@
 @media (max-width: 768px) {
   .valuation-growth-card {
     padding: 14px 16px 12px;
-    min-height: 360px;
+    min-height: 460px;
+    height: auto;
   }
   .valuation-chart-canvas-wrap {
-    min-height: 200px;
+    min-height: 220px;
+    height: 240px;
   }
 
   .valuation-card-header {
@@ -427,5 +429,50 @@
 
   .hud-tile-value {
     font-size: 14px;
+  }
+
+  .valuation-footer-strip {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+
+  .valuation-legend-group {
+    justify-content: flex-start;
+    gap: 10px;
+  }
+
+  .valuation-details-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 6px 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  .valuation-growth-card {
+    padding: 12px 10px 10px;
+    min-height: 480px;
+  }
+
+  .valuation-card-title {
+    font-size: 14.5px;
+  }
+
+  .valuation-card-subtitle {
+    font-size: 10.5px;
+  }
+
+  .valuation-chart-canvas-wrap {
+    min-height: 200px;
+    height: 220px;
+  }
+
+  .mode-pill-btn,
+  .timeframe-pill-btn {
+    font-size: 10px;
+    padding: 4px 2px;
   }
 }

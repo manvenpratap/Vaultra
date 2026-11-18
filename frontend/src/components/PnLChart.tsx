@@ -365,6 +365,14 @@ export function PnLChart({ data = [], labels = [], history = [], summary, onOpen
   const options = useMemo(() => ({
     responsive: true,
     maintainAspectRatio: false,
+    layout: {
+      padding: {
+        top: 8,
+        right: 12,
+        bottom: 4,
+        left: 4
+      }
+    },
     animation: {
       duration: 400,
       easing: 'easeOutQuart' as const
