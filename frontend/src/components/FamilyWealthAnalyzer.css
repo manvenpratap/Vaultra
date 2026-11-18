@@ -266,15 +266,15 @@
 
 .fa-donut-grid {
   display: grid;
-  grid-template-columns: 240px 1fr;
-  gap: 32px;
+  grid-template-columns: 320px 1fr;
+  gap: 36px;
   align-items: center;
 }
 
 @media (min-width: 1024px) {
   .fa-donut-grid {
-    grid-template-columns: 260px 1fr;
-    gap: 40px;
+    grid-template-columns: 340px 1fr;
+    gap: 44px;
   }
 }
 
@@ -282,14 +282,15 @@
   .fa-donut-grid {
     grid-template-columns: 1fr;
     justify-items: center;
-    gap: 24px;
+    gap: 28px;
   }
 }
 
 .fa-donut-svg-wrapper {
   position: relative;
-  width: 240px;
-  height: 240px;
+  width: 320px;
+  height: 320px;
+  max-width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -298,13 +299,17 @@
 
 .fa-donut-center {
   position: absolute;
+  inset: 0;
+  margin: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
   pointer-events: none;
-  width: 140px;
+  width: 184px;
+  height: 184px;
+  max-width: 90%;
 }
 
 .fa-donut-center-title {
@@ -317,7 +322,7 @@
 }
 
 .fa-donut-center-val {
-  font-size: 19px;
+  font-size: 21px;
   font-weight: 800;
   color: var(--text-primary);
   line-height: 1.15;
@@ -330,17 +335,18 @@
   gap: 4px;
   font-size: 11px;
   font-weight: 700;
-  padding: 5px 10px;
+  padding: 4px 10px;
   border-radius: 999px;
-  margin-top: 4px;
+  margin-top: 5px;
+  margin-bottom: 3px;
   background: color-mix(in srgb, var(--text-primary) 6%, transparent);
   border: 1px solid var(--border-subtle);
 }
 
 .fa-donut-center-sub {
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--text-muted);
-  margin-top: 3px;
+  margin-top: 2px;
   white-space: nowrap;
 }
 
@@ -351,7 +357,7 @@
 }
 
 .fa-donut-slice:hover {
-  stroke-width: 24 !important;
+  stroke-width: 26 !important;
   opacity: 1 !important;
   filter: drop-shadow(0 0 10px currentColor);
 }

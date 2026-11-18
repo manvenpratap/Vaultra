@@ -84,10 +84,10 @@ export function FamilyWealthAnalyzer({
   const maxDrift = Math.max(Math.abs(equityDrift), Math.abs(mfDrift), Math.abs(cashDrift));
   const hasSignificantDrift = maxDrift >= 4.0;
 
-  // SVG Polar Donut math (240x240 viewbox, center 120, 120)
-  const donutRadius = 76;
+  // SVG Polar Donut math (320x320 viewbox, center 160, 160)
+  const donutRadius = 112;
   const circumference = 2 * Math.PI * donutRadius;
-  const sliceGap = 3.6; // Clean laser-cut gap
+  const sliceGap = 4.2; // Clean laser-cut gap
 
   const stocksArc = stocksPct > 0 ? Math.max(4, (stocksPct / 100) * circumference - sliceGap) : 0;
   const mfArc = mfPct > 0 ? Math.max(4, (mfPct / 100) * circumference - sliceGap) : 0;
@@ -289,7 +289,7 @@ export function FamilyWealthAnalyzer({
               <div className="fa-donut-grid">
                 {/* SVG Concentric HUD */}
                 <div className="fa-donut-svg-wrapper">
-                  <svg width="240" height="240" viewBox="0 0 240 240">
+                  <svg width="320" height="320" viewBox="0 0 320 320" className="fa-donut-svg">
                     <defs>
                       <radialGradient id="donutCenterGlow" cx="50%" cy="50%" r="50%">
                         <stop offset="0%" stopColor={
@@ -307,31 +307,31 @@ export function FamilyWealthAnalyzer({
                     </defs>
 
                     {/* Ambient Glow Center */}
-                    <circle cx="120" cy="120" r="62" fill="url(#donutCenterGlow)" />
+                    <circle cx="160" cy="160" r="88" fill="url(#donutCenterGlow)" />
 
-                    {/* Outer Reference Orbit (Radius 92) */}
-                    <circle cx="120" cy="120" r="92" fill="none" stroke="rgba(255, 255, 255, 0.05)" strokeWidth="1" strokeDasharray="3 4" />
+                    {/* Outer Reference Orbit (Radius 136) */}
+                    <circle cx="160" cy="160" r="136" fill="none" stroke="rgba(255, 255, 255, 0.05)" strokeWidth="1" strokeDasharray="3 4" />
 
-                    {/* Inner Reference Ring (Radius 58) */}
-                    <circle cx="120" cy="120" r="58" fill="none" stroke="rgba(255, 255, 255, 0.06)" strokeWidth="1.5" />
+                    {/* Inner Reference Ring (Radius 88) */}
+                    <circle cx="160" cy="160" r="88" fill="none" stroke="rgba(255, 255, 255, 0.06)" strokeWidth="1.5" />
 
-                    {/* Base Donut Track (Radius 76) */}
-                    <circle cx="120" cy="120" r={donutRadius} fill="none" stroke="rgba(255, 255, 255, 0.04)" strokeWidth="18" />
+                    {/* Base Donut Track (Radius 112) */}
+                    <circle cx="160" cy="160" r={donutRadius} fill="none" stroke="rgba(255, 255, 255, 0.04)" strokeWidth="20" />
 
                     {/* Direct Equities Slice */}
                     {stocksPct > 0 && (
                       <circle 
-                        cx="120" cy="120" r={donutRadius} 
+                        cx="160" cy="160" r={donutRadius} 
                         fill="none" 
                         stroke="var(--accent-amber)" 
-                        strokeWidth={hoveredSlice === 'stocks' ? 24 : 18}
+                        strokeWidth={hoveredSlice === 'stocks' ? 26 : 20}
                         strokeDasharray={`${stocksArc} ${circumference}`}
                         strokeDashoffset={stocksOffset}
                         strokeLinecap="butt"
                         className="fa-donut-slice"
                         style={{ 
                           transform: 'rotate(-90deg)', 
-                          transformOrigin: '120px 120px',
+                          transformOrigin: '160px 160px',
                           opacity: hoveredSlice && hoveredSlice !== 'stocks' ? 0.35 : 1,
                           filter: hoveredSlice === 'stocks' ? 'url(#sliceGlow)' : undefined
                         }}
@@ -343,17 +343,17 @@ export function FamilyWealthAnalyzer({
                     {/* Mutual Funds Slice */}
                     {mfPct > 0 && (
                       <circle 
-                        cx="120" cy="120" r={donutRadius} 
+                        cx="160" cy="160" r={donutRadius} 
                         fill="none" 
                         stroke="var(--accent-lime)" 
-                        strokeWidth={hoveredSlice === 'mf' ? 24 : 18}
+                        strokeWidth={hoveredSlice === 'mf' ? 26 : 20}
                         strokeDasharray={`${mfArc} ${circumference}`}
                         strokeDashoffset={mfOffset}
                         strokeLinecap="butt"
                         className="fa-donut-slice"
                         style={{ 
                           transform: 'rotate(-90deg)', 
-                          transformOrigin: '120px 120px',
+                          transformOrigin: '160px 160px',
                           opacity: hoveredSlice && hoveredSlice !== 'mf' ? 0.35 : 1,
                           filter: hoveredSlice === 'mf' ? 'url(#sliceGlow)' : undefined
                         }}
@@ -365,17 +365,17 @@ export function FamilyWealthAnalyzer({
                     {/* Cash Reserves Slice */}
                     {cashPct > 0 && (
                       <circle 
-                        cx="120" cy="120" r={donutRadius} 
+                        cx="160" cy="160" r={donutRadius} 
                         fill="none" 
                         stroke="var(--accent-cyan)" 
-                        strokeWidth={hoveredSlice === 'cash' ? 24 : 18}
+                        strokeWidth={hoveredSlice === 'cash' ? 26 : 20}
                         strokeDasharray={`${cashArc} ${circumference}`}
                         strokeDashoffset={cashOffset}
                         strokeLinecap="butt"
                         className="fa-donut-slice"
                         style={{ 
                           transform: 'rotate(-90deg)', 
-                          transformOrigin: '120px 120px',
+                          transformOrigin: '160px 160px',
                           opacity: hoveredSlice && hoveredSlice !== 'cash' ? 0.35 : 1,
                           filter: hoveredSlice === 'cash' ? 'url(#sliceGlow)' : undefined
                         }}
