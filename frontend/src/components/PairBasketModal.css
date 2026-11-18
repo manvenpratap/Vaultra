@@ -245,13 +245,13 @@
   border-radius: 8px;
 }
 
-.control-group {
+.pair-basket-modal .control-group {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.control-group label {
+.pair-basket-modal .control-group label {
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.04em;

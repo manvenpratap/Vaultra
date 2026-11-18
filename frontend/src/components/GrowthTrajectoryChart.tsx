@@ -599,73 +599,41 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
 
   return (
     <div className="trajectory-container clickable-risk-card" onClick={onOpenDrawer}>
-      {/* Header Deck */}
+      {/* 1. Header Deck: Title & View Mode / History Segmented Controls */}
       <div className="trajectory-header">
         <div className="trajectory-title-wrap">
-          <h3>
-            <Activity size={18} color="var(--color-accent)" />
-            Growth Trajectory & Multi-Horizon Asset Valuation
+          <div className="trajectory-title-row">
+            <span className="trajectory-title-icon-pill">
+              <Activity size={16} />
+            </span>
+            <h3>Growth Trajectory & Multi-Horizon Asset Valuation</h3>
             <span className="trajectory-badge-live">LIVE MATRIX</span>
-          </h3>
+          </div>
           <div className="trajectory-subtitle">
             Compounding projection engine modeling historical NAVs and multi-year forward horizons ({horizon} horizon active)
           </div>
         </div>
 
-        {/* View Mode & Scenario Switcher Controls */}
-        <div className="trajectory-controls" onClick={e => e.stopPropagation()}>
-          {/* Timeframe Horizon Selector (1Y -> 20Y) */}
-          <div className="control-group">
-            <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--text-muted)', padding: '4px 6px', display: 'flex', alignItems: 'center', gap: '3px' }}>
-              <Clock size={11} /> HORIZON:
-            </span>
-            {(['1Y', '3Y', '5Y', '10Y', '15Y', '20Y'] as TimeframeHorizon[]).map(h => (
-              <button
-                key={h}
-                className={`control-btn ${horizon === h ? 'active-all' : ''}`}
-                onClick={() => setHorizon(h)}
-                title={`Project asset valuation growth for ${h}`}
-              >
-                {h}
-              </button>
-            ))}
-          </div>
-
-          {/* Historical Range Selector */}
-          <div className="control-group">
-            <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--text-muted)', padding: '4px 6px', display: 'flex', alignItems: 'center', gap: '3px' }}>
-              <Calendar size={11} /> HIST:
-            </span>
-            {(['1Y', '2Y', '3Y', 'ALL'] as HistoryWindow[]).map(hr => (
-              <button
-                key={hr}
-                className={`control-btn ${historyRange === hr ? 'active-breakdown' : ''}`}
-                onClick={() => setHistoryRange(hr)}
-                title={`Show ${hr} historical data`}
-              >
-                {hr}
-              </button>
-            ))}
-          </div>
-
+        {/* View Mode & Historical Range Controls */}
+        <div className="trajectory-header-controls" onClick={e => e.stopPropagation()}>
           {/* Visual Mode Selector */}
-          <div className="control-group">
+          <div className="trajectory-control-group">
             <button
-              className={`control-btn ${viewMode === 'consolidated' ? 'active-all' : ''}`}
+              className={`trajectory-control-btn ${viewMode === 'consolidated' ? 'active-all' : ''}`}
               onClick={() => setViewMode('consolidated')}
               title="Consolidated multi-scenario growth trajectory"
             >
               <TrendingUp size={12} /> Trajectory
             </button>
             <button
-              className={`control-btn ${viewMode === 'breakdown' ? 'active-breakdown' : ''}`}
+              className={`trajectory-control-btn ${viewMode === 'breakdown' ? 'active-breakdown' : ''}`}
               onClick={() => setViewMode('breakdown')}
               title="Split by Direct Equities vs Mutual Funds folios"
             >
               <Layers size={12} /> Asset Split
             </button>
             <button
-              className={`control-btn ${viewMode === 'cone' ? 'active-cone' : ''}`}
+              className={`trajectory-control-btn ${viewMode === 'cone' ? 'active-cone' : ''}`}
               onClick={() => setViewMode('cone')}
               title="Probabilistic uncertainty wealth cone"
             >
@@ -673,9 +641,51 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
             </button>
           </div>
 
-          {/* Scenario Filter (Only in consolidated mode) */}
+          {/* Historical Range Selector */}
+          <div className="trajectory-control-group">
+            <span className="trajectory-group-label">
+              <Calendar size={11} /> HIST:
+            </span>
+            {(['1Y', '2Y', '3Y', 'ALL'] as HistoryWindow[]).map(hr => (
+              <button
+                key={hr}
+                className={`trajectory-control-btn ${historyRange === hr ? 'active-breakdown' : ''}`}
+                onClick={() => setHistoryRange(hr)}
+                title={`Show ${hr} historical data`}
+              >
+                {hr}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* 2. Sub-Toolbar: Horizon Selector & Scenario Filter Strip */}
+      <div className="trajectory-subtoolbar" onClick={e => e.stopPropagation()}>
+        {/* Timeframe Horizon Selector (1Y -> 20Y) */}
+        <div className="trajectory-toolbar-left">
+          <div className="trajectory-control-group horizon-group">
+            <span className="trajectory-group-label">
+              <Clock size={11} /> HORIZON:
+            </span>
+            {(['1Y', '3Y', '5Y', '10Y', '15Y', '20Y'] as TimeframeHorizon[]).map(h => (
+              <button
+                key={h}
+                className={`trajectory-control-btn horizon-btn ${horizon === h ? 'active-all' : ''}`}
+                onClick={() => setHorizon(h)}
+                title={`Project asset valuation growth for ${h}`}
+              >
+                {h}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Scenario Filter (Only in consolidated mode) */}
+        <div className="trajectory-toolbar-right">
           {viewMode === 'consolidated' && (
-            <div className="control-group">
+            <div className="trajectory-control-group scenario-group">
+              <span className="trajectory-group-label">SCENARIO:</span>
               {[
                 { id: 'all', label: 'All', cls: 'active-all' },
                 { id: 'bull', label: '+15% Bull', cls: 'active-bull' },
@@ -684,7 +694,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
               ].map(sc => (
                 <button
                   key={sc.id}
-                  className={`control-btn ${scenarioMode === sc.id ? sc.cls : ''}`}
+                  className={`trajectory-control-btn ${scenarioMode === sc.id ? sc.cls : ''}`}
                   onClick={() => setScenarioMode(sc.id as any)}
                 >
                   {sc.label}
@@ -692,10 +702,94 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
               ))}
             </div>
           )}
+          {viewMode !== 'consolidated' && (
+            <div className="trajectory-active-projection-badge mono">
+              {horizon} Corpus: {formatShortINR(activeEndVal)} ({activeMultiple}x)
+            </div>
+          )}
         </div>
       </div>
 
-      {/* KPI Milestone Cards Deck */}
+      {/* 3. Stage: Hero Chart Canvas */}
+      <div className="chart-canvas-stage">
+        <Line ref={chartRef} data={{ labels, datasets }} options={chartOptions} />
+      </div>
+
+      {/* 4. Interactive Legend & Milestone Projection Summary */}
+      <div className="trajectory-footer" onClick={e => e.stopPropagation()}>
+        <div className="trajectory-legend-list">
+          {viewMode === 'consolidated' && (
+            <>
+              <div className="legend-item">
+                <span className="legend-dot" style={{ background: isLight ? '#2563eb' : '#00f5d4' }} />
+                <span>Historical NAV Path</span>
+              </div>
+              <div className="legend-item">
+                <span className="legend-dash" style={{ borderColor: isLight ? '#059669' : '#10b981' }} />
+                <span>Bull (+15% CAGR)</span>
+              </div>
+              <div className="legend-item">
+                <span className="legend-dash" style={{ borderColor: isLight ? '#6366f1' : '#818cf8' }} />
+                <span>Base (+12% CAGR)</span>
+              </div>
+              <div className="legend-item">
+                <span className="legend-dash" style={{ borderColor: isLight ? '#d97706' : '#f59e0b' }} />
+                <span>Defensive (+8% CAGR)</span>
+              </div>
+              <div className="legend-item">
+                <span className="legend-dash" style={{ borderColor: isLight ? '#94a3b8' : '#64748b' }} />
+                <span>Invested Principal</span>
+              </div>
+            </>
+          )}
+
+          {viewMode === 'breakdown' && (
+            <>
+              <div className="legend-item">
+                <span className="legend-dot" style={{ background: isLight ? '#059669' : '#10b981' }} />
+                <span>Direct Equities</span>
+              </div>
+              <div className="legend-item">
+                <span className="legend-dot" style={{ background: isLight ? '#7c3aed' : '#c084fc' }} />
+                <span>Mutual Funds Folios</span>
+              </div>
+              <div className="legend-item">
+                <span className="legend-dash" style={{ borderColor: isLight ? '#94a3b8' : '#64748b' }} />
+                <span>Total Invested Capital</span>
+              </div>
+              <div className="legend-item">
+                <span className="legend-dash" style={{ borderColor: isLight ? '#2563eb' : '#00f5d4' }} />
+                <span>Blended SIP Projection</span>
+              </div>
+            </>
+          )}
+
+          {viewMode === 'cone' && (
+            <>
+              <div className="legend-item">
+                <span className="legend-dot" style={{ background: isLight ? '#2563eb' : '#00f5d4' }} />
+                <span>Realized Track</span>
+              </div>
+              <div className="legend-item">
+                <span className="legend-cone-band" />
+                <span>90% Confidence Wealth Cone</span>
+              </div>
+              <div className="legend-item">
+                <span className="legend-dash" style={{ borderColor: isLight ? '#0f172a' : '#ffffff' }} />
+                <span>Expected Median</span>
+              </div>
+            </>
+          )}
+        </div>
+
+        <div className="trajectory-hint">
+          <span className="mono" style={{ color: 'var(--color-accent)', fontWeight: 700, fontSize: '12px' }}>
+            {horizon} Projection: {formatShortINR(activeEndVal)} (+{formatShortINR(activeGain)}) · {activeMultiple}x Multiplier
+          </span>
+        </div>
+      </div>
+
+      {/* 5. KPI Milestone Target Cards Deck */}
       <div className="trajectory-kpi-deck">
         {/* Anchor: Current Valuation */}
         <div className="kpi-milestone-card kpi-card-anchor">
@@ -805,7 +899,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
         </div>
       </div>
 
-      {/* Interactive What-If SIP Booster Simulation Bar */}
+      {/* 6. Interactive What-If SIP Booster Simulation Bar */}
       <div className="sip-booster-bar" onClick={e => e.stopPropagation()}>
         <div className="sip-booster-label">
           <Zap size={14} className="sip-booster-icon" />
@@ -831,85 +925,6 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
               {b.label}
             </button>
           ))}
-        </div>
-      </div>
-
-      {/* Stage: Chart.js Line Chart */}
-      <div className="chart-canvas-stage">
-        <Line ref={chartRef} data={{ labels, datasets }} options={chartOptions} />
-      </div>
-
-      {/* Interactive Legend & Milestone Progress Track Footer */}
-      <div className="trajectory-footer" onClick={e => e.stopPropagation()}>
-        <div className="trajectory-legend-list">
-          {viewMode === 'consolidated' && (
-            <>
-              <div className="legend-item">
-                <span className="legend-dot" style={{ background: isLight ? '#2563eb' : '#00f5d4' }} />
-                <span>Historical NAV Path</span>
-              </div>
-              <div className="legend-item">
-                <span className="legend-dash" style={{ borderColor: isLight ? '#059669' : '#10b981' }} />
-                <span>Bull (+15% CAGR)</span>
-              </div>
-              <div className="legend-item">
-                <span className="legend-dash" style={{ borderColor: isLight ? '#6366f1' : '#818cf8' }} />
-                <span>Base (+12% CAGR)</span>
-              </div>
-              <div className="legend-item">
-                <span className="legend-dash" style={{ borderColor: isLight ? '#d97706' : '#f59e0b' }} />
-                <span>Defensive (+8% CAGR)</span>
-              </div>
-              <div className="legend-item">
-                <span className="legend-dash" style={{ borderColor: isLight ? '#94a3b8' : '#64748b' }} />
-                <span>Invested Principal</span>
-              </div>
-            </>
-          )}
-
-          {viewMode === 'breakdown' && (
-            <>
-              <div className="legend-item">
-                <span className="legend-dot" style={{ background: isLight ? '#059669' : '#10b981' }} />
-                <span>Direct Equities</span>
-              </div>
-              <div className="legend-item">
-                <span className="legend-dot" style={{ background: isLight ? '#7c3aed' : '#c084fc' }} />
-                <span>Mutual Funds Folios</span>
-              </div>
-              <div className="legend-item">
-                <span className="legend-dash" style={{ borderColor: isLight ? '#94a3b8' : '#64748b' }} />
-                <span>Total Invested Capital</span>
-              </div>
-              <div className="legend-item">
-                <span className="legend-dash" style={{ borderColor: isLight ? '#2563eb' : '#00f5d4' }} />
-                <span>Blended SIP Projection</span>
-              </div>
-            </>
-          )}
-
-          {viewMode === 'cone' && (
-            <>
-              <div className="legend-item">
-                <span className="legend-dot" style={{ background: isLight ? '#2563eb' : '#00f5d4' }} />
-                <span>Realized Track</span>
-              </div>
-              <div className="legend-item">
-                <span className="legend-cone-band" />
-                <span>90% Confidence Wealth Cone</span>
-              </div>
-              <div className="legend-item">
-                <span className="legend-dash" style={{ borderColor: isLight ? '#0f172a' : '#ffffff' }} />
-                <span>Expected Median</span>
-              </div>
-            </>
-          )}
-        </div>
-
-        <div className="trajectory-hint">
-          <span className="mono" style={{ color: 'var(--color-accent)', fontWeight: 700, fontSize: '12px' }}>
-            {horizon} Projection: {formatShortINR(activeEndVal)} (+{formatShortINR(activeGain)}) · {activeMultiple}x Multiplier
-          </span>
         </div>
       </div>
     </div>
