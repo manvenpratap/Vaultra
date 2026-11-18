@@ -48,18 +48,10 @@ export const HeaderThemeDropdown: React.FC = () => {
         onClick={() => setIsOpen(prev => !prev)}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        title="Customize Theme, Fonts & Color Palette"
+        title={`Visual Theme: ${themeConfig.name} (${themeConfig.tag}) • Customize`}
       >
-        <Palette size={13} style={{ color: themeConfig.primaryAccent }} />
+        <Palette size={14} style={{ color: themeConfig.primaryAccent }} />
         <span className="header-theme-label">{themeConfig.tag}</span>
-
-        {/* Live Mini Swatch Dots */}
-        <div className="header-theme-swatches" aria-hidden="true">
-          <span className="swatch-dot" style={{ background: themeConfig.palette.accent }} />
-          <span className="swatch-dot" style={{ background: themeConfig.palette.profit }} />
-          <span className="swatch-dot" style={{ background: themeConfig.palette.loss }} />
-        </div>
-
         <ChevronDown size={11} className={`header-theme-chevron ${isOpen ? 'open' : ''}`} />
       </button>
 

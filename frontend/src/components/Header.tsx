@@ -1,12 +1,16 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useLocation, useSearchParams, useNavigate } from 'react-router-dom';
 import { 
   Bell, 
   Zap, 
   Menu,
   ChevronRight,
+  ChevronDown,
   QrCode,
-  AlertTriangle
+  AlertTriangle,
+  Activity,
+  ArrowUpRight,
+  Clock
 } from 'lucide-react';
 import { NotificationDrawer } from './NotificationDrawer';
 import { MobileConnectModal } from './MobileConnectModal';
@@ -27,34 +31,54 @@ import {
 } from '../utils/api';
 import './Header.css';
 
-function LiveClock() {
-  const [time, setTime] = useState(() => new Date());
-  useEffect(() => {
-    const timer = setInterval(() => setTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  return (
-    <div className="clock mono">
-      {time.toLocaleTimeString('en-IN', { hour12: false })} <span style={{ fontSize: '11px', opacity: 0.8 }}>IST</span>
-    </div>
-  );
-}
-
 export function Header() {
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isMobileModalOpen, setIsMobileModalOpen] = useState(false);
+  const [isMarketOpen, setIsMarketOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState<number>(1);
   const [regime, setRegime] = useState<MarketRegimeData | null>(null);
   const [fiiFlow, setFiiFlow] = useState<InstitutionalFlowData | null>(null);
   const [breadth, setBreadth] = useState<MarketBreadthData | null>(null);
   const [calendar, setCalendar] = useState<EventCalendarReport | null>(null);
+  const [currentTime, setCurrentTime] = useState(() => new Date());
+
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { scope, activeAccount, selectedAccountId } = usePortfolioScope();
   const { openSidebar } = useMobileNav();
   const { openQuickTrade } = useQuickTrade();
+  const marketPulseRef = useRef<HTMLDivElement>(null);
 
+  // Live time updater for Market Popover
+  useEffect(() => {
+    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Close Market Pulse popover on outside click or Escape
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (marketPulseRef.current && !marketPulseRef.current.contains(e.target as Node)) {
+        setIsMarketOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsMarketOpen(false);
+      }
+    };
+    if (isMarketOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('keydown', handleKeyDown);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isMarketOpen]);
+
+  // Load telemetry data once per minute
   useEffect(() => {
     let mounted = true;
     const loadIntel = async () => {
@@ -90,10 +114,23 @@ export function Header() {
   );
   const scopeLabel = scope === 'consolidated' ? 'Family' : (activeAccount?.label || selectedAccountId || 'Vault');
 
+  const getRegimeShortText = () => {
+    if (!regime) return 'Markets';
+    switch (regime.regime_state) {
+      case 'CONFIRMED_UPTREND': return 'Uptrend';
+      case 'UPTREND_UNDER_PRESSURE': return 'Pressure';
+      case 'RALLY_ATTEMPT': return 'Rally';
+      case 'MARKET_IN_CORRECTION': return 'Correction';
+      default: return 'Markets';
+    }
+  };
+
+  const hasExpiryShift = Boolean(calendar?.active_expiry_shifts && calendar.active_expiry_shifts.length > 0);
+
   return (
     <>
       <header className="header">
-        {/* Left Section: Mobile Menu + Hub Title + Active Sub-View & Scope Wayfinding */}
+        {/* Left Section: Mobile Menu + Calm Wayfinding Breadcrumb */}
         <div className="header-left">
           <button 
             type="button" 
@@ -104,113 +141,261 @@ export function Header() {
           >
             <Menu size={18} />
           </button>
-          <h2 className="header-page-title">
-            <span className="title-full">{subLabel ? (shortLabel || hubLabel) : hubLabel}</span>
-            <span className="title-short">{shortLabel}</span>
-          </h2>
-          {subLabel && (
-            <span className="header-subview-pill" title={subLabel}>
-              <ChevronRight size={12} aria-hidden="true" />
-              <span>{subLabel}</span>
+
+          <div className="header-wayfinding">
+            <h2 className="header-page-title">
+              <span className="title-full">{hubLabel}</span>
+              <span className="title-short">{shortLabel}</span>
+            </h2>
+
+            {subLabel && (
+              <div className="header-breadcrumb-item">
+                <ChevronRight size={13} className="header-breadcrumb-sep" aria-hidden="true" />
+                <span className="header-subview-label" title={subLabel}>{subLabel}</span>
+              </div>
+            )}
+
+            <span className="header-scope-badge" title={`Active portfolio scope: ${scopeLabel}`}>
+              {scopeLabel}
             </span>
-          )}
-          <span className="header-scope-pill" title={`Active scope: ${scopeLabel}`}>
-            {scopeLabel}
-          </span>
+          </div>
         </div>
 
-        {/* Right Section: Curated Controls & Actions (Telemetry moved to Sidebar bottom station) */}
+        {/* Right Section: Streamlined Market Pulse + Utilities + Quick Trade */}
         <div className="header-right">
-          {/* Market Regime Pill */}
-          {regime && (
-            <div 
-              className={`header-regime-pill regime-${regime.regime_state.toLowerCase()} spell-haptic`}
-              title={`${regime.posture_label} • Exposure Ceiling: ${regime.exposure_ceiling_pct}%`}
-            >
-              <span className="regime-dot" />
-              <span className="regime-text">
-                NIFTY: {regime.regime_state === 'CONFIRMED_UPTREND' ? 'UPTREND' : regime.regime_state === 'UPTREND_UNDER_PRESSURE' ? 'PRESSURE' : regime.regime_state === 'RALLY_ATTEMPT' ? 'RALLY' : 'CORRECTION'} 
-                <span className="regime-sub"> ({regime.d25_count} DD)</span>
-              </span>
+          {/* Consolidated Market Pulse Capsule & Popover */}
+          {(regime || fiiFlow || breadth) && (
+            <div className="header-pulse-wrap" ref={marketPulseRef}>
+              <button
+                type="button"
+                className={`header-pulse-capsule ${isMarketOpen ? 'active' : ''} ${regime ? `regime-${regime.regime_state.toLowerCase()}` : ''} spell-haptic`}
+                onClick={() => setIsMarketOpen(prev => !prev)}
+                aria-haspopup="dialog"
+                aria-expanded={isMarketOpen}
+                title="Market Pulse: NIFTY Regime, FII Sentiment & Breadth (Click for details)"
+              >
+                <span className="pulse-indicator-dot" />
+                <span className="pulse-market-label">NIFTY</span>
+                <span className="pulse-status-text">{getRegimeShortText()}</span>
+                {breadth && (
+                  <span className="pulse-score-pill mono" title={`Market Breadth Health Score: ${breadth.breadth_health_score}/100`}>
+                    {breadth.breadth_health_score}
+                  </span>
+                )}
+                {hasExpiryShift && (
+                  <span className="pulse-shift-warning" title="Active Holiday Expiry Shift" aria-hidden="true">
+                    !
+                  </span>
+                )}
+                <ChevronDown size={11} className={`pulse-chevron ${isMarketOpen ? 'open' : ''}`} />
+              </button>
+
+              {/* Flyout Popover for Deep Market Telemetry */}
+              {isMarketOpen && (
+                <div className="market-pulse-popover" role="dialog" aria-label="Market Intelligence Summary">
+                  {/* Popover Header */}
+                  <div className="pulse-popover-header">
+                    <div className="pulse-popover-title-row">
+                      <Activity size={14} className="pulse-title-icon" />
+                      <span className="pulse-popover-title">Market Pulse & Intelligence</span>
+                    </div>
+                    <div className="pulse-popover-clock mono">
+                      <Clock size={12} />
+                      <span>{currentTime.toLocaleTimeString('en-IN', { hour12: false })} IST</span>
+                    </div>
+                  </div>
+
+                  {/* 2x2 Bento Intelligence Grid */}
+                  <div className="pulse-popover-grid">
+                    {/* 1. Market Regime Card */}
+                    <div className="pulse-card">
+                      <div className="pulse-card-header">
+                        <span className="pulse-card-title">NIFTY Regime</span>
+                        {regime && (
+                          <span className={`pulse-badge regime-${regime.regime_state.toLowerCase()}`}>
+                            {getRegimeShortText()}
+                          </span>
+                        )}
+                      </div>
+                      {regime ? (
+                        <div className="pulse-card-body">
+                          <div className="pulse-metric-row">
+                            <span className="pulse-metric-name">Distribution Days:</span>
+                            <span className="pulse-metric-val mono">{regime.d25_count} DD (D-25)</span>
+                          </div>
+                          <div className="pulse-metric-row">
+                            <span className="pulse-metric-name">Exposure Cap:</span>
+                            <span className="pulse-metric-val mono">{regime.exposure_ceiling_pct}%</span>
+                          </div>
+                          <p className="pulse-card-subtext">{regime.posture_label}</p>
+                        </div>
+                      ) : (
+                        <p className="pulse-card-subtext">Awaiting market telemetry...</p>
+                      )}
+                    </div>
+
+                    {/* 2. Institutional Flow Card */}
+                    <div className="pulse-card">
+                      <div className="pulse-card-header">
+                        <span className="pulse-card-title">FII Flow</span>
+                        {fiiFlow && (
+                          <span className={`pulse-badge sentiment-${fiiFlow.sentiment_category.toLowerCase()}`}>
+                            {fiiFlow.sentiment_category}
+                          </span>
+                        )}
+                      </div>
+                      {fiiFlow ? (
+                        <div className="pulse-card-body">
+                          <div className="pulse-metric-row">
+                            <span className="pulse-metric-name">Futures Long:</span>
+                            <span className="pulse-metric-val mono">{fiiFlow.fii_long_ratio_pct}%</span>
+                          </div>
+                          <div className="pulse-metric-row">
+                            <span className="pulse-metric-name">5D Net Cash:</span>
+                            <span className="pulse-metric-val mono" style={{ color: fiiFlow.fii_cash_5d_net_cr >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
+                              ₹{fiiFlow.fii_cash_5d_net_cr >= 0 ? '+' : ''}{fiiFlow.fii_cash_5d_net_cr.toLocaleString()} Cr
+                            </span>
+                          </div>
+                          <p className="pulse-card-subtext">{fiiFlow.smart_money_bias || fiiFlow.summary_text}</p>
+                        </div>
+                      ) : (
+                        <p className="pulse-card-subtext">Awaiting FII flow data...</p>
+                      )}
+                    </div>
+
+                    {/* 3. Market Breadth Card */}
+                    <div className="pulse-card">
+                      <div className="pulse-card-header">
+                        <span className="pulse-card-title">Market Breadth</span>
+                        {breadth && (
+                          <span className="pulse-badge" style={{ color: breadth.breadth_health_score >= 60 ? 'var(--profit-green)' : 'var(--accent-amber)' }}>
+                            {breadth.breadth_health_score}/100
+                          </span>
+                        )}
+                      </div>
+                      {breadth ? (
+                        <div className="pulse-card-body">
+                          <div className="pulse-metric-row">
+                            <span className="pulse-metric-name">&gt; 50 DMA:</span>
+                            <span className="pulse-metric-val mono">{breadth.pct_above_50dma}%</span>
+                          </div>
+                          <div className="pulse-metric-row">
+                            <span className="pulse-metric-name">&gt; 200 DMA:</span>
+                            <span className="pulse-metric-val mono">{breadth.pct_above_200dma}%</span>
+                          </div>
+                          <button 
+                            type="button" 
+                            className="pulse-link-btn"
+                            onClick={() => {
+                              setIsMarketOpen(false);
+                              navigate('/lab?tab=rrg');
+                            }}
+                          >
+                            <span>Open RRG Screener</span>
+                            <ArrowUpRight size={12} />
+                          </button>
+                        </div>
+                      ) : (
+                        <p className="pulse-card-subtext">Awaiting breadth metrics...</p>
+                      )}
+                    </div>
+
+                    {/* 4. Holiday Expiry Calendar Card */}
+                    <div className="pulse-card">
+                      <div className="pulse-card-header">
+                        <span className="pulse-card-title">Expiry Schedule</span>
+                        {hasExpiryShift ? (
+                          <span className="pulse-badge pulse-badge-amber">Shift Active</span>
+                        ) : (
+                          <span className="pulse-badge pulse-badge-subtle">Normal</span>
+                        )}
+                      </div>
+                      <div className="pulse-card-body">
+                        {hasExpiryShift && calendar?.active_expiry_shifts ? (
+                          <p className="pulse-shift-warning-text">
+                            <AlertTriangle size={12} className="text-amber" />
+                            <span>
+                              {calendar.active_expiry_shifts[0].affected_index.split(' ')[0]} ➔ {calendar.active_expiry_shifts[0].shifted_to_date.slice(5)}
+                            </span>
+                          </p>
+                        ) : (
+                          <p className="pulse-card-subtext">Regular contract expiry schedule active.</p>
+                        )}
+                        <button 
+                          type="button" 
+                          className="pulse-link-btn"
+                          onClick={() => {
+                            setIsMarketOpen(false);
+                            navigate('/lab?tab=calendar');
+                          }}
+                        >
+                          <span>Event Calendar</span>
+                          <ArrowUpRight size={12} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Popover Footer Shortcut */}
+                  <div className="pulse-popover-footer">
+                    <button 
+                      type="button" 
+                      className="pulse-footer-btn"
+                      onClick={() => {
+                        setIsMarketOpen(false);
+                        navigate('/lab');
+                      }}
+                    >
+                      <span>Explore Full Quant Intelligence Lab</span>
+                      <ArrowUpRight size={13} />
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
-          {/* FII Sentiment Pill */}
-          {fiiFlow && (
-            <div 
-              className={`header-fii-pill sentiment-${fiiFlow.sentiment_category.toLowerCase()} spell-haptic`}
-              title={`${fiiFlow.summary_text} • 5D Net: ₹${fiiFlow.fii_cash_5d_net_cr >= 0 ? '+' : ''}${fiiFlow.fii_cash_5d_net_cr.toLocaleString()} Cr`}
+          {/* Subtle Hairline Divider */}
+          <div className="header-divider" aria-hidden="true" />
+
+          {/* Curated Utility Actions: Theme + Mobile QR + Notifications */}
+          <div className="header-utility-cluster">
+            {/* Visual Design System Theme Engine */}
+            <HeaderThemeDropdown />
+
+            {/* Mobile Safari QR Connect Icon Button */}
+            <button 
+              type="button"
+              className="icon-btn header-utility-btn spell-haptic" 
+              title="Scan QR Code to open on iPhone Safari" 
+              aria-label="Connect Mobile Safari"
+              onClick={() => setIsMobileModalOpen(true)}
             >
-              <span className="fii-label">FII:</span>
-              <span className="fii-value mono">{fiiFlow.fii_long_ratio_pct}% L</span>
-            </div>
-          )}
+              <QrCode size={15} />
+            </button>
 
-          {/* Market Breadth Pill */}
-          {breadth && (
-            <div 
-              className="header-breadth-pill spell-haptic"
-              title={`Breadth: ${breadth.breadth_health_score}/100 • ${breadth.status} • ${breadth.pct_above_50dma}% > 50 DMA`}
-              onClick={() => navigate('/lab?tab=rrg')}
-              style={{ cursor: 'pointer' }}
+            {/* Notification Bell */}
+            <button 
+              type="button"
+              className="icon-btn header-utility-btn header-notif-btn spell-haptic" 
+              title={unreadCount > 0 ? `${unreadCount} unread system notifications` : "System Notifications"} 
+              aria-label="System Notifications"
+              onClick={() => setIsNotifOpen(prev => !prev)}
             >
-              <span className="breadth-label">BREADTH:</span>
-              <span className="breadth-value mono" style={{ color: breadth.breadth_health_score >= 60 ? '#10b981' : '#f59e0b' }}>
-                {breadth.breadth_health_score}
-              </span>
-            </div>
-          )}
+              <Bell size={15} />
+              {unreadCount > 0 && <span className="badge-dot" />}
+            </button>
+          </div>
 
-          {/* Active Holiday Expiry Shift Pill */}
-          {calendar && calendar.active_expiry_shifts && calendar.active_expiry_shifts.length > 0 && (
-            <div 
-              className="header-expiry-pill spell-haptic"
-              title={calendar.active_expiry_shifts.map(s => s.warning).join(' | ')}
-              onClick={() => navigate('/lab?tab=calendar')}
-              style={{ cursor: 'pointer' }}
-            >
-              <AlertTriangle size={12} className="text-amber" />
-              <span className="expiry-label">SHIFT:</span>
-              <span className="expiry-value mono text-amber">
-                {calendar.active_expiry_shifts[0].affected_index.split(' ')[0]} ➔ {calendar.active_expiry_shifts[0].shifted_to_date.slice(5)}
-              </span>
-            </div>
-          )}
-
-          {/* Live Clock */}
-          <LiveClock />
-
-          {/* Architectural Design System & Theme Engine */}
-          <HeaderThemeDropdown />
-
-          {/* Mobile Safari QR Connect Button */}
+          {/* Primary Quick Trade CTA */}
           <button 
             type="button"
-            className="header-mobile-qr-btn spell-haptic" 
-            title="Scan QR Code to open on iPhone Safari" 
-            aria-label="Connect Mobile Safari"
-            onClick={() => setIsMobileModalOpen(true)}
+            className="btn-primary flex-btn header-quicktrade-btn spell-shimmer-btn spell-haptic" 
+            onClick={() => openQuickTrade()}
+            title="Open Quick Trade Execution Drawer"
           >
-            <QrCode size={15} />
-            <span className="mobile-qr-label">Mobile</span>
-          </button>
-
-          {/* Notification Icon */}
-          <button 
-            type="button"
-            className="icon-btn header-notif-btn spell-haptic" 
-            title={unreadCount > 0 ? `${unreadCount} unread system notifications` : "System Notifications"} 
-            aria-label="System Notifications"
-            onClick={() => setIsNotifOpen(prev => !prev)}
-          >
-            <Bell size={16} />
-            {unreadCount > 0 && <span className="badge-dot"></span>}
-          </button>
-
-          {/* Quick Trade CTA */}
-          <button className="btn-primary flex-btn header-quicktrade-btn spell-shimmer-btn spell-haptic" onClick={() => openQuickTrade()}>
             <Zap size={14} />
-            <span>Quick Trade</span>
+            <span className="quicktrade-text">Quick Trade</span>
           </button>
         </div>
       </header>

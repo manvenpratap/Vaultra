@@ -1,21 +1,28 @@
-/* Header.css - Balanced, Clean Floating Glass Navigation Bar */
+/* ==========================================================================
+   Header.css - Agency-Grade Decluttered Floating Navigation Bar
+   - Unified Market Pulse capsule & flyout telemetry
+   - Streamlined utility cluster (Theme, Mobile QR, Notifications)
+   - High-contrast breadcrumb navigation with optical tracking
+   - Responsive multi-device layout (Ultra-wide to Mobile)
+   ========================================================================== */
+
 .header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: var(--safe-top) 16px 0 16px;
-  height: calc(48px + var(--safe-top));
+  padding: var(--safe-top, 0px) 16px 0 16px;
+  height: calc(48px + var(--safe-top, 0px));
   position: sticky;
   top: 0;
   z-index: 90;
-  background: var(--glass);
+  background: var(--glass, rgba(17, 24, 39, 0.8));
   backdrop-filter: blur(var(--glass-blur, 24px)) saturate(var(--glass-saturate, 180%));
   -webkit-backdrop-filter: blur(var(--glass-blur, 24px)) saturate(var(--glass-saturate, 180%));
-  border-bottom: 1px solid var(--border-color);
-  box-shadow: inset 0 -1px 0 var(--border-subtle);
-  transition: all var(--dur-short) var(--ease-spring);
+  border-bottom: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  box-shadow: inset 0 -1px 0 var(--border-subtle, rgba(255, 255, 255, 0.04));
+  transition: all var(--dur-short, 200ms) var(--ease-spring, cubic-bezier(0.25, 1, 0.5, 1));
   flex-shrink: 0;
-  gap: 10px;
+  gap: 12px;
   box-sizing: border-box;
   width: 100%;
 }
@@ -24,21 +31,21 @@
   .header {
     width: calc(100% - 36px);
     max-width: 1440px;
-    margin: 10px auto 8px auto;
-    border-radius: var(--radius-card, 12px);
-    border: 1px solid var(--border-color);
-    box-shadow: var(--card-shadow);
+    margin: 8px auto 8px auto;
+    border-radius: var(--radius-card, 14px);
+    border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
+    box-shadow: var(--card-shadow, 0 8px 32px rgba(0, 0, 0, 0.35));
     top: 8px;
     height: 52px;
-    padding: 0 18px;
+    padding: 0 16px;
   }
 }
 
-/* ── Left Cluster (Title + Sub-View + Scope Pills) ── */
+/* ── 1. Left Cluster (Mobile Hamburger + Wayfinding Breadcrumb) ───────────── */
 .header-left {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -47,10 +54,10 @@
 .mobile-hamburger-btn {
   display: none;
   position: relative;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  color: var(--text-primary);
-  border-radius: var(--control-radius, 6px);
+  background: var(--bg-card, rgba(255, 255, 255, 0.04));
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
+  color: var(--text-primary, #ffffff);
+  border-radius: var(--control-radius, 8px);
   width: 32px;
   height: 32px;
   align-items: center;
@@ -58,71 +65,84 @@
   cursor: pointer;
   flex-shrink: 0;
   touch-action: manipulation;
-  transition: background-color var(--dur-micro, 120ms) var(--ease-standard), transform var(--dur-micro, 120ms) var(--ease-standard);
-}
-
-.mobile-hamburger-btn::after {
-  content: '';
-  position: absolute;
-  inset: -6px;
+  transition: background-color var(--dur-micro, 120ms) ease, transform var(--dur-micro, 120ms) ease;
 }
 
 .mobile-hamburger-btn:active {
   transform: scale(0.94);
-  background: var(--bg-card-hover);
+  background: var(--bg-card-hover, rgba(255, 255, 255, 0.08));
 }
 
 .mobile-hamburger-btn:focus-visible {
-  outline: 2px solid var(--color-focus);
+  outline: 2px solid var(--color-focus, #0a84ff);
   outline-offset: 2px;
 }
 
+.header-wayfinding {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+}
+
 .header-page-title {
-  font-family: var(--font-display);
-  font-weight: 800;
+  font-family: var(--font-display, inherit);
+  font-weight: 700;
   font-size: 15px;
-  letter-spacing: -0.01em;
-  color: var(--text-primary);
+  letter-spacing: -0.02em;
+  color: var(--text-primary, #ffffff);
   margin: 0;
   white-space: nowrap;
   flex-shrink: 0;
 }
 
-.header-subview-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 9px;
-  border-radius: var(--radius-pill, 999px);
-  background: var(--color-accent-soft);
-  border: 1px solid var(--color-accent);
-  color: var(--text-primary);
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
-  flex-shrink: 1;
-  min-width: 0;
-  max-width: 280px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.title-short {
+  display: none;
 }
 
-.header-scope-pill {
+.header-breadcrumb-item {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
-  border-radius: var(--radius-pill, 999px);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: 10.5px;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.header-breadcrumb-sep {
+  color: var(--text-muted, #a1a1a6);
+  opacity: 0.6;
+  flex-shrink: 0;
+}
+
+.header-subview-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary, #c7c7cc);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
+}
+
+.header-scope-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill, 980px);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  color: var(--text-muted, #a1a1a6);
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
   font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   white-space: nowrap;
   flex-shrink: 0;
 }
 
-/* ── Right Action Controls Cluster ── */
+/* ── 2. Right Cluster (Market Pulse + Utilities + Quick Trade) ────────────── */
 .header-right {
   display: flex;
   align-items: center;
@@ -131,124 +151,457 @@
   margin-left: auto;
 }
 
-/* Mobile QR Launcher Button */
-.header-mobile-qr-btn {
+/* ── 3. Consolidated Market Pulse Capsule & Popover ───────────────────────── */
+.header-pulse-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.header-pulse-capsule {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  background: color-mix(in srgb, var(--accent-cyan, #06b6d4) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent-cyan, #06b6d4) 30%, transparent);
-  color: var(--accent-cyan, #06b6d4);
-  padding: 5px 10px;
-  border-radius: var(--radius-inner, 8px);
-  font-size: 11px;
-  font-weight: 700;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill, 980px);
+  background: var(--bg-surface, rgba(255, 255, 255, 0.05));
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
+  color: var(--text-primary, #ffffff);
   cursor: pointer;
-  transition: all var(--dur-micro, 120ms) var(--ease-standard, ease);
+  outline: none;
+  transition: all var(--dur-micro, 120ms) ease;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
   white-space: nowrap;
 }
 
-.header-mobile-qr-btn:hover {
-  background: color-mix(in srgb, var(--accent-cyan, #06b6d4) 22%, transparent);
-  border-color: var(--accent-cyan, #06b6d4);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--accent-cyan, #06b6d4) 25%, transparent);
+.header-pulse-capsule:hover,
+.header-pulse-capsule.active {
+  background: var(--bg-card-hover, rgba(255, 255, 255, 0.1));
+  border-color: var(--glass-border-bright, rgba(255, 255, 255, 0.22));
 }
 
-@media (max-width: 768px) {
-  .header-mobile-qr-btn {
-    display: none;
+.header-pulse-capsule:active {
+  transform: scale(0.97);
+}
+
+.header-pulse-capsule:focus-visible {
+  outline: 2px solid var(--color-focus, #0a84ff);
+  outline-offset: 2px;
+}
+
+.pulse-indicator-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--profit-green, #30d158);
+  box-shadow: 0 0 6px var(--profit-green, #30d158);
+}
+
+.header-pulse-capsule.regime-confirmed_uptrend .pulse-indicator-dot {
+  background: var(--profit-green, #30d158);
+  box-shadow: 0 0 6px var(--profit-green, #30d158);
+}
+
+.header-pulse-capsule.regime-uptrend_under_pressure .pulse-indicator-dot {
+  background: var(--accent-amber, #f59e0b);
+  box-shadow: 0 0 6px var(--accent-amber, #f59e0b);
+}
+
+.header-pulse-capsule.regime-market_in_correction .pulse-indicator-dot {
+  background: var(--loss-red, #ff453a);
+  box-shadow: 0 0 6px var(--loss-red, #ff453a);
+}
+
+.header-pulse-capsule.regime-rally_attempt .pulse-indicator-dot {
+  background: var(--color-accent, #0a84ff);
+  box-shadow: 0 0 6px var(--color-accent, #0a84ff);
+}
+
+.pulse-market-label {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--text-muted, #a1a1a6);
+  letter-spacing: 0.05em;
+}
+
+.pulse-status-text {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-primary, #ffffff);
+}
+
+.pulse-score-pill {
+  padding: 1px 5px;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-secondary, #c7c7cc);
+}
+
+.pulse-shift-warning {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #f59e0b;
+  color: #000000;
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.pulse-chevron {
+  color: var(--text-muted, #a1a1a6);
+  transition: transform 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.pulse-chevron.open {
+  transform: rotate(180deg);
+}
+
+/* ── Market Intelligence Flyout Popover ───────────────────────────────────── */
+.market-pulse-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 440px;
+  max-width: calc(100vw - 32px);
+  background: var(--bg-card, #111827);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.16));
+  border-radius: 16px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  padding: 14px;
+  z-index: 100;
+  transform-origin: top right;
+  animation: pulsePopoverEnter 0.16s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+@keyframes pulsePopoverEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
   }
 }
 
-.title-short {
-  display: none;
+.pulse-popover-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
 }
 
-/* Theme Selector */
-.header-theme-selector {
+.pulse-popover-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pulse-title-icon {
+  color: var(--accent-cyan, #06b6d4);
+}
+
+.pulse-popover-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-primary, #ffffff);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.pulse-popover-clock {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted, #a1a1a6);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.pulse-popover-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.pulse-card {
+  background: var(--bg-surface, rgba(255, 255, 255, 0.04));
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+}
+
+.pulse-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.pulse-card-title {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-muted, #a1a1a6);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.pulse-badge {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill, 980px);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-secondary, #c7c7cc);
+}
+
+.pulse-badge.regime-confirmed_uptrend {
+  background: rgba(48, 209, 88, 0.15);
+  color: var(--profit-green, #30d158);
+  border: 1px solid rgba(48, 209, 88, 0.3);
+}
+
+.pulse-badge.regime-uptrend_under_pressure {
+  background: rgba(245, 158, 11, 0.15);
+  color: var(--accent-amber, #f59e0b);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.pulse-badge.regime-market_in_correction {
+  background: rgba(255, 69, 58, 0.15);
+  color: var(--loss-red, #ff453a);
+  border: 1px solid rgba(255, 69, 58, 0.3);
+}
+
+.pulse-badge.regime-rally_attempt {
+  background: rgba(10, 132, 255, 0.15);
+  color: var(--color-accent, #0a84ff);
+  border: 1px solid rgba(10, 132, 255, 0.3);
+}
+
+.pulse-badge.sentiment-bullish,
+.pulse-badge.sentiment-extreme_bullish {
+  background: rgba(48, 209, 88, 0.15);
+  color: var(--profit-green, #30d158);
+  border: 1px solid rgba(48, 209, 88, 0.3);
+}
+
+.pulse-badge.sentiment-bearish {
+  background: rgba(255, 69, 58, 0.15);
+  color: var(--loss-red, #ff453a);
+  border: 1px solid rgba(255, 69, 58, 0.3);
+}
+
+.pulse-badge.sentiment-capitulation_bottom {
+  background: rgba(6, 182, 212, 0.15);
+  color: var(--accent-cyan, #06b6d4);
+  border: 1px solid rgba(6, 182, 212, 0.3);
+}
+
+.pulse-badge-amber {
+  background: rgba(245, 158, 11, 0.2);
+  color: #f59e0b;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+.pulse-badge-subtle {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-muted, #a1a1a6);
+}
+
+.pulse-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pulse-metric-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+}
+
+.pulse-metric-name {
+  color: var(--text-muted, #a1a1a6);
+}
+
+.pulse-metric-val {
+  color: var(--text-primary, #ffffff);
+  font-weight: 600;
+}
+
+.pulse-card-subtext {
+  font-size: 10px;
+  color: var(--text-muted, #a1a1a6);
+  margin: 4px 0 0 0;
+  line-height: 1.35;
+}
+
+.pulse-shift-warning-text {
   display: flex;
   align-items: center;
   gap: 5px;
-  background: var(--bg-card);
-  border: 1px solid var(--glass-border);
-  border-radius: 6px;
-  padding: 4px 8px;
-  transition: border-color var(--dur-micro) var(--ease-standard);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #f59e0b;
+  margin: 4px 0 0 0;
 }
 
-.header-theme-selector:hover {
-  border-color: var(--glass-border-bright, rgba(255, 255, 255, 0.16));
-}
-
-.theme-select-dropdown {
+.pulse-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   background: transparent;
   border: none;
-  color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 700;
-  outline: none;
+  color: var(--color-accent, #0a84ff);
+  font-size: 10.5px;
+  font-weight: 600;
   cursor: pointer;
+  padding: 4px 0 0 0;
+  margin-top: 4px;
+  transition: opacity 0.15s ease;
+  width: fit-content;
 }
 
-.theme-select-dropdown option {
-  background: var(--bg-secondary);
-  color: var(--text-primary);
+.pulse-link-btn:hover {
+  opacity: 0.8;
+  text-decoration: underline;
 }
 
-/* Live Clock */
-.clock {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--accent-amber);
-  background: rgba(255, 159, 28, 0.07);
-  padding: 5px 9px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 159, 28, 0.2);
-  white-space: nowrap;
+.pulse-popover-footer {
+  border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  padding-top: 10px;
 }
 
-/* Notification Bell */
-.header-notif-btn {
-  position: relative;
-  background: var(--bg-card);
-  border: 1px solid var(--glass-border);
-  color: var(--text-secondary);
-  padding: 6px 9px;
-  border-radius: 6px;
-  cursor: pointer;
+.pulse-footer-btn {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: color var(--dur-micro) var(--ease-standard), background-color var(--dur-micro) var(--ease-standard), border-color var(--dur-micro) var(--ease-standard);
+  gap: 6px;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+  border-radius: var(--control-radius, 8px);
+  color: var(--text-primary, #ffffff);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--dur-micro, 120ms) ease;
 }
 
-.header-notif-btn:hover {
-  color: var(--text-primary);
-  background: var(--bg-card-hover);
+.pulse-footer-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: var(--glass-border-bright, rgba(255, 255, 255, 0.22));
+}
+
+.pulse-footer-btn:active {
+  transform: scale(0.98);
+}
+
+/* ── 4. Subtle Hairline Divider ───────────────────────────────────────────── */
+.header-divider {
+  width: 1px;
+  height: 18px;
+  background: var(--border-subtle, rgba(255, 255, 255, 0.12));
+  margin: 0 2px;
+  flex-shrink: 0;
+}
+
+/* ── 5. Utility Cluster: Theme + Mobile QR + Notifications ────────────────── */
+.header-utility-cluster {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.header-utility-btn {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  background: var(--bg-card, rgba(255, 255, 255, 0.04));
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
+  color: var(--text-secondary, #c7c7cc);
+  border-radius: var(--control-radius, 8px);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--dur-micro, 120ms) ease;
+  outline: none;
+}
+
+.header-utility-btn:hover {
+  color: var(--text-primary, #ffffff);
+  background: var(--bg-card-hover, rgba(255, 255, 255, 0.08));
+  border-color: var(--glass-border-bright, rgba(255, 255, 255, 0.22));
+}
+
+.header-utility-btn:active {
+  transform: scale(0.95);
+}
+
+.header-utility-btn:focus-visible {
+  outline: 2px solid var(--color-focus, #0a84ff);
+  outline-offset: 2px;
 }
 
 .badge-dot {
   position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 5px;
-  height: 5px;
-  background: var(--accent-amber);
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  background: var(--accent-amber, #f59e0b);
   border-radius: 50%;
   pointer-events: none;
+  box-shadow: 0 0 6px var(--accent-amber, #f59e0b);
 }
 
-/* Quick Trade CTA */
+/* ── 6. Primary Quick Trade Action CTA ────────────────────────────────────── */
 .header-quicktrade-btn {
-  padding: 6px 14px;
+  height: 32px;
+  padding: 0 14px;
   font-size: 12px;
   font-weight: 700;
-  border-radius: 6px;
+  border-radius: var(--control-radius, 8px);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   flex-shrink: 0;
+  white-space: nowrap;
+  outline: none;
+  transition: transform var(--dur-micro, 120ms) ease, box-shadow var(--dur-short, 200ms) ease, filter 0.15s ease;
+}
+
+.header-quicktrade-btn:active {
+  transform: scale(0.96);
+}
+
+.header-quicktrade-btn:focus-visible {
+  outline: 2px solid var(--color-focus, #0a84ff);
+  outline-offset: 2px;
 }
 
 .header-quicktrade-btn svg {
@@ -256,41 +609,30 @@
   height: 14px;
   flex-shrink: 0;
   display: block;
-  color: var(--color-accent-ink);
-  stroke: var(--color-accent-ink);
 }
 
-/* ── Responsive Mobile Top Bar ── */
+/* ── 7. Responsive Breakpoints ────────────────────────────────────────────── */
+@media (max-width: 960px) {
+  .pulse-popover-grid {
+    grid-template-columns: 1fr;
+  }
+  .market-pulse-popover {
+    width: 320px;
+  }
+}
+
 @media (max-width: 768px) {
   .header {
     padding-top: max(env(safe-area-inset-top, 0px), 0px);
-    padding-right: max(8px, env(safe-area-inset-right, 0px));
+    padding-right: max(10px, env(safe-area-inset-right, 0px));
     padding-bottom: 0;
-    padding-left: max(8px, env(safe-area-inset-left, 0px));
-    height: calc(54px + max(env(safe-area-inset-top, 0px), 0px));
-    gap: 8px;
-  }
-
-  .header-left {
-    flex: 1;
-    min-width: 0;
+    padding-left: max(10px, env(safe-area-inset-left, 0px));
+    height: calc(52px + max(env(safe-area-inset-top, 0px), 0px));
     gap: 8px;
   }
 
   .mobile-hamburger-btn {
     display: flex !important;
-    width: 34px;
-    height: 34px;
-  }
-
-  .header-page-title {
-    font-size: 15px;
-    letter-spacing: -0.2px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: none;
-    min-width: 0;
   }
 
   .title-full {
@@ -300,212 +642,94 @@
     display: inline;
   }
 
-  .header-right {
-    flex-shrink: 0;
-    gap: 6px;
-    margin-left: auto;
+  .header-page-title {
+    font-size: 14px;
   }
 
-  /* Desktop-only items hidden in mobile top bar */
-  .clock,
-  .header-theme-selector,
-  .header-theme-dropdown-wrap,
-  .header-scope-pill {
-    display: none !important;
+  .header-subview-label {
+    max-width: 110px;
   }
 
-  .header-subview-pill {
-    max-width: 135px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-}
-
-@media (max-width: 480px) {
-  .header-subview-pill {
+  .header-scope-badge {
     display: none;
   }
 
-  .header-notif-btn {
-    position: relative;
-    width: 36px;
-    height: 36px;
-    min-height: 36px;
-    min-width: 36px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    touch-action: manipulation;
+  .pulse-market-label {
+    display: none;
   }
 
-  .header-notif-btn::after {
-    content: '';
-    position: absolute;
-    inset: -6px;
+  .header-divider {
+    display: none;
+  }
+
+  /* Hide QR modal launcher on mobile (already on mobile) */
+  .header-utility-btn[aria-label="Connect Mobile Safari"] {
+    display: none;
+  }
+
+  .market-pulse-popover {
+    right: -40px;
+    width: calc(100vw - 24px);
+  }
+}
+
+@media (max-width: 540px) {
+  .header-breadcrumb-item {
+    display: none;
+  }
+
+  .pulse-score-pill {
+    display: none;
+  }
+
+  .header-quicktrade-btn .quicktrade-text {
+    display: none;
   }
 
   .header-quicktrade-btn {
-    position: relative;
-    padding: 0 !important;
-    width: 36px !important;
-    height: 36px !important;
-    min-width: 36px !important;
-    min-height: 36px !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    border-radius: 8px !important;
-    flex-shrink: 0 !important;
-    touch-action: manipulation;
-  }
-
-  .header-quicktrade-btn::after {
-    content: '';
-    position: absolute;
-    inset: -5px;
-  }
-
-  .header-quicktrade-btn span {
-    display: none !important;
+    padding: 0;
+    width: 34px;
+    height: 34px;
   }
 
   .header-quicktrade-btn svg {
-    width: 16px !important;
-    height: 16px !important;
-    flex-shrink: 0 !important;
-    display: block !important;
-    margin: auto !important;
+    margin: auto;
   }
 }
 
-/* ── Market Regime & Institutional Intelligence Pills (Claude Trading Skills) ── */
-.header-regime-pill,
-.header-fii-pill,
-.header-breadth-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  color: var(--text-primary);
-  white-space: nowrap;
-  flex-shrink: 0;
-  cursor: default;
-  transition: all var(--dur-micro) ease;
+/* ── 8. Apple Cupertino Vault Theme Alignment ─────────────────────────────── */
+[data-theme="zen"] .header {
+  border-radius: 18px;
+  background: rgba(28, 28, 30, 0.72) !important;
+  backdrop-filter: blur(28px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
 }
 
-.header-breadth-pill:hover {
-  background: var(--bg-surface-hover, rgba(255, 255, 255, 0.08));
-  border-color: rgba(56, 189, 248, 0.4);
+[data-theme="zen"] .header-pulse-capsule {
+  border-radius: 980px;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
 }
 
-.header-breadth-pill .breadth-label {
-  color: var(--text-muted);
-  font-size: 10px;
+[data-theme="zen"] .header-utility-btn {
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
 }
 
-.header-regime-pill .regime-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  flex-shrink: 0;
+[data-theme="zen"] .market-pulse-popover {
+  border-radius: 20px;
+  background: rgba(28, 28, 30, 0.92) !important;
+  backdrop-filter: blur(32px) saturate(200%) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(200%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
 }
 
-.header-regime-pill.regime-confirmed_uptrend {
-  border-color: rgba(16, 185, 129, 0.4);
-  background: rgba(16, 185, 129, 0.08);
-  color: var(--profit-green);
-}
-.header-regime-pill.regime-confirmed_uptrend .regime-dot {
-  background: var(--profit-green);
-  box-shadow: 0 0 6px var(--profit-green);
-}
-
-.header-regime-pill.regime-uptrend_under_pressure {
-  border-color: rgba(245, 158, 11, 0.4);
-  background: rgba(245, 158, 11, 0.08);
-  color: var(--color-accent-2, #f59e0b);
-}
-.header-regime-pill.regime-uptrend_under_pressure .regime-dot {
-  background: var(--color-accent-2, #f59e0b);
-  box-shadow: 0 0 6px #f59e0b;
-}
-
-.header-regime-pill.regime-market_in_correction {
-  border-color: rgba(244, 63, 94, 0.4);
-  background: rgba(244, 63, 94, 0.08);
-  color: var(--loss-red);
-}
-.header-regime-pill.regime-market_in_correction .regime-dot {
-  background: var(--loss-red);
-  box-shadow: 0 0 6px var(--loss-red);
-}
-
-.header-regime-pill.regime-rally_attempt {
-  border-color: rgba(99, 102, 241, 0.4);
-  background: rgba(99, 102, 241, 0.08);
-  color: var(--color-accent);
-}
-.header-regime-pill.regime-rally_attempt .regime-dot {
-  background: var(--color-accent);
-}
-
-.header-fii-pill .fii-label {
-  color: var(--text-muted);
-  font-size: 10px;
-}
-.header-fii-pill.sentiment-bullish .fii-value,
-.header-fii-pill.sentiment-extreme_bullish .fii-value {
-  color: var(--profit-green);
-}
-.header-fii-pill.sentiment-bearish .fii-value {
-  color: var(--loss-red);
-}
-.header-fii-pill.sentiment-capitulation_bottom .fii-value {
-  color: var(--accent-cyan);
-}
-
-@media (max-width: 960px) {
-  .header-fii-pill,
-  .header-expiry-pill {
-    display: none;
-  }
-}
-@media (max-width: 680px) {
-  .header-regime-pill {
-    display: none;
-  }
-}
-
-.header-expiry-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  background: rgba(245, 158, 11, 0.1);
-  border: 1px solid rgba(245, 158, 11, 0.35);
-  color: #f59e0b;
-  white-space: nowrap;
-  flex-shrink: 0;
-  cursor: pointer;
-  transition: all var(--dur-micro) ease;
-}
-
-.header-expiry-pill:hover {
-  background: rgba(245, 158, 11, 0.18);
-  border-color: #f59e0b;
-}
-
-.header-expiry-pill .expiry-label {
-  color: var(--text-muted);
-  font-size: 10px;
+[data-theme="zen"] .pulse-card {
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
 }

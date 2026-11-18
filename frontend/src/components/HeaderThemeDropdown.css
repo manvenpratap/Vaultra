@@ -126,6 +126,19 @@
 .header-theme-label {
   font-size: 11px;
   color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+@media (max-width: 1100px) {
+  .header-theme-label,
+  .header-theme-chevron {
+    display: none !important;
+  }
+  .header-theme-btn {
+    padding: 0 9px;
+    width: 32px;
+    justify-content: center;
+  }
 }
 
 /* Mini Swatches */
