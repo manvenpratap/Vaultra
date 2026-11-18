@@ -30,6 +30,31 @@ _SPOT_CACHE: Dict[str, Tuple[float, float]] = {}
 _SPOT_IN_FLIGHT: Dict[str, asyncio.Future] = {}
 _BARS_CACHE: Dict[str, Tuple[float, pd.DataFrame]] = {}
 _CARRY_CACHE: Tuple[float, Dict[str, Any]] = (0.0, {})
+_DERIVATIVES_CACHE_MAX = 250
+
+
+def _evict_derivatives_cache_if_needed() -> None:
+    if len(_SPOT_CACHE) > _DERIVATIVES_CACHE_MAX:
+        oldest_spot = sorted(_SPOT_CACHE.items(), key=lambda kv: kv[1][0])[: len(_SPOT_CACHE) - _DERIVATIVES_CACHE_MAX]
+        for k, _ in oldest_spot:
+            _SPOT_CACHE.pop(k, None)
+    if len(_BARS_CACHE) > _DERIVATIVES_CACHE_MAX:
+        oldest_bars = sorted(_BARS_CACHE.items(), key=lambda kv: kv[1][0])[: len(_BARS_CACHE) - _DERIVATIVES_CACHE_MAX]
+        for k, _ in oldest_bars:
+            _BARS_CACHE.pop(k, None)
+
+
+def _calculate_days_to_expiry(today: datetime.date) -> int:
+    """Calculate exact calendar days to the last Thursday of the current month (or next month if passed)."""
+    next_month = today.replace(day=28) + datetime.timedelta(days=4)
+    last_day = next_month - datetime.timedelta(days=next_month.day)
+    offset = (last_day.weekday() - 3) % 7
+    last_thursday = last_day - datetime.timedelta(days=offset)
+    if today > last_thursday:
+        nm_next = (last_thursday + datetime.timedelta(days=32)).replace(day=28) + datetime.timedelta(days=4)
+        last_day_nm = nm_next - datetime.timedelta(days=nm_next.day)
+        last_thursday = last_day_nm - datetime.timedelta(days=(last_day_nm.weekday() - 3) % 7)
+    return max(1, (last_thursday - today).days)
 
 
 async def _fetch_intraday_bars(tick: str) -> pd.DataFrame:
@@ -52,6 +77,7 @@ async def _fetch_intraday_bars(tick: str) -> pd.DataFrame:
 
     df = await asyncio.to_thread(_sync_fetch)
     if not df.empty:
+        _evict_derivatives_cache_if_needed()
         _BARS_CACHE[tick] = (now, df)
     return df
 
@@ -102,12 +128,24 @@ def _get_strike_step(sym: str, spot_price: float) -> float:
         return 1.0
 
 
-_SPOT_BASELINES = {
+_SPOT_BASELINES: Dict[str, float] = {
     "NIFTY": 25300.0,
     "BANKNIFTY": 61500.0,
     "FINNIFTY": 29400.0,
     "MIDCPNIFTY": 13200.0,
     "SENSEX": 81000.0,
+    "RELIANCE": 2950.0,
+    "HDFCBANK": 1720.0,
+    "ICICIBANK": 1280.0,
+    "INFY": 1850.0,
+    "TCS": 4200.0,
+    "SBIN": 820.0,
+    "TATAMOTORS": 980.0,
+    "LT": 3650.0,
+    "AXISBANK": 1180.0,
+    "BAJFINANCE": 7100.0,
+    "BHARTIARTL": 1580.0,
+    "MARUTI": 12400.0,
 }
 
 
@@ -138,6 +176,7 @@ async def _get_live_spot(underlying: str) -> float:
             price = await asyncio.to_thread(_fetch_fast_price)
             if price > 0:
                 val = round(price, 2)
+                _evict_derivatives_cache_if_needed()
                 _SPOT_CACHE[sym] = (now, val)
                 if not fut.done():
                     fut.set_result(val)
@@ -146,6 +185,7 @@ async def _get_live_spot(underlying: str) -> float:
             logger.debug(f"Could not fetch live spot for {underlying} ({tick}): {e}")
 
         fallback_val = _SPOT_BASELINES.get(sym, 0.0)
+        _evict_derivatives_cache_if_needed()
         _SPOT_CACHE[sym] = (now, fallback_val)
         if not fut.done():
             fut.set_result(fallback_val)
@@ -200,8 +240,8 @@ def _classify_buildup(price_change_pct: float, oi_change_pct: float) -> str:
 
 @router.get("/oi-analysis")
 async def get_oi_analysis(
-    underlying: str = Query("NIFTY", description="NIFTY or BANKNIFTY"),
-    expiry: Optional[str] = Query(None, description="Target expiry date YYYY-MM-DD")
+    underlying: str = Query("NIFTY", max_length=20, pattern=r"^[A-Za-z0-9_ -]+$", description="NIFTY or BANKNIFTY"),
+    expiry: Optional[str] = Query(None, max_length=15, pattern=r"^[0-9A-Za-z_-]+$", description="Target expiry date YYYY-MM-DD")
 ):
     """
     Generate Put-Call Ratio (PCR), Max Pain strike, and detailed strike buildup matrix.
@@ -316,8 +356,8 @@ async def get_oi_analysis(
 @router.get("/hedge-wizard")
 async def get_portfolio_hedge_wizard(
     request: Request,
-    account_id: Optional[str] = Query(None, description="Filter by account vault or ALL"),
-    hedge_target_pct: float = Query(100.0, description="Target delta hedge percentage (50% or 100%)")
+    account_id: Optional[str] = Query(None, max_length=50, pattern=r"^[A-Za-z0-9_ -]+$", description="Filter by account vault or ALL"),
+    hedge_target_pct: float = Query(100.0, ge=0.0, le=200.0, description="Target delta hedge percentage (50% or 100%)")
 ):
     """
     Portfolio Beta Hedging & Capital Optimization Wizard:
@@ -890,8 +930,8 @@ async def get_portfolio_hedge_wizard(
 # ─── 4. Option Clock: Time-Window Smart Money Order Flow ──────────────────────
 @router.get("/option-clock")
 async def get_option_clock(
-    underlying: str = Query("NIFTY", description="NIFTY, BANKNIFTY, or FINNIFTY"),
-    target_date: Optional[str] = Query(None, description="Analysis date YYYY-MM-DD")
+    underlying: str = Query("NIFTY", max_length=20, pattern=r"^[A-Za-z0-9_ -]+$", description="NIFTY, BANKNIFTY, or FINNIFTY"),
+    target_date: Optional[str] = Query(None, max_length=15, pattern=r"^[0-9A-Za-z_-]+$", description="Analysis date YYYY-MM-DD")
 ) -> Dict[str, Any]:
     """
     Time-window institutional order flow & positioning radar.
@@ -999,8 +1039,8 @@ async def get_option_clock(
 # ─── 5. Option Apex: Candle-by-Candle OI & Buildup Breakdown ─────────────────
 @router.get("/option-apex")
 async def get_option_apex(
-    underlying: str = Query("NIFTY", description="Underlying symbol"),
-    strike: Optional[float] = Query(None, description="Specific strike to analyze, defaults to ATM")
+    underlying: str = Query("NIFTY", max_length=20, pattern=r"^[A-Za-z0-9_ -]+$", description="Underlying symbol"),
+    strike: Optional[float] = Query(None, ge=0.0, description="Specific strike to analyze, defaults to ATM")
 ) -> Dict[str, Any]:
     """
     High-resolution candle-by-candle breakdown of price action combined with Open Interest.
@@ -1184,21 +1224,21 @@ async def get_futures_carry_screener() -> Dict[str, Any]:
                                         continue
                     except Exception:
                         pass
-                    res[sym] = 1000.0
+                    res[sym] = _SPOT_BASELINES.get(sym, 1000.0)
         except Exception:
             for sym, _, _ in fno_symbols:
-                res[sym] = 1000.0
+                res[sym] = _SPOT_BASELINES.get(sym, 1000.0)
         return res
 
     spots = await asyncio.to_thread(_fetch_fno_spots)
 
     # Calculate days to last Thursday of current month
     today = datetime.date.today()
-    days_to_expiry = max(4, 28 - today.day if today.day <= 28 else 28)
+    days_to_expiry = _calculate_days_to_expiry(today)
 
     results = []
     for sym, tick, lot in fno_symbols:
-        spot = spots.get(sym, 1000.0)
+        spot = spots.get(sym, _SPOT_BASELINES.get(sym, 1000.0))
         # Institutional near-month carry basis (deterministic across processes; RBI repo benchmark 6.5% + friction)
         sym_hash = sum(ord(ch) for ch in sym)
         basis_pct = round(0.48 + (0.02 * ((sym_hash % 10) - 5)), 2)

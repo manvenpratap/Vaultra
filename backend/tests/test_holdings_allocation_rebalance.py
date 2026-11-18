@@ -1,5 +1,6 @@
 import sys
 import os
+import tempfile
 import unittest
 from typing import Any
 
@@ -7,10 +8,24 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 from orchestrator.wealth_engine import WealthEngine
 from orchestrator.banking_compliance_sieve import BankingComplianceSieve
 from orchestrator.iepf_recovery_concierge import IepfRecoveryConcierge
+import orchestrator.regular_direct_switch_engine as rdse
 
 class TestHoldingsAllocationRebalance(unittest.TestCase):
     def setUp(self):
         self.engine = WealthEngine()
+        self._temp_ledger = tempfile.NamedTemporaryFile(delete=False, suffix=".json")
+        self._temp_ledger.write(b"[]")
+        self._temp_ledger.close()
+        self._orig_ledger = rdse.RECONCILIATION_LEDGER_FILE
+        rdse.RECONCILIATION_LEDGER_FILE = self._temp_ledger.name
+
+    def tearDown(self):
+        rdse.RECONCILIATION_LEDGER_FILE = self._orig_ledger
+        if os.path.exists(self._temp_ledger.name):
+            try:
+                os.remove(self._temp_ledger.name)
+            except OSError:
+                pass
 
     def test_consolidated_account_rebalance_drift(self):
         # 4 accounts with distinct holdings

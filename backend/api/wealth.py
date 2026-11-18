@@ -57,14 +57,15 @@ async def get_dashboard(request: Request, account_id: Optional[str] = Query(None
     risk_profile = rm.calculate_portfolio_risk_metrics(holdings, mf_holdings, positions, summary)
     wealth_score = we.compute_wealth_score(drift, risk_profile, sips, account_id)
 
-    # If consolidated view, compute per-account independent strategy status
+    # If consolidated view, compute per-account independent strategy status concurrently
     account_strategies = []
     if is_all:
         accounts_list = tm.get_account_status()
-        for acc in accounts_list:
+
+        async def fetch_account_strategy(acc: Dict[str, Any]) -> Optional[Dict[str, Any]]:
             acc_id = acc.get("id") or acc.get("account_id")
             if not acc_id:
-                continue
+                return None
             try:
                 acc_holdings, acc_mf, acc_sum = await asyncio.gather(
                     pm.get_consolidated_holdings(acc_id),
@@ -78,7 +79,7 @@ async def get_dashboard(request: Request, account_id: Optional[str] = Query(None
                 acc_prof = we._load_profile(acc_id)
                 acc_score = we.compute_wealth_score(acc_drift, {"score": 45}, [], acc_id)
 
-                account_strategies.append({
+                return {
                     "account_id": acc_id,
                     "label": acc.get("label", acc_id),
                     "broker": acc.get("broker", "zerodha"),
@@ -94,9 +95,15 @@ async def get_dashboard(request: Request, account_id: Optional[str] = Query(None
                     "drift_status": acc_drift.get("overall_status", "ALIGNED"),
                     "max_drift_pct": acc_drift.get("max_drift_pct", 0.0),
                     "needs_rebalance": acc_drift.get("needs_rebalance", False)
-                })
+                }
             except Exception as e:
                 logger.warning(f"Error computing wealth stats for account {acc_id}: {e}")
+                return None
+
+        strat_results = await asyncio.gather(*(fetch_account_strategy(a) for a in accounts_list), return_exceptions=True)
+        for res in strat_results:
+            if isinstance(res, dict):
+                account_strategies.append(res)
 
     return {
         "account_id": account_id or "ALL",

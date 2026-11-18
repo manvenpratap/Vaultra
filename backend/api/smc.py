@@ -11,26 +11,53 @@ from __future__ import annotations
 import asyncio
 import datetime
 import logging
-from typing import Optional, List, Dict, Any
-from fastapi import APIRouter, HTTPException, Query
+from typing import Optional, List, Dict, Any, Tuple
+from fastapi import APIRouter, HTTPException, Query, Path
 import pandas as pd
 import numpy as np
 import yfinance as yf
 
 from orchestrator.smc_engine import smc_engine, DEFAULT_FO_UNIVERSE
 from market_data.historical import HistoricalDataService
-from market_data.symbols import sanitize_json_values
+from market_data.symbols import clean_symbol, sanitize_json_values
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/smc", tags=["Smart Money Concepts & Order Blocks"])
 
 hist_service = HistoricalDataService()
 
+_SMC_OHLCV_CACHE: Dict[str, Tuple[float, pd.DataFrame]] = {}
+_SMC_IN_FLIGHT: Dict[str, asyncio.Future] = {}
+SMC_CACHE_TTL = 60.0
+SMC_CACHE_MAX = 200
+
+
+def _evict_smc_cache_if_needed() -> None:
+    if len(_SMC_OHLCV_CACHE) <= SMC_CACHE_MAX:
+        return
+    oldest = sorted(_SMC_OHLCV_CACHE.items(), key=lambda kv: kv[1][0])[: len(_SMC_OHLCV_CACHE) - SMC_CACHE_MAX]
+    for k, _ in oldest:
+        _SMC_OHLCV_CACHE.pop(k, None)
+
 
 async def _fetch_symbol_ohlcv(symbol: str, timeframe: str = "15m") -> pd.DataFrame:
-    """Fetches authentic OHLCV market history for symbol across requested timeframe."""
-    from market_data.symbols import clean_symbol
+    """Fetches authentic OHLCV market history for symbol across requested timeframe with single-flight caching."""
     sym_upper = symbol.upper().strip()
+    cache_key = f"{sym_upper}:{timeframe}"
+    now = datetime.datetime.now().timestamp()
+
+    if cache_key in _SMC_OHLCV_CACHE:
+        ts, cached_df = _SMC_OHLCV_CACHE[cache_key]
+        if (now - ts) < SMC_CACHE_TTL and not cached_df.empty:
+            return cached_df
+
+    if cache_key in _SMC_IN_FLIGHT:
+        return await _SMC_IN_FLIGHT[cache_key]
+
+    loop = asyncio.get_running_loop()
+    fut = loop.create_future()
+    _SMC_IN_FLIGHT[cache_key] = fut
+
     tick = clean_symbol(sym_upper)
     if not tick:
         tick = "^NSEI" if sym_upper in ("NIFTY", "NIFTY 50") else ("^NSEBANK" if "BANK" in sym_upper else f"{sym_upper}.NS")
@@ -52,8 +79,21 @@ async def _fetch_symbol_ohlcv(symbol: str, timeframe: str = "15m") -> pd.DataFra
             logger.debug(f"Error fetching OHLCV for {symbol} ({tick}): {e}")
             return pd.DataFrame()
 
-    res_df = await asyncio.to_thread(_fetch)
-    return res_df
+    try:
+        res_df = await asyncio.to_thread(_fetch)
+        if not res_df.empty:
+            _evict_smc_cache_if_needed()
+            _SMC_OHLCV_CACHE[cache_key] = (now, res_df)
+        if not fut.done():
+            fut.set_result(res_df)
+        return res_df
+    except Exception as e:
+        empty_df = pd.DataFrame()
+        if not fut.done():
+            fut.set_result(empty_df)
+        return empty_df
+    finally:
+        _SMC_IN_FLIGHT.pop(cache_key, None)
 
 
 @router.get("/scanner")
@@ -105,7 +145,7 @@ async def get_smc_scanner(
 
 @router.get("/zones/{symbol}")
 async def get_smc_zones(
-    symbol: str,
+    symbol: str = Path(..., max_length=20, pattern=r"^[A-Za-z0-9_ -]+$"),
     timeframe: str = Query("15m", pattern="^(5m|15m|1h|1d)$"),
 ) -> Dict[str, Any]:
     """Returns detected Order Blocks, Fair Value Gaps, and Structure Points for a symbol."""
@@ -132,7 +172,7 @@ async def get_smc_zones(
 
 @router.post("/scan/{symbol}")
 async def scan_symbol_now(
-    symbol: str,
+    symbol: str = Path(..., max_length=20, pattern=r"^[A-Za-z0-9_ -]+$"),
     timeframe: str = Query("15m", pattern="^(5m|15m|1h|1d)$"),
 ) -> Dict[str, Any]:
     """Forces an immediate recalculation and returns active zones."""
