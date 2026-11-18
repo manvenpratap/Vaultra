@@ -14,6 +14,7 @@ import {
   RotateCcw
 } from 'lucide-react';
 import { fetchSessionHealth, reconnectAllAccounts, resetReconnectAttempts } from '../utils/api';
+import './SessionMonitorBanner.css';
 
 export interface SessionHealthState {
   total_accounts: number;
@@ -36,7 +37,11 @@ export function SessionMonitorBanner() {
   const [dismissed, setDismissed] = useState(false);
   const [isMinimized, setIsMinimized] = useState<boolean>(() => {
     try {
-      return localStorage.getItem('vaultra_session_banner_minimized') === 'true';
+      const saved = localStorage.getItem('vaultra_session_banner_minimized');
+      if (saved !== null) return saved === 'true';
+      // On mobile screens (<= 768px), default to sleek minimized status bar to protect screen real estate
+      if (typeof window !== 'undefined' && window.innerWidth <= 768) return true;
+      return false;
     } catch {
       return false;
     }
@@ -176,91 +181,52 @@ export function SessionMonitorBanner() {
     // Minimized View
     if (isMinimized) {
       return (
-        <div
-          style={{
-            background: 'linear-gradient(90deg, rgba(255, 159, 28, 0.22), rgba(217, 119, 6, 0.32))',
-            backdropFilter: 'blur(10px)',
-            borderBottom: '1px solid rgba(255, 159, 28, 0.45)',
-            color: '#ffb703',
-            padding: '5px 18px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '12px',
-            position: 'relative',
-            zIndex: 10,
-            boxShadow: '0 2px 10px rgba(255, 159, 28, 0.2)',
-            animation: 'fadeIn 0.2s ease-in-out',
-            minHeight: '34px'
-          }}
-        >
+        <div className="session-monitor-banner banner-ip is-minimized">
           <div
+            className="banner-min-trigger"
             onClick={() => handleToggleMinimize(false)}
-            style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, cursor: 'pointer', overflow: 'hidden' }}
             title="Click to expand details"
           >
             <Globe size={14} color="#ffb703" className="pulse-amber" style={{ flexShrink: 0 }} />
-            <span style={{ fontSize: '11px', fontWeight: 800, letterSpacing: '0.4px', textTransform: 'uppercase', color: '#ffb703', flexShrink: 0 }}>
+            <span className="banner-min-label">
               STATIC IP MISMATCH:
             </span>
-            <span style={{ fontSize: '11.5px', color: 'var(--text-primary)', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+            <span className="banner-min-text">
               Broadband IP changed to <strong style={{ color: 'var(--accent-cyan)' }}>{pubIp}</strong> ({ipSession.label} · {ipSession.user_id})
             </span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+          <div className="banner-min-actions">
             <button
+              className="banner-btn-secondary"
               onClick={() => handleCopyIp(pubIp)}
-              style={{
-                background: copiedIp ? 'rgba(0, 230, 118, 0.2)' : 'rgba(0, 245, 212, 0.15)',
-                color: copiedIp ? '#00e676' : 'var(--accent-cyan)',
-                border: `1px solid ${copiedIp ? '#00e676' : 'var(--accent-cyan)'}`,
-                borderRadius: '4px',
-                padding: '3px 8px',
-                fontSize: '11px',
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px'
-              }}
+              title="Copy public IP"
             >
-              {copiedIp ? <CheckCircle2 size={12} /> : <Copy size={12} />}
-              {copiedIp ? 'Copied' : 'Copy IP'}
+              {copiedIp ? <CheckCircle2 size={11} color="#00e676" /> : <Copy size={11} />}
+              <span>{copiedIp ? 'Copied' : 'Copy IP'}</span>
             </button>
 
             <button
+              className="banner-btn-secondary"
+              onClick={() => window.open(devUrl, '_blank', 'noopener,noreferrer')}
+              title="Open Upstox Developer Portal"
+            >
+              <ExternalLink size={11} />
+              <span>Whitelist</span>
+            </button>
+
+            <button
+              className="banner-btn-control"
               onClick={() => handleToggleMinimize(false)}
               title="Expand Notification"
-              style={{
-                background: 'rgba(255, 159, 28, 0.2)',
-                color: '#ffb703',
-                border: '1px solid rgba(255, 159, 28, 0.4)',
-                borderRadius: '4px',
-                padding: '3px 8px',
-                fontSize: '11px',
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px'
-              }}
             >
-              <ChevronDown size={13} /> Expand
+              <ChevronDown size={13} />
             </button>
 
             <button
+              className="banner-btn-close"
               onClick={() => setDismissed(true)}
               title="Dismiss Alert"
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: 'var(--text-muted)',
-                cursor: 'pointer',
-                padding: '3px',
-                display: 'flex',
-                alignItems: 'center'
-              }}
             >
               <X size={14} />
             </button>
@@ -271,170 +237,98 @@ export function SessionMonitorBanner() {
 
     // Full Expanded View
     return (
-      <div style={{
-        background: 'linear-gradient(90deg, rgba(255, 159, 28, 0.22), rgba(217, 119, 6, 0.35))',
-        backdropFilter: 'blur(12px)',
-        borderBottom: '1px solid rgba(255, 159, 28, 0.5)',
-        color: '#ffb703',
-        padding: '12px 24px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: '16px',
-        position: 'relative',
-        zIndex: 10,
-        boxShadow: '0 4px 20px rgba(255, 159, 28, 0.25)',
-        animation: 'fadeIn 0.3s ease-in-out'
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1 }}>
-          <div style={{
-            width: '34px',
-            height: '34px',
-            borderRadius: '50%',
-            background: 'rgba(255, 159, 28, 0.25)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0
-          }}>
+      <div className="session-monitor-banner banner-ip is-expanded">
+        <div className="banner-exp-main">
+          <div className="banner-icon-bubble">
             <Globe size={18} color="#ffb703" className="pulse-amber" />
           </div>
-          <div>
-            <div style={{ fontSize: '13px', fontWeight: 800, letterSpacing: '0.3px', textTransform: 'uppercase', color: '#ffb703' }}>
+          <div className="banner-exp-text">
+            <div className="banner-exp-title">
               UPSTOX SEBI STATIC IP MISMATCH DETECTED ({ipSession.label} · {ipSession.user_id})
             </div>
-            <div style={{ fontSize: '12px', color: 'var(--text-primary)', marginTop: '2px' }}>
+            <div className="banner-exp-desc">
               Your broadband IP changed to <strong style={{ color: 'var(--accent-cyan)' }}>{pubIp}</strong>. Upstox security policy requires updating your developer app whitelist.
             </div>
             {notice && (
-              <div style={{ fontSize: '11px', color: '#00e676', fontWeight: 700, marginTop: '4px', display: 'flex', alignItems: 'center', gap: 4 }}>
+              <div className="banner-notice-badge" style={{ color: '#00e676' }}>
                 <CheckCircle2 size={12} /> {notice}
               </div>
             )}
           </div>
+          <div className="banner-mobile-top-controls">
+            <button
+              className="banner-btn-close"
+              onClick={() => handleToggleMinimize(true)}
+              title="Minimize Notification"
+            >
+              <ChevronUp size={14} />
+            </button>
+            <button
+              className="banner-btn-close"
+              onClick={() => setDismissed(true)}
+              title="Dismiss Alert"
+            >
+              <X size={14} />
+            </button>
+          </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+        <div className="banner-exp-actions">
           <button
+            className="banner-btn-reconnect"
+            style={{ background: '#ffb703', color: '#000', boxShadow: '0 0 12px rgba(255, 159, 28, 0.4)' }}
             onClick={() => handleCopyIp(pubIp)}
-            style={{
-              background: copiedIp ? 'rgba(0, 230, 118, 0.2)' : 'rgba(0, 245, 212, 0.15)',
-              color: copiedIp ? '#00e676' : 'var(--accent-cyan)',
-              border: `1px solid ${copiedIp ? '#00e676' : 'var(--accent-cyan)'}`,
-              borderRadius: '6px',
-              padding: '7px 12px',
-              fontSize: '12px',
-              fontWeight: 800,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              transition: 'all 0.2s ease'
-            }}
+            title="Copy current public IP address"
           >
-            {copiedIp ? <CheckCircle2 size={14} /> : <Copy size={14} />}
-            {copiedIp ? 'IP Copied!' : `Copy IP (${pubIp})`}
+            {copiedIp ? <CheckCircle2 size={14} color="#000" /> : <Copy size={14} />}
+            <span>{copiedIp ? 'IP Copied!' : `Copy IP (${pubIp})`}</span>
           </button>
 
           <button
-            onClick={() => window.open(devUrl, '_blank')}
-            style={{
-              background: 'var(--accent-amber)',
-              color: '#000',
-              border: 'none',
-              borderRadius: '6px',
-              padding: '8px 14px',
-              fontSize: '12px',
-              fontWeight: 800,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              boxShadow: '0 0 12px rgba(255, 159, 28, 0.4)'
-            }}
+            className="banner-btn-secondary"
+            onClick={() => window.open(devUrl, '_blank', 'noopener,noreferrer')}
           >
             <ExternalLink size={14} /> Upstox Portal
           </button>
 
           <button
+            className="banner-btn-secondary"
             onClick={handleReconnectAll}
             disabled={reconnecting || retryCount >= MAX_RETRIES}
-            style={{
-              background: retryCount >= MAX_RETRIES ? 'rgba(255, 159, 28, 0.15)' : 'rgba(255, 255, 255, 0.1)',
-              color: retryCount >= MAX_RETRIES ? 'var(--text-muted)' : 'var(--text-primary)',
-              border: '1px solid rgba(255, 255, 255, 0.2)',
-              borderRadius: '6px',
-              padding: '8px 14px',
-              fontSize: '12px',
-              fontWeight: 700,
-              cursor: retryCount >= MAX_RETRIES ? 'not-allowed' : 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px'
-            }}
           >
             <RefreshCw size={14} className={reconnecting ? 'spin' : ''} />
-            {reconnecting 
-              ? `Verifying (${retryCount + 1}/${MAX_RETRIES})...` 
-              : (retryCount >= MAX_RETRIES 
-                  ? `Retry Limit Reached (${MAX_RETRIES}/${MAX_RETRIES})` 
-                  : (retryCount > 0 ? `Auto-Detect & Retry (${MAX_RETRIES - retryCount} left)` : 'Auto-Detect & Retry'))}
+            <span>
+              {reconnecting 
+                ? `Verifying (${retryCount + 1}/${MAX_RETRIES})...` 
+                : (retryCount >= MAX_RETRIES 
+                    ? `Retry Limit (${MAX_RETRIES}/${MAX_RETRIES})` 
+                    : (retryCount > 0 ? `Auto-Detect (${MAX_RETRIES - retryCount} left)` : 'Auto-Detect & Retry'))}
+            </span>
           </button>
 
           {retryCount >= MAX_RETRIES && (
             <button
+              className="banner-btn-secondary"
               onClick={handleResetRetries}
               title="Reset retry count"
-              style={{
-                background: 'rgba(255, 183, 3, 0.15)',
-                color: '#ffb703',
-                border: '1px solid rgba(255, 183, 3, 0.35)',
-                borderRadius: '6px',
-                padding: '8px 12px',
-                fontSize: '12px',
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px'
-              }}
+              style={{ color: '#ffb703', borderColor: 'rgba(255, 183, 3, 0.35)' }}
             >
-              <RotateCcw size={13} /> Reset Retries
+              <RotateCcw size={13} /> Reset
             </button>
           )}
 
           <button
+            className="banner-btn-control banner-desktop-only-btn"
             onClick={() => handleToggleMinimize(true)}
             title="Minimize Notification"
-            style={{
-              background: 'rgba(255, 255, 255, 0.08)',
-              color: 'var(--text-secondary)',
-              border: '1px solid rgba(255, 255, 255, 0.15)',
-              borderRadius: '6px',
-              padding: '8px 12px',
-              fontSize: '12px',
-              fontWeight: 700,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '4px'
-            }}
           >
             <ChevronUp size={14} /> Minimize
           </button>
 
           <button
+            className="banner-btn-close banner-desktop-only-btn"
             onClick={() => setDismissed(true)}
             title="Dismiss Alert"
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: 'var(--text-muted)',
-              cursor: 'pointer',
-              padding: '4px',
-              display: 'flex',
-              alignItems: 'center'
-            }}
           >
             <X size={16} />
           </button>
@@ -450,34 +344,17 @@ export function SessionMonitorBanner() {
   // Minimized View
   if (isMinimized) {
     return (
-      <div
-        style={{
-          background: 'linear-gradient(90deg, rgba(255, 23, 68, 0.22), rgba(180, 0, 0, 0.28))',
-          backdropFilter: 'blur(10px)',
-          borderBottom: '1px solid rgba(255, 23, 68, 0.4)',
-          color: '#ff1744',
-          padding: '5px 18px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '12px',
-          position: 'relative',
-          zIndex: 10,
-          boxShadow: '0 2px 10px rgba(255, 23, 68, 0.2)',
-          animation: 'fadeIn 0.2s ease-in-out',
-          minHeight: '34px'
-        }}
-      >
+      <div className="session-monitor-banner banner-lost is-minimized">
         <div
+          className="banner-min-trigger"
           onClick={() => handleToggleMinimize(false)}
-          style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, cursor: 'pointer', overflow: 'hidden' }}
           title="Click to expand details"
         >
           <ShieldAlert size={14} color="#ff1744" className="pulse-red" style={{ flexShrink: 0 }} />
-          <span style={{ fontSize: '11px', fontWeight: 800, letterSpacing: '0.4px', textTransform: 'uppercase', color: '#ff1744', flexShrink: 0 }}>
+          <span className="banner-min-label">
             SESSION LOSS:
           </span>
-          <span style={{ fontSize: '11.5px', color: 'var(--text-primary)', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+          <span className="banner-min-text">
             {health.lost_sessions_count} Account{health.lost_sessions_count > 1 ? 's' : ''} Disconnected ({lostLabels})
           </span>
           {retryCount >= MAX_RETRIES && (
@@ -498,58 +375,36 @@ export function SessionMonitorBanner() {
           )}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+        <div className="banner-min-actions">
           <button
+            className="banner-btn-reconnect"
+            style={{ padding: '3px 8px', fontSize: '11px', height: '24px' }}
+            onClick={handleReconnectAll}
+            disabled={reconnecting || retryCount >= MAX_RETRIES}
+          >
+            <RefreshCw size={11} className={reconnecting ? 'spin' : ''} />
+            <span>{reconnecting ? '...' : 'Reconnect'}</span>
+          </button>
+
+          <button
+            className="banner-btn-secondary"
             onClick={() => navigate('/vaults?tab=vaults')}
-            style={{
-              background: 'rgba(255, 255, 255, 0.08)',
-              color: 'var(--text-primary)',
-              border: '1px solid rgba(255, 255, 255, 0.15)',
-              borderRadius: '4px',
-              padding: '3px 8px',
-              fontSize: '11px',
-              fontWeight: 700,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '4px'
-            }}
           >
             Manage <ArrowRight size={11} />
           </button>
 
           <button
+            className="banner-btn-control"
             onClick={() => handleToggleMinimize(false)}
             title="Expand Notification"
-            style={{
-              background: 'rgba(255, 23, 68, 0.2)',
-              color: '#fff',
-              border: '1px solid rgba(255, 23, 68, 0.4)',
-              borderRadius: '4px',
-              padding: '3px 8px',
-              fontSize: '11px',
-              fontWeight: 700,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '4px'
-            }}
           >
-            <ChevronDown size={13} /> Expand
+            <ChevronDown size={13} />
           </button>
 
           <button
+            className="banner-btn-close"
             onClick={() => setDismissed(true)}
             title="Dismiss Alert"
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: 'var(--text-muted)',
-              cursor: 'pointer',
-              padding: '3px',
-              display: 'flex',
-              alignItems: 'center'
-            }}
           >
             <X size={14} />
           </button>
@@ -560,50 +415,21 @@ export function SessionMonitorBanner() {
 
   // Full Expanded View
   return (
-    <div style={{
-      background: 'linear-gradient(90deg, rgba(255, 23, 68, 0.2), rgba(213, 0, 0, 0.3))',
-      backdropFilter: 'blur(12px)',
-      borderBottom: '1px solid rgba(255, 23, 68, 0.5)',
-      color: '#ff1744',
-      padding: '12px 24px',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: '16px',
-      position: 'relative',
-      zIndex: 10,
-      boxShadow: '0 4px 20px rgba(255, 23, 68, 0.25)',
-      animation: 'fadeIn 0.3s ease-in-out'
-    }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1 }}>
-        <div style={{
-          width: '32px',
-          height: '32px',
-          borderRadius: '50%',
-          background: 'rgba(255, 23, 68, 0.2)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexShrink: 0
-        }}>
+    <div className="session-monitor-banner banner-lost is-expanded">
+      <div className="banner-exp-main">
+        <div className="banner-icon-bubble">
           <ShieldAlert size={18} color="#ff1744" className="pulse-red" />
         </div>
-        <div>
-          <div style={{ fontSize: '13px', fontWeight: 800, letterSpacing: '0.3px', textTransform: 'uppercase' }}>
+        <div className="banner-exp-text">
+          <div className="banner-exp-title">
             BROKER SESSION LOSS DETECTED ({health.lost_sessions_count} Account{health.lost_sessions_count > 1 ? 's' : ''} Disconnected)
           </div>
-          <div style={{ fontSize: '12px', color: 'var(--text-primary)', marginTop: '2px' }}>
+          <div className="banner-exp-desc">
             Token expired or session unauthenticated for: <strong>{lostLabels}</strong>. Live market orders & telemetry disabled for lost accounts.
           </div>
           {notice && (
-            <div style={{
-              fontSize: '11px',
-              color: notice.includes('expired') || notice.includes('could not') || notice.includes('disconnected') || notice.includes('limit reached') ? '#ffb703' : '#00e676',
-              fontWeight: 700,
-              marginTop: '4px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 4
+            <div className="banner-notice-badge" style={{
+              color: notice.includes('expired') || notice.includes('could not') || notice.includes('disconnected') || notice.includes('limit reached') ? '#ffb703' : '#00e676'
             }}>
               {notice.includes('expired') || notice.includes('could not') || notice.includes('disconnected') || notice.includes('limit reached') ? (
                 <ShieldAlert size={12} color="#ffb703" />
@@ -614,34 +440,36 @@ export function SessionMonitorBanner() {
             </div>
           )}
         </div>
+        <div className="banner-mobile-top-controls">
+          <button
+            className="banner-btn-close"
+            onClick={() => handleToggleMinimize(true)}
+            title="Minimize Notification"
+          >
+            <ChevronUp size={14} />
+          </button>
+          <button
+            className="banner-btn-close"
+            onClick={() => setDismissed(true)}
+            title="Dismiss Alert"
+          >
+            <X size={14} />
+          </button>
+        </div>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+      <div className="banner-exp-actions">
         <button
+          className={`banner-btn-reconnect ${retryCount >= MAX_RETRIES ? 'disabled' : ''}`}
           onClick={handleReconnectAll}
           disabled={reconnecting || retryCount >= MAX_RETRIES}
-          style={{
-            background: retryCount >= MAX_RETRIES ? 'rgba(255, 23, 68, 0.25)' : 'var(--loss-red)',
-            color: retryCount >= MAX_RETRIES ? 'var(--text-muted)' : '#fff',
-            border: retryCount >= MAX_RETRIES ? '1px solid rgba(255, 23, 68, 0.4)' : 'none',
-            borderRadius: '6px',
-            padding: '8px 16px',
-            fontSize: '12px',
-            fontWeight: 800,
-            cursor: retryCount >= MAX_RETRIES ? 'not-allowed' : 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            boxShadow: retryCount >= MAX_RETRIES ? 'none' : '0 0 12px rgba(255, 23, 68, 0.5)',
-            transition: 'all 0.2s ease'
-          }}
         >
           <RefreshCw size={14} className={reconnecting ? 'spin' : ''} />
           <span>
             {reconnecting 
               ? `Reconnecting (${retryCount + 1}/${MAX_RETRIES})...` 
               : (retryCount >= MAX_RETRIES 
-                  ? `Retry Limit Reached (${MAX_RETRIES}/${MAX_RETRIES})` 
+                  ? `Retry Limit (${MAX_RETRIES}/${MAX_RETRIES})` 
                   : (retryCount > 0 
                       ? `Retry Reconnect (${MAX_RETRIES - retryCount} left)` 
                       : 'Auto-Reconnect Sessions'))}
@@ -650,77 +478,34 @@ export function SessionMonitorBanner() {
 
         {retryCount >= MAX_RETRIES && (
           <button
+            className="banner-btn-secondary"
             onClick={handleResetRetries}
             title="Reset retry count"
-            style={{
-              background: 'rgba(255, 183, 3, 0.15)',
-              color: '#ffb703',
-              border: '1px solid rgba(255, 183, 3, 0.35)',
-              borderRadius: '6px',
-              padding: '8px 12px',
-              fontSize: '12px',
-              fontWeight: 700,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px'
-            }}
+            style={{ color: '#ffb703', borderColor: 'rgba(255, 183, 3, 0.35)' }}
           >
-            <RotateCcw size={13} /> Reset Retries
+            <RotateCcw size={13} /> Reset
           </button>
         )}
 
         <button
+          className="banner-btn-secondary"
           onClick={() => navigate('/vaults?tab=vaults')}
-          style={{
-            background: 'rgba(255, 255, 255, 0.1)',
-            color: 'var(--text-primary)',
-            border: '1px solid rgba(255, 255, 255, 0.2)',
-            borderRadius: '6px',
-            padding: '8px 14px',
-            fontSize: '12px',
-            fontWeight: 700,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px'
-          }}
         >
           Manage Accounts <ArrowRight size={14} />
         </button>
 
         <button
+          className="banner-btn-control banner-desktop-only-btn"
           onClick={() => handleToggleMinimize(true)}
           title="Minimize Notification"
-          style={{
-            background: 'rgba(255, 255, 255, 0.08)',
-            color: 'var(--text-secondary)',
-            border: '1px solid rgba(255, 255, 255, 0.15)',
-            borderRadius: '6px',
-            padding: '8px 12px',
-            fontSize: '12px',
-            fontWeight: 700,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '5px'
-          }}
         >
           <ChevronUp size={14} /> Minimize
         </button>
 
         <button
+          className="banner-btn-close banner-desktop-only-btn"
           onClick={() => setDismissed(true)}
           title="Dismiss Alert"
-          style={{
-            background: 'transparent',
-            border: 'none',
-            color: 'var(--text-muted)',
-            cursor: 'pointer',
-            padding: '4px',
-            display: 'flex',
-            alignItems: 'center'
-          }}
         >
           <X size={16} />
         </button>

@@ -187,6 +187,19 @@ a:active,
   }
 }
 
+/* ── Keyboard shortcut hints (hidden on touch / mobile devices) ───────────── */
+.desktop-kbd-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+@media (pointer: coarse) {
+  .desktop-kbd-hint {
+    display: none !important;
+  }
+}
+
 /* ── Apple SF Typography Hierarchy & Optical Sizing ─────────────────────── */
 
 h1, h2, h3, h4, h5, h6, .font-display {
@@ -359,6 +372,10 @@ a:hover { opacity: 0.8; }
     transition: transform 0.08s ease-out !important;
   }
 
+  .desktop-kbd-hint {
+    display: none !important;
+  }
+
   /* ── Mobile Progressive Disclosure & Text Suppression ── */
   /* Hide verbose marketing subtitle paragraphs, kickers, and section descriptions on mobile */
   [class*="-hero-category"],
@@ -456,7 +473,8 @@ a:hover { opacity: 0.8; }
 
   .desktop-only-banner,
   .desktop-only-scope-select,
-  .desktop-only-header {
+  .desktop-only-header,
+  .desktop-kbd-hint {
     display: none !important;
   }
 

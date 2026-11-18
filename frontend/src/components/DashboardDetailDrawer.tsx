@@ -755,7 +755,7 @@ export function DashboardDetailDrawer({
 
         {/* Footer */}
         <div style={{ padding: '14px 24px', borderTop: '1px solid rgba(255,255,255,0.07)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.2)' }}>
-          <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>Press <kbd style={{ padding: '2px 6px', background: 'rgba(255,255,255,0.08)', borderRadius: 4, fontSize: 10 }}>ESC</kbd> to close</span>
+          <span className="desktop-kbd-hint" style={{ fontSize: 10, color: 'var(--text-muted)' }}>Press <kbd style={{ padding: '2px 6px', background: 'rgba(255,255,255,0.08)', borderRadius: 4, fontSize: 10 }}>ESC</kbd> to close</span>
           <a href="/portfolio" style={{ fontSize: 11, color: meta.color, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4, fontWeight: 700 }}>
             Open Full View <ChevronRight size={13} />
           </a>

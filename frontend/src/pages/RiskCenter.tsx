@@ -1891,7 +1891,7 @@ function RiskDetailDrawer({
 
         {/* Footer */}
         <div className="risk-drawer-footer">
-          <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Press <kbd style={{ padding: '2px 6px', background: 'rgba(255,255,255,0.08)', borderRadius: 4, fontSize: 10 }}>ESC</kbd> to close</span>
+          <span className="desktop-kbd-hint" style={{ fontSize: 11, color: 'var(--text-muted)' }}>Press <kbd style={{ padding: '2px 6px', background: 'rgba(255,255,255,0.08)', borderRadius: 4, fontSize: 10 }}>ESC</kbd> to close</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {type === 'mf_overlap' && (
               <button 

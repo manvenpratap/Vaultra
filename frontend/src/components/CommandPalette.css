@@ -422,5 +422,14 @@
   .command-palette-container {
     max-height: calc(100dvh - max(calc(32px + env(safe-area-inset-top, 0px)), 64px));
   }
+  .command-esc-badge {
+    display: none !important;
+  }
+}
+
+@media (pointer: coarse) {
+  .command-esc-badge {
+    display: none !important;
+  }
 }
 
