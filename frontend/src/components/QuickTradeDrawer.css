@@ -90,6 +90,32 @@
   --otr-radius-pill: 0px;
 }
 
+[data-theme="zen"] {
+  --otr-bg-overlay: rgba(0, 0, 0, 0.75);
+  --otr-bg-modal: rgba(28, 28, 30, 0.88);
+  --otr-bg-header: rgba(28, 28, 30, 0.95);
+  --otr-bg-surface: rgba(255, 255, 255, 0.06);
+  --otr-bg-subtle: rgba(255, 255, 255, 0.04);
+  --otr-bg-hover: rgba(255, 255, 255, 0.1);
+  --otr-border-modal: rgba(255, 255, 255, 0.16);
+  --otr-border-subtle: rgba(255, 255, 255, 0.08);
+  --otr-border-strong: rgba(255, 255, 255, 0.25);
+  --otr-text-primary: #ffffff;
+  --otr-text-secondary: #c7c7cc;
+  --otr-text-muted: #a1a1a6;
+  --otr-action-ink: #ffffff;
+  --otr-buy-bg: #30d158;
+  --otr-buy-hover: #34c759;
+  --otr-buy-text: #ffffff;
+  --otr-sell-bg: #ff453a;
+  --otr-sell-hover: #ff3b30;
+  --otr-sell-text: #ffffff;
+  --otr-focus: #0a84ff;
+  --otr-radius-modal: 20px;
+  --otr-radius-control: 10px;
+  --otr-radius-pill: 980px;
+}
+
 [data-theme="swiss"] {
   --otr-bg-overlay: rgba(8, 9, 11, 0.88);
   --otr-bg-modal: #08090b;

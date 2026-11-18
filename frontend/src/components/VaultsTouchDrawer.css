@@ -62,6 +62,20 @@
   border-top: 1px solid #ff9900;
 }
 
+[data-theme="zen"] .vaults-touch-sheet {
+  background: rgba(28, 28, 30, 0.88) !important;
+  backdrop-filter: blur(32px) saturate(200%) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(200%) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.22) !important;
+  border-radius: 24px 24px 0 0 !important;
+  box-shadow: 0 -16px 48px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+}
+
+[data-theme="zen"] .vaults-sheet-drag-pill {
+  background: rgba(255, 255, 255, 0.3) !important;
+  border-radius: 980px !important;
+}
+
 /* Drag Handle Bar */
 .vaults-sheet-drag-handle {
   width: 100%;

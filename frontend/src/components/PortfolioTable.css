@@ -1334,3 +1334,41 @@ table[data-density="comfortable"] td {
 [data-theme="bloomberg"] .density-btn {
   border-radius: 0 !important;
 }
+
+/* ── Apple Cupertino Vault Portfolio Styling ─────────────────────────────── */
+[data-theme="zen"] .portfolio-table-container,
+[data-theme="zen"] .mobile-holding-card,
+[data-theme="zen"] .mobile-account-group-header {
+  border-radius: 16px !important;
+  background: rgba(28, 28, 30, 0.72) !important;
+  backdrop-filter: blur(24px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.15) !important;
+}
+
+[data-theme="zen"] .btn-table-action,
+[data-theme="zen"] .collapse-toggle-all-btn,
+[data-theme="zen"] .mode-btn,
+[data-theme="zen"] .density-btn {
+  border-radius: 980px !important;
+  transition: transform 0.1s ease-out, background 0.15s ease !important;
+}
+
+[data-theme="zen"] .btn-table-action:active,
+[data-theme="zen"] .collapse-toggle-all-btn:active,
+[data-theme="zen"] .mode-btn:active,
+[data-theme="zen"] .density-btn:active {
+  transform: scale(0.96) !important;
+}
+
+[data-theme="zen"] .mode-btn.active,
+[data-theme="zen"] .density-btn.active {
+  background: rgba(255, 255, 255, 0.2) !important;
+  color: #ffffff !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35) !important;
+}
+
+[data-theme="zen"] .portfolio-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.04) !important;
+}
