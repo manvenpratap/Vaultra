@@ -30,7 +30,7 @@ const THEME_ICONS: Record<ThemeMode, React.ReactNode> = {
 const PHILOSOPHY_STREAM = [
   { id: 'dusk', tag: 'LINEAR QUANT', role: 'Systematic Algo Desk', focus: 'Hairline 8px Micro-Radii & Pro-Rata Apportionment' },
   { id: 'bloomberg', tag: 'BLOOMBERG', role: 'Floor Execution Terminal', focus: 'Strict 0px CRT Scanlines & Phosphor Amber Monospace' },
-  { id: 'swiss', tag: 'SWISS STYLE', role: 'Zurich Modernist Grid', focus: 'Cartesian Coordinate Rules & Signal Vermilion Hierarchy' },
+  { id: 'swiss', tag: 'SWISS STYLE', role: 'International Typographic Style', focus: 'Mathematical 12-Col Grid, Helvetica Sans & Generous White Space' },
   { id: 'zen', tag: 'APPLE HIG', role: 'Cupertino Design System', focus: 'Liquid Specular Glass, SF Pro Optical Typography & Continuous Squircles' },
   { id: 'light', tag: 'EDITORIAL', role: 'Statutory Audit Committee', focus: 'Crisp Bond Paper, Deep Navy Ink & Fiscal Daylight Review' }
 ];

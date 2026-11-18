@@ -218,7 +218,7 @@ export function ThemeDesignSystemPreview({ themeKey, compact = false }: ThemeDes
               <path
                 d="M 0 20 L 24 20 L 24 14 L 52 14 L 52 18 L 84 18 L 84 8 L 118 8 L 118 12 L 140 12 L 140 4 L 160 4"
                 fill="none"
-                stroke="#e63946"
+                stroke="#000000"
                 strokeWidth="2"
               />
             </svg>

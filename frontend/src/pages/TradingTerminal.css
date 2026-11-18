@@ -1861,16 +1861,19 @@
 }
 
 [data-theme="swiss"] .btn-dock-action {
-  background: #111215;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #f3f4f6;
-  border-radius: 2px;
+  background: #FFFFFF;
+  border: 1px solid #000000;
+  color: #000000;
+  border-radius: 0px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  transition: background-color 200ms ease, color 200ms ease;
 }
 
 [data-theme="swiss"] .btn-dock-action:hover {
-  background: #17181c;
-  border-color: #e63946;
-  color: #ffffff;
+  background: #000000;
+  border-color: #000000;
+  color: #FFFFFF;
 }
 
 .terminal-positions-table-wrap {

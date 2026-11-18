@@ -117,15 +117,15 @@
 }
 
 [data-theme="swiss"] {
-  --otr-bg-overlay: rgba(8, 9, 11, 0.88);
-  --otr-bg-modal: #08090b;
-  --otr-bg-header: #08090b;
-  --otr-bg-surface: #121316;
-  --otr-border-modal: rgba(255, 255, 255, 0.16);
-  --otr-border-subtle: rgba(255, 255, 255, 0.08);
-  --otr-focus: #e63946;
-  --otr-radius-modal: 2px;
-  --otr-radius-control: 2px;
+  --otr-bg-overlay: rgba(0, 0, 0, 0.45);
+  --otr-bg-modal: #FFFFFF;
+  --otr-bg-header: #FFFFFF;
+  --otr-bg-surface: #F5F1E8;
+  --otr-border-modal: #000000;
+  --otr-border-subtle: #E5E7EB;
+  --otr-focus: #000000;
+  --otr-radius-modal: 0px;
+  --otr-radius-control: 0px;
 }
 
 /* ── Modal Overlay & Dialog ─────────────────────────────────────────────── */

@@ -60,20 +60,20 @@
   --prev-zen-seg-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
   --prev-zen-btn-shadow: 0 2px 10px rgba(10, 132, 255, 0.4);
 
-  --prev-swiss-bg: #08090b;
-  --prev-swiss-surface: #121316;
-  --prev-swiss-border: rgba(255, 255, 255, 0.16);
-  --prev-swiss-border-subtle: rgba(255, 255, 255, 0.08);
-  --prev-swiss-accent: #dc2626;
-  --prev-swiss-text: #f4f6fa;
-  --prev-swiss-gain: #00d68f;
-  --prev-swiss-gain-bg: rgba(0, 214, 143, 0.16);
-  --prev-swiss-gain-border: rgba(0, 214, 143, 0.32);
-  --prev-swiss-label: #94a3b8;
-  --prev-swiss-dim: #667085;
-  --prev-swiss-btn-sec-bg: #111215;
-  --prev-shadow-swiss: 0 4px 16px rgba(0, 0, 0, 0.7);
-  --prev-swiss-grid: linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  --prev-swiss-bg: #FFFFFF;
+  --prev-swiss-surface: #F5F1E8;
+  --prev-swiss-border: #E5E7EB;
+  --prev-swiss-border-subtle: #E5E7EB;
+  --prev-swiss-accent: #000000;
+  --prev-swiss-text: #000000;
+  --prev-swiss-gain: #15803d;
+  --prev-swiss-gain-bg: rgba(21, 128, 61, 0.12);
+  --prev-swiss-gain-border: rgba(21, 128, 61, 0.32);
+  --prev-swiss-label: #4B5563;
+  --prev-swiss-dim: #808080;
+  --prev-swiss-btn-sec-bg: #F5F1E8;
+  --prev-shadow-swiss: none;
+  --prev-swiss-grid: none;
 
   --prev-light-bg: #fcfdfe;
   --prev-light-surface: #f9fafc;
@@ -95,7 +95,7 @@
   --prev-font-body: var(--font-body, "Wix Madefor Text", sans-serif);
   --prev-font-mono: var(--font-mono, "JetBrains Mono", monospace);
   --prev-font-terminal: 'IBM Plex Mono', monospace;
-  --prev-font-swiss: 'Space Grotesk', -apple-system, sans-serif;
+  --prev-font-swiss: "Helvetica Neue", Helvetica, Arial, sans-serif;
   --prev-font-zen: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
 }
 
@@ -593,19 +593,23 @@
    ========================================================================== */
 .sys-preview-swiss {
   background: var(--prev-swiss-bg) !important;
-  border: 1px solid var(--prev-swiss-border) !important;
-  border-radius: 2px !important;
-  box-shadow: var(--prev-shadow-swiss) !important;
-  color: var(--prev-dusk-text) !important;
+  border-top: 2px solid var(--prev-swiss-accent) !important;
+  border-right: 1px solid var(--prev-swiss-border) !important;
+  border-bottom: 1px solid var(--prev-swiss-border) !important;
+  border-left: 1px solid var(--prev-swiss-border) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: var(--prev-swiss-text) !important;
   font-family: var(--prev-font-swiss) !important;
+  transition: border-color 200ms ease;
+}
+
+.sys-preview-swiss:hover {
+  border-top-color: var(--swiss-tan, #B38B6D) !important;
 }
 
 .swiss-grid-guide {
-  position: absolute;
-  inset: 0;
-  background-image: var(--prev-swiss-grid);
-  background-size: 16px 16px;
-  pointer-events: none;
+  display: none;
 }
 
 .swiss-header-strip {
@@ -622,7 +626,7 @@
   gap: 4px;
   font-size: 9px;
   font-weight: 700;
-  color: var(--prev-dusk-text);
+  color: var(--prev-swiss-text);
   font-family: var(--prev-font-swiss);
 }
 
@@ -633,7 +637,7 @@
 .swiss-grid-spec {
   font-size: 8px;
   font-family: var(--prev-font-mono);
-  color: var(--prev-swiss-accent);
+  color: var(--prev-swiss-label);
   font-weight: 700;
 }
 
@@ -675,10 +679,11 @@
   font-size: 9px;
   font-weight: 800;
   font-family: var(--prev-font-swiss);
-  background: var(--prev-swiss-accent);
-  color: var(--prev-swiss-text);
+  background: var(--prev-swiss-surface);
+  color: var(--prev-swiss-gain);
+  border: 1px solid var(--prev-swiss-border);
   padding: 2px 4px;
-  border-radius: 1px;
+  border-radius: 0;
 }
 
 .swiss-mono-stat {
@@ -714,25 +719,38 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  font-size: 9px;
+  font-size: 8.5px;
   font-weight: 700;
   font-family: var(--prev-font-swiss);
-  padding: 4px 8px;
-  border-radius: 2px;
+  padding: 5px 8px;
+  border-radius: 0;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .swiss-action-btn.primary {
   flex: 2;
   background: var(--prev-swiss-accent);
-  color: var(--prev-swiss-text);
+  color: #FFFFFF;
   border: 1px solid var(--prev-swiss-accent);
+  transition: background-color 200ms ease;
+}
+
+.swiss-action-btn.primary:hover {
+  background: #1F2937;
 }
 
 .swiss-action-btn.secondary {
   flex: 1;
-  background: var(--prev-swiss-btn-sec-bg);
-  color: var(--prev-swiss-label);
-  border: 1px solid var(--prev-swiss-border);
+  background: transparent;
+  color: var(--prev-swiss-accent);
+  border: 1px solid var(--prev-swiss-accent);
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+.swiss-action-btn.secondary:hover {
+  background: var(--prev-swiss-accent);
+  color: #FFFFFF;
 }
 
 /* ==========================================================================

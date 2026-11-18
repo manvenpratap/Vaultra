@@ -54,15 +54,16 @@
   --hdr-specimen-zen-active: #0a84ff;
   --hdr-specimen-zen-active-shadow: 0 0 18px rgba(10, 132, 255, 0.45);
 
-  --hdr-specimen-swiss-bg: #08090b;
-  --hdr-specimen-swiss-surface: #121316;
-  --hdr-specimen-swiss-border: rgba(255, 255, 255, 0.16);
-  --hdr-specimen-swiss-border-subtle: rgba(255, 255, 255, 0.14);
-  --hdr-specimen-swiss-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
-  --hdr-specimen-swiss-active: #e63946;
-  --hdr-specimen-swiss-active-shadow: 0 0 16px rgba(230, 57, 70, 0.4);
-  --hdr-specimen-swiss-text: #f4f6fa;
-  --hdr-specimen-swiss-pill-text: #f3f4f6;
+  --hdr-specimen-swiss-bg: #FFFFFF;
+  --hdr-specimen-swiss-surface: #F5F1E8;
+  --hdr-specimen-swiss-border: #E5E7EB;
+  --hdr-specimen-swiss-border-subtle: #E5E7EB;
+  --hdr-specimen-swiss-shadow: none;
+  --hdr-specimen-swiss-active: #000000;
+  --hdr-specimen-swiss-active-shadow: 0 0 0 2px #000000;
+  --hdr-specimen-swiss-text: #000000;
+  --hdr-specimen-swiss-pill-text: #4B5563;
+  --hdr-font-swiss: "Helvetica Neue", Helvetica, Arial, sans-serif;
 
   --hdr-specimen-light-bg: #fcfdfe;
   --hdr-specimen-light-surface: #f6f8fb;
@@ -321,28 +322,37 @@
 }
 
 .theme-specimen-swiss {
-  border-radius: 2px !important;
+  border-radius: 0px !important;
   background: var(--hdr-specimen-swiss-bg) !important;
-  border: 1px solid var(--hdr-specimen-swiss-border) !important;
-  box-shadow: var(--hdr-specimen-swiss-shadow) !important;
+  border-top: 2px solid var(--hdr-specimen-swiss-active) !important;
+  border-right: 1px solid var(--hdr-specimen-swiss-border) !important;
+  border-bottom: 1px solid var(--hdr-specimen-swiss-border) !important;
+  border-left: 1px solid var(--hdr-specimen-swiss-border) !important;
+  box-shadow: none !important;
+  transition: border-color 200ms ease;
+}
+
+.theme-specimen-swiss:hover {
+  border-top-color: var(--swiss-tan, #B38B6D) !important;
 }
 
 .theme-specimen-swiss.selected {
-  border-color: var(--hdr-specimen-swiss-active) !important;
-  box-shadow: var(--hdr-specimen-swiss-active-shadow) !important;
+  border-top-color: var(--hdr-specimen-swiss-active) !important;
+  box-shadow: 0 0 0 2px #000000 !important;
 }
 
 .theme-specimen-swiss .card-theme-name {
   color: var(--hdr-specimen-swiss-text) !important;
   font-family: var(--hdr-font-swiss) !important;
-  letter-spacing: -0.02em !important;
+  letter-spacing: -0.01em !important;
+  font-weight: 500 !important;
 }
 
 .theme-specimen-swiss .card-spec-pill,
 .theme-specimen-swiss .principle-chip,
 .theme-specimen-swiss .card-theme-badge,
 .theme-specimen-swiss .font-pairing-badge {
-  border-radius: 2px !important;
+  border-radius: 0px !important;
   border: 1px solid var(--hdr-specimen-swiss-border-subtle) !important;
   background: var(--hdr-specimen-swiss-surface) !important;
   color: var(--hdr-specimen-swiss-pill-text) !important;

@@ -117,27 +117,27 @@ export const THEME_DETAILS: Record<ThemeMode, ThemeOption> = {
   },
   swiss: {
     id: 'swiss',
-    name: 'Swiss Modernist Grid',
-    designSystem: 'Swiss Typographic Grid System',
-    principles: ['Mathematical 1px Grid', 'Space Grotesk Hierarchy', 'International Signal Vermilion'],
+    name: 'Swiss International Style',
+    designSystem: 'International Typographic Style',
+    principles: ['Mathematical 12-Col Grid', 'Helvetica Neue Typography', 'Zero Gradients & Shadows'],
     tag: 'SWISS STYLE',
-    badge: 'ZURICH GRID',
-    description: 'Rigid mid-century Swiss modernist architecture with strict 1px modular grid rules, high-contrast grotesque type hierarchy, zero gradients, and international signal vermilion accents.',
-    primaryAccent: '#e63946',
-    fontDisplay: "'Space Grotesk', -apple-system, sans-serif",
-    fontBody: "'Space Grotesk', -apple-system, sans-serif",
-    fontMono: "'JetBrains Mono', monospace",
-    fontPairing: 'Space Grotesk + JetBrains Mono',
-    geometry: 'Strict 2px Architectural Micro-Chamfer',
-    borderStyle: 'Solid 1px Carbon Hairline',
+    badge: '1950s ZURICH',
+    description: 'Rooted in the 1950s Swiss International Style: extreme clarity, mathematical precision, sans-serif typography, generous white space, thin 2px black top rules, and subtle 200ms hovers.',
+    primaryAccent: '#000000',
+    fontDisplay: '"Helvetica Neue", Helvetica, Arial, sans-serif',
+    fontBody: '"Helvetica Neue", Helvetica, Arial, sans-serif',
+    fontMono: '"JetBrains Mono", monospace',
+    fontPairing: 'Helvetica Neue + JetBrains Mono',
+    geometry: 'Strict 0px Grid (No Radii)',
+    borderStyle: '2px Black Top Rule',
     sparkline: [25, 20, 32, 28, 44, 40, 52, 48, 65],
     palette: {
-      bg: '#08090b',
-      surface: '#121316',
-      accent: '#e63946',
-      accent2: '#ffffff',
-      profit: '#00d68f',
-      loss: '#e63946'
+      bg: '#FFFFFF',
+      surface: '#FFFFFF',
+      accent: '#000000',
+      accent2: '#B38B6D',
+      profit: '#15803d',
+      loss: '#b91c1c'
     },
     sampleText: '₹54.49L +18.4%'
   },
@@ -182,7 +182,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   });
 
   const syncColorScheme = (themeMode: ThemeMode) => {
-    const scheme = themeMode === 'light' ? 'light' : 'dark';
+    const scheme = themeMode === 'light' || themeMode === 'swiss' ? 'light' : 'dark';
     const meta = document.querySelector('meta[name="color-scheme"]');
     if (meta) {
       meta.setAttribute('content', scheme);

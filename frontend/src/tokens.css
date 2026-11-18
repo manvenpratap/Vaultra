@@ -154,81 +154,119 @@
 }
 
 /* ── 2. SWISS INTERNATIONAL [data-theme="swiss"] ────────────────────────── */
+/* Rooted in 1950s Swiss International Style (Minimalism & Swiss Style)
+   Clean, Simple, Spacious, Functional, White space, Grid-based.
+   Zero gradients or shadows, thin 2px black top rules instead of card borders, 
+   1px light-grey section dividers, subtle 200ms color-change hovers. */
 [data-theme="swiss"] {
-  --bg-primary:          #08090b;
-  --bg-section:          #0d0e12;
-  --bg-secondary:        #101115;
-  --bg-card:             #121316;
-  --bg-card-hover:       #18191e;
-  --bg-surface:          rgba(255, 255, 255, 0.04);
-  --glass:               #121316;
-  --glass-opaque:        #121316;
-  --sidebar-bg:          #0b0c0f;
-  --track-bg:            rgba(255, 255, 255, 0.08);
-  --skeleton-base:       rgba(255, 255, 255, 0.05);
+  /* Canonical Swiss Style Palette Reference */
+  --swiss-black:         #000000;
+  --swiss-white:         #FFFFFF;
+  --swiss-paper:         #F5F1E8; /* alternate section bands */
+  --swiss-grey:          #808080; /* dividers and disabled states only, never text */
+  --swiss-tan:           #B38B6D; /* sparing accent rules and hovers, never text */
+  --swiss-text:          #4B5563; /* secondary text */
+  --swiss-rule:          #E5E7EB; /* 1px section dividers */
 
-  --border-subtle:       rgba(255, 255, 255, 0.09);
-  --border-color:        rgba(255, 255, 255, 0.16);
-  --border-strong:       rgba(255, 255, 255, 0.34);
-  --glass-border:        rgba(255, 255, 255, 0.16);
-  --glass-border-bright: rgba(255, 255, 255, 0.34);
+  /* Surface & Background Luminance */
+  --bg-primary:          #FFFFFF;
+  --bg-section:          #F5F1E8;
+  --bg-secondary:        #FFFFFF;
+  --bg-card:             #FFFFFF;
+  --bg-card-hover:       #F5F1E8;
+  --bg-surface:          #F5F1E8;
+  --glass:               #FFFFFF;
+  --glass-opaque:        #FFFFFF;
+  --sidebar-bg:          #FFFFFF;
+  --track-bg:            #E5E7EB;
+  --skeleton-base:       #F5F1E8;
 
-  --text-primary:        #f8fafc;
-  --text-secondary:      #cbd5e1;
-  --text-muted:          #94a3b8;
+  /* Architectural Hairlines & Dividers */
+  --border-subtle:       #E5E7EB;
+  --border-color:        #E5E7EB;
+  --border-strong:       #808080;
+  --glass-border:        #E5E7EB;
+  --glass-border-bright: #000000;
 
-  --color-accent:        #e63946;
-  --color-accent-ink:    #ffffff;
-  --color-accent-hi:     #f25c66;
-  --color-accent-soft:   rgba(230, 57, 70, 0.14);
-  --color-accent-deep:   #c81e2c;
-  --color-accent-2:      #f59e0b;
-  --color-accent-2-soft: rgba(245, 158, 11, 0.14);
-  --color-focus:         #f25c66;
+  /* Typography: WCAG AA (Primary #000 21:1, Secondary #4B5563 7.0:1) */
+  --text-primary:        #000000;
+  --text-secondary:      #4B5563;
+  --text-muted:          #4B5563;
 
-  --accent-cyan:         #e63946;
-  --accent-amber:        #f59e0b;
-  --accent-lime:         #00d68f;
-  --accent-violet:       #e63946;
-  --accent-blue:         #3b82f6;
-  --accent-rose:         #e63946;
-  --accent-emerald:      #00d68f;
+  /* Accents & Focus */
+  --color-accent:        #000000;
+  --color-accent-ink:    #FFFFFF;
+  --color-accent-hi:     #1F2937;
+  --color-accent-soft:   rgba(0, 0, 0, 0.05);
+  --color-accent-deep:   #000000;
+  --color-accent-2:      #B38B6D;
+  --color-accent-2-soft: rgba(179, 139, 109, 0.15);
+  --color-focus:         #000000;
 
-  --profit-green:        #00d68f;
-  --profit-glow:         rgba(0, 214, 143, 0.25);
-  --loss-red:            #e63946;
-  --loss-glow:           rgba(230, 57, 70, 0.25);
+  --accent-cyan:         #000000;
+  --accent-amber:        #B38B6D;
+  --accent-lime:         #15803d;
+  --accent-violet:       #000000;
+  --accent-blue:         #1d4ed8;
+  --accent-rose:         #b91c1c;
+  --accent-emerald:      #15803d;
 
-  --color-paper-3:       #18191e;
-  --color-shade:         #050608;
+  /* Financial Indicators (Dark green/red meeting WCAG AA >= 5:1 on #FFFFFF & #F5F1E8) */
+  --profit-green:        #15803d;
+  --profit-glow:         transparent;
+  --loss-red:            #b91c1c;
+  --loss-glow:           transparent;
 
+  --color-paper:         #FFFFFF;
+  --color-paper-2:       #F5F1E8;
+  --color-paper-3:       #E5E7EB;
+  --color-shade:         rgba(0, 0, 0, 0.03);
+  --color-ink:           #000000;
+  --color-ink-2:         #4B5563;
+  --color-muted:         #4B5563;
+  --color-rule:          #E5E7EB;
+  --color-rule-subtle:   #E5E7EB;
+
+  /* Zero Gradients or Shadows */
   --glass-blur:          0px;
   --glass-saturate:      100%;
-  --shadow-card:         0 2px 8px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --card-shadow:         var(--shadow-card);
-  --card-shadow-hover:   0 6px 18px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(230, 57, 70, 0.22);
-  --bg-pattern:          linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-                         linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-  --bg-pattern-size:     24px 24px;
+  --glass-hi:            none;
+  --shadow-card:         none;
+  --card-shadow:         none;
+  --card-shadow-hover:   none;
+  --shadow-dropdown:     0 4px 16px rgba(0, 0, 0, 0.08);
+  --bg-pattern:          none;
+  --bg-pattern-size:     100% 100%;
 
-  --btn-primary-bg:      #e63946;
-  --btn-primary-border:  1px solid #e63946;
-  --btn-primary-shadow:  0 2px 6px rgba(230, 57, 70, 0.35);
+  /* Flat Black Buttons */
+  --btn-primary-bg:      #000000;
+  --btn-primary-border:  1px solid #000000;
+  --btn-primary-shadow:  none;
 
-  --font-display:        "Space Grotesk", -apple-system, sans-serif;
-  --font-body:           "Space Grotesk", -apple-system, sans-serif;
+  /* Sans-serif Typography */
+  --font-display:        "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-body:           "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-mono:           "JetBrains Mono", monospace;
 
-  --radius-card:         2px;
-  --card-radius:         2px;
-  --radius-inner:        2px;
-  --radius-pill:         2px;
-  --control-radius:      2px;
-  --button-radius:       2px;
+  /* Strict 0px Geometry (No Decorative Radii) */
+  --radius-card:         0px;
+  --card-radius:         0px;
+  --radius-inner:        0px;
+  --radius-pill:         0px;
+  --control-radius:      0px;
+  --button-radius:       0px;
 
-  --transition-fast:     0.12s cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-normal:   0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-slow:     0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  /* Subtle 200ms Color-Change Motion */
+  --transition-fast:     200ms ease;
+  --transition-normal:   200ms ease;
+  --transition-slow:     200ms ease;
+
+  --input-bg:            #FFFFFF;
+  --input-border:        #E5E7EB;
+  --input-border-focus:  #000000;
+  --input-radius:        0px;
+  --selection-bg:        #000000;
+  --selection-color:     #FFFFFF;
 }
 
 /* ── 3. BLOOMBERG PRO TERMINAL [data-theme="bloomberg"] ──────────────────── */
@@ -571,7 +609,6 @@
 @media (prefers-contrast: more) {
   :root,
   [data-theme="dusk"],
-  [data-theme="swiss"],
   [data-theme="zen"] {
     --border-subtle: rgba(255, 255, 255, 0.24);
     --border-color: rgba(255, 255, 255, 0.42);
@@ -579,6 +616,14 @@
     --glass-border: rgba(255, 255, 255, 0.42);
     --glass-border-bright: rgba(255, 255, 255, 0.72);
     --text-muted: #cbd5e1;
+  }
+  [data-theme="swiss"] {
+    --border-subtle: rgba(0, 0, 0, 0.35);
+    --border-color: rgba(0, 0, 0, 0.65);
+    --border-strong: #000000;
+    --glass-border: rgba(0, 0, 0, 0.65);
+    --glass-border-bright: #000000;
+    --text-muted: #1f2937;
   }
   [data-theme="bloomberg"] {
     --border-subtle: rgba(255, 183, 3, 0.45);
@@ -595,5 +640,187 @@
     --glass-border: rgba(15, 23, 42, 0.36);
     --glass-border-bright: rgba(29, 78, 216, 0.80);
     --text-muted: #1e293b;
+  }
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   SWISS STYLE (INTERNATIONAL TYPOGRAPHIC STYLE) DESIGN ARCHITECTURE
+   ────────────────────────────────────────────────────────────────────────── */
+[data-theme="swiss"] {
+  background: var(--swiss-white, #FFFFFF) !important;
+  color: var(--swiss-black, #000000) !important;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  line-height: 1.6;
+}
+
+[data-theme="swiss"] body {
+  background: var(--swiss-white, #FFFFFF) !important;
+  color: var(--swiss-black, #000000) !important;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  line-height: 1.6;
+}
+
+/* 12-Column Grid Structure */
+[data-theme="swiss"] .grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 2rem;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 6rem 2rem;
+}
+
+/* 1px light-grey section dividers */
+[data-theme="swiss"] section + section,
+[data-theme="swiss"] .dashboard-page-shell > section + section,
+[data-theme="swiss"] .portfolio-page-shell > section + section {
+  border-top: 1px solid var(--swiss-rule, #E5E7EB);
+}
+
+/* Alternate Paper Section Bands */
+[data-theme="swiss"] .band,
+[data-theme="swiss"] .dashboard-macro-radar-banner,
+[data-theme="swiss"] .dashboard-vault-section {
+  background: var(--swiss-paper, #F5F1E8) !important;
+}
+
+/* Typography Hierarchy */
+[data-theme="swiss"] h1,
+[data-theme="swiss"] h2 {
+  font-weight: 300 !important;
+  letter-spacing: -0.01em !important;
+  line-height: 1.1 !important;
+  color: var(--swiss-black, #000000) !important;
+}
+
+[data-theme="swiss"] h3,
+[data-theme="swiss"] h4 {
+  font-weight: 500 !important;
+  letter-spacing: -0.01em !important;
+  color: var(--swiss-black, #000000) !important;
+}
+
+[data-theme="swiss"] .eyebrow {
+  font-size: 0.875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--swiss-text, #4B5563);
+}
+
+/* Thin 2px black top rules replace card borders and shadows */
+[data-theme="swiss"] .card,
+[data-theme="swiss"] .glass-card,
+[data-theme="swiss"] .bento-interactive-card,
+[data-theme="swiss"] .valuation-growth-card,
+[data-theme="swiss"] .risk-gauge-container,
+[data-theme="swiss"] .dashboard-hero-section,
+[data-theme="swiss"] .dashboard-action-launchpad,
+[data-theme="swiss"] .dashboard-vault-row-card {
+  border-top: 2px solid var(--swiss-black, #000000) !important;
+  border-right: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  border-bottom: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  border-left: 1px solid var(--swiss-rule, #E5E7EB) !important;
+  border-radius: 0 !important;
+  background: var(--swiss-white, #FFFFFF) !important;
+  box-shadow: none !important;
+  color: var(--swiss-text, #4B5563);
+  transition: border-color 200ms ease, background-color 200ms ease;
+  transform: none !important;
+}
+
+/* Disable all decorative ambient glow, shimmers & beams in Swiss Style */
+[data-theme="swiss"] .glass-card::before,
+[data-theme="swiss"] .dashboard-hero-ambient-glow,
+[data-theme="swiss"] .dashboard-hero-ambient-beam,
+[data-theme="swiss"] .bento-interactive-card::before,
+[data-theme="swiss"] [class*="-ambient-glow"],
+[data-theme="swiss"] [class*="-ambient-beam"],
+[data-theme="swiss"] [class*="-card"]::before {
+  display: none !important;
+}
+
+/* Subtle tan hover on top rule (200ms), no lift */
+[data-theme="swiss"] .card:hover,
+[data-theme="swiss"] .glass-card:hover,
+[data-theme="swiss"] .bento-interactive-card:hover,
+[data-theme="swiss"] .valuation-growth-card:hover,
+[data-theme="swiss"] .risk-gauge-container:hover,
+[data-theme="swiss"] .dashboard-vault-row-card:hover {
+  border-top-color: var(--swiss-tan, #B38B6D) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+/* Functional Buttons */
+[data-theme="swiss"] .button,
+[data-theme="swiss"] .btn-primary,
+[data-theme="swiss"] [class*="-btn-hero-primary"] {
+  padding: 0.75rem 1.5rem;
+  border: 1px solid var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+  background: var(--swiss-black, #000000) !important;
+  color: var(--swiss-white, #FFFFFF) !important;
+  font-size: 0.875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  box-shadow: none !important;
+  transition: background-color 200ms ease, color 200ms ease;
+  transform: none !important;
+}
+
+[data-theme="swiss"] .button:hover,
+[data-theme="swiss"] .btn-primary:hover,
+[data-theme="swiss"] [class*="-btn-hero-primary"]:hover {
+  background: #1F2937 !important;
+  color: var(--swiss-white, #FFFFFF) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+[data-theme="swiss"] .button--outline,
+[data-theme="swiss"] .btn-secondary,
+[data-theme="swiss"] [class*="-btn-hero-secondary"] {
+  padding: 0.75rem 1.5rem;
+  border: 1px solid var(--swiss-black, #000000) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--swiss-black, #000000) !important;
+  font-size: 0.875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  box-shadow: none !important;
+  transition: background-color 200ms ease, color 200ms ease;
+  transform: none !important;
+}
+
+[data-theme="swiss"] .button--outline:hover,
+[data-theme="swiss"] .btn-secondary:hover,
+[data-theme="swiss"] [class*="-btn-hero-secondary"]:hover {
+  background: var(--swiss-black, #000000) !important;
+  color: var(--swiss-white, #FFFFFF) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+/* Accessible Focus States: 2px solid black, 3px offset */
+[data-theme="swiss"] a:focus-visible,
+[data-theme="swiss"] button:focus-visible,
+[data-theme="swiss"] .button:focus-visible,
+[data-theme="swiss"] input:focus-visible,
+[data-theme="swiss"] select:focus-visible,
+[data-theme="swiss"] textarea:focus-visible {
+  outline: 2px solid var(--swiss-black, #000000) !important;
+  outline-offset: 3px !important;
+}
+
+/* Reduced Motion Override */
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="swiss"] .card,
+  [data-theme="swiss"] .glass-card,
+  [data-theme="swiss"] .bento-interactive-card,
+  [data-theme="swiss"] .button,
+  [data-theme="swiss"] .btn-primary,
+  [data-theme="swiss"] .btn-secondary {
+    transition: none !important;
   }
 }

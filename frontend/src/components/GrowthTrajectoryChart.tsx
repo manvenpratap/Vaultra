@@ -101,7 +101,7 @@ export const GrowthTrajectoryChart: React.FC<GrowthTrajectoryChartProps> = ({
 }) => {
   const chartRef = useRef<ChartJS<'line'>>(null);
   const { theme } = useTheme();
-  const isLight = theme === 'light';
+  const isLight = theme === 'light' || theme === 'swiss';
   const isBloomberg = theme === 'bloomberg';
   const isZen = theme === 'zen';
 

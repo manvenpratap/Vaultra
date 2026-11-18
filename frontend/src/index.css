@@ -2870,11 +2870,30 @@ table[data-density="comfortable"] td {
 }
 
 [data-theme="swiss"] .app-ambient-grid {
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  background-size: 24px 24px;
+  display: none !important;
 }
+
+[data-theme="swiss"] .symbol-chip {
+  background: var(--swiss-paper);
+  color: var(--swiss-text);
+  border: 1px solid var(--swiss-rule);
+  border-radius: 0;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+[data-theme="swiss"] .symbol-chip:hover,
+[data-theme="swiss"] .symbol-chip.active {
+  background: var(--swiss-black);
+  color: var(--swiss-white);
+  border-color: var(--swiss-black);
+}
+
+[data-theme="swiss"] .group-row td { background: var(--swiss-paper); }
+[data-theme="swiss"] .sub-row td { background: var(--swiss-white); color: var(--swiss-text); }
+[data-theme="swiss"] .account-badge { background: var(--swiss-paper); color: var(--swiss-text); border-radius: 0; border: 1px solid var(--swiss-rule); }
+[data-theme="swiss"] .density-btn { background: var(--swiss-white); border-color: var(--swiss-rule); color: var(--swiss-text); border-radius: 0; }
+[data-theme="swiss"] .density-btn.active { border-color: var(--swiss-black); color: var(--swiss-white); background: var(--swiss-black); }
+[data-theme="swiss"] .click-hint-badge { background: var(--swiss-paper); color: var(--swiss-black); border: 1px solid var(--swiss-rule); border-radius: 0; }
 
 [data-theme="zen"] .app-ambient-grid {
   background-image: radial-gradient(rgba(10, 132, 255, 0.10) 1.5px, transparent 1.5px);
