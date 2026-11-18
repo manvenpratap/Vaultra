@@ -43,6 +43,8 @@ import { useNavigate } from 'react-router-dom';
 import { GrowthTrajectoryChart } from '../components/GrowthTrajectoryChart';
 import { CrisisStressSimulator } from '../components/CrisisStressSimulator';
 import { ExposureCoachWidget } from '../components/ExposureCoachWidget';
+import { MFOverlapAnalyzer } from '../components/MFOverlapAnalyzer';
+import { DerivativesHedgingConsole } from '../components/DerivativesHedgingConsole';
 import { SectionHelpModal, SectionHelpButton } from '../components/common/SectionHelpModal';
 import { SECTION_HELP_DATA } from '../content/sectionHelpData';
 import './RiskCenter.css';
@@ -101,7 +103,9 @@ export type RiskDrawerType =
   | 'trajectory_detail'
   | 'alerts_detail'
   | 'sectors_detail'
-  | 'sip_detail';
+  | 'sip_detail'
+  | 'mf_overlap'
+  | 'hedging_detail';
 
 import { usePortfolioScope } from '../context/PortfolioScopeContext';
 
@@ -1077,14 +1081,20 @@ export function RiskCenter({ embedded = false }: RiskCenterProps = {}) {
     if (el) el.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const scrollToHedging = () => {
-    const el = document.getElementById('derivatives-hedging-console');
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  const openHedgingDrawer = () => {
+    setActiveDrawer({
+      type: 'hedging_detail',
+      title: 'Institutional Derivatives & Beta Hedging Console',
+      data: { accountId: selectedAccountId }
+    });
   };
 
-  const scrollToOverlap = () => {
-    const el = document.getElementById('mf-overlap-analyzer');
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  const openOverlapDrawer = () => {
+    setActiveDrawer({
+      type: 'mf_overlap',
+      title: 'Mutual Fund Concentration & Overlap Matrix',
+      data: { accountId: selectedAccountId }
+    });
   };
 
   return (
@@ -1114,7 +1124,7 @@ export function RiskCenter({ embedded = false }: RiskCenterProps = {}) {
               <button
                 type="button"
                 className="risk-btn-hero-secondary"
-                onClick={scrollToHedging}
+                onClick={openHedgingDrawer}
               >
                 <ShieldCheck size={16} />
                 Launch Derivatives Hedger
@@ -1393,7 +1403,16 @@ export function RiskCenter({ embedded = false }: RiskCenterProps = {}) {
           <div
             className="risk-bento-card risk-card-overlap"
             style={{ cursor: 'pointer' }}
-            onClick={scrollToOverlap}
+            onClick={openOverlapDrawer}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openOverlapDrawer();
+              }
+            }}
+            aria-label="Inspect Mutual Fund Overlap Matrix"
           >
             <div className="risk-bento-title">
               <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -1415,7 +1434,16 @@ export function RiskCenter({ embedded = false }: RiskCenterProps = {}) {
           <div
             className="risk-bento-card risk-card-hedging"
             style={{ cursor: 'pointer' }}
-            onClick={scrollToHedging}
+            onClick={openHedgingDrawer}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openHedgingDrawer();
+              }
+            }}
+            aria-label="Inspect Derivatives Hedging Console"
           >
             <div className="risk-bento-title">
               <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -1681,7 +1709,7 @@ export function RiskCenter({ embedded = false }: RiskCenterProps = {}) {
       </div>
 
       {/* Mutual Fund Overlap & Concentration Link Card */}
-      <div className="risk-hub-link-card">
+      <div id="mf-overlap-analyzer" className="risk-hub-link-card">
         <div className="risk-hub-link-left">
           <div className="risk-hub-link-icon-box">
             <PieChart size={20} />
@@ -1704,7 +1732,7 @@ export function RiskCenter({ embedded = false }: RiskCenterProps = {}) {
       </div>
 
       {/* Institutional Derivatives & Tail Risk Hedging Link Card */}
-      <div className="risk-hub-link-card">
+      <div id="derivatives-hedging-console" className="risk-hub-link-card">
         <div className="risk-hub-link-left">
           <div className="risk-hub-link-icon-box">
             <Zap size={20} />
@@ -1755,6 +1783,7 @@ function RiskDetailDrawer({
   onClose: () => void;
 }) {
   const { type, title, data } = drawer;
+  const navigate = useNavigate();
 
   const typeColorMap: Record<string, string> = {
     score_detail: 'var(--accent-cyan)',
@@ -1767,6 +1796,8 @@ function RiskDetailDrawer({
     alerts_detail: 'var(--loss-red)',
     sectors_detail: 'var(--accent-amber)',
     sip_detail: 'var(--accent-lime, #84cc16)',
+    mf_overlap: 'var(--accent-cyan)',
+    hedging_detail: 'var(--accent-amber)',
   };
   const accentColor = typeColorMap[type] || 'var(--accent-cyan)';
 
@@ -1785,15 +1816,47 @@ function RiskDetailDrawer({
             </div>
             <h3 style={{ margin: 0, fontSize: 20, color: 'var(--text-primary)', fontWeight: 800, letterSpacing: -0.3 }}>{title}</h3>
           </div>
-          <button 
-            onClick={onClose}
-            style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'var(--text-muted)', cursor: 'pointer', padding: '6px 8px', borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.15s ease', flexShrink: 0 }}
-            onMouseOver={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.1)'; e.currentTarget.style.color = '#fff'; }}
-            onMouseOut={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; e.currentTarget.style.color = 'var(--text-muted)'; }}
-            aria-label="Close drawer"
-          >
-            <X size={18} />
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {type === 'mf_overlap' && (
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => {
+                  onClose();
+                  navigate('/portfolio?tab=mf');
+                }}
+                style={{ fontSize: 12, padding: '6px 12px', display: 'flex', alignItems: 'center', gap: 6 }}
+                title="Open in Mutual Funds Portfolio Tab"
+              >
+                <span>Full Portfolio View</span>
+                <ArrowUpRight size={13} />
+              </button>
+            )}
+            {type === 'hedging_detail' && (
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => {
+                  onClose();
+                  navigate('/trading?tab=hedge');
+                }}
+                style={{ fontSize: 12, padding: '6px 12px', display: 'flex', alignItems: 'center', gap: 6 }}
+                title="Open in Trading Terminal"
+              >
+                <span>Full Terminal View</span>
+                <ArrowUpRight size={13} />
+              </button>
+            )}
+            <button 
+              onClick={onClose}
+              style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'var(--text-muted)', cursor: 'pointer', padding: '6px 8px', borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.15s ease', flexShrink: 0 }}
+              onMouseOver={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.1)'; e.currentTarget.style.color = '#fff'; }}
+              onMouseOut={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; e.currentTarget.style.color = 'var(--text-muted)'; }}
+              aria-label="Close drawer"
+            >
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
         {/* Panel Body */}
@@ -1808,12 +1871,56 @@ function RiskDetailDrawer({
           {type === 'alerts_detail' && <AlertsDetailPanel data={data} />}
           {type === 'sectors_detail' && <SectorsDetailPanel data={data} />}
           {type === 'sip_detail' && <SIPDetailPanel data={data} />}
+          {type === 'mf_overlap' && (
+            <div className="risk-drawer-component-wrap">
+              <MFOverlapAnalyzer accountId={data?.accountId || 'ALL'} />
+            </div>
+          )}
+          {type === 'hedging_detail' && (
+            <div className="risk-drawer-component-wrap">
+              <DerivativesHedgingConsole 
+                accountId={data?.accountId || 'ALL'} 
+                onDeployOrder={() => {
+                  onClose();
+                  navigate('/trading?tab=hedge');
+                }}
+              />
+            </div>
+          )}
         </div>
 
         {/* Footer */}
         <div className="risk-drawer-footer">
           <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Press <kbd style={{ padding: '2px 6px', background: 'rgba(255,255,255,0.08)', borderRadius: 4, fontSize: 10 }}>ESC</kbd> to close</span>
-          <button className="btn-secondary" onClick={onClose} style={{ fontSize: 12, padding: '6px 16px' }}>Close Inspection</button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {type === 'mf_overlap' && (
+              <button 
+                type="button" 
+                className="btn-primary" 
+                onClick={() => {
+                  onClose();
+                  navigate('/portfolio?tab=mf');
+                }} 
+                style={{ fontSize: 12, padding: '6px 14px' }}
+              >
+                Open in Portfolio Hub ↗
+              </button>
+            )}
+            {type === 'hedging_detail' && (
+              <button 
+                type="button" 
+                className="btn-primary" 
+                onClick={() => {
+                  onClose();
+                  navigate('/trading?tab=hedge');
+                }} 
+                style={{ fontSize: 12, padding: '6px 14px' }}
+              >
+                Open in Execution Terminal ↗
+              </button>
+            )}
+            <button className="btn-secondary" onClick={onClose} style={{ fontSize: 12, padding: '6px 16px' }}>Close Inspection</button>
+          </div>
         </div>
       </div>
     </div>

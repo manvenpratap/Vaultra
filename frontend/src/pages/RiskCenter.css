@@ -1998,6 +1998,24 @@
   overflow-y: auto;
 }
 
+/* Embedded Component Wrappers in Risk Drawer */
+.risk-drawer-component-wrap {
+  width: 100%;
+}
+
+.risk-drawer-component-wrap .mf-overlap-card {
+  margin-top: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+
+.risk-drawer-component-wrap .derivatives-console-card {
+  margin-bottom: 0 !important;
+  padding: 0 !important;
+}
+
 .risk-drawer-footer {
   padding: 14px 32px max(calc(14px + env(safe-area-inset-bottom, 0px)), 20px);
   border-top: 1px solid rgba(255, 255, 255, 0.07);
