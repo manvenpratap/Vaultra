@@ -185,6 +185,33 @@ async def test_universe_pattern_mining():
             ubm.CACHE_FILE_PATH = orig_cache_path
 
 
+async def test_automated_strategy_inference_and_noise_sieve():
+    print("Testing Automated Strategy Inference & Noise Sieve...")
+    engine = BacktestEngine()
+    res = await engine.infer_best_strategy(symbol="RELIANCE", noise_filter=True)
+    assert res["status"] == "success"
+    assert "regime_diagnosis" in res
+    assert "champion" in res
+    assert "noise_reduction_impact" in res
+    assert "institutional_rationale" in res
+    assert len(res["leaderboard"]) >= 10
+    
+    champ = res["champion"]
+    reg = res["regime_diagnosis"]
+    impact = res["noise_reduction_impact"]
+    
+    assert champ["inference_score"] > 0
+    assert champ["probability_of_profit"] > 0
+    assert "efficiency_ratio" in reg
+    assert reg["noise_level"] in ["LOW", "MODERATE", "HIGH_CHOP"]
+    assert "summary" in impact
+    assert "full_backtest_result" in res
+    
+    print(f"  ✓ Inferred Champion: {champ['strategy_name']} (Score: {champ['inference_score']}, Prob Profit: {champ['probability_of_profit']}%)")
+    print(f"  ✓ Regime Diagnosed: {reg['regime_label']} (ER: {reg['efficiency_ratio']}, Noise: {reg['noise_level']})")
+    print(f"  ✓ Noise Sieve: {impact['summary']}")
+
+
 async def main():
     print("\n=======================================================")
     print("RUNNING INSTITUTIONAL BACKTESTING VERIFICATION SUITE")
@@ -194,6 +221,7 @@ async def main():
     await test_monte_carlo_and_walk_forward()
     await test_strategy_compare()
     await test_universe_pattern_mining()
+    await test_automated_strategy_inference_and_noise_sieve()
     print("\n=======================================================")
     print("SUCCESS: ALL INSTITUTIONAL BACKTEST ENGINE TESTS PASSED 100%!")
     print("=======================================================\n")

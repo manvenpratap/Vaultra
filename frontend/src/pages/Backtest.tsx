@@ -2,7 +2,10 @@ import { useState, useEffect, useMemo } from 'react';
 import { 
   runBacktest, 
   compareStrategies, 
+  inferStrategy,
   BacktestRunRequest, 
+  InferredStrategyResponse,
+  InferredStrategyLeaderboardItem,
   fetchHoldings,
   startUniverseBacktest,
   getUniverseBacktestStatus,
@@ -14,7 +17,8 @@ import {
 import { 
   Play, Sparkles, ArrowRight,
   Shuffle, Layers, Activity, AlertTriangle, CheckCircle2, SplitSquareVertical,
-  TrendingUp, ShieldCheck, Cpu, Globe, Target, Flame, Compass, RefreshCw, XCircle, Search
+  TrendingUp, ShieldCheck, Cpu, Globe, Target, Flame, Compass, RefreshCw, XCircle, Search,
+  ChevronDown, ChevronUp
 } from 'lucide-react';
 import { TickerAutocomplete } from '../components/TickerAutocomplete';
 import { ErrorState, LoadingState, EmptyState } from '../components/common/StateView';
@@ -63,6 +67,12 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
   const [universeLoading, setUniverseLoading] = useState(false);
   const [selectedRegimeFilter, setSelectedRegimeFilter] = useState<string>('ALL');
   const [matrixFilterSymbol, setMatrixFilterSymbol] = useState<string>('');
+
+  // Automated Strategy Inference & Noise Sieve State
+  const [inferring, setInferring] = useState(false);
+  const [inferredData, setInferredData] = useState<InferredStrategyResponse | null>(null);
+  const [noiseFilterEnabled, setNoiseFilterEnabled] = useState(true);
+  const [showInferredLeaderboard, setShowInferredLeaderboard] = useState(false);
 
   // Fetch universe backtest results & background status
   const fetchUniverseData = async () => {
@@ -195,6 +205,7 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
         target_pct: targetPct !== "" ? Number(targetPct) : undefined,
         slippage_pct: slippagePct,
         brokerage_per_trade: brokerage,
+        noise_filter: noiseFilterEnabled,
         params: {
           fast_period: paramFast,
           slow_period: paramSlow,
@@ -218,7 +229,8 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
           box_low_period: paramSlow,
           volume_multiplier: 1.5,
           atr_multiplier: 3.0,
-          ema_period: 21
+          ema_period: 21,
+          noise_filter: noiseFilterEnabled
         }
       };
 
@@ -232,6 +244,49 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
       setErrorMsg(err.message || "Failed to execute backtest simulation");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleAutoInferStrategy = async () => {
+    setInferring(true);
+    setErrorMsg("");
+    try {
+      const data = await inferStrategy({
+        symbol,
+        from_date: fromDate,
+        to_date: toDate,
+        initial_capital: capital,
+        noise_filter: noiseFilterEnabled
+      });
+      if (data?.status === 'success') {
+        setInferredData(data);
+        if (data.full_backtest_result) {
+          setResult(data.full_backtest_result);
+        }
+        if (data.champion) {
+          handleStrategyChange(data.champion.strategy_id);
+          setNoiseFilterEnabled(data.champion.noise_filter_applied);
+        }
+        scrollToWorkspace();
+      } else if ((data as any)?.error) {
+        setErrorMsg((data as any).error);
+      }
+    } catch (err: any) {
+      console.error("Strategy inference failed:", err);
+      setErrorMsg(err.message || "Failed to execute automated strategy inference");
+    } finally {
+      setInferring(false);
+    }
+  };
+
+  const handleApplyChampion = (champ: InferredStrategyLeaderboardItem) => {
+    setStrategyType(champ.strategy_id);
+    handleStrategyChange(champ.strategy_id);
+    setNoiseFilterEnabled(champ.noise_filter_applied);
+    if (inferredData?.full_backtest_result && inferredData.champion.strategy_id === champ.strategy_id) {
+      setResult(inferredData.full_backtest_result);
+    } else {
+      executeBacktest();
     }
   };
 
@@ -322,6 +377,20 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
             <span className="mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
               Active Instrument: <strong style={{ color: 'var(--accent-cyan)' }}>{symbol}</strong> · Strategy: <strong style={{ color: 'var(--text-primary)' }}>{strategyType.toUpperCase().replace('_', ' ')}</strong>
             </span>
+            <button
+              type="button"
+              className="btn-infer-strategy-mini"
+              onClick={() => {
+                scrollToWorkspace();
+                handleAutoInferStrategy();
+              }}
+              disabled={inferring}
+              title="Auto-infer the most suitable strategy by removing noise and ensuring best profitability"
+              style={{ fontSize: '12px', padding: '6px 12px' }}
+            >
+              <Sparkles size={14} color="#f59e0b" className={inferring ? "spin" : ""} />
+              <span>{inferring ? 'Inferring...' : 'Auto-Infer Strategy'}</span>
+            </button>
             <button
               type="button"
               className="btn-primary"
@@ -641,6 +710,17 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
         <div className="backtest-header-actions">
           <button 
             type="button"
+            className="btn-infer-strategy" 
+            onClick={handleAutoInferStrategy} 
+            disabled={inferring}
+            title="Auto-infer the most suitable strategy by removing noise and ensuring best profitability"
+            style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 18px', fontWeight: 700 }}
+          >
+            <Sparkles size={16} color="#fbbf24" className={inferring ? "spin" : ""} />
+            <span>{inferring ? 'Inferring Best Alpha...' : 'Auto-Infer Best Strategy'}</span>
+          </button>
+          <button 
+            type="button"
             className="btn-secondary" 
             onClick={() => { setActiveTab('compare'); handleRunComparison(); }} 
             disabled={comparingLoading}
@@ -876,7 +956,231 @@ export function Backtest({ embedded = false }: BacktestProps = {}) {
             />
           </div>
         </div>
+
+        {/* Institutional Noise Reduction Sieve Toggle */}
+        <div className="noise-reduction-banner">
+          <label className="noise-reduction-toggle">
+            <input 
+              type="checkbox" 
+              checked={noiseFilterEnabled}
+              onChange={(e) => setNoiseFilterEnabled(e.target.checked)}
+            />
+            <span className="noise-reduction-switch"></span>
+            <div className="noise-reduction-info">
+              <span className="noise-reduction-heading">
+                <ShieldCheck size={14} color="var(--profit-green)" />
+                <strong>Institutional Noise Reduction Filter (Kaufman ER &amp; ADX Sieve)</strong>
+                <span className={`noise-status-badge ${noiseFilterEnabled ? 'armed' : 'bypass'}`}>
+                  {noiseFilterEnabled ? 'ARMED · ACTIVE' : 'BYPASS'}
+                </span>
+              </span>
+              <span className="noise-reduction-desc">
+                Suppresses false breakout churn and whipsaws during low-efficiency sideways chop (ER &lt; 0.20 &amp; ADX &lt; 18) and confirms volume expansion.
+              </span>
+            </div>
+          </label>
+        </div>
       </div>
+
+      {/* ── Inferring Loading State ── */}
+      {inferring && (
+        <div className="inferred-loading-card">
+          <LoadingState
+            title={`Inferring Optimal Strategy for ${symbol}`}
+            telemetrySteps={[
+              'Diagnosing market regime, Kaufman Efficiency Ratio (ER) & ADX trend persistence…',
+              'Simulating 13 institutional quantitative models with whipsaw noise suppression…',
+              'Executing 70/30 In-Sample vs Out-of-Sample Walk-Forward validation (WFE)…',
+              'Running Monte Carlo bootstrap resamplings to calculate probability of profit…'
+            ]}
+            estimatedDurationMs={1800}
+          />
+        </div>
+      )}
+
+      {/* ── Inferred Strategy Champion & Noise Sieve Intelligence Card ── */}
+      {inferredData && !inferring && (
+        <div className="inferred-strategy-card">
+          <div className="inferred-header">
+            <div className="inferred-header-left">
+              <span className="inferred-badge">
+                <Sparkles size={12} color="#fbbf24" /> AUTOMATED STRATEGY INFERENCE &amp; NOISE SIEVE
+              </span>
+              <div className="inferred-champion-title">
+                <h3>{inferredData.champion.strategy_name}</h3>
+                <span className="inferred-category-tag">{inferredData.champion.category}</span>
+                <span className="inferred-score-pill">
+                  Inference Score: <strong>{inferredData.champion.inference_score}</strong> / 100
+                </span>
+              </div>
+            </div>
+            <div className="inferred-header-right">
+              <button
+                type="button"
+                className="btn-apply-inferred"
+                onClick={() => handleApplyChampion(inferredData.champion)}
+                title="Apply this optimal strategy to the interactive workspace"
+              >
+                <CheckCircle2 size={15} />
+                <span>Apply Inferred Strategy</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Diagnostic 3-Tile Matrix */}
+          <div className="inferred-tiles-grid">
+            {/* Tile 1: Regime & Noise Profile */}
+            <div className="inferred-tile">
+              <div className="inferred-tile-title">
+                <Compass size={13} color="var(--accent-cyan)" />
+                <span>MARKET REGIME &amp; NOISE PROFILE</span>
+              </div>
+              <div className="inferred-regime-name">
+                {inferredData.regime_diagnosis.regime_label}
+              </div>
+              <div className="inferred-regime-stats">
+                <span>ER: <strong className="mono">{inferredData.regime_diagnosis.efficiency_ratio}</strong></span>
+                <span>ADX: <strong className="mono">{inferredData.regime_diagnosis.adx}</strong></span>
+                <span>Noise: <strong className={`noise-pill ${inferredData.regime_diagnosis.noise_level.toLowerCase()}`}>{inferredData.regime_diagnosis.noise_level}</strong></span>
+                <span>Beta: <strong className="mono">{inferredData.regime_diagnosis.beta_nifty}</strong></span>
+              </div>
+              <p className="inferred-tile-desc">
+                {inferredData.regime_diagnosis.trend_description}
+              </p>
+            </div>
+
+            {/* Tile 2: Probabilistic Profitability */}
+            <div className="inferred-tile">
+              <div className="inferred-tile-title">
+                <ShieldCheck size={13} color="var(--profit-green)" />
+                <span>PROBABILISTIC PROFITABILITY &amp; SAFETY</span>
+              </div>
+              <div className="inferred-prob-profit">
+                <span className="prob-big mono text-emerald">{inferredData.champion.probability_of_profit}%</span>
+                <span className="prob-sub">1-Year Profit Probability (Monte Carlo)</span>
+              </div>
+              <div className="inferred-regime-stats">
+                <span>Calmar: <strong className="mono text-emerald">{inferredData.champion.calmar_ratio}</strong></span>
+                <span>Sharpe: <strong className="mono">{inferredData.champion.sharpe_ratio}</strong></span>
+                <span>Win Rate: <strong className="mono text-amber">{inferredData.champion.win_rate}%</strong></span>
+              </div>
+              <div className="inferred-wfe-badge">
+                WFE Generalization: <strong className="mono">{inferredData.champion.wfe_ratio}%</strong> ({inferredData.champion.robustness})
+              </div>
+            </div>
+
+            {/* Tile 3: Noise Sieve Impact */}
+            <div className="inferred-tile">
+              <div className="inferred-tile-title">
+                <Target size={13} color="var(--accent-amber)" />
+                <span>NOISE REDUCTION GAINS</span>
+              </div>
+              <div className="inferred-noise-metrics">
+                <div className="noise-metric-item">
+                  <div className="noise-metric-val mono text-cyan">
+                    {inferredData.noise_reduction_impact.whipsaws_eliminated}
+                  </div>
+                  <div className="noise-metric-label">Whipsaws Blocked</div>
+                </div>
+                <div className="noise-metric-item">
+                  <div className="noise-metric-val mono text-emerald">
+                    {inferredData.noise_reduction_impact.win_rate_boost_pct > 0 ? '+' : ''}{inferredData.noise_reduction_impact.win_rate_boost_pct}%
+                  </div>
+                  <div className="noise-metric-label">Win Rate Boost</div>
+                </div>
+                <div className="noise-metric-item">
+                  <div className="noise-metric-val mono text-amber">
+                    -{inferredData.noise_reduction_impact.drawdown_reduction_pct}%
+                  </div>
+                  <div className="noise-metric-label">DD Reduction</div>
+                </div>
+              </div>
+              <p className="inferred-tile-desc">
+                {inferredData.noise_reduction_impact.summary}
+              </p>
+            </div>
+          </div>
+
+          {/* Institutional Rationale Note */}
+          <div className="inferred-rationale-box">
+            <div className="inferred-rationale-title">
+              <Cpu size={14} color="var(--accent-cyan)" />
+              <strong>Institutional Quant Rationale</strong>
+            </div>
+            <p>{inferredData.institutional_rationale}</p>
+          </div>
+
+          {/* Collapsible Ranked Models Leaderboard */}
+          <div className="inferred-toggle-leaderboard">
+            <button
+              type="button"
+              className="btn-toggle-ranked"
+              onClick={() => setShowInferredLeaderboard(!showInferredLeaderboard)}
+            >
+              <span>{showInferredLeaderboard ? 'Hide All 13 Ranked Models' : 'Inspect All 13 Candidate Models & Sieve Scores'}</span>
+              {showInferredLeaderboard ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            </button>
+          </div>
+
+          {showInferredLeaderboard && (
+            <div className="inferred-leaderboard-wrap">
+              <table className="inferred-leaderboard-table">
+                <thead>
+                  <tr>
+                    <th>Rank</th>
+                    <th>Strategy</th>
+                    <th>Category</th>
+                    <th>Inference Score</th>
+                    <th>Prob. of Profit</th>
+                    <th>Calmar</th>
+                    <th>Sharpe</th>
+                    <th>Win Rate</th>
+                    <th>Trades</th>
+                    <th>WFE Robustness</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {inferredData.leaderboard.map((item) => (
+                    <tr key={item.strategy_id} className={item.rank === 1 ? 'champion-row' : ''}>
+                      <td>
+                        <span className={`rank-pill ${item.rank === 1 ? 'rank-gold' : ''}`}>
+                          #{item.rank}
+                        </span>
+                      </td>
+                      <td>
+                        <strong>{item.strategy_name}</strong>
+                        {item.rank === 1 && <span className="champion-badge">CHAMPION</span>}
+                      </td>
+                      <td><span className="category-pill">{item.category}</span></td>
+                      <td className="mono font-bold text-cyan">{item.inference_score}</td>
+                      <td className="mono text-emerald">{item.probability_of_profit}%</td>
+                      <td className="mono">{item.calmar_ratio}</td>
+                      <td className="mono">{item.sharpe_ratio}</td>
+                      <td className="mono">{item.win_rate}%</td>
+                      <td className="mono">{item.total_trades}</td>
+                      <td>
+                        <span className={`wfe-pill ${item.robustness.toLowerCase()}`}>
+                          {item.wfe_ratio}% ({item.robustness})
+                        </span>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="btn-select-model"
+                          onClick={() => handleApplyChampion(item)}
+                        >
+                          Select
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
 
       {errorMsg && (
         <ErrorState

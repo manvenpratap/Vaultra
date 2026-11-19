@@ -2161,8 +2161,71 @@ export interface BacktestRunRequest {
   target_pct?: number;
   slippage_pct?: number;
   brokerage_per_trade?: number;
+  noise_filter?: boolean;
   params?: Record<string, any>;
 }
+
+export interface InferStrategyRequest {
+  symbol: string;
+  from_date?: string;
+  to_date?: string;
+  initial_capital?: number;
+  noise_filter?: boolean;
+}
+
+export interface InferredStrategyLeaderboardItem {
+  rank: number;
+  strategy_id: string;
+  strategy_name: string;
+  category: string;
+  inference_score: number;
+  probability_of_profit: number;
+  cagr: number;
+  total_return_pct: number;
+  sharpe_ratio: number;
+  sortino_ratio: number;
+  calmar_ratio: number;
+  max_drawdown_pct: number;
+  win_rate: number;
+  total_trades: number;
+  profit_factor: number;
+  wfe_ratio: number;
+  robustness: string;
+  recommended_params: Record<string, any>;
+  noise_filter_applied: boolean;
+}
+
+export interface InferredStrategyResponse {
+  status: string;
+  symbol: string;
+  timestamp: string;
+  regime_diagnosis: {
+    regime: string;
+    regime_label: string;
+    trend_description: string;
+    efficiency_ratio: number;
+    adx: number;
+    atr_pct: number;
+    noise_level: 'LOW' | 'MODERATE' | 'HIGH_CHOP';
+    above_sma50: boolean;
+    above_sma200: boolean;
+    beta_nifty: number;
+  };
+  champion: InferredStrategyLeaderboardItem;
+  noise_reduction_impact: {
+    whipsaws_eliminated: number;
+    win_rate_boost_pct: number;
+    drawdown_reduction_pct: number;
+    calmar_boost: number;
+    summary: string;
+  };
+  institutional_rationale: string;
+  leaderboard: InferredStrategyLeaderboardItem[];
+  full_backtest_result: any;
+}
+
+export const inferStrategy = (req: InferStrategyRequest) =>
+  apiFetch<InferredStrategyResponse>('/backtest/infer', { method: 'POST', body: JSON.stringify(req) });
 
 export const runBacktest = (req: BacktestRunRequest) =>
   apiFetch<any>('/backtest/run', { method: 'POST', body: JSON.stringify(req) });

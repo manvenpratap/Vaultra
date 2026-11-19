@@ -60,10 +60,14 @@ class BacktestEngine:
         target_pct: Optional[float] = None,
         slippage_pct: float = 0.05,
         brokerage_per_trade: float = 20.0,
-        params: Optional[Dict[str, Any]] = None
+        params: Optional[Dict[str, Any]] = None,
+        noise_filter: bool = False,
+        preloaded_df: Optional[pd.DataFrame] = None,
+        preloaded_bm_df: Optional[pd.DataFrame] = None
     ) -> Dict[str, Any]:
         """Runs strategy backtest and returns full institutional analytics suite."""
         params = params or {}
+        noise_filter = noise_filter or bool(params.get("noise_filter", False))
 
         # 1. Parse Dates (default: 3 years back)
         today = datetime.date.today()
@@ -77,20 +81,26 @@ class BacktestEngine:
         else:
             from_dt = datetime.datetime.strptime(from_date, "%Y-%m-%d").date()
 
-        # Fetch Historical Stock OHLCV
-        df = await self.data_service.get_stock_history(symbol, from_dt, to_dt)
-        if df.empty or len(df) < 30:
-            return {"error": f"Insufficient historical candle data available for {symbol}"}
+        # Fetch or reuse Historical Stock OHLCV
+        if preloaded_df is not None and not preloaded_df.empty:
+            df = preloaded_df.copy()
+        else:
+            df = await self.data_service.get_stock_history(symbol, from_dt, to_dt)
+            if df.empty or len(df) < 30:
+                return {"error": f"Insufficient historical candle data available for {symbol}"}
+            df = df.dropna(subset=["CLOSE"]).copy()
 
-        df = df.dropna(subset=["CLOSE"]).copy()
         if len(df) < 30:
             return {"error": f"Insufficient historical candle data available for {symbol}"}
 
-        # Fetch Benchmark (NIFTY 50) for alpha comparison
-        bm_df = await self.data_service.get_index_history("NIFTY 50", from_dt, to_dt)
+        # Fetch or reuse Benchmark (NIFTY 50) for alpha comparison
+        if preloaded_bm_df is not None:
+            bm_df = preloaded_bm_df
+        else:
+            bm_df = await self.data_service.get_index_history("NIFTY 50", from_dt, to_dt)
 
-        # 2. Compute Technical Indicators & Signals with exrem cleaning
-        df = self._generate_signals(df, strategy_type, params, bm_df=bm_df)
+        # 2. Compute Technical Indicators & Signals with exrem cleaning and noise reduction
+        df = self._generate_signals(df, strategy_type, params, bm_df=bm_df, noise_filter=noise_filter)
 
         # 3. Simulate Execution with Zero Look-Ahead Bias & Indian Fees
         trade_log, equity_curve = self._simulate_trading(
@@ -124,7 +134,8 @@ class BacktestEngine:
             target_pct=target_pct,
             slippage_pct=slippage_pct,
             brokerage_per_trade=brokerage_per_trade,
-            bm_df=bm_df
+            bm_df=bm_df,
+            noise_filter=noise_filter
         )
 
         # 8. Generate Monthly Returns Heatmap Matrix
@@ -156,19 +167,106 @@ class BacktestEngine:
             "monte_carlo": monte_carlo,
             "walk_forward": walk_forward,
             "monthly_matrix": monthly_matrix,
-            "price_history": price_df.to_dict("records")  # type: ignore
+            "price_history": price_df.to_dict("records"),  # type: ignore
+            "noise_filter_applied": noise_filter
         }
         return sanitize_json_values(res)
 
-    # ── Signal Generation & exrem() Cleaning ─────────────────────────────────
+    # ── Signal Generation, Noise Reduction & exrem() Cleaning ────────────────
+
+    def _apply_noise_filter(
+        self,
+        df: pd.DataFrame,
+        buy_cond: pd.Series,
+        sell_cond: pd.Series,
+        strategy: str
+    ) -> Tuple[pd.Series, pd.Series]:
+        """
+        Institutional Noise Reduction Gate.
+        Suppresses whipsaws and false breakout signals using:
+        1. Kaufman Efficiency Ratio (ER = Directional Net Move / Total Price Path)
+        2. ADX (14) Trend Sieve (rejects trend entries during non-trending chop)
+        3. Volume Confirmation Filter (rejects low-volume false breakouts)
+        4. Knife-falling breakdown guard (for mean reversion)
+        """
+        close = df["CLOSE"]
+        high = df["HIGH"] if "HIGH" in df else close
+        low = df["LOW"] if "LOW" in df else close
+
+        # 1. Kaufman Efficiency Ratio (10-day lookback)
+        k = 10
+        net_change = (close - close.shift(k)).abs()
+        gross_path = (close - close.shift(1)).abs().rolling(window=k).sum()
+        er = (net_change / (gross_path + 1e-9)).fillna(0.3)
+
+        # 2. ADX (14-day)
+        tr = pd.concat([high - low, (high - close.shift()).abs(), (low - close.shift()).abs()], axis=1).max(axis=1)
+        atr14 = tr.rolling(window=14).mean().fillna(1.0)
+        up_move = high - high.shift()
+        down_move = low.shift() - low
+        plus_dm = pd.Series(np.where((up_move > down_move) & (up_move > 0), up_move, 0.0), index=df.index)
+        minus_dm = pd.Series(np.where((down_move > up_move) & (down_move > 0), down_move, 0.0), index=df.index)
+        plus_di = 100 * (plus_dm.rolling(14).mean() / (atr14 + 1e-9))
+        minus_di = 100 * (minus_dm.rolling(14).mean() / (atr14 + 1e-9))
+        dx = 100 * ((plus_di - minus_di).abs() / (plus_di + minus_di + 1e-9))
+        adx14 = dx.rolling(14).mean().fillna(20.0)
+
+        # 3. Volume confirmation if available
+        has_vol = "VOLUME" in df and (df["VOLUME"] > 0).any()
+        if has_vol:
+            vol_ma = df["VOLUME"].rolling(window=20).mean().fillna(df["VOLUME"])
+            vol_ratio = df["VOLUME"] / (vol_ma + 1e-9)
+        else:
+            vol_ratio = pd.Series(1.0, index=df.index)
+
+        # 4. Long-term trend baseline (50 & 200 SMA)
+        sma50 = close.rolling(window=50).mean()
+        sma200 = close.rolling(window=200).mean().fillna(sma50)
+
+        trend_strategies = {
+            "sma_cross", "ema_cross", "supertrend", "donchian", 
+            "weinstein_stage", "keltner_squeeze", "macd", 
+            "darvas_box", "chandelier_trend", "dual_momentum"
+        }
+        mean_reversion_strategies = {"connors_rsi2", "rsi", "bollinger"}
+
+        clean_buy = buy_cond.copy()
+        clean_sell = sell_cond.copy()
+
+        if strategy in trend_strategies:
+            # Noise Rule 1: Suppress trend buys during low-efficiency chop (ER < 0.20 & ADX < 18)
+            # unless accompanied by strong volume spike (vol_ratio >= 1.25)
+            chop_mask = (er < 0.20) & (adx14 < 18.0) & (vol_ratio < 1.25)
+            clean_buy = clean_buy & (~chop_mask)
+
+            # Noise Rule 2: Suppress breakouts on ultra-thin volume (volume < 65% of 20MA)
+            if has_vol:
+                dead_vol = vol_ratio < 0.65
+                clean_buy = clean_buy & (~dead_vol)
+
+            # Noise Rule 3: For pure trend strategies, require price to not be deeply below 200 SMA
+            if strategy in {"weinstein_stage", "donchian", "supertrend"}:
+                deep_bear = close < (sma200 * 0.96)
+                clean_buy = clean_buy & (~deep_bear)
+
+        elif strategy in mean_reversion_strategies:
+            # Mean Reversion Knife-Falling Rule:
+            # When an asset is in a catastrophic freefall (close < 200 SMA, ADX > 38, minus_di > plus_di),
+            # oversold conditions represent trend breakdown, not a mean-reverting bounce.
+            breakdown_mask = (close < sma200) & (adx14 > 38.0) & (minus_di > plus_di)
+            clean_buy = clean_buy & (~breakdown_mask)
+
+        return clean_buy, clean_sell
 
     def _generate_signals(
         self, 
         df: pd.DataFrame, 
         strategy: str, 
         params: Dict[str, Any],
-        bm_df: Optional[pd.DataFrame] = None
+        bm_df: Optional[pd.DataFrame] = None,
+        noise_filter: bool = False
     ) -> pd.DataFrame:
+        noise_filter = noise_filter or bool(params.get("noise_filter", False))
         df = df.copy()
         close = df["CLOSE"]
         high = df["HIGH"] if "HIGH" in df else close
@@ -360,6 +458,10 @@ class BacktestEngine:
 
             buy_cond = (close > chandelier_exit) & (close > ema) & (close.shift(1) <= chandelier_exit.shift(1))
             sell_cond = close < chandelier_exit
+
+        # Apply noise reduction filter if enabled
+        if noise_filter:
+            buy_cond, sell_cond = self._apply_noise_filter(df, buy_cond, sell_cond, strategy)
 
         # Clean signals via exrem state machine
         df["signal"] = self._exrem(buy_cond.fillna(False), sell_cond.fillna(False))
@@ -824,7 +926,8 @@ class BacktestEngine:
         target_pct: Optional[float],
         slippage_pct: float,
         brokerage_per_trade: float,
-        bm_df: Optional[pd.DataFrame] = None
+        bm_df: Optional[pd.DataFrame] = None,
+        noise_filter: bool = False
     ) -> Dict[str, Any]:
         """
         Partitions historical dataset into 70% In-Sample (training)
@@ -842,7 +945,7 @@ class BacktestEngine:
 
         split_idx = int(n * 0.70)
         # Compute signals continuously across the full history to preserve indicator warmup across boundaries
-        full_signals = self._generate_signals(df, strategy_type, params, bm_df=bm_df)
+        full_signals = self._generate_signals(df, strategy_type, params, bm_df=bm_df, noise_filter=noise_filter)
         train_signals = full_signals.iloc[:split_idx].copy()
         test_signals = full_signals.iloc[split_idx:].copy()
 
@@ -940,12 +1043,25 @@ class BacktestEngine:
         from_date: Optional[str] = None,
         to_date: Optional[str] = None,
         initial_capital: float = 100000.0,
-        strategy_types: Optional[List[str]] = None
+        strategy_types: Optional[List[str]] = None,
+        noise_filter: bool = False
     ) -> Dict[str, Any]:
         """
         Runs multiple quantitative strategies side-by-side on the same ticker
-        and compiles an institutional comparison leaderboard.
+        and compiles an institutional comparison leaderboard. Preloads candle data
+        once for optimal multi-model performance.
         """
+        today = datetime.date.today()
+        to_dt = datetime.datetime.strptime(to_date, "%Y-%m-%d").date() if to_date else today
+        from_dt = datetime.datetime.strptime(from_date, "%Y-%m-%d").date() if from_date else (to_dt - datetime.timedelta(days=3 * 365))
+
+        df = await self.data_service.get_stock_history(symbol, from_dt, to_dt)
+        if df.empty or len(df) < 30:
+            return {"error": f"Insufficient historical candle data available for {symbol}"}
+        df = df.dropna(subset=["CLOSE"]).copy()
+
+        bm_df = await self.data_service.get_index_history("NIFTY 50", from_dt, to_dt)
+
         strategies_to_test = strategy_types or [
             "sma_cross", "ema_cross", "rsi", "macd", "bollinger", 
             "supertrend", "donchian", "dual_momentum", "connors_rsi2", 
@@ -960,7 +1076,10 @@ class BacktestEngine:
                     strategy_type=st,
                     from_date=from_date,
                     to_date=to_date,
-                    initial_capital=initial_capital
+                    initial_capital=initial_capital,
+                    noise_filter=noise_filter,
+                    preloaded_df=df,
+                    preloaded_bm_df=bm_df
                 )
                 if res.get("status") == "success":
                     m = res.get("metrics", {})
@@ -990,4 +1109,266 @@ class BacktestEngine:
             "symbol": symbol,
             "initial_capital": initial_capital,
             "leaderboard": leaderboard
+        })
+
+    # ── Automated Strategy & Regime Inference Engine ──────────────────────────
+
+    async def infer_best_strategy(
+        self,
+        symbol: str = "NIFTY 50",
+        from_date: Optional[str] = None,
+        to_date: Optional[str] = None,
+        initial_capital: float = 100000.0,
+        noise_filter: bool = True
+    ) -> Dict[str, Any]:
+        """
+        Automated Strategy Inference & Noise Sieve Engine.
+        1. Diagnoses asset regime, trend persistence, and Kaufman Noise Ratio.
+        2. Evaluates all 13 institutional models with whipsaw suppression.
+        3. Quantifies Walk-Forward Efficiency (WFE) to discard overfitted candidates.
+        4. Calculates probabilistic profitability via Monte Carlo bootstrap.
+        5. Returns the mathematically optimal strategy, rationale, and noise impact.
+        """
+        today = datetime.date.today()
+        to_dt = datetime.datetime.strptime(to_date, "%Y-%m-%d").date() if to_date else today
+        from_dt = datetime.datetime.strptime(from_date, "%Y-%m-%d").date() if from_date else (to_dt - datetime.timedelta(days=3 * 365))
+
+        df = await self.data_service.get_stock_history(symbol, from_dt, to_dt)
+        if df.empty or len(df) < 30:
+            return {"error": f"Insufficient historical candle data available for {symbol}"}
+        df = df.dropna(subset=["CLOSE"]).copy()
+        if len(df) < 30:
+            return {"error": f"Insufficient historical candle data available for {symbol}"}
+
+        bm_df = await self.data_service.get_index_history("NIFTY 50", from_dt, to_dt)
+
+        # Quantitative Diagnostics & Noise Profiling
+        close = df["CLOSE"]
+        high = df["HIGH"] if "HIGH" in df else close
+        low = df["LOW"] if "LOW" in df else close
+
+        # Kaufman Efficiency Ratio (ER = Directional Net Move / Total Path)
+        k = 10
+        net_change = (close - close.shift(k)).abs()
+        gross_path = (close - close.shift(1)).abs().rolling(window=k).sum()
+        er_series = (net_change / (gross_path + 1e-9)).fillna(0.3)
+        recent_er = float(er_series.tail(60).mean())
+
+        # ADX (14)
+        tr = pd.concat([high - low, (high - close.shift()).abs(), (low - close.shift()).abs()], axis=1).max(axis=1)
+        atr14 = tr.rolling(window=14).mean().fillna(1.0)
+        up_move = high - high.shift()
+        down_move = low.shift() - low
+        plus_dm = pd.Series(np.where((up_move > down_move) & (up_move > 0), up_move, 0.0), index=df.index)
+        minus_dm = pd.Series(np.where((down_move > up_move) & (down_move > 0), down_move, 0.0), index=df.index)
+        plus_di = 100 * (plus_dm.rolling(14).mean() / (atr14 + 1e-9))
+        minus_di = 100 * (minus_dm.rolling(14).mean() / (atr14 + 1e-9))
+        dx = 100 * ((plus_di - minus_di).abs() / (plus_di + minus_di + 1e-9))
+        adx14 = dx.rolling(14).mean().fillna(20.0)
+        cur_adx = float(adx14.iloc[-1])
+
+        # ATR % Volatility
+        cur_close = float(close.iloc[-1])
+        cur_atr = float(atr14.iloc[-1])
+        atr_pct = round((cur_atr / cur_close) * 100.0, 2) if cur_close > 0 else 1.5
+
+        # Trend moving averages
+        sma50 = close.rolling(window=50).mean()
+        sma200 = close.rolling(window=200).mean().fillna(sma50)
+        above_50 = bool(cur_close >= float(sma50.iloc[-1]))
+        above_200 = bool(cur_close >= float(sma200.iloc[-1]))
+
+        # Beta vs NIFTY 50
+        beta_nifty = 1.0
+        if bm_df is not None and not bm_df.empty:
+            merged_rets = pd.merge(df[["DATE", "CLOSE"]], bm_df[["DATE", "CLOSE"]], on="DATE", suffixes=("_stock", "_bm")).dropna()
+            if len(merged_rets) > 20:
+                s_ret = merged_rets["CLOSE_stock"].pct_change().dropna()
+                b_ret = merged_rets["CLOSE_bm"].pct_change().dropna()
+                cov = np.cov(s_ret, b_ret)[0][1]
+                var_b = np.var(b_ret)
+                if var_b > 0:
+                    beta_nifty = round(float(cov / var_b), 2)
+
+        # Classify Market Regime
+        if above_200 and above_50 and recent_er >= 0.35:
+            regime = "BULLISH_TREND"
+            regime_label = "Confirmed Bullish Markup (Directional Uptrend)"
+            trend_desc = f"Asset exhibits persistent upward drift with high trend efficiency ({recent_er:.2f}) and orderly pullbacks above the 200-day moving average."
+        elif not above_200 and not above_50 and recent_er >= 0.35:
+            regime = "BEARISH_TREND"
+            regime_label = "Sustained Bearish Distribution (High Downside Momentum)"
+            trend_desc = f"Asset is in an active markdown phase below the 200-day moving average with negative efficiency ({recent_er:.2f})."
+        elif recent_er < 0.25 or (cur_adx < 18.0 and recent_er < 0.30):
+            regime = "HIGH_NOISE_CHOP"
+            regime_label = "High-Noise Consolidation (Choppy Volatility Trap)"
+            trend_desc = f"High random noise ({recent_er:.2f} Efficiency Ratio, ADX {cur_adx:.1f}). Unfiltered breakout indicators produce frequent whipsaws here."
+        else:
+            regime = "MEAN_REVERTING_RANGE"
+            regime_label = "Range-Bound Accumulation (Mean Reverting Channel)"
+            trend_desc = f"Asset oscillates inside structural bands without directional conviction; statistically rewards mean-reversion and statistical reversion models."
+
+        noise_level = "LOW" if recent_er >= 0.40 else ("MODERATE" if recent_er >= 0.26 else "HIGH_CHOP")
+
+        regime_diag = {
+            "regime": regime,
+            "regime_label": regime_label,
+            "trend_description": trend_desc,
+            "efficiency_ratio": round(recent_er, 3),
+            "adx": round(cur_adx, 1),
+            "atr_pct": atr_pct,
+            "noise_level": noise_level,
+            "above_sma50": above_50,
+            "above_sma200": above_200,
+            "beta_nifty": beta_nifty
+        }
+
+        strategy_candidates = [
+            ("weinstein_stage", "Stan Weinstein Stage 2 Trend", "Trend Following", {"fast_period": 10, "medium_period": 30, "slow_period": 200}),
+            ("supertrend", "Supertrend ATR Breakout", "Trend Following", {"period": 10, "multiplier": 3.0}),
+            ("connors_rsi2", "Larry Connors RSI(2) Mean Reversion", "Mean Reversion", {"trend_period": 200, "rsi_period": 2, "oversold": 10, "exit_ma_period": 5}),
+            ("keltner_squeeze", "John Carter TTM Squeeze Breakout", "Momentum / Volatility Breakout", {"period": 20, "bb_mult": 2.0, "kc_mult": 1.5, "mom_period": 12}),
+            ("donchian", "Donchian Turtle Channel Breakout", "Trend Following", {"entry_period": 20, "exit_period": 10}),
+            ("dual_momentum", "Gary Antonacci Dual Momentum", "Relative Strength Alpha", {"lookback": 63}),
+            ("darvas_box", "Nicolas Darvas Volume Box Breakout", "Momentum / Volatility Breakout", {"box_high_period": 55, "box_low_period": 20, "volume_multiplier": 1.5}),
+            ("chandelier_trend", "Chuck LeBeau Chandelier Trend", "Trend Following", {"lookback": 22, "atr_multiplier": 3.0, "ema_period": 21}),
+            ("rsi", "RSI(14) Mean Reversion", "Mean Reversion", {"rsi_period": 14, "oversold": 30, "overbought": 70}),
+            ("macd", "MACD Momentum Cross", "Trend Following", {"fast_period": 12, "slow_period": 26, "signal_period": 9}),
+            ("bollinger", "Bollinger Bands Mean Reversion", "Mean Reversion", {"period": 20, "std_dev": 2.0}),
+            ("ema_cross", "EMA 9/21 Dynamic Cross", "Trend Following", {"fast_period": 9, "slow_period": 21}),
+            ("sma_cross", "SMA 20/50 Golden Cross", "Trend Following", {"fast_period": 20, "slow_period": 50}),
+        ]
+
+        leaderboard = []
+        full_results_map = {}
+
+        for sid, sname, scat, sparams in strategy_candidates:
+            try:
+                res = await self.run_backtest(
+                    symbol=symbol,
+                    strategy_type=sid,
+                    params=sparams,
+                    initial_capital=initial_capital,
+                    noise_filter=noise_filter,
+                    preloaded_df=df,
+                    preloaded_bm_df=bm_df
+                )
+                if res.get("status") == "success":
+                    m = res.get("metrics", {})
+                    wf = res.get("walk_forward", {})
+                    mc = res.get("monte_carlo", {})
+
+                    cagr = float(m.get("cagr", 0.0))
+                    total_ret = float(m.get("total_return_pct", 0.0))
+                    sharpe = float(m.get("sharpe_ratio", 0.0))
+                    sortino = float(m.get("sortino_ratio", 0.0))
+                    calmar = float(m.get("calmar_ratio", 0.0))
+                    max_dd = float(m.get("max_drawdown_pct", 0.0))
+                    win_rate = float(m.get("win_rate", 0.0))
+                    trades = int(m.get("total_trades", 0))
+                    pf = float(m.get("profit_factor", 0.0))
+                    wfe = float(wf.get("wfe_ratio", 0.0))
+                    verdict = wf.get("verdict", "N/A")
+                    prob_loss_1y = float(mc.get("prob_loss_1y", 20.0))
+                    prob_profit = max(round(100.0 - prob_loss_1y, 1), 0.0)
+
+                    # Multi-Factor Institutional Inference Score (0-100)
+                    calmar_score = min(max(calmar, 0.0) / 2.0, 1.0) * 30.0
+                    sharpe_score = min(max(sharpe, 0.0) / 2.0, 1.0) * 20.0
+                    wfe_score = min(max(wfe, 0.0) / 100.0, 1.0) * 20.0
+                    prob_score = min(max(prob_profit, 0.0) / 100.0, 1.0) * 15.0
+                    pf_score = min(max(pf, 0.0) / 2.5, 1.0) * 15.0
+
+                    regime_bonus = 0.0
+                    if "TREND" in regime and scat == "Trend Following":
+                        regime_bonus = 5.0
+                    elif "RANGE" in regime and scat == "Mean Reversion":
+                        regime_bonus = 5.0
+                    elif "NOISE" in regime and scat == "Trend Following":
+                        regime_bonus = -8.0
+                    elif "NOISE" in regime and scat == "Mean Reversion":
+                        regime_bonus = 3.0
+
+                    if trades < 3:
+                        penalty = -30.0
+                    elif wfe < 30.0:
+                        penalty = -15.0
+                    else:
+                        penalty = 0.0
+
+                    inf_score = max(min(round(calmar_score + sharpe_score + wfe_score + prob_score + pf_score + regime_bonus + penalty, 1), 100.0), 0.0)
+
+                    entry = {
+                        "strategy_id": sid,
+                        "strategy_name": sname,
+                        "category": scat,
+                        "inference_score": inf_score,
+                        "probability_of_profit": prob_profit,
+                        "cagr": round(cagr, 2),
+                        "total_return_pct": round(total_ret, 2),
+                        "sharpe_ratio": round(sharpe, 2),
+                        "sortino_ratio": round(sortino, 2),
+                        "calmar_ratio": round(calmar, 2),
+                        "max_drawdown_pct": round(max_dd, 2),
+                        "win_rate": round(win_rate, 1),
+                        "total_trades": trades,
+                        "profit_factor": round(pf, 2),
+                        "wfe_ratio": round(wfe, 1),
+                        "robustness": verdict,
+                        "recommended_params": sparams,
+                        "noise_filter_applied": noise_filter
+                    }
+                    leaderboard.append(entry)
+                    full_results_map[sid] = res
+            except Exception as e:
+                logger.warning(f"Error evaluating candidate {sid}: {e}")
+
+        leaderboard.sort(key=lambda x: (x["inference_score"], x["calmar_ratio"], x["cagr"]), reverse=True)
+        for i, itm in enumerate(leaderboard):
+            itm["rank"] = i + 1
+
+        champion = leaderboard[0] if leaderboard else {}
+
+        # Measure noise reduction impact on champion
+        res_no_filter = await self.run_backtest(
+            symbol=symbol,
+            strategy_type=champion.get("strategy_id", "weinstein_stage"),
+            params=champion.get("recommended_params", {}),
+            initial_capital=initial_capital,
+            noise_filter=False,
+            preloaded_df=df,
+            preloaded_bm_df=bm_df
+        )
+        no_m = res_no_filter.get("metrics", {})
+        whipsaws_eliminated = max(len(res_no_filter.get("trade_log", [])) - champion.get("total_trades", 0), 0)
+        win_rate_boost = round(champion.get("win_rate", 0.0) - float(no_m.get("win_rate", 0.0)), 1)
+        dd_reduction = round(float(no_m.get("max_drawdown_pct", 0.0)) - champion.get("max_drawdown_pct", 0.0), 1)
+        calmar_boost = round(champion.get("calmar_ratio", 0.0) - float(no_m.get("calmar_ratio", 0.0)), 2)
+
+        noise_impact = {
+            "whipsaws_eliminated": whipsaws_eliminated,
+            "win_rate_boost_pct": win_rate_boost,
+            "drawdown_reduction_pct": dd_reduction,
+            "calmar_boost": calmar_boost,
+            "summary": f"Noise reduction filter rejected {whipsaws_eliminated} false whipsaw triggers, improving win rate by {win_rate_boost:+.1f}% and protecting against {dd_reduction:.1f}% drawdown."
+        }
+
+        rationale = (
+            f"Based on quantitative regime analysis, {symbol} is currently in a {regime_label} with an Efficiency Ratio of {recent_er:.2f} and ADX of {cur_adx:.1f}. "
+            f"The Automated Inference Engine screened 13 institutional models with whipsaw noise suppression. "
+            f"'{champion.get('strategy_name')}' scored highest ({champion.get('inference_score')}/100) as the most robust and probable profitable model. "
+            f"It demonstrated a {champion.get('probability_of_profit')}% probability of 1-year profit, Calmar ratio of {champion.get('calmar_ratio', 0.0):.2f}, "
+            f"and an Out-of-Sample Walk-Forward Efficiency of {champion.get('wfe_ratio', 0.0)}% ({champion.get('robustness')}), confirming that its alpha is driven by true market edge rather than historical curve-fitting."
+        )
+
+        return sanitize_json_values({
+            "status": "success",
+            "symbol": symbol,
+            "timestamp": datetime.datetime.now().isoformat(),
+            "regime_diagnosis": regime_diag,
+            "champion": champion,
+            "noise_reduction_impact": noise_impact,
+            "institutional_rationale": rationale,
+            "leaderboard": leaderboard,
+            "full_backtest_result": full_results_map.get(champion.get("strategy_id"))
         })

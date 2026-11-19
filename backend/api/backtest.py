@@ -33,7 +33,16 @@ class BacktestRunRequest(BaseModel):
     target_pct: Optional[float] = Field(None, description="Take profit target percentage (e.g. 10.0 for 10%)")
     slippage_pct: float = Field(0.05, description="Slippage percentage per trade")
     brokerage_per_trade: float = Field(20.0, description="Brokerage fee per trade in INR")
+    noise_filter: bool = Field(False, description="Enable automated noise and whipsaw reduction filter")
     params: Dict[str, Any] = Field(default_factory=dict, description="Strategy-specific indicator parameters")
+
+
+class InferStrategyRequest(BaseModel):
+    symbol: str = Field("NIFTY 50", description="NSE Tradingsymbol or Index (e.g. RELIANCE, TCS, NIFTY 50)")
+    from_date: Optional[str] = Field(None, description="Start date YYYY-MM-DD")
+    to_date: Optional[str] = Field(None, description="End date YYYY-MM-DD")
+    initial_capital: float = Field(100000.0, description="Initial investment capital in INR")
+    noise_filter: bool = Field(True, description="Enable automated noise and whipsaw reduction")
 
 
 class CompareRequest(BaseModel):
@@ -67,7 +76,8 @@ async def run_backtest(req: BacktestRunRequest):
             target_pct=req.target_pct,
             slippage_pct=req.slippage_pct,
             brokerage_per_trade=req.brokerage_per_trade,
-            params=req.params
+            params=req.params,
+            noise_filter=req.noise_filter
         )
         if "error" in res:
             raise HTTPException(status_code=400, detail=res["error"])
@@ -77,6 +87,33 @@ async def run_backtest(req: BacktestRunRequest):
     except Exception as e:
         logger.error(f"Backtest execution error: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Backtest execution failed: {str(e)}")
+
+
+@router.post("/infer")
+async def infer_strategy_endpoint(req: InferStrategyRequest):
+    """
+    Automated Quantitative Strategy & Regime Inference Engine:
+    Diagnoses asset regime, trend persistence, and Kaufman Noise Ratio.
+    Evaluates all 13 institutional models with whipsaw noise suppression.
+    Quantifies Walk-Forward Efficiency (WFE) to discard overfitted candidates.
+    Returns the mathematically optimal, highest probability profitable strategy.
+    """
+    try:
+        res = await backtest_engine.infer_best_strategy(
+            symbol=req.symbol,
+            from_date=req.from_date,
+            to_date=req.to_date,
+            initial_capital=req.initial_capital,
+            noise_filter=req.noise_filter
+        )
+        if "error" in res:
+            raise HTTPException(status_code=400, detail=res["error"])
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Strategy inference failed for {req.symbol}: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Strategy inference failed: {str(e)}")
 
 
 @router.post("/compare")
