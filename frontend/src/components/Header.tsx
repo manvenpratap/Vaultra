@@ -10,7 +10,8 @@ import {
   AlertTriangle,
   Activity,
   ArrowUpRight,
-  Clock
+  Clock,
+  X
 } from 'lucide-react';
 import { NotificationDrawer } from './NotificationDrawer';
 import { MobileConnectModal } from './MobileConnectModal';
@@ -197,11 +198,22 @@ export function Header() {
                   <div className="pulse-popover-header">
                     <div className="pulse-popover-title-row">
                       <Activity size={14} className="pulse-title-icon" />
-                      <span className="pulse-popover-title">Market Pulse & Intelligence</span>
+                      <span className="pulse-popover-title">Market Pulse &amp; Intelligence</span>
                     </div>
-                    <div className="pulse-popover-clock mono">
-                      <Clock size={12} />
-                      <span>{currentTime.toLocaleTimeString('en-IN', { hour12: false })} IST</span>
+                    <div className="pulse-popover-header-right">
+                      <div className="pulse-popover-clock mono">
+                        <Clock size={12} />
+                        <span>{currentTime.toLocaleTimeString('en-IN', { hour12: false })} IST</span>
+                      </div>
+                      <button
+                        type="button"
+                        className="pulse-close-btn"
+                        onClick={() => setIsMarketOpen(false)}
+                        aria-label="Close Market Pulse"
+                        title="Close (Esc)"
+                      >
+                        <X size={13} />
+                      </button>
                     </div>
                   </div>
 
@@ -253,7 +265,7 @@ export function Header() {
                           <div className="pulse-metric-row">
                             <span className="pulse-metric-name">5D Net Cash:</span>
                             <span className="pulse-metric-val mono" style={{ color: fiiFlow.fii_cash_5d_net_cr >= 0 ? 'var(--profit-green)' : 'var(--loss-red)' }}>
-                              ₹{fiiFlow.fii_cash_5d_net_cr >= 0 ? '+' : ''}{fiiFlow.fii_cash_5d_net_cr.toLocaleString()} Cr
+                              {fiiFlow.fii_cash_5d_net_cr >= 0 ? '+' : '-'}₹{Math.abs(fiiFlow.fii_cash_5d_net_cr).toLocaleString()} Cr
                             </span>
                           </div>
                           <p className="pulse-card-subtext">{fiiFlow.smart_money_bias || fiiFlow.summary_text}</p>
@@ -288,7 +300,7 @@ export function Header() {
                             className="pulse-link-btn"
                             onClick={() => {
                               setIsMarketOpen(false);
-                              navigate('/lab?tab=rrg');
+                              navigate('/lab/rrg');
                             }}
                           >
                             <span>Open RRG Screener</span>
@@ -311,11 +323,19 @@ export function Header() {
                         )}
                       </div>
                       <div className="pulse-card-body">
-                        {hasExpiryShift && calendar?.active_expiry_shifts ? (
+                        {hasExpiryShift && calendar?.active_expiry_shifts && calendar.active_expiry_shifts.length > 0 ? (
                           <p className="pulse-shift-warning-text">
                             <AlertTriangle size={12} className="text-amber" />
                             <span>
-                              {calendar.active_expiry_shifts[0].affected_index.split(' ')[0]} ➔ {calendar.active_expiry_shifts[0].shifted_to_date.slice(5)}
+                              {calendar.active_expiry_shifts[0].affected_index.split(' ')[0]} ➔ {(() => {
+                                try {
+                                  const d = new Date(calendar.active_expiry_shifts[0].shifted_to_date);
+                                  if (!isNaN(d.getTime())) {
+                                    return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+                                  }
+                                } catch {}
+                                return calendar.active_expiry_shifts[0].shifted_to_date.slice(5);
+                              })()}
                             </span>
                           </p>
                         ) : (
@@ -326,7 +346,7 @@ export function Header() {
                           className="pulse-link-btn"
                           onClick={() => {
                             setIsMarketOpen(false);
-                            navigate('/lab?tab=calendar');
+                            navigate('/lab/calendar');
                           }}
                         >
                           <span>Event Calendar</span>
