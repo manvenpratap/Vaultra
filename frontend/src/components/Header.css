@@ -272,12 +272,13 @@
   right: 0;
   width: 450px;
   max-width: calc(100vw - 32px);
-  background: var(--bg-surface-solid, #0d131f);
+  background: #0d131f !important;
+  background-color: #0d131f !important;
   backdrop-filter: blur(32px) saturate(200%);
   -webkit-backdrop-filter: blur(32px) saturate(200%);
   border: 1px solid var(--border-color, rgba(255, 255, 255, 0.18));
   border-radius: 14px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.8);
   padding: 16px;
   z-index: 1000;
   transform-origin: top right;
@@ -455,14 +456,17 @@
 }
 
 .pulse-badge-amber {
-  background: rgba(245, 158, 11, 0.16);
-  color: #fbbf24;
-  border: 1px solid rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.22) !important;
+  color: #fef08a !important;
+  border: 1px solid rgba(245, 158, 11, 0.6) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em !important;
 }
 
 .pulse-badge-subtle {
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--text-muted, #a1a1a6);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-secondary, #cbd5e1);
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .pulse-card-body {
@@ -509,14 +513,14 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: color-mix(in srgb, var(--accent-cyan, #00f5d4) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent-cyan, #00f5d4) 28%, transparent);
-  color: var(--accent-cyan, #00f5d4);
+  background: rgba(99, 102, 241, 0.16);
+  border: 1px solid rgba(99, 102, 241, 0.4);
+  color: #a5b4fc;
   font-family: var(--font-mono, monospace);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   cursor: pointer;
-  padding: 4px 8px;
+  padding: 5px 10px;
   border-radius: 6px;
   margin-top: 8px;
   transition: all 0.15s ease;
@@ -524,8 +528,9 @@
 }
 
 .pulse-link-btn:hover {
-  background: color-mix(in srgb, var(--accent-cyan, #00f5d4) 20%, transparent);
-  border-color: var(--accent-cyan, #00f5d4);
+  background: rgba(99, 102, 241, 0.28);
+  border-color: #818cf8;
+  color: #ffffff;
   transform: translateY(-1px);
 }
 
@@ -936,4 +941,68 @@
   color: var(--swiss-black, #000000) !important;
   border-radius: 0 !important;
 }
+
+/* ── Financial Dashboard Theme Popover Adaptations ──────────────────────── */
+[data-theme="financial"] .market-pulse-popover {
+  background: #FFFFFF !important;
+  background-color: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  box-shadow: 0 20px 48px rgba(15, 23, 42, 0.16) !important;
+}
+
+[data-theme="financial"] .pulse-card {
+  background: #F8FAFC !important;
+  border: 1px solid #E2E8F0 !important;
+}
+
+[data-theme="financial"] .pulse-popover-title,
+[data-theme="financial"] .pulse-card-title {
+  color: #0F172A !important;
+}
+
+[data-theme="financial"] .pulse-metric-val {
+  color: #0F172A !important;
+}
+
+[data-theme="financial"] .pulse-metric-name {
+  color: #64748B !important;
+}
+
+[data-theme="financial"] .pulse-link-btn {
+  background: rgba(14, 165, 233, 0.12) !important;
+  border: 1px solid rgba(14, 165, 233, 0.35) !important;
+  color: #0284c7 !important;
+}
+
+[data-theme="financial"] .pulse-footer-btn {
+  background: #F1F5F9 !important;
+  border: 1px solid #CBD5E1 !important;
+  color: #0F172A !important;
+}
+
+[data-theme="financial"] .pulse-close-btn {
+  background: #F1F5F9 !important;
+  border: 1px solid #CBD5E1 !important;
+  color: #64748B !important;
+}
+
+[data-theme="financial"] .pulse-badge-amber {
+  background: #FEF3C7 !important;
+  color: #B45309 !important;
+  border: 1px solid #FCD34D !important;
+}
+
+/* ── Linear Quant (Dusk) Solid Popover Guarantees ────────────────────────── */
+[data-theme="dusk"] .market-pulse-popover {
+  background: #0f1524 !important;
+  background-color: #0f1524 !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+}
+
+[data-theme="dusk"] .pulse-card {
+  background: #141b2e !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
 

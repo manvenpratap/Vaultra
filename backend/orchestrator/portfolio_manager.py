@@ -674,12 +674,32 @@ class PortfolioManager:
             return list(cls.values())
         return list(cls)
 
+    @staticmethod
+    def _client_matches_account(client: Any, target_account_id: Optional[str]) -> bool:
+        if not target_account_id or target_account_id == 'ALL':
+            return True
+        target = str(target_account_id).strip().lower()
+        c_acc = str(getattr(client, 'account_id', '') or '').strip().lower()
+        c_user = str(getattr(client, 'user_id', '') or getattr(client, 'userId', '') or '').strip().lower()
+        return (
+            c_acc == target or
+            c_user == target or
+            c_acc.endswith(f"_{target}") or
+            target.endswith(f"_{c_acc}") or
+            c_acc == f"zerodha_{target}" or
+            c_acc == f"angelone_{target}" or
+            c_acc == f"upstox_{target}"
+        )
+
     async def get_consolidated_holdings(self, account_id: Optional[str] = None, force_refresh: bool = False) -> List[Dict[str, Any]]:
         key = f"holdings_{account_id or 'ALL'}"
         async def _fetch():
-            clients = [c for c in self._get_clients() if getattr(c, 'is_authenticated', False)]
+            all_clients = self._get_clients()
+            clients = [c for c in all_clients if getattr(c, 'is_authenticated', False)]
+            if not clients and all_clients:
+                clients = all_clients
             if account_id and account_id != 'ALL':
-                clients = [c for c in clients if getattr(c, 'account_id', '') == account_id]
+                clients = [c for c in clients if self._client_matches_account(c, account_id)]
 
             tasks = [client.get_holdings() for client in clients]
             results = await asyncio.gather(*tasks, return_exceptions=True)
@@ -713,9 +733,12 @@ class PortfolioManager:
     async def get_consolidated_mf_holdings(self, account_id: Optional[str] = None, force_refresh: bool = False) -> List[Dict[str, Any]]:
         key = f"mf_{account_id or 'ALL'}"
         async def _fetch():
-            clients = [c for c in self._get_clients() if getattr(c, 'is_authenticated', False)]
+            all_clients = self._get_clients()
+            clients = [c for c in all_clients if getattr(c, 'is_authenticated', False)]
+            if not clients and all_clients:
+                clients = all_clients
             if account_id and account_id != 'ALL':
-                clients = [c for c in clients if getattr(c, 'account_id', '') == account_id]
+                clients = [c for c in clients if self._client_matches_account(c, account_id)]
 
             tasks = [client.get_mf_holdings() for client in clients]
             results = await asyncio.gather(*tasks, return_exceptions=True)
@@ -801,9 +824,12 @@ class PortfolioManager:
         """Fetch active Systematic Investment Plans across connected accounts."""
         key = f"sips_{account_id or 'ALL'}"
         async def _fetch():
-            clients = [c for c in self._get_clients() if getattr(c, 'is_authenticated', False)]
+            all_clients = self._get_clients()
+            clients = [c for c in all_clients if getattr(c, 'is_authenticated', False)]
+            if not clients and all_clients:
+                clients = all_clients
             if account_id and account_id != 'ALL':
-                clients = [c for c in clients if getattr(c, 'account_id', '') == account_id]
+                clients = [c for c in clients if self._client_matches_account(c, account_id)]
 
             tasks = [client.get_sips() for client in clients]
             results = await asyncio.gather(*tasks, return_exceptions=True)
@@ -844,9 +870,12 @@ class PortfolioManager:
     async def get_consolidated_positions(self, account_id: Optional[str] = None, force_refresh: bool = False) -> List[Dict[str, Any]]:
         key = f"positions_{account_id or 'ALL'}"
         async def _fetch():
-            clients = [c for c in self._get_clients() if getattr(c, 'is_authenticated', False)]
+            all_clients = self._get_clients()
+            clients = [c for c in all_clients if getattr(c, 'is_authenticated', False)]
+            if not clients and all_clients:
+                clients = all_clients
             if account_id and account_id != 'ALL':
-                clients = [c for c in clients if getattr(c, 'account_id', '') == account_id]
+                clients = [c for c in clients if self._client_matches_account(c, account_id)]
 
             tasks = [client.get_positions() for client in clients]
             results = await asyncio.gather(*tasks, return_exceptions=True)
@@ -880,9 +909,12 @@ class PortfolioManager:
         """Fetch pending/open limit & stop-loss orders across connected accounts."""
         key = f"orders_{account_id or 'ALL'}"
         async def _fetch():
-            clients = [c for c in self._get_clients() if getattr(c, 'is_authenticated', False)]
+            all_clients = self._get_clients()
+            clients = [c for c in all_clients if getattr(c, 'is_authenticated', False)]
+            if not clients and all_clients:
+                clients = all_clients
             if account_id and account_id != 'ALL':
-                clients = [c for c in clients if getattr(c, 'account_id', '') == account_id]
+                clients = [c for c in clients if self._client_matches_account(c, account_id)]
 
             tasks = [client.get_order_book() for client in clients]
             results = await asyncio.gather(*tasks, return_exceptions=True)
@@ -922,9 +954,12 @@ class PortfolioManager:
     async def get_portfolio_summary(self, account_id: Optional[str] = None, force_refresh: bool = False) -> Dict[str, Any]:
         key = f"summary_{account_id or 'ALL'}"
         async def _fetch():
-            clients = [c for c in self._get_clients() if getattr(c, 'is_authenticated', False)]
+            all_clients = self._get_clients()
+            clients = [c for c in all_clients if getattr(c, 'is_authenticated', False)]
+            if not clients and all_clients:
+                clients = all_clients
             if account_id and account_id != 'ALL':
-                clients = [c for c in clients if getattr(c, 'account_id', '') == account_id]
+                clients = [c for c in clients if self._client_matches_account(c, account_id)]
 
             # Fetch margins, stock holdings, mf holdings, sips, open orders concurrently in parallel!
             margin_tasks = [client.get_margins() for client in clients]
